@@ -1,7 +1,7 @@
 import "server-only";
 import { db } from "./supabase";
 import { latestMetrics } from "./content-data";
-import type { JarvisQuery, PubRow, QueryRows, SnapRow, Snapshot } from "./jarvis-query";
+import type { JarvisQuery, OwnComment, PubRow, QueryRows, SnapRow, Snapshot } from "./jarvis-query";
 
 // Database reads for /api/jarvis/query and /api/jarvis/summary. Every read is filtered in SQL
 // (time ranges, in-lists, migration 017's RPCs) so no request pages a whole metrics table.
@@ -71,7 +71,22 @@ async function snapshot(now: Date): Promise<Snapshot> {
 }
 
 type Embedded = Omit<PubRow, "channel" | "title"> & { content: { channel: string; title: string | null } | null };
-const PUB_COLS = "id,content_id,platform,status,published_at,publish_at,status_changed_at,content!inner(channel,title)";
+const PUB_COLS = "id,content_id,platform,platform_id,status,published_at,publish_at,status_changed_at,content!inner(channel,title)";
+
+const LINK_COMMENT = "yt_link_comment_";
+/**
+ * Link comments the channel posted on its own Shorts (pipeline/publish/short_links.py records each
+ * attempt, before the API call, as setting yt_link_comment_<video id> = {attempted_at, parent}).
+ * Only attempts up to `to` can affect a window ending there.
+ */
+export async function ownComments(to: string): Promise<OwnComment[]> {
+  const rows = await readAll<{ key: string; value: { attempted_at?: string } | null }>("settings", "key,value",
+    (q) => q.like("key", `${LINK_COMMENT}%`), "key");
+  return rows.flatMap(({ key, value }) => {
+    const at = value?.attempted_at;
+    return at && Date.parse(at) <= Date.parse(to) ? [{ platform_id: key.slice(LINK_COMMENT.length), at }] : [];
+  });
+}
 
 export async function loadQueryRows(q: JarvisQuery, now = new Date()): Promise<QueryRows> {
   const from = q.from.toISOString(), to = q.to.toISOString();
@@ -81,7 +96,7 @@ export async function loadQueryRows(q: JarvisQuery, now = new Date()): Promise<Q
     if (q.platform) y = y.eq("platform", q.platform);
     return y;
   }).then((rows) => rows.map(({ content, ...p }) => ({ ...p, channel: content?.channel ?? "unknown", title: content?.title ?? null })));
-  const [live, failed, scheduled, costs, snap] = await Promise.all([
+  const [live, failed, scheduled, costs, snap, own] = await Promise.all([
     pubs((x) => x.eq("status", "live").lt("published_at", to)),
     pubs((x) => x.eq("status", "failed").gte("status_changed_at", from).lte("status_changed_at", to)),
     pubs((x) => x.gte("publish_at", from).lte("publish_at", to).not("status", "in", "(failed,killed)")),
@@ -90,9 +105,10 @@ export async function loadQueryRows(q: JarvisQuery, now = new Date()): Promise<Q
       return q.channel ? y.eq("channel", q.channel) : y;
     }),
     snapshot(now),
+    ownComments(to),
   ]);
   const snapshots = live.length ? await snapshotsAt(live.map((p) => p.id), [from, to]) : [];
-  return { live, failed, scheduled, snapshots, costs, snapshot: snap };
+  return { live, failed, scheduled, snapshots, costs, snapshot: snap, ownComments: own };
 }
 
 /**
@@ -101,13 +117,14 @@ export async function loadQueryRows(q: JarvisQuery, now = new Date()): Promise<Q
  */
 export async function loadSummaryRows(window: "1h" | "24h", now = new Date()) {
   const since = new Date(now.getTime() - (window === "1h" ? 1 : 24) * 3600000);
-  const [content, publications, costs, budget, comments, runs] = await Promise.all([
+  const [content, publications, costs, budget, comments, runs, own] = await Promise.all([
     readAll<Record<string, unknown>>("content", "id,channel"),
-    readAll<Record<string, unknown> & { id: number }>("publications", "id,content_id,platform,status,published_at,publish_at,status_changed_at"),
+    readAll<Record<string, unknown> & { id: number }>("publications", "id,content_id,platform,platform_id,status,published_at,publish_at,status_changed_at"),
     readAll<Record<string, unknown>>("costs", "id,at,usd", (q) => q.gte("at", monthStart(now))),
     budgetUsd(),
     readAll<Record<string, unknown>>("comments", "id", (q) => q.in("reply_status", ["new", "drafted"])),
     readAll<Record<string, unknown>>("runs", "id", (q) => q.eq("status", "running")),
+    ownComments(now.toISOString()),
   ]);
   const latest = publications.length ? await latestMetrics(publications.map((p) => p.id)) : [];
   const fresh = latest.filter((m) => Date.parse(m.captured_at) >= since.getTime()).map((m) => m.publication_id);
@@ -115,7 +132,7 @@ export async function loadSummaryRows(window: "1h" | "24h", now = new Date()) {
   const baseline = fresh.length ? await snapshotsAt(fresh, [new Date(since.getTime() - 1).toISOString()]) : [];
   const seen = new Set(latest.map((m) => m.id));
   return {
-    content, publications, costs, comments, runs,
+    content, publications, costs, comments, runs, ownComments: own,
     settings: [{ key: "monthly_budget_usd", value: budget }],
     metrics: [...latest, ...baseline.filter((m) => !seen.has(m.id))] as Record<string, unknown>[],
   };

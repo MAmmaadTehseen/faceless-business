@@ -29,6 +29,24 @@ test('windowed counts, metric baseline, no sensitive fields and stable idle fing
   assert.equal(JSON.stringify(s).includes('sensitive'),false); assert.equal(JSON.stringify(s).includes('secret'),false);
   assert.equal(s.lastEventId, summarize(data,'1h',new Date('2026-11-03T12:00:00Z')).lastEventId);
 });
+test('delta excludes the channel\'s own link comments posted between the snapshots', () => {
+  const data = { content: [{id:'s', channel:'tentongues'}], publications: [
+    {id:1, content_id:'s', platform:'youtube', platform_id:'v1', status:'live', published_at:'2026-11-20T09:00:00Z'},
+    {id:2, content_id:'s', platform:'youtube', platform_id:'v2', status:'live', published_at:'2026-11-24T15:10:00Z'},
+    {id:3, content_id:'s', platform:'facebook', platform_id:'v1', status:'live', published_at:'2026-11-20T09:00:00Z'}], metrics: [
+    {id:1, publication_id:1, captured_at:'2026-11-24T14:55:00Z', views:10, likes:0, comments:0},
+    {id:2, publication_id:1, captured_at:'2026-11-24T15:50:00Z', views:12, likes:0, comments:1},
+    {id:3, publication_id:2, captured_at:'2026-11-24T15:50:00Z', views:5, likes:0, comments:2},
+    {id:4, publication_id:3, captured_at:'2026-11-24T14:55:00Z', views:0, likes:0, comments:0},
+    {id:5, publication_id:3, captured_at:'2026-11-24T15:50:00Z', views:0, likes:0, comments:1}],
+    ownComments: [{platform_id:'v1', at:'2026-11-24T15:05:00Z'}, {platform_id:'v2', at:'2026-11-24T15:20:00Z'},
+      {platform_id:'v1', at:'2026-11-24T15:55:00Z'}], // after the latest snapshot: not counted yet
+    costs:[], settings:[], comments:[], runs:[] };
+  const now = new Date('2026-11-24T16:05:00Z');
+  // v1: +1, ours: 0. v2 (new): 2, one ours: 1. Facebook is untouched: 1.
+  assert.deepEqual(summarize(data, '1h', now).delta, {views:7, likes:0, comments:2});
+  assert.equal(summarize({...data, ownComments: []}, '1h', now).delta.comments, 4);
+});
 test('route rejects requests before database access and uses no-store', async () => {
   const old = process.env.JARVIS_READ_TOKEN; process.env.JARVIS_READ_TOKEN='fixture';
   try {

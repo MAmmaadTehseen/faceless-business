@@ -70,10 +70,14 @@ export type PubRow = {
   published_at: string | null;
   publish_at: string | null;
   status_changed_at: string | null;
+  /** YouTube video id; ties the channel's own link comments to the publication. */
+  platform_id: string | null;
   channel: string;
   title: string | null;
 };
 export type SnapRow = { id: number; publication_id: number; captured_at: string; views: number | null; likes: number | null; comments: number | null };
+/** A comment the channel itself posted (short_links.py's `yt_link_comment_<video id>` settings). */
+export type OwnComment = { platform_id: string; at: string };
 export type Snapshot = { queued: number; pendingComments: number; runningJobs: number; monthSpendUsd: number; budgetUsd: number };
 export type QueryRows = {
   /** live publications published before `to` (superset of the window's uploads). */
@@ -85,6 +89,7 @@ export type QueryRows = {
   snapshots: SnapRow[];
   costs: { usd: number | null }[];
   snapshot: Snapshot;
+  ownComments: OwnComment[];
 };
 
 const KEYS = ["views", "likes", "comments"] as const;
@@ -102,6 +107,16 @@ export function snapshotAt(rows: SnapRow[], t: number): Map<number, SnapRow> {
     if (!prev || c > ms(prev.captured_at) || (c === ms(prev.captured_at) && m.id > prev.id)) at.set(m.publication_id, m);
   }
   return at;
+}
+
+/**
+ * Own comments per YouTube video posted after `after` (exclusive, none = since upload) and at or
+ * before `upTo`: commentCount includes them, so they are not audience gain.
+ */
+export function ownCommentsBetween(own: OwnComment[], videoId: string | null, after: string | null | undefined, upTo: string): number {
+  if (!videoId) return 0;
+  const lo = after ? ms(after) : -Infinity, hi = ms(upTo);
+  return own.filter((c) => c.platform_id === videoId && ms(c.at) > lo && ms(c.at) <= hi).length;
 }
 
 export function aggregate(q: JarvisQuery, rows: QueryRows, now = new Date()) {
@@ -139,6 +154,7 @@ export function aggregate(q: JarvisQuery, rows: QueryRows, now = new Date()) {
     const start = atFrom.get(p.id);
     const gain = {} as Gain;
     for (const k of KEYS) gain[k] = Math.max(0, Number(end[k] ?? 0) - Number(start?.[k] ?? 0));
+    if (p.platform === "youtube") gain.comments = Math.max(0, gain.comments - ownCommentsBetween(rows.ownComments ?? [], p.platform_id, start?.captured_at, end.captured_at));
     if (!gain.views && !gain.likes && !gain.comments) continue;
     for (const k of KEYS) total[k] += gain[k];
     perPub.push({ p, views: gain.views });

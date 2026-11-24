@@ -94,6 +94,25 @@ test('aggregation: filters, by=none, by=content and top limit', () => {
   assert.equal(aggregate(parse('from=2026-11-24T00:00:00Z&to=2026-11-24T04:00:00Z').query, rows(), NOW).audience.views, 0);
 });
 
+test('aggregation: the channel\'s own link comments are not audience gain', () => {
+  const base = { ...rows(), live: [pub(1, { platform_id: 'v1' }), pub(2, { platform_id: 'v2', published_at: '2026-11-24T08:00:00Z' }),
+    pub(3, { platform: 'instagram', platform_id: 'v3' })], snapshots: [
+    snap(1, 1, '2026-11-24T05:00:00Z', 100, 0, 1), snap(2, 1, '2026-11-24T11:00:00Z', 110, 0, 4), // +3, one ours
+    snap(3, 2, '2026-11-24T10:00:00Z', 20, 0, 1), // new Short: its only comment is ours
+    snap(4, 3, '2026-11-24T05:00:00Z', 0, 0, 0), snap(5, 3, '2026-11-24T11:00:00Z', 0, 0, 2)] };
+  const r = aggregate(parse('hours=6').query, { ...base, ownComments: [
+    { platform_id: 'v1', at: '2026-11-24T07:00:00Z' }, // inside: subtracted
+    { platform_id: 'v1', at: '2026-11-24T04:00:00Z' }, // before the start snapshot: already in the baseline
+    { platform_id: 'v1', at: '2026-11-24T11:30:00Z' }, // after the end snapshot: not yet counted
+    { platform_id: 'v2', at: '2026-11-24T09:00:00Z' }, { platform_id: 'v2', at: '2026-11-24T09:05:00Z' }, // clamps at 0
+    { platform_id: 'v3', at: '2026-11-24T07:00:00Z' }, // not YouTube: ignored
+  ] }, NOW);
+  assert.equal(r.audience.comments, 2 + 0 + 2);
+  assert.deepEqual(r.audience.groups, [{ key: 'futurework', views: 30, likes: 0, comments: 4 }]);
+  assert.equal(aggregate(parse('hours=6').query, { ...base, ownComments: [] }, NOW).audience.comments, 6);
+  assert.equal(aggregate(parse('hours=6').query, (({ ownComments, ...x }) => x)(base), NOW).audience.comments, 6, 'older loaders without ownComments');
+});
+
 test('loader filters in SQL and never pages the metrics table', async () => {
   const calls = [];
   const builder = (table, log) => new Proxy({}, { get: (_, op) => op === 'then'
@@ -114,6 +133,9 @@ test('loader filters in SQL and never pages the metrics table', async () => {
     assert.ok(c.ops.some(o => o[0] === 'eq' && o[1] === 'content.channel' && o[2] === 'futurework'));
     assert.ok(c.ops.some(o => o[0] === 'eq' && o[1] === 'platform' && o[2] === 'youtube'));
   }
+  const settings = calls.find(c => c.table === 'settings' && c.ops.some(o => o[0] === 'like'));
+  assert.deepEqual(settings.ops.find(o => o[0] === 'like'), ['like', 'key', 'yt_link_comment_%']);
+  assert.deepEqual(out.ownComments, []);
   const costs = calls.find(c => c.table === 'costs' && c.ops.some(o => o[0] === 'lte'));
   assert.ok(costs.ops.some(o => o[0] === 'eq' && o[1] === 'channel'));
 });

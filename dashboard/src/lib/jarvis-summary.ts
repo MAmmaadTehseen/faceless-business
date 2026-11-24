@@ -31,7 +31,14 @@ export function summarize(data: Record<string, Row[]>, window: "1h" | "24h", now
     const baseline = samples.filter(m => Date.parse(m.captured_at) < since).at(-1);
     // Existing videos with no baseline have unknown growth, not lifetime growth.
     if (!baseline && !inWindow(p.published_at)) continue;
-    for (const k of ["views", "likes", "comments"] as const) delta[k] += Math.max(0, Number(latest[k] ?? 0) - Number(baseline?.[k] ?? 0));
+    const gain = (k: "views" | "likes" | "comments") => Math.max(0, Number(latest[k] ?? 0) - Number(baseline?.[k] ?? 0));
+    delta.views += gain("views");
+    delta.likes += gain("likes");
+    // The channel's own link comments (short_links.py) are in commentCount but are not audience gain.
+    const lo = baseline ? Date.parse(baseline.captured_at) : -Infinity, hi = Date.parse(latest.captured_at);
+    const own = p.platform === "youtube" && p.platform_id
+      ? (data.ownComments ?? []).filter(c => c.platform_id === p.platform_id && Date.parse(c.at) > lo && Date.parse(c.at) <= hi).length : 0;
+    delta.comments += Math.max(0, gain("comments") - own);
   }
   const tomorrow = new Date(now.getTime()+86400000).toISOString().slice(0,10);
   const result = {
