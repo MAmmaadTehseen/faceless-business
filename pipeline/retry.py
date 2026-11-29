@@ -155,7 +155,12 @@ def retry_one(db, pub, force=False):
         row = db.one("content", {"id": pub["content_id"]})
         if not row or row.get("placeholder") or row.get("qa_status") != "passed" or row.get("status") == "killed":
             raise RuntimeError("Refusing placeholder, killed or unapproved content")
-        channel = Channel(row.get("channel") or "futurework")
+        key = row.get("channel") or "futurework"
+        if key == "filmreview":  # film channel has no channels/<key>/channel.json
+            from .recap.channel import FilmReviewChannel
+            channel = FilmReviewChannel()
+        else:
+            channel = Channel(key)
         youtube.use_channel(channel)
         meta.use_channel(channel)
         current = db.one("publications", {"id": pub["id"]}) or pub
