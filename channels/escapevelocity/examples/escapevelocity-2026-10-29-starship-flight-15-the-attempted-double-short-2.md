@@ -1,0 +1,3 @@
+# The Flight 15 Test Nobody Is Watching
+
+The most important part of Starship Flight 15 might not be on the webcast. Everyone's watching for the double catch. But in 2021, NASA picked a version of Starship as the lander for its Artemis Moon missions, and that lander can't reach the Moon on a single tank. It needs propellant transferred to it in orbit, from tanker flights. It has been reported that pieces of that refuelling demonstration, like the docking and hatch mechanism, may start testing on Flight 15. SpaceX hasn't confirmed the details, so treat that as reported, not certain. But that's the hardware that decides when astronauts walk on the Moon again. A catch makes the highlight reel. Refuelling makes the mission possible. Which one would you rather see work?

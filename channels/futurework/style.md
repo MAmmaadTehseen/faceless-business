@@ -64,3 +64,16 @@
 - Concept-only titles and hooks are the anti-pattern everywhere: "Being Right Is No Longer Enough" (4 views), "The Two Column Job Check" (1), "Nobody Lost the Pipe" (7), "The savings target came before the AI plan" (2). If a title has no proper noun and no number, it does not ship.
 - Long-video average % viewed is 10-16% on this channel: the first sentence must carry the named actor and the number, and the payoff of the title must land inside the first fifteen seconds (six-block spine, formulas.md).
 - The strongest long on the network's pattern is "A Government Just Budgeted AI Job Cuts. 25,000 of Them." (25 views, 4 comments, best long engagement). Claim-then-confirmed-by-number is this channel's title formula: '[Checkable claim]. [Number] of them.'
+
+### Review 2026-11-29
+- Teams is the model: self-contained contradiction in line one, named actor, payoff by sentence three. It earned 0.55 CTR and held 32 of 59 seconds. Copy that shape first.
+- The FTC short reached 92 views but CTR fell to 0.09 and it held only 4 seconds. Likely cause: line one ('not just asking what you pay') assumes context the viewer lacks. Make sentence one a full fact: actor, action, number.
+- Title and script must match. 'NIST Wrote AI Rules. Nobody Has to Follow Them.' won 0.25 CTR and a comment, then pivoted to support-queue deflection and held 11 seconds. Pay off the title in the first three sentences.
+- Anchor every script to news from the last 14 days. Four of the five Nov 17 uploads lean on NIST 600-1 from July 2024, old evergreen material. Old frameworks are supporting evidence, never the hook.
+- One source per week, not five. Five same-day uploads on the same NIST angle compete with each other. Spread topics across at least three named actors.
+- No title ships without a proper noun and a number or flip. 'Ten Minutes Before Your AI Demo' and 'Three Checks Before You Trust AI' are how-to concepts. 'AI Hallucinations: The Machine That Never Doubts' ends on a metaphor. All match the anti-pattern.
+- Keep shorts at 45 to 55 seconds. The 67-second Routers short held 17 seconds, so cut to about 50.
+- Long form: the Dutch long still has our best comment rate (4 on 27 views), but it held only 37 seconds of 474. The Nov 17 long ran 555 seconds, the opposite of the planned test. Next long: 900 to 1,000 words, with the number in sentence one and the framework previewed by 0:40.
+- Years stay as digits in scripts. The hallucination long wrote 'twenty twenty-three', which breaks the style rule.
+- Nov 17 uploads have no impressions, so judge them by CTR once data arrives, not by age. Their shared traits (no news anchor, no number) are still the likely flop pattern.
+- Reclip winners before commissioning new topics. Try FTC gig pay with a self-contained first line and a number, and Block/Dorsey managers cut to 50 seconds with 'Block' as the first word of the title.

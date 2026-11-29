@@ -61,3 +61,16 @@
 - Every bottom-five Short on this channel opens on a concept or a method ("Ignore the ban. Find the exemption.", "Find the tariff on one thing you buy", "Blame the tax code, not the garage"): combined ~25 views on 8 Shorts. The winners open on a number or a named object ("four hundred thousand dollars per box", "The Tanker Insurance Bill Up 40 Times"). Number-first, then trace: keep that order.
 - Gerund and adjective titles underperformed everywhere this week; if a title starts with "Ignore", "Find", "Follow", "Learn" or "Being", rewrite it around the number.
 - Long videos here hold 12.5% average viewed; the six-block spine (formulas.md) applies, with the tariff number in the first sentence and the who-pays trace by the third.
+
+### Review 2026-11-29
+- Distribution is still broken: the Nov 17 and Nov 29 Shorts sit at zero impressions, and the top five match the last two reviews (all Oct 29 to 31). Publish one test Short, confirm it gets impressions, and only then release the backlog. Every zero-view title is untested, not failed.
+- On that test upload, check visibility, any scheduled-but-unpublished state, the made-for-kids flag and vertical aspect ratio. The Nov 17 Shorts run 37 to 43 seconds, so length is not the cause.
+- Retitle the queued Nov 17 batch before any re-push. 'The Clause That Dissolves Clubs' and 'The Port a Trade Deal Forgot' are mood titles with no number and no searchable noun. Lead with the term, for example 'Most favoured nation: the 1860 clause'.
+- 'Trace One Item in Your Kitchen' opens on an imperative and names no object, which is the bottom-five pattern. The magnet short worked because a phone and its rare earth magnet appear by sentence two. Name the product in line one.
+- 'Oil surplus: 1.4 million barrels a day' is the correct title shape: searchable phrase first, exact number second, source (JP Morgan) in sentence one. Use it as the model for commodity titles.
+- Anchor every trade-policy Short to one cargo and one price. The winners each hold a physical object: a forty-foot box, an LNG cargo, a magnet, a per-kilogram floor. The preferential-deal batch is about treaty mechanics and needs a named shipment in its first line.
+- Replace abstract openers with the concrete fact. 'A stranger's port town can lose a season to a signature' should open on the named banana dispute and its year instead. Use only figures the source confirms.
+- Keep Shorts at 36 to 55 seconds and land the payoff before 0:30. The Qatar irony short held only 33 of 57 seconds.
+- The exemption recut is still pending. Open on the twelve million dollar chip seizure, not 'ignore the ban'. That opener held 20 seconds of a 61-second Short.
+- Comments are zero on every upload. End on a task answerable in one comment, such as 'name the country on your coffee bag', and pin the first good reply.
+- No new references this week: nothing uploaded after Oct 31 has data, and the proven winners are already in the reference set.
