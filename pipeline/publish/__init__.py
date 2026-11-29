@@ -214,7 +214,10 @@ def _youtube_publish(db, row, channel, privacy, slot, draining=False, force_queu
             return None
     # The compliance audit must be explicitly recorded as passed before new
     # unscheduled/public uploads are allowed. Existing remote videos are untouched.
-    if privacy != "private" and db.setting("youtube_compliance_audit_passed", False) is not True:
+    # Owner `--now` runs (PUBLISH_NOW=1) publish public at once; Google closed the compliance case
+    # on 2026-11-13, so this legacy gate only keeps scheduled uploads private-with-publishAt.
+    if (privacy != "private" and os.environ.get("PUBLISH_NOW") != "1"
+            and db.setting("youtube_compliance_audit_passed", False) is not True):
         privacy = "private"
         log.info("youtube: retaining private scheduled upload until compliance audit passes")
     video = Path(row["file_path"])

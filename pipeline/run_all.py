@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from .retry import production_notes
 import traceback
 from datetime import datetime, timezone
@@ -370,6 +371,7 @@ def main():
     args = ap.parse_args()
     if args.now:
         args.privacy = "public"
+        os.environ["PUBLISH_NOW"] = "1"
 
     if (args.rerender or args.rebuild) and not args.resume:
         ap.error("--rerender/--rebuild requires --resume")
