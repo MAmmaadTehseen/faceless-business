@@ -211,7 +211,8 @@ With `META_ACCESS_TOKEN_FILMREVIEW` + `META_PAGE_ID_FILMREVIEW` (Page) and `IG_A
 `META_IG_USER_ID_FILMREVIEW` (Instagram Login API) set as Actions secrets, each scheduled run's
 `social` step posts a Short as an Instagram and Facebook Reel on the day its YouTube copy goes
 public (the shared `follow_youtube_to_reels`, one per day, last 7 days only) and one Page link post
-per public long recap. Uploaded Shorts keep a public media copy for this (`content.media_url`),
+per public long recap. Uploaded Shorts keep a durable homelab media copy for this (`content.media_url`,
+`homelab:<key>`; see "Media off Supabase" in AGENTS.md),
 since the Drive MP4s are deleted after upload. Captions use `hashtags` and `caption_question`
 from `channels/filmreview/local.json`. Without the secrets the step is skipped.
 

@@ -71,14 +71,16 @@ def test_hook_line_prefers_spoken_first_sentence():
 
 
 @pytest.fixture
-def meta_db(monkeypatch):
+def meta_db(monkeypatch, tmp_path):
     db = DB()
+    from pipeline.homelab_store import HomelabStore
+    store = HomelabStore(root=str(tmp_path / 'server'), local=True)
+    monkeypatch.setattr('pipeline.homelab_store.store', lambda: store)
     monkeypatch.setattr(publish.youtube, "configured", lambda: False)
     monkeypatch.setattr(publish.meta, "configured", lambda: True)
     monkeypatch.setattr(publish.meta, "ig_configured", lambda: True)
     monkeypatch.setattr(publish.meta, "fb_configured", lambda: True)
-    monkeypatch.setattr(publish, "_media_url", lambda *a: "https://example.invalid/reel.mp4")
-    monkeypatch.setattr(publish, "_local_file", lambda *a: "reel.mp4")
+    monkeypatch.setattr(publish, "_local_file", lambda *a: tmp_path / "reel.mp4")
     ig, fb = Mock(return_value={"id": "ig-1"}), Mock(return_value={"id": "fb-1"})
     monkeypatch.setattr(publish.meta, "publish_instagram_reel", ig)
     monkeypatch.setattr(publish.meta, "publish_facebook_reel", fb)

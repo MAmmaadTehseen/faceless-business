@@ -19,6 +19,29 @@ from .drive import DriveFull, digest
 
 FLOOR = 20 * 1024**3  # keep the data disk from filling
 
+PREFIX = "homelab:"  # media_url/media_key/thumbnail references into this store
+
+
+def is_key(value) -> bool:
+    """True for `homelab:<key>` references written since Supabase Storage was retired (2026-11-30)."""
+    return isinstance(value, str) and value.startswith(PREFIX)
+
+
+def key_of(value) -> str:
+    """Store-relative key of a `homelab:<key>` reference."""
+    return value[len(PREFIX):]
+
+
+def ref(key: str) -> str:
+    return PREFIX + key
+
+
+def store() -> "HomelabStore":
+    """The media store: Short copies (`media/<YYYYMMDD>/<file>`), YouTube queue files
+    (`youtube-queue/<id>/<file>`) and pending thumbnails (`thumbs/<video id>.jpg`) live on the
+    home server instead of Supabase Storage (free plan ran out; database rows stay in Supabase)."""
+    return HomelabStore()
+
 
 def backend_for(metadata=None):
     """Store for an existing checkpoint (its recorded backend) or for new banking (env)."""
@@ -129,3 +152,52 @@ class HomelabStore:
         if folder_id == os.path.normpath(self.root):
             raise RuntimeError('Refusing to delete the stockpile root')
         self._run(f'rm -rf -- {shlex.quote(folder_id)}')
+
+    # ---- media store (Supabase Storage replacement) ----
+    def media_root(self):
+        """Media keys live directly under the root: media/, youtube-queue/, thumbs/."""
+        return self._inside(self.root)
+
+    def put_media(self, key: str, path) -> str:
+        """Copy a local file under the media root; returns the store-relative key."""
+        key = key.lstrip('/')
+        if key == '' or '..' in Path(key).parts:
+            raise ValueError('Invalid media key')
+        target = self._inside(f'{self.media_root()}/{key}')
+        tmp = target + '.part'
+        self._copy(Path(path), tmp, True)
+        self._run(f'mv -f {shlex.quote(tmp)} {shlex.quote(target)}')
+        return key
+
+    def get_media(self, key: str, target) -> Path:
+        """Download a media key to a local path (parents created)."""
+        target = Path(target)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        temporary = target.with_name(target.name + '.part')
+        try:
+            self._copy(self._inside(f'{self.media_root()}/{key.lstrip("/")}'), temporary, False)
+            temporary.replace(target)
+        finally:
+            temporary.unlink(missing_ok=True)
+        return target
+
+    def delete_media(self, keys) -> int:
+        """Remove media keys (missing files are fine); returns how many were deleted.
+        One shell round trip for the whole batch: sync prunes up to 200 objects per run."""
+        paths = []
+        for key in keys:
+            key = str(key).lstrip('/')
+            if key == '' or '..' in Path(key).parts:
+                continue
+            paths.append(shlex.quote(self._inside(f'{self.media_root()}/{key}')))
+        if not paths:
+            return 0
+        listing = ' '.join(paths)
+        out = self._run(f'c=0; for p in {listing}; do [ -e "$p" ] && c=$((c+1)); rm -rf -- "$p"; done; echo $c')
+        try:
+            return int(out.strip().splitlines()[-1] or 0)
+        except ValueError:
+            return 0
+
+    def has_media(self, key: str) -> bool:
+        return self._run(f'test -e {shlex.quote(self._inside(f"{self.media_root()}/{str(key).lstrip('/')}"))} && echo yes || echo no').strip() == 'yes'

@@ -69,10 +69,17 @@ def gh_json(*args):
     return json.loads(result.stdout)
 
 
-def head(url):
+def head(ref):
+    """HTTP status for a media URL, or existence check for a homelab:<key> store reference."""
     import requests
+    from pipeline import homelab_store
+    if homelab_store.is_key(ref):
+        try:
+            return 200 if homelab_store.store().has_media(homelab_store.key_of(ref)) else 404
+        except Exception:
+            return 'network-error'
     try:
-        r = requests.head(url, allow_redirects=True, timeout=20)
+        r = requests.head(ref, allow_redirects=True, timeout=20)
         return r.status_code
     except requests.RequestException:
         return 'network-error'

@@ -113,7 +113,7 @@ def test_history_failure_falls_back(setup, monkeypatch):
     assert caption(db, ch) == ('Original caption', None)
 
 
-def test_publish_and_replay_preserve_metadata_and_facebook(setup, monkeypatch):
+def test_publish_and_replay_preserve_metadata_and_facebook(setup, monkeypatch, tmp_path):
     import pipeline.publish as publish
     db, ch = setup
     ready(db)
@@ -122,8 +122,7 @@ def test_publish_and_replay_preserve_metadata_and_facebook(setup, monkeypatch):
     monkeypatch.setattr(publish.meta, 'configured', lambda: True)
     monkeypatch.setattr(publish.meta, 'ig_configured', lambda: True)
     monkeypatch.setattr(publish.meta, 'fb_configured', lambda: True)
-    monkeypatch.setattr(publish, '_media_url', lambda *a: 'https://example.invalid/reel.mp4')
-    monkeypatch.setattr(publish, '_local_file', lambda *a: 'reel.mp4')
+    monkeypatch.setattr(publish, '_local_file', lambda *a: tmp_path / 'reel.mp4')
     ig = Mock(return_value={'id': 'ig-new'})
     fb = Mock(return_value={'id': 'fb-new'})
     monkeypatch.setattr(publish.meta, 'publish_instagram_reel', ig)
@@ -141,7 +140,7 @@ def test_publish_and_replay_preserve_metadata_and_facebook(setup, monkeypatch):
     assert after['error'] == before['error'] and after['published_at'] == before['published_at']
 
 
-def test_collab_fallback_is_plain_single_reel(setup, monkeypatch):
+def test_collab_fallback_is_plain_single_reel(setup, monkeypatch, tmp_path):
     # Unsupported/unclear capability: even a stray true setting must not send
     # collaborators, upload a second Reel or attempt an invite acceptance.
     from pipeline.publish import meta
@@ -151,16 +150,21 @@ def test_collab_fallback_is_plain_single_reel(setup, monkeypatch):
     monkeypatch.setattr(ch, 'env', lambda *a: 'test-account')
     monkeypatch.setattr(meta, '_ig_tok', lambda: 'test-token')
     monkeypatch.setattr(meta, '_wait_container', lambda *a: None)
-    responses = [Mock(ok=True, json=lambda: {'id': 'container'}), Mock(ok=True, json=lambda: {'id': 'reel'})]
+    video = tmp_path / 'video.mp4'
+    video.write_bytes(b'reel')
+    responses = [Mock(ok=True, json=lambda: {'id': 'container'}), Mock(ok=True, json=lambda: {'success': True}),
+                 Mock(ok=True, json=lambda: {'id': 'reel'})]
     post = Mock(side_effect=responses)
     monkeypatch.setattr(meta.requests, 'post', post)
     monkeypatch.setattr(meta.requests, 'get', Mock(return_value=Mock(ok=True, json=lambda: {'permalink': 'https://example.invalid/reel'})))
-    assert meta.publish_instagram_reel('https://example.invalid/video.mp4', 'caption')['id'] == 'reel'
-    assert post.call_count == 2
+    assert meta.publish_instagram_reel(video, 'caption')['id'] == 'reel'
+    assert post.call_count == 3
     assert 'collaborators' not in post.call_args_list[0].kwargs['data']
+    assert post.call_args_list[1].args[0].startswith('https://rupload.facebook.com/ig-api-upload/')
+    assert post.call_args_list[1].kwargs['headers']['file_size'] == '4'
 
 
-def test_instagram_retry_records_mention(setup, monkeypatch):
+def test_instagram_retry_records_mention(setup, monkeypatch, tmp_path):
     import pipeline.retry as retry
     db, ch = setup
     ready(db)
@@ -169,7 +173,7 @@ def test_instagram_retry_records_mention(setup, monkeypatch):
     db.update('publications', {'content_id': row['id']}, {'platform_id': None})
     pub = db.one('publications', {'content_id': row['id']})
     monkeypatch.setattr(retry, 'restore', lambda *a: row)
-    monkeypatch.setattr(retry, '_media_url', lambda *a: 'https://example.invalid/video.mp4')
+    monkeypatch.setattr(retry, '_local_file', lambda *a: tmp_path / 'video.mp4')
     send = Mock(return_value={'id': 'retry-reel'})
     monkeypatch.setattr(retry.meta, 'publish_instagram_reel', send)
     assert retry.retry_one(db, pub)

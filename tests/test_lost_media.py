@@ -8,7 +8,16 @@ import pytest
 
 from pipeline import publish, run_all
 from pipeline.common import Channel
+from pipeline.homelab_store import HomelabStore
 from test_upload_idempotency import setup, run
+
+
+def _fake_store(tmp_path, monkeypatch):
+    """Local-filesystem homelab store (HOMELAB_LOCAL=1): no SSH, no network."""
+    from pathlib import Path as _P
+    store = HomelabStore(root=str(_P(tmp_path) / 'server'), local=True)
+    monkeypatch.setattr('pipeline.homelab_store.store', lambda: store)
+    return store
 
 
 @pytest.mark.parametrize('cause', ['circuit', 'refresh', 'quota', 'daily_cap', 'uncertain'])
@@ -16,6 +25,7 @@ def test_production_persists_before_queue_or_uncertainty(tmp_path, monkeypatch, 
     from google.auth.exceptions import RefreshError
     db, row, upload = setup(tmp_path, monkeypatch)
     db.sb = Mock()
+    _fake_store(tmp_path, monkeypatch)
     events = []
     original = db.upsert
     def record(table, fields, on):
@@ -159,16 +169,15 @@ def test_short_artifacts_include_paid_script_and_narration():
 
 def test_persisted_queue_survives_fresh_runner(tmp_path, monkeypatch):
     db, row, upload = setup(tmp_path, monkeypatch)
-    objects = {}
     db.tables['quota_log'] = []
     db.sb = Mock()
-    bucket = db.sb.storage.from_.return_value
-    bucket.upload.side_effect = lambda key, data, options: objects.update({key: data})
-    bucket.download.side_effect = objects.__getitem__
     monkeypatch.setattr(publish, 'reserve', lambda *a, **kw: False)
+    store = _fake_store(tmp_path, monkeypatch)
     run(db, row)
     pub = db.one('publications', {'content_id': row['id']})
-    assert objects[pub['media_key']] == b'video'
+    assert pub['media_key'].startswith('homelab:youtube-queue/video/')
+    stored = Path(store.root) / 'youtube-queue/video' / Path(row['file_path']).name
+    assert stored.read_bytes() == b'video'
     Path(row['file_path']).unlink()
     monkeypatch.setattr('pipeline.common.OUT_DIR', tmp_path/'fresh-runner')
     restored = publish._restore_queue(db, dict(row), pub)
@@ -185,19 +194,18 @@ def test_rebuild_live_publication_never_uploads(tmp_path, monkeypatch):
     upload.assert_not_called()
 
 
-def test_large_queue_file_uses_release_before_queue(tmp_path, monkeypatch):
+def test_queue_media_has_no_size_cap_on_homelab(tmp_path, monkeypatch):
+    """The 45 MB Supabase object cap is gone: every queue copy goes to the homelab store."""
     db, row, upload = setup(tmp_path, monkeypatch)
     db.sb = Mock()
     db.tables['quota_log'] = []
-    monkeypatch.setattr(publish, 'BIG_FILE', 1)
+    store = _fake_store(tmp_path, monkeypatch)
     monkeypatch.setattr(publish, 'reserve', lambda *a, **kw: False)
-    release = Mock(return_value='https://github.com/owner/repo/releases/download/queue/video.mp4')
-    monkeypatch.setattr(publish.meta, '_github_release_url', release)
+    Path(row['file_path']).write_bytes(b'x' * 100)
     run(db, row)
     pub = db.one('publications', {'content_id': row['id']})
-    assert pub['media_key'] == release.return_value
-    release.assert_called_once()
-    db.sb.storage.from_.assert_not_called()
+    assert pub['media_key'] == f'homelab:youtube-queue/video/{Path(row["file_path"]).name}'
+    assert (Path(store.root) / 'youtube-queue/video' / Path(row['file_path']).name).exists()
     upload.assert_not_called()
 
 

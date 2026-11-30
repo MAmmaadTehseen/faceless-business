@@ -27,7 +27,8 @@ def isolated_database(monkeypatch, tmp_path):
     def offline(*args, **kwargs):
         raise AssertionError('External network access is disabled in tests')
     def local_process(args, *other, **kwargs):
-        if isinstance(args, (list, tuple)) and str(args[0]).split('/')[-1] in ('gh','curl','wget'):
+        # ssh/scp reach the home-server media/stockpile store; tests use HomelabStore(local=True) only.
+        if isinstance(args, (list, tuple)) and str(args[0]).split('/')[-1] in ('gh','curl','wget','ssh','scp'):
             raise AssertionError('External CLI access is disabled in tests')
         return original_run(args, *other, **kwargs)
     monkeypatch.setattr(socket.socket, 'connect', offline)

@@ -1,10 +1,10 @@
 """Instagram Reels + Facebook Reels via the Graph API.
-Instagram needs a public, direct mp4 URL. We put the file in a public Supabase Storage bucket (free tier)
-when Supabase is configured, else as a GitHub release asset (public repo)."""
+Instagram publishes with the resumable upload API from a local file (no public URL). Durable media
+copies (Shorts for fresh-runner restores, queued YouTube files, pending thumbnails) live on the
+home-server store (pipeline/homelab_store.py), not Supabase Storage, whose free plan ran out 2026-11-29."""
 from __future__ import annotations
 
 import os
-import subprocess
 import time
 from pathlib import Path
 
@@ -82,36 +82,55 @@ def refresh_ig_token(db, channel: Channel, min_age_days: int = 7) -> bool:
 
 
 def public_url_for(video: Path, tag: str) -> str:
-    """Return a public direct URL for the mp4. Prefers Supabase Storage bucket 'media' (public)."""
-    url, key = os.getenv("SUPABASE_URL"), os.getenv("SUPABASE_SERVICE_KEY")
-    if url and key:
-        from supabase import create_client
-        sb = create_client(url, key)
-        try:
-            sb.storage.create_bucket("media", options={"public": True})
-        except Exception:
-            pass
-        path = f"{tag}/{video.name}"
-        with open(video, "rb") as f:
-            sb.storage.from_("media").upload(path, f, {"content-type": "video/mp4", "upsert": "true"})
-        return sb.storage.from_("media").get_public_url(path)
-    return _github_release_url(video, tag)
+    """Deprecated former helper: the public Supabase `media` bucket is retired (2026-11-30).
+    Kept only as a loud failure so stale callers cannot silently re-upload to Storage."""
+    raise RuntimeError("public media URLs are retired; publish_instagram_reel takes a local file "
+                       "and Short copies go to the homelab media store (see store_media)")
+
+
+def store_media(key: str, path) -> str:
+    """Copy a file to the home-server media store; returns the `homelab:<key>` reference.
+
+    If the store is unreachable this raises, so uploads that need the file fail clearly;
+    there is no Supabase fallback."""
+    from .. import homelab_store
+    return homelab_store.ref(homelab_store.store().put_media(key, path))
+
+
+def fetch_media(ref_or_url: str, target) -> Path:
+    """Fetch a `homelab:<key>` reference to a local path. Legacy http(s) URLs (dead Supabase
+    copies, GitHub release assets) are downloaded with requests; failures propagate."""
+    from .. import homelab_store
+    target = Path(target)
+    if homelab_store.is_key(ref_or_url):
+        return homelab_store.store().get_media(homelab_store.key_of(ref_or_url), target)
+    import requests
+    target.parent.mkdir(parents=True, exist_ok=True)
+    temporary = target.with_name(target.name + ".part")
+    try:
+        with requests.get(ref_or_url, stream=True, timeout=900) as r:
+            r.raise_for_status()
+            with open(temporary, "wb") as fh:
+                for chunk in r.iter_content(1 << 20):
+                    fh.write(chunk)
+        temporary.replace(target)
+    finally:
+        temporary.unlink(missing_ok=True)
+    return target
+
+
+def delete_media(refs) -> int:
+    """Delete `homelab:<key>` references from the store; legacy URLs are ignored."""
+    from .. import homelab_store
+    keys = [homelab_store.key_of(r) for r in refs if homelab_store.is_key(r)]
+    return homelab_store.store().delete_media(keys) if keys else 0
 
 
 def _github_release_url(video: Path, tag: str) -> str:
-    """Fallback: GitHub release asset (public repo). Needs gh CLI with GH_TOKEN."""
-    repo = os.getenv("GITHUB_REPOSITORY")
-    cmd_base = ["gh", "release"]
-    env = os.environ.copy()
-    if repo:
-        cmd_base += []  # gh picks GITHUB_REPOSITORY up automatically
-    try:
-        subprocess.run([*cmd_base, "view", tag], capture_output=True, env=env, check=True)
-    except subprocess.CalledProcessError:
-        subprocess.run([*cmd_base, "create", tag, "--title", tag, "--notes", "temporary media host for Meta publishing"], check=True, env=env)
-    subprocess.run([*cmd_base, "upload", tag, str(video), "--clobber"], check=True, env=env)
-    repo = repo or subprocess.run(["gh", "repo", "view", "--json", "nameWithOwner", "-q", ".nameWithOwner"], capture_output=True, text=True, check=True).stdout.strip()
-    return f"https://github.com/{repo}/releases/download/{tag}/{video.name}"
+    """Legacy fallback (GitHub release asset). Retired with the Storage move: new queue media
+    goes to the homelab store, which has no 50 MB object cap. Kept because old publication
+    rows still carry release-asset URLs, so owners can look them up; it never runs in the pipeline."""
+    raise RuntimeError("GitHub-release media hosting is retired; queue media lives on the homelab store")
 
 
 def _publish_response(response):
@@ -134,12 +153,26 @@ def _wait_container(container_id: str, timeout: int = 600) -> None:
     raise RuntimeError("meta container timed out")
 
 
-def publish_instagram_reel(video_url: str, caption: str, thumb_offset_ms: int = 2000) -> dict:
+def publish_instagram_reel(video: Path, caption: str, thumb_offset_ms: int = 2000) -> dict:
+    """Resumable IG upload: no public URL is needed, so media never leaves the homelab/runner.
+
+    1. POST {IG}/{ig_user}/media with upload_type=resumable -> container id
+    2. POST the file bytes to rupload.facebook.com/ig-api-upload/v21.0/{container_id}
+    3. wait for FINISHED, then media_publish as before."""
     ig = _current.env("META_IG_USER_ID")
-    r = _publish_response(requests.post(f"{IG}/{ig}/media", data={"media_type": "REELS", "video_url": video_url, "caption": caption[:2200],
-                                              "share_to_feed": "true", "thumb_offset": thumb_offset_ms, "access_token": _ig_tok()}, timeout=60))
+    video = Path(video)
+    r = _publish_response(requests.post(f"{IG}/{ig}/media", data={"media_type": "REELS", "upload_type": "resumable",
+                                              "caption": caption[:2200], "share_to_feed": "true",
+                                              "thumb_offset": thumb_offset_ms, "access_token": _ig_tok()}, timeout=60))
     if "id" not in r:
         raise RuntimeError(f"instagram container failed: {r}")
+    size = video.stat().st_size
+    with open(video, "rb") as f:
+        up = _publish_response(requests.post(f"https://rupload.facebook.com/ig-api-upload/v21.0/{r['id']}",
+                           headers={"Authorization": f"OAuth {_ig_tok()}", "offset": "0", "file_size": str(size)},
+                           data=f, timeout=600))
+    if not up.get("success"):
+        raise RuntimeError(f"instagram reel upload failed: {up}")
     _wait_container(r["id"])
     p = _publish_response(requests.post(f"{IG}/{ig}/media_publish", data={"creation_id": r["id"], "access_token": _ig_tok()}, timeout=60))
     if "id" not in p:

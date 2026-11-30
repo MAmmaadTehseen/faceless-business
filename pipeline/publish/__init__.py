@@ -86,23 +86,20 @@ def _next_slot(db, kind: str, channel: Channel | None = None, *, now=None,
                 candidate = candidate.replace(hour=int(hour), minute=0, second=0, microsecond=0)  # never spill into the night
 
 
-BIG_FILE = 45 * 1024 * 1024   # Supabase free tier caps objects at 50 MB; larger queued files go to a GitHub release
-
-
 def _persist_queue(db, row):
-    """Store privately so another Actions runner can drain the queue. Big files go to a release asset (key = URL)."""
+    """Store queued media on the home server so another Actions runner can drain the queue.
+
+    Keys are `youtube-queue/<content id>/<file name>`; the publication row records them as
+    `homelab:<key>` references (Supabase Storage is retired: free plan ran out 2026-11-29).
+    SQLite is the local dev backend: its existing file is the durable copy, so no upload."""
+    from .. import homelab_store
     fields = {}
     if db.sb:
         for column, key_column in (("file_path", "media_key"), ("thumbnail_path", "thumbnail_key")):
             if row.get(column):
                 path = Path(row[column])
-                if path.stat().st_size > BIG_FILE:
-                    fields[key_column] = meta._github_release_url(path, tag=f"queue-{datetime.now(timezone.utc):%Y%m%d}")
-                    continue
-                key = f"{row['id']}/{path.name}"
-                db.sb.storage.from_("youtube-queue").upload(key, path.read_bytes(),
-                    {"upsert": "true", "content-type": "video/mp4" if column == "file_path" else "image/jpeg"})
-                fields[key_column] = key
+                key = f"youtube-queue/{row['id']}/{path.name}"
+                fields[key_column] = homelab_store.ref(homelab_store.store().put_media(key, path))
     return fields
 
 
@@ -110,7 +107,7 @@ def _queue_media(db, row, existing=None):
     """Require durable media before committing a queue transition.
 
     SQLite is a local development backend; its existing file is the durable copy.
-    Production must have a private storage/release key, never just a runner path.
+    Production must have a homelab/release key, never just a runner path.
     """
     if not Path(row.get("file_path") or "").is_file():
         from ..retry import restore
@@ -126,32 +123,40 @@ def _queue_media(db, row, existing=None):
 
 
 def _restore_queue(db, row, pub):
-    if db.sb or any(str(pub.get(k) or "").startswith("https://") for k in ("media_key", "thumbnail_key")):
-        from ..common import OUT_DIR
-        work = OUT_DIR / row["id"]
-        work.mkdir(parents=True, exist_ok=True)
-        for column, key_column in (("file_path", "media_key"), ("thumbnail_path", "thumbnail_key")):
-            if row.get(column) and Path(row[column]).is_file():
-                continue
-            key = pub.get(key_column)
-            if not key:
-                continue
-            target = work / Path(key).name
-            temporary = target.with_suffix(target.suffix + ".part")
-            try:
-                if key.startswith("https://"):
-                    import requests
-                    with requests.get(key, stream=True, timeout=900) as r:
-                        r.raise_for_status()
-                        with open(temporary, "wb") as fh:
-                            for chunk in r.iter_content(1 << 20):
-                                fh.write(chunk)
-                else:
-                    temporary.write_bytes(db.sb.storage.from_("youtube-queue").download(key))
+    """Re-materialise queued media on this runner.
+
+    `homelab:<key>` references come from the home-server store. Legacy `https://` keys
+    (GitHub release assets) download over HTTP. Legacy plain keys (pre-2026-11-30 Supabase
+    `youtube-queue` bucket copies) are recognized but no longer fetched: the bucket is retired,
+    so they count as missing media and the caller falls back to artifacts/rebuild like any
+    failed download."""
+    from .. import homelab_store
+    from ..common import OUT_DIR
+    work = OUT_DIR / row["id"]
+    work.mkdir(parents=True, exist_ok=True)
+    for column, key_column in (("file_path", "media_key"), ("thumbnail_path", "thumbnail_key")):
+        if row.get(column) and Path(row[column]).is_file():
+            continue
+        key = pub.get(key_column)
+        if not key:
+            continue
+        name = homelab_store.key_of(key) if homelab_store.is_key(key) else key
+        target = work / Path(name).name
+        temporary = target.with_suffix(target.suffix + ".part")
+        try:
+            if homelab_store.is_key(key):
+                homelab_store.store().get_media(homelab_store.key_of(key), temporary)
                 temporary.replace(target)
-            finally:
-                temporary.unlink(missing_ok=True)
-            row[column] = str(target)
+            elif str(key).startswith("https://"):
+                meta.fetch_media(key, temporary)
+                temporary.replace(target)
+            else:
+                log.warning("queue media for %s is a retired Supabase bucket key (%s); treating as missing",
+                            row["id"], key_column)
+                continue
+        finally:
+            temporary.unlink(missing_ok=True)
+        row[column] = str(target)
     return row
 
 
@@ -303,13 +308,17 @@ def _youtube_publish(db, row, channel, privacy, slot, draining=False, force_queu
             saved_media = {**(existing or {}), **media_fields}
             keys = [saved_media[k] for k in ("media_key", "thumbnail_key") if saved_media.get(k)]
             try:
-                bucket_keys = [k for k in keys if not k.startswith("https://")]
-                if bucket_keys:
-                    db.sb.storage.from_("youtube-queue").remove(bucket_keys)
-                for url in (k for k in keys if k.startswith("https://")):
-                    tag, name = url.rsplit("/", 2)[-2:]
-                    import subprocess
-                    subprocess.run(["gh", "release", "delete-asset", tag, name, "-y"], capture_output=True)
+                from .. import homelab_store
+                store_keys = [homelab_store.key_of(k) for k in keys if homelab_store.is_key(k)]
+                if store_keys:
+                    homelab_store.store().delete_media(store_keys)
+                for key in (k for k in keys if not homelab_store.is_key(k)):
+                    # Legacy queue copies: release-asset URLs. Retired Supabase bucket keys are
+                    # left for the owner to clear with the bucket itself.
+                    if str(key).startswith("https://"):
+                        tag, name = key.rsplit("/", 2)[-2:]
+                        import subprocess
+                        subprocess.run(["gh", "release", "delete-asset", tag, name, "-y"], capture_output=True)
                 if keys:
                     db.update("publications", {"content_id": row["id"], "platform": "youtube"},
                               {"media_key": None, "thumbnail_key": None})
@@ -356,35 +365,27 @@ def _youtube_publish(db, row, channel, privacy, slot, draining=False, force_queu
         return None
 
 
-def _media_url(db, s) -> str:
-    """Public mp4 URL for a Short: stored at production time, else uploaded now from the local file."""
+def _media_ref(db, s) -> str:
+    """Durable Short copy reference: stored at production time, else copied to the homelab
+    store now. Values are `homelab:<key>` (legacy rows keep their old http URL until pruned)."""
     if s.get("media_url"):
         return s["media_url"]
-    url = meta.public_url_for(Path(s["file_path"]), tag=f"media-{datetime.now(timezone.utc):%Y%m%d}")
-    db.update("content", {"id": s["id"]}, {"media_url": url})
-    s["media_url"] = url
-    return url
+    path = Path(s["file_path"])
+    key = f"media/{datetime.now(timezone.utc):%Y%m%d}/{path.name}"
+    ref = meta.store_media(key, path)
+    db.update("content", {"id": s["id"]}, {"media_url": ref})
+    s["media_url"] = ref
+    return ref
 
 
 def _local_file(db, s) -> Path:
-    """Local mp4 for a Short; on a fresh runner, download it from its public media URL."""
+    """Local mp4 for a Short; on a fresh runner, fetch it from its durable media reference."""
     f = Path(s.get("file_path") or "")
     if f.is_file():
         return f
-    import requests
     from ..common import OUT_DIR
     target = OUT_DIR / s["id"] / f"{s['id']}.mp4"
-    target.parent.mkdir(parents=True, exist_ok=True)
-    with requests.get(_media_url(db, s), stream=True, timeout=600) as r:
-        r.raise_for_status()
-        temporary = target.with_suffix(".mp4.part")
-        try:
-            with open(temporary, "wb") as fh:
-                for chunk in r.iter_content(1 << 20):
-                    fh.write(chunk)
-            temporary.replace(target)
-        finally:
-            temporary.unlink(missing_ok=True)
+    meta.fetch_media(_media_ref(db, s), target)
     return target
 
 
@@ -392,11 +393,11 @@ REELS_FOLLOW_DAYS = 7
 
 
 def _stale_media_url(url: str) -> bool:
-    """A Supabase Storage URL on a different project than the current SUPABASE_URL is dead."""
+    """Any Supabase Storage URL is dead media now: the public `media` bucket was retired with
+    the Storage move (2026-11-30), and URLs from another project were already dead."""
     from urllib.parse import urlparse
-    here = urlparse(os.getenv("SUPABASE_URL") or "").hostname
     there = urlparse(url).hostname or ""
-    return bool(here) and there.endswith(".supabase.co") and there != here
+    return there.endswith(".supabase.co")
 
 
 def follow_youtube_to_reels(db, channel) -> int:
@@ -422,7 +423,7 @@ def follow_youtube_to_reels(db, channel) -> int:
         if want <= have:
             continue
         if s.get("media_url") and _stale_media_url(s["media_url"]):
-            s = {**s, "media_url": None}  # points at storage we no longer own (old Supabase project)
+            s = {**s, "media_url": None}  # points at the retired Supabase media bucket (or an old project's)
         if not Path(s.get("file_path") or "").is_file():
             # Verify media even when media_url is set: publish_short records failed
             # instagram/facebook rows for its own errors, and media nobody can fetch
@@ -455,19 +456,21 @@ PENDING_THUMB = "yt_thumbnail_pending_"
 
 def remember_pending_thumbnail(db, channel, video_id: str, thumbnail: Path) -> None:
     """Keep a rejected custom thumbnail (unverified channel, quota) so sync can retry thumbnails.set."""
+    from .. import homelab_store
     try:
         key = f"thumbs/{video_id}.jpg"
         if db.sb:
-            db.sb.storage.from_("youtube-queue").upload(key, thumbnail.read_bytes(), {"upsert": "true", "content-type": "image/jpeg"})
+            ref = homelab_store.ref(homelab_store.store().put_media(key, thumbnail))
         else:
-            key = str(thumbnail)
-        db.set_setting(PENDING_THUMB + video_id, {"channel": channel.key, "key": key, "at": now_iso()})
+            ref = str(thumbnail)
+        db.set_setting(PENDING_THUMB + video_id, {"channel": channel.key, "key": ref, "at": now_iso()})
     except Exception as e:
         log.warning("could not retain thumbnail for retry on %s (%s)", video_id, type(e).__name__)
 
 
 def retry_pending_thumbnails(db, channel, limit: int = 10) -> int:
     """Sync step: re-send custom thumbnails that failed at upload (50 units each, reserved)."""
+    from .. import homelab_store
     rows = db.sb.table("settings").select("key,value").like("key", PENDING_THUMB + "%").execute().data if db.sb else \
         [r for r in db.select("settings") if str(r["key"]).startswith(PENDING_THUMB)]
     done = 0
@@ -485,16 +488,28 @@ def retry_pending_thumbnails(db, channel, limit: int = 10) -> int:
         video_id = r["key"][len(PENDING_THUMB):]
         try:
             from ..common import OUT_DIR
-            if db.sb:
+            key = v.get("key") or ""
+            if homelab_store.is_key(key):
                 local = OUT_DIR / "thumbs" / f"{video_id}.jpg"
                 local.parent.mkdir(parents=True, exist_ok=True)
-                local.write_bytes(db.sb.storage.from_("youtube-queue").download(v["key"]))
+                homelab_store.store().get_media(homelab_store.key_of(key), local)
+            elif str(key).startswith("/"):
+                local = Path(key)  # legacy sqlite path
             else:
-                local = Path(v["key"])
+                # Legacy Supabase bucket key: the bucket is retired, so this thumbnail is
+                # unrestorable. Drop the pending marker instead of retrying forever.
+                log.warning("pending thumbnail for %s points at the retired Storage bucket; dropping", video_id)
+                if db.sb:
+                    db.sb.table("settings").delete().eq("key", r["key"]).execute()
+                else:
+                    db.conn.execute("delete from settings where key=?", (r["key"],))
+                    db.conn.commit()
+                continue
             youtube.use_channel(channel)
             youtube.set_thumbnail(video_id, local)
+            if homelab_store.is_key(key):
+                homelab_store.store().delete_media([homelab_store.key_of(key)])
             if db.sb:
-                db.sb.storage.from_("youtube-queue").remove([v["key"]])
                 db.sb.table("settings").delete().eq("key", r["key"]).execute()
             else:
                 db.conn.execute("delete from settings where key=?", (r["key"],))
@@ -558,7 +573,7 @@ def publish_short(db, short_row, channel, privacy, long_url=None, *, slot=None, 
         raise RuntimeError("Refusing to publish placeholder or unapproved Short")
     if db.sb and not s.get("media_url") and s.get("file_path") and Path(s["file_path"]).is_file():
         try:
-            _media_url(db, s)
+            _media_ref(db, s)
         except Exception as exc:
             log.warning("short media persistence deferred for %s (%s)", s["id"], type(exc).__name__)
     desc = short_description(s, channel, long_url)
@@ -588,9 +603,8 @@ def publish_short(db, short_row, channel, privacy, long_url=None, *, slot=None, 
                 r = {"id": ig["platform_id"], "url": ig.get("url")}
                 mention_metadata = ig.get("error")
             else:
-                url = _media_url(db, s)
                 ig_caption, mention_metadata = instagram_caption(db, s, channel, caption)
-                r = meta.publish_instagram_reel(url, ig_caption)
+                r = meta.publish_instagram_reel(_local_file(db, s), ig_caption)
             record(db, {"content_id": s["id"], "platform": "instagram", "platform_id": r["id"], "url": r.get("url"), "privacy": "public",
                                        "status": "live", "published_at": (ig or {}).get("published_at") or now_iso(),
                                        "error": mention_metadata}, on="content_id,platform")

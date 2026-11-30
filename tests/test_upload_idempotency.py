@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta, timezone
 import json
+from pathlib import Path
 from unittest.mock import Mock
 import pytest
 from pipeline.common import Channel
@@ -107,11 +108,13 @@ def test_private_short_persists_missing_media_on_resume(tmp_path,monkeypatch):
     db,row,_=setup(tmp_path,monkeypatch);row['kind']='short';db.sb=Mock()
     monkeypatch.setattr(publish.youtube,'configured',lambda:False)
     monkeypatch.setattr(publish.meta,'configured',lambda:False)
-    media=Mock(return_value='https://media.test/video.mp4')
-    monkeypatch.setattr(publish.meta,'public_url_for',media)
+    from pipeline.homelab_store import HomelabStore
+    store=HomelabStore(root=str(tmp_path/'server'),local=True)
+    monkeypatch.setattr('pipeline.homelab_store.store',lambda: store)
     publish.publish_short(db,row,Channel(),'private')
-    assert db.one('content',{'id':'video'})['media_url']=='https://media.test/video.mp4'
-    media.assert_called_once()
+    ref=db.one('content',{'id':'video'})['media_url']
+    assert ref==f'homelab:media/20261130/{Path(row["file_path"]).name}'
+    assert (tmp_path/'server'/'media/20261130'/Path(row['file_path']).name).read_bytes()==b'video'
 
 
 def test_sqlite_conditional_null_update(tmp_path):

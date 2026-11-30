@@ -240,18 +240,21 @@ def test_cancelled_status_mapping():
         assert result.stdout.strip() == expected
 
 
-def test_restore_live_meta_public_bucket_last(monkeypatch, tmp_path):
+def test_meta_public_bucket_fallback_is_gone(monkeypatch, tmp_path):
+    """The retired Supabase `media` bucket is never re-uploaded or read: a Meta retry whose
+    media is missing fails clearly with media_not_recoverable instead."""
+    import pytest
     import pipeline.retry as retry
     db = Mock()
     db.one.return_value = {'status': 'live'}
-    db.sb.storage.from_.return_value.get_public_url.return_value = 'https://media/production.mp4'
+    db.sb = Mock()
     monkeypatch.setattr(retry, '_restore_queue', lambda db, row, pub: row)
+    monkeypatch.setattr(retry, '_local_file', Mock(side_effect=OSError('no local media')))
     monkeypatch.setattr(retry, '_api', Mock(return_value={'workflow_runs': []}))
-    local = Mock(return_value=tmp_path / 'restored.mp4')
-    monkeypatch.setattr(retry, '_local_file', local)
-    result = retry.restore(db, {'id': 'tradewinds-2026-10-30-short-test', 'channel': 'tradewinds'}, {'platform': 'facebook'})
-    assert result['media_url'] == 'https://media/production.mp4'
-    db.sb.storage.from_.return_value.get_public_url.assert_called_once_with('media-20261030/tradewinds-2026-10-30-short-test.mp4')
+    with pytest.raises(FileNotFoundError, match='No uploadable file found'):
+        retry.restore(db, {'id': 'tradewinds-2026-10-30-short-test', 'channel': 'tradewinds',
+                           'qa_notes': None}, {'platform': 'facebook'})
+    db.sb.storage.from_.assert_not_called()
 
 
 def test_production_notes_preserves_issues_and_provenance(monkeypatch):

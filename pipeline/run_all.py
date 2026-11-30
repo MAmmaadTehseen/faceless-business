@@ -277,8 +277,8 @@ def produce_one(db: DB, claude: Claude | None, footage: Footage, *, dry_run: boo
         if not rerender and existing and existing.get("qa_status") == "passed" and Path(existing.get("file_path") or "").is_file():
             if publish and not existing.get("media_url") and not existing.get("placeholder"):
                 try:
-                    from .publish import _media_url
-                    _media_url(db, existing)
+                    from .publish import _media_ref
+                    _media_ref(db, existing)
                 except Exception as exc:
                     log.warning("resumed short media persistence deferred for %s (%s)", sid, type(exc).__name__)
             shorts.append({"id": sid, "file": Path(existing["file_path"])})
@@ -306,10 +306,11 @@ def produce_one(db: DB, claude: Claude | None, footage: Footage, *, dry_run: boo
             continue
         if publish and not footage.placeholder:
             try:
-                from .publish import meta
-                db.update("content", {"id": sid}, {"media_url": meta.public_url_for(res["file"], tag=f"media-{datetime.now(timezone.utc):%Y%m%d}")})
+                from .publish import meta as publish_meta
+                key = f"media/{datetime.now(timezone.utc):%Y%m%d}/{res['file'].name}"
+                db.update("content", {"id": sid}, {"media_url": publish_meta.store_media(key, res["file"])})
             except Exception as e:
-                log.warning("short %s: could not store public media url (%s)", sid, type(e).__name__)
+                log.warning("short %s: could not store durable media copy (%s)", sid, type(e).__name__)
         shorts.append({"id": sid, **res})
 
     result = {"content_id": content_id, "video": str(video), "thumbnail": str(thumb), "shorts": [str(s["file"]) for s in shorts], "title": data["title"]}

@@ -1033,3 +1033,38 @@ No code this run. The pipeline cannot publish, sync or write settings until the 
 
 - Restriction lift, then media prune count (next run).
 - Unchanged: native-language tags (2026-12-02), Ten Tongues title A/B and hour rotation plus the language table above (2026-12-04/08), round 5 visuals (2026-12-08), Related video (2026-12-09), quick vs standard Shorts (January).
+
+## 2026-11-30 (round 8): media off Supabase Storage
+
+### Change
+
+The 402 restriction (yesterday's finding) is a storage problem, so the pipeline stops storing
+files in Supabase Storage entirely instead of waiting for the cycle reset. Database rows stay in
+Supabase; every video/image file the pipeline needs to keep now lives on the home-server store
+(`pipeline/homelab_store.py`, Tailscale + SSH, the same store the stockpile already uses; 287 GB
+with a 20 GiB floor). No new paid service.
+
+- Instagram Reels publish through the resumable upload API from the local file (`POST /{ig_user}/media`
+  with `upload_type=resumable`, file bytes to `rupload.facebook.com/ig-api-upload/v21.0/{container_id}`,
+  then the existing wait + `media_publish`). No public URL is fetched by Instagram anymore, so the
+  public `media` bucket is not needed for Reels and no egress is spent on fetches.
+- Durable references are `homelab:<key>` in the existing columns: Short copies under
+  `media/<YYYYMMDD>/<file>` (`content.media_url`), queued YouTube files under
+  `youtube-queue/<content id>/<file>` (`publications.media_key`/`thumbnail_key`), pending thumbnails
+  under `thumbs/<video id>.jpg`. Restore paths still accept legacy release-asset URLs; retired
+  Supabase bucket keys count as missing media so the usual artifact/rebuild fallbacks apply. No size
+  cap on queue files (the 45 MB Supabase object limit is gone), so neither the release-asset
+  checkpoint nor its `contents: write` reason remains for new media.
+- Workflows that read or write those files (produce, shorts, sync, words, recap, retry) join the
+  tailnet and write the SSH key like bank.yml, gated on `vars.STOCKPILE_BACKEND == 'homelab'`; the
+  store being unreachable fails uploads loudly with no Storage fallback.
+- `media_prune` (yesterday) is repointed at the homelab store with the same settings and eligibility:
+  a Short's copy is deleted once its YouTube is public past `media_keep_days` and no Reels are still
+  queued or pending. Its settings and semantics are unchanged.
+
+### Measuring
+
+- After the restriction lifts: first sync's "media prune" log line, Supabase Usage > Storage size
+  over the next cycle, and the `exceed_*_quota` errors disappearing from sync/engage/words runs.
+- Owner to-do while the restriction lasts: delete the old `media/` and `youtube-queue/` folders in
+  the Supabase dashboard (storage is cycle-averaged); the code no longer reads either bucket.

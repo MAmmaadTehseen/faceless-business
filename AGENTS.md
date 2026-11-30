@@ -69,7 +69,7 @@ Add `-f rerender=true` to rebuild the long video and Shorts from saved scripts/s
   failed. Drain continues past these rows so later uploads are not starved.
   Run `python -m pipeline.sync --drain-only --channel <key>` to drain without other sync work.
   Public Meta Reels still publish immediately.
-  Queued files live in private Supabase Storage `youtube-queue`, so fresh runners can drain them.
+  Queued files live on the home-server store under `youtube-queue/` (see "Media off Supabase (2026-11-30)"), so fresh runners can drain them.
   Apply migration 004 then `supabase/migrations/010_quota_uploads.sql` before deploying;
   migration 010 is required for existing databases as well.
   The dashboard's `youtube_quota_units_per_day` field stays; `youtube_uploads_per_day` exists
@@ -415,3 +415,27 @@ are absent. Review database ACLs/policies as well. The anon check does not test 
 - Fonts: channel.json `style.fonts.caption/headline` -> `assets/fonts/ofl/` (OFL), resolved by `render.font_for`; copied to `motion/public/fonts` at bundle time (git-ignored copies). Captions are an ASS file built from TTS word timings (`render.write_ass`): 2-3 words, white with black outline, the spoken word in the accent. libass `fontsdir` must be exactly the caption font's folder.
 - Concat with `-c copy` needs identical timebase/pix_fmt: every slot passes `render._uniform` (yuv420p, 30 fps, 1/15360).
 - Owner one-off `--now` (run_all and words): public immediately, no backlog brake, publish_at set to the upload time.
+
+## Media off Supabase (2026-11-30)
+- The Supabase free plan (1 GB storage / 5 GB egress) got the project restricted on 2026-11-29, so
+  the pipeline no longer writes any video/image file to Supabase Storage. Database rows stay there;
+  files live on the home-server store (`pipeline/homelab_store.py`, Tailscale + SSH, same backend the
+  stockpile uses). `pipeline/article.py`'s hub thumbnail upload to the `media` bucket is the only
+  Storage use left (tiny; public pages need it).
+- `meta.publish_instagram_reel(video: Path, caption)` now uploads the local file with the Instagram
+  resumable API (POST `/{ig_user}/media` with `upload_type=resumable` -> container id -> file bytes to
+  `rupload.facebook.com/ig-api-upload/v21.0/{container_id}` -> wait -> `media_publish`). No public URL is
+  created for Reels anymore; every caller passes a local file, restoring it first (`_local_file`).
+- Durable references are `homelab:<key>`: Short copies `media/<YYYYMMDD>/<file>` in `content.media_url`
+  (`_media_ref`), queued YouTube files `youtube-queue/<content id>/<file>` in `publications.media_key` /
+  `thumbnail_key`, pending thumbnails `thumbs/<video id>.jpg`. `meta.store_media` / `meta.fetch_media` /
+  `meta.delete_media` wrap the store. Restore paths still accept legacy `https://` release-asset URLs;
+  legacy plain `youtube-queue` bucket keys and Supabase `media` URLs count as missing media (callers fall
+  back to artifacts/rebuild). If the homelab store is unreachable, uploads that need a file fail loudly;
+  there is no Storage fallback. The 45 MB queue cap and release-asset checkpoint are gone.
+- Every workflow that reads/writes those files (produce, shorts, sync, words, recap, retry; bank and
+  engage unchanged) joins the tailnet and writes the SSH key exactly like bank.yml, gated on
+  `vars.STOCKPILE_BACKEND == 'homelab'`, and sets `HOMELAB_SSH_KEY_FILE`.
+- `media_prune` now deletes a Short's homelab copy (settings unchanged: `media_prune_enabled`,
+  `media_keep_days`, `media_prune_max_per_run`) once its YouTube is public past the keep window and no
+  Reels are still queued/pending, then clears `content.media_url`.

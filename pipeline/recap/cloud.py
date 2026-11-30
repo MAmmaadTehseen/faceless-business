@@ -658,8 +658,8 @@ def regenerate(db, accounts_, project_id, piece, runner=None, log=print):
 
 
 def persist_short_media(db, state, work, log=print):
-    """Keep a public copy of each uploaded Short so Reels can follow YouTube after the Drive MP4s are gone."""
-    from pipeline.publish import _media_url
+    """Keep a durable copy of each uploaded Short so Reels can follow YouTube after the Drive MP4s are gone."""
+    from pipeline.publish import _media_ref
     for name, item in state.get("items", {}).items():
         video = work / name / "video.mp4"
         if name == "long" or not item.get("uploaded") or not video.exists():
@@ -669,7 +669,7 @@ def persist_short_media(db, state, work, log=print):
         if not row or row.get("media_url"):
             continue
         try:
-            _media_url(db, {**row, "file_path": str(video)})
+            _media_ref(db, {**row, "file_path": str(video)})
         except Exception as exc:
             log(f"recap cloud: media copy for {name} deferred: {type(exc).__name__}")
 

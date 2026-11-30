@@ -38,7 +38,8 @@ on:
         type: choice
         options: ["", anthropic, lunaroute]
         default: ""
-# contents: write lets large queued media (>45 MB) be checkpointed as release assets before upload, like shorts.yml.
+# contents: write is kept for git pushes (persona learnings) and legacy release-asset cleanup;
+# queued media itself now goes to the home-server store (STOCKPILE_BACKEND=homelab), not releases.
 permissions:
   contents: write
 concurrency:

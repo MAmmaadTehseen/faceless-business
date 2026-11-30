@@ -1,9 +1,10 @@
-"""Delete Short mp4s from the public Supabase `media` bucket once nothing can still need them.
+"""Delete a Short's homelab media copy once nothing can still need it.
 
-Every produced Short is copied to `media/media-YYYYMMDD/<file>.mp4` so Instagram can fetch it
-and fresh runners can restore it. Nothing removed those copies, so the bucket grew by every
-Short ever made; on 2026-11-29 the project was restricted for exceeding the storage-size and
-egress quotas, which stops every workflow that touches the database.
+Every produced Short is copied to the home-server media store (`media/<YYYYMMDD>/<file>`,
+recorded in `content.media_url` as `homelab:<key>`) so Instagram can publish it and fresh
+runners can restore it. Copies used to live in the public Supabase `media` bucket, which grew
+by every Short ever made; on 2026-11-29 the project was restricted for exceeding the free
+plan's storage-size and egress quotas, which stops every workflow that touches the database.
 
 A copy is safe to delete when the Short's YouTube upload is live and public and went public
 more than `media_keep_days` days ago (default: the Reels follow-up window plus two days), and
@@ -18,34 +19,20 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime, timedelta, timezone
-from urllib.parse import unquote, urlparse
 
 log = logging.getLogger(__name__)
 
-BUCKET = "media"
-_PUBLIC_PREFIX = f"/storage/v1/object/public/{BUCKET}/"
 _OPEN = {"queued", "pending", "uploading"}
 
 
-def object_key(url: str | None) -> str | None:
-    """Bucket-relative key for a public `media` URL on the current project, else None."""
-    import os
-    if not url:
-        return None
-    parsed = urlparse(url)
-    here = urlparse(os.getenv("SUPABASE_URL") or "").hostname
-    if here and parsed.hostname != here:
-        return None  # another project's storage (or a GitHub release asset): not ours to delete
-    if not parsed.path.startswith(_PUBLIC_PREFIX):
-        return None
-    key = unquote(parsed.path[len(_PUBLIC_PREFIX):])
-    return key or None
-
-
-def _storage(db):
-    """Supabase Storage client, or None on the sqlite backend."""
-    sb = getattr(db, "sb", None)
-    return sb.storage if sb else None
+def object_key(ref: str | None) -> str | None:
+    """Store-relative key for a `homelab:<key>` media reference, else None (legacy URLs are
+    not ours to delete; Supabase copies are pruned by hand while the bucket still exists)."""
+    from .. import homelab_store
+    if homelab_store.is_key(ref):
+        key = homelab_store.key_of(ref)
+        return key if key.startswith("media/") else None
+    return None
 
 
 def prunable(db, channel_key: str, now: datetime | None = None, keep_days: float | None = None) -> list[tuple[dict, str]]:
@@ -74,23 +61,23 @@ def prunable(db, channel_key: str, now: datetime | None = None, keep_days: float
 
 
 def prune_media(db, channel, now: datetime | None = None) -> int:
-    """Delete eligible media copies for one channel; returns objects removed. Never raises."""
+    """Delete eligible media copies for one channel; returns objects removed. Never raises.
+
+    Production only (the Supabase DB backend): a local sqlite database must never delete
+    real store copies from development data."""
+    from .. import homelab_store
     try:
-        storage = _storage(db)
-        if db.setting("media_prune_enabled", True) is not True or storage is None:
+        if db.setting("media_prune_enabled", True) is not True or getattr(db, "kind", None) != "supabase":
             return 0
         cap = int(db.setting("media_prune_max_per_run", 200) or 200)
         pairs = prunable(db, channel.key, now)[:cap]
         if not pairs:
             return 0
-        removed = 0
-        for i in range(0, len(pairs), 50):
-            chunk = pairs[i:i + 50]
-            storage.from_(BUCKET).remove([k for _, k in chunk])
-            for c, _ in chunk:
-                db.update("content", {"id": c["id"]}, {"media_url": None})
-            removed += len(chunk)
-        log.info("media prune[%s]: removed %d Short copies from the media bucket", channel.key, removed)
+        store = homelab_store.store()
+        removed = store.delete_media([k for _, k in pairs])
+        for c, _ in pairs:
+            db.update("content", {"id": c["id"]}, {"media_url": None})
+        log.info("media prune[%s]: removed %d Short copies from the homelab media store", channel.key, removed)
         return removed
     except Exception as e:
         log.warning("media prune skipped for %s: %s", getattr(channel, "key", channel), type(e).__name__)

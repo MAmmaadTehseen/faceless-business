@@ -13,7 +13,7 @@ from pathlib import Path
 from .common import Channel, OUT_DIR, now_iso
 from .db import DB
 from .publish.jarvis import update as publication_update
-from .publish import (_restore_queue, _local_file, _media_url, _youtube_publish,
+from .publish import (_restore_queue, _local_file, _youtube_publish,
                       _next_slot, follow_youtube_to_reels, youtube, meta)
 
 
@@ -77,7 +77,7 @@ def restore(db, row, pub, deep=True):
         return row
     tried = [f"local file: {row.get('file_path') or 'not recorded'} (not found)"]
     if row.get("media_url"):
-        tried.append("content.media_url download")
+        tried.append("content.media_url fetch")
         try:
             row["file_path"] = str(_local_file(db, row))
             return row
@@ -122,20 +122,6 @@ def restore(db, row, pub, deep=True):
                     continue
         except Exception as exc:
             tried.append(f"failed: {type(exc).__name__}: {str(exc)[:300]}")
-    if pub.get("platform") in {"instagram", "facebook"}:
-        yt = db.one("publications", {"content_id": row["id"], "platform": "youtube"}) or {}
-        if yt.get("status") == "live" and db.sb:
-            tried.append("public media bucket production upload")
-            try:
-                date = row["id"].removeprefix(row.get("channel", "") + "-")[:10].replace("-", "")
-                name = Path(row.get("file_path") or f"{row['id']}.mp4").name
-                url = db.sb.storage.from_("media").get_public_url(f"media-{date}/{name}")
-                row["file_path"] = str(_local_file(db, {**row, "media_url": url}))
-                row["media_url"] = url
-                db.update("content", {"id": row["id"]}, {"media_url": url})
-                return row
-            except Exception as exc:
-                tried.append(f"public media bucket: {type(exc).__name__}: {str(exc)[:300]}")
     tried.append("no uploadable file returned by the locations above")
     raise FileNotFoundError("No uploadable file found. Checked: " + "; ".join(tried))
 
@@ -190,7 +176,7 @@ def retry_one(db, pub, force=False):
         if pub["platform"] == "instagram":
             from .publish.cross_promotion import instagram_caption
             caption, mention_metadata = instagram_caption(db, row, channel, caption)
-            result = meta.publish_instagram_reel(_media_url(db, row), caption)
+            result = meta.publish_instagram_reel(_local_file(db, row), caption)
         else:
             result = meta.publish_facebook_reel(Path(row["file_path"]), caption)
         publication_update(db, {"id": pub["id"]}, {"status": "live", "platform_id": result["id"],

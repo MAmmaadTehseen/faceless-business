@@ -93,7 +93,7 @@ def main():
             with patch("pipeline.publish.meta.configured", return_value=True), \
                  patch("pipeline.publish.meta.ig_configured", return_value=True), \
                  patch("pipeline.publish.meta.fb_configured", return_value=True), \
-                 patch("pipeline.publish.meta.public_url_for", return_value="https://example.test/file.mp4"), \
+                 patch("pipeline.publish.meta.store_media", return_value="homelab:media/20261130/file.mp4"), \
                  patch("pipeline.publish.meta.publish_instagram_reel", return_value={"id": "ig"}), \
                  patch("pipeline.publish.meta.publish_facebook_reel", return_value={"id": "fb"}):
                 results = publish_short(db, row, channel, "public")

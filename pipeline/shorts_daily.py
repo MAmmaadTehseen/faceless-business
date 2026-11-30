@@ -222,10 +222,11 @@ def produce_daily(db, channel, *, dry_run=False, placeholder=False, no_publish=F
         raise RuntimeError(f"Daily Short QA failed: {qa['issues']}")
     if not bank and not dry_run and not footage.placeholder:
         try:
-            row["media_url"] = meta.public_url_for(res["file"], tag=f"media-{datetime.now(timezone.utc):%Y%m%d}")
+            key = f"media/{datetime.now(timezone.utc):%Y%m%d}/{res['file'].name}"
+            row["media_url"] = meta.store_media(key, res["file"])
             db.update("content", {"id": content_id}, {"media_url": row["media_url"]})
         except Exception as exc:
-            log.warning("daily short public media upload failed (%s)", type(exc).__name__)
+            log.warning("daily short durable media copy failed (%s)", type(exc).__name__)
     if topic.get("queue_id"):
         db.update("topic_queue", {"id": topic["queue_id"]}, {"status": "used"})
     result = {"content_id": content_id, "video": str(res["file"])}
