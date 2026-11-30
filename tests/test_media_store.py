@@ -142,3 +142,45 @@ def test_legacy_supabase_bucket_keys_are_treated_as_missing(tmp_path, monkeypatc
     row = _restore_queue(db, {"id": "v", "file_path": None}, {"media_key": "v/a.mp4"})
     assert row["file_path"] is None
     db.sb.storage.from_.assert_not_called()
+
+
+def test_remote_put_media_creates_parent_directory(tmp_path, monkeypatch):
+    """2026-11-30 incident: scp (SFTP mode) creates no intermediate directories, so every
+    first upload into a fresh `youtube-queue/<id>/` or `media/<YYYYMMDD>/` path failed with
+    "dest open ...: No such file or directory" (17 failed YouTube publications). The remote
+    branch of _copy must mkdir -p the destination parent before invoking scp."""
+    store = HomelabStore(root="/mnt/data/stockpile", local=False)
+    mkdirs, scps = [], []
+
+    def fake_run(command, check=True, timeout=None):
+        mkdirs.append(command)
+        return Mock(stdout="", stderr="", returncode=0)
+
+    def fake_scp(pair, **kwargs):
+        scps.append(pair)
+        return Mock(returncode=0)
+
+    monkeypatch.setattr(store, "_run", lambda command: mkdirs.append(command) or "")
+    monkeypatch.setattr("subprocess.run", lambda args, **kwargs: fake_scp(args, **kwargs)
+                        if args[0] == "scp" else fake_run(args, **kwargs))
+
+    local = tmp_path / "a.mp4"
+    local.write_bytes(b"video")
+    key = store.put_media("youtube-queue/futurework-2026-11-30-x/a.mp4", local)
+
+    assert key == "youtube-queue/futurework-2026-11-30-x/a.mp4"
+    assert any("mkdir -p /mnt/data/stockpile/youtube-queue/futurework-2026-11-30-x" in c for c in mkdirs), \
+        "the remote parent directory must be created before scp"
+    upload = next(p for p in scps if p[-1].endswith("a.mp4.part"))
+    assert upload[-1] == "ammaad@100.117.61.18:/mnt/data/stockpile/youtube-queue/futurework-2026-11-30-x/a.mp4.part"
+
+
+def test_remote_copy_download_never_mkdirs_remote(tmp_path, monkeypatch):
+    """Downloads (_copy to_remote=False) must not try to mkdir anything on the server."""
+    store = HomelabStore(root="/mnt/data/stockpile", local=False)
+    mkdirs = []
+    monkeypatch.setattr(store, "_run", lambda command: mkdirs.append(command) or "")
+    monkeypatch.setattr("subprocess.run", lambda args, **kwargs: Mock(returncode=0))
+
+    store._copy("/mnt/data/stockpile/media/20261130/a.mp4", str(tmp_path / "local.mp4"), False)
+    assert not mkdirs, "downloads must not issue remote mkdir commands"

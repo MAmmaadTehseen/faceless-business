@@ -89,6 +89,11 @@ class HomelabStore:
             shutil.copyfile(src, dst)
             return
         # OpenSSH 9+ scp uses SFTP: the remote path is taken literally, so it must not be shell-quoted.
+        if to_remote:
+            # scp/SFTP creates no intermediate directories: uploading into a fresh
+            # `youtube-queue/<id>/` or `media/<YYYYMMDD>/` path failed with
+            # "dest open ...: No such file or directory" until the parent existed.
+            self._run(f'mkdir -p {shlex.quote(os.path.dirname(str(dst)))}')
         remote = f'{self.user}@{self.host}:{dst if to_remote else src}'
         pair = [str(src), remote] if to_remote else [remote, str(dst)]
         for attempt in range(3):
