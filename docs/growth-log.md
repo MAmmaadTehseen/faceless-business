@@ -1121,8 +1121,9 @@ mkdirs the bundle path first.
   in all ten languages while the words actually being released (fire, earth, sea, river)
   sit at 43-78. `scripts/word_demand.py` scores the inventory once (keyless, no model calls)
   and `pick_word` prefers the highest-demand unused word; unscored inventories keep the old
-  order, so nothing changes until words.json is scored. The scoring run is in flight; the
-  scored words.json will be committed when it lands.
+  order, so nothing changes until words.json is scored. The scoring run (2920 autocomplete
+  queries) was still in flight at the end of this run; the scored words.json is committed
+  separately when it lands. Until then `pick_word` returns "fire", the old behaviour.
 - `91f294b` optimize.yml apt retry loop: the daily title-swap optimizer has been dead since
   11-28 (both runs failed at `apt-get install ffmpeg` on a stale index; every other workflow
   already had update + --fix-missing + 4 retries). Needs a dispatch or the 09:30 cron to
