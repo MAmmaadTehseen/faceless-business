@@ -1093,8 +1093,9 @@ every first write to a fresh `youtube-queue/<id>/` or `media/<YYYYMMDD>/` path d
 `dest open ...: No such file or directory`. That broke, silently, three things at once:
 queue transitions on quota, the pre-upload media checkpoint in `_youtube_publish`, and the
 Short durable copy. 17 YouTube publications failed between 11:08 and 12:47 UTC today
-(11 wind Shorts, 5 hera Shorts, plus the long), the words run uploaded nothing to YouTube,
-and no fresh runner could have drained a queue. Banking worked only because `folder()`
+(1 wind long + 8 wind Shorts + 5 hera Shorts from today, plus 3 rows that were already
+failed from before the Storage move), the words run uploaded nothing to YouTube, and no
+fresh runner could have drained a queue. Banking worked only because `folder()`
 mkdirs the bundle path first.
 
 - Fix: `homelab_store._copy` now `mkdir -p`s the remote parent before scp (the local branch
@@ -1102,9 +1103,11 @@ mkdirs the bundle path first.
   key. Tests: `tests/test_media_store.py` (2 new).
 - Recovery: retried all 14 of today's failed rows locally (`python -m pipeline.retry`); 13
   uploaded and are `live` with real video ids (e.g. wind-short-05 bzOoEFuMAXA, hera
-  pu3H0A3_-_Q). The one remaining failure (futurework-2026-11-18, a pre-existing
-  Supabase-era `StorageApiError`) has no recoverable media: its artifacts expired days ago,
-  so it needs `--rebuild` or a kill decision from the owner.
+  pu3H0A3_-_Q). The one retry that failed (futurework-2026-11-18) is a pre-existing
+  Supabase-era `StorageApiError` row, not today's bug: its artifacts expired days ago, so it
+  needs `--rebuild` or a kill decision from the owner. The other two pre-existing rows
+  (tradewinds 11-17 free-trade, escapevelocity 11-17 pulsars) were left untouched for the
+  same owner decision.
 - `.env.example` now documents `HOMELAB_SSH_KEY_FILE` for local runs (pipeline.common loads
   .env; without it local retries die on `Permission denied (publickey)`).
 
