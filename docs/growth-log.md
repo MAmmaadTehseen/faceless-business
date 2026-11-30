@@ -1118,12 +1118,13 @@ mkdirs the bundle path first.
 - `3b67f62` Ten Tongues picks its next word by YouTube autocomplete demand, not file order.
   Evidence: Russian Shorts hold 5x the network median with identical retention (40% vs 41%
   viewed), so the gap is reach; autocomplete shows "hello in russian" at 10/10 completions
-  in all ten languages while the words actually being released (fire, earth, sea, river)
-  sit at 43-78. `scripts/word_demand.py` scores the inventory once (keyless, no model calls)
-  and `pick_word` prefers the highest-demand unused word; unscored inventories keep the old
-  order, so nothing changes until words.json is scored. The scoring run (2920 autocomplete
-  queries) was still in flight at the end of this run; the scored words.json is committed
-  separately when it lands. Until then `pick_word` returns "fire", the old behaviour.
+  in all ten languages while the words actually being released (fire 78, earth 43, sea 55)
+  sit far below. `scripts/word_demand.py` scores the inventory once (keyless, no model
+  calls) and `pick_word` prefers the highest-demand unused word.
+- `2759964` the scored inventory: 292/292 words, 2,920 autocomplete queries (two timed out
+  and scored 0, the designed soft-fail). Top unused words: speak, learn, hello, new, good,
+  easy, music (all 100). Against the live used-words state the next pick changes from
+  "fire" to "speak". The first demand-picked episode goes out on 2026-12-01.
 - `91f294b` optimize.yml apt retry loop: the daily title-swap optimizer has been dead since
   11-28 (both runs failed at `apt-get install ffmpeg` on a stale index; every other workflow
   already had update + --fix-missing + 4 retries). Needs a dispatch or the 09:30 cron to
