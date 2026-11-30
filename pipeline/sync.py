@@ -126,6 +126,8 @@ def sync_channel(db, channel):
         follow_youtube_to_reels(db, channel)
     except Exception as e:
         log.error("reels follow-up failed for %s: %s", channel.key, e)
+    from .publish.media_prune import prune_media
+    prune_media(db, channel)  # after follow-up, so a Short in its Reels window keeps its copy
     try:
         from .retention_review import review
         review(db, channel)

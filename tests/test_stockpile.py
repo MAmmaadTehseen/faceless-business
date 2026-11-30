@@ -255,7 +255,7 @@ def test_workflow_yaml_and_global_concurrency():
         assert isinstance(yaml.load(path.read_text(), Loader=yaml.BaseLoader), dict)
     workflow = yaml.load((root / '.github/workflows/bank.yml').read_text(), Loader=yaml.BaseLoader)
     assert workflow['concurrency']['cancel-in-progress'] == 'false'
-    assert workflow['jobs']['bank']['strategy']['max-parallel'] == '2'
+    assert workflow['jobs']['bank']['strategy']['max-parallel'] == '3'
     assert workflow['jobs']['bank']['env']['TTS_BACKEND'] == 'kokoro'
 
 
