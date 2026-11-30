@@ -67,6 +67,34 @@ def test_inventory_and_pick_skips_used(channel):
     assert db.settings["words_used_tentongues"].count(inventory[0]["word"]) == 1
 
 
+def test_pick_prefers_demand_scored_words(channel, monkeypatch):
+    """Growth loop 2026-11-30: scored words are picked by autocomplete demand, not file
+    order; unscored inventories keep the old behaviour exactly."""
+    inventory = [{"word": "wind", "theme": "nature"},   # file position 0, no score yet
+                 {"word": "hello", "theme": "essentials", "demand": 100, "demand_top": 10},
+                 {"word": "fire", "theme": "nature", "demand": 78, "demand_top": 10}]
+    monkeypatch.setattr(words, "word_inventory", lambda ch: deepcopy(inventory))
+    db = SettingsDB()
+
+    # unscored inventory: unchanged file order
+    unscored = deepcopy(inventory)
+    for entry in unscored:
+        entry.pop("demand", None); entry.pop("demand_top", None)
+    monkeypatch.setattr(words, "word_inventory", lambda ch: unscored)
+    assert words.pick_word(db, channel) == "wind"
+    words.mark_used(db, channel, "wind")
+    assert words.pick_word(db, channel) == "hello"
+
+    # scored inventory: highest demand first, then file order as the tiebreak
+    monkeypatch.setattr(words, "word_inventory", lambda ch: deepcopy(inventory))
+    db = SettingsDB()
+    assert words.pick_word(db, channel) == "hello"
+    words.mark_used(db, channel, "hello")
+    assert words.pick_word(db, channel) == "fire"
+    words.mark_used(db, channel, "fire")
+    assert words.pick_word(db, channel) == "wind"
+
+
 def test_fixture_validates_and_language_order_enforced(channel, fixture):
     langs = words.languages(channel)
     data = words.validate_episode(deepcopy(fixture), langs)

@@ -91,7 +91,13 @@ def used_words(db, channel: Channel) -> set[str]:
 
 
 def pick_word(db, channel: Channel, requested: str | None = None) -> str:
-    """Next unused word in inventory order; an explicit word is accepted even when used (owner re-runs)."""
+    """Highest-demand unused word; an explicit word is accepted even when used (owner re-runs).
+
+    Words scored by YouTube autocomplete demand (scripts/word_demand.py, growth loop
+    2026-11-30: the channel's only traction is search-shaped Shorts, and fixed-order picking
+    released low-demand nouns first while "hello in russian" class words waited). Entries
+    without a `demand` score keep inventory order, so the change is inert until words.json
+    is scored; the score's tiebreak is the position in the file."""
     inventory = word_inventory(channel)
     if requested:
         requested = requested.strip().lower()
@@ -99,10 +105,10 @@ def pick_word(db, channel: Channel, requested: str | None = None) -> str:
             raise ValueError(f"{requested!r} is not in {channel.key}/words.json")
         return requested
     used = used_words(db, channel)
-    for entry in inventory:
-        if entry["word"].lower() not in used:
-            return entry["word"]
-    raise RuntimeError(f"Word inventory exhausted for {channel.key}; add words to words.json")
+    unused = [(i, e) for i, e in enumerate(inventory) if e["word"].lower() not in used]
+    if not unused:
+        raise RuntimeError(f"Word inventory exhausted for {channel.key}; add words to words.json")
+    return min(unused, key=lambda pair: (-pair[1].get("demand", 0), pair[0]))[1]["word"]
 
 
 def mark_used(db, channel: Channel, word: str) -> None:
