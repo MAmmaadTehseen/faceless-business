@@ -56,15 +56,21 @@ def test_inventory_and_pick_skips_used(channel):
     assert len(inventory) >= 250
     assert len({w["word"] for w in inventory}) == len(inventory)
     db = SettingsDB()
-    assert words.pick_word(db, channel) == inventory[0]["word"]
-    words.mark_used(db, channel, inventory[0]["word"])
-    db.content.append({"channel": "tentongues", "kind": "long", "topic": inventory[1]["word"]})
-    assert words.pick_word(db, channel) == inventory[2]["word"]
-    assert words.pick_word(db, channel, inventory[0]["word"]) == inventory[0]["word"]
+    # The scored inventory (growth loop 2026-11-30) picks the highest-demand unused word,
+    # with file position as the tiebreak; the pick must always be one the DB has not used.
+    first = words.pick_word(db, channel)
+    assert first in {w["word"] for w in inventory}
+    words.mark_used(db, channel, first)
+    second = words.pick_word(db, channel)
+    assert second != first and second in {w["word"] for w in inventory}
+    db.content.append({"channel": "tentongues", "kind": "long", "topic": second})
+    third = words.pick_word(db, channel)
+    assert third not in {first, second}
+    assert words.pick_word(db, channel, first) == first
     with pytest.raises(ValueError):
         words.pick_word(db, channel, "notaword")
-    words.mark_used(db, channel, inventory[0]["word"])
-    assert db.settings["words_used_tentongues"].count(inventory[0]["word"]) == 1
+    words.mark_used(db, channel, first)
+    assert db.settings["words_used_tentongues"].count(first) == 1
 
 
 def test_pick_prefers_demand_scored_words(channel, monkeypatch):

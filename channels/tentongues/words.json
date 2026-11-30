@@ -1,1173 +1,1757 @@
 {
- "note": "Everyday English words for Ten Tongues. Order is the default release order; used words are tracked in the settings key words_used_tentongues and in content ids.",
- "words": [
-  {
-   "word": "water",
-   "theme": "essentials"
-  },
-  {
-   "word": "food",
-   "theme": "essentials"
-  },
-  {
-   "word": "bread",
-   "theme": "essentials"
-  },
-  {
-   "word": "milk",
-   "theme": "essentials"
-  },
-  {
-   "word": "tea",
-   "theme": "essentials"
-  },
-  {
-   "word": "coffee",
-   "theme": "essentials"
-  },
-  {
-   "word": "rice",
-   "theme": "essentials"
-  },
-  {
-   "word": "salt",
-   "theme": "essentials"
-  },
-  {
-   "word": "sugar",
-   "theme": "essentials"
-  },
-  {
-   "word": "egg",
-   "theme": "essentials"
-  },
-  {
-   "word": "fruit",
-   "theme": "essentials"
-  },
-  {
-   "word": "apple",
-   "theme": "essentials"
-  },
-  {
-   "word": "banana",
-   "theme": "essentials"
-  },
-  {
-   "word": "orange",
-   "theme": "essentials"
-  },
-  {
-   "word": "meat",
-   "theme": "essentials"
-  },
-  {
-   "word": "fish",
-   "theme": "essentials"
-  },
-  {
-   "word": "chicken",
-   "theme": "essentials"
-  },
-  {
-   "word": "soup",
-   "theme": "essentials"
-  },
-  {
-   "word": "juice",
-   "theme": "essentials"
-  },
-  {
-   "word": "cheese",
-   "theme": "essentials"
-  },
-  {
-   "word": "butter",
-   "theme": "essentials"
-  },
-  {
-   "word": "honey",
-   "theme": "essentials"
-  },
-  {
-   "word": "oil",
-   "theme": "essentials"
-  },
-  {
-   "word": "vegetable",
-   "theme": "essentials"
-  },
-  {
-   "word": "potato",
-   "theme": "essentials"
-  },
-  {
-   "word": "onion",
-   "theme": "essentials"
-  },
-  {
-   "word": "garlic",
-   "theme": "essentials"
-  },
-  {
-   "word": "lemon",
-   "theme": "essentials"
-  },
-  {
-   "word": "mother",
-   "theme": "people"
-  },
-  {
-   "word": "father",
-   "theme": "people"
-  },
-  {
-   "word": "brother",
-   "theme": "people"
-  },
-  {
-   "word": "sister",
-   "theme": "people"
-  },
-  {
-   "word": "friend",
-   "theme": "people"
-  },
-  {
-   "word": "family",
-   "theme": "people"
-  },
-  {
-   "word": "baby",
-   "theme": "people"
-  },
-  {
-   "word": "child",
-   "theme": "people"
-  },
-  {
-   "word": "boy",
-   "theme": "people"
-  },
-  {
-   "word": "girl",
-   "theme": "people"
-  },
-  {
-   "word": "man",
-   "theme": "people"
-  },
-  {
-   "word": "woman",
-   "theme": "people"
-  },
-  {
-   "word": "teacher",
-   "theme": "people"
-  },
-  {
-   "word": "doctor",
-   "theme": "people"
-  },
-  {
-   "word": "neighbour",
-   "theme": "people"
-  },
-  {
-   "word": "stranger",
-   "theme": "people"
-  },
-  {
-   "word": "guest",
-   "theme": "people"
-  },
-  {
-   "word": "name",
-   "theme": "people"
-  },
-  {
-   "word": "house",
-   "theme": "home"
-  },
-  {
-   "word": "door",
-   "theme": "home"
-  },
-  {
-   "word": "window",
-   "theme": "home"
-  },
-  {
-   "word": "table",
-   "theme": "home"
-  },
-  {
-   "word": "chair",
-   "theme": "home"
-  },
-  {
-   "word": "bed",
-   "theme": "home"
-  },
-  {
-   "word": "kitchen",
-   "theme": "home"
-  },
-  {
-   "word": "bathroom",
-   "theme": "home"
-  },
-  {
-   "word": "key",
-   "theme": "home"
-  },
-  {
-   "word": "light",
-   "theme": "home"
-  },
-  {
-   "word": "wall",
-   "theme": "home"
-  },
-  {
-   "word": "floor",
-   "theme": "home"
-  },
-  {
-   "word": "roof",
-   "theme": "home"
-  },
-  {
-   "word": "garden",
-   "theme": "home"
-  },
-  {
-   "word": "room",
-   "theme": "home"
-  },
-  {
-   "word": "mirror",
-   "theme": "home"
-  },
-  {
-   "word": "clock",
-   "theme": "home"
-  },
-  {
-   "word": "lamp",
-   "theme": "home"
-  },
-  {
-   "word": "blanket",
-   "theme": "home"
-  },
-  {
-   "word": "pillow",
-   "theme": "home"
-  },
-  {
-   "word": "towel",
-   "theme": "home"
-  },
-  {
-   "word": "soap",
-   "theme": "home"
-  },
-  {
-   "word": "hand",
-   "theme": "body"
-  },
-  {
-   "word": "head",
-   "theme": "body"
-  },
-  {
-   "word": "eye",
-   "theme": "body"
-  },
-  {
-   "word": "ear",
-   "theme": "body"
-  },
-  {
-   "word": "nose",
-   "theme": "body"
-  },
-  {
-   "word": "mouth",
-   "theme": "body"
-  },
-  {
-   "word": "heart",
-   "theme": "body"
-  },
-  {
-   "word": "foot",
-   "theme": "body"
-  },
-  {
-   "word": "hair",
-   "theme": "body"
-  },
-  {
-   "word": "tooth",
-   "theme": "body"
-  },
-  {
-   "word": "face",
-   "theme": "body"
-  },
-  {
-   "word": "finger",
-   "theme": "body"
-  },
-  {
-   "word": "back",
-   "theme": "body"
-  },
-  {
-   "word": "knee",
-   "theme": "body"
-  },
-  {
-   "word": "stomach",
-   "theme": "body"
-  },
-  {
-   "word": "day",
-   "theme": "time"
-  },
-  {
-   "word": "night",
-   "theme": "time"
-  },
-  {
-   "word": "morning",
-   "theme": "time"
-  },
-  {
-   "word": "evening",
-   "theme": "time"
-  },
-  {
-   "word": "today",
-   "theme": "time"
-  },
-  {
-   "word": "tomorrow",
-   "theme": "time"
-  },
-  {
-   "word": "yesterday",
-   "theme": "time"
-  },
-  {
-   "word": "week",
-   "theme": "time"
-  },
-  {
-   "word": "month",
-   "theme": "time"
-  },
-  {
-   "word": "year",
-   "theme": "time"
-  },
-  {
-   "word": "hour",
-   "theme": "time"
-  },
-  {
-   "word": "minute",
-   "theme": "time"
-  },
-  {
-   "word": "now",
-   "theme": "time"
-  },
-  {
-   "word": "later",
-   "theme": "time"
-  },
-  {
-   "word": "always",
-   "theme": "time"
-  },
-  {
-   "word": "never",
-   "theme": "time"
-  },
-  {
-   "word": "sometimes",
-   "theme": "time"
-  },
-  {
-   "word": "sun",
-   "theme": "nature"
-  },
-  {
-   "word": "moon",
-   "theme": "nature"
-  },
-  {
-   "word": "star",
-   "theme": "nature"
-  },
-  {
-   "word": "sky",
-   "theme": "nature"
-  },
-  {
-   "word": "rain",
-   "theme": "nature"
-  },
-  {
-   "word": "snow",
-   "theme": "nature"
-  },
-  {
-   "word": "wind",
-   "theme": "nature"
-  },
-  {
-   "word": "fire",
-   "theme": "nature"
-  },
-  {
-   "word": "earth",
-   "theme": "nature"
-  },
-  {
-   "word": "sea",
-   "theme": "nature"
-  },
-  {
-   "word": "river",
-   "theme": "nature"
-  },
-  {
-   "word": "mountain",
-   "theme": "nature"
-  },
-  {
-   "word": "tree",
-   "theme": "nature"
-  },
-  {
-   "word": "flower",
-   "theme": "nature"
-  },
-  {
-   "word": "forest",
-   "theme": "nature"
-  },
-  {
-   "word": "stone",
-   "theme": "nature"
-  },
-  {
-   "word": "cloud",
-   "theme": "nature"
-  },
-  {
-   "word": "ice",
-   "theme": "nature"
-  },
-  {
-   "word": "beach",
-   "theme": "nature"
-  },
-  {
-   "word": "island",
-   "theme": "nature"
-  },
-  {
-   "word": "desert",
-   "theme": "nature"
-  },
-  {
-   "word": "street",
-   "theme": "city"
-  },
-  {
-   "word": "road",
-   "theme": "city"
-  },
-  {
-   "word": "city",
-   "theme": "city"
-  },
-  {
-   "word": "village",
-   "theme": "city"
-  },
-  {
-   "word": "market",
-   "theme": "city"
-  },
-  {
-   "word": "shop",
-   "theme": "city"
-  },
-  {
-   "word": "school",
-   "theme": "city"
-  },
-  {
-   "word": "hospital",
-   "theme": "city"
-  },
-  {
-   "word": "bank",
-   "theme": "city"
-  },
-  {
-   "word": "station",
-   "theme": "city"
-  },
-  {
-   "word": "airport",
-   "theme": "city"
-  },
-  {
-   "word": "bridge",
-   "theme": "city"
-  },
-  {
-   "word": "park",
-   "theme": "city"
-  },
-  {
-   "word": "church",
-   "theme": "city"
-  },
-  {
-   "word": "office",
-   "theme": "city"
-  },
-  {
-   "word": "library",
-   "theme": "city"
-  },
-  {
-   "word": "hotel",
-   "theme": "city"
-  },
-  {
-   "word": "restaurant",
-   "theme": "city"
-  },
-  {
-   "word": "train",
-   "theme": "travel"
-  },
-  {
-   "word": "bus",
-   "theme": "travel"
-  },
-  {
-   "word": "car",
-   "theme": "travel"
-  },
-  {
-   "word": "bicycle",
-   "theme": "travel"
-  },
-  {
-   "word": "boat",
-   "theme": "travel"
-  },
-  {
-   "word": "ticket",
-   "theme": "travel"
-  },
-  {
-   "word": "map",
-   "theme": "travel"
-  },
-  {
-   "word": "bag",
-   "theme": "travel"
-  },
-  {
-   "word": "passport",
-   "theme": "travel"
-  },
-  {
-   "word": "left",
-   "theme": "travel"
-  },
-  {
-   "word": "right",
-   "theme": "travel"
-  },
-  {
-   "word": "straight",
-   "theme": "travel"
-  },
-  {
-   "word": "here",
-   "theme": "travel"
-  },
-  {
-   "word": "there",
-   "theme": "travel"
-  },
-  {
-   "word": "far",
-   "theme": "travel"
-  },
-  {
-   "word": "near",
-   "theme": "travel"
-  },
-  {
-   "word": "eat",
-   "theme": "verbs"
-  },
-  {
-   "word": "drink",
-   "theme": "verbs"
-  },
-  {
-   "word": "sleep",
-   "theme": "verbs"
-  },
-  {
-   "word": "walk",
-   "theme": "verbs"
-  },
-  {
-   "word": "run",
-   "theme": "verbs"
-  },
-  {
-   "word": "read",
-   "theme": "verbs"
-  },
-  {
-   "word": "write",
-   "theme": "verbs"
-  },
-  {
-   "word": "speak",
-   "theme": "verbs"
-  },
-  {
-   "word": "listen",
-   "theme": "verbs"
-  },
-  {
-   "word": "look",
-   "theme": "verbs"
-  },
-  {
-   "word": "see",
-   "theme": "verbs"
-  },
-  {
-   "word": "go",
-   "theme": "verbs"
-  },
-  {
-   "word": "come",
-   "theme": "verbs"
-  },
-  {
-   "word": "give",
-   "theme": "verbs"
-  },
-  {
-   "word": "take",
-   "theme": "verbs"
-  },
-  {
-   "word": "buy",
-   "theme": "verbs"
-  },
-  {
-   "word": "sell",
-   "theme": "verbs"
-  },
-  {
-   "word": "open",
-   "theme": "verbs"
-  },
-  {
-   "word": "close",
-   "theme": "verbs"
-  },
-  {
-   "word": "help",
-   "theme": "verbs"
-  },
-  {
-   "word": "learn",
-   "theme": "verbs"
-  },
-  {
-   "word": "love",
-   "theme": "verbs"
-  },
-  {
-   "word": "work",
-   "theme": "verbs"
-  },
-  {
-   "word": "play",
-   "theme": "verbs"
-  },
-  {
-   "word": "sing",
-   "theme": "verbs"
-  },
-  {
-   "word": "dance",
-   "theme": "verbs"
-  },
-  {
-   "word": "cook",
-   "theme": "verbs"
-  },
-  {
-   "word": "wait",
-   "theme": "verbs"
-  },
-  {
-   "word": "think",
-   "theme": "verbs"
-  },
-  {
-   "word": "remember",
-   "theme": "verbs"
-  },
-  {
-   "word": "forget",
-   "theme": "verbs"
-  },
-  {
-   "word": "wash",
-   "theme": "verbs"
-  },
-  {
-   "word": "happy",
-   "theme": "feelings"
-  },
-  {
-   "word": "sad",
-   "theme": "feelings"
-  },
-  {
-   "word": "tired",
-   "theme": "feelings"
-  },
-  {
-   "word": "hungry",
-   "theme": "feelings"
-  },
-  {
-   "word": "thirsty",
-   "theme": "feelings"
-  },
-  {
-   "word": "angry",
-   "theme": "feelings"
-  },
-  {
-   "word": "afraid",
-   "theme": "feelings"
-  },
-  {
-   "word": "calm",
-   "theme": "feelings"
-  },
-  {
-   "word": "sorry",
-   "theme": "feelings"
-  },
-  {
-   "word": "thank",
-   "theme": "feelings"
-  },
-  {
-   "word": "please",
-   "theme": "feelings"
-  },
-  {
-   "word": "welcome",
-   "theme": "feelings"
-  },
-  {
-   "word": "goodbye",
-   "theme": "feelings"
-  },
-  {
-   "word": "hello",
-   "theme": "feelings"
-  },
-  {
-   "word": "yes",
-   "theme": "feelings"
-  },
-  {
-   "word": "no",
-   "theme": "feelings"
-  },
-  {
-   "word": "maybe",
-   "theme": "feelings"
-  },
-  {
-   "word": "big",
-   "theme": "describe"
-  },
-  {
-   "word": "small",
-   "theme": "describe"
-  },
-  {
-   "word": "hot",
-   "theme": "describe"
-  },
-  {
-   "word": "cold",
-   "theme": "describe"
-  },
-  {
-   "word": "new",
-   "theme": "describe"
-  },
-  {
-   "word": "old",
-   "theme": "describe"
-  },
-  {
-   "word": "good",
-   "theme": "describe"
-  },
-  {
-   "word": "bad",
-   "theme": "describe"
-  },
-  {
-   "word": "fast",
-   "theme": "describe"
-  },
-  {
-   "word": "slow",
-   "theme": "describe"
-  },
-  {
-   "word": "beautiful",
-   "theme": "describe"
-  },
-  {
-   "word": "strong",
-   "theme": "describe"
-  },
-  {
-   "word": "weak",
-   "theme": "describe"
-  },
-  {
-   "word": "heavy",
-   "theme": "describe"
-  },
-  {
-   "word": "clean",
-   "theme": "describe"
-  },
-  {
-   "word": "dirty",
-   "theme": "describe"
-  },
-  {
-   "word": "cheap",
-   "theme": "describe"
-  },
-  {
-   "word": "expensive",
-   "theme": "describe"
-  },
-  {
-   "word": "easy",
-   "theme": "describe"
-  },
-  {
-   "word": "difficult",
-   "theme": "describe"
-  },
-  {
-   "word": "early",
-   "theme": "describe"
-  },
-  {
-   "word": "late",
-   "theme": "describe"
-  },
-  {
-   "word": "full",
-   "theme": "describe"
-  },
-  {
-   "word": "empty",
-   "theme": "describe"
-  },
-  {
-   "word": "red",
-   "theme": "colours"
-  },
-  {
-   "word": "blue",
-   "theme": "colours"
-  },
-  {
-   "word": "green",
-   "theme": "colours"
-  },
-  {
-   "word": "yellow",
-   "theme": "colours"
-  },
-  {
-   "word": "black",
-   "theme": "colours"
-  },
-  {
-   "word": "white",
-   "theme": "colours"
-  },
-  {
-   "word": "one",
-   "theme": "numbers"
-  },
-  {
-   "word": "two",
-   "theme": "numbers"
-  },
-  {
-   "word": "three",
-   "theme": "numbers"
-  },
-  {
-   "word": "five",
-   "theme": "numbers"
-  },
-  {
-   "word": "ten",
-   "theme": "numbers"
-  },
-  {
-   "word": "hundred",
-   "theme": "numbers"
-  },
-  {
-   "word": "thousand",
-   "theme": "numbers"
-  },
-  {
-   "word": "book",
-   "theme": "objects"
-  },
-  {
-   "word": "pen",
-   "theme": "objects"
-  },
-  {
-   "word": "paper",
-   "theme": "objects"
-  },
-  {
-   "word": "phone",
-   "theme": "objects"
-  },
-  {
-   "word": "money",
-   "theme": "objects"
-  },
-  {
-   "word": "bottle",
-   "theme": "objects"
-  },
-  {
-   "word": "cup",
-   "theme": "objects"
-  },
-  {
-   "word": "plate",
-   "theme": "objects"
-  },
-  {
-   "word": "knife",
-   "theme": "objects"
-  },
-  {
-   "word": "box",
-   "theme": "objects"
-  },
-  {
-   "word": "gift",
-   "theme": "objects"
-  },
-  {
-   "word": "photo",
-   "theme": "objects"
-  },
-  {
-   "word": "letter",
-   "theme": "objects"
-  },
-  {
-   "word": "song",
-   "theme": "objects"
-  },
-  {
-   "word": "dog",
-   "theme": "objects"
-  },
-  {
-   "word": "cat",
-   "theme": "objects"
-  },
-  {
-   "word": "bird",
-   "theme": "objects"
-  },
-  {
-   "word": "horse",
-   "theme": "objects"
-  },
-  {
-   "word": "cow",
-   "theme": "objects"
-  },
-  {
-   "word": "shirt",
-   "theme": "clothes"
-  },
-  {
-   "word": "shoe",
-   "theme": "clothes"
-  },
-  {
-   "word": "hat",
-   "theme": "clothes"
-  },
-  {
-   "word": "dress",
-   "theme": "clothes"
-  },
-  {
-   "word": "coat",
-   "theme": "clothes"
-  },
-  {
-   "word": "sock",
-   "theme": "clothes"
-  },
-  {
-   "word": "spring",
-   "theme": "weather_and_seasons"
-  },
-  {
-   "word": "summer",
-   "theme": "weather_and_seasons"
-  },
-  {
-   "word": "autumn",
-   "theme": "weather_and_seasons"
-  },
-  {
-   "word": "winter",
-   "theme": "weather_and_seasons"
-  },
-  {
-   "word": "weather",
-   "theme": "weather_and_seasons"
-  },
-  {
-   "word": "storm",
-   "theme": "weather_and_seasons"
-  },
-  {
-   "word": "music",
-   "theme": "society"
-  },
-  {
-   "word": "art",
-   "theme": "society"
-  },
-  {
-   "word": "film",
-   "theme": "society"
-  },
-  {
-   "word": "game",
-   "theme": "society"
-  },
-  {
-   "word": "sport",
-   "theme": "society"
-  },
-  {
-   "word": "team",
-   "theme": "society"
-  },
-  {
-   "word": "medicine",
-   "theme": "society"
-  },
-  {
-   "word": "peace",
-   "theme": "society"
-  },
-  {
-   "word": "war",
-   "theme": "society"
-  },
-  {
-   "word": "news",
-   "theme": "society"
-  },
-  {
-   "word": "language",
-   "theme": "society"
-  },
-  {
-   "word": "word",
-   "theme": "society"
-  },
-  {
-   "word": "question",
-   "theme": "society"
-  },
-  {
-   "word": "answer",
-   "theme": "society"
-  },
-  {
-   "word": "problem",
-   "theme": "society"
-  },
-  {
-   "word": "idea",
-   "theme": "society"
-  },
-  {
-   "word": "dream",
-   "theme": "society"
-  },
-  {
-   "word": "story",
-   "theme": "society"
-  },
-  {
-   "word": "truth",
-   "theme": "society"
-  },
-  {
-   "word": "lie",
-   "theme": "society"
-  }
- ]
+  "note": "Everyday English words for Ten Tongues. Order is the default release order; used words are tracked in the settings key words_used_tentongues and in content ids.",
+  "words": [
+    {
+      "word": "water",
+      "theme": "essentials",
+      "demand": 79,
+      "demand_top": 10
+    },
+    {
+      "word": "food",
+      "theme": "essentials",
+      "demand": 96,
+      "demand_top": 10
+    },
+    {
+      "word": "bread",
+      "theme": "essentials",
+      "demand": 72,
+      "demand_top": 10
+    },
+    {
+      "word": "milk",
+      "theme": "essentials",
+      "demand": 57,
+      "demand_top": 10
+    },
+    {
+      "word": "tea",
+      "theme": "essentials",
+      "demand": 52,
+      "demand_top": 10
+    },
+    {
+      "word": "coffee",
+      "theme": "essentials",
+      "demand": 76,
+      "demand_top": 10
+    },
+    {
+      "word": "rice",
+      "theme": "essentials",
+      "demand": 54,
+      "demand_top": 10
+    },
+    {
+      "word": "salt",
+      "theme": "essentials",
+      "demand": 42,
+      "demand_top": 10
+    },
+    {
+      "word": "sugar",
+      "theme": "essentials",
+      "demand": 55,
+      "demand_top": 10
+    },
+    {
+      "word": "egg",
+      "theme": "essentials",
+      "demand": 71,
+      "demand_top": 10
+    },
+    {
+      "word": "fruit",
+      "theme": "essentials",
+      "demand": 79,
+      "demand_top": 10
+    },
+    {
+      "word": "apple",
+      "theme": "essentials",
+      "demand": 73,
+      "demand_top": 10
+    },
+    {
+      "word": "banana",
+      "theme": "essentials",
+      "demand": 66,
+      "demand_top": 10
+    },
+    {
+      "word": "orange",
+      "theme": "essentials",
+      "demand": 72,
+      "demand_top": 10
+    },
+    {
+      "word": "meat",
+      "theme": "essentials",
+      "demand": 42,
+      "demand_top": 10
+    },
+    {
+      "word": "fish",
+      "theme": "essentials",
+      "demand": 74,
+      "demand_top": 10
+    },
+    {
+      "word": "chicken",
+      "theme": "essentials",
+      "demand": 87,
+      "demand_top": 10
+    },
+    {
+      "word": "soup",
+      "theme": "essentials",
+      "demand": 36,
+      "demand_top": 10
+    },
+    {
+      "word": "juice",
+      "theme": "essentials",
+      "demand": 47,
+      "demand_top": 10
+    },
+    {
+      "word": "cheese",
+      "theme": "essentials",
+      "demand": 64,
+      "demand_top": 10
+    },
+    {
+      "word": "butter",
+      "theme": "essentials",
+      "demand": 50,
+      "demand_top": 10
+    },
+    {
+      "word": "honey",
+      "theme": "essentials",
+      "demand": 63,
+      "demand_top": 10
+    },
+    {
+      "word": "oil",
+      "theme": "essentials",
+      "demand": 55,
+      "demand_top": 10
+    },
+    {
+      "word": "vegetable",
+      "theme": "essentials",
+      "demand": 67,
+      "demand_top": 10
+    },
+    {
+      "word": "potato",
+      "theme": "essentials",
+      "demand": 68,
+      "demand_top": 10
+    },
+    {
+      "word": "onion",
+      "theme": "essentials",
+      "demand": 40,
+      "demand_top": 10
+    },
+    {
+      "word": "garlic",
+      "theme": "essentials",
+      "demand": 40,
+      "demand_top": 10
+    },
+    {
+      "word": "lemon",
+      "theme": "essentials",
+      "demand": 55,
+      "demand_top": 10
+    },
+    {
+      "word": "mother",
+      "theme": "people",
+      "demand": 84,
+      "demand_top": 10
+    },
+    {
+      "word": "father",
+      "theme": "people",
+      "demand": 87,
+      "demand_top": 10
+    },
+    {
+      "word": "brother",
+      "theme": "people",
+      "demand": 74,
+      "demand_top": 10
+    },
+    {
+      "word": "sister",
+      "theme": "people",
+      "demand": 55,
+      "demand_top": 10
+    },
+    {
+      "word": "friend",
+      "theme": "people",
+      "demand": 76,
+      "demand_top": 10
+    },
+    {
+      "word": "family",
+      "theme": "people",
+      "demand": 97,
+      "demand_top": 10
+    },
+    {
+      "word": "baby",
+      "theme": "people",
+      "demand": 98,
+      "demand_top": 10
+    },
+    {
+      "word": "child",
+      "theme": "people",
+      "demand": 21,
+      "demand_top": 7
+    },
+    {
+      "word": "boy",
+      "theme": "people",
+      "demand": 73,
+      "demand_top": 10
+    },
+    {
+      "word": "girl",
+      "theme": "people",
+      "demand": 87,
+      "demand_top": 10
+    },
+    {
+      "word": "man",
+      "theme": "people",
+      "demand": 83,
+      "demand_top": 10
+    },
+    {
+      "word": "woman",
+      "theme": "people",
+      "demand": 78,
+      "demand_top": 10
+    },
+    {
+      "word": "teacher",
+      "theme": "people",
+      "demand": 66,
+      "demand_top": 10
+    },
+    {
+      "word": "doctor",
+      "theme": "people",
+      "demand": 73,
+      "demand_top": 10
+    },
+    {
+      "word": "neighbour",
+      "theme": "people",
+      "demand": 17,
+      "demand_top": 10
+    },
+    {
+      "word": "stranger",
+      "theme": "people",
+      "demand": 50,
+      "demand_top": 10
+    },
+    {
+      "word": "guest",
+      "theme": "people",
+      "demand": 28,
+      "demand_top": 10
+    },
+    {
+      "word": "name",
+      "theme": "people",
+      "demand": 95,
+      "demand_top": 10
+    },
+    {
+      "word": "house",
+      "theme": "home",
+      "demand": 96,
+      "demand_top": 10
+    },
+    {
+      "word": "door",
+      "theme": "home",
+      "demand": 52,
+      "demand_top": 10
+    },
+    {
+      "word": "window",
+      "theme": "home",
+      "demand": 32,
+      "demand_top": 10
+    },
+    {
+      "word": "table",
+      "theme": "home",
+      "demand": 56,
+      "demand_top": 10
+    },
+    {
+      "word": "chair",
+      "theme": "home",
+      "demand": 30,
+      "demand_top": 10
+    },
+    {
+      "word": "bed",
+      "theme": "home",
+      "demand": 51,
+      "demand_top": 10
+    },
+    {
+      "word": "kitchen",
+      "theme": "home",
+      "demand": 76,
+      "demand_top": 10
+    },
+    {
+      "word": "bathroom",
+      "theme": "home",
+      "demand": 37,
+      "demand_top": 10
+    },
+    {
+      "word": "key",
+      "theme": "home",
+      "demand": 41,
+      "demand_top": 10
+    },
+    {
+      "word": "light",
+      "theme": "home",
+      "demand": 75,
+      "demand_top": 10
+    },
+    {
+      "word": "wall",
+      "theme": "home",
+      "demand": 40,
+      "demand_top": 10
+    },
+    {
+      "word": "floor",
+      "theme": "home",
+      "demand": 26,
+      "demand_top": 10
+    },
+    {
+      "word": "roof",
+      "theme": "home",
+      "demand": 19,
+      "demand_top": 10
+    },
+    {
+      "word": "garden",
+      "theme": "home",
+      "demand": 54,
+      "demand_top": 10
+    },
+    {
+      "word": "room",
+      "theme": "home",
+      "demand": 70,
+      "demand_top": 10
+    },
+    {
+      "word": "mirror",
+      "theme": "home",
+      "demand": 36,
+      "demand_top": 10
+    },
+    {
+      "word": "clock",
+      "theme": "home",
+      "demand": 44,
+      "demand_top": 10
+    },
+    {
+      "word": "lamp",
+      "theme": "home",
+      "demand": 25,
+      "demand_top": 10
+    },
+    {
+      "word": "blanket",
+      "theme": "home",
+      "demand": 17,
+      "demand_top": 10
+    },
+    {
+      "word": "pillow",
+      "theme": "home",
+      "demand": 19,
+      "demand_top": 10
+    },
+    {
+      "word": "towel",
+      "theme": "home",
+      "demand": 13,
+      "demand_top": 8
+    },
+    {
+      "word": "soap",
+      "theme": "home",
+      "demand": 39,
+      "demand_top": 10
+    },
+    {
+      "word": "hand",
+      "theme": "body",
+      "demand": 52,
+      "demand_top": 10
+    },
+    {
+      "word": "head",
+      "theme": "body",
+      "demand": 51,
+      "demand_top": 10
+    },
+    {
+      "word": "eye",
+      "theme": "body",
+      "demand": 57,
+      "demand_top": 10
+    },
+    {
+      "word": "ear",
+      "theme": "body",
+      "demand": 31,
+      "demand_top": 10
+    },
+    {
+      "word": "nose",
+      "theme": "body",
+      "demand": 26,
+      "demand_top": 10
+    },
+    {
+      "word": "mouth",
+      "theme": "body",
+      "demand": 39,
+      "demand_top": 10
+    },
+    {
+      "word": "heart",
+      "theme": "body",
+      "demand": 72,
+      "demand_top": 10
+    },
+    {
+      "word": "foot",
+      "theme": "body",
+      "demand": 27,
+      "demand_top": 10
+    },
+    {
+      "word": "hair",
+      "theme": "body",
+      "demand": 59,
+      "demand_top": 10
+    },
+    {
+      "word": "tooth",
+      "theme": "body",
+      "demand": 29,
+      "demand_top": 10
+    },
+    {
+      "word": "face",
+      "theme": "body",
+      "demand": 43,
+      "demand_top": 10
+    },
+    {
+      "word": "finger",
+      "theme": "body",
+      "demand": 52,
+      "demand_top": 10
+    },
+    {
+      "word": "back",
+      "theme": "body",
+      "demand": 78,
+      "demand_top": 10
+    },
+    {
+      "word": "knee",
+      "theme": "body",
+      "demand": 24,
+      "demand_top": 10
+    },
+    {
+      "word": "stomach",
+      "theme": "body",
+      "demand": 23,
+      "demand_top": 10
+    },
+    {
+      "word": "day",
+      "theme": "time",
+      "demand": 94,
+      "demand_top": 10
+    },
+    {
+      "word": "night",
+      "theme": "time",
+      "demand": 86,
+      "demand_top": 10
+    },
+    {
+      "word": "morning",
+      "theme": "time",
+      "demand": 84,
+      "demand_top": 10
+    },
+    {
+      "word": "evening",
+      "theme": "time",
+      "demand": 44,
+      "demand_top": 10
+    },
+    {
+      "word": "today",
+      "theme": "time",
+      "demand": 86,
+      "demand_top": 10
+    },
+    {
+      "word": "tomorrow",
+      "theme": "time",
+      "demand": 54,
+      "demand_top": 10
+    },
+    {
+      "word": "yesterday",
+      "theme": "time",
+      "demand": 61,
+      "demand_top": 10
+    },
+    {
+      "word": "week",
+      "theme": "time",
+      "demand": 72,
+      "demand_top": 10
+    },
+    {
+      "word": "month",
+      "theme": "time",
+      "demand": 71,
+      "demand_top": 10
+    },
+    {
+      "word": "year",
+      "theme": "time",
+      "demand": 64,
+      "demand_top": 10
+    },
+    {
+      "word": "hour",
+      "theme": "time",
+      "demand": 41,
+      "demand_top": 10
+    },
+    {
+      "word": "minute",
+      "theme": "time",
+      "demand": 37,
+      "demand_top": 10
+    },
+    {
+      "word": "now",
+      "theme": "time",
+      "demand": 56,
+      "demand_top": 10
+    },
+    {
+      "word": "later",
+      "theme": "time",
+      "demand": 29,
+      "demand_top": 10
+    },
+    {
+      "word": "always",
+      "theme": "time",
+      "demand": 50,
+      "demand_top": 10
+    },
+    {
+      "word": "never",
+      "theme": "time",
+      "demand": 53,
+      "demand_top": 10
+    },
+    {
+      "word": "sometimes",
+      "theme": "time",
+      "demand": 18,
+      "demand_top": 7
+    },
+    {
+      "word": "sun",
+      "theme": "nature",
+      "demand": 57,
+      "demand_top": 10
+    },
+    {
+      "word": "moon",
+      "theme": "nature",
+      "demand": 69,
+      "demand_top": 10
+    },
+    {
+      "word": "star",
+      "theme": "nature",
+      "demand": 77,
+      "demand_top": 10
+    },
+    {
+      "word": "sky",
+      "theme": "nature",
+      "demand": 63,
+      "demand_top": 10
+    },
+    {
+      "word": "rain",
+      "theme": "nature",
+      "demand": 73,
+      "demand_top": 10
+    },
+    {
+      "word": "snow",
+      "theme": "nature",
+      "demand": 74,
+      "demand_top": 10
+    },
+    {
+      "word": "wind",
+      "theme": "nature",
+      "demand": 62,
+      "demand_top": 10
+    },
+    {
+      "word": "fire",
+      "theme": "nature",
+      "demand": 78,
+      "demand_top": 10
+    },
+    {
+      "word": "earth",
+      "theme": "nature",
+      "demand": 43,
+      "demand_top": 10
+    },
+    {
+      "word": "sea",
+      "theme": "nature",
+      "demand": 55,
+      "demand_top": 10
+    },
+    {
+      "word": "river",
+      "theme": "nature",
+      "demand": 60,
+      "demand_top": 10
+    },
+    {
+      "word": "mountain",
+      "theme": "nature",
+      "demand": 47,
+      "demand_top": 10
+    },
+    {
+      "word": "tree",
+      "theme": "nature",
+      "demand": 70,
+      "demand_top": 10
+    },
+    {
+      "word": "flower",
+      "theme": "nature",
+      "demand": 70,
+      "demand_top": 10
+    },
+    {
+      "word": "forest",
+      "theme": "nature",
+      "demand": 46,
+      "demand_top": 10
+    },
+    {
+      "word": "stone",
+      "theme": "nature",
+      "demand": 37,
+      "demand_top": 10
+    },
+    {
+      "word": "cloud",
+      "theme": "nature",
+      "demand": 42,
+      "demand_top": 10
+    },
+    {
+      "word": "ice",
+      "theme": "nature",
+      "demand": 79,
+      "demand_top": 10
+    },
+    {
+      "word": "beach",
+      "theme": "nature",
+      "demand": 45,
+      "demand_top": 10
+    },
+    {
+      "word": "island",
+      "theme": "nature",
+      "demand": 59,
+      "demand_top": 10
+    },
+    {
+      "word": "desert",
+      "theme": "nature",
+      "demand": 31,
+      "demand_top": 10
+    },
+    {
+      "word": "street",
+      "theme": "city",
+      "demand": 75,
+      "demand_top": 10
+    },
+    {
+      "word": "road",
+      "theme": "city",
+      "demand": 59,
+      "demand_top": 10
+    },
+    {
+      "word": "city",
+      "theme": "city",
+      "demand": 72,
+      "demand_top": 10
+    },
+    {
+      "word": "village",
+      "theme": "city",
+      "demand": 68,
+      "demand_top": 10
+    },
+    {
+      "word": "market",
+      "theme": "city",
+      "demand": 44,
+      "demand_top": 10
+    },
+    {
+      "word": "shop",
+      "theme": "city",
+      "demand": 54,
+      "demand_top": 10
+    },
+    {
+      "word": "school",
+      "theme": "city",
+      "demand": 84,
+      "demand_top": 10
+    },
+    {
+      "word": "hospital",
+      "theme": "city",
+      "demand": 58,
+      "demand_top": 10
+    },
+    {
+      "word": "bank",
+      "theme": "city",
+      "demand": 44,
+      "demand_top": 10
+    },
+    {
+      "word": "station",
+      "theme": "city",
+      "demand": 36,
+      "demand_top": 10
+    },
+    {
+      "word": "airport",
+      "theme": "city",
+      "demand": 54,
+      "demand_top": 10
+    },
+    {
+      "word": "bridge",
+      "theme": "city",
+      "demand": 36,
+      "demand_top": 10
+    },
+    {
+      "word": "park",
+      "theme": "city",
+      "demand": 63,
+      "demand_top": 10
+    },
+    {
+      "word": "church",
+      "theme": "city",
+      "demand": 53,
+      "demand_top": 10
+    },
+    {
+      "word": "office",
+      "theme": "city",
+      "demand": 52,
+      "demand_top": 10
+    },
+    {
+      "word": "library",
+      "theme": "city",
+      "demand": 31,
+      "demand_top": 10
+    },
+    {
+      "word": "hotel",
+      "theme": "city",
+      "demand": 87,
+      "demand_top": 10
+    },
+    {
+      "word": "restaurant",
+      "theme": "city",
+      "demand": 80,
+      "demand_top": 10
+    },
+    {
+      "word": "train",
+      "theme": "travel",
+      "demand": 79,
+      "demand_top": 10
+    },
+    {
+      "word": "bus",
+      "theme": "travel",
+      "demand": 72,
+      "demand_top": 10
+    },
+    {
+      "word": "car",
+      "theme": "travel",
+      "demand": 79,
+      "demand_top": 10
+    },
+    {
+      "word": "bicycle",
+      "theme": "travel",
+      "demand": 35,
+      "demand_top": 10
+    },
+    {
+      "word": "boat",
+      "theme": "travel",
+      "demand": 34,
+      "demand_top": 10
+    },
+    {
+      "word": "ticket",
+      "theme": "travel",
+      "demand": 24,
+      "demand_top": 10
+    },
+    {
+      "word": "map",
+      "theme": "travel",
+      "demand": 35,
+      "demand_top": 10
+    },
+    {
+      "word": "bag",
+      "theme": "travel",
+      "demand": 42,
+      "demand_top": 10
+    },
+    {
+      "word": "passport",
+      "theme": "travel",
+      "demand": 29,
+      "demand_top": 10
+    },
+    {
+      "word": "left",
+      "theme": "travel",
+      "demand": 42,
+      "demand_top": 10
+    },
+    {
+      "word": "right",
+      "theme": "travel",
+      "demand": 58,
+      "demand_top": 10
+    },
+    {
+      "word": "straight",
+      "theme": "travel",
+      "demand": 22,
+      "demand_top": 10
+    },
+    {
+      "word": "here",
+      "theme": "travel",
+      "demand": 65,
+      "demand_top": 10
+    },
+    {
+      "word": "there",
+      "theme": "travel",
+      "demand": 50,
+      "demand_top": 10
+    },
+    {
+      "word": "far",
+      "theme": "travel",
+      "demand": 35,
+      "demand_top": 10
+    },
+    {
+      "word": "near",
+      "theme": "travel",
+      "demand": 21,
+      "demand_top": 10
+    },
+    {
+      "word": "eat",
+      "theme": "verbs",
+      "demand": 63,
+      "demand_top": 10
+    },
+    {
+      "word": "drink",
+      "theme": "verbs",
+      "demand": 39,
+      "demand_top": 10
+    },
+    {
+      "word": "sleep",
+      "theme": "verbs",
+      "demand": 76,
+      "demand_top": 10
+    },
+    {
+      "word": "walk",
+      "theme": "verbs",
+      "demand": 68,
+      "demand_top": 10
+    },
+    {
+      "word": "run",
+      "theme": "verbs",
+      "demand": 58,
+      "demand_top": 10
+    },
+    {
+      "word": "read",
+      "theme": "verbs",
+      "demand": 76,
+      "demand_top": 10
+    },
+    {
+      "word": "write",
+      "theme": "verbs",
+      "demand": 65,
+      "demand_top": 10
+    },
+    {
+      "word": "speak",
+      "theme": "verbs",
+      "demand": 100,
+      "demand_top": 10
+    },
+    {
+      "word": "listen",
+      "theme": "verbs",
+      "demand": 60,
+      "demand_top": 10
+    },
+    {
+      "word": "look",
+      "theme": "verbs",
+      "demand": 46,
+      "demand_top": 10
+    },
+    {
+      "word": "see",
+      "theme": "verbs",
+      "demand": 75,
+      "demand_top": 10
+    },
+    {
+      "word": "go",
+      "theme": "verbs",
+      "demand": 89,
+      "demand_top": 10
+    },
+    {
+      "word": "come",
+      "theme": "verbs",
+      "demand": 70,
+      "demand_top": 10
+    },
+    {
+      "word": "give",
+      "theme": "verbs",
+      "demand": 45,
+      "demand_top": 10
+    },
+    {
+      "word": "take",
+      "theme": "verbs",
+      "demand": 56,
+      "demand_top": 10
+    },
+    {
+      "word": "buy",
+      "theme": "verbs",
+      "demand": 49,
+      "demand_top": 10
+    },
+    {
+      "word": "sell",
+      "theme": "verbs",
+      "demand": 23,
+      "demand_top": 10
+    },
+    {
+      "word": "open",
+      "theme": "verbs",
+      "demand": 61,
+      "demand_top": 10
+    },
+    {
+      "word": "close",
+      "theme": "verbs",
+      "demand": 31,
+      "demand_top": 10
+    },
+    {
+      "word": "help",
+      "theme": "verbs",
+      "demand": 50,
+      "demand_top": 10
+    },
+    {
+      "word": "learn",
+      "theme": "verbs",
+      "demand": 100,
+      "demand_top": 10
+    },
+    {
+      "word": "love",
+      "theme": "verbs",
+      "demand": 93,
+      "demand_top": 10
+    },
+    {
+      "word": "work",
+      "theme": "verbs",
+      "demand": 60,
+      "demand_top": 10
+    },
+    {
+      "word": "play",
+      "theme": "verbs",
+      "demand": 79,
+      "demand_top": 10
+    },
+    {
+      "word": "sing",
+      "theme": "verbs",
+      "demand": 78,
+      "demand_top": 10
+    },
+    {
+      "word": "dance",
+      "theme": "verbs",
+      "demand": 91,
+      "demand_top": 10
+    },
+    {
+      "word": "cook",
+      "theme": "verbs",
+      "demand": 71,
+      "demand_top": 10
+    },
+    {
+      "word": "wait",
+      "theme": "verbs",
+      "demand": 31,
+      "demand_top": 10
+    },
+    {
+      "word": "think",
+      "theme": "verbs",
+      "demand": 47,
+      "demand_top": 10
+    },
+    {
+      "word": "remember",
+      "theme": "verbs",
+      "demand": 47,
+      "demand_top": 10
+    },
+    {
+      "word": "forget",
+      "theme": "verbs",
+      "demand": 21,
+      "demand_top": 10
+    },
+    {
+      "word": "wash",
+      "theme": "verbs",
+      "demand": 36,
+      "demand_top": 10
+    },
+    {
+      "word": "happy",
+      "theme": "feelings",
+      "demand": 99,
+      "demand_top": 10
+    },
+    {
+      "word": "sad",
+      "theme": "feelings",
+      "demand": 79,
+      "demand_top": 10
+    },
+    {
+      "word": "tired",
+      "theme": "feelings",
+      "demand": 30,
+      "demand_top": 10
+    },
+    {
+      "word": "hungry",
+      "theme": "feelings",
+      "demand": 51,
+      "demand_top": 10
+    },
+    {
+      "word": "thirsty",
+      "theme": "feelings",
+      "demand": 18,
+      "demand_top": 10
+    },
+    {
+      "word": "angry",
+      "theme": "feelings",
+      "demand": 83,
+      "demand_top": 10
+    },
+    {
+      "word": "afraid",
+      "theme": "feelings",
+      "demand": 14,
+      "demand_top": 10
+    },
+    {
+      "word": "calm",
+      "theme": "feelings",
+      "demand": 71,
+      "demand_top": 10
+    },
+    {
+      "word": "sorry",
+      "theme": "feelings",
+      "demand": 66,
+      "demand_top": 10
+    },
+    {
+      "word": "thank",
+      "theme": "feelings",
+      "demand": 67,
+      "demand_top": 10
+    },
+    {
+      "word": "please",
+      "theme": "feelings",
+      "demand": 73,
+      "demand_top": 10
+    },
+    {
+      "word": "welcome",
+      "theme": "feelings",
+      "demand": 81,
+      "demand_top": 10
+    },
+    {
+      "word": "goodbye",
+      "theme": "feelings",
+      "demand": 76,
+      "demand_top": 10
+    },
+    {
+      "word": "hello",
+      "theme": "feelings",
+      "demand": 100,
+      "demand_top": 10
+    },
+    {
+      "word": "yes",
+      "theme": "feelings",
+      "demand": 54,
+      "demand_top": 10
+    },
+    {
+      "word": "no",
+      "theme": "feelings",
+      "demand": 88,
+      "demand_top": 10
+    },
+    {
+      "word": "maybe",
+      "theme": "feelings",
+      "demand": 33,
+      "demand_top": 10
+    },
+    {
+      "word": "big",
+      "theme": "describe",
+      "demand": 84,
+      "demand_top": 10
+    },
+    {
+      "word": "small",
+      "theme": "describe",
+      "demand": 84,
+      "demand_top": 10
+    },
+    {
+      "word": "hot",
+      "theme": "describe",
+      "demand": 88,
+      "demand_top": 10
+    },
+    {
+      "word": "cold",
+      "theme": "describe",
+      "demand": 77,
+      "demand_top": 10
+    },
+    {
+      "word": "new",
+      "theme": "describe",
+      "demand": 100,
+      "demand_top": 10
+    },
+    {
+      "word": "old",
+      "theme": "describe",
+      "demand": 99,
+      "demand_top": 10
+    },
+    {
+      "word": "good",
+      "theme": "describe",
+      "demand": 100,
+      "demand_top": 10
+    },
+    {
+      "word": "bad",
+      "theme": "describe",
+      "demand": 82,
+      "demand_top": 10
+    },
+    {
+      "word": "fast",
+      "theme": "describe",
+      "demand": 87,
+      "demand_top": 10
+    },
+    {
+      "word": "slow",
+      "theme": "describe",
+      "demand": 97,
+      "demand_top": 10
+    },
+    {
+      "word": "beautiful",
+      "theme": "describe",
+      "demand": 95,
+      "demand_top": 10
+    },
+    {
+      "word": "strong",
+      "theme": "describe",
+      "demand": 62,
+      "demand_top": 10
+    },
+    {
+      "word": "weak",
+      "theme": "describe",
+      "demand": 34,
+      "demand_top": 10
+    },
+    {
+      "word": "heavy",
+      "theme": "describe",
+      "demand": 61,
+      "demand_top": 10
+    },
+    {
+      "word": "clean",
+      "theme": "describe",
+      "demand": 65,
+      "demand_top": 10
+    },
+    {
+      "word": "dirty",
+      "theme": "describe",
+      "demand": 68,
+      "demand_top": 10
+    },
+    {
+      "word": "cheap",
+      "theme": "describe",
+      "demand": 60,
+      "demand_top": 10
+    },
+    {
+      "word": "expensive",
+      "theme": "describe",
+      "demand": 40,
+      "demand_top": 10
+    },
+    {
+      "word": "easy",
+      "theme": "describe",
+      "demand": 100,
+      "demand_top": 10
+    },
+    {
+      "word": "difficult",
+      "theme": "describe",
+      "demand": 33,
+      "demand_top": 10
+    },
+    {
+      "word": "early",
+      "theme": "describe",
+      "demand": 73,
+      "demand_top": 10
+    },
+    {
+      "word": "late",
+      "theme": "describe",
+      "demand": 29,
+      "demand_top": 10
+    },
+    {
+      "word": "full",
+      "theme": "describe",
+      "demand": 83,
+      "demand_top": 10
+    },
+    {
+      "word": "empty",
+      "theme": "describe",
+      "demand": 19,
+      "demand_top": 10
+    },
+    {
+      "word": "red",
+      "theme": "colours",
+      "demand": 86,
+      "demand_top": 10
+    },
+    {
+      "word": "blue",
+      "theme": "colours",
+      "demand": 89,
+      "demand_top": 10
+    },
+    {
+      "word": "green",
+      "theme": "colours",
+      "demand": 79,
+      "demand_top": 10
+    },
+    {
+      "word": "yellow",
+      "theme": "colours",
+      "demand": 74,
+      "demand_top": 10
+    },
+    {
+      "word": "black",
+      "theme": "colours",
+      "demand": 89,
+      "demand_top": 10
+    },
+    {
+      "word": "white",
+      "theme": "colours",
+      "demand": 87,
+      "demand_top": 10
+    },
+    {
+      "word": "one",
+      "theme": "numbers",
+      "demand": 83,
+      "demand_top": 10
+    },
+    {
+      "word": "two",
+      "theme": "numbers",
+      "demand": 71,
+      "demand_top": 10
+    },
+    {
+      "word": "three",
+      "theme": "numbers",
+      "demand": 73,
+      "demand_top": 10
+    },
+    {
+      "word": "five",
+      "theme": "numbers",
+      "demand": 76,
+      "demand_top": 10
+    },
+    {
+      "word": "ten",
+      "theme": "numbers",
+      "demand": 73,
+      "demand_top": 10
+    },
+    {
+      "word": "hundred",
+      "theme": "numbers",
+      "demand": 27,
+      "demand_top": 10
+    },
+    {
+      "word": "thousand",
+      "theme": "numbers",
+      "demand": 32,
+      "demand_top": 10
+    },
+    {
+      "word": "book",
+      "theme": "objects",
+      "demand": 81,
+      "demand_top": 10
+    },
+    {
+      "word": "pen",
+      "theme": "objects",
+      "demand": 36,
+      "demand_top": 10
+    },
+    {
+      "word": "paper",
+      "theme": "objects",
+      "demand": 62,
+      "demand_top": 10
+    },
+    {
+      "word": "phone",
+      "theme": "objects",
+      "demand": 58,
+      "demand_top": 10
+    },
+    {
+      "word": "money",
+      "theme": "objects",
+      "demand": 76,
+      "demand_top": 10
+    },
+    {
+      "word": "bottle",
+      "theme": "objects",
+      "demand": 32,
+      "demand_top": 10
+    },
+    {
+      "word": "cup",
+      "theme": "objects",
+      "demand": 47,
+      "demand_top": 10
+    },
+    {
+      "word": "plate",
+      "theme": "objects",
+      "demand": 30,
+      "demand_top": 10
+    },
+    {
+      "word": "knife",
+      "theme": "objects",
+      "demand": 36,
+      "demand_top": 10
+    },
+    {
+      "word": "box",
+      "theme": "objects",
+      "demand": 44,
+      "demand_top": 10
+    },
+    {
+      "word": "gift",
+      "theme": "objects",
+      "demand": 30,
+      "demand_top": 10
+    },
+    {
+      "word": "photo",
+      "theme": "objects",
+      "demand": 43,
+      "demand_top": 10
+    },
+    {
+      "word": "letter",
+      "theme": "objects",
+      "demand": 67,
+      "demand_top": 10
+    },
+    {
+      "word": "song",
+      "theme": "objects",
+      "demand": 98,
+      "demand_top": 10
+    },
+    {
+      "word": "dog",
+      "theme": "objects",
+      "demand": 80,
+      "demand_top": 10
+    },
+    {
+      "word": "cat",
+      "theme": "objects",
+      "demand": 83,
+      "demand_top": 10
+    },
+    {
+      "word": "bird",
+      "theme": "objects",
+      "demand": 65,
+      "demand_top": 10
+    },
+    {
+      "word": "horse",
+      "theme": "objects",
+      "demand": 52,
+      "demand_top": 10
+    },
+    {
+      "word": "cow",
+      "theme": "objects",
+      "demand": 52,
+      "demand_top": 10
+    },
+    {
+      "word": "shirt",
+      "theme": "clothes",
+      "demand": 30,
+      "demand_top": 10
+    },
+    {
+      "word": "shoe",
+      "theme": "clothes",
+      "demand": 22,
+      "demand_top": 10
+    },
+    {
+      "word": "hat",
+      "theme": "clothes",
+      "demand": 35,
+      "demand_top": 10
+    },
+    {
+      "word": "dress",
+      "theme": "clothes",
+      "demand": 43,
+      "demand_top": 10
+    },
+    {
+      "word": "coat",
+      "theme": "clothes",
+      "demand": 19,
+      "demand_top": 10
+    },
+    {
+      "word": "sock",
+      "theme": "clothes",
+      "demand": 7,
+      "demand_top": 3
+    },
+    {
+      "word": "spring",
+      "theme": "weather_and_seasons",
+      "demand": 53,
+      "demand_top": 10
+    },
+    {
+      "word": "summer",
+      "theme": "weather_and_seasons",
+      "demand": 80,
+      "demand_top": 10
+    },
+    {
+      "word": "autumn",
+      "theme": "weather_and_seasons",
+      "demand": 50,
+      "demand_top": 10
+    },
+    {
+      "word": "winter",
+      "theme": "weather_and_seasons",
+      "demand": 59,
+      "demand_top": 10
+    },
+    {
+      "word": "weather",
+      "theme": "weather_and_seasons",
+      "demand": 70,
+      "demand_top": 10
+    },
+    {
+      "word": "storm",
+      "theme": "weather_and_seasons",
+      "demand": 46,
+      "demand_top": 10
+    },
+    {
+      "word": "music",
+      "theme": "society",
+      "demand": 100,
+      "demand_top": 10
+    },
+    {
+      "word": "art",
+      "theme": "society",
+      "demand": 54,
+      "demand_top": 10
+    },
+    {
+      "word": "film",
+      "theme": "society",
+      "demand": 92,
+      "demand_top": 10
+    },
+    {
+      "word": "game",
+      "theme": "society",
+      "demand": 72,
+      "demand_top": 10
+    },
+    {
+      "word": "sport",
+      "theme": "society",
+      "demand": 39,
+      "demand_top": 10
+    },
+    {
+      "word": "team",
+      "theme": "society",
+      "demand": 65,
+      "demand_top": 10
+    },
+    {
+      "word": "medicine",
+      "theme": "society",
+      "demand": 39,
+      "demand_top": 10
+    },
+    {
+      "word": "peace",
+      "theme": "society",
+      "demand": 44,
+      "demand_top": 10
+    },
+    {
+      "word": "war",
+      "theme": "society",
+      "demand": 71,
+      "demand_top": 10
+    },
+    {
+      "word": "news",
+      "theme": "society",
+      "demand": 97,
+      "demand_top": 10
+    },
+    {
+      "word": "language",
+      "theme": "society",
+      "demand": 92,
+      "demand_top": 10
+    },
+    {
+      "word": "word",
+      "theme": "society",
+      "demand": 81,
+      "demand_top": 10
+    },
+    {
+      "word": "question",
+      "theme": "society",
+      "demand": 66,
+      "demand_top": 10
+    },
+    {
+      "word": "answer",
+      "theme": "society",
+      "demand": 30,
+      "demand_top": 10
+    },
+    {
+      "word": "problem",
+      "theme": "society",
+      "demand": 49,
+      "demand_top": 10
+    },
+    {
+      "word": "idea",
+      "theme": "society",
+      "demand": 21,
+      "demand_top": 10
+    },
+    {
+      "word": "dream",
+      "theme": "society",
+      "demand": 67,
+      "demand_top": 10
+    },
+    {
+      "word": "story",
+      "theme": "society",
+      "demand": 88,
+      "demand_top": 10
+    },
+    {
+      "word": "truth",
+      "theme": "society",
+      "demand": 29,
+      "demand_top": 10
+    },
+    {
+      "word": "lie",
+      "theme": "society",
+      "demand": 39,
+      "demand_top": 10
+    }
+  ]
 }
