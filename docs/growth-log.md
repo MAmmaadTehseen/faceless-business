@@ -980,3 +980,56 @@ Root cause (storage): `meta.public_url_for` copies every produced Short into the
 
 - Restriction: the next run checks whether DB calls succeed. After that, the first sync's "media prune" log line gives the objects removed, and Usage > Storage size should fall over the next cycle.
 - Unchanged: native-language tags (2026-12-02), Ten Tongues title A/B and hour rotation (2026-12-04/08), round 5 visuals (2026-12-08), Related video (2026-12-09), quick vs standard Shorts (January).
+
+## Loop run: 2026-11-30 07:23 UTC
+
+### Scoreboard (`data/scoreboard/2026-11-30T07.json`)
+
+| channel | long n / median / best | short n / median / best |
+|---|---|---|
+| futurework | 19 / 6 / 27 | 62 / 7 / 92 |
+| tradewinds | 15 / 1 / 59 | 66 / 7 / 265 |
+| escapevelocity | 14 / 6.5 / 30 | 61 / 24 / 620 |
+| tentongues | 13 / 2 / 35 | 108 / 22 / 921 |
+| filmreview | 2 / 45 / 84 | 7 / 40 / 428 |
+
+Best long: Frame and Argument 84 (0.8% of 10,000). Best Short: "Rice in Russian: ris" 921 (2.3% of 40,000). Nothing has moved since 05:56. New public since then: FW long zVQVg5QK_SA (1 view at 0.2 d) and Ten Tongues MOON (0 views). Both were uploaded before the outage and went public on their scheduled `publishAt`. Owner to-do: no newly ticked items. The scoreboard doc was updated.
+
+Supabase is still restricted: REST returns 402 at 07:25. `bank` is still chaining about one run every 40 s.
+
+### Finding: Ten Tongues Shorts by language (public, older than 48 h)
+
+| language | n | median | best |
+|---|---|---|---|
+| Russian | 9 | 115 | 921 |
+| Italian | 8 | 63 | 188 |
+| Urdu | 10 | 55.5 | 136 |
+| Japanese | 11 | 48 | 462 |
+| French | 10 | 26 | 150 |
+| Hindi | 11 | 24 | 131 |
+| Bengali (dropped 11-24) | 9 | 19 | 111 |
+| Spanish | 11 | 16 | 134 |
+| Mandarin | 11 | 12 | 232 |
+| Portuguese | 9 | 11 | 389 |
+
+Russian is about 5x the network median and holds that position across words, not on one outlier. Spanish, Mandarin and Portuguese have the most search demand, but they sit at the bottom, likely because competition there is far higher. There is no change yet: the hour rotation (judged 2026-12-08) is still running and would confound the result. If the order holds on 12-08 with n of at least 14, test a second Russian-family Short (Ukrainian, if a licence-clean voice exists) in place of the weakest language. By length, Ten Tongues Shorts under 30 s have a median of 30 (n 26), against 19.5 for 30-35 s (n 66). That points the same way as quick Shorts for explainers.
+
+### Browser (Claude in Chrome, signed in)
+
+Community posts were published for all eight long videos that had none. I checked each channel's Posts tab first, so none is a duplicate. The text follows the standing format, with facts taken from each video's description or script.
+- TW: di3sENUcTbA, BEgh_bwJqDY, Rk2kWGIDTE4
+- EV: QbB3ChEuyH0, ghU0yN44Ns4
+- FW: 3dJdlRfY5o8, rePcKDIhdzs, zVQVg5QK_SA
+
+The `community_post_<id>` settings cannot be written while the DB is down. This list is the record: the next run should write these eight settings once the DB is back.
+
+Related video: skipped. Parent/child pairs and the `yt_related_set_` settings both live in the DB.
+
+### Shipped
+
+No code this run. The pipeline cannot publish, sync or write settings until the Supabase restriction lifts (owner to-do `supabase-restricted-1130`, priority 1). The media prune from 72a7f60 is waiting on the first sync after that.
+
+### Measuring
+
+- Restriction lift, then media prune count (next run).
+- Unchanged: native-language tags (2026-12-02), Ten Tongues title A/B and hour rotation plus the language table above (2026-12-04/08), round 5 visuals (2026-12-08), Related video (2026-12-09), quick vs standard Shorts (January).
