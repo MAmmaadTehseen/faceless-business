@@ -39,6 +39,9 @@ jobs:
       max-parallel: 3
       matrix:
         channel: [futurework, tradewinds, escapevelocity]
+    outputs:
+      # Every matrix leg publishes the same gate result; the chain needs only one shared answer.
+      gate: ${{ steps.gate.outputs.enabled }}
     concurrency:
       group: stockpile-${{ matrix.channel }}
       cancel-in-progress: false
@@ -158,10 +161,13 @@ jobs:
           retention-days: 3
           if-no-files-found: ignore
   # GitHub's hourly cron fires unreliably while the concurrency group is busy (observed 5-7 h gaps),
-  # so each gated run dispatches the next one; the cron remains as a fallback. The gate still applies.
+  # so a gated run dispatches the next one; the cron remains as a fallback. The gate is re-checked
+  # here: when banking turns off (or the window ends) the chain must STOP dispatching, not keep
+  # spinning a no-op run every minute (2026-11-30: ~4,000 runs in 11 days, ~80/h, gate closed).
+  # A bank job that actually ran also re-dispatches, so real banking still continues back-to-back.
   chain:
     needs: bank
-    if: always() && (github.event_name == 'schedule' || inputs.chained)
+    if: always() && needs.bank.outputs.gate == 'true' && (github.event_name == 'schedule' || inputs.chained)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

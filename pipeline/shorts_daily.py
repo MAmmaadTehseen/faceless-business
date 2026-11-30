@@ -13,7 +13,7 @@ from .ideate import fetch_news
 from .publish import publish_short, meta
 from .retry import production_notes
 from .qa import run_qa
-from .script import nasa_hint, motion_hint, retention_hint, BANNED_TITLE, SCRIPT_SCHEMA, strip_script_dashes
+from .script import search_block, nasa_hint, motion_hint, retention_hint, BANNED_TITLE, SCRIPT_SCHEMA, strip_script_dashes
 from .shorts import make_short
 
 DAILY_WORDS = (70, 160)
@@ -71,7 +71,8 @@ def fresh_topic(db, channel):
     queued = db.select("topic_queue", {"channel": channel.key, "status": "queued"}, order="priority", desc=True)
     for q in queued:
         if fresh(q["topic"]) and fresh(q.get("source_headline") or q["topic"]):
-            return {"topic": q["topic"], "source_url": q.get("source_url"), "queue_id": q["id"]}, titles
+            return {"topic": q["topic"], "source_url": q.get("source_url"), "source_headline": q.get("source_headline"),
+                    "queue_id": q["id"]}, titles
     news = fetch_news(db.setting(f"niche_keywords_{channel.key}") or channel.keywords)
     for n in news:
         if fresh(n["headline"]):
@@ -147,6 +148,7 @@ def produce_daily(db, channel, *, dry_run=False, placeholder=False, no_publish=F
             raise RuntimeError("Paid daily script missing; restore its artifact before retrying")
         prompt = (
             f"Write a standalone daily Short about {topic['topic']}. Source seed: {topic.get('source_url') or ''}.\n"
+            f"{search_block(topic)}\n"
             "Use web search to verify recent facts; at most 3 searches. Follow the channel persona. "
             "80-115 spoken words (about 35-45 seconds), one clear idea with a payoff and human stakes. "
             "The first sentence is under twelve words, states a checkable fact or an exact answer (never a mood or a metaphor), "

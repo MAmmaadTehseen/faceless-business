@@ -11,6 +11,36 @@ from .publish import meta, youtube, drain_youtube_queue, follow_youtube_to_reels
 FLAG = re.compile(r"\b(lawsuit|lawyer|sue|legal action|defam|copyright|dmca|refund|chargeback|scam|fraud|suicide|kill (my|your)self|diagnos|prescri|medical advice|overdose|invest(ment)? advice|guaranteed returns)\b", re.I)
 ABUSE = re.compile(r"\b(idiot|stupid|moron|trash|garbage channel|fake|bot channel|ai slop)\b", re.I)
 
+# A run row is only trustworthy as "in flight" while a workflow could still own it. produce jobs
+# time out at 180 min and words at 150 min; anything still 'running' past twice that is a corpse
+# from a cancelled/killed job (the 2026-11-30 words row left by the Supabase 402, rows from
+# 11-25 bank crashes). The reaper closes them as failed so fill-gap/day-covered logic is not
+# blocked forever by a run that cannot finish.
+STALE_RUN_HOURS = 6
+
+
+def reap_stale_runs(db, *, hours=STALE_RUN_HOURS):
+    """Mark run rows still 'running' after `hours` as failed so they stop counting as in flight."""
+    from datetime import datetime, timedelta, timezone
+    cutoff = datetime.now(timezone.utc) - timedelta(hours=hours)
+    closed = 0
+    for r in db.select("runs", {"status": "running"}):
+        stamp = str(r.get("started_at") or r.get("created_at") or "") or None
+        try:
+            started = datetime.fromisoformat(stamp) if stamp else None
+        except ValueError:
+            started = None
+        if started and started.tzinfo is None:
+            started = started.replace(tzinfo=timezone.utc)
+        if started is None or started >= cutoff:
+            continue  # unknown age is left alone: only provably old rows are closed
+        db.update("runs", {"id": r["id"]}, {"status": "failed", "finished_at": now_iso(),
+                                            "log": "stale run reaped by sync (workflow died without closing the row)"})
+        closed += 1
+    if closed:
+        log.info("sync: reaped %d stale running run rows (> %dh)", closed, hours)
+    return closed
+
 
 def flag_reason(text: str) -> str | None:
     if FLAG.search(text):
@@ -40,6 +70,7 @@ def main():
     ap.add_argument("--channel", choices=Channel.keys() + ["filmreview"])
     args = ap.parse_args()
     db = DB()
+    reap_stale_runs(db)
     for key in ([args.channel] if args.channel else Channel.keys() + ["filmreview"]):
         try:
             # The film recap channel keeps local.json (no crons), but its YouTube metrics and comments
