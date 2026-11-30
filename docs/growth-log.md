@@ -941,3 +941,42 @@ Best long: Frame and Argument 77 (0.8% of 10,000). Best Short: "Rice in Russian:
 
 - Quota: the next `quota_log` day should end without Google 403s on reads while the ledger is below 9,000. If 403s continue, the next suspects are stats/analytics in frequent syncs and recap/other-session scripts.
 - Unchanged: motion longs (2026-11-28), native-language tags (2026-12-02), Ten Tongues title A/B and hour rotation (2026-12-04/08), round 5 visuals (2026-12-08), Related video (2026-12-09), backlog brake (each run), quick vs standard Shorts (January).
+
+## Loop run: 2026-11-30 05:56 UTC
+
+### Scoreboard (`data/scoreboard/2026-11-30T05.json`)
+
+| channel | long n / median / best | short n / median / best |
+|---|---|---|
+| futurework | 18 / 7 / 27 | 62 / 7 / 92 |
+| tradewinds | 15 / 1 / 59 | 66 / 7 / 265 |
+| escapevelocity | 14 / 6.5 / 30 | 61 / 24 / 620 |
+| tentongues | 12 / 2.5 / 35 | 108 / 22 / 921 |
+| filmreview | 2 / 45 / 84 | 7 / 40 / 428 |
+
+Best long: Frame and Argument 84 (0.8% of 10,000). Best Short: "Rice in Russian: ris" 921 (2.3% of 40,000). No progress toward target since 11-25. The 13 long videos published 11-24 to 11-29 have 0-6 views each at 0.5-6 days; long videos get essentially no distribution on any channel.
+
+Age-matched Shorts (2-5 days old) are worse than a week ago: FW median 4 (was 7), TW 3 (was 22.5), EV 16.5 (was 40). Ten Tongues 2-5-day Shorts median 14; "Name in Japanese: namae" 161 is the only standout. Title A/B "How to Say Banana in X (y)" (13, 24, 4, 33) vs "Apple in X: y" (1-24): no visible difference at n=4. Motion longs verdict (due 11-28): not measurable, all four motion-era longs have 0-1 views, so there is no retention curve to compare. Quick vs standard: still 0 explainer Shorts under 30 s, so no verdict. Owner to-do: no newly ticked items.
+
+### Finding: Supabase project restricted since about 23:00 UTC 2026-11-29
+
+Every database and Storage call returns 402 "Service for this project is restricted ... exceed_cached_egress_quota, exceed_egress_quota, exceed_storage_size_quota". Since then sync (00:15), engage (00:45) and words (03:30) have failed. `bank.yml` runs complete "success" in about 30 s while the job hits the 402, and its `chain` job then re-dispatches itself, about 80 runs an hour (around 400 so far). Bank workflows are another session's territory, so I left them alone and put an optional disable in the owner to-do. While the restriction lasts: no uploads, queue drains, comments, stats, settings writes or Reels.
+
+Root cause (storage): `meta.public_url_for` copies every produced Short into the public `media` bucket (`media/media-YYYYMMDD/`) and nothing ever deletes it. Egress comes from the same copies (Instagram fetches, fresh-runner restores) plus `youtube-queue` drains (64 uploads in the 11-25 release burst). This is the second time: `_stale_media_url` (469c73f) exists because the project was already moved once.
+
+### Shipped (72a7f60)
+
+- `pipeline/publish/media_prune.py`, run from sync after the Reels follow-up: it deletes a Short's `media` copy once its YouTube upload is live and public for more than `media_keep_days` (default 9 = Reels window + 2) and no Instagram/Facebook publication is still queued or pending, then clears `content.media_url`. Only URLs on the current project are touched. Settings: `media_prune_enabled` (default true), `media_prune_max_per_run` (200). The step never raises. Tests: `tests/test_media_prune.py` (3). I also fixed a stale assertion in `tests/test_stockpile.py` (bank max-parallel is 3 per AGENTS.md). Suite 579 passed.
+- It cannot run until the restriction lifts. The first sync after that should remove most of the bucket.
+- Owner to-do added (priority 1, `supabase-restricted-1130`): check Usage, decide on Pro versus waiting for the cycle reset, delete old `media/` folders now (storage is averaged over the cycle), and optionally disable `bank` until the restriction lifts.
+
+### Browser
+
+- Community posts: skipped. The `community_post_<id>` settings cannot be read while the DB is down, so I cannot prove a video has no post yet. These are owed once it is back, if they have no post: TW di3sENUcTbA, BEgh_bwJqDY, Rk2kWGIDTE4; EV QbB3ChEuyH0, ghU0yN44Ns4; FW 3dJdlRfY5o8, rePcKDIhdzs.
+- Related video: skipped for the same reason (the `yt_related_set_` settings are unreadable).
+- Search Console: the built-in pane is still signed out of Google (open to-do `browser-google-signin-2`).
+
+### Measuring
+
+- Restriction: the next run checks whether DB calls succeed. After that, the first sync's "media prune" log line gives the objects removed, and Usage > Storage size should fall over the next cycle.
+- Unchanged: native-language tags (2026-12-02), Ten Tongues title A/B and hour rotation (2026-12-04/08), round 5 visuals (2026-12-08), Related video (2026-12-09), quick vs standard Shorts (January).
