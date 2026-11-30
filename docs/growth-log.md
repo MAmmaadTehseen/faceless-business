@@ -1167,3 +1167,91 @@ mkdirs the bundle path first.
 - Search Console indexing, Studio analytics reading, Community posts, Related video links
   (step 9): need the browser; Chrome steps left for the owner's Claude session. No new long
   video went public since the last run's posts anyway (zVQVg5QK_SA already has one).
+
+## Loop run: 2026-11-30 15:55 UTC (LunaRoute, headless)
+
+### Scoreboard (`data/scoreboard/2026-11-30T15.json`)
+
+| channel | long n / median / best | short n / median / best |
+|---|---|---|
+| futurework | 19 / 6 / 27 | 63 / 7 / 92 |
+| tradewinds | 15 / 1 / 59 | 66 / 7 / 265 |
+| escapevelocity | 14 / 6.5 / 30 | 61 / 24 / 620 |
+| tentongues | 14 / 2.5 / 35 | 114 / 20.5 / 921 |
+| filmreview | 2 / 45 / 84 | 7 / 40 / 428 |
+
+Best long: Frame and Argument 84 (0.8% of 10,000). Best Short: "Rice in Russian: ris" 921
+(2.3% of 40,000). Medians barely moved since 13:16; the only sizeable gains in 2 h were Ten
+Tongues: Moon-in-Russian +48 to 108 views (0.2 d) and Always-in-Japanese +23 to 79 (Russian
+again leads its day; the language table from 07:23 stands). New since the last snapshot: the
+COFFEE long (8 views) and its Japanese Short. Nothing is within 40x of target.
+
+### Incident found and fixed: the bank workflow has been self-dispatching a no-op run every minute for 11 days (b15f25e)
+
+`bank.yml`'s chain job (`if: always() && (schedule || inputs.chained)`) never checked the gate
+output, so once one chained run started, the loop never ended: since 2026-11-18 22:32 UTC about
+4,000 workflow runs (up to ~81/hour, four jobs each) churned with the gate closed - every bank
+job skipped all gated steps while `chain` fired the next dispatch. It buried real runs in the
+Actions list and wasted runner minutes since at least 11-26 (61+200+300+300+264 runs/day).
+Counts by day: 11-22 8, 11-23 224, 11-24 0, 11-25 4, 11-26 925, 11-27 707, 11-28 32,
+11-29 119, 11-30 1,081+.
+
+- Fix: the chain now requires `needs.bank.outputs.gate == 'true'` (the bank job exports the
+  gate step's result). Verified live: run 46455464018 (first on b15f25e) completed with
+  `chain` skipped and no successor dispatched - the first quiet minute since 11-18. Banking
+  still chains back-to-back while `bank_mode_enabled` is on; the hourly cron remains as
+  fallback either way.
+- Not changed: the gate itself, `bank_mode_enabled` (still false), the bank/stockpile
+  semantics (AGENTS.md hard rule).
+
+### Shipped this run
+
+- `b15f25e` (1) the bank chain fix above; (2) `sync` reaps run rows still `running` after 6 h
+  as failed (produce jobs time out at 180 min, words at 150; the Supabase-402 words row from
+  11:01 today and several 11-25 bank corpses were sitting in `running` forever - 39 rows at
+  count, two dating to October/November 18); unknown-age rows are left alone; (3) daily
+  Shorts now carry the autocomplete search-phrase block (`search_block`) that long videos
+  have had since 2026-11-23, and queued topics keep their `source_headline` for the lookup;
+  (4) `release_banked` skips empty content updates (latent sqlite `update content set where`
+  crash). Tests: `tests/test_stale_runs.py` (2), `tests/test_daily_search_demand.py` (3);
+  full suite 582 passed, 10 pre-existing failures unchanged (missing node locally for
+  Remotion/render/retry tests; they pass on runners).
+- Evidence for (3): recent daily Short titles score 0-4 on autocomplete demand
+  ("Ofgem sets April bills in late February" -> no phrase; the same subject phrased as
+  "energy price cap" scores 25 with completions "energy price cap explained/uk"). The block
+  asks the model to use real phrasing near the start of the title without bending facts.
+
+### Measuring
+
+- Daily Shorts with search-shaped titles vs the pre-change baseline (7-day rolling median
+  views per daily Short, per channel): judge 2026-12-07, n>=7 per channel. Baselines
+  (48 h+): futurework 63 shorts median 7, tradewinds 66 median 7, escapevelocity 61 median 24.
+- Bank loop stays stopped: no new bank runs after 15:53:16 UTC; the hourly cron (45 * * * *)
+  should now produce at most one gated no-op per hour.
+- Next sync reaps the 39 stale rows; Ten Tongues fill-gap unblocked if a future words run
+  crashes again.
+- Unchanged: native-language tags (2026-12-02), Ten Tongues title A/B and hour rotation
+  (2026-12-04/08), round 5 visuals (2026-12-08), Related video (2026-12-09), quick vs
+  standard Shorts (January), demand-picked words first episode public 2026-12-01 (judge
+  2026-12-02). A-side note: mature "How to Say" shorts now n 10 median 12.5 vs B n 96
+  median 23.5 - B leads but the hour rotation confound runs to 12-08, so no change yet.
+
+### Owner to-do (ArtifactData unavailable headless; carry these to the to-do artifact)
+
+1. **Instagram refresh failing on all four accounts** (carried from 14:00, priority 1).
+   Tokens expire 2026-12-28; without regeneration Reels publishing dies on every channel.
+2. Dispatch `gh workflow run optimize.yml` (priority 2) or let the 09:30 cron on 12-01 prove
+   the apt fix (91f294b, still unverified - the 09:30 failure today predates the fix).
+3. Decide on the three legacy failed YouTube rows (priority 3; carried): re-render with
+   `--resume <id> --rebuild` or kill. The 12:18 sync burned each channel's release ledger
+   retrying them once more pre-fix.
+4. New: the bank loop's ~4,000 runs (11-18 to 11-30) can be purged from the Actions list if
+   the UI ever becomes unusable; no data loss either way (they did nothing).
+
+### Skipped in this headless run
+
+- ArtifactData scoreboard update and todos read (steps 5-6): no ArtifactData here; the
+  scoreboard table above is the record for the next session to sync.
+- Browser steps (Search Console indexing, Studio analytics, Community posts, Related video):
+  no browser in this run. No new long video went public since the last run's posts
+  (zVQVg5QK_SA already has one; COFFEE went public after this run's scoreboard pull).
