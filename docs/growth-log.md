@@ -1068,3 +1068,97 @@ with a 20 GiB floor). No new paid service.
   over the next cycle, and the `exceed_*_quota` errors disappearing from sync/engage/words runs.
 - Owner to-do while the restriction lasts: delete the old `media/` and `youtube-queue/` folders in
   the Supabase dashboard (storage is cycle-averaged); the code no longer reads either bucket.
+
+## Loop run: 2026-11-30 14:00 UTC (LunaRoute, headless)
+
+### Scoreboard (`data/scoreboard/2026-11-30T13.json`)
+
+| channel | long n / median / best | short n / median / best |
+|---|---|---|
+| futurework | 19 / 6 / 27 | 63 / 7 / 92 |
+| tradewinds | 15 / 1 / 59 | 66 / 7 / 265 |
+| escapevelocity | 14 / 6.5 / 30 | 61 / 24 / 620 |
+| tentongues | 13 / 2 / 35 | 113 / 20 / 921 |
+| filmreview | 2 / 45 / 84 | 7 / 40 / 428 |
+
+Best long: Frame and Argument 84 (0.8% of 10,000). Best Short: "Rice in Russian: ris" 921
+(2.3% of 40,000). Medians have not moved since 05:56. The Supabase restriction lifted at
+about 12:18 UTC (sync runs are back to 11-12 min with 200 OKs; the last 402 was at 10:40).
+
+### Incident found and fixed: every new YouTube upload was failing (e1dab89)
+
+`scp` in OpenSSH 9+ SFTP mode creates no intermediate directories. The home-server store
+root only contained `Faceless Stockpile/` and `recap/`, so since the Storage move (c1477c9)
+every first write to a fresh `youtube-queue/<id>/` or `media/<YYYYMMDD>/` path died with
+`dest open ...: No such file or directory`. That broke, silently, three things at once:
+queue transitions on quota, the pre-upload media checkpoint in `_youtube_publish`, and the
+Short durable copy. 17 YouTube publications failed between 11:08 and 12:47 UTC today
+(11 wind Shorts, 5 hera Shorts, plus the long), the words run uploaded nothing to YouTube,
+and no fresh runner could have drained a queue. Banking worked only because `folder()`
+mkdirs the bundle path first.
+
+- Fix: `homelab_store._copy` now `mkdir -p`s the remote parent before scp (the local branch
+  always did). Verified against the real store: put/get/delete round trip on a fresh nested
+  key. Tests: `tests/test_media_store.py` (2 new).
+- Recovery: retried all 14 of today's failed rows locally (`python -m pipeline.retry`); 13
+  uploaded and are `live` with real video ids (e.g. wind-short-05 bzOoEFuMAXA, hera
+  pu3H0A3_-_Q). The one remaining failure (futurework-2026-11-18, a pre-existing
+  Supabase-era `StorageApiError`) has no recoverable media: its artifacts expired days ago,
+  so it needs `--rebuild` or a kill decision from the owner.
+- `.env.example` now documents `HOMELAB_SSH_KEY_FILE` for local runs (pipeline.common loads
+  .env; without it local retries die on `Permission denied (publickey)`).
+
+### Shipped this run
+
+- `e1dab89` homelab scp mkdir fix + tests (incident above).
+- `e586ac2` `.env.example` documents the local SSH key path.
+- `3b67f62` Ten Tongues picks its next word by YouTube autocomplete demand, not file order.
+  Evidence: Russian Shorts hold 5x the network median with identical retention (40% vs 41%
+  viewed), so the gap is reach; autocomplete shows "hello in russian" at 10/10 completions
+  in all ten languages while the words actually being released (fire, earth, sea, river)
+  sit at 43-78. `scripts/word_demand.py` scores the inventory once (keyless, no model calls)
+  and `pick_word` prefers the highest-demand unused word; unscored inventories keep the old
+  order, so nothing changes until words.json is scored. The scoring run is in flight; the
+  scored words.json will be committed when it lands.
+- `91f294b` optimize.yml apt retry loop: the daily title-swap optimizer has been dead since
+  11-28 (both runs failed at `apt-get install ffmpeg` on a stale index; every other workflow
+  already had update + --fix-missing + 4 retries). Needs a dispatch or the 09:30 cron to
+  confirm; `gh workflow run optimize.yml` requires owner approval from here.
+
+### Measuring
+
+- First words run after the scored words.json ships: does a demand-picked word (hello-class,
+  10/10 completions) beat the ~20-median for its cohort within 48 h? Judge from 2026-12-02.
+- Next sync after this run: no `youtube-queue: no local file restored` lines for new content;
+  14 recovered rows drain on their scheduled slots (12-02 for wind).
+- Optimize workflow green again from 09:30 UTC 12-01 (or when the owner dispatches it).
+- Unchanged: native-language tags (2026-12-02), Ten Tongues title A/B and hour rotation
+  (2026-12-04/08), round 5 visuals (2026-12-08), Related video (2026-12-09), quick vs
+  standard Shorts (January). Hook-title verdict on longs: not measurable - post-hook n=10
+  has median 6.5% vs 13.5% pre, but the distribution overlaps and every sample has <30
+  views, so the median is noise. Retention rows (n=4) still only re-confirm the first
+  10-20 s loses ~25-30%.
+
+### Owner to-do (ArtifactData unavailable in this headless run; carry to the to-do artifact)
+
+1. **Instagram refresh is now failing on all four accounts** (priority 1). Sync log 12:19
+   UTC: escapevelocity and tradewinds "needs to complete a checkpoint"; futurework and
+   tentongues "'ig_refresh_access_token' grant type not supported" (flagged in AGENTS.md on
+   day 1, re-check was due 2026-11-05). Tokens expire 2026-12-28 - without new long-lived
+   tokens, Reels publishing dies for every channel before year end. Steps: complete the two
+   checkpoints in the Instagram app, then regenerate one long-lived token per account in
+   Graph API Explorer and update `IG_ACCESS_TOKEN_<KEY>` + Actions secrets.
+2. Dispatch `gh workflow run optimize.yml` (priority 2) to confirm the apt fix before
+   tomorrow's cron, or let the 09:30 cron prove it.
+3. Decide on the three pre-existing failed YouTube rows with unrecoverable media
+   (futurework-2026-11-18 ransom-note, tradewinds-2026-11-17 free-trade, escapevelocity
+   2026-11-17 pulsars; priority 3): re-render with `--resume <id> --rebuild` (script
+   regeneration cost) or kill the rows. They have been failed since before the Storage move.
+
+### Skipped in this headless run
+
+- ArtifactData scoreboard update and todos read (steps 5-6): no ArtifactData here; the
+  scoreboard table above is the record for the next session to sync.
+- Search Console indexing, Studio analytics reading, Community posts, Related video links
+  (step 9): need the browser; Chrome steps left for the owner's Claude session. No new long
+  video went public since the last run's posts anyway (zVQVg5QK_SA already has one).
