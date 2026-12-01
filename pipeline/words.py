@@ -490,8 +490,12 @@ def short_description(channel: Channel, data: dict, cfg: dict, lang: dict) -> st
 # ---------- production ----------
 
 def _notes(issues, channel) -> dict:
-    """Provenance in the shape retry.production_notes writes, always as a dict."""
-    notes = json.loads(production_notes(issues, channel, "produce"))
+    """Provenance in the shape retry.production_notes writes, always as a dict.
+
+    workflow="words": words.yml uploads its artifact as `words-<channel>-<run id>`
+    (bank matrices add `-<n>`), so the recorded name must start with `words-`, not the
+    produce/shorts prefixes - retry.restore matches on this name to find the file."""
+    notes = json.loads(production_notes(issues, channel, "words"))
     return notes if isinstance(notes, dict) else {"issues": notes}
 
 
@@ -581,7 +585,7 @@ def produce_episode(db, channel: Channel, *, dry_run=False, no_publish=False, pr
                               "duration_sec": stts["duration"], "placeholder": False,
                               "status": "rendered" if sqa["pass"] else "qa_failed",
                               "qa_status": "passed" if sqa["pass"] else "failed",
-                              "qa_notes": production_notes(sqa["issues"], channel, "produce")}, on="id")
+                              "qa_notes": production_notes(sqa["issues"], channel, "words")}, on="id")
         if not sqa["pass"]:
             log.error("short %s failed QA: %s", sid, sqa["issues"])
             continue

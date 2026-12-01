@@ -261,9 +261,68 @@ def test_production_notes_preserves_issues_and_provenance(monkeypatch):
     from pipeline.retry import production_notes
     from pipeline.common import Channel
     monkeypatch.setenv('GITHUB_RUN_ID', '123')
-    for workflow, prefix in [('produce', 'videos'), ('shorts', 'shorts')]:
+    for workflow, prefix in [('produce', 'videos'), ('shorts', 'shorts'), ('words', 'words')]:
         notes = json.loads(production_notes(['finding'], Channel('tradewinds'), workflow))
         assert notes == {'issues': ['finding'], 'artifact_run_id': '123', 'artifact_name': f'{prefix}-tradewinds-123'}
+
+
+def test_words_production_notes_match_workflow_artifact_name(monkeypatch):
+    # words.yml uploads `words-<channel>-<run id>`; a words episode must never record the
+    # produce prefix (2026-12-01 hello incident: unfindable artifact after an upload loss).
+    from pipeline.words import _notes
+    from pipeline.common import Channel
+    monkeypatch.setenv('GITHUB_RUN_ID', '123')
+    notes = _notes([{'severity': 'blocking', 'text': 'x'}], Channel('tentongues'))
+    assert notes['artifact_name'] == 'words-tentongues-123', notes['artifact_name']
+
+
+def test_artifact_file_falls_back_when_recorded_name_is_wrong(monkeypatch, tmp_path):
+    # Legacy rows recorded `videos-tentongues-*` for words runs whose artifact is really
+    # `words-tentongues-*`; the fallback scans the same run's other unexpired artifacts.
+    import io
+    import zipfile
+    import pipeline.retry as retry
+    archive = io.BytesIO()
+    with zipfile.ZipFile(archive, 'w') as z:
+        z.writestr('out/hello/hello-short-02.mp4', b'video')
+    def api(endpoint, binary=False):
+        if '/runs/' in endpoint:
+            return {'artifacts': [
+                {'id': 11, 'name': 'videos-tentongues-123', 'expired': False},
+                {'id': 34, 'name': 'words-tentongues-123', 'expired': False},
+                {'id': 35, 'name': 'old-and-expired', 'expired': True},
+            ]}
+        return archive.getvalue()
+    monkeypatch.setattr(retry, 'OUT_DIR', tmp_path)
+    monkeypatch.setattr(retry, '_api', api)
+    row = {'id': 'hello-short-02', 'file_path': 'out/hello/hello-short-02.mp4'}
+    path = retry._artifact_file(row, '123', 'videos-tentongues-123')
+    assert path and Path(path).read_bytes() == b'video'
+
+
+def test_artifact_file_prefers_recorded_name(monkeypatch, tmp_path):
+    import io
+    import zipfile
+    import pipeline.retry as retry
+    named, other = io.BytesIO(), io.BytesIO()
+    with zipfile.ZipFile(named, 'w') as z:
+        z.writestr('out/v/v.mp4', b'named-artifact')
+    with zipfile.ZipFile(other, 'w') as z:
+        z.writestr('out/v/v.mp4', b'other-artifact')
+    zips = {'34': named.getvalue(), '35': other.getvalue()}
+    requested = []
+    def api(endpoint, binary=False):
+        if '/runs/' in endpoint:
+            return {'artifacts': [
+                {'id': 35, 'name': 'shorts-other-123', 'expired': False},
+                {'id': 34, 'name': 'shorts-test-123', 'expired': False},
+            ]}
+        requested.append(endpoint.rsplit('/', 2)[-2])
+        return zips[requested[-1]]
+    monkeypatch.setattr(retry, 'OUT_DIR', tmp_path)
+    monkeypatch.setattr(retry, '_api', api)
+    path = retry._artifact_file({'id': 'v', 'file_path': 'out/v/v.mp4'}, '123', 'shorts-test-123')
+    assert Path(path).read_bytes() == b'named-artifact'
 
 
 def test_retry_error_messages():

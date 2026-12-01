@@ -113,8 +113,10 @@ def test_private_short_persists_missing_media_on_resume(tmp_path,monkeypatch):
     monkeypatch.setattr('pipeline.homelab_store.store',lambda: store)
     publish.publish_short(db,row,Channel(),'private')
     ref=db.one('content',{'id':'video'})['media_url']
-    assert ref==f'homelab:media/20261130/{Path(row["file_path"]).name}'
-    assert (tmp_path/'server'/'media/20261130'/Path(row['file_path']).name).read_bytes()==b'video'
+    # _media_ref folders by today's UTC date; the test must not hardcode a calendar day.
+    today=datetime.now(timezone.utc).strftime('%Y%m%d')
+    assert ref==f'homelab:media/{today}/{Path(row["file_path"]).name}'
+    assert (tmp_path/'server'/f'media/{today}'/Path(row['file_path']).name).read_bytes()==b'video'
 
 
 def test_sqlite_conditional_null_update(tmp_path):

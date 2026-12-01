@@ -68,9 +68,11 @@ def test_reaped_words_row_no_longer_blocks_fill_gap(tmp_path, monkeypatch):
                        started_at=_iso(noon - timedelta(hours=1)))
     assert release_banked.fill_gap(db, ch, now=noon, drive=drive) == 0
     # Still blocked right up to the reaper cutoff: a run row is only provably dead past 6h
-    # (produce jobs time out at 180 min, words at 150 min).
+    # (produce jobs time out at 180 min, words at 150 min). reap_stale_runs reads the real
+    # clock, so pin the row's age to just under / just over 6h instead of a fixed calendar day.
+    real_now = datetime.now(timezone.utc)
+    db.update('runs', {'id': dead['id']}, {'started_at': _iso(real_now - timedelta(hours=5, minutes=59))})
     assert reap_stale_runs(db, hours=6) == 0
-    # After 6h of age the reaper closes it and the banked episode can fill the day.
-    db.update('runs', {'id': dead['id']}, {'started_at': _iso(noon - timedelta(hours=7))})
+    db.update('runs', {'id': dead['id']}, {'started_at': _iso(real_now - timedelta(hours=6, minutes=1))})
     assert reap_stale_runs(db, hours=6) == 1
     assert release_banked.fill_gap(db, ch, now=noon + timedelta(hours=6), drive=drive) == 1

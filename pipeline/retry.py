@@ -40,7 +40,13 @@ def production_notes(issues, channel, workflow):
     run_id = os.getenv("GITHUB_RUN_ID")
     if not run_id:
         return json.dumps(issues)
-    prefix = "videos" if workflow == "produce" else "shorts"
+    # The artifact name must match the workflow's upload-artifact `name:` exactly:
+    # produce.yml uploads videos-*, shorts.yml shorts-*, words.yml words-*
+    # (2026-12-01: three Ten Tongues hello Shorts lost their YouTube upload to a tailnet
+    # outage, and the stored `videos-tentongues-*` name matched nothing, so the still-live
+    # words artifact could not restore them; _artifact_file now also falls back to the
+    # run's other unexpired artifacts when the recorded name does not exist).
+    prefix = {"produce": "videos", "shorts": "shorts", "words": "words"}.get(workflow, "shorts")
     return json.dumps({"issues": issues, "artifact_run_id": run_id,
                        "artifact_name": f"{prefix}-{channel.key}-{run_id}"})
 
@@ -54,9 +60,14 @@ def _api(endpoint, binary=False):
 def _artifact_file(row, run_id, artifact_name=None):
     expected = Path(row.get("file_path") or f"{row['id']}.mp4").name
     artifacts = _api(f"repos/{{owner}}/{{repo}}/actions/runs/{run_id}/artifacts?per_page=100")
-    for artifact in artifacts.get("artifacts", []):
-        if artifact.get("expired") or (artifact_name and artifact["name"] != artifact_name):
-            continue
+    live = [a for a in artifacts.get("artifacts", []) if not a.get("expired")]
+    # Prefer the recorded artifact; rows written before a workflow-name fix (words episodes
+    # stored `videos-*` while words.yml uploads `words-*`) fall back to the run's other
+    # unexpired artifacts - same run, same content, so nothing unrelated can match: the
+    # extracted member name must equal this row's expected file exactly.
+    ordered = [a for a in live if a["name"] == artifact_name] if artifact_name else []
+    ordered += [a for a in live if a not in ordered]
+    for artifact in ordered:
         # GitHub exposes no archive member listing. Inspect in memory and extract
         # only the requested final file; never restore unrelated run outputs.
         data = _api(f"repos/{{owner}}/{{repo}}/actions/artifacts/{artifact['id']}/zip", binary=True)
@@ -107,8 +118,8 @@ def restore(db, row, pub, deep=True):
         except Exception as exc:
             tried.append(f"failed: {type(exc).__name__}: {str(exc)[:300]}")
     tried.append("producing GitHub artifact: missing provenance or no matching uploadable file")
-    tried.append("recent produce.yml/shorts.yml artifacts" if deep else "recent artifacts: skipped (quick restore)")
-    for workflow in (("produce.yml", "shorts.yml") if deep else ()):
+    tried.append("recent produce.yml/shorts.yml/words.yml artifacts" if deep else "recent artifacts: skipped (quick restore)")
+    for workflow in (("produce.yml", "shorts.yml", "words.yml") if deep else ()):
         try:
             runs = _api(f"repos/{{owner}}/{{repo}}/actions/workflows/{workflow}/runs?per_page=30")
             for run in runs.get("workflow_runs", []):
