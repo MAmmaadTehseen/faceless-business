@@ -191,8 +191,11 @@ def render_card(out: Path, *, size: tuple[int, int], bg: tuple, accent: tuple, c
     if footer and d.textlength(kicker.upper(), font=kf) + d.textlength(footer, font=kf) + int(w * 0.04) <= max_w:
         _text(d, (w - margin, y), footer, kf, (150, 150, 170), anchor="ra")
     elif footer:
-        # Narrow cards: the footer sits just above the caption area instead.
-        _text(d, (margin, h - int(margin * 1.3)), footer, kf, (150, 150, 170), anchor="ld")
+        # Narrow cards: the footer sits just above the caption area instead, shrunk to fit the
+        # card width (the 54-char tagline at the kicker size ran off the right edge; QA blocked
+        # fire-short-08/09 twice on 2026-11-30).
+        ff = _fit(d, footer, "latin", max_w, kf.size)
+        _text(d, (margin, h - int(margin * 1.3)), footer, ff, (150, 150, 170), anchor="ld")
     y += int(kf.size * 2.2)
     hf = _fit(d, headline, headline_script, max_w, int(h * (0.16 if portrait else 0.26) * headline_scale))
     # Nastaliq needs extra vertical room for its descenders.

@@ -383,3 +383,19 @@ def test_hook_card_renders_native_script_in_latin_lines(tmp_path, channel, fixtu
     assert ink(cjk_font, "學") > 2 * ink(latin_font, "學")
     img = Image.open(out)
     assert img.size == (1080, 1920)
+
+
+def test_portrait_card_footer_shrinks_to_fit(tmp_path, channel):
+    """The tagline footer on a portrait Short card must not run off the right edge
+    (QA blocked fire-short-08/09 twice on 2026-11-30 for the cut-off tagline)."""
+    from pipeline import cards
+    from PIL import Image
+    tagline = channel.cfg.get("tagline", "")
+    assert tagline  # the channel ships one
+    out = cards.render_card(tmp_path / "title.png", size=(1080, 1920), bg=(20, 14, 36), accent=(167, 139, 250),
+                            colour=(222, 68, 72), kicker="TEN TONGUES WORD OF THE DAY", headline="FIRE",
+                            headline_script="latin", sub="in Japanese", footer=tagline)
+    img = Image.open(out).convert("L")
+    w, h = img.size
+    # No bright pixels in the outermost 3 columns anywhere below the accent bar: nothing clipped.
+    assert max(img.getpixel((w - 3, y)) for y in range(int(h * 0.1), h)) <= 100
