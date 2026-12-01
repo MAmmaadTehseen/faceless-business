@@ -1381,3 +1381,124 @@ Test: the real tagline keeps the outer 3 columns empty on a portrait render.
   Related video links): no browser in this run. No new long video went public since the
   last run's posts (the Voyager long is public but predates this run's scoreboard pull and
   posting is capped at one per video; check `community_post_<id>` settings next session).
+
+## Loop run: 2026-12-01 10:05 UTC (LunaRoute, headless)
+
+### Scoreboard (`data/scoreboard/2026-12-01T10.json`, pulled 09:08 UTC)
+
+| channel | long n / median / best | short n / median / best |
+|---|---|---|
+| futurework | 19 / 7 / 27 | 64 / 7.0 / 92 |
+| tradewinds | 15 / 1 / 59 | 67 / 6 / 265 |
+| escapevelocity | 15 / 7 / 31 | 63 / 24 / 620 |
+| tentongues | 15 / 2 / 35 | 115 / 22 / 924 |
+| filmreview | 2 / 46.5 / 87 | 7 / 40 / 428 |
+
+Best long: Frame and Argument 87 (0.9% of 10,000). Best Short: "Rice in Russian: ris" 924
+(2.3% of 40,000). vs the 08:00 run: one new Short (Star in Hindi, 0 views, 0.2 d); every
+median and best unchanged - no video in the network gained 10+ views in the two hours
+between pulls. The Moon-in-Japanese "How to Say" Short from yesterday's note held at 110
+views (no new velocity). Nothing is within 43x of target.
+
+The 07:08 pull was saved twice by the last run's template filename (the 08:00 run wrote
+`2026-12-01T09.json` at 07:08 UTC); I preserved that baseline as `2026-12-01T07.json` before
+pulling a fresh `T10` snapshot, so the diff above is honest 2-hour deltas.
+
+### Incident found and fixed: five of the last eight syncs failed and skipped Ten Tongues fill-gap (800d963)
+
+Every sync run since 11-30 00:15 has run its `python -m pipeline.sync` step green and then
+died in the "Release enabled stockpiles" step (runs 252, 253, 257, 259, 260): a held or
+orphaned `stockpile_lock_release_escapevelocity` (written 06:48:19 UTC today by a holder no
+surviving log identifies; its cleanup DELETE appears in no workflow log I can still read)
+makes the first channel release raise, `bash -e` aborts the loop, and the whole workflow
+exits before the Ten Tongues `--fill-gap` step. The lock's 3 h TTL is the only self-heal, and
+TTL takeover needs a sync to actually reach the release step.
+
+- `800d963`: the per-channel loop now catches each channel's failure, emits a `::warning::`
+  annotation, continues with the remaining channels, and still exits non-zero (the run stays
+  red - a blocked release should stay visible); the fill-gap step runs under `if: always()`,
+  so the words channel's never-miss-a-day safety net executes even when a release failed.
+- Lock expiry verified: the orphaned EV lock passed its 3 h TTL at 09:48 UTC, so the 12:15
+  sync should be fully green on all three explainer releases as well.
+- Not changed: the lock semantics (fail-closed across runners, TTL takeover, owner-only
+  manual lock removal), bank/stockpile workflows, gate settings.
+- Tests: `test_sync_release_failure_never_skips_words_fill_gap` pins the workflow shape.
+
+### Second incident: 95% of banked explainer bundles have no hub article (948f16f)
+
+62 of the 65 explainer bundles banked since 11-27 (172 of the 182 pending overall) are
+`article_failed` - every bank run on LunaRoute loses its article to the same two validation
+failures: "Evidence needs distinct registered domains / distinct organizations" (the model
+cites one source in 3-4 boxes despite 4 distinct supplied sources being available) and "CTA
+needs channel YouTube link". Released bundles therefore go to YouTube with no hub SEO page,
+no Facebook article share and no YouTube description article link - the entire hub funnel is
+missing for banked content, which is now the main production path (bank mode on since 11-27).
+
+- `948f16f`: both prompts now state what the validator enforces: exactly 3-4 evidence boxes
+  each from a DIFFERENT source organization and registered domain (never the same domain
+  twice; when a box's only available source is already cited, it belongs in plain prose
+  unboxed), and a CTA with the exact channel URL as a Markdown link. The repair prompt
+  carries the rule only when evidence/CTA fields are being repaired. Prompt-only change -
+  no new model calls, no schema changes, blog-rules.md already required this.
+- Tests: 2 new prompt assertions in `tests/test_article.py`.
+- Note: the in-flight bank run 46613853008 (started 09:10, on pre-fix commit) may bank up to
+  3 more article-less bundles; the chained successor runs on the fix.
+
+### Words runs and failed publications
+
+- Both demand-100 words (speak, learn) are still `qa_failed` from the tofu bug fixed in
+  `aa5f60f`; the resume dispatches still need owner approval (carried to-do). Ten Tongues is
+  not at risk meanwhile: today is covered (STAR released from the 11-29 bundle) and tomorrow
+  is covered (WIND from 11-30), with 32 banked words bundles in inventory.
+- 5 failed YouTube publication rows, all daily Shorts, all unrecoverable (no queue media, no
+  artifacts): three from 11-30 (`StorageApiError: Bucket not found` - pre-homelab-store refs)
+  and two from 12-01 (`homelab ssh failed: Connection timed out` - the tailnet was
+  unreachable at upload time). They need `--resume <id> --rebuild` (daily Shorts re-render
+  from the saved `daily_script` with no model cost) or deletion - owner decision, see to-do.
+
+### Experiment status
+
+- Native-language tags (judge tomorrow 2026-12-02): pre-cohort (11-16..11-24, n=78) median
+  3.35 v/day vs post-cohort (11-25..11-29, n=24) median 3.10 - no visible lift, but the
+  post cohort is small and confounded (word choice, the title A/B running over it). Judge
+  tomorrow with the fuller cohort.
+- Ten Tongues title A/B (judge 2026-12-04): A "How to Say" mature n=10 median 4.5 v/day vs
+  B n=98 median 3.1 - A's lead persists but n is still small; no change before 12-04.
+- Demand-picked words: no demand-picked episode has shipped yet (both QA-failed on the tofu
+  bug; STAR today was a pre-scoring word). The experiment has not started.
+
+### Measuring
+
+- Next syncs (12:15 UTC onward): green "Release enabled stockpiles" on all three channels;
+  `::warning::` annotations only when a lock is genuinely held; fill-gap always runs.
+- Bank runs on `948f16f`: article_failed bundles per leg should fall from ~100% toward a
+  minority. Judge from the next 6 banked explainer bundles (roughly 2026-12-02).
+- The two 12-01 ssh-timeout failures: watch whether the tailnet blip repeats (if it does, the
+  store's connect timeout or retry may need work; single occurrence is not evidence).
+
+### Owner to-do (ArtifactData unavailable in this headless run; carry to the to-do artifact)
+
+1. **Instagram refresh failing on all four accounts** (carried, priority 1). Tokens expire
+   2026-12-28; two accounts need an in-app security checkpoint first.
+2. **Resume the two demand-picked words** (carried, priority 2):
+   `gh workflow run words.yml -f resume_id=tentongues-2026-12-01-learn` and the same with
+   `-speak`. Paid, checkpointed, only need a re-render with the tofu fix.
+3. **Decide on the 8 unrecoverable failed YouTube rows** (priority 3; 3 legacy + 5 new):
+   re-render with `--resume <id> --rebuild` (no model cost - the daily Shorts keep their
+   `daily_script`) or delete the rows. New rows: futurework-2026-11-30-short-am-i-going...,
+   escapevelocity-2026-11-30-short-nasa-spacecraft...,
+   tradewinds-2026-11-30-short-america-is-making...,
+   tradewinds-2026-12-01-short-european-gas-prices...,
+   escapevelocity-2026-12-01-short-the-jwst-may-have-found...
+4. **Community post for the Voyager 1 long** (priority 2, new): LyoDev4J_g8 went public
+   2026-11-30 16:00 and has no `community_post_` setting yet. Needs the owner's browser
+   session (this headless run has no Chrome).
+5. Film recap inbox rights sidecars (carried).
+
+### Skipped in this headless run
+
+- ArtifactData scoreboard update and todos read (steps 5-6): no ArtifactData here; the
+  scoreboard table above is the record for the next session to sync.
+- Browser steps (Search Console indexing, Studio analytics, Community posts, Related video
+  links): no browser. The Voyager 1 Community post (to-do 4) and any Related-video links for
+  the last 7 days of Shorts are left for the owner's Claude session.
