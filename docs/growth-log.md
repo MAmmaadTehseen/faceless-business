@@ -1502,3 +1502,126 @@ missing for banked content, which is now the main production path (bank mode on 
 - Browser steps (Search Console indexing, Studio analytics, Community posts, Related video
   links): no browser. The Voyager 1 Community post (to-do 4) and any Related-video links for
   the last 7 days of Shorts are left for the owner's Claude session.
+
+## Loop run: 2026-12-01 14:20 UTC (LunaRoute, headless)
+
+### Scoreboard (`data/scoreboard/2026-12-01T13.json`, pulled 13:12 UTC)
+
+| channel | long n / median / best | short n / median / best |
+|---|---|---|
+| futurework | 19 / 7 / 27 | 65 / 7 / 92 |
+| tradewinds | 16 / 1.0 / 59 | 67 / 6 / 265 |
+| escapevelocity | 15 / 7 / 31 | 63 / 24 / 620 |
+| tentongues | 15 / 2 / 35 | 119 / 21 / 924 |
+| filmreview | 2 / 46.5 / 87 | 7 / 40 / 428 |
+
+Best long: Frame and Argument 87 (0.9% of 10,000). Best Short: "Rice in Russian: ris" 924
+(2.3% of 40,000). vs the 10:05 pull: six new videos (tradewinds Hormuz long, futurework
+daily Short, four hello language Shorts - all 0.2 d old), and only two videos in the whole
+network gained >=8 views in 3 h ("How to Say Moon in Japanese" +15 to 125 in its first day,
+"Egg in Urdu" +11 to 85 at 7.9 d). Nothing is within 43x of target.
+
+The demand experiment's first episode (hello, autocomplete 10/10) shipped **7 of 10
+languages short**: 4 QA-failed on the narrow-card tagline bug (Mandarin 01, Spanish 03,
+Portuguese 06, Italian 10 - fixed on main at 12:27 in 839edf8, after this episode rendered)
+and 3 lost their YouTube upload to the tailnet outage below (Hindi 02, French 04, Japanese
+09). The long + 6 languages are live. Judge hello on 2026-12-03 for the 6 that did ship.
+
+### Incident found and fixed: third tailnet blip in three days; store transport had no real backoff (6786b89)
+
+11:21-12:46 UTC the home-server store was unreachable from GitHub runners (reachable from
+the local tailnet node the whole time, so the server never went down - a path/relay blip).
+Damage: 10 bank runs red in a row (the chain re-dispatches every ~5 min; each died at the
+`space()` preflight after paying setup), the 12:15 sync's stockpile release broke with a
+`BrokenPipeError` mid-download at 12:45 - minutes *after* connectivity returned - and 5
+publication rows became unrecoverable (3 hello language Shorts + tradewinds gas Short +
+EV JWST Short; the store is the only place queue media exists, and the upload-time
+checkpoint never got written).
+
+Root cause in code: `HomelabStore._run` retried connection failures (ssh 255) only
+15/30/45 s - 90 s total, no match for even a short blip - and a *hung* ssh
+(`TimeoutExpired`) escaped uncaught and killed the caller with no retry at all.
+`_copy` retried scp three times with **zero** wait between attempts, so any blip longer
+than a few seconds burned every attempt instantly (the 12:15 release died this way inside
+the outage's last minutes).
+
+- `6786b89`: one shared `RETRY_WAITS = (15, 60, 180, 600)` ladder (5 attempts, ~14 min of
+  waits) for both `_run` and `_copy`; hung ssh now retries like a refused one; command
+  errors still fail at once (a permission error must not spin for 14 minutes); the
+  exhausted ladder reports the last error. Partial scp copies stay invisible (`.part` +
+  atomic `mv` unchanged). Worst-case added latency is well inside every caller's job
+  timeout (45-350 min) and only occurs on failure.
+- Verified: 5 new mocked-transport tests plus a live round-trip against the real store
+  (put/get/checksum/delete on a fresh nested key) - the memory note about round-tripping
+  the store after transport changes is what caught the 11-30 scp bug early.
+- Not changed: bank/stockpile workflows, lock semantics, gates.
+- Honest limits: an ~85-min outage still exhausts the ladder. What the ladder buys is the
+  common case (seconds-to-minutes blips, and failures at the tail end of longer ones,
+  like today's sync release). The general cure for long outages is the owner-approved
+  auto-retry TODO (rebuild from saved scripts), not a longer sleep.
+
+### Also found: orphaned EV release checkpoint (no data lost)
+
+The BrokenPipe hit the brown-dwarfs bundle after all 9 of its videos were already live;
+its stockpile checkpoint still says `released: False` and it is Drive-backed (banked before
+the homelab switch), so the next sync retries it from Drive and finishes the cleanup. No
+action needed; it self-heals. All three explainer channels did release their 3/day today.
+
+### Test suite state (honesty note)
+
+`PYTHON_DOTENV_DISABLED=1 pytest tests -q`: 595 passed, 12 failed. All 12 fail identically
+on a clean checkout of main before my change (verified by stashing): 10 are
+Remotion/render tests needing the git-ignored `motion/node_modules`, plus
+recap-gate/retry/stale-runs/upload-idempotency ones that fail on environment/fixture
+paths in this local tree. My area (media store, prune, lost media, drain, recovery:
+63 tests) passes fully, and the 5 new transport tests pass.
+
+### Experiment status
+
+- Quick vs standard Shorts: still 0 public explainer Shorts under 30 s - every published
+  Short is 29-73 s. Not startable from here; the shorts_daily word target (80-115) does
+  not reach sub-30 s. Judge in January or drop.
+- Ten Tongues title A/B (judge 2026-12-04): A "How to Say" mature n=10 median 4.45 v/day
+  vs B n=98 median 3.0 - A's lead persists; no change before 12-04.
+- Native-language tags (judge 2026-12-02): unchanged from the 10:05 numbers.
+- Demand-picked words: the hello long + 6 languages are the first cohort; 4 languages were
+  QA-blocked by the tagline bug and 3 lost their upload to the outage. Judgment on
+  2026-12-03 for what shipped.
+
+### Measuring
+
+- Next tailnet blip: does a bank/sync run survive it green (ladder holds)? Watch the next
+  24 h of bank/sync runs; the current 13:33 bank run (3 legs producing) should finish clean.
+- hello resume (owner dispatch): the 7 missing languages should re-render (tagline fix
+  verified locally: rightmost footer pixel x=893 of 1080, inside the 1005 margin) and
+  publish. Judge the full 10-language cohort from 2026-12-03.
+- Bank runs on 948f16f (article prompts): judge article_failed rate from the next 6
+  banked explainer bundles (~2026-12-02); today's banked bundles were checked before
+  the run closed.
+
+### Owner to-do (ArtifactData unavailable in this headless run; carry to the to-do artifact)
+
+1. **Instagram refresh failing on all four accounts** (carried, priority 1). Tokens
+   expire 2026-12-28; two accounts need an in-app security checkpoint first.
+2. **Resume the hello episode to recover 7 languages** (new, priority 2):
+   `gh workflow run words.yml -f resume_id=tentongues-2026-12-01-hello`. One dispatch
+   re-renders all 10 language Shorts from the saved episode (no model cost) and publishes
+   the 7 missing ones; the tagline fix (839edf8) is verified locally to fit the frame.
+   Also still pending: the two demand-100 words (learn, speak) QA-failed on the tofu bug
+   - same `--resume` path with their ids.
+3. Decide on the 8 unrecoverable failed YouTube rows (carried, priority 3; 3 legacy +
+   5 from today's outage): `--resume <id> --rebuild` (daily Shorts re-render free from
+   saved scripts) or delete. Note: after today's fix, new blips should stop creating
+   these rows.
+4. Community post for the Voyager 1 long (carried, priority 2): LyoDev4J_g8 public since
+   11-30, no `community_post_` setting yet; needs the owner's browser session.
+5. Film recap inbox rights sidecars (carried).
+
+### Skipped in this headless run
+
+- ArtifactData scoreboard update and todos read (steps 5-6): no ArtifactData here; the
+  table above is the record for the next session to sync.
+- Browser steps (step 9: Search Console indexing, Studio analytics, Community posts,
+  Related video links): no browser. The Hormuz long went public today but the Community
+  post needs the owner's signed-in session (to-do 4 covers Voyager; next session should
+  check `community_post_` for the Hormuz id too).
