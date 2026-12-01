@@ -496,11 +496,24 @@ def _background_card(text: str, sec: float, orientation: str, out: Path,
     # Keep the card visibly nonblack even with the channel's very dark background.
     bg = "0x" + "".join(f"{max(32, int(c)):02x}" for c in style.get("bg", (32, 32, 40)))
     import textwrap
+    # The slow zoom exists so freeze detectors never see a still; the original per-second rate
+    # (0.025/30 per frame) is kept and z is clamped at 1.05: with d=1 `on` is a running counter,
+    # so a 9 s card reached z=1.225, cropped the visible input to 1567px and physically cut
+    # 'CARD: WHO PAYS' (1763px) at the frame edge; QA blocked the video (tradewinds bank run
+    # 2026-12-01). The widest line is also capped to survive the crop with margin.
+    z_max = 1.05
+    visible = w / z_max * 0.94
     if big:
         wrap = 10 if w < h else 16
         lines = textwrap.wrap(text.upper(), width=wrap)[:3]
         size = (w // 6 if w < h else h // 6) if max((len(l) for l in lines), default=1) <= 8 else (int(w / 7.5) if w < h else h // 8)
         colour = accent
+        try:
+            from PIL import ImageFont
+            while size > 24 and any(ImageFont.truetype(str(font_for(style, "headline")), size).getlength(l) > visible for l in lines):
+                size = int(size * 0.92)
+        except Exception:
+            pass
     else:
         lines = textwrap.wrap(text, width=48 if w > h else 27)
         size, colour = max(8, h // 24), "white"
@@ -518,7 +531,10 @@ def _background_card(text: str, sec: float, orientation: str, out: Path,
                      f"borderw={max(2, size // 25)}:bordercolor=black:fontsize={size}:x=(w-text_w)/2:y={top}+{i * step}")
     vf = (f"drawbox=x=0:y=0:w=iw:h={max(8, h//60)}:color={accent}:t=fill,"
           + ",".join(draws) + ","
-          f"zoompan=z='1+0.025*on/30':d=1:x='iw/2-iw/zoom/2':"
+          # Bounded breathing zoom (1.0..1.05, cards.py card_clip precedent): every frame moves a
+          # pixel so the freeze detector never fires, and z can never exceed 1.05 so the widest
+          # drawn line (capped to 94% of 1920/1.05) is never cropped by the frame edge.
+          f"zoompan=z='1.025+0.025*sin(on/19)':d=1:x='iw/2-iw/zoom/2':"
           f"y='ih/2-ih/zoom/2':s={w}x{h}:fps=30,format=yuv420p")
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i",
                     f"color=c={bg}:s={w}x{h}:r=30", "-vf", vf,

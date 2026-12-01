@@ -889,3 +889,40 @@ def test_remotion_specs_that_do_not_parse_fall_back(tmp_path, monkeypatch):
            "graphic": ("timeline", "only one | 1977=Launch")}
     out = render._fill_slot(seg, 0.5, "landscape", tmp_path / "shorttl.mp4", footage, _motion_style())
     assert out.exists()
+
+
+def test_background_card_zoom_bounded_and_text_fits_crop(tmp_path, monkeypatch):
+    """The card clip zoompan ramp is bounded at z=1.05 over the clip frames, and a big
+    card widest line is capped to survive the crop. The old per-second rate made on grow
+    unbounded (d=1): a 9 s card hit z=1.225, cropped the visible input to 1567px and physically
+    cut CARD WHO PAYS (1763px) at the frame edge; QA blocked the video (2026-12-01)."""
+    import textwrap
+
+    import pipeline.render as render
+    from PIL import ImageFont
+
+    captured = {}
+
+    def fake_run(cmd, **kw):
+        vf = cmd[cmd.index("-vf") + 1]
+        captured["vf"] = vf
+        from pathlib import Path
+        out = Path(cmd[-1])
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_bytes(b"")
+        return 0
+
+    monkeypatch.setattr(render.subprocess, "run", fake_run)
+    style = {"accent": (231, 196, 122), "bg": (10, 10, 14), "fonts": {"headline": "Anton-Regular.ttf"}}
+
+    card = render._background_card("WHO PAYS", 9.0, "landscape", tmp_path / "card.mp4", style, big=True)
+    assert card.is_file()
+    assert "z='1.025+0.025*sin(on/19)'" in captured["vf"]  # breathing 1.0..1.05, never still
+    size = int(next(p for p in captured["vf"].split(":") if p.startswith("fontsize=")).split("=")[1])
+    lines = textwrap.wrap("WHO PAYS", width=16)[:3]
+    f = ImageFont.truetype(str(render.font_for(style, "headline")), size)
+    assert max(f.getlength(l) for l in lines) <= 1920 / 1.05 * 0.94
+
+    # a short clip gets the same bounded breathing; the freeze detector still sees motion
+    render._background_card("X", 2.0, "landscape", tmp_path / "card2.mp4", style, big=True)
+    assert "z='1.025+0.025*sin(on/19)'" in captured["vf"]
