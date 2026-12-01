@@ -340,3 +340,46 @@ def test_reveal_direction_rtl_for_urdu_and_ltr_others(channel, fixture):
     assert not any(s.get("reveal") for s in long if s not in with_reveal)
     short = words.short_segments(channel, fixture, "ur")
     assert [s.get("reveal") for s in short].count(words._reveal_payload(ur, urdu)) == 3
+
+
+def test_script_of_and_runs_split_mixed_text():
+    """Model-written English may quote native script; script_of finds it and runs splits it
+    (words run 1965: a Mandarin cultural_note ending '... traditional characters: 學習.' drew
+    tofu boxes because the hook card rendered it with the Latin font)."""
+    from pipeline import cards
+    assert cards.script_of("plain english note") == "latin"
+    assert cards.script_of("Taiwan writes it in traditional characters: 學習.") == "cjk"
+    assert cards.script_of("devanagari quote: मैं सीख रहा हूँ") == "devanagari"
+    assert cards.script_of("arabic quote: تعلم") == "arabic"
+    assert cards.script_of("cyrillic quote: учиться") == "cyrillic"
+    note = "Taiwan writes it in traditional characters: 學習."
+    r = cards.runs(note)
+    assert [s for _, s in r] == ["latin", "cjk", "latin"]
+    assert "".join(c for c, _ in r) == note
+
+
+def test_hook_card_renders_native_script_in_latin_lines(tmp_path, channel, fixture):
+    """The remember-it card draws memory_hook and cultural_note as 'latin' lines, so native
+    script inside them must still be drawn with a covering font, not tofu boxes."""
+    from pipeline import cards
+    zh = next(cfg for cfg in words.languages(channel) if cfg["code"] == "zh")
+    lang = dict(next(l for l in fixture["languages"] if l["code"] == "zh"))
+    lang["cultural_note"] = "In daily speech many people just say xué. Taiwan writes it in traditional characters: 學習."
+    card = words._hook_card(channel, zh, lang, 1, 10, "learn")
+    out = cards.render_card(tmp_path / "hook.png", size=(1080, 1920), bg=(20, 14, 36), accent=(167, 139, 250),
+                            colour=tuple(zh["colour"]), kicker=card["kicker"], headline=card["headline"],
+                            headline_script=card["headline_script"], headline_scale=card.get("headline_scale", 1.0),
+                            sub=card["sub"], lines=card["lines"], footer=card.get("footer", ""))
+    from PIL import Image, ImageDraw
+    # The CJK chars drawn with the cjk font leave ~4x more ink than the Latin font's tofu box.
+    cjk_font = cards.font("cjk", 72)
+    latin_font = cards.font("latin", 72)
+
+    def ink(f, ch):
+        img = Image.new("L", (100, 100), 0)
+        ImageDraw.Draw(img).text((10, 10), ch, font=f, fill=255)
+        return sum(img.getdata())  # noqa: deprecated, fine for a one-off test
+
+    assert ink(cjk_font, "學") > 2 * ink(latin_font, "學")
+    img = Image.open(out)
+    assert img.size == (1080, 1920)

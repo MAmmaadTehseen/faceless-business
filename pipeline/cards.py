@@ -58,6 +58,50 @@ def font(script: str, size: int) -> ImageFont.FreeTypeFont:
         return ImageFont.truetype(str(LATIN), size)
 
 
+# Unicode ranges -> script key (matches SCRIPT_FONTS). Model-written English text may quote native
+# script (a Mandarin note ending "... traditional characters: 學習."), and rendering that with the
+# Latin font draws tofu boxes, which QA correctly blocks (words run 1965, 2026-12-01).
+_SCRIPT_RANGES: tuple[tuple[int, int, str], ...] = (
+    (0x1100, 0x11FF, "cjk"),        # Hangul Jamo
+    (0x2E80, 0x9FFF, "cjk"),        # CJK radicals..CJK Unified Ideographs
+    (0xA960, 0xA97F, "cjk"),        # Hangul syllables A
+    (0xAC00, 0xD7FF, "cjk"),        # Hangul syllables
+    (0xF900, 0xFAFF, "cjk"),        # CJK compatibility ideographs
+    (0xFE30, 0xFE4F, "cjk"),        # CJK compatibility forms
+    (0xFF00, 0xFF60, "cjk"),        # fullwidth forms
+    (0x20000, 0x2FFFF, "cjk"),      # CJK ext B..F
+    (0x0900, 0x097F, "devanagari"),
+    (0x0980, 0x09FF, "bengali"),
+    (0x0400, 0x04FF, "cyrillic"),
+    (0x0600, 0x06FF, "arabic"),
+    (0x0750, 0x077F, "arabic"),
+    (0xFB50, 0xFDFF, "arabic"),
+    (0xFE70, 0xFEFF, "arabic"),
+)
+
+
+def script_of(text: str) -> str:
+    """Dominant non-Latin script in text; "latin" when text is Latin-only or empty."""
+    for ch in text:
+        cp = ord(ch)
+        for lo, hi, script in _SCRIPT_RANGES:
+            if lo <= cp <= hi:
+                return script
+    return "latin"
+
+
+def runs(text: str) -> list[tuple[str, str]]:
+    """Split text into (chunk, script) runs so each is drawn with a font that covers it."""
+    out: list[tuple[str, str]] = []
+    for ch in text:
+        script = script_of(ch)
+        if out and out[-1][1] == script:
+            out[-1] = (out[-1][0] + ch, script)
+        else:
+            out.append((ch, script))
+    return [(chunk, script) for chunk, script in out if chunk]
+
+
 def _direction(script: str) -> str | None:
     return "rtl" if script in ("arabic", "nastaliq") else None
 
@@ -72,17 +116,42 @@ def _fit(draw: ImageDraw.ImageDraw, text: str, script: str, max_w: int, size: in
 
 
 def _wrap(draw: ImageDraw.ImageDraw, text: str, f: ImageFont.FreeTypeFont, max_w: int, script: str) -> list[str]:
+    """Word-wrap text to max_w. For a "latin" line the width is the sum of its script runs
+    (CJK inside an English sentence is wider in the CJK font than the Latin font reports)."""
+    if script != "latin":
+        width = lambda s: draw.textlength(s, font=f, direction=_direction(script))  # noqa: E731
+    else:
+        width = lambda s: _runs_width(draw, s, f.size)  # noqa: E731
     words, lines, cur = text.split(), [], ""
-    for w in words:
-        cand = (cur + " " + w).strip()
-        if draw.textlength(cand, font=f, direction=_direction(script)) <= max_w or not cur:
+    for wd in words:
+        cand = (cur + " " + wd).strip()
+        if width(cand) <= max_w or not cur:
             cur = cand
         else:
             lines.append(cur)
-            cur = w
+            cur = wd
     if cur:
         lines.append(cur)
-    return lines
+    if not lines:
+        return [text] if text else []
+    # A word (a long CJK run has no spaces) wider than the card is hard-broken, not overflowing.
+    out: list[str] = []
+    for line in lines:
+        while width(line) > max_w and len(line) > 4:
+            keep = max(4, len(line) // 2)
+            while keep > 1 and width(line[:keep]) > max_w:
+                keep -= 1
+            out.append(line[:keep])
+            line = line[keep:]
+        if line:
+            out.append(line)
+    return out
+
+
+def _runs_width(draw: ImageDraw.ImageDraw, text: str, size_px: int) -> float:
+    """Width of a mixed-script line as render_card draws it: each run with its own font."""
+    return sum(draw.textlength(chunk, font=font(script, size_px), direction=_direction(script))
+               for chunk, script in runs(text))
 
 
 def _text(draw, xy, text, f, fill, script="latin", anchor="la"):
@@ -160,20 +229,27 @@ def render_card(out: Path, *, size: tuple[int, int], bg: tuple, accent: tuple, c
     if lines and portrait:
         y = max(y, caption_band_end)
     if lines:
+        # A "latin" line may quote native script (see script_of); each line renders with the font
+        # of its dominant script, and mixed lines are split into per-script runs drawn side by side.
+        line_scripts = [(text, script if script_of(text) == "latin" else script_of(text)) for text, script in lines]
         size_px = int(h * (0.04 if portrait else 0.05))
         while True:
-            fonts = {script: font(script, size_px) for _, script in lines}
+            fonts = {script: font(script, size_px) for _, script in line_scripts}
             height = 0
-            for text, script in lines:
+            for text, script in line_scripts:
                 lf = fonts[script]
                 height += len(_wrap(d, text, lf, max_w, script)) * int(lf.size * (2.0 if script == "nastaliq" else 1.45)) + int(lf.size * 0.4)
             if y + height <= bottom or size_px <= int(h * 0.024):
                 break
             size_px = int(size_px * 0.92)
-        for text, script in lines:
+        for text, script in line_scripts:
             lf = fonts[script]
             for line in _wrap(d, text, lf, max_w, script):
-                _text(d, (margin, y), line, lf, (235, 235, 245), script)
+                x = margin
+                for chunk, cscript in (runs(line) if script == "latin" else [(line, script)]):
+                    cf = fonts.get(cscript) or font(cscript, size_px)
+                    _text(d, (x, y), chunk, cf, (235, 235, 245), cscript)
+                    x += d.textlength(chunk, font=cf, direction=_direction(cscript))
                 y += int(lf.size * (2.0 if script == "nastaliq" else 1.45))
             y += int(lf.size * 0.4)
     out.parent.mkdir(parents=True, exist_ok=True)
