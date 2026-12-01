@@ -1255,3 +1255,129 @@ Counts by day: 11-22 8, 11-23 224, 11-24 0, 11-25 4, 11-26 925, 11-27 707, 11-28
 - Browser steps (Search Console indexing, Studio analytics, Community posts, Related video):
   no browser in this run. No new long video went public since the last run's posts
   (zVQVg5QK_SA already has one; COFFEE went public after this run's scoreboard pull).
+
+## Loop run: 2026-12-01 08:00 UTC (LunaRoute, headless)
+
+### Scoreboard (`data/scoreboard/2026-12-01T09.json`, pulled 07:08 UTC)
+
+| channel | long n / median / best | short n / median / best |
+|---|---|---|
+| futurework | 19 / 7 / 27 | 64 / 7.0 / 92 |
+| tradewinds | 15 / 1 / 59 | 67 / 6 / 265 |
+| escapevelocity | 15 / 7 / 31 | 63 / 24 / 620 |
+| tentongues | 15 / 2 / 35 | 114 / 22.5 / 924 |
+| filmreview | 2 / 46.5 / 87 | 7 / 40 / 428 |
+
+Best long: Frame and Argument 87 (0.9% of 10,000). Best Short: "Rice in Russian: ris" 924
+(2.3% of 40,000). vs 15:55 yesterday: tentongues short median +2 to 22.5, filmreview long
+best 84->87, escapevelocity long best 30->31; nothing else moved. Biggest single mover:
+"How to Say Moon in Japanese (tsuki)" 8 -> 110 views in 2 h (0.7 d old, 154/day - the A-side
+"How to Say" title on the first demand-scored word day; too early to call, the Japanese
+language effect dominates). Nothing is within 43x of target.
+
+### The demand-picked words are being wasted by a card-rendering bug (found and fixed)
+
+Both demand-100 words picked by yesterday's scoring shipped and both failed QA the same way
+(runs 1964/1965): the model's Mandarin `cultural_note` legitimately quotes native characters
+("...traditional characters: 學習." / "...you often hear jiǎng, 讲, for speak"), and the
+remember-it card renders cultural notes with the **Latin** font - those characters drew as
+tofu boxes, a blocking unreadable-text finding. The same bug took out two of the ten "fire"
+Shorts on 11-30 ("Japanese uses the same kanji □ as Mandarin"). Root cause: `render_card`
+trusts the line's declared script and never checks the text.
+
+- `aa5f60f`: `cards.script_of`/`cards.runs` map text to its real script by Unicode range;
+  mixed-script lines draw each run with its own covering font, measured with the same fonts
+  (`_runs_width`) so wrapping matches drawing. Tofu is now impossible for any script the
+  workflow fonts cover, whatever the model writes.
+- The two failed episodes are `qa_failed` with their paid episodes checkpointed in
+  `qa_notes.words_episode`; `gh workflow run words.yml -f resume_id=tentongues-2026-12-01-learn`
+  (and `-speak`) re-renders them with no model call. Dispatch needs owner approval from this
+  session - see to-do. Today's slot is already covered (STAR is public), so this is
+  not urgent.
+
+### Second render bug: the stat-card zoom cropped text off the frame (found and fixed)
+
+The tradewinds bank leg failed QA on "On-screen narration caption ... cut off at the frame
+edge, with letters missing" (run 1968). Traced it: `_background_card`'s zoompan ramped
+z = 1 + 0.025*on/30 where `on` is a **running** counter (d=1) - the rate is per second of
+*clip*, unbounded. A 9 s CARD slot hit z=1.225, cropping visible input to 1567px;
+"CARD: WHO PAYS" at size 320 measured 1763px, so its letters were physically cut. QA was
+right to block; the caption was real.
+
+- `389c188`: the zoom is now the bounded breathing pattern `1.025+0.025*sin(on/19)`
+  (1.0..1.05, the `card_clip` precedent): every frame still moves, so the freeze detector
+  stays quiet (verified on real 6 s and 9 s renders - `freeze_segments` empty), and the
+  widest big-card line is now capped to 94% of the visible width at z_max, measured with
+  PIL before render.
+- Note for the bank: the in-flight chained run (46595423172, started 07:04) predates the fix
+  and may block the same way; the next chained bank run renders with the fix.
+
+### Third fix: the Ten Tongues tagline ran off portrait cards (found and fixed)
+
+The other blocking finding on the fire Shorts (11-30, short-08/09) was the tagline
+"One everyday English word a day, taught in ten languages." cut off mid-word at the right
+edge: on portrait cards the footer fallback draws at full kicker size - 1347px of text
+against 1005px of card width. `839edf8` shrinks the footer font until it fits (`_fit`).
+Test: the real tagline keeps the outer 3 columns empty on a portrait render.
+
+### Also verified
+
+- **optimize.yml is healthy again**: run 46530567512 (22:47 UTC 11-30) succeeded with the apt
+  retry fix - 9m17s, full title-swap pass. The 04:41 failure today ran from the pre-fix
+  commit (b8a3647). Owner to-do item 2 from yesterday is closed; no dispatch needed.
+- Bank mode is on (three explainer legs in flight since 07:04); the chain fix from yesterday
+  holds - runs appear at most hourly plus chained banking legs, no no-op storm.
+- Ten Tongues per-language medians (mature Shorts, unchanged since 11-30): Russian 86,
+  Japanese 48, Urdu 48, Hindi 30.5, French 20 - the language, not the word, is the biggest
+  single factor; the demand-picked words (speak 100, learn 100) test the word factor once
+  they actually render and ship.
+
+### Shipped this run
+
+- `aa5f60f` mixed-script card rendering (tofu fix) + 2 tests.
+- `839edf8` portrait footer shrink-to-fit + 1 test.
+- `389c188` bounded stat-card zoom + width cap + 1 test (freeze detection re-verified on
+  real renders).
+- Full suite: 584 passed, 12 pre-existing failures (missing node locally for
+  Remotion/render-engine/retry tests; they pass on runners).
+
+### Measuring
+
+- First demand-picked word that actually ships (speak/learn after the resume, or the next
+  words run picking from the top of the demand table): does a 100-demand word beat the ~20
+  network median within 48 h? Judge 48 h after each goes public.
+- Next bank legs render with the fixed card zoom: no more "cut off at the frame edge"
+  blocking findings on CARD slots (two bank runs had them: tradewinds 11-30 and 12-01).
+- Words QA failures by cause: tofu findings should drop to zero from today (three episodes
+  in a row had them).
+- Unchanged: Ten Tongues title A/B and hour rotation (judge 2026-12-04/08 - A-side note:
+  "How to Say" mature n=10 median 12.5 vs B n=96 median 24, but the hour-rotation confound
+  runs to 12-08), native-language tags (2026-12-02), round 5 visuals (2026-12-08),
+  Related video (2026-12-09), quick vs standard Shorts (January; still 0 quick explainer
+  Shorts public - every published Short is 29-73 s).
+
+### Owner to-do (ArtifactData unavailable in this headless run; carry to the to-do artifact)
+
+1. **Instagram refresh failing on all four accounts** (carried, priority 1). Tokens expire
+   2026-12-28; without regeneration Reels publishing dies on every channel. Two accounts
+   need an in-app security checkpoint completed first.
+2. **Resume the two demand-picked words** (new, priority 2): approve or run
+   `gh workflow run words.yml -f resume_id=tentongues-2026-12-01-learn` and the same with
+   `-speak`. Both are paid, checkpointed, and only need a re-render with today's tofu fix.
+   No model cost. (Words workflow dispatches need owner approval from my session.)
+3. Decide on the three legacy failed YouTube rows (carried, priority 3): re-render with
+   `--resume <id> --rebuild` or kill them.
+4. Bank-mode window: the in-flight bank run (started 07:04) still has the old card-zoom
+   code; if its tradewinds leg blocks on cut-off text again that bundle just needs a
+   `--resume <id>` retry after it finishes - the fix is already on main.
+5. Film recap inbox: owner still needs to add rights sidecars to inbox films (carried);
+   films without them stay `needs rights`.
+
+### Skipped in this headless run
+
+- ArtifactData scoreboard update and todos read (steps 5-6): no ArtifactData here; the
+  scoreboard table above is the record for the next session to sync.
+- Browser steps (Search Console indexing, Studio analytics reading, Community posts,
+  Related video links): no browser in this run. No new long video went public since the
+  last run's posts (the Voyager long is public but predates this run's scoreboard pull and
+  posting is capped at one per video; check `community_post_<id>` settings next session).
