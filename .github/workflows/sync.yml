@@ -90,11 +90,21 @@ jobs:
       - run: pip install -r requirements.txt
       - run: python -m pipeline.sync
       - name: Release enabled stockpiles after normal sync
+        # One channel's held/orphaned release lock (crashed holder, TTL up to 3 h away)
+        # must not abort the other channels' releases nor skip the Ten Tongues fill-gap
+        # step below (2026-12-01: an orphaned escapevelocity lock failed two syncs in a
+        # row and fill-gap never ran). release_banked already logs the failure itself.
         run: |
+          failed=0
           for channel in futurework tradewinds escapevelocity; do
-            python -m pipeline.release_banked --channel "$channel" --max 100 --scheduled
+            if ! python -m pipeline.release_banked --channel "$channel" --max 100 --scheduled; then
+              echo "::warning::stockpile release for $channel failed (lock held or storage error); continuing"
+              failed=1
+            fi
           done
+          exit $failed
       - name: Ten Tongues never misses a day (one banked episode when nothing is scheduled today)
+        if: always()   # runs even when a release step failed: this is the channel's publish safety net
         run: python -m pipeline.release_banked --channel tentongues --fill-gap
       - name: Warm the dashboard cache with the new data
         if: always()

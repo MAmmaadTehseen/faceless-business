@@ -259,6 +259,24 @@ def test_workflow_yaml_and_global_concurrency():
     assert workflow['jobs']['bank']['env']['TTS_BACKEND'] == 'kokoro'
 
 
+def test_sync_release_failure_never_skips_words_fill_gap():
+    """One channel's held release lock must not abort the other releases nor the
+    Ten Tongues fill-gap step (2026-12-01: an orphaned escapevelocity lock failed
+    five of eight syncs and fill-gap was skipped every time)."""
+    import yaml
+    root = Path(__file__).resolve().parents[1]
+    workflow = yaml.load((root / '.github/workflows/sync.yml').read_text(), Loader=yaml.BaseLoader)
+    steps = {s.get('name'): s for s in workflow['jobs']['sync']['steps']}
+    release = steps['Release enabled stockpiles after normal sync']['run']
+    # Each channel release is individually non-fatal; the step still reports failure.
+    assert 'if ! python -m pipeline.release_banked' in release
+    assert '::warning::' in release
+    assert 'exit $failed' in release
+    fill = steps['Ten Tongues never misses a day (one banked episode when nothing is scheduled today)']
+    assert fill['if'] == 'always()'
+    assert '--fill-gap' in fill['run']
+
+
 def test_failed_parent_does_not_upload_children_without_parent_link(tmp_path, monkeypatch):
     db, cid, drive = bundle(tmp_path, monkeypatch)
     stockpile.bank_bundle(db, cid, Channel(), drive=drive)
