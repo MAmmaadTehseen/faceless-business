@@ -63,6 +63,14 @@ class HomelabStore:
         self.local = os.getenv('HOMELAB_LOCAL') == '1' if local is None else local
 
     # ---- transport ----
+    # Connection failures retry on an exponential ladder instead of the old 15/30/45 s: the
+    # 2026-12-01 tailnet blip (~85 min, 10 dead bank runs, a broken sync release and 5
+    # unrecoverable publication rows) outlasted it, but its last ~20 min also killed the
+    # 12:15 sync minutes after the store came back - a longer ladder carries callers across
+    # the common short blips and the tail end of long ones. Worst case ~5 attempts over
+    # ~14 min of waits, well inside every caller's job timeout (45-350 min).
+    RETRY_WAITS = (15, 60, 180, 600)
+
     def _ssh_args(self):
         args = ['-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=accept-new', '-o', 'ConnectTimeout=20',
                 '-o', 'ServerAliveInterval=30']
@@ -70,18 +78,30 @@ class HomelabStore:
             args += ['-o', 'IdentitiesOnly=yes', '-i', self.key]
         return args
 
+    def _wait(self, attempt):
+        if attempt < len(self.RETRY_WAITS):
+            time.sleep(self.RETRY_WAITS[attempt])
+
     def _run(self, command):
         if self.local:
             return subprocess.run(['bash', '-c', command], check=True, capture_output=True, text=True).stdout
-        for attempt in range(4):
-            done = subprocess.run(['ssh', *self._ssh_args(), f'{self.user}@{self.host}', command],
-                                  capture_output=True, text=True, timeout=600)
+        last = None
+        for attempt in range(len(self.RETRY_WAITS) + 1):
+            try:
+                done = subprocess.run(['ssh', *self._ssh_args(), f'{self.user}@{self.host}', command],
+                                      capture_output=True, text=True, timeout=600)
+            except subprocess.TimeoutExpired:  # a hung connection is as retriable as a refused one
+                last, done = 'timed out', None
+                self._wait(attempt)
+                continue
             if done.returncode == 0:
                 return done.stdout
             # 255 is ssh's own connection failure (tailnet path still settling); command errors fail at once.
-            if done.returncode != 255 or attempt == 3:
+            if done.returncode != 255 or attempt == len(self.RETRY_WAITS):
                 raise RuntimeError(f'homelab ssh failed ({done.returncode}): {done.stderr.strip()[-300:]}')
-            time.sleep(15 * (attempt + 1))
+            last = f'exit {done.returncode}: {done.stderr.strip()[-120:]}'
+            self._wait(attempt)
+        raise RuntimeError(f'homelab ssh failed: {last}')
 
     def _copy(self, src, dst, to_remote):
         if self.local:
@@ -96,13 +116,18 @@ class HomelabStore:
             self._run(f'mkdir -p {shlex.quote(os.path.dirname(str(dst)))}')
         remote = f'{self.user}@{self.host}:{dst if to_remote else src}'
         pair = [str(src), remote] if to_remote else [remote, str(dst)]
-        for attempt in range(3):
+        # scp reuses the connection-failure ladder: a dropped tailnet path mid-transfer is
+        # the common blip (the 12:15 sync release died here with no backoff between attempts).
+        # Non-connection scp errors are retried too - the destination is a .part file that
+        # mv turns atomic only on success, so a partial copy never becomes visible media.
+        for attempt in range(len(self.RETRY_WAITS) + 1):
             try:
                 subprocess.run(['scp', '-q', *self._ssh_args(), *pair], check=True, timeout=4 * 3600)
                 return
             except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
-                if attempt == 2:
+                if attempt == len(self.RETRY_WAITS):
                     raise
+                self._wait(attempt)
 
     def _inside(self, path):
         p = os.path.normpath(str(path))

@@ -184,3 +184,86 @@ def test_remote_copy_download_never_mkdirs_remote(tmp_path, monkeypatch):
 
     store._copy("/mnt/data/stockpile/media/20261130/a.mp4", str(tmp_path / "local.mp4"), False)
     assert not mkdirs, "downloads must not issue remote mkdir commands"
+
+
+def _flaky_ssh(store, monkeypatch, outcomes):
+    """Drive _run through a scripted list of (returncode, stderr) outcomes; no network."""
+    calls = []
+
+    def fake_ssh(args, **kwargs):
+        code, err = outcomes[len(calls)] if len(calls) < len(outcomes) else (0, "")
+        calls.append(code)
+        return Mock(returncode=code, stdout="ok", stderr=err)
+
+    monkeypatch.setattr(store, "_wait", lambda attempt: None)  # no real sleeping
+    monkeypatch.setattr("subprocess.run", lambda args, **kwargs: fake_ssh(args, **kwargs))
+    return calls
+
+
+def test_ssh_connection_failure_retries_the_ladder(monkeypatch):
+    """2026-12-01 incident: a ~85 min tailnet blip killed 10 bank runs, a sync release and
+    5 publication rows. Connection failures (ssh exit 255) must retry on the exponential
+    ladder instead of the old 15/30/45 s; command errors must still fail at once."""
+    store = HomelabStore(root="/mnt/data/stockpile", local=False)
+    calls = _flaky_ssh(store, monkeypatch, [(255, "Connection timed out"), (255, "refused"), (0, "")])
+    assert store._run("echo hi") == "ok"
+    assert calls == [255, 255, 0]  # two blips then success, all inside the ladder
+
+
+def test_ssh_command_error_fails_without_retry(monkeypatch):
+    store = HomelabStore(root="/mnt/data/stockpile", local=False)
+    calls = _flaky_ssh(store, monkeypatch, [(1, "rm: permission denied")])
+    import pytest
+    with pytest.raises(RuntimeError, match="homelab ssh failed \\(1\\)"):
+        store._run("rm -rf /mnt/data/stockpile/x")
+    assert calls == [1]  # a real command error is never retried
+
+
+def test_ssh_ladder_exhausts_with_last_error(monkeypatch):
+    store = HomelabStore(root="/mnt/data/stockpile", local=False)
+    code = 255
+    calls = _flaky_ssh(store, monkeypatch, [(255, "ssh: connect timed out")] * 10)
+    import pytest
+    with pytest.raises(RuntimeError, match="connect timed out"):
+        store._run("echo hi")
+    assert len(calls) == len(store.RETRY_WAITS) + 1  # one attempt per wait, no extra
+
+
+def test_ssh_timeout_is_retried_like_a_connection_failure(monkeypatch):
+    """A hung connection (the 12:15 sync release BrokenPipe class) must not escape as
+    subprocess.TimeoutExpired; it retries and then succeeds when the path returns."""
+    import subprocess as sp
+    store = HomelabStore(root="/mnt/data/stockpile", local=False)
+    calls = []
+    monkeypatch.setattr(store, "_wait", lambda attempt: None)
+
+    def fake_ssh(args, **kwargs):
+        calls.append(args[0])
+        if len(calls) == 1:
+            raise sp.TimeoutExpired(cmd="ssh", timeout=600)
+        return Mock(returncode=0, stdout="ok", stderr="")
+
+    monkeypatch.setattr("subprocess.run", fake_ssh)
+    assert store._run("echo hi") == "ok"
+    assert calls == ["ssh", "ssh"]
+
+
+def test_scp_retries_with_backoff_between_attempts(monkeypatch):
+    """The old _copy retried scp three times with zero wait, so a blip consumed every
+    attempt within seconds (12:15 sync). Each retry now waits on the ladder first."""
+    import subprocess as sp
+    store = HomelabStore(root="/mnt/data/stockpile", local=False)
+    waits, attempts = [], []
+    monkeypatch.setattr(store, "_run", lambda command: "")
+    monkeypatch.setattr(store, "_wait", lambda attempt: waits.append(store.RETRY_WAITS[attempt]))
+
+    def fake_scp(args, **kwargs):
+        attempts.append(args[0])
+        if len(attempts) < 3:
+            raise sp.CalledProcessError(returncode=255, cmd="scp")
+        return Mock(returncode=0)
+
+    monkeypatch.setattr("subprocess.run", lambda args, **kwargs: fake_scp(args, **kwargs))
+    store._copy("/local/a.mp4", "/mnt/data/stockpile/x/a.mp4.part", True)
+    assert attempts == ["scp"] * 3
+    assert waits == [15, 60]  # ladder waits between scp attempts, in order
