@@ -73,12 +73,43 @@ class ArticleChecks(unittest.TestCase):
         self.assertEqual(claude.run.call_count, 2)
         for call in claude.run.call_args_list:
             self.assertIn('Evidence labels must be exactly one of: "Fact", "Important", "Do You Know", "Stat", "Pro Tip".', call.args[1])
+        # 95% of banked explainer bundles lost their article to repeated-domain evidence (2026-12-01);
+        # both prompts must demand distinct domains per box and the exact CTA URL.
+        first = claude.run.call_args_list[0].args[1]
+        self.assertIn('DIFFERENT source organization', first)
+        self.assertIn('never the same domain or organization twice', first)
+        self.assertIn('The CTA must contain the exact channel URL', first)
+        # The repair prompt carries the evidence rule only when evidence/CTA fields are being repaired.
+        repair = claude.run.call_args_list[1].args[1]
+        self.assertNotIn('Evidence boxes must each cite', repair)  # this failure was faqs-only
         self.assertEqual(guard.return_value.check.call_count, 2)
         self.assertIn('Use exactly 5 FAQs', claude.run.call_args.args[1])
         self.assertTrue(claude.run.call_args.kwargs['web_search'])
         self.assertEqual(claude.run.call_args.kwargs['max_searches'], 4)
         self.assertEqual(len(result['faqs']), 5)
         db.upsert.assert_called_once()
+
+    @patch('pipeline.article.ping_indexnow', return_value=None)
+    @patch('pipeline.article.CostGuard')
+    @patch('pipeline.article.OUT_DIR')
+    def test_evidence_failure_repair_prompt_demands_distinct_domains(self, out_dir, guard, ping):
+        """The repeated-domain evidence failure that killed 95% of banked articles must
+        reach the repair prompt with the distinct-domain rule spelled out."""
+        out_dir.__truediv__.return_value.__truediv__.return_value.read_text.return_value = '{}'
+        guard.return_value.check.return_value = True
+        db = Mock()
+        db.one.side_effect = lambda table, match: {'id': 'fixture', 'kind': 'long', 'channel': 'tradewinds'} if table == 'content' else None
+        db.select.return_value = []
+        claude = Mock(channel=Channel('tradewinds'))
+        good = valid_article()
+        bad = copy.deepcopy(good)
+        bad['sections'][0]['evidence']['source_url'] = 'https://www.oecd.org/twice'  # duplicate domain
+        claude.run.side_effect = [(bad, 0), (good, 0)]
+        write_article(db, 'fixture', claude=claude, script_data={'title': 'A Focused Explainer'})
+        repair = claude.run.call_args_list[1].args[1]
+        self.assertIn('Evidence boxes must each cite a DIFFERENT source organization', repair)
+        self.assertIn('never repeat a domain or organization across boxes', repair)
+        self.assertIn('Keep exactly 3-4 boxes', repair)
 
     def test_required_boundaries_reject_bad_output(self):
         mutations = [

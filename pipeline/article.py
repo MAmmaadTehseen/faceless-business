@@ -365,6 +365,11 @@ def write_article(db: DB, content_id: str, *, claude: Claude | None = None, dry_
             "No invented sources. Prioritize accurate, useful prose over exact word counts. "
             "Do not emit the YouTube placeholder or duplicate Quick Answer, takeaways or FAQs in sections. "
             "body_md contains paragraphs and optional H3s only; heading is plain text. "
+            "Evidence boxes: exactly 3-4 across the article, each citing a DIFFERENT source organization and "
+            "registered domain from the supplied sources - never the same domain or organization twice; a box "
+            "whose only available source is already cited belongs in the section prose instead, unboxed. "
+            "The CTA must contain the exact channel URL given below, as a Markdown link, in two paragraphs "
+            "inviting the reader to watch and subscribe. "
             "Answer-first structure (playbook items 10, 25, 28): write each section heading as the question a reader would "
             "type into a search box or an AI assistant about this story; open each section's body_md with a direct 40-60 word "
             "answer to that question that makes sense on its own when quoted out of context, then the detail; keep each "
@@ -413,7 +418,13 @@ def write_article(db: DB, content_id: str, *, claude: Claude | None = None, dry_
             previous = data
             prompt = ("Repair only these failed article fields; return only the requested schema fields. "
                       "Preserve verified claims and sources. No invented evidence.\n" +
-                      EVIDENCE_LABEL_INSTRUCTION + "\nFailures:\n" +
+                      EVIDENCE_LABEL_INSTRUCTION +
+                      ("\nEvidence boxes must each cite a DIFFERENT source organization and registered domain; "
+                       "never repeat a domain or organization across boxes. Keep exactly 3-4 boxes; drop a box to "
+                       "plain prose when its only available source is already cited. "
+                       "The CTA must contain the exact channel URL below as a Markdown link, in two paragraphs.\n"
+                       if "sections" in fields or "cta_md" in fields else "") +
+                      "\nFailures:\n" +
                       "\n".join(failures) + f"\nCTA channel URL: https://www.youtube.com/@{channel.handle}\n" +
                       "Failed fields:\n" + json.dumps({k: data[k] for k in fields}, ensure_ascii=False) +
                       "\nTopic: " + script["title"])
