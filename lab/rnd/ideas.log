@@ -1,0 +1,33 @@
+Permission allow rule (--allowed-tools): Write(lab/rnd/**) is not matched by file permission checks — only Edit(path) rules are. Use Edit(lab/rnd/**) instead (Edit rules cover all file-editing tools).
+I've written `lab/rnd/ideas.md` and its last line is `COMPLETE`. It has 30 ideas, six per vertical, each with a hook question, a surprising true answer, sources and a scene type from animation.md.
+
+**How I scored them (out of 12):**
+- How likely viewers are to guess wrong
+- Whether the animation shows the answer before the voice says it
+- Search demand, from live YouTube autocomplete checks today
+- How strong the source is
+- How cheap the scene is to build
+- A one-point penalty when a big explainer channel already dominates the topic
+
+Ideas were ruled out if they weren't true with a strong source, made a medical, finance or income claim, or copied a reference video's structure.
+
+**The best five** each cover a different vertical and scene type, and all have strong demand and a strong source:
+
+| Pick | Question | Answer | Scene |
+|---|---|---|---|
+| Space | Which planet is closest to Earth? | Mercury, on average (about 1.04 vs 1.14 AU) | Two orbit panels side by side |
+| Languages | Tea in different languages: chai or tea? | Overland it stayed "cha", by sea it became "te" (110 vs 84 of 230 languages). Portugal is the exception: it bought tea through Macau, so it says "chá". | Flat map with two routes; native words spoken by the Ten Tongues voices |
+| Everyday science | Is it better to run or walk in the rain? | Run, unless there's a tailwind (Bocci 2012) | Stick figures with drop counters |
+| Ideas | Benford's law: which first digit wins? | A leading 1 comes about 6 times as often as a 9 | Bar chart that builds itself |
+| Behaviour | Zipper merge or early merge? | In heavy traffic, merge at the end and take turns: backups up to 40% shorter (Minnesota DOT) | Two-lane traffic simulation |
+
+Reserves, in order: the Galton ox-weight guess, ice on metal vs plastic, the phantom traffic jam, "every language carries about 39 bits per second", the bystander CCTV study, and "a fan doesn't cool the room".
+
+**Before scripts.md is written:**
+- **Benford:** I haven't counted first digits in the UN population data yet. "About 6 times" is Benford's prediction, not our own count.
+- **Tea:** the counts and the Portugal/Macau story come from a linguistics atlas. The tea words for our ten languages are from memory and need a dictionary check.
+- **Mercury:** the source is a magazine commentary that assumes circular, flat orbits, so our simulation must say that on screen.
+- **Rain and zipper merge:** the exact percentages will come from our own simulations. The zipper one must stay within Minnesota DOT's "up to 40–50%".
+- **Demand checks:** autocomplete shows a phrase gets typed, not how often. It was also one location on one day.
+
+I only wrote inside `lab/rnd/` and didn't open `.env`. The only outside requests were web searches and YouTube autocomplete lookups, none containing personal or project details.
