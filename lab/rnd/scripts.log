@@ -1,0 +1,28 @@
+Permission allow rule (--allowed-tools): Write(lab/rnd/**) is not matched by file permission checks — only Edit(path) rules are. Use Edit(lab/rnd/**) instead (Edit rules cover all file-editing tools).
+I've written `lab/rnd/scripts.md`, and its last line is `COMPLETE`. Nothing else was touched, and nothing has been rendered yet.
+
+**What's in it**
+- **Shared rules for all five Shorts:** voice bf_emma (a bit slower for the hook and the final answer), 80–92 spoken words for 31–34 s, the screen zones and colours from animation.md, synthesised sound effects only, an ending that loops back to the first frame, and a description template.
+- **Five scripts:** S1 closest planet, L1 tea/chai, E1 run or walk in the rain, I1 Benford's law, B1 zipper merge. Each one has:
+  - three hooks (the first ships, the other two are for A/B tests);
+  - a fact table with every claim labelled strong, weak or computed by our own model;
+  - a shot-by-shot table with timings, frame numbers, on-screen text, narration and sound;
+  - the cover frame, thumbnail, title, description, tags and pinned comment;
+  - a build check that stops the build if a number doesn't match its source.
+- **Release order:** S1, L1, E1, B1, I1, one per day.
+
+**Facts confirmed on the web today**
+- **Tea (WALS):** 110 languages use a cha word, 84 a te word, 36 something else, out of 230. Portugal says chá because it bought tea through Macao.
+- **Zipper merge (Minnesota DOT):** "as much as 40 percent" shorter backups, and merge early in light traffic.
+- **Closest planet (Physics Today, 2019):** Mercury 1.04 AU on average against Venus 1.14 AU, from a model with circular, flat orbits.
+- **UN population data (2024):** covers 237 countries or areas.
+
+**Weaknesses to know before building**
+- **Benford (I1):** I haven't counted first digits in the real UN data, so the script uses placeholders {p1} and {p9}. The UN data step has to pass before any animation work, or the Short is swapped for the reserve idea (Galton).
+- **Rain (E1):** "about 27% fewer drops" and "2.4 times as fast per second" come from body sizes and speeds I chose, not from the paper. The paper only supports the general advice: run.
+- **Closest planet (S1):** the source is a magazine commentary, not a peer-reviewed paper. The simulation runs for exactly 8 years (5 full Venus–Earth cycles) so its averages match 1.14 and 1.04.
+- **Tea (L1):** the ten native words come from Wiktionary and need a dictionary check before the build.
+- **Zipper (B1):** the simulation assumes 25% of drivers in the zipper road still merge early, which keeps its result inside Minnesota DOT's 40% ceiling.
+- **All five:** timings assume about 170 words per minute, and bf_emma's real pace hasn't been measured.
+
+Sources: [Physics Today](https://physicstoday.aip.org/opinion/venus-is-not-earths-closest-neighbor) · [WALS ch. 138](https://wals.info/chapter/138) · [MnDOT zipper merge](https://www.dot.state.mn.us/zippermerge/) · [Bocci 2012 coverage (NBC)](https://www.nbcnews.com/id/wbna48289836) · [Sandron 2002](https://www.documentation.ird.fr/hor/fdi:010047711) · [UN WPP 2024](https://www.un.org/development/desa/pd/node/4327) · [WPP 2024 release note](https://population.un.org/WPP/Publications/Files/WPP2024_Release-Note.pdf) · [Brilliant: Benford's law](https://brilliant.org/wiki/benfords-law/) · [Thurai et al. (Gunn & Kinzer reference)](https://par.nsf.gov/servlets/purl/10232030)
