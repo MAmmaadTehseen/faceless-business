@@ -1750,3 +1750,122 @@ able to silently undo it). Growth levers are moot until the owner resumes.
   total inside 4 days, the search-phrase + demand-word + Japanese combination becomes the
   template to replicate the moment the pipeline resumes.
 - Explainer quick Shorts: count public <30s Shorts each run; judge at 10+.
+
+## Loop run: 2026-12-02 15:30 UTC (LunaRoute, headless)
+
+### Scoreboard (`data/scoreboard/2026-12-02T15.json`, pulled 15:08 UTC)
+
+| channel | long n / median / best | short n / median / best |
+|---|---|---|
+| futurework | 21 / 4 / 27 | 71 / 7 / 115 |
+| tradewinds | 16 / 1 / 59 | 69 / 5 / 265 |
+| escapevelocity | 16 / 6 / 31 | 70 / 19.5 / 620 |
+| tentongues | 16 / 3 / 35 | 131 / 20 / 924 |
+| filmreview | 2 / 47 / 88 | 7 / 40 / 428 |
+
+Best long: Frame and Argument 88 (0.9% of 10,000). Best Short: "Rice in Russian: ris"
+924 (2.3% of 40,000). Nothing is within 30x of target; medians are unchanged since
+the 11:10 pull (the pause means nothing new went public - 0 new videos network-wide).
+
+- **Moon-in-Japanese answered the compounding question: yes.** 726 -> 865 in 4 h (+139,
+  still accelerating relative to age: 423/day at 2.0 days, up from 386 at 1.9). For
+  comparison, Rice-in-Russian took 11.1 days to reach 924 (83/day lifetime). Moon is on
+  pace to pass it inside 4 days from upload. The search-phrase title + demand-picked word +
+  Japanese/Russian language combination is now 3-for-3 (Moon JA, Wind RU 145@0.4d,
+  Moon RU 125@2.1d). When the pipeline resumes, this is the template; the next
+  demand-100 words are good/easy/music (autocomplete confirms "good in japanese",
+  "easy in japanese", "music in japanese" all exist as typed phrases).
+- **WIND cohort at 0.4 d: Russian 145, Japanese 131, Urdu 111, Mandarin 92 - then a cliff
+  to Portuguese 12, French 3, German 0.** Same shape as Moon. The per-language medians
+  (mature Shorts, >= 2 d): Russian 118, Japanese 95, Urdu 41.5, Hindi 33.5 vs Mandarin 13,
+  Portuguese 12, German 10. Russian and Japanese hold ~5-9x the bottom languages across
+  every word, so the effect is the language itself, not the word. The A/B title verdict
+  stays open to 2026-12-04 as planned; per-language matched pairs still muddy it
+  (Japanese A 449.5 median vs B 95 on n=2 vs 11 - A's two samples are Moon and
+  Moon-adjacent; do not call it yet).
+- **futurework's two infostealer-dump child Shorts are the channel's best day-one ever**:
+  115 and 111 views at 0.4 d (previous best: 92 in 34.5 days). Both are search-shaped
+  titles ("Snowflake wasn't hacked. Logins were." / "2 billion logins sat in an open
+  database"), both 27-31 s. One data point each, but it repeats the Ten Tongues finding
+  on a second channel: search-phrase titles pull the first-day push. The 47s siblings on
+  the same parent sit at 44-45.
+- Quick vs standard Shorts: still unjudgeable - 4 explainer quick (<30 s) Shorts public,
+  only 1 mature (3 views, tradewinds). Standard 30-40 s mature median is 5 (n=8). Keep
+  counting; January judgment unchanged.
+
+### Shipped: legacy uncertain-upload rows can now adopt their live video (c8352e1)
+
+Found by inspecting the one row stuck `uploading` network-wide: publication 383
+(escapevelocity "This Mars Rock May Be Older Than Its Crater") has sat uncertain since
+2026-11-04 while its exact-title video (--rRW7VRXNo, 48 views) is verifiably public.
+Root cause: claims written before 9b4a62b (2026-11-09) carry no `attempted_at`, the
+publications table has no `created_at` column, so `attempted` is always None - and
+reconcile's candidate window requires a truthy `attempted`, while the same-title match
+blocks the no-upload branch. Such a row can never resolve: it forces a full
+uploads-playlist scan (real quota units) from every sync cycle, and the uncertainty guard
+blocks every retry of the content forever.
+
+Fix: when `attempted` is None, a UNIQUE same-title match adopts the remote id;
+2+ matches adopt nothing, and the 24 h no-match queueing path is unchanged. Verified
+against the live DB row with a mocked playlist (decision: adopt --rRW7VRXNo); the real
+dry run correctly failed closed on today's quota (9000/10000 spent), so the adoption
+fires on the next quota day's sync automatically. No re-upload can result: adoption
+writes the platform id, and the pre-existing idempotency guard treats a known remote id
+as authoritative. 2 new tests (unique adopts; ambiguous never does); 36 reconcile +
+idempotency tests pass.
+
+### Pause integrity check (all green)
+
+- `pipeline_paused` still true; no queued YouTube rows; 1 `uploading` row is the legacy
+  one above (not pause-related). Nothing new published since the 11:10 pull.
+- All 176 parked rows are live-but-private with publishAt removed - the pause script's
+  YouTube-side publishAt strip works.
+- **Found: 259 rows still hold REAL future publishAt slots, earliest 2026-12-24T22:00
+  (escapevelocity) and 2026-12-25T06:00 (futurework).** Verified on YouTube's side: the
+  earliest row still has `publishAt: 2026-12-24T22:00:00Z`. If the owner's intent is a
+  full stop, `scripts/pause_schedule.py --apply` must keep running daily (quota-capped
+  at 51 units/video) until 0 remain; at today's pace that is ~5 more daily runs. If the
+  intent was only a short pause, no action needed before Dec 24.
+- Bank runs at 02:53/04:04 failed on transient LunaRoute QA-vision `server_error` (no
+  provider fallback, by design); the 04:54 run succeeded and banked bundles. The owner
+  then cancelled banking at 05:46 (bank_mode_enabled false) - consistent with the pause.
+- Quota ledger: 9000/10000 units today with 0 uploads - normal for this pipeline
+  (5 of the last 10 days hit the 9000 ceiling; sync's reads and thumbnail retries are
+  the burners).
+
+### Owner to-do (ArtifactData unavailable in this headless run; carry to the to-do artifact)
+
+1. **Pause endgame deadline: 2026-12-24** (updated, priority 1): 259 rows still hold
+   real future slots; the earliest goes public automatically on 2026-12-24T22:00 UTC.
+   Either keep running `PYTHONPATH=. .venv/bin/python scripts/pause_schedule.py --apply`
+   daily until it prints 0 left (backup of original slots is already saved: 435 slots),
+   or decide the pause ends before then and use `scripts/resume_schedule.py` (dry run
+   first; `--compress` re-slots tight). Then set `pipeline_paused` false.
+2. **Instagram token refresh still failing** (carried, priority 1; expires 2026-12-28;
+   @tradewindsreport still behind its security checkpoint).
+3. **Community posts pending** (carried, priority 2, browser): Voyager 1 (LyoDev4J_g8),
+   Hormuz (zGOfJSXBdFw), infostealer dump (68GdiIyE5NY), Dimorphos (pu3H0A3_-_Q).
+4. **Related video links** (carried, priority 3, browser): public child Shorts from the
+   last 7 days without `yt_related_set_` settings.
+5. **8 unrecoverable failed rows + speak/learn QA failures** (carried, priority 3):
+   fold into the resume decision.
+
+### Skipped in this headless run
+
+- ArtifactData scoreboard + todos (steps 5-6) and all browser steps (step 9: Search
+  Console, Studio Reach, Community posts, Related video): no browser/ArtifactData here.
+  The tables above are the record for the next session to sync.
+- No new growth-lever A/Bs: with the pipeline paused, nothing can publish, so starting
+  a new experiment now would only add parked rows. The search-phrase + demand-word +
+  JA/RU template is documented above for the resume day.
+
+### Measuring
+
+- Row 383 adoption: the next sync cycle with quota headroom should flip it to live with
+  platform_id --rRW7VRXNo and content status published. If it does not, the next run
+  investigates the unique-match guard.
+- Moon-in-Japanese total vs Rice-in-Russian 924: if it passes within 4 days of upload
+  (by 2026-12-05), the template is confirmed a second time and the resume-day plan
+  becomes "release demand-100 words in Japanese and Russian first".
+- Pause integrity until Dec 24: parked count 176 stays or grows only via the owner's
+  script; no publication row gains a real future slot except the 259 already scheduled.
