@@ -1869,3 +1869,126 @@ idempotency tests pass.
   becomes "release demand-100 words in Japanese and Russian first".
 - Pause integrity until Dec 24: parked count 176 stays or grows only via the owner's
   script; no publication row gains a real future slot except the 259 already scheduled.
+
+## Loop run: 2026-12-03 02:00 UTC (LunaRoute, headless)
+
+### Scoreboard (`data/scoreboard/2026-12-02T21.json`, pulled 21:08 UTC — no new pull today; quota day is still 2026-12-02 LA time, and nothing has published since)
+
+| channel | long n / median / best | short n / median / best |
+|---|---|---|
+| futurework | 21 / 4 / 27 | 71 / 7 / 110 |
+| tradewinds | 16 / 1 / 59 | 69 / 5 / 265 |
+| escapevelocity | 16 / 7 / 33 | 70 / 19.5 / 620 |
+| tentongues | 16 / 3 / 35 | 131 / 21 / 924 |
+| filmreview | 2 / 47 / 88 | 7 / 40 / 428 |
+
+Best long: Frame and Argument 88 (0.9% of 10,000). Best Short: "How to Say Moon in
+Japanese (tsuki)" 902 (2.3% of 40,000). 419 public videos, 0 new since the 15:08 pull —
+the pause holds. Videos are still moving though: +37 on Moon-Japanese in 6 h (865 -> 902
+at 2.3 d, 392/day lifetime pace; it passes Rice-in-Russian's 924 in ~hours, not days).
+
+### What changed since the last run
+
+- Nothing published (pause; expected). Row 383 (legacy uncertain escapevelocity Short) is
+  STILL `uploading`: yesterday's adoption fix (c8352e1) landed 20:40 UTC, after the last sync
+  of the day, and today's LA quota day has 9000/10000 units spent, so reconcile's read
+  reserve is gone until the quota day rolls at 08:00 UTC. The next sync with headroom (any
+  sync after 08:00 UTC on Dec 3) should flip it to live with platform_id --rRW7VRXNo —
+  next run verifies this.
+- Pipeline integrity, all green: 176 parked rows (publish_at 2099), 259 live rows still hold
+  REAL future slots (earliest 2026-12-24T22:00 escapevelocity, then 2026-12-25T06:00
+  futurework), 0 queued YouTube rows, quota 9000/10000 with 0 uploads (sync reads/thumbnail
+  retries are the burners; 5 of the last 10 days hit the 9000 ceiling). Banked inventory:
+  1293 rows (tentongues 347, tradewinds 325, futurework 321, escapevelocity 300); banked
+  longs by production date: Dec 1: 29, Dec 2: 10 — banking was healthy until the owner
+  switched it off at 05:46 Dec 2, consistent with the pause.
+- speak/learn (demand-100 words) still qa_failed from the pre-fix tofu bug. Confirmed the
+  fix is proven: the Dec 2 "new" episode renders the same class of mixed-script cultural
+  notes ("red banners say 新年快乐") and passed QA 11/11 (long + 10 Shorts). Both episodes
+  keep full paid checkpoints in qa_notes.words_episode. They are resume-ready the moment the
+  pause lifts; a resume publishes, so it stays owner territory.
+
+### Shipped: banked Ten Tongues episodes now release by search demand, not bank time (95fd30e)
+
+The one durable change this run. `release_banked.pending()` released oldest-banked-first;
+the tentongues bank (32 longs) was produced 2026-11-25/27 — before demand scoring existed
+(2026-11-30) — so the resume-day queue opened with demand-23 stomach / demand-25 lamp
+while demand-94 day waited ~10 slots deep. Every one of this channel's breakout videos is a
+demand-picked word (moon, hello, wind) in a search-shaped title, so the release order is
+the lever. pending() now sorts words channels by words.json demand (banked_at, then id, as
+tiebreaks); unscored inventories and unknown words keep the exact old order, explainer
+channels untouched.
+
+Verified against the live bank: the queue now leads day (94), father (87), night (86),
+today (86), mother (84); before: father, mother, brother, orange, room, potato. Explainer
+pending lists (futurework 70, tradewinds 73, escapevelocity 63) still banked_at order.
+7 words-bank tests pass incl. 3 new assertions (scored order, unscored inert, missing-word
+zero, explainer branch not taken); full suite 841 passed, 10 failed — all 10 are the
+pre-existing no-`node`-on-this-machine remotion/retry/recap failures, identical on clean
+HEAD (verified by stashing).
+
+Effect lands the day the owner resumes: sync's `banked_release_per_day` (currently 2) and
+the words fill-gap will send the highest-demand banked words out first. If the demand thesis
+is right, the banked cohort's first-week medians should beat the Nov-25/27 production
+cohort's (Shorts median ~20).
+
+### A/B state (judge dates unchanged)
+
+- Title A/B (ten languages, day-parity): still muddy at n(B)=16 mature. Pooled
+  views/day-normalised read: A median 5.2/mean 21.8 (n=98) vs B 5.7/36.3 (n=16) — B's mean
+  is one Japanese outlier (Moon 423 vpd) away from A's. Per-language medians: Russian A 23.4
+  vs B 45.5, Japanese A 35.0 vs B 216.1 — but n(B)=2 each. The honest read is unchanged:
+  language dominates wording by ~5-9x, so keep the alternation; judge 2026-12-04 as planned.
+- Quick vs standard Shorts: still unjudgeable — 1 mature explainer quick Short (3 views,
+  tradewinds) vs standard 30-40s median 5-11 per channel. The infostealer cohort is the one
+  to watch: both futurework search-titled 27-31s children hit 103-110 views at 0.6 d (the
+  channel's best day-one ever), while their 47s siblings on the same parent sit at 44-47.
+  When 10+ are mature, quick+search-shaped looks like the winning combination.
+- Moon-in-Japanese vs Rice-in-Russian 924: Moon is at 902 at 2.3 d vs Rice's 11.1-day 924.
+  It will pass within hours. Template (search phrase + demand word + JA/RU) confirmed a
+  second time; the resume-day plan stays "release demand-100 words first, JA/RU Shorts lead".
+
+### Owner to-do (ArtifactData unavailable headless; carry to the to-do artifact)
+
+1. **Pause endgame deadline 2026-12-24** (carried, priority 1): 259 rows still hold real
+   future slots; earliest goes public automatically 2026-12-24T22:00 UTC. Either keep
+   running `PYTHONPATH=. .venv/bin/python scripts/pause_schedule.py --apply` daily until it
+   prints 0 left, or run `scripts/resume_schedule.py` (dry-run first) to end the pause
+   before then; then set `pipeline_paused` false. Note: today's scoreboard pull is the last
+   before the quota day rolls; row-383 adoption needs a post-08:00-UTC sync.
+2. **speak/learn resume commands** (carried, priority 2, needs the pause OFF first; both
+   episodes are paid and checkpointed): `gh workflow run words.yml -f resume_id=tentongues-
+   2026-12-01-speak` and `-f resume_id=tentongues-2026-12-01-learn` — the tofu fix is
+   verified working on the Dec 2 "new" episode; these re-render and publish. Or bank them:
+   they'd join the demand-ordered queue (speak/learn are demand-100, tied first).
+3. **Instagram token refresh failing** (carried, priority 1; expires 2026-12-28;
+   @tradewindsreport still behind its security checkpoint).
+4. **Community posts** (carried, priority 2, browser): 13 posted, 40 public explainer longs
+   still without one; the four named on 12-02 (Voyager LyoDev4J_g8, Hormuz zGOfJSXBdFw,
+   infostealer 68GdiIyE5NY, Dimorphos pu3H0A3_-_Q) are all still pending.
+5. **Related video links** (carried, priority 3, browser): 279 public child Shorts with a
+   public parent still lack `yt_related_set_` (45 done) — the 15-per-run cap means this
+   needs several sessions; not urgent while paused.
+6. **8 unrecoverable failed rows + 2 qa_failed demand-100 words** (carried, priority 3):
+   fold into the resume decision (item 1).
+
+### Skipped in this headless run
+
+- ArtifactData scoreboard + todos (steps 5-6) and all browser steps (step 9: Search
+  Console, Studio Reach, Community posts, Related video): no browser/ArtifactData here.
+- No new A/B experiments: with the pipeline paused, starting one only adds parked rows.
+  The demand-ordered release queue is the resume-day experiment (item below).
+
+### Measuring
+
+- Demand-ordered bank release (the shipped change): when the owner resumes and the first
+  banked words episodes go out, compare their first-week Shorts medians per language
+  against the Nov-25/27 production cohort (~20 median). Judged: 2026-12-10 or the first
+  week post-resume, whichever is later.
+- Row 383 adoption: the next sync after 08:00 UTC Dec 3 should flip it live with
+  platform_id --rRW7VRXNo. If the next run still shows `uploading`, investigate the
+  unique-match guard (yesterday's c8352e1).
+- Title A/B: judge 2026-12-04 (per-language medians by variant, n >= 4 per cell).
+- Moon-in-Japanese: watch it pass 924 within hours; if its day-3 views/day stays >4x the
+  channel's per-language median, the JA/RU-first release plan holds.
+- Pause integrity: parked 176 / real-future 259 must not drift; earliest slot Dec 24 22:00.
