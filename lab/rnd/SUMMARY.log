@@ -1,0 +1,18 @@
+Permission allow rule (--allowed-tools): Write(lab/rnd/**) is not matched by file permission checks — only Edit(path) rules are. Use Edit(lab/rnd/**) instead (Edit rules cover all file-editing tools).
+I've written `lab/rnd/SUMMARY.md`. It's a little under 400 words and its last line is `COMPLETE`. The other eight research files in `lab/rnd/` were already finished; I read them and wrote only the summary, without touching anything outside that folder.
+
+What the summary covers:
+- **The style:** the first frame is the cover, showing the question and the two options with numbers already moving. The answer is shown on screen before the voice says it, near the end, and the video loops back to its first frame with no end card. Narration uses a Kokoro voice at 160–180 words per minute, with code-made sound effects and no music. There are six 2D scene types, titles start with what people actually search for, and the pace is one Short a day.
+- **First five Shorts:** closest planet to Earth (Mercury, on average), tea vs chai, run or walk in the rain, Benford's law on country populations, and the zipper merge.
+- **Quality check:** a scoring sheet with a pass line of 75 out of 100. After 30 Shorts it should be compared against the real numbers in YouTube Studio.
+- **Policy and money:** the main risk is YouTube's rule against repetitive template content, so each Short needs its own simulation and argument. The standard Partner Program is open in Pakistan, but qualifying through Shorts alone means about 111k views a day, which is far beyond the 10k-per-Short target.
+- **What's uncertain:**
+  - Most of the numbers in the style are untested defaults, because YouTube publishes no Shorts benchmarks.
+  - None of the five Shorts has been rendered yet.
+  - Some facts in the scripts still need checking:
+    - The Benford figures haven't been calculated from the UN data.
+    - The rain and zipper numbers come from our own models.
+    - The tea words need checking against a dictionary.
+  - How long a Short takes to render on GitHub's standard runners hasn't been measured.
+
+The 10k target compares with a current median of 5–24 views per Short, so it's a stretch goal for the best Shorts in a batch, not something to expect from each one.
