@@ -164,4 +164,3 @@ G1 has already confirmed that the numbers match. This area scores whether they a
 Sources: [YouTube Help: Shorts analytics, viewed vs swiped](https://support.google.com/youtube/answer/12942217) · [YouTube Help: Shorts revenue sharing (music)](https://support.google.com/youtube/answer/12504220) · [YouTube Help: spam and deceptive practices](https://support.google.com/youtube/answer/2801973) · [YouTube Help: YPP policies (inauthentic content)](https://support.google.com/youtube/answer/1311392) · [Zheng et al. 2023, Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena](https://arxiv.org/abs/2306.05685) · [Koo & Li 2016, ICC guideline, J. Chiropractic Medicine](https://pmc.ncbi.nlm.nih.gov/articles/PMC4913118/) · docs/growth-log.md (round 2b) · lab/rnd/hooks.md, voice.md, covers.md, seo.md, animation.md, ideas.md, scripts.md
 
 COMPLETE
-
