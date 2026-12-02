@@ -1625,3 +1625,128 @@ paths in this local tree. My area (media store, prune, lost media, drain, recove
   Related video links): no browser. The Hormuz long went public today but the Community
   post needs the owner's signed-in session (to-do 4 covers Voyager; next session should
   check `community_post_` for the Hormuz id too).
+
+## Loop run: 2026-12-02 12:00 UTC (LunaRoute, headless)
+
+### Scoreboard (`data/scoreboard/2026-12-02T11.json`, pulled 11:10 UTC)
+
+| channel | long n / median / best | short n / median / best |
+|---|---|---|
+| futurework | 21 / 4 / 27 | 71 / 7 / 115 |
+| tradewinds | 16 / 1 / 59 | 69 / 5 / 265 |
+| escapevelocity | 16 / 6 / 31 | 70 / 19.5 / 620 |
+| tentongues | 16 / 3 / 35 | 131 / 20 / 924 |
+| filmreview | 2 / 47 / 88 | 7 / 40 / 428 |
+
+Best long: Frame and Argument 88 (0.9% of 10,000). Best Short: "Rice in Russian: ris" 924
+(2.3% of 40,000). The growth story of the day is "How to Say Moon in Japanese (tsuki)":
++601 views overnight to 726 at 1.9 days (386/day) - the network's fastest Short ever, ~4x the
+previous best's velocity. It is A-variant (search-phrase title) + demand-picked word (hello
+was first, moon scored high) + Japanese. Today's Wind shorts repeat the shape at 0.2 days:
+Japanese 127, Urdu 93, Mandarin 84 - everything else single digits, so the effect is
+language+word specific, not a channel lift. Honest caveat: one video is one data point; the
+Japanese pairing is 2-for-2 (Moon 726, Always 232 at 3 days) but Wind is hours old.
+
+vs yesterday 15:55: tentongues short n 119->131 (12 new: hello long's remaining languages
+and the WIND cohort), futurework short n 64->71, escapevelocity 63->70, two explainer longs
+public (Hormuz 12-01, Dimorphos + infostealer dump 12-02). Longs still hold 8-23% viewed;
+Shorts 30-45%. Nothing else in the network gained >= 16 views in 20 h.
+
+### The owner paused the pipeline this morning - state and safety (0136717)
+
+Found mid-run: `pipeline_paused` = true since ~06:08 UTC (produce run 06:08 logged "paused";
+the 09:30 shorts run skipped all three channels). `scripts/pause_schedule.py` (owner
+decision 2026-12-02, uncommitted local script by the developer session) has pulled 176
+videos off their scheduled slots so far (publish_at -> 2099, kept private, originals saved
+in setting `paused_publish_at` + out/pause/publish_at.json); 259 are still scheduled
+(earliest 2026-12-24) and the script is quota-capped at 51 units per video, so the owner is
+still mid-pause. Bank mode was turned off the same morning (bank_mode_enabled false,
+bank_until 2026-12-31 left over). Everything already public stays public; the WIND episode
+(produced 03:30 before the pause) is fully live; the NEW episode produced by the same run
+was uploaded, then parked.
+
+What I verified, then shipped:
+
+- The pause holds on its own: produce/shorts/words/bank all gate on `pipeline_paused`
+  (run rows confirm the 06:08 and 09:32 skips), no queued YouTube rows exist, the 10:03 sync
+  touched zero publications, and sync's stockpile release exits read-only when the rate is 0.
+  Nothing new will publish while paused.
+- One real footgun found: sync's schedule compression (`compress()`) counts publish_at 2099
+  rows as movable future slots - if `compress_schedule_enabled` ever flips back on (it is
+  off today, owner turned it off), the next sync would silently re-slot every parked video
+  and effectively un-pause the network. `0136717` fixes `reschedule.movable()` to skip
+  2099 rows by default; only an explicit `include_parked=True` (used by the resume script)
+  sees them. Test pins both behaviours.
+- Shipped the missing counterpart: `scripts/resume_schedule.py` restores parked videos
+  earliest-first when the owner is ready (original slots from the backup, 51 units each,
+  capped per run, dry-run default). `--compress` instead re-slots the channel's whole future
+  queue together so parked and never-parked rows cannot collide. Original slots that went
+  stale while parked (<= now + 1 h, e.g. today's 13:00/15:00/18:00 slots) get the next free
+  calendar slot - a restored past publishAt would publish immediately; children follow their
+  parent's restored slot and never double-book a live row (verified in a seeded simulation).
+  7 new tests; dry runs against the live DB print state and write nothing.
+
+This is the correct growth-loop move for today: the single biggest risk to the network's
+data integrity is the pause mechanism itself being half-built (no resume path, compression
+able to silently undo it). Growth levers are moot until the owner resumes.
+
+### Experiment status
+
+- Ten Tongues title A/B (mature, >= 2 days): A "How to Say" n=14 median 14.5 views / 3.63
+  vpd; B "Word in Language" n=98 median 24.5 / 2.83 vpd. A's median vpd still leads, but the
+  per-language matched view is honest and muddy: Russian A 38.6 vs B 8.6; Hindi A 8.8 vs B
+  2.8; but Japanese B 8.1 vs A 5.6 (one A sample), Mandarin/Urdu/Italian B ahead. The signal
+  is "A wins on Russian and Hindi, language dominates everything" - keep the alternation,
+  judge 2026-12-04 as planned; do not call it on 14 samples.
+- Duration: Ten Tongues quick <30s n=31 median 27 vs 30-35s n=77 median 20 - the quick side
+  still leads (was 30 vs 19.5 on 11-30). Explainer quick Shorts: only 4 public (2 DART child
+  shorts 20-27s today, one FW 27s, one TW 29s) - sprint 3's tightened scripts are producing
+  some naturally; need 10+ to judge, keep counting.
+- Demand-picked words: moon/hello/wind are the three demand-era episodes; moon Japanese is
+  the breakout, wind Japanese/Urdu/Mandarin lead today's cohort. The two demand-100 words
+  (speak, learn) are still qa_failed from the tofu bug - with the pipeline paused, resuming
+  them is owner territory (they would publish).
+- Per-language medians (mature Shorts): Russian 118 median views (14.6 vpd), Japanese 71.5
+  (6.8), Urdu 49 (4.9) vs Portuguese 12 (1.3), Mandarin 13 (1.3). Russian holds its ~5x
+  network-median position across words; the hour-rotation experiment still runs (judged
+  2026-12-08).
+
+### Owner to-do (ArtifactData unavailable in this headless run; carry to the to-do artifact)
+
+1. **Decide the pause endgame** (new, priority 1): 176 videos are parked (publish_at 2099),
+   259 still hold real future slots, and pause_schedule.py is quota-capped. Keep re-running
+   it daily until 0 remain if the goal is a full stop; when ready to resume:
+   `PYTHONPATH=. .venv/bin/python scripts/resume_schedule.py` (dry run first, then --apply,
+   repeat daily until 0 left; --compress to re-slot tight instead of restoring original
+   slots). Then set `pipeline_paused` false and `compress_schedule_enabled` as desired.
+2. **Instagram token refresh still failing** (carried, priority 1; expires 2026-12-28;
+   @tradewindsreport still behind its security checkpoint).
+3. **Community posts pending** (carried+new, priority 2, browser): Voyager 1
+   (LyoDev4J_g8), Hormuz (zGOfJSXBdFw), infostealer dump (68GdiIyE5NY), Dimorphos
+   (pu3H0A3_-_Q) - no `community_post_` setting on any of the four.
+4. **Related video links** (carried, priority 3, browser): 123 public child Shorts from the
+   last 7 days have no `yt_related_set_` setting; cap 15 per run in the owner's session.
+5. **The 8 unrecoverable failed YouTube rows + hello's 7 missing language Shorts +
+   speak/learn QA failures** (carried, priority 3): with the pipeline paused these resume
+   paths would publish immediately on success - fold them into the resume decision in (1).
+
+### Skipped in this headless run
+
+- ArtifactData scoreboard + todos (steps 5-6) and all browser steps (Search Console
+  indexing, Studio Reach analytics, Community posts, Related video links): no browser and
+  no ArtifactData here; the tables above are the record for the next session to sync.
+- No growth-lever code changes: sprint 3 (uncommitted on this tree by the developer
+  session) is the lever now, and it ships through that session's own testing; the pause
+  made publishing-side levers moot for today.
+
+### Measuring
+
+- Pause integrity: until the owner finishes pausing, each run should re-check that (a) no
+  publication row gains a real future slot, (b) no queued rows appear, (c) sync stays green
+  without touching publications. Resume correctness (stale-slot guard, no collisions) is
+  pinned by tests; the first real `--apply` is the owner's.
+- Moon-in-Japanese at 726: does it keep compounding (search-suggested traffic compounds) or
+  flatline after day 3? Next run's pull answers it; if it passes "Rice in Russian" 924's
+  total inside 4 days, the search-phrase + demand-word + Japanese combination becomes the
+  template to replicate the moment the pipeline resumes.
+- Explainer quick Shorts: count public <30s Shorts each run; judge at 10+.
