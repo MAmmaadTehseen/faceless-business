@@ -18,7 +18,10 @@ async function gh(path: string, init: RequestInit = {}) {
 }
 
 async function latestRun(): Promise<Run | null> {
-  const res = await gh("actions/workflows/sync.yml/runs?per_page=1");
+  const path = "actions/workflows/sync.yml/runs?per_page=1";
+  let res = await gh(path);
+  // The repo is public: an expired key must not hide the sync status.
+  if (!res.ok) res = await fetch(`https://api.github.com/repos/${REPO}/${path}`, { cache: "no-store", headers: { Accept: "application/vnd.github+json" } });
   if (!res.ok) throw new Error(`GitHub ${res.status}`);
   const run = (await res.json()).workflow_runs?.[0];
   return run ? { id: run.id, status: run.status, conclusion: run.conclusion, created_at: run.created_at, updated_at: run.updated_at, html_url: run.html_url } : null;
@@ -49,6 +52,8 @@ export async function POST() {
     const wait = run ? Date.parse(run.created_at) + MIN_GAP_MS - Date.now() : 0;
     if (wait > 0) return NextResponse.json({ ...state(run), error: `Synced recently. Try again in ${Math.ceil(wait / 60_000)} min.` }, { status: 429 });
     const res = await gh("actions/workflows/sync.yml/dispatches", { method: "POST", body: JSON.stringify({ ref: "main" }) });
+    if (res.status === 401) return NextResponse.json({ error: "The dashboard's GitHub key has expired. Renew GITHUB_TOKEN in Vercel." }, { status: 502 });
+    if (res.status === 403 || res.status === 404) return NextResponse.json({ error: "The dashboard's GitHub key may not start workflows. It needs Actions: read and write." }, { status: 502 });
     if (!res.ok) return NextResponse.json({ error: `GitHub rejected the sync (${res.status})` }, { status: 502 });
     return NextResponse.json({ state: "running", run: null, startedAt: new Date().toISOString() });
   } catch {
