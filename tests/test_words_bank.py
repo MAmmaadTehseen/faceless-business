@@ -1,7 +1,9 @@
 import json
 from datetime import datetime, timezone
 
-from pipeline import release_banked, stockpile
+import pytest
+
+from pipeline import release_banked, stockpile, words
 from pipeline.common import Channel
 from pipeline.db import DB
 from tests.test_stockpile import FakeDrive, mock_publish
@@ -108,3 +110,61 @@ def test_homelab_store_bank_and_release_roundtrip(tmp_path, monkeypatch):
     import pytest
     with pytest.raises(RuntimeError):
         store.delete_folder(str(tmp_path))  # outside the root
+
+
+def _banked_word(db, tmp_path, word, cid):
+    """One banked words long for `word`, like the real Nov 25-27 inventory rows."""
+    from tests.test_stockpile import FakeDrive
+    out = tmp_path / cid
+    out.mkdir(exist_ok=True)
+    (out / f'{cid}.mp4').write_bytes(b'v')
+    db.insert('content', {'id': cid, 'channel': 'tentongues', 'kind': 'long', 'topic': word,
+                          'title': f'{word.upper()} in 10 languages', 'file_path': str(out / f'{cid}.mp4'),
+                          'qa_status': 'passed', 'status': 'rendered', 'qa_notes': '{"issues": []}'})
+    stockpile._bank_bundle(db, cid, Channel('tentongues'), drive=FakeDrive())
+    return db.one('content', {'id': cid})
+
+
+def test_words_pending_releases_by_search_demand_not_bank_time(tmp_path, monkeypatch):
+    """Growth loop 2026-12-03: the banked inventory predates demand scoring (2026-11-30), so
+    oldest-first released demand-23 'stomach' in the same early slots as demand-94 'day'.
+    pending() must order words by words.json demand; unscored/inventory-missing words keep
+    banked_at order, and explainer channels are unchanged."""
+    from pipeline import words
+    db = DB()
+    ch = Channel('tentongues')
+    monkeypatch.setattr(stockpile, 'OUT_DIR', tmp_path)
+    monkeypatch.setattr(release_banked, 'OUT_DIR', tmp_path)
+
+    # bank low-demand 'stomach' (23) FIRST and high-demand 'day' (94) LAST: bank order says
+    # stomach goes out first, demand order says day does.
+    scored = {'words': [{'word': 'day', 'demand': 94, 'demand_top': 10},
+                        {'word': 'stomach', 'demand': 23, 'demand_top': 10}]}
+    monkeypatch.setattr(words, 'word_inventory', lambda ch: scored['words'])
+    low = _banked_word(db, tmp_path, 'stomach', 'tentongues-2026-11-27-stomach')
+    high = _banked_word(db, tmp_path, 'day', 'tentongues-2026-11-27-day')
+    order = [r['id'] for r in release_banked.pending(db, ch)]
+    assert order.index('tentongues-2026-11-27-day') < order.index('tentongues-2026-11-27-stomach')
+
+    # An unscored inventory keeps the banked_at order exactly (inert until scored).
+    monkeypatch.setattr(words, 'word_inventory', lambda ch: [{'word': 'day'}, {'word': 'stomach'}])
+    order = [r['id'] for r in release_banked.pending(db, ch)]
+    assert order.index('tentongues-2026-11-27-stomach') < order.index('tentongues-2026-11-27-day')
+
+    # A word missing from the scored inventory scores 0 and stays behind scored ones.
+    monkeypatch.setattr(words, 'word_inventory',
+                        lambda ch: [{'word': 'day', 'demand': 94, 'demand_top': 10}])
+    order = [r['id'] for r in release_banked.pending(db, ch)]
+    assert order[0] == 'tentongues-2026-11-27-day'
+
+    # Explainer channels never take the words branch: word_inventory is not even called
+    # (futurework has no words.json), and the banked row keeps banked_at ordering.
+    from unittest.mock import Mock
+    guard = Mock(side_effect=AssertionError('words branch taken for an explainer channel'))
+    monkeypatch.setattr(words, 'word_inventory', guard)
+    fw = Channel('futurework')
+    db.insert('content', {'id': 'futurework-2026-11-27-x', 'channel': 'futurework', 'kind': 'long',
+                          'topic': 'x', 'title': 'x', 'file_path': 'x', 'qa_status': 'passed',
+                          'status': 'banked', 'qa_notes': json.dumps({'stockpile': {
+                              'banked_at': '2026-11-27T00:00:00+00:00', 'released': False}})})
+    assert [r['id'] for r in release_banked.pending(db, fw)] == ['futurework-2026-11-27-x']

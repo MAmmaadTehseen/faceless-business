@@ -30,9 +30,21 @@ def pending(db, channel):
             rows.extend(db.select('content', in_={'id': ids[start:start + 100]}))
     else:
         rows = db.select('content', {'channel': channel.key})
-    return sorted([r for r in rows if not r.get('parent_id') and r.get('status') != 'killed'
-                   and notes(r).get('stockpile') and not notes(r)['stockpile'].get('released')],
-                  key=lambda r: (notes(r)['stockpile']['banked_at'], r['id']))
+    rows = [r for r in rows if not r.get('parent_id') and r.get('status') != 'killed'
+            and notes(r).get('stockpile') and not notes(r)['stockpile'].get('released')]
+    # Growth loop 2026-12-03: words channels release by search demand, not bank time. The banked
+    # Ten Tongues inventory was produced 2026-11-25/27, before demand scoring (2026-11-30), so
+    # oldest-first would send demand-23 'stomach' and demand-25 'lamp' out in the same early
+    # resume-day slots as demand-94 'day'. Demand-ordered release puts the words people
+    # actually search for first, which is where the channel's only breakout videos come from.
+    # The score lives in channels/<key>/words.json; words missing from the inventory (or an
+    # unscored file) keep the banked_at order exactly, so nothing changes until scored.
+    if channel.cfg.get('format') == 'words':
+        from .words import word_inventory
+        demand = {e['word'].lower(): int(e.get('demand', 0)) for e in word_inventory(channel)}
+        return sorted(rows, key=lambda r: (-demand.get(str(r.get('topic') or '').lower(), 0),
+                                           notes(r)['stockpile']['banked_at'], r['id']))
+    return sorted(rows, key=lambda r: (notes(r)['stockpile']['banked_at'], r['id']))
 
 
 def release_one(db, channel, row, drive):
