@@ -1,0 +1,25 @@
+Permission allow rule (--allowed-tools): Write(lab/rnd/**) is not matched by file permission checks — only Edit(path) rules are. Use Edit(lab/rnd/**) instead (Edit rules cover all file-editing tools).
+`lab/rnd/hooks.md` is finished and its last line is `COMPLETE`. I wrote only that file; the other seven files and `SUMMARY.md` haven't been started.
+
+**Main finding:** YouTube's own sources say very little about hooks, loops or endings. On record from YouTube:
+- **The hook metric:** "How many chose to view" (viewed vs swiped away) is the only Studio metric that measures the hook.
+- **Distribution:** each Short goes first to a small test audience, then reach widens or tapers. There's no ideal length, and posting time doesn't matter except for news.
+- **Covers:** custom thumbnails are rarely seen in the feed, so the first frame is the real cover.
+- **Replays:** since March 2025 every start and replay counts as a public view, so a loop adds views directly.
+- **Originality:** since 2026-10-01 the feed favours original content and gives re-uploads less reach.
+
+Every swipe-rate or completion target I found (65–90% and so on) comes from vendor blogs, and the file labels them weak.
+
+**What the file sets as the default style:**
+- **First frame:** it must already show a 4–9 word question naming a concrete thing, both options labelled, something moving within 0.1 s, and a live number within 1 s.
+- **Speech:** if the Short talks, the voice starts by 0.2 s.
+- **Hooks:** five hook types taken from the reference Shorts, plus a list of banned openers like "Did you know".
+- **Structure:** a timed spine for 25–40 s: hook, commit, run, turn, verdict, loop. The twist is shown on screen before it's said, and nothing stays still for more than 1 s.
+- **Ending:** the last half-second animates back to the first frame. No handle card, no "subscribe", no fade to black. Four of the eight reference Shorts end on an Instagram handle card, and the file drops that.
+- **Checks:** a pass/fail list for each render (feeds the future `rubric.md`), and the Studio numbers you'd need to read to compare hook types.
+
+**Uncertainties:**
+- Our own evidence linking retention to views is weak (r=0.18 across 72 older stock-footage Shorts).
+- The under-30-second advantage comes only from Ten Tongues and is mixed up with language and word effects.
+- I found no official figure on how many people watch Shorts muted.
+- I could only read the October 2026 originality update through press reports, so it's unclear how YouTube treats near-identical template Shorts.

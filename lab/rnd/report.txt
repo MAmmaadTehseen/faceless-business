@@ -1,0 +1,1 @@
+Permission allow rule (--allowed-tools): Write(lab/rnd/**) is not matched by file permission checks — only Edit(path) rules are. Use Edit(lab/rnd/**) instead (Edit rules cover all file-editing tools).
