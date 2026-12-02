@@ -47,8 +47,14 @@ class _Overlay:
         return getattr(self.db, name)
 
 
-def movable(db, channel: Channel, now=None):
-    """Future, non-public YouTube publications of the channel, oldest slot first."""
+def movable(db, channel: Channel, now=None, *, include_parked=False):
+    """Future, non-public YouTube publications of the channel, oldest slot first.
+
+    Videos parked by the owner's schedule pause (scripts/pause_schedule.py, publish_at 2099)
+    stay parked even when compression is on: they are the owner's held state, not backlog.
+    scripts/resume_schedule.py --compress passes include_parked=True to re-slot them together
+    with the rest of the queue.
+    """
     now = now or datetime.now(timezone.utc)
     content = {c["id"]: c for c in db.select("content", {"channel": channel.key})}
     pinned = set(db.setting(f"schedule_pinned_{channel.key}", None) or [])
@@ -56,6 +62,8 @@ def movable(db, channel: Channel, now=None):
     for p in db.select("publications", {"platform": "youtube"}):
         c = content.get(p["content_id"])
         if not c or p.get("status") not in ("live", "queued") or not p.get("publish_at") or p.get("privacy") == "public":
+            continue
+        if str(p["publish_at"]).startswith("2099") and not include_parked:  # parked by pause_schedule.py
             continue
         if _dt(p["publish_at"]) <= now + timedelta(hours=1):
             continue
@@ -66,10 +74,10 @@ def movable(db, channel: Channel, now=None):
     return rows
 
 
-def plan(db, channel: Channel, now=None) -> list[dict]:
+def plan(db, channel: Channel, now=None, *, include_parked=False) -> list[dict]:
     """[{publication, content, old, new}] in assignment order; new == old when nothing moves."""
     now = now or datetime.now(timezone.utc)
-    rows = movable(db, channel, now)
+    rows = movable(db, channel, now, include_parked=include_parked)
     overrides = {p["id"]: None for p, _ in rows}
     view = _Overlay(db, overrides)
     new_by_content: dict[str, datetime] = {}

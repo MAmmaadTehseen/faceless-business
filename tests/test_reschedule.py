@@ -43,6 +43,20 @@ def test_plan_moves_children_onto_parent_days_and_keeps_order():
     assert sum(i["new"] != i["old"] for i in items) == 5
 
 
+def test_parked_rows_stay_parked_unless_include_parked():
+    """Owner pause (2026-12-02): publish_at 2099 rows are held state, not compressible backlog."""
+    db, channel = MemoryDB(), Channel("tradewinds")
+    _seed(db, channel)
+    db.upsert("publications", {"content_id": "K", "platform": "youtube", "status": "live",
+              "platform_id": "vK", "privacy": "private",
+              "publish_at": "2099-01-01T00:00:00+00:00"}, "content_id,platform")
+    db.tables["content"].append({"id": "K", "channel": channel.key, "kind": "long"})
+    by_default = {i["publication"]["content_id"] for i in reschedule.plan(db, channel, now=NOW)}
+    assert "K" not in by_default  # sync compress must never silently un-pause
+    by_optin = {i["publication"]["content_id"] for i in reschedule.plan(db, channel, now=NOW, include_parked=True)}
+    assert "K" in by_optin  # resume_schedule --compress re-slots parked rows with the queue
+
+
 def test_apply_updates_youtube_for_live_rows_and_db_for_all(monkeypatch):
     db, channel = MemoryDB(), Channel("tradewinds")
     _seed(db, channel)
