@@ -1,0 +1,33 @@
+Permission allow rule (--allowed-tools): Write(lab/rnd/**) is not matched by file permission checks — only Edit(path) rules are. Use Edit(lab/rnd/**) instead (Edit rules cover all file-editing tools).
+I've written `lab/rnd/covers.md`, and its last line is `COMPLETE`. Nothing outside `lab/rnd/` was changed, and nothing was published.
+
+**Main findings:**
+- **Two covers, two jobs.** In the swipe feed there is no thumbnail, so the first frame is the cover. The custom thumbnail only shows elsewhere: search, the channel page, the home-page Shorts shelf and TV. This is strong evidence from YouTube's own sources.
+- **The thumbnail still matters for us.** Escape Velocity's Studio numbers show 14% of its Shorts views came from search, where thumbnails show. That is far more than the "99.9% from the feed" creator quote suggests.
+- **Custom Shorts thumbnails are now open to all creators.** Partner Program channels got them on 2026-07-24 (YouTube blog). Press reports say every creator had them by about 2026-11-24, but I couldn't confirm that date on an official page. YouTube recommends 2160x3840, and the channel needs a verified phone.
+- **There is no A/B testing for Shorts.** YouTube's Test & Compare doesn't work on them. The only way to judge a cover change is to compare traffic sources before and after.
+- **The current upload code has a timing problem.** Google's API docs say a Shorts thumbnail should only be set after the video finishes processing, or it may not be applied. `pipeline/publish/youtube.py:164` sets it straight after the upload. I've written the fix into the spec but haven't changed the code.
+
+**What the file specifies:**
+- **Layout for the first frame (1080x1920).** It has exact pixel zones for the question headline, the two-option scene, the labels and captions, with nothing in the right 192 px or bottom 460 px. The top and side margins follow Google's vertical safe-zone sheet, which is written for ads and is cautious. Everything important stays in the centre 3:4 area so it survives shelf and Instagram-grid crops.
+- **Type and colour.** The headline is 88–104 px, which keeps it readable when the frame shrinks to a desktop shelf tile. Text must contrast at least 7:1 with its background. The two options use a colour-blind-safe orange and blue.
+- **Headline on every frame.** The question stays on screen for the whole Short, as 7 of your 8 reference videos do. Any frame YouTube picks automatically will still name the subject.
+- **Custom thumbnail rules.** It shows a real moment from before the twist, with real numbers, and never the answer. Language Shorts show the native word large in its own script.
+- **Also in the file:** pass/fail checks for rubric.md, what to measure in Studio, and the uncertainties. The biggest uncertainty is that YouTube doesn't publish how Shorts tiles are cropped, so the 3:4 area is a hedge.
+
+Sources:
+- [YouTube Help: custom thumbnails](https://support.google.com/youtube/answer/72431?hl=en)
+- [YouTube Help: Test & compare](https://support.google.com/youtube/answer/13861714)
+- [YouTube blog: making thumbnails easier, 2026-07-24](https://blog.youtube/news-and-events/making-thumbnails-easier-on-youtube/)
+- [YouTube blog: Shorts deep dive, 2025-01-28](https://blog.youtube/creator-and-artist-stories/youtube-shorts-deep-dive/)
+- [YouTube Data API: thumbnails.set](https://developers.google.com/youtube/v3/docs/thumbnails/set)
+- [Google: universal video ad safe zones (PDF)](https://services.google.com/fh/files/misc/universalsafezones-youtube.pdf)
+- [Social Media Today: custom Shorts thumbnails for all creators](https://www.socialmediatoday.com/news/youtube-enables-custom-shorts-thumbnails/875687/)
+- [Creator Insider: custom Shorts thumbnails on mobile](https://www.youtube.com/shorts/cF8fJ1AGdA0)
+- [PPC Land: Shorts thumbnails without A/B testing](https://ppc.land/youtube-ends-2-year-wait-for-shorts-thumbnails-but-blocks-a-b-testing/)
+- [TechCrunch: Shorts algorithm Q&A, 2023](https://techcrunch.com/2023/08/25/youtube-demystifies-the-shorts-algorithm-views-and-answers-other-creator-questions/)
+- [vidIQ: Shorts thumbnails](https://vidiq.com/blog/post/youtube-shorts-custom-thumbnails/)
+- [vidIQ: thumbnail tips](https://vidiq.com/blog/post/youtube-thumbnail-tips/)
+- [Kapwing: Shorts safe zones](https://www.kapwing.com/video-editor/youtube-shorts/safe-zone)
+- [Kapwing: Instagram 3:4 grid](https://www.kapwing.com/resources/instagrams-new-grid-layout-size-and-dimensions-2025/)
+- [Buffer: Instagram grid](https://buffer.com/resources/instagram-grid/)
