@@ -1,9 +1,14 @@
 """Instagram Reels + Facebook Reels via the Graph API.
-Instagram publishes with the resumable upload API from a local file (no public URL). Durable media
+Instagram publishes a local file through a short-lived GitHub release link. Durable media
 copies (Shorts for fresh-runner restores, queued YouTube files, pending thumbnails) live on the
 home-server store (pipeline/homelab_store.py), not Supabase Storage, whose free plan ran out 2026-11-29."""
 from __future__ import annotations
 
+import shutil
+import subprocess
+import tempfile
+import uuid
+from contextlib import contextmanager
 import os
 import time
 from pathlib import Path
@@ -14,6 +19,8 @@ from ..common import log
 
 G = "https://graph.facebook.com/v21.0"      # Facebook Pages (page token)
 IG = "https://graph.instagram.com/v21.0"    # Instagram API with Instagram Login (user token, 60-day, refreshable)
+MEDIA_REPO = os.environ.get("GITHUB_REPOSITORY") or "MAmmaadTehseen/faceless-business"
+MEDIA_RELEASE = "ig-temp"
 
 
 from ..common import Channel
@@ -153,27 +160,44 @@ def _wait_container(container_id: str, timeout: int = 600) -> None:
     raise RuntimeError("meta container timed out")
 
 
-def publish_instagram_reel(video: Path, caption: str, thumb_offset_ms: int = 2000) -> dict:
-    """Resumable IG upload: no public URL is needed, so media never leaves the homelab/runner.
+@contextmanager
+def _temporary_media_url(video: Path):
+    """Short-lived public link for Instagram to download from; always removed afterwards.
 
-    1. POST {IG}/{ig_user}/media with upload_type=resumable -> container id
-    2. POST the file bytes to rupload.facebook.com/ig-api-upload/v21.0/{container_id}
-    3. wait for FINISHED, then media_publish as before."""
+    Instagram Login tokens reject resumable uploads ("The parameter video_url is required",
+    checked 2026-12-02 on v21-v25), so Reels need a URL. A GitHub release asset costs no
+    Supabase egress. Needs the gh CLI signed in (GH_TOKEN on runners).
+    """
+    with tempfile.TemporaryDirectory() as tmp:
+        name = f"{uuid.uuid4().hex}.mp4"
+        copy = Path(tmp) / name
+        shutil.copyfile(video, copy)
+
+        def gh(*args, check=True):
+            return subprocess.run(["gh", *args, "--repo", MEDIA_REPO], capture_output=True, text=True,
+                                  timeout=600, check=check)
+
+        if gh("release", "view", MEDIA_RELEASE, check=False).returncode:
+            gh("release", "create", MEDIA_RELEASE, "--prerelease", "--title", "Temporary media",
+               "--notes", "Short-lived files for Instagram publishing; deleted after use.", check=False)
+        try:
+            gh("release", "upload", MEDIA_RELEASE, str(copy))
+            yield f"https://github.com/{MEDIA_REPO}/releases/download/{MEDIA_RELEASE}/{name}"
+        finally:
+            if gh("release", "delete-asset", MEDIA_RELEASE, name, "-y", check=False).returncode:
+                log.warning("instagram: temporary media %s was not deleted", name)
+
+
+def publish_instagram_reel(video: Path, caption: str, thumb_offset_ms: int = 2000) -> dict:
+    """Publish a local file as a Reel through a temporary public link."""
     ig = _current.env("META_IG_USER_ID")
-    video = Path(video)
-    r = _publish_response(requests.post(f"{IG}/{ig}/media", data={"media_type": "REELS", "upload_type": "resumable",
-                                              "caption": caption[:2200], "share_to_feed": "true",
-                                              "thumb_offset": thumb_offset_ms, "access_token": _ig_tok()}, timeout=60))
-    if "id" not in r:
-        raise RuntimeError(f"instagram container failed: {r}")
-    size = video.stat().st_size
-    with open(video, "rb") as f:
-        up = _publish_response(requests.post(f"https://rupload.facebook.com/ig-api-upload/v21.0/{r['id']}",
-                           headers={"Authorization": f"OAuth {_ig_tok()}", "offset": "0", "file_size": str(size)},
-                           data=f, timeout=600))
-    if not up.get("success"):
-        raise RuntimeError(f"instagram reel upload failed: {up}")
-    _wait_container(r["id"])
+    with _temporary_media_url(Path(video)) as url:
+        r = _publish_response(requests.post(f"{IG}/{ig}/media", data={"media_type": "REELS", "video_url": url,
+                                                  "caption": caption[:2200], "share_to_feed": "true",
+                                                  "thumb_offset": thumb_offset_ms, "access_token": _ig_tok()}, timeout=60))
+        if "id" not in r:
+            raise RuntimeError(f"instagram container failed: {r}")
+        _wait_container(r["id"])
     p = _publish_response(requests.post(f"{IG}/{ig}/media_publish", data={"creation_id": r["id"], "access_token": _ig_tok()}, timeout=60))
     if "id" not in p:
         raise RuntimeError(f"instagram publish failed: {p}")

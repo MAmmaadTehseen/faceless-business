@@ -422,10 +422,9 @@ are absent. Review database ACLs/policies as well. The anon check does not test 
   files live on the home-server store (`pipeline/homelab_store.py`, Tailscale + SSH, same backend the
   stockpile uses). `pipeline/article.py`'s hub thumbnail upload to the `media` bucket is the only
   Storage use left (tiny; public pages need it).
-- `meta.publish_instagram_reel(video: Path, caption)` now uploads the local file with the Instagram
-  resumable API (POST `/{ig_user}/media` with `upload_type=resumable` -> container id -> file bytes to
-  `rupload.facebook.com/ig-api-upload/v21.0/{container_id}` -> wait -> `media_publish`). No public URL is
-  created for Reels anymore; every caller passes a local file, restoring it first (`_local_file`).
+- `meta.publish_instagram_reel(video, caption)` takes a local file, puts it on the `ig-temp` GitHub release for a
+  minute (`_temporary_media_url`), passes that `video_url`, then deletes it. Instagram Login rejects resumable uploads
+  ("The parameter video_url is required", checked 2026-12-02). Every caller restores the file first (`_local_file`).
 - Durable references are `homelab:<key>`: Short copies `media/<YYYYMMDD>/<file>` in `content.media_url`
   (`_media_ref`), queued YouTube files `youtube-queue/<content id>/<file>` in `publications.media_key` /
   `thumbnail_key`, pending thumbnails `thumbs/<video id>.jpg`. `meta.store_media` / `meta.fetch_media` /

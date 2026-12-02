@@ -23,57 +23,49 @@ class _Resp:
         return self._body
 
 
-def test_instagram_resumable_upload_uses_local_file(monkeypatch, tmp_path):
-    """POST media (resumable) -> container id -> rupload bytes -> wait -> publish; the old
-    video_url form is never sent."""
+def _instagram(monkeypatch, tmp_path, wait=lambda cid: None):
+    """Meta and the gh CLI mocked; returns (video, POST calls, gh calls)."""
     video = tmp_path / "short.mp4"
     video.write_bytes(b"reel-bytes")
     monkeypatch.setattr(meta, "_current", Mock(env=lambda base: f"env-{base}"))
     monkeypatch.setattr(meta, "_ig_tok", lambda: "ig-token")
-    seen = {}
+    monkeypatch.setattr(meta, "_wait_container", wait)
+    posts, gh = [], []
 
-    def post(url, data=None, headers=None, **kwargs):
-        seen.setdefault("calls", []).append((url, data, headers))
-        if url.endswith("/media"):
-            return _Resp({"id": "container-1"})
-        if url.startswith("https://rupload.facebook.com/ig-api-upload/"):
-            return _Resp({"success": True})
-        if url.endswith("/media_publish"):
-            return _Resp({"id": "reel-9"})
-        raise AssertionError(f"unexpected POST {url}")
+    def post(url, data=None, **kwargs):
+        posts.append((url, data))
+        return _Resp({"id": "reel-9" if url.endswith("/media_publish") else "container-1"})
+
+    def run(cmd, **kwargs):
+        gh.append(cmd[2])
+        return Mock(returncode=0)
 
     monkeypatch.setattr(meta.requests, "post", post)
     monkeypatch.setattr(meta.requests, "get", lambda *a, **k: _Resp({"permalink": "https://instagram.com/reel/reel-9"}))
-    monkeypatch.setattr(meta, "_wait_container", lambda cid: None)
-    result = meta.publish_instagram_reel(video, "caption text")
-    assert result == {"id": "reel-9", "url": "https://instagram.com/reel/reel-9"}
-    create_url, create_data, _ = seen["calls"][0]
-    assert create_url.endswith("/env-META_IG_USER_ID/media")
-    assert create_data["media_type"] == "REELS" and create_data["upload_type"] == "resumable"
-    assert create_data["caption"] == "caption text" and create_data["share_to_feed"] == "true"
-    assert create_data["thumb_offset"] == 2000
-    assert "video_url" not in create_data
-    rupload_url, _, rupload_headers = seen["calls"][1]
-    assert rupload_url == "https://rupload.facebook.com/ig-api-upload/v21.0/container-1"
-    assert rupload_headers == {"Authorization": "OAuth ig-token", "offset": "0", "file_size": "10"}
-    assert seen["calls"][2][1] == {"creation_id": "container-1", "access_token": "ig-token"}
+    monkeypatch.setattr(meta.subprocess, "run", run)
+    return video, posts, gh
 
 
-def test_instagram_upload_failure_surfaces(monkeypatch, tmp_path):
-    """A failed rupload byte transfer raises (with the Graph response attached), never publishing."""
-    import requests as requests_lib
-    video = tmp_path / "short.mp4"
-    video.write_bytes(b"reel")
-    monkeypatch.setattr(meta, "_current", Mock(env=lambda base: "ig-user"))
-    monkeypatch.setattr(meta, "_ig_tok", lambda: "ig-token")
-    responses = [_Resp({"id": "container-1"}), _Resp({"success": False}, ok=False)]
-    monkeypatch.setattr(meta.requests, "post", lambda *a, **k: responses.pop(0))
+def test_instagram_reel_uses_temporary_link_and_removes_it(monkeypatch, tmp_path):
+    video, posts, gh = _instagram(monkeypatch, tmp_path)
+    assert meta.publish_instagram_reel(video, "caption text")["id"] == "reel-9"
+    data = posts[0][1]
+    assert data["media_type"] == "REELS" and data["caption"] == "caption text"
+    assert data["video_url"].endswith(".mp4") and "upload_type" not in data
+    assert gh == ["view", "upload", "delete-asset"]
+
+
+def test_instagram_failure_still_removes_temporary_link(monkeypatch, tmp_path):
+    def wait(cid):
+        raise RuntimeError("meta container error")
+    video, posts, gh = _instagram(monkeypatch, tmp_path, wait)
     try:
         meta.publish_instagram_reel(video, "caption")
-    except requests_lib.HTTPError as exc:
-        assert exc.response.json() == {"success": False}
+    except RuntimeError:
+        pass
     else:
-        raise AssertionError("upload failure must raise")
+        raise AssertionError("failure must raise")
+    assert gh[-1] == "delete-asset" and len(posts) == 1
 
 
 def test_homelab_media_key_round_trip(tmp_path, monkeypatch):

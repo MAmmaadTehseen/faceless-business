@@ -152,16 +152,15 @@ def test_collab_fallback_is_plain_single_reel(setup, monkeypatch, tmp_path):
     monkeypatch.setattr(meta, '_wait_container', lambda *a: None)
     video = tmp_path / 'video.mp4'
     video.write_bytes(b'reel')
-    responses = [Mock(ok=True, json=lambda: {'id': 'container'}), Mock(ok=True, json=lambda: {'success': True}),
-                 Mock(ok=True, json=lambda: {'id': 'reel'})]
+    responses = [Mock(ok=True, json=lambda: {'id': 'container'}), Mock(ok=True, json=lambda: {'id': 'reel'})]
     post = Mock(side_effect=responses)
     monkeypatch.setattr(meta.requests, 'post', post)
+    monkeypatch.setattr(meta.subprocess, 'run', Mock(return_value=Mock(returncode=0)))
     monkeypatch.setattr(meta.requests, 'get', Mock(return_value=Mock(ok=True, json=lambda: {'permalink': 'https://example.invalid/reel'})))
     assert meta.publish_instagram_reel(video, 'caption')['id'] == 'reel'
-    assert post.call_count == 3
+    assert post.call_count == 2
     assert 'collaborators' not in post.call_args_list[0].kwargs['data']
-    assert post.call_args_list[1].args[0].startswith('https://rupload.facebook.com/ig-api-upload/')
-    assert post.call_args_list[1].kwargs['headers']['file_size'] == '4'
+    assert post.call_args_list[0].kwargs['data']['video_url'].endswith('.mp4')
 
 
 def test_instagram_retry_records_mention(setup, monkeypatch, tmp_path):
