@@ -114,7 +114,7 @@ export function InboxItem({
       </p>
       {comment.reply_status === "sent" ? (
         <div className="border-l border-border pl-3 text-sm">
-          <p>{comment.reply_text ?? "replied automatically"}</p>
+          <p>{comment.reply_text || comment.draft_reply || "replied automatically"}</p>
           <span className="text-xs text-muted">
             replied {fmtDate(comment.reply_sent_at ?? null)} ·{" "}
             {comment.reply_text ? "owner" : "auto"}
