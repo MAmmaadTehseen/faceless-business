@@ -1,0 +1,20 @@
+Permission allow rule (--allowed-tools): Write(lab/rnd/**) is not matched by file permission checks — only Edit(path) rules are. Use Edit(lab/rnd/**) instead (Edit rules cover all file-editing tools).
+I've finished `lab/rnd/voice.md` and it ends with `COMPLETE`. I only wrote inside `lab/rnd/`. I didn't open `.env`, didn't publish anything, and kept the owner's details out of every search.
+
+**What it recommends:**
+- **Talk or silent:** by default the Shorts talk. The reason is that our only Shorts that get views (Ten Tongues pronunciations, about 865 to 924 views) depend on the spoken audio. The first test is 10 fully narrated Shorts against 10 that speak only the hook and the verdict, judged in Studio.
+- **Pace:** speak the hook about 6% slower, run the body at 160–180 words per minute, and leave one 0.3–0.4 s pause before the verdict. A 30 s Short is about 75–90 words. Each render's pace can be checked from the word timings the pipeline already writes for captions. Avoid speeding the voice up by more than 4%; the two channels that do hold viewers worst.
+- **Voices to test:** all Kokoro voices are under the Apache-2.0 licence and allowed commercially. If this becomes a new channel, start with bf_emma and am_puck, which no other channel uses, and keep af_heart as the quality benchmark. If it replaces an existing channel, keep that channel's voice. The file includes a blind listening test.
+- **Sound:** sound effects only, made in code, with no music. YouTube's own help page says one music track sends half of a Short's revenue to music rights holders. There's a table of effects with timings and volume levels.
+- **AI label:** a generic AI narrator over animation doesn't need YouTube's AI label (YouTube Help). The real risk is the demonetisation rule against repetitive, template-made videos. The fix is to vary script shapes and scene types, not the voice.
+
+**Caveats:**
+- YouTube publishes no numbers on Shorts pace, how many people watch with sound on, or voice choice. Those parts rest on 8 reference videos, a study of lecture videos, and a weak comparison across our 4 channels.
+- Kokoro's voice grades are its author's rating of the training audio, not listener tests.
+- Part of Kokoro's training audio came from commercial text-to-speech services, and I can't check their terms.
+- The Escape Velocity test of a slower opening line was never read because the pipeline was paused.
+- I haven't confirmed that Kokoro can mix two voices into one in the installed version, so check that before relying on it.
+
+The remaining files (covers, seo, animation, ideas, scripts, rubric, SUMMARY) are not started.
+
+Key sources: [YouTube AI disclosure](https://support.google.com/youtube/answer/14328491), [YouTube Partner Program policies](https://support.google.com/youtube/answer/1311392), [TechCrunch on the 2026 template-content clarification](https://techcrunch.com/2026/07/20/youtube-clarifies-policies-around-ai-slop-and-upsetting-videos/), [Shorts revenue sharing](https://support.google.com/youtube/answer/12504220), [Creator Music](https://support.google.com/youtube/answer/11611019), [Kokoro model card](https://huggingface.co/hexgrad/Kokoro-82M), [Kokoro VOICES.md](https://huggingface.co/hexgrad/Kokoro-82M/blob/main/VOICES.md), [Guo et al. 2014](https://www.cs.rochester.edu/hci/pubs/pdfs/edX-MOOC-video-production-and-engagement_LAS-2014.pdf), [Nieman Lab](https://www.niemanlab.org/reading/youtube-takes-a-shot-at-facebook-our-audience-continues-to-watch-not-scroll-with-sound-on/), [Digiday](https://digiday.com/media/silent-world-facebook-video/).
