@@ -1,0 +1,35 @@
+Permission allow rule (--allowed-tools): Write(lab/rnd/**) is not matched by file permission checks — only Edit(path) rules are. Use Edit(lab/rnd/**) instead (Edit rules cover all file-editing tools).
+I've written `lab/rnd/rubric.md` and its last line is `COMPLETE`. I checked by hand that each area's points add up to 10. The rubric hasn't been used on a real Short yet. I did no new web research for it: it is built from the checks in the seven finished files. The two outside papers it cites (one on AI-model judging bias, one on how to measure whether two judges agree) are well known and cited from memory, not looked up this session.
+
+**What's in it:**
+- **How to judge blind:** two judges per Short. They look at frame 0 first (also shrunk to thumbnail size), then the start muted, the whole Short muted, the whole Short with sound twice, and finally the title and description. The hook version and voice are hidden. Each judge writes down which answer they'd guess before seeing the reveal. If the two judges are 3 or more points apart on an area, a third judge scores it. Both judges calibrate on 3 example Shorts before the first batch and every 20 Shorts after. A vision-model judge can be one of the two, but it scores one area per call, compares Shorts in both orders, and its scores are advisory at first.
+- **Eight gates; failing any one means the Short doesn't ship.** They cover:
+  - facts that don't match their source
+  - any music
+  - copied art, 3D or stock clips
+  - the banned-title filter
+  - text under YouTube's buttons
+  - renders that don't come out the same twice
+  - a recent Short with only the labels swapped
+  - the answer given away in the title or cover
+- **Ten areas worth 10 points each**, scored point by point. Each has a pass and a fail example taken from the five scripts:
+  1. First frame (the cover)
+  2. Hook
+  3. Keeping viewers watching
+  4. Turn and verdict
+  5. Loop and ending
+  6. Honesty
+  7. Voice and sound
+  8. Works with sound off
+  9. Animation craft and originality
+  10. Title and description
+- **Ship rule:** at least 75 out of 100, no area below 6, and the first frame, hook and honesty areas at 7 or more. A total of 60–74 means fix and rescore. Under 60, a weak turn or a shaky claim means drop the idea.
+- **Checking it against real results:** after 30 published Shorts, compare each area's score with what YouTube Studio shows (swipe-away rate, % viewed, 7-day views). Change the weights one area at a time and log each change in `docs/growth-log.md`.
+
+**What's still uncertain:**
+- The weights and the 75-point line are my own choice, and many thresholds come from the earlier files, where they are also unproven.
+- Someone who has read a script can't judge its hook blind, so the second judge must not have seen the scripts.
+- 30 Shorts is only enough to show large effects.
+- Our only earlier link between how long people watched and views was weak (0.18 on old stock-footage Shorts). The score may end up working as a quality floor rather than a predictor of views.
+
+`SUMMARY.md` hasn't been written yet. I'll do it when you tell me to.
