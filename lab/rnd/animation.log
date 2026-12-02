@@ -1,0 +1,42 @@
+Permission allow rule (--allowed-tools): Write(lab/rnd/**) is not matched by file permission checks — only Edit(path) rules are. Use Edit(lab/rnd/**) instead (Edit rules cover all file-editing tools).
+I've written `lab/rnd/animation.md`, and its last line is `COMPLETE`. I didn't change anything outside `lab/rnd/`.
+
+**What's in it:**
+- **Shared canvas:** the screen zones from covers.md, plus a fixed colour palette that colour-blind viewers can tell apart (orange vs sky blue for the two options) and font sizes in px. Text and numbers never go right of x 888 or below y 1460, where YouTube's buttons sit.
+- **Motion and timing:**
+  - Standard durations for pop-ins, slides, scene changes, count-ups and holds.
+  - A minimum on-screen time for every text line, based on Netflix's subtitle reading speed.
+  - A 960-frame beat plan for a 32 s Short, built on hooks.md's hook → commit → run → turn → verdict → loop structure.
+- **Six scene specs**, each with layout in px, motion timing, colours and the knobs to vary between Shorts:
+  - side-by-side simulation
+  - agents and traffic, kept flat top-down (the isometric refs are flattened)
+  - step-by-step experiment
+  - stick figures, with original characters and their geometry and walk cycle
+  - self-drawing graph
+  - flat map with routes
+- **Which scene suits each vertical**, plus a rotation rule so no two Shorts in a row look like the same template.
+- **Pass/fail checks** for rubric.md, most of them automatable, and a build order (side-by-side simulation first).
+
+**Things that affect the build:**
+- **Repeatable renders:** every simulation has to be computed ahead of time from a fixed seed. Remotion renders frames out of order across several browser tabs, so a sim that steps forward frame by frame, or uses `Math.random()`, breaks.
+- **Render speed:** GitHub's runners have no GPU, so blur, glows and text shadows are slow there. The existing `lib.darkStroke` uses 12 text shadows per label and should be replaced with solid plates in new scenes. A standard runner for a private repo has only 2 vCPU.
+- **Remotion licence:** it's free only for individuals and companies of up to 3 people.
+- **New packages needed:** `@remotion/paths`, `@remotion/transitions`, `@remotion/shapes` and `@remotion/noise`, pinned to the same version as `remotion` (4.0.547).
+
+**Not yet tested:**
+- No study links any animation timing, size or colour to Shorts views, so every token is a starting value to A/B test.
+- The 12-minute render budget is a guess until `npx remotion benchmark` runs on a real scene.
+- I don't know yet whether Poppins has fixed-width digits for counters; if not, Inter is the fallback.
+- I couldn't open Google's Material Design motion page, so the easing curve I used for slides is the commonly cited one, unconfirmed at the source.
+
+Sources:
+- [Remotion: random](https://www.remotion.dev/docs/random), [spring](https://www.remotion.dev/docs/spring), [TransitionSeries](https://www.remotion.dev/docs/transitions/transitionseries), [performance](https://www.remotion.dev/docs/performance), [GPU](https://www.remotion.dev/docs/gpu), [pricing](https://www.remotion.dev/docs/license/pricing)
+- [GitHub runners](https://docs.github.com/en/actions/reference/runners/github-hosted-runners), [GitHub blog](https://github.blog/news-insights/product-news/github-hosted-runners-double-the-power-for-open-source/)
+- [Netflix timed text](https://partnerhelp.netflixstudios.com/hc/en-us/articles/217350977-English-USA-Timed-Text-Style-Guide)
+- [Braess's paradox](https://en.wikipedia.org/wiki/Braess%27s_paradox), [FHWA BPR](https://ops.fhwa.dot.gov/publications/fhwahop21014/chap4.htm)
+- [Reynolds 1987](https://www.cs.toronto.edu/~dt/siggraph97-course/cwr87)
+- [Cadence review](https://pubmed.ncbi.nlm.nih.gov/29858465/)
+- [Natural Earth terms](https://www.naturalearthdata.com/about/terms-of-use/)
+- [Okabe-Ito](https://rdrr.io/github/clauswilke/colorblindr/src/R/palettes.R)
+- [Atamian 2016](https://nature.berkeley.edu/garbelottoat/wp-content/uploads/atamian-etal-2016.pdf), [Creux 2021](https://nature.berkeley.edu/blackmanlab/Blackman_Lab/Publications_files/Creux_NewPhyt_2021.pdf)
+- [Suppression paradox](https://research.fs.usda.gov/download/treesearch/67747.pdf)
