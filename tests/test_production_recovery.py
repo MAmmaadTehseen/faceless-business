@@ -80,6 +80,35 @@ def test_reconcile_found_never_reuploads(tmp_path, monkeypatch):
     api.search.assert_not_called()
 
 
+def test_reconcile_legacy_claim_adopts_unique_title_match(tmp_path, monkeypatch):
+    """Pre-2026-11-09 claims carry no attempted_at and the publications table has no
+    created_at, so attempted is None. A unique same-title upload is still adoptable:
+    publication 383 sat `uploading` for a month while its exact-title video was public,
+    forcing a full uploads-playlist scan from every sync cycle (growth loop 2026-12-02)."""
+    db, row, upload, api = uncertain(tmp_path, monkeypatch)
+    db.update('publications', {'content_id': 'video'}, {'error': json.dumps({'upload_uncertain': True})})
+    api.playlistItems.return_value.list.return_value.execute.return_value = {'items': [
+        {'snippet': {'title': 'Title'}, 'contentDetails': {'videoId': 'legacy-live',
+         'videoPublishedAt': '2026-11-04T20:00:00Z'}}]}
+    assert reconcile_uploads(db, Channel())[0]['platform_id'] == 'legacy-live'
+    assert db.one('publications', {'content_id': 'video'})['status'] == 'live'
+    assert db.one('content', {'id': 'video'})['status'] == 'published'
+    upload.assert_not_called()
+
+
+def test_reconcile_legacy_claim_never_adopts_ambiguous_titles(tmp_path, monkeypatch):
+    db, row, upload, api = uncertain(tmp_path, monkeypatch)
+    db.update('publications', {'content_id': 'video'}, {'error': json.dumps({'upload_uncertain': True})})
+    api.playlistItems.return_value.list.return_value.execute.return_value = {'items': [
+        {'snippet': {'title': 'Title'}, 'contentDetails': {'videoId': 'a',
+         'videoPublishedAt': '2026-11-04T20:00:00Z'}},
+        {'snippet': {'title': 'Title'}, 'contentDetails': {'videoId': 'b',
+         'videoPublishedAt': '2026-11-05T20:00:00Z'}}]}
+    assert reconcile_uploads(db, Channel()) == []
+    assert db.one('publications', {'content_id': 'video'})['status'] == 'uploading'
+    upload.assert_not_called()
+
+
 @pytest.mark.parametrize('age,apply,expected', [(25, True, 'queued'), (23, True, 'uploading'), (25, False, 'uploading')])
 def test_reconcile_age_and_dry_run(tmp_path, monkeypatch, age, apply, expected):
     db, row, upload, api = uncertain(tmp_path, monkeypatch, age)

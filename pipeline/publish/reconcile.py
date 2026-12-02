@@ -68,6 +68,16 @@ def reconcile_uploads(db, channel, *, apply=True, now=None):
                 uploaded = datetime.fromisoformat(published.replace('Z', '+00:00'))
                 if attempted and attempted - timedelta(minutes=15) <= uploaded <= now:
                     candidates.append(video)
+                elif attempted is None and len(matches) == 1:
+                    # Legacy claim (pre-2026-11-09 rows carry no attempted_at and the
+                    # publications table has no created_at column, so attempted is
+                    # unknowable). A UNIQUE same-title upload in this channel's playlist is
+                    # strong enough to adopt: publish attempted this row once and never
+                    # otherwise wrote a remote id, a duplicate title would have to have been
+                    # uploaded by a different path, and ambiguity (2+ matches) still adopts
+                    # nothing. Measured 2026-12-02: publication 383 has sat `uploading`
+                    # since 2026-11-04 while its exact-title video is verifiably public.
+                    candidates.append(video)
             except (ValueError, TypeError, AttributeError):
                 pass
         fields = None
