@@ -1,0 +1,15 @@
+Permission allow rule (--allowed-tools): Write(lab/rnd/**) is not matched by file permission checks — only Edit(path) rules are. Use Edit(lab/rnd/**) instead (Edit rules cover all file-editing tools).
+I've written `lab/rnd/seo.md`, and its last line is `COMPLETE`. I only wrote inside `lab/rnd/`, never opened `.env`, and kept your project details out of every search.
+
+Key findings:
+- **Partner Program in Pakistan:** the standard programme is available. The lower 500-subscriber tier is not (both from Google's Help pages). Monetising through Shorts needs 1,000 subscribers plus 10M Shorts views in 90 days. That is about 111k views a day, roughly 11 times the 10k-per-Short target at one Short a day. Shorts views do not count toward the 4,000 watch-hour route.
+- **Scale of the target:** our channels' Shorts get a median of 5–24 views (about 340 Shorts), and the best ever got 924. So 10k is a target for the occasional hit, and the file says to judge it by the share of Shorts that pass 1k views.
+- **AI label:** YouTube's own example says a fully animated video needs no AI label, and that disclosing alone won't limit a video's audience or its ability to earn money. Keeping `synthetic_media` false is supported, and switching it on would cost nothing. YouTube does not say whether a generic text-to-speech narrator on its own needs a label; that stays an open question.
+- **Biggest policy risk:** the rule against generic or repetitive content. It names template-based videos with little variation and gives no threshold. The file lists ways to reduce it: a new simulation and argument in every Short, rotating scene types, at most 1–2 Shorts a day, and no near-duplicates in the same week.
+- **Titles:** put the search phrase in the first 40 characters, phrase the title as the frame-0 question, and check the phrase appears in YouTube's autocomplete before scripting. That check comes from our own wins, like "How to say moon in Japanese", which are single cases and weak evidence.
+
+Two recommendations in the file need your decision:
+- **New channel:** I suggest launching the style on one new channel, because Partner Program review looks at the channel as a whole and the existing channels hold stock-footage backlogs. This is my inference; no YouTube document says whether a new or existing channel starts with more reach.
+- **Paused videos:** the paused network still has videos set to go public from 2026-12-24 unless the pause script keeps running.
+
+I could only read the 2026-10-01 YouTube statement on originality through a news report. Also, Google's deadline for the yearly US tax form is 10 December, though it isn't urgent before you join the Partner Program.
