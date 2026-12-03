@@ -133,7 +133,7 @@ def run(args) -> dict:
         f"words; a card shows native script, a pronunciation guide and the language name. Word: '{data['word']}'. "
         f"Expected words: {json.dumps([(x['name'], x['native'], x['guide']) for x in data['languages']], ensure_ascii=False)}.\n"
         "Score 0-100 for professional quality and clarity for a scrolling viewer. blocking = list of defects that must "
-        "stop release: text overlapping art or other text, cropped or unreadable text, missing-glyph boxes, cut-off "
+        "stop release: letters touching a box or label, hands covering the picture, text overlapping art or other text, cropped or unreadable text, missing-glyph boxes, cut-off "
         "characters, a picture that does not show the word, wrong word, empty or broken frames. Empty list if none."),
         jschema, images=[out / "sheet.jpg", out / "frame0.png"], max_tokens=1200)
     result["judge"] = judge

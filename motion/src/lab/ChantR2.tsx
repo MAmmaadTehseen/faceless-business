@@ -48,7 +48,7 @@ const Silhouette: React.FC<{ kind: string; hz: number; f: number; N: number }> =
         <rect x={0} y={hz - 150} width={W} height={240} fill="#2F8ED8" />
         <rect x={0} y={hz - 150} width={W} height={8} fill="#BFE9FF" opacity={0.8} />
         {[0, 1, 2, 3, 4].map((i) => (
-          <path key={i} d={`M${(i * 260 + 60 * Math.sin(ph * 2 + i)) % W} ${hz - 100 + i * 30} q 30 -14 60 0 q 30 14 60 0`} stroke="#E6F7FF" strokeWidth={6} fill="none" opacity={0.7} strokeLinecap="round" />
+          <path key={i} d={`M${300 + i * 110 + 30 * Math.sin(ph * 2 + i)} ${hz - 100 + i * 30} q 30 -14 60 0 q 30 14 60 0`} stroke="#E6F7FF" strokeWidth={6} fill="none" opacity={0.7} strokeLinecap="round" />
         ))}
         <path d={`M0 ${hz - 220} L120 ${hz - 200} L200 ${hz - 120} L240 ${hz + 90} L0 ${hz + 90} Z`} fill="#C9A97A" />
         <path d={`M1080 ${hz - 250} L960 ${hz - 230} L880 ${hz - 140} L850 ${hz + 90} L1080 ${hz + 90} Z`} fill="#B89466" />
@@ -97,6 +97,7 @@ const Silhouette: React.FC<{ kind: string; hz: number; f: number; N: number }> =
       <path d={`M540 ${hz - 330} L470 ${hz - 270} L505 ${hz - 262} L540 ${hz - 290} L575 ${hz - 258} L612 ${hz - 272} Z`} fill="#FFFFFF" />
       <path d={`M-40 ${hz + 40} L220 ${hz - 120} L480 ${hz + 40} Z`} fill="#8C93C6" />
       <path d={`M600 ${hz + 40} L880 ${hz - 150} L1120 ${hz + 40} Z`} fill="#848CC2" />
+      <rect x={0} y={hz + 20} width={W} height={70} fill="#848CC2" />
       {[0, 1, 2].map((i) => (
         <g key={i} transform={`translate(${(200 + i * 340 + 40 * Math.sin(ph + i * 2))} ${hz - 180 + i * 50})`} opacity={0.92}>
           <ellipse cx={0} cy={0} rx={110} ry={26} fill="#FFFFFF" />
@@ -139,7 +140,7 @@ export const Splash: React.FC<{ cx: number; cy: number; age: number; color: stri
 
 // ---------- character ----------
 export type Look = { skin: string; skinD: string; hair: string; top: string; topD: string; legs: string; shoe: string; hat?: string };
-export type Pose = { mouth: number; talk: number; blink: boolean; beat: number; sway: number; gest: number; clap: number;
+export type Pose = { mouth: number; talk: number; blink: boolean; beat: number; sway: number; gest: number; g1: number; g2: number; clap: number;
   nod: number; listen: number };
 
 export const Person: React.FC<{ x: number; y: number; s: number; look: Look; face: 1 | -1; isB: boolean; p: Pose }> = ({ x, y, s, look, face, isB, p }) => {
@@ -148,10 +149,10 @@ export const Person: React.FC<{ x: number; y: number; s: number; look: Look; fac
   const squash = 1 - 0.03 * p.beat;
   const torsoY = -560;
   const headY = -690 + 10 * p.nod;
-  const g1 = p.gest === 1 ? 1 : 0, g2 = p.gest === 2 ? 1 : 0;
+  const g1 = p.g1, g2 = p.g2;
   // arm angles (deg); front arm outward = -face, back arm outward = +face
-  const front = (-10 - 128 * g1 + -40 * g2 + 26 * p.clap * (1 - g1)) * face;
-  const back = (8 + 50 * g2 + 18 * g1 - 34 * p.clap * (1 - g2)) * face;
+  const front = (-10 - 155 * g1 + -30 * g2 + 26 * p.clap * (1 - g1)) * face;
+  const back = (6 - 34 * p.clap * (1 - g2)) * face;
   const happy = p.clap > 0.6 || p.beat > 0.85;
   const brow = 10 * p.beat + 14 * p.talk + 10 * p.listen;
   const sx = 100 * face, bx = -100 * face;
@@ -197,7 +198,7 @@ export const Person: React.FC<{ x: number; y: number; s: number; look: Look; fac
           <rect x={sx - 28} y={torsoY + 30} width={56} height={235} rx={28} fill={look.top} />
           <rect x={sx - 28} y={torsoY + 30} width={18} height={235} rx={9} fill="#000" opacity={0.12} />
           <circle cx={sx} cy={torsoY + 274} r={33} fill={look.skin} />
-          {g1 ? [-30, -10, 10, 30].map((a, i) => (
+          {g1 > 0.5 ? [-30, -10, 10, 30].map((a, i) => (
             <rect key={i} x={sx - 7} y={torsoY + 290} width={14} height={34} rx={7} fill={look.skin} transform={`rotate(${a} ${sx} ${torsoY + 274})`} />
           )) : null}
         </g>

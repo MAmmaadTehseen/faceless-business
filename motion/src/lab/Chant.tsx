@@ -14,7 +14,7 @@ type Shape = {
   d?: string; points?: string; anim?: string;
 };
 type Lang = { code: string; name: string; native: string; guide: string; color: string; font: string;
-  nativeSize: number; guideSize: number; nameSize: number; rowNativeSize: number; rowNameSize: number; scene: string };
+  nativeSize: number; nativeBase: number; guideSize: number; nameSize: number; rowNativeSize: number; rowNameSize: number; scene: string };
 type Card = { f: number; kind: "intro" | "lang" | "round"; li: number; pop: boolean; showNative: number; echo: number };
 type Rect = { x: number; y: number; w: number; h: number };
 export type ChantProps = {
@@ -104,7 +104,7 @@ const Land: React.FC<{ f: number; p: ChantProps }> = ({ f, p }) => {
   return (
     <g>
       {/* far hills */}
-      <Backdrop f={f} N={p.frames} scenes={p.scenes} hz={horizon} />
+      <g transform={`translate(0 ${horizon + 90}) scale(1 1.45) translate(0 ${-(horizon + 90)})`}><Backdrop f={f} N={p.frames} scenes={p.scenes} hz={horizon} /></g>
       <path d={`M0 ${horizon + 20} Q 260 ${horizon - 90} 520 ${horizon + 10} T 1080 ${horizon - 10} L1080 ${horizon + 140} L0 ${horizon + 140} Z`} fill="#5E9C6B" />
       {/* lake that mirrors the sun */}
       <ellipse cx={540} cy={horizon + 70} rx={420} ry={46} fill="#5FB4E8" />
@@ -189,12 +189,12 @@ const Picture: React.FC<{ f: number; p: ChantProps }> = ({ f, p }) => {
   return (
     <g>
       <ellipse cx={cx} cy={p.L.horizon + 250} rx={150} ry={22} fill="#1E4D2B" opacity={0.35} />
-      <circle cx={cx} cy={cy} r={pic.w * 0.62} fill="#FFF3C4" opacity={0.22 + 0.15 * k} />
-      <circle cx={cx} cy={cy} r={pic.w * 0.5} fill="#FFFFFF" opacity={0.16 + 0.1 * k} />
+      <circle cx={cx} cy={cy} r={pic.w * 0.62} fill="#FFF3C4" opacity={0.1 + 0.08 * k} />
+      <circle cx={cx} cy={cy} r={pic.w * 0.5} fill="#FFFFFF" opacity={0.08 + 0.06 * k} />
       <g transform={`translate(${cx} ${cy + bob}) scale(${sc}) translate(-100 -100)`}>
         <PictureShapes shapes={p.picture.shapes} f={f} N={p.frames} />
       </g>
-      {h ? <Splash cx={cx} cy={cy - 40} age={h.age} color={p.langs[h.li].color} seed={h.f} /> : null}
+      {h ? <Splash cx={cx} cy={cy - 40} age={h.age} color={p.langs[h.li].color} seed={h.li + 1} /> : null}
     </g>
   );
 };
@@ -249,7 +249,7 @@ const CardView: React.FC<{ f: number; p: ChantProps }> = ({ f, p }) => {
           const np = popAt(f, cur.showNative);
           const ep = cur.echo && f >= cur.echo ? Math.exp(-(f - cur.echo) / 5) : 0;
           const chipW = Math.min(480, L.nameSize * (L.name.length * 0.68) + 90);
-          const nb = card.y + 322;
+          const nb = card.y + L.nativeBase, nm = card.y + 242;
           return (
             <g>
               <rect x={cx - chipW / 2} y={card.y + 28} width={chipW} height={L.nameSize + 30} rx={(L.nameSize + 30) / 2} fill={L.color} />
@@ -257,7 +257,7 @@ const CardView: React.FC<{ f: number; p: ChantProps }> = ({ f, p }) => {
               <text x={card.x + 48} y={card.y + 76} fontFamily={SANS} fontWeight={800} fontSize={p.wordSize} fill="#7A8496">{p.wordUpper}</text>
               <text x={card.x + card.w - 48} y={card.y + 76} fontFamily={SANS} fontWeight={800} fontSize={44} fill="#7A8496" textAnchor="end">{cur.li + 1}/{p.langs.length}</text>
               {show ? (
-                <g transform={`translate(${cx} ${nb - 70}) scale(${np * (1 + 0.1 * ep)}) translate(${-cx} ${-(nb - 70)})`}>
+                <g transform={`translate(${cx} ${nm}) scale(${Math.min(1.1, np * (1 + 0.1 * ep))}) translate(${-cx} ${-nm})`}>
                   <text x={cx} y={nb} fontFamily={L.font} fontWeight={800} fontSize={L.nativeSize} fill={INK} textAnchor="middle">{L.native}</text>
                 </g>
               ) : (
@@ -311,12 +311,13 @@ export const Chant: React.FC<ChantProps> = (p) => {
   let clapK = 0;
   p.beats.forEach((bt, i) => { if (i % 4 % 2 === 1 && i < 29) clapK = Math.max(clapK, Math.exp(-((f - bt) ** 2) / (2 * 2.2 * 2.2))); });
   const sway = 2.5 * Math.sin((2 * Math.PI * f * 16) / N);
-  const pose = (m: number, s_: number, other: number, g: number, blink: boolean, side: number) => ({
-    mouth: m, talk: s_, blink, beat: k, sway: side * sway, gest: g,
+  const soft = (a: number[], v: number) => { let n = 0; for (let d = -3; d <= 3; d++) if ((a[Math.max(0, Math.min(N - 1, f + d))] ?? 0) === v) n++; return n / 7; };
+  const pose = (m: number, s_: number, other: number, g: number, gs: number[], blink: boolean, side: number) => ({
+    mouth: m, talk: s_, blink, beat: k, sway: side * sway, gest: g, g1: soft(gs, 1), g2: soft(gs, 2),
     clap: s_ > 0.4 ? 0 : clapK, nod: s_ > 0.4 ? 0 : other * Math.max(0, Math.sin((2 * Math.PI * f) / p.beatLen)),
     listen: s_ > 0.4 ? 0 : other });
-  const poseA = pose(mA, sA, sB, p.gestA[f] ?? 0, (f + 7) % 83 < 4, 1);
-  const poseB = pose(mB, sB, sA, p.gestB[f] ?? 0, (f + 41) % 97 < 4, -1);
+  const poseA = pose(mA, sA, sB, p.gestA[f] ?? 0, p.gestA, (f + 7) % 83 < 4, 1);
+  const poseB = pose(mB, sB, sA, p.gestB[f] ?? 0, p.gestB, (f + 41) % 97 < 4, -1);
   const fast = f >= p.fastFrom && f < p.fastTo;
   const sceneZoom = 1 + 0.01 * k + (fast ? 0.01 : 0);
   return (

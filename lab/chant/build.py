@@ -46,6 +46,15 @@ VOICES = {  # brief: es ef_dora, fr ff_siwis, it if_sara, hi hf_alpha, ja jf_alp
     "hi": {"backend": "kokoro", "lang": "h", "voice": "hf_alpha"},
     "ja": {"backend": "kokoro", "lang": "j", "voice": "jf_alpha"},
 }
+# character B (hat) uses second voices; French has only one Kokoro voice, so both characters share it
+NARRATOR_B = {"backend": "kokoro", "lang": "a", "voice": "am_puck"}
+VOICES_B = {**VOICES,
+            "es": {"backend": "kokoro", "lang": "e", "voice": "em_alex"},
+            "it": {"backend": "kokoro", "lang": "i", "voice": "im_nicola"},
+            "hi": {"backend": "kokoro", "lang": "h", "voice": "hm_omega"},
+            "ja": {"backend": "kokoro", "lang": "j", "voice": "jm_kumo"}}
+NATIVE_BOX = (128, 356)  # native word must stay inside these y offsets of the card (chip above, guide pill below)
+POP_MAX = 1.1            # echo pop scale
 SCENES = {"es": "hills", "fr": "coast", "it": "vineyard", "hi": "river", "ja": "mountain"}
 COLORS = {"es": "#FF8A3D", "fr": "#4DA3FF", "it": "#3DDC84", "hi": "#FF5FA2", "ja": "#B48CFF"}
 FONTS = {
@@ -61,9 +70,9 @@ L = {
     "chip": {"x": 240, "y": 132, "w": 600, "h": 62},
     "card": {"x": 70, "y": 214, "w": 940, "h": 500},
     "pips": {"x": 120, "y": 736, "w": 840, "h": 58},
-    "pic": {"x": 310, "y": 850, "w": 460, "h": 460},
-    "charA": {"x": 190, "y": 1730, "s": 1.0},
-    "charB": {"x": 890, "y": 1730, "s": 1.0},
+    "pic": {"x": 330, "y": 850, "w": 420, "h": 420},
+    "charA": {"x": 178, "y": 1730, "s": 0.94},
+    "charB": {"x": 902, "y": 1730, "s": 0.94},
     "horizon": 1330,
     "ground": 1560,
 }
@@ -143,6 +152,26 @@ def fit(s: str, maxw: float, start: int, lo: int = 40, script: str = "latin") ->
     return size
 
 
+def ink(s: str, size: int, script: str) -> tuple[int, int]:
+    """Ink top/bottom relative to the baseline (negative = above)."""
+    from PIL import ImageFont
+    path, idx, _ = FONTS[script]
+    font = ImageFont.truetype(str(path), size, index=idx, layout_engine=ImageFont.Layout.RAQM
+                              if script != "latin" else ImageFont.Layout.BASIC)
+    b = font.getbbox(s, anchor="ls")
+    return b[1], b[3]
+
+
+def fit_native(s: str, maxw: float, start: int, script: str) -> tuple[int, int]:
+    """(size, baseline offset in the card): ink centred in NATIVE_BOX, fits it even at the pop scale."""
+    size = fit(s, maxw, start, 60, script)
+    box = NATIVE_BOX[1] - NATIVE_BOX[0]
+    while size > 60 and (lambda t: (t[1] - t[0]) * POP_MAX)(ink(s, size, script)) > box - 8:
+        size -= 2
+    t, b = ink(s, size, script)
+    return size, int(round(sum(NATIVE_BOX) / 2 - (t + b) / 2))
+
+
 # ---------------- voices on the beat ----------------
 def synth(text: str, spec: dict, cache: Path) -> np.ndarray:
     key = hashlib.sha256(json.dumps([text, spec, "v1"], ensure_ascii=False).encode()).hexdigest()[:16]
@@ -201,12 +230,12 @@ def plan(data: dict) -> list[dict]:
         b = 4 + 4 * i
         sp = "B" if i % 2 == 0 else "A"  # who teaches the native word alternates each bar
         ec = "A" if sp == "B" else "B"   # the other one announces the language and repeats after
-        ev.append({"beat": b, "who": ec, "kind": "name", "li": i, "text": lg["name"], "spec": NARRATOR})
-        ev.append({"beat": b + 2, "who": sp, "kind": "native", "li": i, "text": lg["tts_text"], "spec": VOICES[lg["code"]]})
-        ev.append({"beat": b + 3, "who": ec, "kind": "echo", "li": i, "text": lg["tts_text"], "spec": VOICES[lg["code"]]})
+        ev.append({"beat": b, "who": ec, "kind": "name", "li": i, "text": lg["name"], "spec": NARRATOR_B if ec == "B" else NARRATOR})
+        ev.append({"beat": b + 2, "who": sp, "kind": "native", "li": i, "text": lg["tts_text"], "spec": (VOICES_B if sp == "B" else VOICES)[lg["code"]]})
+        ev.append({"beat": b + 3, "who": ec, "kind": "echo", "li": i, "text": lg["tts_text"], "spec": (VOICES_B if ec == "B" else VOICES)[lg["code"]]})
     for i, lg in enumerate(data["languages"]):
         ev.append({"beat": 24 + i, "who": "B" if i % 2 == 0 else "A", "kind": "fast", "li": i,
-                   "text": lg["tts_text"], "spec": VOICES[lg["code"]]})
+                   "text": lg["tts_text"], "spec": (VOICES_B if i % 2 == 0 else VOICES)[lg["code"]]})
     return ev
 
 
@@ -419,7 +448,8 @@ def make_props(data, frames, bpm, beat_t, placed, mouth, speak, gest) -> dict:
         start = 200 if sc == "latin" else 190
         langs.append({"code": lg["code"], "name": lg["name"], "native": lg["native"], "guide": lg["guide"],
                       "color": COLORS[lg["code"]], "font": FONTS[sc][2], "scene": SCENES[lg["code"]],
-                      "nativeSize": fit(lg["native"], inner, start, 60, sc),
+                      "nativeSize": fit_native(lg["native"], inner / POP_MAX, start, sc)[0],
+                      "nativeBase": fit_native(lg["native"], inner / POP_MAX, start, sc)[1],
                       "guideSize": fit(lg["guide"], inner - 60, 64, 36),
                       "nameSize": fit(lg["name"].upper(), 440, 54, 30),
                       "rowNativeSize": fit(lg["native"], 430, 68, 30, sc),
@@ -476,6 +506,10 @@ def layout_checks(props) -> dict:
         sc = script_of(lg["native"])
         if text_w(lg["native"], lg["nativeSize"], sc) > L["card"]["w"] - 140:
             fits.append(lg["code"] + " native")
+        t, b = ink(lg["native"], lg["nativeSize"], sc)
+        mid, half = sum(NATIVE_BOX) / 2, (b - t) / 2 * POP_MAX
+        if mid - half < NATIVE_BOX[0] or mid + half > NATIVE_BOX[1] or abs((t + b) / 2 + lg["nativeBase"] - mid) > 1.5:
+            fits.append(lg["code"] + " native touches chip or guide")
         if text_w(lg["guide"], lg["guideSize"]) > L["card"]["w"] - 200:
             fits.append(lg["code"] + " guide")
         if text_w(lg["native"], lg["rowNativeSize"], sc) > 430 or text_w(lg["name"].upper(), lg["rowNameSize"]) > 300:
@@ -500,7 +534,7 @@ def stills(out: Path, frames: list[int], scale=0.5) -> list[Path]:
     return res
 
 
-def video(data: dict, out: Path, conc: int = 6) -> dict:
+def video(data: dict, out: Path, conc: int = min(6, os.cpu_count() or 2)) -> dict:
     npx = node_path()
     props = json.loads((out / "props.json").read_text())
     n = props["frames"]
