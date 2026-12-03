@@ -1,0 +1,162 @@
+{
+ "ideas|0|glm-5.3": {
+  "text": "",
+  "sec": 77.5,
+  "in": 48,
+  "out": 6000,
+  "usd": 0.0,
+  "stop": "max_tokens"
+ },
+ "ideas|0|glm-5.3-flash": {
+  "text": "1. **\"how do crowds escape a room fastest\"** \u2192 a pillar in front of the exit *halves* escape time by breaking the door crush \u2192 dots jam at the doorway, a pillar drops in mid-sim, the flow suddenly pours.\n\n2. **\"AI learns to walk\"** \u2192 it never evolves legs \u2014 falling forward and face-sliding is faster, so generation 1,000 is a professional faller \u2192 stick figure flails, plants its face, glides past the \"perfect\" walker.\n\n3. **\"why does traffic jam for no reason\"** \u2192 one brake tap becomes a wave that rolls backward and outlives the car that caused it \u2192 red car brakes, the red wave ripples back through green cars long after it's gone.\n\n4. **\"zombie outbreak simulation\"** \u2192 if 90% of people just stay home, zombies starve out with zero fights \u2014 no hosts to find \u2192 streets flood, dots hide indoors, zombie dots flicker gray one by one.\n\n5. **\"how do ants find the shortest path\"** \u2192 no ant knows \u2014 scent on the short bridge gets reinforced before it fades, so the colony just \"settles\" on it \u2192 two bridges, trails thicken on one, the swarm funnels across.\n\n6. **\"does fire spread faster uphill or downhill\"** \u2192 uphill, up to 2x \u2014 flames preheat the fuel above them \u2192 a fire front crawls down one slope, then rockets up the other side.\n\n7. **\"can a tiny domino knock over a big one\"** \u2192 yes \u2014 each topples a ~1.5x bigger neighbor, and a real lab demo took 13 thumbnail dominoes to a 100-lb block \u2192 cascade grows frame by frame until the giant slab crashes.\n\n8. **\"lava vs ice who wins\"** \u2192 the ice usually survives \u2014 a steam blanket insulates it while the lava hardens to glass on top \u2192 orange blob pours onto a blue block, white steam puffs up, crust forms and cracks.",
+  "sec": 129.6,
+  "in": 48,
+  "out": 4980,
+  "usd": 0.0,
+  "stop": "end_turn"
+ },
+ "ideas|0|deepseek-4.1-flash": {
+  "text": "1. Search: \u201cwhat if all humans jumped at once\u201d | Answer: Earth recoils less than an atom\u2019s width | Screen: billions of 2D dots crouch and jump while Earth\u2019s wobble is shown with an extreme-zoom scale bar.\n2. Search: \u201ccan you outrun a tsunami\u201d | Answer: No\u2014tsunamis slow near shore but still outpace running; vertical evacuation wins | Screen: 2D runner races a wave over a depth profile as speed labels drop from jetliner to car.\n3. Search: \u201cwhat if Earth stopped spinning\u201d | Answer: You wouldn\u2019t fly off instantly, but atmosphere and oceans would keep moving and devastate coasts | Screen: 2D Earth cross-section with winds and oceans sliding east while a stick figure stays grounded.\n4. Search: \u201chow deep can a human dive\u201d | Answer: Pressure crushes air spaces, not the body; deepest scuba dives pass 300 m | Screen: 2D diver descends past squeezed lungs/air spaces and a pressure gauge.\n5. Search: \u201cwhat if the Moon crashed into Earth\u201d | Answer: Tides would destroy coastlines long before impact | Screen: 2D Moon spirals in while tidal bulges sweep across continents.\n6. Search: \u201chow fast does a sneeze travel\u201d | Answer: Droplets can hit ~100 mph and travel several meters | Screen: 2D sneeze cloud with droplet trails, distance markers, and speed readout.\n7. Search: \u201cwhat if you fell through Earth\u201d | Answer: In a vacuum tunnel you\u2019d oscillate for about 42 minutes | Screen: 2D dot falls through Earth cross-section, gravity arrows flip, timer counts to 42:12.\n8. Search: \u201ccan you survive a falling elevator by jumping\u201d | Answer: Jumping barely cancels your jump speed, not the elevator\u2019s fall | Screen: 2D elevator and human velocity vectors collide at the floor with impact readout.",
+  "sec": 16.3,
+  "in": 67,
+  "out": 1785,
+  "usd": 0.0,
+  "stop": "end_turn"
+ },
+ "ideas|0|muse-spark-open": {
+  "text": "Here are 8 viral simulation Shorts, each as 1 line \u2014 **Search Phrase | Surprising Answer | What Moves On-Screen:**\n\n1. Search: \"do heavier objects fall faster?\" | Answer: In vacuum they fall identically, in air shape/drag wins not weight | On-screen: Bowling ball vs feather dropping side-by-side with air then vacuum mode\n2. Search: \"which shape rolls down ramp fastest?\" | Answer: Circle always wins, square wastes energy slamming every edge | On-screen: Circle, hexagon, square and triangle racing down same incline\n3. Search: \"how full can you fill a box with balls?\" | Answer: Perfect circles max at 90.6% leaving unavoidable gaps | On-screen: 1000 colored balls poured into glass box vs honey-like liquid filling 100%\n4. Search: \"what happens if you drop a slinky?\" | Answer: Bottom half levitates in mid-air until collapse wave hits it | On-screen: Slow-mo stretched slinky cut at top, bottom frozen while top falls\n5. Search: \"water vs honey pour simulation\" | Answer: Honey is ~1000x more viscous, no splash, folds like rope | On-screen: Two identical jars tipped at once, water splashing vs honey coiling\n6. Search: \"does double pendulum ever repeat?\" | Answer: No, it's pure chaos \u2014 tiny 1\u00b0 change creates totally new path | On-screen: Two double pendulums starting almost identical diverging into wild trails\n7. Search: \"arch bridge vs flat bridge strength\" | Answer: Arch holds 10x+ more by pushing weight to sides not center | On-screen: Cars driving over flat plank bridge collapsing vs arch bridge holding\n8. Search: \"how powerful is domino effect?\" | Answer: Each domino can topple 1.5x bigger one, 29 dominoes can topple Empire State Building | On-screen: Tiny 1-inch domino chain growing exponentially into giant slabs",
+  "sec": 7.2,
+  "in": 182,
+  "out": 1625,
+  "usd": 0.0,
+  "stop": "end_turn"
+ },
+ "ideas|0|glm-5.3-vision": {
+  "text": "",
+  "sec": 85.8,
+  "in": 48,
+  "out": 6000,
+  "usd": 0.0,
+  "stop": "max_tokens"
+ },
+ "ideas|0|claude-opus-5-5": {
+  "text": "1. **\"Monty Hall problem explained\"**: Switching doors wins 2/3 of the time, not 50/50. *On screen:* 1,000 games play at high speed while separate \"stay\" and \"switch\" win counters diverge toward 33% and 67%.\n\n2. **\"Birthday paradox how many people\"**: Just 23 people give a better than 50% chance that two share a birthday. *On screen:* Dots drop one by one onto a 365-cell calendar grid until two land in the same cell and flash red, with the probability meter climbing alongside.\n\n3. **\"Why do traffic jams happen for no reason\"**: One driver's brief brake tap can create a jam that travels *backward* through traffic while every car keeps moving. *On screen:* Cars circle a ring road, one brakes, and a red stop-and-go wave crawls in the opposite direction.\n\n4. **\"Fastest path for a ball to roll down\"**: The curved cycloid beats the straight line, even though the line is shorter. *On screen:* Balls race down a straight ramp, a cycloid, and a steep dip side by side, and the cycloid ball wins.\n\n5. **\"How many times should you shuffle cards\"**: About seven riffle shuffles are needed to properly randomize a 52-card deck. *On screen:* A deck shown as a smooth rainbow gradient turns into random color noise, shuffle by shuffle.\n\n6. **\"Does a random walk always come back\"**: In 2D, a random walker is certain to eventually return home, but in 3D it may never return. *On screen:* A glowing dot wanders from the origin, leaving a trail, and keeps stumbling back to the start.\n\n7. **\"Why do big nuts rise to the top\"**: Shaking makes the largest pieces rise, even though they're heavier (the Brazil nut effect). *On screen:* A box of small disks vibrates while one big disk steadily climbs to the surface.\n\n8. **\"Galton board bell curve\"**: Thousands of random left/right bounces always pile up into the same bell curve. *On screen:* Balls rain through a peg triangle and stack in bins until the bell shape emerges.",
+  "sec": 12.6,
+  "in": 65,
+  "out": 1183,
+  "usd": 0.02392,
+  "stop": "end_turn"
+ },
+ "ideas|0|claude-sonnet-5-5": {
+  "text": "1. **Search:** \"why do traffic jams happen for no reason\" | **Answer:** One driver tapping the brakes lightly can create a stop-and-go wave that travels backward through traffic, even with no obstacle. | **On screen:** Dots circling a ring road, with one briefly flashing red and a red wave rippling backward.\n\n2. **Search:** \"does the martingale betting system work\" | **Answer:** It wins small amounts most of the time, but table limits and finite bankrolls guarantee the rare loss wipes out all the gains. | **On screen:** 500 bankroll lines climbing slowly, then dropping off a cliff one by one.\n\n3. **Search:** \"why do birds fly in a V\" | **Answer:** Each bird gets lift from the upwash off the wingtip of the bird ahead, saving energy, and they swap the lead position. | **On screen:** Arrows showing air swirling off wingtips, with a trailing bird drifting into the lift zone and the leader rotating to the back.\n\n4. **Search:** \"do fish schools have a leader\" | **Answer:** No. Each fish follows three simple local rules (stay close, align, don't collide), and the group's coordination emerges from that. | **On screen:** Hundreds of triangles flocking in sync, then one highlighted fish revealed to be following only its neighbors.\n\n5. **Search:** \"single line vs multiple lines which is faster\" | **Answer:** One shared line feeding all cashiers gives shorter average waits and far fewer unlucky long ones than separate lines. | **On screen:** Two identical stores side by side, with dots queuing and wait-time counters racing.\n\n6. **Search:** \"birthday paradox explained\" | **Answer:** With only 23 people, there's about a 50% chance two share a birthday, because there are 253 possible pairs. | **On screen:** Dots dropping onto a 365-slot calendar grid as lines connect every pair, until a match flashes.\n\n7. **Search:** \"how do diseases spread so fast\" | **Answer:** Adding just a few long-range connections to a local network can sharply cut the time to infect everyone. | **On screen:** A ring of nodes turning red neighbor to neighbor, then replayed with 5 random shortcuts added and the infection finishing much sooner.\n\n8. **Search:** \"why do big nuts rise to the top of the can\" | **Answer:** In the Brazil nut effect, shaking lets small particles fall into gaps under big ones, pushing the big ones upward. | **On screen:** A shaking box of small circles with one big circle slowly climbing to the surface.",
+  "sec": 15.1,
+  "in": 65,
+  "out": 1652,
+  "usd": 0.01665,
+  "stop": "end_turn"
+ },
+ "ideas|0|claude-haiku-5-5": {
+  "text": "1. **\"why do buildings sway in earthquakes\"**: Flexible buildings often survive better than rigid ones, because stiffness concentrates stress until it cracks. *On screen:* two frames shaking together, one bending and one snapping at its joints.\n\n2. **\"why does a slinky walk down stairs\"**: It's not the slinky's weight that moves it; the top stays put until a wave of compression travels down to the bottom. *On screen:* a chain of masses and springs where a wave ripples from top to bottom before the bottom coil falls.\n\n3. **\"why do metronomes sync up\"**: Metronomes on a shared moving platform slowly lock into the same rhythm, because tiny vibrations couple them. *On screen:* several pendulums on a sliding board, starting out of step and gradually snapping into unison.\n\n4. **\"why does the top ball shoot up when you drop stacked balls\"**: The small ball on top can rebound to several times its drop height because of momentum transfer in the collision. *On screen:* a basketball with a tennis ball on top, dropped together, with the tennis ball launching far above the stack.\n\n5. **\"why do wagon wheels look like they spin backward on camera\"**: The camera's frame rate samples the spokes at intervals that alias into apparent backward motion. *On screen:* a spoked wheel rendered at different speeds, with a frame-sampling strobe showing the spokes appearing to reverse.\n\n6. **\"why do soldiers break step on bridges\"**: Marching in rhythm can match a bridge's natural frequency, and resonance can make small pushes build into large swings. *On screen:* a driven spring-mass system where a periodic push at the natural frequency makes the amplitude grow until it wobbles violently.\n\n7. **\"how does a bike stay upright\"**: You steer slightly into a fall, and the bike's trail geometry self-corrects, so balance is mostly steering, not leaning. *On screen:* a bike from above tipping sideways, with the front wheel swinging under it to pull it back up.\n\n8. **\"why does toast land butter side down\"**: It's mostly a matter of height and spin rate; at typical table heights, a half-turn often lands it butter side down, and the \"law\" is not reliable. *On screen:* a buttered toast slice tumbling off a table at different heights and spin speeds, with the landing side tallied each time.",
+  "sec": 13.3,
+  "in": 65,
+  "out": 2148,
+  "usd": 0.0010805,
+  "stop": "end_turn"
+ },
+ "ideas|1|glm-5.3": {
+  "text": "1. **\"How long does sunlight take to reach Earth?\"** \u2014 Not 8 minutes: a photon bounces around inside the Sun for ~100,000 years before escaping. *Moves: photon dot ricocheting in the Sun's layers, clock spinning, then a straight dash to Earth.*\n\n2. **\"Does the Moon actually spin?\"** \u2014 Yes, once per orbit \u2014 that's why we only ever see one face. *Moves: arrow on a Moon circle completing exactly one rotation per lap around Earth.*\n\n3. **\"How fast is the ISS really going?\"** \u2014 28,000 km/h, so astronauts see 16 sunrises per day. *Moves: station dot lapping Earth 16 times while a 24-hour clock ticks once.*\n\n4. **\"Why doesn't the Moon crash into Earth?\"** \u2014 It IS falling, constantly \u2014 it just keeps missing. *Moves: Newton's cannonball arcs stretching wider until they curve fully around the globe.*\n\n5. **\"Can all the planets fit between Earth and the Moon?\"** \u2014 Yes, side by side \u2014 the gap is ~384,000 km. *Moves: seven planet circles sliding into the gap as a km-ruler fills up.*\n\n6. **\"What if the Sun vanished right now?\"** \u2014 For 8 minutes 20 seconds nothing changes: gravity also travels at light speed, then Earth flies off in a straight line. *Moves: expanding ripple from a vanished Sun; Earth veering off tangentially the instant the wave hits.*\n\n7. **\"Why do astronauts float in space?\"** \u2014 Not zero gravity \u2014 the ISS feels ~90% of surface gravity; everything falls together. *Moves: astronaut and station tracing identical falling arcs around Earth.*\n\n8. **\"Why isn't Mercury the hottest planet?\"** \u2014 Venus is, at 462\u00b0C \u2014 runaway greenhouse effect despite being farther out. *Moves: sun rays bouncing off Mercury but stacking on Venus under a thick CO\u2082 blanket while a thermometer climbs.*",
+  "sec": 56.9,
+  "in": 49,
+  "out": 3875,
+  "usd": 0.0,
+  "stop": "end_turn"
+ },
+ "ideas|1|glm-5.3-flash": {
+  "text": "1. **\"how long is a day on venus\"** \u2014 Its day (243 Earth days) is longer than its year (225) \u2014 **moves:** two counters race, Venus spins backward slowly while orbiting fast.\n\n2. **\"can all planets fit between earth and moon\"** \u2014 Yes, every planet fits in the gap with room to spare \u2014 **moves:** planet discs slide one by one into the Earth\u2013Moon gap.\n\n3. **\"how many sunrises does the iss see\"** \u2014 16 per day, one every ~45 minutes \u2014 **moves:** dot orbits a terminator-lined Earth, sunrise flash pulses each pass.\n\n4. **\"which planet spins the fastest\"** \u2014 Jupiter, under 10 hours despite being biggest \u2014 **moves:** planet spin race, Jupiter visibly blurs and bulges at the equator.\n\n5. **\"how fast does the moon move across the sky\"** \u2014 It shifts its own width every hour \u2014 **moves:** moon slides across a starfield at true relative speed against a clock.\n\n6. **\"how many earths fit in the sun\"** \u2014 About 1.3 million \u2014 **moves:** tiny Earth dots swarm and pack into the Sun's disc, counter spins up.\n\n7. **\"when is earth closest to the sun\"** \u2014 Early January, in the middle of northern winter \u2014 **moves:** tilted Earth travels an ellipse, perihelion marker pings while a thermometer dips.\n\n8. **\"what if earth had rings\"** \u2014 They'd arch halfway across the sky and cast a moving shadow \u2014 **moves:** camera pans up as a ring arc spans the horizon, shadow band sweeps the ground.",
+  "sec": 62.6,
+  "in": 49,
+  "out": 2084,
+  "usd": 0.0,
+  "stop": "end_turn"
+ },
+ "ideas|1|deepseek-4.1-flash": {
+  "text": "1. Search phrase: \u201cMoon\u2019s center at ISS altitude\u201d \u2014 Answer: the Moon is so big its near side would sit ~1,300 km below Earth\u2019s surface and collide \u2014 Moves: Moon disk overlaps Earth and falls inward.\n2. Search phrase: \u201cEarth stops orbiting the Sun\u201d \u2014 Answer: Earth free-falls into the Sun in about 65 days \u2014 Moves: Earth accelerates straight toward the Sun.\n3. Search phrase: \u201cThrow a ball at escape velocity from the ISS\u201d \u2014 Answer: it escapes Earth and enters its own solar orbit \u2014 Moves: ball\u2019s path bends from Earth orbit into heliocentric orbit.\n4. Search phrase: \u201cHow much mass to make Jupiter a star\u201d \u2014 Answer: about 80 Jupiter masses for hydrogen fusion; ~13 makes a brown dwarf \u2014 Moves: mass meter fills and Jupiter\u2019s core contracts.\n5. Search phrase: \u201cSun replaced by a same-mass black hole\u201d \u2014 Answer: Earth\u2019s orbit stays the same; only sunlight disappears \u2014 Moves: Earth keeps orbiting as the Sun disk turns black.\n6. Search phrase: \u201cEarth without the Moon\u201d \u2014 Answer: Earth\u2019s axial tilt could wander chaotically over millions of years \u2014 Moves: Earth\u2019s axis wobbles and tilts while it orbits.\n7. Search phrase: \u201cFall through Earth\u201d \u2014 Answer: you\u2019d emerge on the other side in ~42 minutes and oscillate \u2014 Moves: a dot falls through Earth\u2019s center and back.\n8. Search phrase: \u201cSaturn\u2019s rings fall into Saturn\u201d \u2014 Answer: ring ice would rain into Saturn and vaporize, not form a moon \u2014 Moves: ring particles spiral inward onto the planet.",
+  "sec": 34.4,
+  "in": 68,
+  "out": 2508,
+  "usd": 0.0,
+  "stop": "end_turn"
+ },
+ "ideas|1|muse-spark-open": {
+  "text": "Here are 8 Shorts ideas designed for 2D simulation:\n\n1. **Search:** \"how fast is the ISS\" | **Answer:** It's going 17,500 mph and circles Earth every 92 minutes | **Moves:** Earth circle in center, white dot racing around it with lap counter.\n2. **Search:** \"how long does sunlight take to reach Earth\" | **Answer:** 8 minutes 20 seconds, you're seeing the Sun in the past | **Moves:** Photon dot leaves Sun and crawls to Earth on a timer.\n3. **Search:** \"why doesn't the Moon fall to Earth\" | **Answer:** It IS falling, but moving sideways at 1 km/s so it constantly misses | **Moves:** Sideways cannonball trajectory that curves into a stable orbit around Earth.\n4. **Search:** \"where is Voyager 1 now\" | **Answer:** Over 24 billion km away, light takes 22+ hours to reach it | **Moves:** Top-down solar system zoom-out, signal pulse slowly crawling back to Earth.\n5. **Search:** \"what happens if you fall into a black hole\" | **Answer:** To outsiders you freeze at the edge forever due to time dilation | **Moves:** Two clocks, astronaut clock slows to stop at black circle's edge vs normal outside clock.\n6. **Search:** \"how heavy is neutron star\" | **Answer:** A teaspoon weighs 10 million tons, billions of times heavier than lead | **Moves:** Teaspoon scale vs pyramids/cars piling on other side until it tips.\n7. **Search:** \"why does Saturn have rings\" | **Answer:** Rings only survive inside the Roche Limit where gravity shreds moons | **Moves:** Moon crosses dashed line near planet and shatters into spinning ring particles.\n8. **Search:** \"where is James Webb telescope parked\" | **Answer:** 1.5 million km away at Lagrange Point 2 where gravity balances perfectly | **Moves:** Sun and Earth orbit, JWST dot makes halo orbit around empty point labeled L2.",
+  "sec": 8.7,
+  "in": 183,
+  "out": 1532,
+  "usd": 0.0,
+  "stop": "end_turn"
+ },
+ "ideas|1|glm-5.3-vision": {
+  "text": "1. **\"What if the Sun vanished right now?\"** \u2014 Earth wouldn't fly off for 8 minutes, because gravity travels at light speed \u2014 moves: the Sun blinks out, a light ripple expands, then Earth's curved orbit snaps into a straight tangent line.\n\n2. **\"How many Earths fit inside Jupiter?\"** \u2014 about 1,300 \u2014 moves: a stream of Earths pouring into Jupiter's cutaway as a counter ticks up to full.\n\n3. **\"How far up is the space station really?\"** \u2014 only ~400 km, closer than most road trips \u2014 moves: a true-scale side view where the ISS circles just a hair above Earth's curve.\n\n4. **\"Is a day on Venus longer than its year?\"** \u2014 yes: it takes 243 Earth days to spin once but only 225 to orbit the Sun \u2014 moves: Venus crawls through one slow rotation while it laps the Sun and finishes a \"year\" first.\n\n5. **\"How fast is the Moon leaving us?\"** \u2014 3.8 cm per year, the same speed your fingernails grow \u2014 moves: the Moon creeping outward along a giant ruler while Earth's tidal bulge drags behind it.\n\n6. **\"How heavy is a teaspoon of neutron star?\"** \u2014 around a billion tons, heavier than every human on Earth combined \u2014 moves: a balance scale where a sugar-cube spoonful tips down against a stack of mountains.\n\n7. **\"What's passing through your body right now?\"** \u2014 roughly 100 trillion solar neutrinos every second, almost all untouched \u2014 moves: ghostly dots streaming through a person's silhouette, with one rare dot blinking on impact.\n\n8. **\"How long would it take to drive to space?\"** \u2014 about one hour straight up at highway speed to cross the 100 km K\u00e1rm\u00e1n line \u2014 moves: a car climbing a vertical road as an altitude meter ticks to 100 km exactly at the 60-minute mark.",
+  "sec": 83.0,
+  "in": 49,
+  "out": 5583,
+  "usd": 0.0,
+  "stop": "end_turn"
+ },
+ "ideas|1|claude-opus-5-5": {
+  "text": "1. **\"What if Earth stopped orbiting the Sun?\"** \u2192 It would fall into the Sun in about 65 days. \u2192 Earth drops straight inward, accelerating, with a day counter.\n\n2. **\"Does the Moon loop around the Sun?\"** \u2192 No. Its path around the Sun never loops or even curves outward; it's always bending toward the Sun. \u2192 Earth and Moon orbit the Sun while the Moon's trail is drawn.\n\n3. **\"Why does Mars go backwards in the sky?\"** \u2192 Earth overtakes Mars on the inside track, so Mars appears to reverse. \u2192 Earth and Mars orbit while a sightline projects Mars onto a star backdrop, tracing a loop.\n\n4. **\"Does the Sun actually move?\"** \u2192 Yes. Jupiter pulls the Sun around a balance point just outside its surface. \u2192 Sun and Jupiter orbit their shared center, exaggerated then shown to scale.\n\n5. **\"How does a gravity slingshot speed up a probe?\"** \u2192 The probe steals a tiny bit of a planet's orbital momentum and leaves much faster relative to the Sun. \u2192 A probe swings past a moving Jupiter, with a speed readout jumping.\n\n6. **\"Is Earth closest to the Sun in summer?\"** \u2192 No. Earth is closest in early January, during northern winter. \u2192 Earth moves along an exaggerated ellipse with a fixed tilted-axis arrow and month labels.\n\n7. **\"Which planet is closest to Earth on average?\"** \u2192 Mercury, not Venus. \u2192 All inner planets orbit while a live average-distance bar for each updates.\n\n8. **\"How do you catch a spacecraft ahead of you?\"** \u2192 You slow down, drop to a lower and faster orbit, then catch up. \u2192 Two ships orbit, and the chaser fires retrograde, dips inward, and overtakes.",
+  "sec": 12.7,
+  "in": 66,
+  "out": 1266,
+  "usd": 0.025584,
+  "stop": "end_turn"
+ },
+ "ideas|1|claude-sonnet-5-5": {
+  "text": "1. **\"Does the Moon orbit the Sun or the Earth?\"** The Moon's path around the Sun never loops backward. It is always a gentle wobble curving toward the Sun. *Moves:* Earth and Moon orbiting the Sun, with the Moon's path traced as a glowing line.\n\n2. **\"Why do we always see the same side of the Moon?\"** The Moon does spin. It rotates exactly once per orbit, which is why one face stays toward us. *Moves:* The Moon orbits Earth with a red dot on its near side. Then a \"non-spinning\" version shows the dot swinging around to the far side.\n\n3. **\"Why do astronauts float on the ISS?\"** Gravity at the ISS is about 90% as strong as on the ground. They float because they're constantly falling and missing the Earth. *Moves:* Newton's cannonball fired at increasing speeds until it circles the planet.\n\n4. **\"Why do planets go backward in the sky?\"** Retrograde motion is an illusion. Earth overtakes Mars on the inside track, and Mars appears to reverse. *Moves:* Earth and Mars orbit, a sight line points to the star background, and a split view shows Mars's apparent loop.\n\n5. **\"Is a day on Venus longer than its year?\"** Yes. Venus takes about 243 Earth days to rotate and about 225 to orbit the Sun. *Moves:* Venus orbits with a marker on its surface, and the clocks count days and years.\n\n6. **\"Can we predict three stars orbiting each other?\"** Not for long. This is the three-body problem, and a tiny change in starting position leads to a completely different outcome. *Moves:* Two side-by-side simulations of three stars, with starting positions differing by a hair, that slowly diverge.\n\n7. **\"Which way does a comet's tail point?\"** Always away from the Sun, so a comet flying outward travels tail-first. *Moves:* A comet swings around the Sun on an ellipse, its tail flipping from trailing to leading after perihelion.\n\n8. **\"How do spacecraft speed up using planets?\"** In a gravity assist, the probe steals a tiny bit of the planet's orbital energy, and the planet slows by an immeasurably small amount. *Moves:* A probe flies past Jupiter, with a speed readout rising and Jupiter's velocity arrow barely changing.",
+  "sec": 14.9,
+  "in": 66,
+  "out": 1747,
+  "usd": 0.017602,
+  "stop": "end_turn"
+ },
+ "ideas|1|claude-haiku-5-5": {
+  "text": "1. **\"How fast is the ISS moving?\"**: It travels about 28,000 km/h and circles Earth every ~90 minutes, so astronauts see about 16 sunrises a day. *Moves:* a dot orbiting a curved Earth limb.\n\n2. **\"Why does the Moon always show the same face?\"**: It spins once per orbit, but a slight wobble (libration) lets us see about 59% of its surface over time. *Moves:* the Moon rotating while orbiting, with a fixed arrow pointing at Earth.\n\n3. **\"What happens if you fall into a black hole?\"**: Near a stellar black hole you'd be stretched into \"spaghetti,\" but at a supermassive one you'd cross the horizon feeling nothing unusual. *Moves:* a falling figure stretching near a dark circle, then passing the horizon.\n\n4. **\"Why does a spacecraft overheat in space?\"**: With no air to carry heat away, sunlit surfaces can overheat while shaded parts freeze, so spacecraft rely on radiators. *Moves:* heat particles streaming off a panel that glows and dims.\n\n5. **\"Why does the Sun look so far away if light is so fast?\"**: Sunlight takes about 8 minutes 20 seconds to reach us, so the Sun you see is 8 minutes old. *Moves:* a light pulse crossing a to-scale Sun-to-Earth line.\n\n6. **\"Why does Voyager 1 take 23 hours to send a message?\"**: Its radio signal travels about 24 billion km at light speed, and when it arrives it's fainter than a phone's signal. *Moves:* a probe on a dot path with a wave traveling back toward Earth.\n\n7. **\"Why doesn't the ISS fall down?\"**: It is falling constantly, but it moves sideways fast enough that the Earth's curve keeps dropping away beneath it. *Moves:* a cannonball arc that keeps curving around the planet.\n\n8. **\"Why are astronauts taller in space?\"**: Without gravity compressing the spine, astronauts can grow about 5 cm (2 inches) taller. *Moves:* a spine-shaped column lengthening, with discs expanding.",
+  "sec": 9.4,
+  "in": 66,
+  "out": 1605,
+  "usd": 0.0008091,
+  "stop": "end_turn"
+ },
+ "hook|0|glm-5.3": {
+  "text": "1. Why did putting out every small fire create today's megafires?\n\n2. What if Smokey Bear made forest fires worse?\n\n3. Why does stopping small fires actually fuel catastrophic ones?\n\n4. What happens when a century of firefighting leaves forests loaded with fuel?\n\n5. Why did the Forest Service's \"10 a.m. policy\" backfire so badly?",
+  "sec": 9.9,
+  "in": 58,
+  "out": 1238,
+  "usd": 0.0,
+  "stop": "end_turn"
+ },
+ "hook|0|glm-5.3-flash": {
+  "text": "1. Why did America spend a century putting out every forest fire?\n2. Why does putting out every small fire breed a giant one?\n3. Why do protected forests pile up decades of dead wood?\n4. Why did decades of suppression help Yellowstone burn in 1988?\n5. Why do firefighters now burn the forest on purpose?",
+  "sec": 63.1,
+  "in": 58,
+  "out": 2465,
+  "usd": 0.0,
+  "stop": "end_turn"
+ },
+ "hook|0|deepseek-4.1-flash": {
+  "text": "1. Why can putting out every small forest fire cause a megafire?\n2. What happens when we put out every small forest fire?\n3. Can putting out every small forest fire make the next fire bigger?\n4. Do dead branches build up when small forest fires are put out?\n5. What fuel does putting out every small forest fire leave behind?",
+  "sec": 20.3,
+  "in": 76,
+  "out": 1477,
+  "usd": 0.0,
+  "stop": "end_turn"
+ },
+ "hook|0|muse-spark-open": {
+  "text": "1. What if putting out every forest fire creates a bigger one?\n2. Why did a century of stopping forest fires make them worse?\n3. How does extinguishing every forest fire pile up deadly fuel?\n4. Could fighting every small forest fire guarantee a megafire?\n5. Why does no forest fire for decades mean monster wildfires?",
+  "sec": 43.6,
+  "in": 190,
+  "out": 2115,
+  "usd": 0.0,
+  "stop": "end_turn"
+ }
+}

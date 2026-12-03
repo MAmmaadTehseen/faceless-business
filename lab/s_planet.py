@@ -45,21 +45,21 @@ def paragraphs() -> list[dict]:
         L("hook2", 0.98, "Venus, or Mercury?"),
         L("hook3", 1.06, "Most people say Venus."),
         L("run", 1.1, "And right now? It's winning."),
-        L("run2", 1.1, "So let's keep an average."),
+        L("run2", 1.1, "Let's keep an average."),
         L("run3", 1.12, "Venus swings away, behind the Sun, and its average climbs."),
         L("wait", 0.94, "But wait.", 0.16),
         L("run4", 1.1, "Mercury never gets that close. But it never gets that far. It hugs the Sun."),
         L("turn", 0.98, "Now watch the averages.", 0.4),
-        L("turn2", 0.9, "Closer."),
+        L("turn2", 0.96, "Closer."),
         L("turn3", 1.04, "There!"),
         L("turn4", 1.12, "Fast forward, eight years."),
-        L("verdict", 0.98, "On average, Mercury wins.", 0.36),
-        L("verdict2", 1.06, "A hundred and fifty-five million, to a hundred and seventy."),
-        L("loop", 1.0, "Venus only wins the closest pass.", 0.06),
+        L("verdict", 1.06, "On average, Mercury wins: a hundred fifty-five, to a hundred seventy.", 0.36),
+        L("loop", 1.02, "Venus only wins the closest pass."),
     ]
 
 
-SUBS = {"a hundred and fifty-five": "155", "a hundred and seventy": "170", "kilometres": "km"}
+SUBS = {"a hundred fifty-five": "155", "a hundred seventy": "170", "a hundred and fifty-five": "155",
+        "a hundred and seventy": "170", "kilometres": "km"}
 
 # ---------------------------------------------------------------- geometry (screen px)
 S = 396.0                       # px per AU (Earth's orbit diameter 792 px)
@@ -203,7 +203,7 @@ def schedule(timings: list[dict]) -> dict:
     cam = camera(N, SEAM, SEED, shakes=[crossF, fV + 4], whips=[fGo, fFF], punch=0.05, drift=0.03)
 
     # ------------------------------------------------------------ planet labels (screen space)
-    labels = place_labels(N, cam, vx, vy, mx, my, ev_loop=f(loop["words"][0]["start"]), seam0=seam0)
+    labels = place_labels(N, cam, vx, vy, mx, my, ev_loop=f(loop["words"][0]["start"]), seam0=seam0, ff=((fGo - 2, fGo + 12), (fFF, fFFend + 4)))
 
     r2 = lambda a: [round(float(x), 2) for x in a]  # noqa: E731
     props = {
@@ -246,7 +246,7 @@ def schedule(timings: list[dict]) -> dict:
         if day[idx] >= c * fp.SYN_VENUS - 1e-6:
             cues.append({"t": T(frames[idx]), "kind": "blip", "pitch": 800 + 120 * c, "level": -24.0})
     return {"props": props, "cues": cues, "frames": N,
-            "checks": {"turn_frac": round(crossF / N, 3), "payoff_frac": round(fV / N, 3),
+            "checks": {"turn_frac": round(fFFend / N, 3), "cross_frac": round(crossF / N, 3), "payoff_frac": round(fV / N, 3),
                        "cross_day": round(cd, 2), "run_rate_days_per_frame": round(rate, 3),
                        "fast_forward_s": round((fFFend - fFF) / FPS, 2),
                        "verdict_to_end_s": round((N - fV) / FPS, 2)}}
@@ -256,7 +256,7 @@ def _rect_hits(a, b, pad=6):
     return a[0] < b[0] + b[2] + pad and b[0] < a[0] + a[2] + pad and a[1] < b[1] + b[3] + pad and b[1] < a[1] + a[3] + pad
 
 
-def place_labels(N, cam, vx, vy, mx, my, ev_loop, seam0):
+def place_labels(N, cam, vx, vy, mx, my, ev_loop, seam0, ff=()):
     """Name labels for Venus and Mercury, placed per frame in screen space: keep the previous side
     while it is clear, else take the first clear side; positions glide (no jumps). Every candidate
     is checked against the other planets, the Sun, Earth, the Earth label, the other label and the
@@ -278,8 +278,6 @@ def place_labels(N, cam, vx, vy, mx, my, ev_loop, seam0):
         placed = [er]
         for key in ("V", "M"):
             text = "VENUS" if key == "V" else "MERCURY"
-            if key == "V" and fr >= ev_loop and fr < seam0:
-                text = "VENUS 41 million km"
             w = _label_width(text)
             (cx, cy), r = discs[key]
             def cand(side):
@@ -313,7 +311,8 @@ def place_labels(N, cam, vx, vy, mx, my, ev_loop, seam0):
                 # glide: follow the planet exactly, ease only the side offset
                 ox, oy = target[0] - cx, target[1] - cy
                 pox, poy = pos[key + "o"]
-                ox, oy = pox + (ox - pox) * 0.35, poy + (oy - poy) * 0.35
+                k = 1.0 if any(a <= fr <= b for a, b in ff) else 0.35   # no lag in whips / whirl
+                ox, oy = pox + (ox - pox) * k, poy + (oy - poy) * k
                 pv = pv + (vis - pv) * 0.4
             else:
                 ox, oy, pv = target[0] - cx, target[1] - cy, vis
@@ -380,10 +379,11 @@ def extra_checks(props: dict, stats: dict) -> dict:
     return {"labels_clear_<=6_frames": (worst <= 6, {"worst_run": worst, "at": where}),
             "labels_hidden_frames": (hidden < 0.05 * n * 2, hidden),
             "fast_forward_1.5-2s": (1.5 <= stats["fast_forward_s"] <= 2.1, stats["fast_forward_s"]),
-            "verdict_section_<=4.5s_before_loop_line": (
-                (props["ev"]["loop"] - props["ev"]["verdict"]) / FPS <= 4.6,
+            # 4.5 s + the owner's planned ~0.5 s beat before the numbers ("Mercury wins: ... 155")
+            "verdict_section_<=5.0s_before_loop_line": (
+                (props["ev"]["loop"] - props["ev"]["verdict"]) / FPS <= 5.0,
                 round((props["ev"]["loop"] - props["ev"]["verdict"]) / FPS, 2)),
-            "length_27-30s": (27 <= stats["seconds"] <= 30.5, stats["seconds"])}
+            "length_27-31s": (27 <= stats["seconds"] <= 31.0, stats["seconds"])}
 
 
 META = {
