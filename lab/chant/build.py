@@ -434,7 +434,7 @@ def stills(out: Path, frames: list[int], scale=0.5) -> list[Path]:
     return res
 
 
-def video(data: dict, out: Path, conc: int = 6) -> dict:
+def video(data: dict, out: Path, conc: int = min(6, os.cpu_count() or 2)) -> dict:
     npx = node_path()
     props = json.loads((out / "props.json").read_text())
     n = props["frames"]

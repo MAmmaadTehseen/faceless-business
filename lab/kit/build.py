@@ -13,6 +13,7 @@ script.txt, meta.json, props.json, timings.json, mix.wav, checks.json.
 """
 from __future__ import annotations
 
+import os
 import hashlib
 import importlib
 import json
@@ -111,7 +112,7 @@ def stills(spec, out: Path, frames: list[int], scale: float = 0.5, extra: dict |
     return paths
 
 
-def video(spec, out: Path, concurrency: int = 6) -> None:
+def video(spec, out: Path, concurrency: int = min(6, os.cpu_count() or 2)) -> None:
     props = json.loads((out / "props.json").read_text())
     n = props["frames"]
     silent = out / "silent.mp4"
