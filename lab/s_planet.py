@@ -239,6 +239,7 @@ def schedule(timings: list[dict]) -> dict:
         "ev": {"go": fGo, "most": f(w_most["start"]), "avg": f(w_avg["start"]), "swing": f(w_swings["start"]),
                "merc": f(w_merc["start"]), "watch": f(w_watch["start"]), "cross": crossF,
                "there": f(w_there["start"]), "wait": f(_word(timings, "wait")["start"]), "ff": fFF, "ffEnd": fFFend, "verdict": fV,
+               "sayM": f(next(w for w in verdict["words"] if w["text"] == "a")["start"]), "sayV": f([w for w in verdict["words"] if w["text"] == "a"][1]["start"]),
                "num": f(w_155["start"]), "v170": f(w_170["start"]), "loop": f(loop["words"][0]["start"]),
                "seam": seam0},
         "day": r2(clock), "vx": r2(vx), "vy": r2(vy), "mx": r2(mx), "my": r2(my),

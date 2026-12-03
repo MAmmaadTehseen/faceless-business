@@ -61,10 +61,10 @@ const DistStrip: React.FC<{ c: PlanetProps["chart"]; day: number; k: number }> =
 };
 
 /** Verdict card over the headline plate: the two 8-year averages, huge (from props.final). */
-const ResultCard: React.FC<{ V: number; M: number; k: number; bumpM: number; bumpV: number }> = ({ V, M, k, bumpM, bumpV }) => {
-  const col = (cx: number, name: string, val: number, color: string, win: boolean, bump: number) => {
-    const size = 124, txt = String(val);
-    const nw = numW(txt, size), uw = textW("million km", 32);
+const ResultCard: React.FC<{ V: number; M: number; k: number; bumpM: number; bumpV: number; showM: boolean; showV: boolean }> = ({ V, M, k, bumpM, bumpV, showM, showV }) => {
+  const col = (cx: number, name: string, val: number, color: string, win: boolean, bump: number, show: boolean) => {
+    const size = 124, txt = show ? String(val) : "?";
+    const nw = show ? numW(txt, size) : textW("?", size), uw = textW("million km", 32);
     const sc = 1 + 0.08 * bump;
     return (
       <g opacity={win ? 1 : 0.62}>
@@ -72,7 +72,7 @@ const ResultCard: React.FC<{ V: number; M: number; k: number; bumpM: number; bum
         <rect x={cx - (textW(name, 36) + 32) / 2} y={244} width={textW(name, 36) + 32} height={48} rx={14} fill={color} />
         <T x={cx} y={281} size={36} fill={C.bg} anchor="middle">{name}</T>
         <g transform={`translate(${cx} 352) scale(${sc}) translate(${-cx} -352)`}>
-          <Num x={cx - nw / 2} y={398} size={size} text={txt} fill={win ? C.hi : C.text} />
+          {show ? <Num x={cx - nw / 2} y={398} size={size} text={txt} fill={win ? C.hi : C.text} /> : <T x={cx} y={398} size={size} fill={win ? C.hi : C.text} anchor="middle">?</T>}
         </g>
         <T x={cx - uw / 2} y={444} size={32} fill={C.muted}>million km</T>
       </g>
@@ -81,8 +81,8 @@ const ResultCard: React.FC<{ V: number; M: number; k: number; bumpM: number; bum
   return (
     <g opacity={k}>
       <rect x={56} y={216} width={968} height={252} rx={28} fill={rgba(C.ink, 0.86)} />
-      {col(300, "MERCURY", M, C.B, true, bumpM)}
-      {col(780, "VENUS", V, C.A, false, bumpV)}
+      {col(300, "MERCURY", M, C.B, true, bumpM, showM)}
+      {col(780, "VENUS", V, C.A, false, bumpV, showV)}
     </g>
   );
 };
@@ -409,8 +409,10 @@ export const Planet: React.FC<PlanetProps> = (p) => {
     const end = px(finalNow ? (isV ? p.final.V : p.final.M) : val);
     const dimRow = isV ? 1 - 0.5 * clamp01(win) : 1;
     const hl = !isV ? clamp01(win) : 0;
-    const pop = isV ? numPop(ev.v170) : Math.max(numPop(ev.num), numPop(ev.verdict + 3));
-    const shown = String(isV ? shownV : shownM);
+    const pop = isV ? numPop(ev.sayV) : Math.max(numPop(ev.sayM), numPop(ev.verdict + 3));
+    // the result stays hidden from the fast-forward until Michael says it
+    const secret = !thumb && frame >= ev.ff && frame < (isV ? ev.sayV : ev.sayM);
+    const shown = secret ? "?" : String(isV ? shownV : shownM);
     const numSize = 48;
     const nx = end + 16;
     const flashW = crossFlash + (isV ? 0 : numPop(ev.verdict + 3));
@@ -425,8 +427,8 @@ export const Planet: React.FC<PlanetProps> = (p) => {
         <rect x={b.x0} y={cy - 15} width={Math.max(30, end - b.x0)} height={30} rx={15} fill={color} />
         <rect x={b.x0 + 8} y={cy - 11} width={Math.max(0, end - b.x0 - 16)} height={5} rx={2.5} fill={rgba("#FFFFFF", 0.35)} />
         {flashW > 0 ? <rect x={b.x0} y={cy - 15} width={Math.max(30, end - b.x0)} height={30} rx={15} fill={rgba("#FFFFFF", 0.7 * Math.min(1, flashW))} /> : null}
-        <Num x={nx} y={cy + 17} size={numSize} text={shown} fill={hl > 0.5 || (mLead && !isV && crossFlash > 0) ? C.hi : C.text} bump={pop} />
-        <T x={nx + numW(shown, numSize) + 10} y={cy + 13} size={32} fill={C.muted}>million km</T>
+        {secret ? <T x={nx} y={cy + 17} size={numSize} fill={C.text}>?</T> : <Num x={nx} y={cy + 17} size={numSize} text={shown} fill={hl > 0.5 || (mLead && !isV && crossFlash > 0) ? C.hi : C.text} bump={pop} />}
+        <T x={nx + (secret ? textW("?", numSize) : numW(shown, numSize)) + 10} y={cy + 13} size={32} fill={C.muted}>million km</T>
       </g>
     );
   };
@@ -460,7 +462,7 @@ export const Planet: React.FC<PlanetProps> = (p) => {
 
         <SeriesChip text="SPACE · MODEL" color="#22D3EE" frame={frame} />
         <g opacity={1 - clamp01(win)}><ChipHeadline rows={headRows} size={84} /></g>
-        {win > 0 ? <ResultCard V={p.final.V} M={p.final.M} k={clamp01(win)} bumpM={Math.max(numPop(ev.num), numPop(ev.verdict + 3))} bumpV={numPop(ev.v170)} /> : null}
+        {win > 0 ? <ResultCard V={p.final.V} M={p.final.M} k={clamp01(win)} bumpM={Math.max(numPop(ev.sayM), numPop(ev.verdict + 3))} bumpV={numPop(ev.sayV)} showM={frame >= ev.sayM} showV={frame >= ev.sayV} /> : null}
 
         {/* bars block */}
         <rect x={b.x} y={top} width={b.w} height={bottom - top} rx={22} fill={rgba("#0A1124", 0.86)} stroke={rgba("#3A4E78", 0.8)} strokeWidth={2} />
