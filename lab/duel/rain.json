@@ -20,7 +20,7 @@
     "front_area_m2": 0.7
   },
   "meter_max_g": 36,
-  "note": "MODEL: no wind · 10 mm/h rain · drops fall 6 m/s · 100 m",
+  "note": "MODEL: 100 m, no wind, rain 10 mm/h, drops fall at 6 m/s",
   "paragraphs": [
     {"id": "hook", "speed": 0.88, "text": "Caught in the rain. Do you run, or walk?"},
     {"id": "hook2", "speed": 0.9, "text": "Same street. {distance_m} metres."},

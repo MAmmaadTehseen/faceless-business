@@ -6,7 +6,7 @@ import { W, H, mix, rand, rgba } from "../kit/core";
 
 export type EnvProps = { f: number; N: number; seed: string; lanes: { A: { ground: number; h: number }; B: { ground: number; h: number } }; shelterX: number; tints?: [string, string] };
 
-const SKY = ["#121A2E", "#24324F", "#3B4B6B"];
+const SKY = ["#41619E", "#8796C8", "#FFC08E"];
 
 const Shelter: React.FC<{ x: number; ground: number; s: number; tint: string }> = ({ x, ground, s, tint }) => {
   const top = ground - 360 * s;
@@ -37,21 +37,21 @@ export const RainBack: React.FC<EnvProps> = ({ f, N, seed, lanes, shelterX, tint
           <stop offset="0" stopColor={SKY[0]} /><stop offset="0.5" stopColor={SKY[1]} /><stop offset="1" stopColor={SKY[2]} />
         </linearGradient>
         <linearGradient id="droad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#1A2233" /><stop offset="1" stopColor="#252F44" />
+          <stop offset="0" stopColor="#4A5878" /><stop offset="1" stopColor="#5D6C8E" />
         </linearGradient>
         <linearGradient id="dnear" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#2A3550" /><stop offset="1" stopColor="#1C2539" />
+          <stop offset="0" stopColor="#8A6C86" /><stop offset="1" stopColor="#62506F" />
         </linearGradient>
       </defs>
       <rect x={0} y={0} width={W} height={gA} fill="url(#dsky)" />
       {/* clouds */}
       {[0, 1, 2, 3, 4].map((i) => (
-        <ellipse key={i} cx={((i * 260 + (f / N) * 1080) % 1400) - 160} cy={110 + i * 46} rx={260} ry={46} fill={rgba("#0A1020", 0.35)} />
+        <ellipse key={i} cx={((i * 340 + (f / N) * 1700) % 1700) - 300} cy={110 + i * 46} rx={260} ry={46} fill={rgba("#E6ECFA", 0.34)} />
       ))}
       {/* far skyline */}
       {far.map((b, i) => (
         <g key={i}>
-          <rect x={b.x} y={gA - 170 - b.h} width={b.w} height={b.h + 10} fill="#18223A" />
+          <rect x={b.x} y={gA - 170 - b.h} width={b.w} height={b.h + 10} fill="#6C7CB0" />
           {Array.from({ length: Math.floor(b.h / 34) }, (_, r) => [0, 1, 2].map((c) => rand(seed, i, r, c) > 0.62 && (
             <rect key={`${r}-${c}`} x={b.x + 10 + c * (b.w - 20) / 3} y={gA - 160 - b.h + 16 + r * 34} width={12} height={16}
               fill={rgba("#FFD58A", 0.35 + 0.3 * rand(seed, i, r, c, 7))} />
@@ -61,33 +61,33 @@ export const RainBack: React.FC<EnvProps> = ({ f, N, seed, lanes, shelterX, tint
       {/* near facades with lit shop windows */}
       {near.map((b, i) => (
         <g key={i}>
-          <rect x={b.x} y={gA - 30 - b.h} width={b.w} height={b.h + 30} fill="url(#dnear)" stroke="#121827" strokeWidth={4} />
+          <rect x={b.x} y={gA - 30 - b.h} width={b.w} height={b.h + 30} fill={["#C9675B", "#5A86B8", "#D9A15A", "#6FA287", "#A86F9E", "#5B79A8"][i]} stroke="#3B3F5E" strokeWidth={4} />
           {[0, 1, 2].map((r) => [0, 1].map((c) => (
             <rect key={`${r}${c}`} x={b.x + 24 + c * 76} y={gA - b.h + 10 + r * 70} width={54} height={44} rx={4}
-              fill={rand(seed, i, r, c, 3) > 0.45 ? rgba("#FFCF7A", 0.55) : "#141B2B"} />
+              fill={rand(seed, i, r, c, 3) > 0.45 ? rgba("#FFE09A", 0.95) : "#3C4D74"} />
           )))}
-          <rect x={b.x + 14} y={gA - 140} width={b.w - 28} height={110} rx={6} fill={rgba(i % 2 ? "#FF9F6B" : "#7FD3FF", 0.28 + 0.06 * fl)} />
+          <rect x={b.x + 14} y={gA - 140} width={b.w - 28} height={110} rx={6} fill={rgba(i % 2 ? "#FF9F6B" : "#7FD3FF", 0.75 + 0.1 * fl)} />
           <rect x={b.x + 14} y={gA - 150} width={b.w - 28} height={12} fill={i % 2 ? "#B0503A" : "#2E6E9A"} />
         </g>
       ))}
       {/* far sidewalk (lane A) */}
-      <rect x={0} y={gA - 30} width={W} height={70} fill="#4A556E" />
-      <rect x={0} y={gA - 30} width={W} height={4} fill="#6B7894" />
-      {Array.from({ length: 12 }, (_, i) => <rect key={i} x={i * 96} y={gA - 30} width={3} height={70} fill="#3C465C" />)}
-      <rect x={0} y={gA + 40} width={W} height={14} fill="#7A86A0" />
+      <rect x={0} y={gA - 30} width={W} height={70} fill="#8C98B4" />
+      <rect x={0} y={gA - 30} width={W} height={4} fill="#B4BFD6" />
+      {Array.from({ length: 12 }, (_, i) => <rect key={i} x={i * 96} y={gA - 30} width={3} height={70} fill="#7885A3" />)}
+      <rect x={0} y={gA + 40} width={W} height={14} fill="#B9C3D8" />
       {/* road */}
       <rect x={0} y={gA + 54} width={W} height={gB - gA - 110} fill="url(#droad)" />
       {Array.from({ length: 6 }, (_, i) => <rect key={i} x={i * 200 + 30} y={(gA + gB) / 2 - 6} width={110} height={10} fill={rgba("#E8E2C0", 0.6)} />)}
       {/* wet reflections of the shop lights on the road */}
       {near.map((b, i) => (
-        <rect key={i} x={b.x + 40} y={gA + 60} width={b.w - 80} height={(gB - gA - 120) * 0.8} fill={rgba(i % 2 ? "#FF9F6B" : "#7FD3FF", 0.08)} />
+        <rect key={i} x={b.x + 40} y={gA + 60} width={b.w - 80} height={(gB - gA - 120) * 0.8} fill={rgba(i % 2 ? "#FFB27A" : "#8FDBFF", 0.26)} />
       ))}
       {/* near sidewalk (lane B) */}
-      <rect x={0} y={gB - 56} width={W} height={14} fill="#7A86A0" />
-      <rect x={0} y={gB - 42} width={W} height={100} fill="#56627C" />
-      {Array.from({ length: 10 }, (_, i) => <rect key={i} x={i * 120} y={gB - 42} width={4} height={100} fill="#465169" />)}
-      <Shelter x={shelterX} ground={gA + 10} s={lanes.A.h * 1.22 / 360} tint={tints ? tints[0] : "#3E5A86"} />
-      <Shelter x={shelterX} ground={gB + 14} s={lanes.B.h * 1.22 / 360} tint={tints ? tints[1] : "#3E5A86"} />
+      <rect x={0} y={gB - 56} width={W} height={14} fill="#B9C3D8" />
+      <rect x={0} y={gB - 42} width={W} height={100} fill="#98A4BF" />
+      {Array.from({ length: 10 }, (_, i) => <rect key={i} x={i * 120} y={gB - 42} width={4} height={100} fill="#8390AE" />)}
+      <Shelter x={shelterX} ground={gA + 10} s={lanes.A.h * 1.14 / 360} tint={tints ? tints[0] : "#3E5A86"} />
+      <Shelter x={shelterX} ground={gB + 14} s={lanes.B.h * 1.14 / 360} tint={tints ? tints[1] : "#3E5A86"} />
     </g>
   );
 };
@@ -95,16 +95,16 @@ export const RainBack: React.FC<EnvProps> = ({ f, N, seed, lanes, shelterX, tint
 /** Rain, splashes and the foreground (gutter, puddles, reflections). Drawn above the figures. */
 export const RainFront: React.FC<EnvProps & { reflect?: React.ReactNode }> = ({ f, N, seed, lanes, shelterX, reflect }) => {
   const gA = lanes.A.ground, gB = lanes.B.ground;
-  const drops = Array.from({ length: 170 }, (_, i) => {
+  const drops = Array.from({ length: 300 }, (_, i) => {
     const layer = rand(seed, i, 4) < 0.55 ? 0 : 1;
     const cycles = layer ? 7 + Math.floor(rand(seed, i, 5) * 3) : 4 + Math.floor(rand(seed, i, 5) * 2);
     const y = ((rand(seed, i, 6) + (cycles * f) / N) % 1) * (H + 200) - 100;
-    return { x: rand(seed, i, 7) * W, y, len: layer ? 64 : 38, w: layer ? 3 : 2, o: layer ? 0.5 : 0.28 };
+    return { x: rand(seed, i, 7) * W, y, len: layer ? 92 : 52, w: layer ? 3.8 : 2.4, o: layer ? 0.62 : 0.4 };
   });
-  const sA = lanes.A.h * 1.22 / 360, sB = lanes.B.h * 1.22 / 360;
+  const sA = lanes.A.h * 1.14 / 360, sB = lanes.B.h * 1.14 / 360;
   const roofA = gA + 10 - 360 * sA + 50 * sA, roofB = gB + 14 - 360 * sB + 50 * sB;
   const dry = (x: number, y: number) => x > shelterX - 30 && ((y > roofA && y < gA + 20) || (y > roofB && y < gB + 20));
-  const splashes = Array.from({ length: 36 }, (_, i) => {
+  const splashes = Array.from({ length: 70 }, (_, i) => {
     const per = 12 + Math.floor(rand(seed, i, 11) * 10);
     const nPer = Math.max(1, Math.round(N / per));
     const a = (((f * nPer) / N + rand(seed, i, 12)) % 1);
@@ -112,37 +112,36 @@ export const RainFront: React.FC<EnvProps & { reflect?: React.ReactNode }> = ({ 
     const gy = lane === 0 ? gA + 6 : lane === 1 ? gB + 10 : gB + 90 + rand(seed, i, 14) * (H - gB - 110);
     return { x: rand(seed, i, 13) * (shelterX - 60), y: gy, a };
   });
-  const rip = Array.from({ length: 10 }, (_, i) => ({
+  const rip = Array.from({ length: 16 }, (_, i) => ({
     x: 120 + rand(seed, i, 21) * 840, y: gB + 110 + rand(seed, i, 22) * (H - gB - 140), a: ((f * Math.max(1, Math.round(N / 24))) / N + rand(seed, i, 23)) % 1,
   }));
   return (
     <g>
       {/* foreground: gutter and a wide puddle that mirrors the near lane */}
-      <rect x={0} y={gB + 58} width={W} height={H - gB - 58} fill="#1D2538" />
-      <rect x={0} y={gB + 58} width={W} height={18} fill="#384360" />
+      <rect x={0} y={gB + 58} width={W} height={H - gB - 58} fill="#4C5C80" />
+      <rect x={0} y={gB + 58} width={W} height={18} fill="#C3CCE0" />
       <g opacity={0.5} transform={`translate(0 ${2 * (gB + 70)}) scale(1 -1)`}>{reflect}</g>
       <rect x={0} y={gB + 76} width={W} height={H - gB - 76} fill="url(#dpud)" />
       <defs>
         <linearGradient id="dpud" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#1D2538" stopOpacity={0.2} /><stop offset="0.5" stopColor="#151C2C" stopOpacity={0.7} />
-          <stop offset="1" stopColor="#0E1420" stopOpacity={0.95} />
+          <stop offset="0" stopColor="#4C5C80" stopOpacity={0.1} /><stop offset="0.5" stopColor="#3D4C70" stopOpacity={0.45} />
+          <stop offset="1" stopColor="#2F3C5C" stopOpacity={0.8} />
         </linearGradient>
       </defs>
-      {[0, 1, 2, 3].map((i) => <rect key={i} x={i * 300 - 40} y={gB + 100 + i * 80} width={420} height={8} rx={4} fill={rgba("#9FC4E8", 0.12)} />)}
+      {[0, 1, 2, 3].map((i) => <rect key={i} x={i * 300 - 40} y={gB + 100 + i * 80} width={420} height={8} rx={4} fill={rgba("#FFD9A8", 0.35)} />)}
       {rip.map((r, i) => (
-        <ellipse key={i} cx={r.x} cy={r.y} rx={10 + 60 * r.a} ry={3 + 14 * r.a} fill="none" stroke={rgba("#BFE3FF", 0.4 * (1 - r.a))} strokeWidth={3} />
+        <ellipse key={i} cx={r.x} cy={r.y} rx={10 + 60 * r.a} ry={3 + 14 * r.a} fill="none" stroke={rgba("#E6F4FF", 0.8 * (1 - r.a))} strokeWidth={4} />
       ))}
       {drops.map((d, i) => !dry(d.x, d.y) && (
         <line key={i} x1={d.x} y1={d.y} x2={d.x} y2={d.y + d.len} stroke={rgba("#CFE6FF", d.o)} strokeWidth={d.w} strokeLinecap="round" />
       ))}
       {splashes.map((s, i) => s.a < 0.45 && (
         <g key={i} opacity={1 - s.a / 0.45}>
-          <ellipse cx={s.x} cy={s.y} rx={6 + 30 * s.a} ry={2 + 6 * s.a} fill="none" stroke={rgba("#CFE6FF", 0.6)} strokeWidth={2.5} />
-          <circle cx={s.x - 12 * s.a * 2} cy={s.y - 18 * Math.sin(Math.PI * s.a / 0.45)} r={2.5} fill={rgba("#CFE6FF", 0.7)} />
-          <circle cx={s.x + 12 * s.a * 2} cy={s.y - 16 * Math.sin(Math.PI * s.a / 0.45)} r={2.5} fill={rgba("#CFE6FF", 0.7)} />
+          <ellipse cx={s.x} cy={s.y} rx={6 + 30 * s.a} ry={2 + 6 * s.a} fill="none" stroke={rgba("#FFFFFF", 0.85)} strokeWidth={4} />
+          <circle cx={s.x - 12 * s.a * 2} cy={s.y - 18 * Math.sin(Math.PI * s.a / 0.45)} r={5} fill={rgba("#FFFFFF", 0.85)} />
+          <circle cx={s.x + 12 * s.a * 2} cy={s.y - 16 * Math.sin(Math.PI * s.a / 0.45)} r={5} fill={rgba("#FFFFFF", 0.85)} />
         </g>
       ))}
-      <rect x={0} y={0} width={W} height={H} fill={rgba("#0A1224", 0.08)} />
     </g>
   );
 };

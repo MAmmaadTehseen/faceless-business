@@ -74,10 +74,10 @@ export const Figure: React.FC<{
   // torso: a rounded jacket from hip to shoulder, leaning
   const tw = 0.95 * u;
   const ang = (lean * 180) / Math.PI;
-  const drops = [0, 1, 2].map((i) => {
+  const drops = [0, 1, 2, 3, 4, 5].map((i) => {
     const per = 14 + i * 3;
     const a = ((frame + seed * 7 + i * 5) % per) / per;
-    return { x: head[0] + (i - 1) * 0.5 * u, y: head[1] + 0.4 * u + a * 1.6 * u, o: (1 - a) * Math.min(1, wetTop * 2) };
+    return { x: head[0] + ((i % 3) - 1) * 0.55 * u, y: head[1] + 0.4 * u + a * 1.6 * u, o: (1 - a) * Math.min(1, wetTop * 2) };
   });
   return (
     <g>
@@ -89,8 +89,8 @@ export const Figure: React.FC<{
         <rect x={hip[0] + tw * 0.25} y={hip[1] - torso - 0.05 * u} width={tw * 0.7} height={torso + 0.3 * u} rx={0.4 * u} fill={jacketD} opacity={0.55} />
         <rect x={hip[0] - tw * 0.85} y={hip[1] - torso} width={tw * 0.35} height={torso * 0.8} rx={0.2 * u} fill={jacketL} opacity={0.5} />
         {/* front of the jacket darkens with the front water, shoulders with the top water */}
-        <rect x={hip[0] + tw * 0.1} y={hip[1] - torso - 0.1 * u} width={tw * 0.9} height={torso + 0.4 * u} rx={0.5 * u} fill={rgba(water, 0.6 * wetFront)} />
-        <rect x={hip[0] - tw} y={hip[1] - torso - 0.15 * u} width={2 * tw} height={0.75 * u} rx={0.4 * u} fill={rgba(water, 0.6 * wetTop)} />
+        <rect x={hip[0] + tw * 0.1} y={hip[1] - torso - 0.1 * u} width={tw * 0.9} height={torso + 0.4 * u} rx={0.5 * u} fill={rgba(water, 0.82 * wetFront)} />
+        <rect x={hip[0] - tw} y={hip[1] - torso - 0.15 * u} width={2 * tw} height={0.75 * u} rx={0.4 * u} fill={rgba(water, 0.82 * wetTop)} />
         <line x1={hip[0] - 0.05 * u} y1={hip[1] - torso + 0.3 * u} x2={hip[0] - 0.05 * u} y2={hip[1] + 0.2 * u} stroke={jacketD} strokeWidth={0.08 * u} />
         {/* hood */}
         <path d={`M ${hip[0] - 0.75 * u} ${hip[1] - torso + 0.1 * u} q ${-0.1 * u} ${-0.8 * u} ${0.75 * u} ${-0.9 * u} q ${0.85 * u} ${0.1 * u} ${0.75 * u} ${0.9 * u} z`} fill={jacketD} />
@@ -103,7 +103,7 @@ export const Figure: React.FC<{
       <circle cx={head[0] + 0.62 * u} cy={head[1] + 0.12 * u} r={0.1 * u} fill={mix(skin, "#000", 0.1)} />
       <LegG L={L1} back={false} />
       <ArmG A={A1} back={false} />
-      {drops.map((d, i) => d.o > 0.02 && <ellipse key={i} cx={d.x} cy={d.y} rx={0.07 * u} ry={0.13 * u} fill={rgba("#BFE3FF", 0.8 * d.o)} />)}
+      {drops.map((d, i) => d.o > 0.02 && <ellipse key={i} cx={d.x} cy={d.y} rx={0.1 * u} ry={0.2 * u} fill={rgba("#BFE3FF", 0.8 * d.o)} />)}
     </g>
   );
 };

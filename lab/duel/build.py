@@ -38,17 +38,18 @@ import models  # noqa: E402
 FPS = 30
 SEAM = 18
 FONT = REPO / "assets/fonts/ofl/Poppins-ExtraBold.ttf"
-SAFE = {"x0": 56, "x1": 888, "y0": 120, "y1": 1460}
+SAFE = {"x0": 56, "x1": 1024, "y0": 120, "y1": 1460}
 
 # ------------------------------------------------------------------ layout (px, 1080x1920)
-HEAD = {"x": 56, "y": 150, "w": 832, "h": 236}
-NOTE = {"x": 56, "y": 400, "w": 600, "h": 96}
-CLOCK = {"x": 672, "y": 400, "w": 216, "h": 96}
-METER = {"A": {"x": 56, "y": 510, "w": 408, "h": 150}, "B": {"x": 480, "y": 510, "w": 408, "h": 150}}
-LANE = {"A": {"ground": 1050, "h": 262}, "B": {"ground": 1470, "h": 384}}
-X0, X1 = 160.0, 912.0          # start and shelter (finish) x of the figures' centre
-CAP = {"y": 744, "size": 76, "gap": 30, "pad": 14}
-CAP_BOX = {"x": 70, "y": 676, "w": 850, "h": 100}
+HEAD = {"x": 56, "y": 120, "w": 968, "h": 240}
+NOTE = {"x": 56, "y": 370, "w": 736, "h": 104}
+CLOCK = {"x": 808, "y": 370, "w": 216, "h": 104}
+METER = {"A": {"x": 56, "y": 482, "w": 476, "h": 210}, "B": {"x": 548, "y": 482, "w": 476, "h": 210}}
+GLASS = {"A": {"x": 60, "y": 960, "w": 220, "h": 560}, "B": {"x": 340, "y": 960, "w": 220, "h": 560}}
+LANE = {"A": {"ground": 1190, "h": 356}, "B": {"ground": 1690, "h": 476}}
+X0, X1 = 190.0, 800.0          # start and shelter (finish) x of the figures' centre
+CAP = {"y": 776, "size": 78, "gap": 30, "pad": 14}
+CAP_BOX = {"x": 70, "y": 706, "w": 940, "h": 104}
 
 
 # ------------------------------------------------------------------ numbers
@@ -290,6 +291,9 @@ def schedule(sp, timings: list[dict]) -> dict:
         mv[seam0:] = moving[seam0:] * 0 + _smooth((fr[seam0:] - seam0) / (SEAM - 1))
         ph = np.cumsum(np.abs(np.diff(xs, prepend=xs[0])) * (fr < seam0)) / stride * 2 * np.pi
         ph = ph + 0.9 * (k == "B")
+        # during the rewind the legs return to the pose of frame 0, so the loop has no jump
+        end, back_to = ph[seam0 - 1], ph[0] + 2 * np.pi * np.round((ph[seam0 - 1] - ph[0]) / (2 * np.pi))
+        ph[seam0:] = end + (back_to - end) * _smooth((fr[seam0:] - seam0) / (SEAM - 1))
         props["ph" + k] = [round(float(x), 3) for x in ph]
         props["mv" + k] = [round(float(x), 3) for x in mv]
     props["sim"] = [round(float(x), 2) for x in sim]
@@ -312,7 +316,7 @@ def schedule(sp, timings: list[dict]) -> dict:
     hb = HEAD
     # hook headline (two rows), shown until the verdict, and again during the seam
     rows = d["hook"]
-    hs = 82
+    hs = 90
     for ri, row in enumerate(rows):
         widths = [_font(hs).getlength(w["t"]) for w in row]
         gap = _font(hs).getlength(" ")
@@ -323,8 +327,8 @@ def schedule(sp, timings: list[dict]) -> dict:
             x += widths[wi] + gap
     # verdict headline: "RUN WINS" then "42 g vs 60 g", numbers when spoken
     oA, oB = d["options"]["A"], d["options"]["B"]
-    add("vw", f"{oA['name']} WINS", hb["x"] + hb["w"] / 2, hb["y"] + 98, 82, "A", "middle", "head", (fVer, seam0))
-    vs = 84
+    add("vw", f"{oA['name']} WINS", hb["x"] + hb["w"] / 2, hb["y"] + 98, 92, "A", "middle", "head", (fVer, seam0))
+    vs = 88
     a_txt, mid, b_txt = f"{vals['A.total']} g", " vs ", f"{vals['B.total']} g"
     wa, wm, wb = (_font(vs).getlength(s) for s in (a_txt, mid, b_txt))
     x = hb["x"] + hb["w"] / 2 - (wa + wm + wb) / 2
@@ -332,26 +336,27 @@ def schedule(sp, timings: list[dict]) -> dict:
     add("vvs", mid.strip(), x + wa + wm / 2, hb["y"] + 202, 56, "muted", "middle", "head", (ev["numB"], seam0))
     add("vB", b_txt, x + wa + wm, hb["y"] + 202, vs, "B", box="head", show=(ev["numB"], seam0))
     # MODEL note (wrapped to the plate)
-    ns = 26
+    ns = 30
     lines = wrap(d["note"], ns, NOTE["w"] - 36)
     assert len(lines) <= 2, ("note too long", lines)
     for i, ln in enumerate(lines):
-        add(f"note{i}", ln, NOTE["x"] + 18, NOTE["y"] + 36 + i * 40, ns, "muted", box="note")
+        add(f"note{i}", ln, NOTE["x"] + 18, NOTE["y"] + 43 + i * 46, ns, "muted", box="note")
     # meter panels
     for k in ("A", "B"):
         mb = METER[k]
         o = d["options"][k]
-        add(f"name{k}", o["name"], mb["x"] + 18, mb["y"] + 44, 38, "ink", box=f"meter{k}")
-        add(f"spd{k}", f"{vals[k + '.speed']:g} m/s", mb["x"] + 18 + _font(38).getlength(o["name"]) + 14,
-            mb["y"] + 42, 26, "ink", box=f"meter{k}")
+        add(f"name{k}", o["name"], mb["x"] + 20, mb["y"] + 58, 54, "ink", box=f"meter{k}")
+        add(f"spd{k}", f"{vals[k + '.speed']:g} m/s", mb["x"] + 20 + _font(54).getlength(o["name"]) + 14,
+            mb["y"] + 56, 32, "ink", box=f"meter{k}")
         for i, q in enumerate(("TOP", "FRONT")):
-            add(f"lab{k}{q}", q, mb["x"] + 18, mb["y"] + 92 + i * 40, 26, "muted", box=f"meter{k}")
+            add(f"lab{k}{q}", q, mb["x"] + 20, mb["y"] + 130 + i * 54, 34, "muted", box=f"meter{k}")
     props["texts"] = texts
+    props["glass"] = GLASS
     props["boxes"] = {"head": HEAD, "note": NOTE, "clock": CLOCK, "meterA": METER["A"], "meterB": METER["B"]}
     # dynamic texts (max strings) for the fit check: values, totals, clock
     props["dyn"] = [
-        {"id": "val", "t": f"{max(vals['A.front'], vals['B.front'], vals['B.top'])} g", "size": 28},
-        {"id": "tot", "t": f"{max(vals['A.total'], vals['B.total'])} g", "size": 40},
+        {"id": "val", "t": f"{max(vals['A.front'], vals['B.front'], vals['B.top'])} g", "size": 42},
+        {"id": "tot", "t": f"{max(vals['A.total'], vals['B.total'])} g", "size": 58},
         {"id": "clock", "t": f"{int(tB) // 60}:{int(tB) % 60:02d}", "size": 40},
         {"id": "rate", "t": f"×{max(rate):.1f}", "size": 26},
     ]
@@ -458,8 +463,8 @@ def extra_checks(sp, props: dict, stats: dict) -> dict:
     # dynamic texts measured at their slot (same formula as TSX)
     for k in ("A", "B"):
         mb = boxes["meter" + k]
-        vb = text_box(props["dyn"][0]["t"], mb["x"] + mb["w"] - 18, mb["y"] + 92 + 40, 28, "end")
-        tb = text_box(props["dyn"][1]["t"], mb["x"] + mb["w"] - 18, mb["y"] + 44, 40, "end")
+        vb = text_box(props["dyn"][0]["t"], mb["x"] + mb["w"] - 20, mb["y"] + 134 + 54, 42, "end")
+        tb = text_box(props["dyn"][1]["t"], mb["x"] + mb["w"] - 20, mb["y"] + 60, 58, "end")
         if not _inside(vb, mb, 8):
             worst.append(("val" + k, vb))
         if not _inside(tb, mb, 8):
@@ -506,6 +511,18 @@ def extra_checks(sp, props: dict, stats: dict) -> dict:
             for r in text_rects(props):
                 if _hit(bx, r):
                     hits.append((k, fr, r["id"]))
+    # glasses (from the turn to the seam): clear of figures, captions and the right-hand buttons
+    gl = []
+    for k, g in props["glass"].items():
+        zone = {"x": g["x"] - 20, "y": g["y"] - 110, "w": g["w"] + 40, "h": g["h"] + 230}
+        if _hit(zone, CAP_BOX) or zone["x"] < 20 or zone["x"] + zone["w"] > 880:
+            gl.append((k, "zone"))
+        for fr in range(props["ev"]["turn"], props["seam"]):
+            if any(_hit(figure_box(props, q, fr), zone) for q in "AB"):
+                gl.append((k, fr))
+    res["glasses_clear"] = (not gl, gl[:3] or "no overlap")
+    full = props["vals"]["B.total"] * 8
+    res["glass_scale_fits"] = (full <= GLASS["B"]["h"] - 40, full)
     res["figures_inside_frame"] = (not out, out[:3] or "whole figures in frame")
     res["figures_clear_of_text"] = (not hits, hits[:3] or "no figure/text overlap")
     res["length_24-31s"] = (24 <= stats["seconds"] <= 31, stats["seconds"])
