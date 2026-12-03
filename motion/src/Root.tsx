@@ -11,6 +11,7 @@ import { Scale } from "./Scale";
 import { Orbit } from "./Orbit";
 import { WordReveal } from "./WordReveal";
 import { TestShort } from "./lab/TestShort";
+import { Planet, PlanetProps } from "./lab/Planet";
 import { Brand, FPS } from "./lib";
 
 const BRAND_TW: Brand = { accent: [231, 196, 122], bg: [14, 18, 26] };
@@ -160,6 +161,16 @@ export const RemotionRoot: React.FC = () => {
           seconds: 10,
         }}
         calculateMetadata={({ props }) => calcMeta(props)}
+      />
+      <Composition
+        id="Planet"
+        component={Planet}
+        fps={FPS}
+        width={1080}
+        height={1920}
+        durationInFrames={30}
+        defaultProps={{ frames: 30 } as unknown as PlanetProps}
+        calculateMetadata={({ props }) => ({ durationInFrames: Math.max(1, props.frames ?? 30) })}
       />
     </>
   );
