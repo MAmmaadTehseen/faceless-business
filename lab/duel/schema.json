@@ -1,0 +1,14 @@
+{
+  "required": ["id", "title", "hook", "options", "environment", "voice", "seed", "model", "params", "meter_max_g",
+               "note", "paragraphs", "verdict", "description", "hashtags", "sources"],
+  "types": {"id": "str", "title": "str", "hook": "list", "options": "dict", "environment": "str", "voice": "str",
+            "seed": "str", "model": "str", "params": "dict", "meter_max_g": "num", "note": "str", "paragraphs": "list",
+            "verdict": "str", "description": "str", "hashtags": "list", "sources": "list"},
+  "option_keys": ["name", "who", "colour", "gait"],
+  "paragraph_keys": ["id", "speed", "text"],
+  "environments": ["rain-street"],
+  "gaits": ["walk", "run"],
+  "title_max_chars": 70,
+  "required_markers": ["@arriveA", "@turn"],
+  "required_paragraph_ids": ["hook", "turn", "verdict"]
+}

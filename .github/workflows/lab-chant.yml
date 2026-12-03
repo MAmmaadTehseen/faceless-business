@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        theme: [nature, animals, home]
+        theme: [nature, animals, home, duel-rain]
     env:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       LUNAROUTE_API_KEY: ${{ secrets.LUNAROUTE_API_KEY }}
@@ -70,6 +70,7 @@ jobs:
           MAX_USD: ${{ inputs.max_usd || '0.60' }}
         run: |
           [[ "$MAX_USD" =~ ^[0-9]+(\.[0-9]+)?$ ]] || { echo "invalid max_usd" >&2; exit 1; }
+          if [ "$THEME" = duel-rain ]; then python lab/duel/daily.py --id rain --max-usd "$MAX_USD"; exit; fi
           python lab/chant/daily.py --theme "$THEME" --id "auto-$THEME" --max-usd "$MAX_USD"
       - name: Keep outputs for 3 days
         if: always()
@@ -77,6 +78,10 @@ jobs:
         with:
           name: lab-chant-${{ github.run_id }}-${{ matrix.theme }}
           path: |
+            lab/out/duel-*/final.mp4
+            lab/out/duel-*/cover.png
+            lab/out/duel-*/sheet.jpg
+            lab/out/duel-*/*.json
             lab/out/chant-*/final.mp4
             lab/out/chant-*/frame0.png
             lab/out/chant-*/cover.png

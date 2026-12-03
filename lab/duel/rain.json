@@ -1,0 +1,44 @@
+{
+  "id": "rain",
+  "title": "Run or walk in the rain: which keeps you drier?",
+  "hook": [[{"t": "Caught in the rain:"}], [{"t": "RUN", "c": "A"}, {"t": "or"}, {"t": "WALK?", "c": "B"}]],
+  "options": {
+    "A": {"name": "RUN", "who": "runner", "colour": "#E69F00", "gait": "run"},
+    "B": {"name": "WALK", "who": "walker", "colour": "#56B4E9", "gait": "walk"}
+  },
+  "environment": "rain-street",
+  "voice": "am_eric",
+  "speed_scale": 0.92,
+  "seed": "duel-rain-1",
+  "model": "rain_run_walk",
+  "params": {
+    "distance_m": 100,
+    "speed_m_s": {"A": 4.0, "B": 1.4},
+    "rain_mm_per_h": 10,
+    "drop_speed_m_s": 6,
+    "top_area_m2": 0.14,
+    "front_area_m2": 0.7
+  },
+  "meter_max_g": 36,
+  "note": "MODEL: 100 m, no wind, rain 10 mm/h, drops fall at 6 m/s",
+  "paragraphs": [
+    {"id": "hook", "speed": 0.88, "text": "Caught in the rain. Do you run, or walk?"},
+    {"id": "hook2", "speed": 0.9, "text": "Same street. {distance_m} metres."},
+    {"id": "obv", "speed": 0.9, "text": "Running feels smarter. Less time under the rain."},
+    {"id": "obv2", "speed": 0.92, "text": "But you also slam into more drops."},
+    {"id": "arr", "speed": 0.88, "text": "@arriveA The runner's under cover. {A.total} grams."},
+    {"id": "walk0", "speed": 0.9, "text": "The walker's still out there, rain on the head."},
+    {"id": "wait", "speed": 0.8, "lead": 0.16, "text": "But wait."},
+    {"id": "walk", "speed": 0.92, "text": "The front keeps soaking too, all the way."},
+    {"id": "turn", "speed": 0.84, "lead": 0.36, "text": "@turn Both fronts: {B.front} grams."},
+    {"id": "verdict", "speed": 0.96, "lead": 0.36, "text": "So run: {A.total} grams, to {B.total}. You only save the rain on top."}
+  ],
+  "verdict": "RUN: 42 g vs 60 g. Front water is the same (32 g); running only saves the top.",
+  "description": "Run or walk in the rain: which keeps you drier? A simple two-surface model over the same 100 m: walking at 1.4 m/s you collect 60 g of water, running at 4 m/s 42 g. The front of your body sweeps up the same 32 g either way; running only cuts the rain landing on your head and shoulders (28 g to 10 g).\nModel: no wind, vertical rain at 10 mm/h, drops falling at 6 m/s, top area 0.14 m2, front area 0.7 m2. Animation made in code. Narration is AI-generated.",
+  "hashtags": ["#science", "#physics", "#rain"],
+  "sources": [
+    "Bocci F. (2012) Whether or not to run in the rain. European Journal of Physics 33, 1321 (two-surface model: top area x time + front area x distance)",
+    "Gunn R., Kinzer G.D. (1949) The terminal velocity of fall for water droplets in stagnant air. J. Meteorology 6, 243 (about 6 m/s for ~1.8 mm drops)",
+    "Numbers on screen: computed by lab/duel/models.py rain_run_walk from the params above"
+  ]
+}
