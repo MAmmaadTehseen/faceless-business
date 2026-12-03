@@ -45,7 +45,51 @@ def words_check(obj):
                 errs.append("ja tts_text must be kana only (hiragana/katakana reading)")
         if x.get("code") in ("es", "fr", "it") and x.get("tts_text") != x.get("native"):
             errs.append(f"{x.get('code')} tts_text must equal native")
+    for x in obj.get("languages", []):
+        for syl in x.get("guide", "").replace(" ", "-").split("-"):
+            if syl and not re.search(r"[aeiouy]", syl, re.I):
+                errs.append(f"{x.get('code')} guide '{x['guide']}': part '{syl}' has no vowel; join it to its neighbour (write 'doodh', not 'DOOD-h')")
     return errs
+
+
+COVER_W, COVER_H = 1080, 1920
+
+
+def make_cover(cli, data, out: Path) -> Path:
+    """Model-written HTML cover rendered by Chrome: no scripts, no network. Raises on any failure."""
+    import base64
+    import shutil
+    import subprocess
+    import tempfile
+    from PIL import Image
+    html = cli.call("cover", (
+        f"Write one HTML file (inline CSS and SVG only, no scripts, no external files, body exactly {COVER_W}x{COVER_H} px, "
+        f"margin 0, overflow hidden): a scroll-stopping YouTube Shorts cover for '{data['hook']}'. Big bold title "
+        f"'{data['hook']}' at the top (150px+, font-family 'Cover', high contrast), one huge, richly shaded, colourful "
+        f"drawing of '{data['word']}' in the middle, bright gradient background. No foreign words, no flags, no people's "
+        "text, no logos. Keep all text inside x 60-930 and y 120-1500; nothing important in the bottom 400 px. Text must "
+        "not touch or overlap the drawing. Output only the HTML."), None, 8000)
+    html = re.sub(r"^```\w*|```$", "", html.strip(), flags=re.M)
+    html = re.sub(r"<script.*?</script>|</?(script|iframe|link|object|embed|base|meta)\b[^>]*>", "", html, flags=re.S | re.I)
+    font = base64.b64encode((B.REPO / "assets/fonts/ofl/Poppins-ExtraBold.ttf").read_bytes()).decode()
+    html = ('<meta charset="utf-8"><style>@font-face{font-family:Cover;src:url(data:font/ttf;base64,' + font + ')}</style>') + html
+    chrome = next((c for c in ("google-chrome", "chromium", "chromium-browser") if shutil.which(c)), None)
+    if not chrome:
+        raise StepFailed("no Chrome for the cover")
+    page, png = out / "cover.html", out / "cover_model.png"
+    page.write_text(html)
+    prof = tempfile.mkdtemp()
+    try:
+        subprocess.run([chrome, "--headless=new", "--no-sandbox", "--disable-gpu", "--no-first-run", "--hide-scrollbars",
+                        "--host-resolver-rules=MAP * 127.0.0.1", f"--window-size={COVER_W},{COVER_H}",
+                        f"--user-data-dir={prof}", f"--screenshot={png}", page.resolve().as_uri()],
+                       check=True, timeout=90, capture_output=True)
+    finally:
+        shutil.rmtree(prof, ignore_errors=True)
+    im = Image.open(png).convert("RGB")
+    if im.size != (COVER_W, COVER_H) or len(set(im.resize((40, 70)).getdata())) < 40:
+        raise StepFailed(f"cover is the wrong size or nearly blank: {im.size}")
+    return png
 
 
 def run(args) -> dict:
@@ -60,27 +104,39 @@ def run(args) -> dict:
     wschema = {"type": "object", "required": ["languages"], "properties": {"languages": {
         "type": "array", "items": LANG_ITEM}}}
     wl = ", ".join(f"{c} ({n})" for c, n in LANGS)
-    words = cli.json_step("words", (
+    words_prompt = (
         f"Everyday English word: '{args.word}'. Give the single most common everyday translation a native speaker "
         f"would say for it in these languages, in this order: {wl}.\n"
         "For each: code; name (English name of the language); native (the word in its usual native script, "
         "lowercase for Latin scripts, no article; Hindi in Devanagari; Japanese in its usual written form, kanji if "
         "that is usual); guide (an English-reader pronunciation guide, Latin letters and hyphens only, stressed "
         "syllable in CAPITALS, at most 18 characters); tts_text (exactly what a TTS voice for that language should "
-        "read: equal to native for es/fr/it, Devanagari for hi, kana-only reading for ja). Exactly 5 entries."),
-        wschema, max_tokens=1500, check=words_check)
+        "read: equal to native for es/fr/it, Devanagari for hi, kana-only reading for ja). Guides: every part between "
+        "hyphens needs a vowel; a one-syllable word has no hyphen (write 'doodh', not 'DOOD-h'). Exactly 5 entries.")
+    words = cli.json_step("words", words_prompt, wschema, max_tokens=1500, check=words_check)
     langs = words["languages"]
 
     # 2) independent verification with a different model
     vschema = {"type": "object", "required": ["items"], "properties": {"items": {"type": "array", "items": {
         "type": "object", "required": ["code", "agree", "note"], "properties": {
             "code": {"type": "string"}, "agree": {"type": "boolean"}, "note": {"type": "string"}}}}}}
-    verify = cli.json_step("verify", (
-        f"Check these translations of the everyday English word '{args.word}'. For each language say agree=true only "
-        "if the native word is a correct, common everyday translation, the tts_text reads it correctly, and the "
-        "pronunciation guide is a fair approximation. Otherwise agree=false with a short note.\n" +
-        json.dumps(langs, ensure_ascii=False)), vschema, max_tokens=1200)
+    def verify_words(langs):
+        return cli.json_step("verify", (
+            f"Check these translations of the everyday English word '{args.word}'. For each language say agree=true only "
+            "if the native word is a correct, common everyday translation, the tts_text reads it correctly, and the "
+            "pronunciation guide is a fair approximation. Otherwise agree=false with a short note.\n" +
+            json.dumps(langs, ensure_ascii=False)), vschema, max_tokens=1200)
+
+    verify = verify_words(langs)
     disagree = [v for v in verify["items"] if not v["agree"]]
+    if disagree:  # exactly one second try, using the checker's notes; the same checker must then agree
+        result["first_try_disagreed"] = disagree
+        words = cli.json_step("words", words_prompt + "\n\nYour last answer was:\n" + json.dumps(langs, ensure_ascii=False) +
+                              "\nA second expert objected:\n" + json.dumps(disagree, ensure_ascii=False) +
+                              "\nFix those languages only, keep the others unchanged.", wschema, max_tokens=1500, check=words_check)
+        langs = words["languages"]
+        verify = verify_words(langs)
+        disagree = [v for v in verify["items"] if not v["agree"]]
     if len(verify["items"]) != 5 or disagree:
         raise StepFailed(f"translation check disagreed: {disagree or verify['items']}")
 
@@ -123,8 +179,18 @@ def run(args) -> dict:
     checks = B.video(data, out)
     result["checks_pass"] = checks["pass"]
 
-    # 6) AI judge on the contact sheet
-    jschema = {"type": "object", "required": ["score", "blocking", "notes"], "properties": {
+    # 6) cover (a failed or rejected cover falls back to the video frame, and result.json says so)
+    cover_png = None
+    try:
+        cover_png = make_cover(cli, data, out)
+    except BudgetExceeded:
+        raise
+    except Exception as e:
+        result["cover_error"] = f"{type(e).__name__}: {str(e)[:200]}"
+
+    # 7) AI judge on the contact sheet
+    jschema = {"type": "object", "required": ["score", "blocking", "notes", "cover_score", "cover_defects"], "properties": {
+        "cover_score": {"type": "number", "minimum": 0, "maximum": 100}, "cover_defects": {"type": "array", "items": {"type": "string"}},
         "score": {"type": "number", "minimum": 0, "maximum": 100},
         "blocking": {"type": "array", "items": {"type": "string"}}, "notes": {"type": "string"}}}
     judge = cli.json_step("judge", (
@@ -134,8 +200,13 @@ def run(args) -> dict:
         f"Expected words: {json.dumps([(x['name'], x['native'], x['guide']) for x in data['languages']], ensure_ascii=False)}.\n"
         "Score 0-100 for professional quality and clarity for a scrolling viewer. blocking = list of defects that must "
         "stop release: letters touching a box or label, hands covering the picture, text overlapping art or other text, cropped or unreadable text, missing-glyph boxes, cut-off "
-        "characters, a picture that does not show the word, wrong word, empty or broken frames. Empty list if none."),
-        jschema, images=[out / "sheet.jpg", out / "frame0.png"], max_tokens=1200)
+        "characters, a picture that does not show the word, wrong word, empty or broken frames. Empty list if none. "
+        + ("The third image is the separate cover: score it 0-100 in cover_score and list its defects (overlapping, cropped, "
+           "touching or hard-to-read text, wrong word, drawing not recognisable, broken layout) in cover_defects."
+           if cover_png else "There is no cover image: cover_score 0, cover_defects empty.")),
+        jschema, images=[out / "sheet.jpg", out / "frame0.png"] + ([cover_png] if cover_png else []), max_tokens=1500)
+    ok = bool(cover_png) and judge["cover_score"] >= 75 and not judge["cover_defects"]
+    result["cover"] = "model" if ok else "frame"
     result["judge"] = judge
     result["pass"] = bool(checks["pass"] and judge["score"] >= 75 and not judge["blocking"])
     return result

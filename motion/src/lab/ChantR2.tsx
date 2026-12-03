@@ -151,8 +151,8 @@ export const Person: React.FC<{ x: number; y: number; s: number; look: Look; fac
   const headY = -690 + 10 * p.nod;
   const g1 = p.g1, g2 = p.g2;
   // arm angles (deg); front arm outward = -face, back arm outward = +face
-  const front = (-10 - 155 * g1 + -30 * g2 + 26 * p.clap * (1 - g1)) * face;
-  const back = (6 - 34 * p.clap * (1 - g2)) * face;
+  const front = (-10 - 10 * g1 + -30 * g2 + 26 * p.clap * (1 - g1)) * face;
+  const back = (6 - 190 * g1 - 34 * p.clap * (1 - g2) * (1 - g1)) * face;
   const happy = p.clap > 0.6 || p.beat > 0.85;
   const brow = 10 * p.beat + 14 * p.talk + 10 * p.listen;
   const sx = 100 * face, bx = -100 * face;
@@ -174,9 +174,12 @@ export const Person: React.FC<{ x: number; y: number; s: number; look: Look; fac
       <rect x={-104 + 14 * face} y={-6} width={110} height={10} rx={5} fill="#000" opacity={0.25} />
       <rect x={-8 + 14 * face} y={-6} width={110} height={10} rx={5} fill="#000" opacity={0.25} />
       <g transform={`translate(0 ${bounce}) rotate(${p.talk * 3 * face} 0 -300)`}>
-        <g transform={`rotate(${back} ${bx} ${torsoY + 40})`}>
+        <g transform={`translate(0 ${-60 * g1}) rotate(${back} ${bx} ${torsoY + 40})`}>
           <rect x={bx - 26} y={torsoY + 30} width={52} height={230} rx={26} fill={look.topD} />
           <circle cx={bx} cy={torsoY + 268} r={30} fill={look.skinD} />
+          {g1 > 0.5 ? [-30, -10, 10, 30].map((a, i) => (
+            <rect key={i} x={bx - 7} y={torsoY + 284} width={14} height={34} rx={7} fill={look.skinD} transform={`rotate(${a} ${bx} ${torsoY + 268})`} />
+          )) : null}
         </g>
         <rect x={-120} y={torsoY} width={240} height={290} rx={70} fill={look.top} />
         <path d={`M${shade * 120} ${torsoY + 50} L${shade * 70} ${torsoY + 60} L${shade * 70} ${torsoY + 290} L${shade * 120} ${torsoY + 240} Z`} fill="#000" opacity={0.14} />
@@ -198,9 +201,6 @@ export const Person: React.FC<{ x: number; y: number; s: number; look: Look; fac
           <rect x={sx - 28} y={torsoY + 30} width={56} height={235} rx={28} fill={look.top} />
           <rect x={sx - 28} y={torsoY + 30} width={18} height={235} rx={9} fill="#000" opacity={0.12} />
           <circle cx={sx} cy={torsoY + 274} r={33} fill={look.skin} />
-          {g1 > 0.5 ? [-30, -10, 10, 30].map((a, i) => (
-            <rect key={i} x={sx - 7} y={torsoY + 290} width={14} height={34} rx={7} fill={look.skin} transform={`rotate(${a} ${sx} ${torsoY + 274})`} />
-          )) : null}
         </g>
         {p.clap > 0.85 ? [0, 1, 2, 3, 4].map((i) => (
           <path key={i} d={`M${hf.x} ${hf.y - 50} l 0 -36`} stroke="#FFF3B0" strokeWidth={10} strokeLinecap="round" transform={`rotate(${-60 + i * 30} ${hf.x} ${hf.y})`} />

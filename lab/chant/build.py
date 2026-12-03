@@ -70,7 +70,7 @@ L = {
     "chip": {"x": 240, "y": 132, "w": 600, "h": 62},
     "card": {"x": 70, "y": 214, "w": 940, "h": 500},
     "pips": {"x": 120, "y": 736, "w": 840, "h": 58},
-    "pic": {"x": 330, "y": 850, "w": 420, "h": 420},
+    "pic": {"x": 340, "y": 850, "w": 400, "h": 400},
     "charA": {"x": 178, "y": 1730, "s": 0.94},
     "charB": {"x": 902, "y": 1730, "s": 0.94},
     "horizon": 1330,
@@ -495,6 +495,20 @@ def layout_checks(props) -> dict:
         art[k] = {"x": c["x"] - 160 * c["s"], "y": c["y"] - 880 * c["s"], "w": 320 * c["s"], "h": 890 * c["s"]}
     bad = [f"{t} x {a}" for t in text for a in art if overlaps(text[t], art[a], 12)]
     bad += [f"{a} x {b}" for a in text for b in text if a < b and overlaps(text[a], text[b], 8)]
+    # arms: the raised (outer) arm stays away from the picture; the pointing (inner) hand stays below it
+    import math
+    P, c = L["pic"], L["charA"]
+    pic_left = P["x"] + P["w"] / 2 - 0.45 * P["w"] * 1.14
+    pic_bottom = P["y"] + P["h"] / 2 + 0.475 * P["h"] * 1.14 + 10
+    sway = math.sin(math.radians(2.5))
+    ear = c["x"] + c["s"] * 144 + 690 * c["s"] * sway
+    r = math.radians(40)
+    hand_x = c["x"] + c["s"] * (100 + 250 * math.sin(r) + 33)
+    hand_top = c["y"] - c["s"] * (520 - 250 * math.cos(r) + 33 + 22)
+    if hand_x > pic_left and hand_top < pic_bottom:
+        bad.append("pointing hand x picture")
+    if ear > pic_left + 14:  # tilt and pop never peak together; a graze of the ear at most
+        bad.append("head x picture")
     # safe area: text y 120..1440, x 60..1020 (top band; nothing textual near the right-side buttons below y 900)
     unsafe = [t for t, r in text.items() if r["x"] < 60 or r["x"] + r["w"] > 1020 or r["y"] < 120 or r["y"] + r["h"] > 1440 or
               (r["y"] + r["h"] > 900 and r["x"] + r["w"] > 888)]
