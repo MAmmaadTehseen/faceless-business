@@ -54,6 +54,11 @@ jobs:
         with:
           path: .hf
           key: tts-lab-chant-v1
+      - name: Required files and offline tests (before any paid call)
+        run: |
+          mkdir -p motion/public/fonts && cp assets/fonts/ofl/Poppins-ExtraBold.ttf motion/public/fonts/
+          test -s motion/public/grain.png
+          python lab/chant/test_offline.py
       - name: Remotion (npm ci + browser)
         working-directory: motion
         run: |
