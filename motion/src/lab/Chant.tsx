@@ -6,6 +6,7 @@ import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { useKitFont } from "./kit/text";
 import { FONT, W, H, clamp01, easeOutBack, mix, rgba, rand } from "./kit/core";
 import { Grain, Vignette } from "./kit/world";
+import { Backdrop, Person, Look, Splash, Motif, lastHit, popAt, skyStops, Scene, Hit } from "./ChantR2";
 
 type Shape = {
   t: "circle" | "ellipse" | "rect" | "path" | "polygon"; fill: string; stroke?: string; sw?: number; opacity?: number;
@@ -13,13 +14,14 @@ type Shape = {
   d?: string; points?: string; anim?: string;
 };
 type Lang = { code: string; name: string; native: string; guide: string; color: string; font: string;
-  nativeSize: number; guideSize: number; nameSize: number };
-type Card = { f: number; kind: "intro" | "lang" | "fast"; li: number; pop: boolean; showNative: number };
+  nativeSize: number; nativeBase: number; guideSize: number; nameSize: number; rowNativeSize: number; rowNameSize: number; scene: string };
+type Card = { f: number; kind: "intro" | "lang" | "round"; li: number; pop: boolean; showNative: number; echo: number };
 type Rect = { x: number; y: number; w: number; h: number };
 export type ChantProps = {
   frames: number; thumbFrame: number; mode?: string; word: string; hookA: string; hookB: string;
   hookSizeA: number; hookSizeB: number; chip: string; langs: Lang[]; beats: number[]; beatLen: number;
-  cards: Card[]; mouthA: number[]; mouthB: number[]; speakA: number[]; speakB: number[];
+  cards: Card[]; scenes: Scene[]; hits: Hit[]; roundBeats: number[]; gestA: number[]; gestB: number[];
+  wordUpper: string; wordSize: number; mouthA: number[]; mouthB: number[]; speakA: number[]; speakB: number[];
   picture: { shapes: Shape[] }; fastFrom: number; fastTo: number;
   L: { card: Rect; chip: Rect; pips: Rect; pic: Rect; charA: { x: number; y: number; s: number }; charB: { x: number; y: number; s: number };
     horizon: number; ground: number };
@@ -49,6 +51,7 @@ const Sky: React.FC<{ f: number; p: ChantProps }> = ({ f, p }) => {
   const k = pulse(f, p);
   const { horizon } = p.L;
   const sunX = 540, sunY = horizon - 40;
+  const st = skyStops(f, p.scenes);
   const clouds = [0, 1, 2, 3].map((i) => {
     const base = rand("cloud", i) * W;
     // drift is periodic over the loop so the last frame matches frame 0
@@ -61,10 +64,10 @@ const Sky: React.FC<{ f: number; p: ChantProps }> = ({ f, p }) => {
     <g>
       <defs>
         <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#1C3F8C" />
-          <stop offset="0.45" stopColor="#3D7BD9" />
-          <stop offset="0.8" stopColor="#F7B267" />
-          <stop offset="1" stopColor="#FFD9A0" />
+          <stop offset="0" stopColor={st[0]} />
+          <stop offset="0.45" stopColor={st[1]} />
+          <stop offset="0.8" stopColor={st[2]} />
+          <stop offset="1" stopColor={st[3]} />
         </linearGradient>
         <radialGradient id="sunglow" cx="50%" cy="50%" r="50%">
           <stop offset="0" stopColor="#FFF4C2" stopOpacity={0.95} />
@@ -101,7 +104,7 @@ const Land: React.FC<{ f: number; p: ChantProps }> = ({ f, p }) => {
   return (
     <g>
       {/* far hills */}
-      <path d={`M0 ${horizon - 30} Q 180 ${horizon - 170} 380 ${horizon - 50} T 760 ${horizon - 70} T 1080 ${horizon - 120} L1080 ${horizon + 80} L0 ${horizon + 80} Z`} fill="#7A9BC9" />
+      <g transform={`translate(0 ${horizon + 90}) scale(1 1.45) translate(0 ${-(horizon + 90)})`}><Backdrop f={f} N={p.frames} scenes={p.scenes} hz={horizon} /></g>
       <path d={`M0 ${horizon + 20} Q 260 ${horizon - 90} 520 ${horizon + 10} T 1080 ${horizon - 10} L1080 ${horizon + 140} L0 ${horizon + 140} Z`} fill="#5E9C6B" />
       {/* lake that mirrors the sun */}
       <ellipse cx={540} cy={horizon + 70} rx={420} ry={46} fill="#5FB4E8" />
@@ -178,114 +181,27 @@ const Picture: React.FC<{ f: number; p: ChantProps }> = ({ f, p }) => {
   const { pic } = p.L;
   const k = pulse(f, p);
   const fast = f >= p.fastFrom && f < p.fastTo;
-  const sc = (pic.w / 200) * (1 + (fast ? 0.06 : 0.03) * k);
+  const h = lastHit(f, p.hits);
+  const hk = h ? Math.exp(-h.age / 5) * (h.age < 2 ? h.age / 2 : 1) : 0;
+  const sc = (pic.w / 200) * (1 + (fast ? 0.05 : 0.03) * k + 0.14 * hk);
   const cx = pic.x + pic.w / 2, cy = pic.y + pic.h / 2;
   const bob = 10 * Math.sin((2 * Math.PI * f) / p.frames * 8);
   return (
     <g>
       <ellipse cx={cx} cy={p.L.horizon + 250} rx={150} ry={22} fill="#1E4D2B" opacity={0.35} />
-      <circle cx={cx} cy={cy} r={pic.w * 0.62} fill="#FFF3C4" opacity={0.22 + 0.15 * k} />
-      <circle cx={cx} cy={cy} r={pic.w * 0.5} fill="#FFFFFF" opacity={0.16 + 0.1 * k} />
+      <circle cx={cx} cy={cy} r={pic.w * 0.62} fill="#FFF3C4" opacity={0.1 + 0.08 * k} />
+      <circle cx={cx} cy={cy} r={pic.w * 0.5} fill="#FFFFFF" opacity={0.08 + 0.06 * k} />
       <g transform={`translate(${cx} ${cy + bob}) scale(${sc}) translate(-100 -100)`}>
         <PictureShapes shapes={p.picture.shapes} f={f} N={p.frames} />
       </g>
+      {h ? <Splash cx={cx} cy={cy - 40} age={h.age} color={p.langs[h.li].color} seed={h.li + 1} /> : null}
     </g>
   );
 };
 
-// ---------- characters (original, flat-shaded) ----------
-type Look = { skin: string; skinD: string; hair: string; top: string; topD: string; legs: string; shoe: string; hat?: string };
+// ---------- characters (original, flat-shaded; drawn in ChantR2.tsx) ----------
 const LOOK_A: Look = { skin: "#F2C29B", skinD: "#D99F78", hair: "#3B2416", top: "#F0803C", topD: "#C9612A", legs: "#2D4A7A", shoe: "#F5F5F5" };
 const LOOK_B: Look = { skin: "#8D5A3B", skinD: "#6E4129", hair: "#1A1210", top: "#14A3A3", topD: "#0E7C7C", legs: "#3A3350", shoe: "#FFCF3F", hat: "#FFCF3F" };
-
-const Person: React.FC<{ x: number; y: number; s: number; look: Look; face: 1 | -1; mouth: number; talk: number;
-  blink: boolean; bob: number; arm: number; isB: boolean }> = ({ x, y, s, look, face, mouth, talk, blink, bob, arm, isB }) => {
-  // origin = feet centre; height ~800 units at s=1. face = 1 looks right.
-  const shade = face === 1 ? -1 : 1; // the shaded side is away from the sun (centre)
-  const torsoY = -560 + bob;
-  const headY = -690 + bob * 1.2;
-  const armUp = arm; // 0 rest .. 1 raised
-  const lean = talk * 3 * face;
-  return (
-    <g transform={`translate(${x} ${y}) scale(${s})`}>
-      <ellipse cx={0} cy={6} rx={150} ry={26} fill="#173D22" opacity={0.4} />
-      {/* legs */}
-      <rect x={-78} y={-300} width={66} height={292} rx={30} fill={look.legs} />
-      <rect x={12} y={-300} width={66} height={292} rx={30} fill={look.legs} />
-      <rect x={shade > 0 ? 40 : -78} y={-300} width={30} height={292} rx={15} fill="#000" opacity={0.15} />
-      <ellipse cx={-50 + 14 * face} cy={-6} rx={58} ry={26} fill={look.shoe} />
-      <ellipse cx={46 + 14 * face} cy={-6} rx={58} ry={26} fill={look.shoe} />
-      <rect x={-104 + 14 * face} y={-6} width={110} height={10} rx={5} fill="#000" opacity={0.25} />
-      <rect x={-8 + 14 * face} y={-6} width={110} height={10} rx={5} fill="#000" opacity={0.25} />
-      <g transform={`rotate(${lean} 0 -300)`}>
-        {/* back arm */}
-        <g transform={`rotate(${-12 * face} ${-100 * face} ${torsoY + 40})`}>
-          <rect x={-100 * face - 26} y={torsoY + 30} width={52} height={230} rx={26} fill={look.topD} />
-          <circle cx={-100 * face} cy={torsoY + 268} r={30} fill={look.skinD} />
-        </g>
-        {/* torso */}
-        <rect x={-120} y={torsoY} width={240} height={290} rx={70} fill={look.top} />
-        <path d={`M${shade * 120} ${torsoY + 50} L${shade * 70} ${torsoY + 60} L${shade * 70} ${torsoY + 290} L${shade * 120} ${torsoY + 240} Z`} fill="#000" opacity={0.14} />
-        {isB ? (
-          <g>
-            <rect x={-4} y={torsoY + 40} width={8} height={250} fill="#0B5E5E" />
-            <circle cx={0} cy={torsoY + 70} r={9} fill="#E6F7F7" />
-            <path d={`M-60 ${torsoY} L0 ${torsoY + 60} L60 ${torsoY} Z`} fill="#F2F2F2" />
-          </g>
-        ) : (
-          <g>
-            <rect x={-70} y={torsoY + 170} width={140} height={70} rx={20} fill={look.topD} />
-            <rect x={-30} y={torsoY + 10} width={8} height={80} rx={4} fill="#FFF1E6" />
-            <rect x={22} y={torsoY + 10} width={8} height={80} rx={4} fill="#FFF1E6" />
-          </g>
-        )}
-        {/* front arm: raises on the character's beat */}
-        <g transform={`rotate(${(-10 - 55 * armUp) * face} ${100 * face} ${torsoY + 40})`}>
-          <rect x={100 * face - 28} y={torsoY + 30} width={56} height={235} rx={28} fill={look.top} />
-          <rect x={100 * face - 28} y={torsoY + 30} width={18} height={235} rx={9} fill="#000" opacity={0.12} />
-          <circle cx={100 * face} cy={torsoY + 274} r={33} fill={look.skin} />
-        </g>
-        {/* neck + head */}
-        <rect x={-30} y={headY + 90} width={60} height={60} fill={look.skinD} />
-        <g transform={`rotate(${talk * 4 * face} 0 ${headY + 100})`}>
-          <circle cx={-118} cy={headY + 10} r={24} fill={look.skinD} />
-          <circle cx={118} cy={headY + 10} r={24} fill={look.skinD} />
-          <circle cx={0} cy={headY} r={120} fill={look.skin} />
-          <path d={`M${shade * 120} ${headY} A120 120 0 0 ${shade > 0 ? 1 : 0} ${shade * 20} ${headY + 118} A140 140 0 0 ${shade > 0 ? 0 : 1} ${shade * 120} ${headY} Z`} fill={look.skinD} opacity={0.5} />
-          {isB ? (
-            <g>
-              <path d={`M-124 ${headY - 20} Q -120 ${headY - 150} 0 ${headY - 150} Q 120 ${headY - 150} 124 ${headY - 20} L 124 ${headY - 50} L -124 ${headY - 50} Z`} fill={look.hat} />
-              <rect x={-130} y={headY - 62} width={260} height={44} rx={20} fill="#E5A800" />
-              <circle cx={0} cy={headY - 158} r={30} fill="#FFE27A" />
-            </g>
-          ) : (
-            <path d={`M-122 ${headY + 10} Q -130 ${headY - 140} 10 ${headY - 132} Q 120 ${headY - 126} 124 ${headY} Q 90 ${headY - 70} 30 ${headY - 64} Q -40 ${headY - 90} -84 ${headY - 40} Q -100 ${headY - 20} -122 ${headY + 10} Z`} fill={look.hair} />
-          )}
-          {/* eyes look toward the centre */}
-          {[-44, 44].map((ex, i) => (
-            <g key={i}>
-              {blink ? (
-                <rect x={ex - 22} y={headY + 2} width={44} height={7} rx={3.5} fill={INK} />
-              ) : (
-                <g>
-                  <ellipse cx={ex} cy={headY + 4} rx={24} ry={28} fill="#FFFFFF" />
-                  <circle cx={ex + 9 * face} cy={headY + 8} r={13} fill={INK} />
-                  <circle cx={ex + 13 * face} cy={headY + 2} r={4.5} fill="#FFFFFF" />
-                </g>
-              )}
-              <rect x={ex - 22} y={headY - 44 - 8 * talk} width={44} height={10} rx={5} fill={look.hair} />
-            </g>
-          ))}
-          <circle cx={-72} cy={headY + 52} r={16} fill="#F07A7A" opacity={0.35} />
-          <circle cx={72} cy={headY + 52} r={16} fill="#F07A7A" opacity={0.35} />
-          {/* mouth: opens with the voice envelope */}
-          <ellipse cx={8 * face} cy={headY + 66} rx={26 + 6 * mouth} ry={5 + 26 * mouth} fill="#5A1A22" />
-          {mouth > 0.25 ? <ellipse cx={8 * face} cy={headY + 66 + 14 * mouth} rx={16} ry={8 * mouth} fill="#E86A7A" /> : null}
-        </g>
-      </g>
-    </g>
-  );
-};
 
 // ---------- the word card ----------
 const CardView: React.FC<{ f: number; p: ChantProps }> = ({ f, p }) => {
@@ -309,29 +225,48 @@ const CardView: React.FC<{ f: number; p: ChantProps }> = ({ f, p }) => {
           <rect x={card.x + 60} y={card.y + 262} width={card.w - 120} height={p.hookSizeB + 40} rx={(p.hookSizeB + 40) / 2} fill="#FFCF3F" />
           <text x={cx} y={card.y + 262 + p.hookSizeB + 6} fontFamily={SANS} fontWeight={800} fontSize={p.hookSizeB} fill={INK} textAnchor="middle">{p.hookB}</text>
         </g>
+      ) : cur.kind === "round" ? (
+        <g>
+          {p.langs.map((L, i) => {
+            const rowH = 84, gap = 8, y = card.y + 24 + i * (rowH + gap);
+            const on = f >= p.roundBeats[i];
+            const rp = on ? popAt(f, p.roundBeats[i], 6, 2.4) : 1;
+            const rx = card.x + 40, rw = card.w - 80;
+            return (
+              <g key={i} transform={`translate(${cx} ${y + rowH / 2}) scale(${on ? 0.9 + 0.1 * rp : 1}) translate(${-cx} ${-(y + rowH / 2)})`}>
+                <rect x={rx} y={y} width={rw} height={rowH} rx={rowH / 2} fill={on ? L.color : "#EEF0F4"} stroke={on ? "none" : "#C9CED8"} strokeWidth={4} />
+                <text x={rx + 40} y={y + rowH / 2 + L.rowNameSize * 0.36} fontFamily={SANS} fontWeight={800} fontSize={L.rowNameSize} fill={on ? INK : "#9AA3B2"}>{L.name.toUpperCase()}</text>
+                {on ? <text x={rx + rw - 40} y={y + rowH / 2 + L.rowNativeSize * 0.36} fontFamily={L.font} fontWeight={800} fontSize={L.rowNativeSize} fill={INK} textAnchor="end">{L.native}</text>
+                  : <text x={rx + rw - 40} y={y + rowH / 2 + 14} fontFamily={SANS} fontWeight={800} fontSize={40} fill="#B4BBC8" textAnchor="end">{L.guide}</text>}
+              </g>
+            );
+          })}
+        </g>
       ) : (
         (() => {
           const L = p.langs[cur.li];
           const show = f >= cur.showNative;
-          const np = show ? easeOutBack(clamp01((f - cur.showNative) / 7), 2.6) : 0;
-          const chipW = Math.min(card.w - 120, L.nameSize * (L.name.length * 0.68) + 90);
+          const np = popAt(f, cur.showNative);
+          const ep = cur.echo && f >= cur.echo ? Math.exp(-(f - cur.echo) / 5) : 0;
+          const chipW = Math.min(480, L.nameSize * (L.name.length * 0.68) + 90);
+          const nb = card.y + L.nativeBase, nm = card.y + 242;
           return (
             <g>
-              <rect x={cx - chipW / 2} y={card.y + 34} width={chipW} height={L.nameSize + 34} rx={(L.nameSize + 34) / 2} fill={L.color} />
-              <text x={cx} y={card.y + 34 + L.nameSize + 4} fontFamily={SANS} fontWeight={800} fontSize={L.nameSize} fill={INK} textAnchor="middle">{L.name.toUpperCase()}</text>
+              <rect x={cx - chipW / 2} y={card.y + 28} width={chipW} height={L.nameSize + 30} rx={(L.nameSize + 30) / 2} fill={L.color} />
+              <text x={cx} y={card.y + 28 + L.nameSize + 2} fontFamily={SANS} fontWeight={800} fontSize={L.nameSize} fill={INK} textAnchor="middle">{L.name.toUpperCase()}</text>
+              <text x={card.x + 48} y={card.y + 76} fontFamily={SANS} fontWeight={800} fontSize={p.wordSize} fill="#7A8496">{p.wordUpper}</text>
+              <text x={card.x + card.w - 48} y={card.y + 76} fontFamily={SANS} fontWeight={800} fontSize={44} fill="#7A8496" textAnchor="end">{cur.li + 1}/{p.langs.length}</text>
               {show ? (
-                <g transform={`translate(${cx} ${card.y + 240}) scale(${np}) translate(${-cx} ${-(card.y + 240)})`}>
-                  <text x={cx} y={card.y + 300} fontFamily={L.font} fontWeight={800} fontSize={L.nativeSize} fill={INK} textAnchor="middle">{L.native}</text>
+                <g transform={`translate(${cx} ${nm}) scale(${Math.min(1.1, np * (1 + 0.1 * ep))}) translate(${-cx} ${-nm})`}>
+                  <text x={cx} y={nb} fontFamily={L.font} fontWeight={800} fontSize={L.nativeSize} fill={INK} textAnchor="middle">{L.native}</text>
                 </g>
               ) : (
-                <text x={cx} y={card.y + 280} fontFamily={SANS} fontWeight={800} fontSize={120} fill={mix(L.color, "#FFFFFF", 0.35)} textAnchor="middle">?</text>
+                <Motif cx={cx} cy={card.y + 240} color={L.color} f={f} beatLen={p.beatLen} />
               )}
-              {show ? (
-                <g opacity={clamp01((f - cur.showNative) / 4)}>
-                  <rect x={card.x + 70} y={card.y + 350} width={card.w - 140} height={L.guideSize + 36} rx={20} fill={rgba(L.color, 0.22)} />
-                  <text x={cx} y={card.y + 350 + L.guideSize + 8} fontFamily={SANS} fontWeight={800} fontSize={L.guideSize} fill={mix(L.color, INK, 0.55)} textAnchor="middle">{L.guide}</text>
-                </g>
-              ) : null}
+              <rect x={card.x + 80} y={card.y + 372} width={card.w - 160} height={L.guideSize + 36} rx={(L.guideSize + 36) / 2}
+                fill={show ? rgba(L.color, 0.22 + 0.3 * ep) : "#EEF0F4"} />
+              <text x={cx} y={card.y + 372 + L.guideSize + 6} fontFamily={SANS} fontWeight={800} fontSize={L.guideSize}
+                fill={show ? mix(L.color, INK, 0.55) : "#A9B0BD"} textAnchor="middle">{L.guide}</text>
             </g>
           );
         })()
@@ -349,7 +284,7 @@ const Pips: React.FC<{ f: number; p: ChantProps }> = ({ f, p }) => {
   return (
     <g>
       {p.langs.map((L, i) => {
-        const reached = cur.kind === "fast" || (cur.kind === "lang" && i <= cur.li) || cur.kind === "intro";
+        const reached = cur.kind === "round" || (cur.kind === "lang" && i <= cur.li) || cur.kind === "intro";
         const active = cur.kind !== "intro" && i === cur.li;
         const x = pips.x + i * (w + gap);
         return (
@@ -370,11 +305,19 @@ export const Chant: React.FC<ChantProps> = (p) => {
   const f = Math.min(frame, p.frames - 1);
   const k = pulse(f, p);
   const N = p.frames;
-  const bobA = -14 * pulse(f, p);
-  const bobB = -14 * pulse(f, p);
   const mA = p.mouthA[f] ?? 0, mB = p.mouthB[f] ?? 0;
   const sA = p.speakA[f] ?? 0, sB = p.speakB[f] ?? 0;
-  const blinkA = (f + 7) % 83 < 4, blinkB = (f + 41) % 97 < 4;
+  // claps on beats 1 and 3 of each bar (not during the closing roll), by whoever is not speaking
+  let clapK = 0;
+  p.beats.forEach((bt, i) => { if (i % 4 % 2 === 1 && i < 29) clapK = Math.max(clapK, Math.exp(-((f - bt) ** 2) / (2 * 2.2 * 2.2))); });
+  const sway = 2.5 * Math.sin((2 * Math.PI * f * 16) / N);
+  const soft = (a: number[], v: number) => { let n = 0; for (let d = -3; d <= 3; d++) if ((a[Math.max(0, Math.min(N - 1, f + d))] ?? 0) === v) n++; return n / 7; };
+  const pose = (m: number, s_: number, other: number, g: number, gs: number[], blink: boolean, side: number) => ({
+    mouth: m, talk: s_, blink, beat: k, sway: side * sway, gest: g, g1: soft(gs, 1), g2: soft(gs, 2),
+    clap: s_ > 0.4 ? 0 : clapK, nod: s_ > 0.4 ? 0 : other * Math.max(0, Math.sin((2 * Math.PI * f) / p.beatLen)),
+    listen: s_ > 0.4 ? 0 : other });
+  const poseA = pose(mA, sA, sB, p.gestA[f] ?? 0, p.gestA, (f + 7) % 83 < 4, 1);
+  const poseB = pose(mB, sB, sA, p.gestB[f] ?? 0, p.gestB, (f + 41) % 97 < 4, -1);
   const fast = f >= p.fastFrom && f < p.fastTo;
   const sceneZoom = 1 + 0.01 * k + (fast ? 0.01 : 0);
   return (
@@ -391,10 +334,8 @@ export const Chant: React.FC<ChantProps> = (p) => {
             const col = p.langs[i % p.langs.length].color;
             return <rect key={i} x={x} y={y} width={18} height={10} rx={3} fill={col} transform={`rotate(${u * 720 + i * 40} ${x + 9} ${y + 5})`} />;
           }) : null}
-          <Person x={p.L.charA.x} y={p.L.charA.y} s={p.L.charA.s} look={LOOK_A} face={1} mouth={mA} talk={sA}
-            blink={blinkA} bob={bobA} arm={sA} isB={false} />
-          <Person x={p.L.charB.x} y={p.L.charB.y} s={p.L.charB.s} look={LOOK_B} face={-1} mouth={mB} talk={sB}
-            blink={blinkB} bob={bobB} arm={fast ? 0.5 + 0.5 * k : sB} isB />
+          <Person x={p.L.charA.x} y={p.L.charA.y} s={p.L.charA.s} look={LOOK_A} face={1} isB={false} p={poseA} />
+          <Person x={p.L.charB.x} y={p.L.charB.y} s={p.L.charB.s} look={LOOK_B} face={-1} isB p={poseB} />
         </g>
         <Vignette strength={0.3} />
         {/* series chip */}

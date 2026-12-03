@@ -5,7 +5,7 @@
   "properties": {
     "id": {"type": "string", "pattern": "^[a-z0-9-]{2,40}$"},
     "word": {"type": "string", "pattern": "^[A-Za-z][A-Za-z -]{0,18}$"},
-    "bpm": {"type": "number", "minimum": 96, "maximum": 110},
+    "bpm": {"type": "number", "minimum": 76, "maximum": 110},
     "hook": {"type": "string", "minLength": 6, "maxLength": 34},
     "title": {"type": "string", "minLength": 10, "maxLength": 90},
     "description": {"type": "string", "minLength": 20, "maxLength": 900},

@@ -1,6 +1,6 @@
 """lab/chant/daily.py: tier B. One word -> data file -> voices -> render -> checks -> AI judge -> result.json.
 
-  python lab/chant/daily.py --word water [--id water] [--max-usd 0.60] [--bpm 96]
+  python lab/chant/daily.py --word water [--id water] [--max-usd 0.60] [--bpm 80]
 
 Steps (provider:model from lab/kit/llm_config.json, env LAB_STEP_<NAME> overrides one step):
   words   (lunaroute:glm-5.3, thinking off)  native / guide / tts_text for es fr it hi ja
@@ -133,7 +133,7 @@ def run(args) -> dict:
         f"words; a card shows native script, a pronunciation guide and the language name. Word: '{data['word']}'. "
         f"Expected words: {json.dumps([(x['name'], x['native'], x['guide']) for x in data['languages']], ensure_ascii=False)}.\n"
         "Score 0-100 for professional quality and clarity for a scrolling viewer. blocking = list of defects that must "
-        "stop release: text overlapping art or other text, cropped or unreadable text, missing-glyph boxes, cut-off "
+        "stop release: letters touching a box or label, hands covering the picture, text overlapping art or other text, cropped or unreadable text, missing-glyph boxes, cut-off "
         "characters, a picture that does not show the word, wrong word, empty or broken frames. Empty list if none."),
         jschema, images=[out / "sheet.jpg", out / "frame0.png"], max_tokens=1200)
     result["judge"] = judge
@@ -146,7 +146,7 @@ def main():
     ap.add_argument("--word", required=True)
     ap.add_argument("--id")
     ap.add_argument("--max-usd", type=float, default=0.60)
-    ap.add_argument("--bpm", type=float, default=96)
+    ap.add_argument("--bpm", type=float, default=80)
     args = ap.parse_args()
     wid = args.id or re.sub(r"[^a-z0-9]+", "-", args.word.lower()).strip("-")
     out = B.LAB / "out" / f"chant-{wid}"

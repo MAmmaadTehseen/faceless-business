@@ -17,6 +17,13 @@ bad["languages"][4]["tts_text"] = "水"
 assert daily.words_check({"languages": bad["languages"]}), "kana rule must fire"
 bad["bpm"] = 120
 assert any("bpm" in e for e in llm.validate(bad, daily.SCHEMA))
+bad["bpm"] = 70  # round 2: slower pace allowed down to 76, not below
+assert any("bpm" in e for e in llm.validate(bad, daily.SCHEMA))
+assert fx["bpm"] == 80
+assert "default=80" in (HERE / "daily.py").read_text(), "daily default bpm must be 80"
+for ok in (76, 80, 110):
+    good = json.loads(json.dumps(fx)); good["bpm"] = ok
+    assert llm.validate(good, daily.SCHEMA) == [], ok
 
 with tempfile.TemporaryDirectory() as d:
     c = llm.Client(Path(d), max_usd=0.60)

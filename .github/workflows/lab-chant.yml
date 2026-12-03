@@ -22,6 +22,10 @@ jobs:
   chant:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        word: ${{ inputs.word && fromJSON(format('["{0}"]', inputs.word)) || fromJSON('["milk","bread","friend"]') }}
     env:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       LUNAROUTE_API_KEY: ${{ secrets.LUNAROUTE_API_KEY }}
@@ -66,7 +70,7 @@ jobs:
           npx remotion browser ensure
       - name: Chant Short (models, voices, render, checks, judge)
         env:
-          WORD: ${{ inputs.word || 'milk' }}
+          WORD: ${{ matrix.word }}
           MAX_USD: ${{ inputs.max_usd || '0.60' }}
         run: |
           [[ "$WORD" =~ ^[A-Za-z][A-Za-z\ -]{0,18}$ ]] || { echo "invalid word" >&2; exit 1; }
@@ -76,7 +80,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: lab-chant-${{ github.run_id }}
+          name: lab-chant-${{ github.run_id }}-${{ matrix.word }}
           path: |
             lab/out/chant-*/final.mp4
             lab/out/chant-*/frame0.png

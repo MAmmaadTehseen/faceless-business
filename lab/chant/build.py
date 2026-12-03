@@ -7,8 +7,9 @@ Usage (node on PATH, e.g. via lab/nb.py-style wrapper below):
   .venv/bin/python lab/chant/build.py <id> all
 Data file path may also be given directly (anything ending .json).
 
-Structure (32 beats, loops): intro bar [EN word, -, "five", "languages"], five language bars
-[language name (A), -, native (B), native (B)], fast round [5 natives on 5 beats, 3-beat fill].
+Structure (32 beats at ~80 bpm = 24 s, loops): intro bar [EN word, -, "five", "ways"], five language bars
+[language name (echoer), -, native (speaker), echo (echoer)]; speaker alternates B, A, B, A, B per bar;
+relaxed roundup [5 natives on 5 beats, alternating], 3-beat fill.
 """
 from __future__ import annotations
 
@@ -45,6 +46,16 @@ VOICES = {  # brief: es ef_dora, fr ff_siwis, it if_sara, hi hf_alpha, ja jf_alp
     "hi": {"backend": "kokoro", "lang": "h", "voice": "hf_alpha"},
     "ja": {"backend": "kokoro", "lang": "j", "voice": "jf_alpha"},
 }
+# character B (hat) uses second voices; French has only one Kokoro voice, so both characters share it
+NARRATOR_B = {"backend": "kokoro", "lang": "a", "voice": "am_puck"}
+VOICES_B = {**VOICES,
+            "es": {"backend": "kokoro", "lang": "e", "voice": "em_alex"},
+            "it": {"backend": "kokoro", "lang": "i", "voice": "im_nicola"},
+            "hi": {"backend": "kokoro", "lang": "h", "voice": "hm_omega"},
+            "ja": {"backend": "kokoro", "lang": "j", "voice": "jm_kumo"}}
+NATIVE_BOX = (128, 356)  # native word must stay inside these y offsets of the card (chip above, guide pill below)
+POP_MAX = 1.1            # echo pop scale
+SCENES = {"es": "hills", "fr": "coast", "it": "vineyard", "hi": "river", "ja": "mountain"}
 COLORS = {"es": "#FF8A3D", "fr": "#4DA3FF", "it": "#3DDC84", "hi": "#FF5FA2", "ja": "#B48CFF"}
 FONTS = {
     "latin": (REPO / "assets/fonts/ofl/Poppins-ExtraBold.ttf", 0, "'Poppins ExtraBold', sans-serif"),
@@ -57,11 +68,11 @@ ALIGN_MS = 40
 # layout (px). Text: chip, card, pips. Art: picture, characters. Python checks overlaps.
 L = {
     "chip": {"x": 240, "y": 132, "w": 600, "h": 62},
-    "card": {"x": 80, "y": 218, "w": 920, "h": 470},
-    "pips": {"x": 120, "y": 712, "w": 840, "h": 62},
-    "pic": {"x": 360, "y": 850, "w": 360, "h": 360},
-    "charA": {"x": 210, "y": 1730, "s": 1.0},
-    "charB": {"x": 870, "y": 1730, "s": 1.0},
+    "card": {"x": 70, "y": 214, "w": 940, "h": 500},
+    "pips": {"x": 120, "y": 736, "w": 840, "h": 58},
+    "pic": {"x": 330, "y": 850, "w": 420, "h": 420},
+    "charA": {"x": 178, "y": 1730, "s": 0.94},
+    "charB": {"x": 902, "y": 1730, "s": 0.94},
     "horizon": 1330,
     "ground": 1560,
 }
@@ -141,6 +152,26 @@ def fit(s: str, maxw: float, start: int, lo: int = 40, script: str = "latin") ->
     return size
 
 
+def ink(s: str, size: int, script: str) -> tuple[int, int]:
+    """Ink top/bottom relative to the baseline (negative = above)."""
+    from PIL import ImageFont
+    path, idx, _ = FONTS[script]
+    font = ImageFont.truetype(str(path), size, index=idx, layout_engine=ImageFont.Layout.RAQM
+                              if script != "latin" else ImageFont.Layout.BASIC)
+    b = font.getbbox(s, anchor="ls")
+    return b[1], b[3]
+
+
+def fit_native(s: str, maxw: float, start: int, script: str) -> tuple[int, int]:
+    """(size, baseline offset in the card): ink centred in NATIVE_BOX, fits it even at the pop scale."""
+    size = fit(s, maxw, start, 60, script)
+    box = NATIVE_BOX[1] - NATIVE_BOX[0]
+    while size > 60 and (lambda t: (t[1] - t[0]) * POP_MAX)(ink(s, size, script)) > box - 8:
+        size -= 2
+    t, b = ink(s, size, script)
+    return size, int(round(sum(NATIVE_BOX) / 2 - (t + b) / 2))
+
+
 # ---------------- voices on the beat ----------------
 def synth(text: str, spec: dict, cache: Path) -> np.ndarray:
     key = hashlib.sha256(json.dumps([text, spec, "v1"], ensure_ascii=False).encode()).hexdigest()[:16]
@@ -197,11 +228,14 @@ def plan(data: dict) -> list[dict]:
           {"beat": 3, "who": "A", "kind": "en", "text": "ways", "spec": NARRATOR}]
     for i, lg in enumerate(data["languages"]):
         b = 4 + 4 * i
-        ev.append({"beat": b, "who": "A", "kind": "name", "li": i, "text": lg["name"], "spec": NARRATOR})
-        for d in (2, 3):
-            ev.append({"beat": b + d, "who": "B", "kind": "native", "li": i, "text": lg["tts_text"], "spec": VOICES[lg["code"]]})
+        sp = "B" if i % 2 == 0 else "A"  # who teaches the native word alternates each bar
+        ec = "A" if sp == "B" else "B"   # the other one announces the language and repeats after
+        ev.append({"beat": b, "who": ec, "kind": "name", "li": i, "text": lg["name"], "spec": NARRATOR_B if ec == "B" else NARRATOR})
+        ev.append({"beat": b + 2, "who": sp, "kind": "native", "li": i, "text": lg["tts_text"], "spec": (VOICES_B if sp == "B" else VOICES)[lg["code"]]})
+        ev.append({"beat": b + 3, "who": ec, "kind": "echo", "li": i, "text": lg["tts_text"], "spec": (VOICES_B if ec == "B" else VOICES)[lg["code"]]})
     for i, lg in enumerate(data["languages"]):
-        ev.append({"beat": 24 + i, "who": "B", "kind": "fast", "li": i, "text": lg["tts_text"], "spec": VOICES[lg["code"]]})
+        ev.append({"beat": 24 + i, "who": "B" if i % 2 == 0 else "A", "kind": "fast", "li": i,
+                   "text": lg["tts_text"], "spec": (VOICES_B if i % 2 == 0 else VOICES)[lg["code"]]})
     return ev
 
 
@@ -261,7 +295,7 @@ def build_audio(data: dict, out: Path) -> dict:
         errs.append(abs(p["err_ms"]))
     sf.write(out / "voice_stem.wav", voice, SR)
     music = beat_track(bpm, T, data)
-    ln = audio.mix(voice, music, T, out / "mix.wav", duck_db=5.0)
+    ln = audio.mix(voice, music, T, out / "mix.wav", duck_db=8.0)
     frames = int(round(T * FPS))
     mouth = {}
     for who, st in stems.items():
@@ -279,112 +313,170 @@ def build_audio(data: dict, out: Path) -> dict:
             for f in range(max(0, f0 - 2), min(frames, f1 + 6)):
                 s[f] = 1.0 if f0 <= f <= f1 else 0.5
         speak[who] = [round(float(x), 2) for x in s]
+    gest = {}
+    for who in ("A", "B"):  # 1 = native word (arm up), 2 = other words (arms open); ramps in/out
+        g = np.zeros(frames)
+        for p in placed:
+            if p["who"] != who:
+                continue
+            val = 1.0 if p["kind"] in ("native", "fast", "echo") else 2.0
+            f0, f1 = int(p["beat_s"] * FPS), int((p["beat_s"] + p["dur"]) * FPS)
+            for f in range(max(0, f0 - 3), min(frames, f1 + 8)):
+                g[f] = val
+        gest[who] = [round(float(x), 1) for x in g]
     stats = {"bpm": bpm, "seconds": round(T, 3), "frames": frames, "lufs": ln["I"], "true_peak": ln["TP"],
              "first_word_s": placed[0]["onset_s"], "max_align_err_ms": round(max(errs), 1),
              "max_stretch": max(p["stretch"] for p in placed), "words": placed}
     (out / "audio_stats.json").write_text(json.dumps(stats, indent=1, ensure_ascii=False))
-    props = make_props(data, frames, bpm, beat_t, placed, mouth, speak)
+    props = make_props(data, frames, bpm, beat_t, placed, mouth, speak, gest)
     (out / "props.json").write_text(json.dumps(props, ensure_ascii=False))
     print(json.dumps({k: v for k, v in stats.items() if k != "words"}, indent=1))
     return stats
 
 
 # ---------------- beat (made in code, loops seamlessly) ----------------
+DROP = (22, 23)  # drums and bass drop out under the last native + echo, then the roundup lands
+
+
 def beat_track(bpm: float, T: float, data: dict) -> np.ndarray:
     R = audio.RATE
     n = int(round(T * R))
-    buf = np.zeros(n + R * 2, np.float32)
+    buf = np.zeros(n + R * 3, np.float32)
     bl = 60.0 / bpm
     rng = np.random.default_rng(7)
 
     def add(t, x, g):
         i = int(round(t * R))
+        if i < 0:
+            x, i = x[-i:], 0
         buf[i:i + len(x)] += (x * g).astype(np.float32)
 
-    def kick():
-        t = np.arange(int(0.32 * R)) / R
-        f = 45 + 95 * np.exp(-t * 28)
-        return np.sin(2 * np.pi * np.cumsum(f) / R) * np.exp(-t * 9)
+    def env(t, att, dec):
+        return np.minimum(1, t / att) * np.exp(-t * dec)
+
+    def kick():  # soft, round: low sweep, no click
+        t = np.arange(int(0.4 * R)) / R
+        f = 48 + 52 * np.exp(-t * 22)
+        return np.tanh(1.4 * np.sin(2 * np.pi * np.cumsum(f) / R)) * env(t, 0.004, 7)
+
+    def tom(f0):
+        t = np.arange(int(0.25 * R)) / R
+        f = f0 * (1 + 0.5 * np.exp(-t * 30))
+        return np.sin(2 * np.pi * np.cumsum(f) / R) * env(t, 0.002, 14)
 
     def clap():
-        t = np.arange(int(0.18 * R)) / R
-        x = rng.standard_normal(len(t))
-        x = np.convolve(x, [1, -0.9], "same")
-        return x * (np.exp(-t * 30) + 0.4 * np.exp(-((t - 0.012) * 200) ** 2)) * 0.5
+        t = np.arange(int(0.2 * R)) / R
+        x = np.convolve(rng.standard_normal(len(t)), [0.5, 0, -0.5], "same")
+        bursts = sum(np.exp(-((t - d) * 260) ** 2) for d in (0.0, 0.011, 0.022))
+        return x * (0.6 * np.exp(-t * 24) + 0.5 * bursts) * 0.45
 
-    def hat(open_=False):
-        t = np.arange(int((0.12 if open_ else 0.04) * R)) / R
-        x = np.diff(rng.standard_normal(len(t) + 1))
-        return x * np.exp(-t * (25 if open_ else 90)) * 0.35
+    def shaker(acc):
+        t = np.arange(int(0.07 * R)) / R
+        x = np.diff(np.diff(rng.standard_normal(len(t) + 2)))
+        return x * np.minimum(1, t / 0.012) * np.exp(-t * 60) * (0.22 if acc else 0.13)
 
-    def tone(freq, dur, kind="bass"):
+    def bass(freq, dur):
         t = np.arange(int(dur * R)) / R
-        if kind == "bass":
-            x = np.sin(2 * np.pi * freq * t) + 0.35 * np.sin(4 * np.pi * freq * t)
-            return x * np.exp(-t * 4.5) * np.minimum(1, t / 0.005)
-        x = sum(np.sin(2 * np.pi * freq * m * t) / m for m in (1, 2, 3))  # soft pluck
-        return x * np.exp(-t * 7) * np.minimum(1, t / 0.003)
+        x = np.sin(2 * np.pi * freq * t) + 0.28 * np.sin(4 * np.pi * freq * t) + 0.08 * np.sin(6 * np.pi * freq * t)
+        e = np.minimum(1, t / 0.006) * np.exp(-t * 2.2)
+        e[-int(0.02 * R):] *= np.linspace(1, 0, int(0.02 * R))
+        return x * e
 
-    roots = [110.0, 87.31, 130.81, 98.0]  # A2 F2 C3 G2, one per bar, 8 bars
-    chords = {110.0: [440, 523.25, 659.25], 87.31: [349.23, 440, 523.25], 130.81: [523.25, 659.25, 783.99], 98.0: [392, 493.88, 587.33]}
+    def pluck(freq, dur):  # warm plucked string: harmonics decay faster the higher they are
+        t = np.arange(int(dur * R)) / R
+        x = sum(np.sin(2 * np.pi * freq * m * t) * np.exp(-t * (4 + 3 * m)) / m for m in (1, 2, 3, 4))
+        return x * np.minimum(1, t / 0.002)
+
+    def pad(freqs, dur):
+        t = np.arange(int(dur * R)) / R
+        x = sum(np.sin(2 * np.pi * fq * d * t) for fq in freqs for d in (0.997, 1.003))
+        e = np.minimum(1, t / 0.4) * np.minimum(1, (dur - t) / 0.4)
+        return x * e
+
+    roots = [110.0, 87.31, 130.81, 98.0]  # Am F C G, one chord per bar
+    chords = {110.0: [220, 261.63, 329.63], 87.31: [174.61, 220, 261.63],
+              130.81: [261.63, 329.63, 392.0], 98.0: [196.0, 246.94, 293.66]}
+    fifth = 1.4983
     for k in range(BEATS):
         t = OFFSET + k * bl
         bar, pos = divmod(k, 4)
-        fast = 24 <= k < 29
-        fill = k >= 29
-        if pos in (0, 2) or fast:
-            add(t, kick(), 0.9)
-        if pos in (1, 3) and not fill:
-            add(t, clap(), 0.55)
-        for h in range(2):
-            add(t + h * bl / 2, hat(open_=(h == 1 and pos == 3)), 0.5 if h else 0.35)
         r = roots[bar % 4]
-        add(t, tone(r, bl * 0.9), 0.45)
+        drop = k in DROP
+        roll = k >= 29
+        if pos == 0:
+            add(t, pad(chords[r], 4 * bl), 0.018)
+        if not drop:
+            if pos in (0, 2) or 24 <= k < 29:
+                add(t, kick(), 0.75)
+            if pos in (1, 3) and not roll:
+                add(t, clap(), 0.5)
+            for h in range(4):  # shaker in 16ths, accent on the off-beat 8th
+                add(t + h * bl / 4, shaker(h == 2), 1.0)
+            line = [r, r, r * fifth, r * 2][pos]  # bass line: root, root, fifth, octave
+            add(t, bass(line / 2 if pos < 2 else line / 2, bl * 0.48), 0.5)
+            if pos == 3:
+                add(t + bl / 2, bass(r * fifth / 2, bl * 0.45), 0.4)
+        # plucked chords on the off-beats (quietly through the drop too)
+        for i, fq in enumerate(chords[r]):
+            add(t + bl / 2 + i * 0.018, pluck(fq * 2, bl * 1.4), 0.05 if not drop else 0.035)
         if pos == 1 and 1 <= bar <= 5:  # the picture beat: chime
-            add(t, audio.chime() if hasattr(audio, "chime") else tone(880, 0.3, "pluck"), 0.35)
-        if pos in (0, 2):
-            for i, fq in enumerate(chords[r]):
-                add(t + i * 0.012, tone(fq, bl * 1.6, "pluck"), 0.06)
-        if fill:  # snare roll into the loop point
+            add(t, audio.chime(), 0.25)
+        if bar % 2 == 1 and pos == 3 and not drop and bar < 7:  # small tom fill every 2 bars
+            add(t + bl / 2, tom(150), 0.35)
+            add(t + 3 * bl / 4, tom(115), 0.35)
+        if k == 24:
+            add(t, audio.sweep(0.5, up=False) if hasattr(audio, "sweep") else tom(90), 0.15)
+        if roll:  # soft snare roll into the loop point
             for s in range(4):
-                add(t + s * bl / 4, clap(), 0.25 + 0.1 * s + 0.1 * (k - 29))
-    # wrap the tail past T into the start: the loop has no seam
+                add(t + s * bl / 4, clap(), 0.12 + 0.05 * s + 0.06 * (k - 29))
+    if hasattr(audio, "sweep"):  # riser through the drop into the roundup
+        sw = audio.sweep(1.4 * bl, up=True)
+        add(OFFSET + 24 * bl - len(sw) / R, sw, 0.3)
     tail = buf[n:]
-    buf[: len(tail)] += tail
+    buf[: len(tail)] += tail  # wrap past T into the start: the loop has no seam
     out = buf[:n]
-    return out / (np.abs(out).max() + 1e-9) * 0.32
+    return out / (np.abs(out).max() + 1e-9) * 0.16  # r2: 6 dB under r1 so voices sit >= 8 dB above the beat
 
 
 # ---------------- props + layout ----------------
-def make_props(data, frames, bpm, beat_t, placed, mouth, speak) -> dict:
+def make_props(data, frames, bpm, beat_t, placed, mouth, speak, gest) -> dict:
     bf = [int(round(t * FPS)) for t in beat_t]
     langs = []
     inner = L["card"]["w"] - 140
     for i, lg in enumerate(data["languages"]):
         sc = script_of(lg["native"])
-        start = 170 if sc == "latin" else 160
+        start = 200 if sc == "latin" else 190
         langs.append({"code": lg["code"], "name": lg["name"], "native": lg["native"], "guide": lg["guide"],
-                      "color": COLORS[lg["code"]], "font": FONTS[sc][2],
-                      "nativeSize": fit(lg["native"], inner, start, 60, sc),
-                      "guideSize": fit(lg["guide"], inner - 40, 64, 36),
-                      "nameSize": fit(lg["name"].upper(), inner - 200, 54, 30)})
+                      "color": COLORS[lg["code"]], "font": FONTS[sc][2], "scene": SCENES[lg["code"]],
+                      "nativeSize": fit_native(lg["native"], inner / POP_MAX, start, sc)[0],
+                      "nativeBase": fit_native(lg["native"], inner / POP_MAX, start, sc)[1],
+                      "guideSize": fit(lg["guide"], inner - 60, 64, 36),
+                      "nameSize": fit(lg["name"].upper(), 440, 54, 30),
+                      "rowNativeSize": fit(lg["native"], 430, 68, 30, sc),
+                      "rowNameSize": fit(lg["name"].upper(), 300, 40, 24)})
     hook = data["hook"]
     if hook.lower().startswith(data["word"].lower() + " "):
         ha, hb = hook[: len(data["word"])].upper(), hook[len(data["word"]) + 1:]
     else:
         ha, hb = data["word"].upper(), hook
-    cards = [{"f": 0, "kind": "intro", "li": 0, "pop": False, "showNative": 0}]
+    cards = [{"f": 0, "kind": "intro", "li": 0, "pop": False, "showNative": 0, "echo": 0}]
     for i in range(5):
         b = 4 + 4 * i
-        cards.append({"f": bf[b], "kind": "lang", "li": i, "pop": True, "showNative": bf[b + 2]})
-    for i in range(5):
-        cards.append({"f": bf[24 + i], "kind": "fast", "li": i, "pop": True, "showNative": bf[24 + i]})
-    cards.append({"f": bf[30], "kind": "intro", "li": 0, "pop": True, "showNative": 0})
+        cards.append({"f": bf[b], "kind": "lang", "li": i, "pop": True, "showNative": bf[b + 2], "echo": bf[b + 3]})
+    cards.append({"f": bf[24], "kind": "round", "li": 0, "pop": True, "showNative": bf[24], "echo": 0})
+    cards.append({"f": bf[30], "kind": "intro", "li": 0, "pop": True, "showNative": 0, "echo": 0})
+    scenes = [{"f": 0, "scene": "base"}] + [{"f": bf[4 + 4 * i] - 6, "scene": SCENES[lg["code"]]}
+                                             for i, lg in enumerate(data["languages"])] + [{"f": bf[24] - 6, "scene": "base"}]
+    hits = [{"f": int(round(p["beat_s"] * FPS)), "li": p["li"]} for p in placed if p["kind"] in ("native", "echo", "fast")]
     thumb = bf[4 + 4 * 3 + 2] + 10  # Hindi card, native shown
-    return {"frames": frames, "thumbFrame": thumb, "word": data["word"], "hookA": ha, "hookB": hb,
-            "hookSizeA": fit(ha, L["card"]["w"] - 120, 190, 80), "hookSizeB": fit(hb, L["card"]["w"] - 200, 72, 40),
+    word = data["word"].upper()
+    return {"frames": frames, "thumbFrame": thumb, "word": data["word"], "wordUpper": word,
+            "wordSize": fit(word, 250, 46, 26), "hookA": ha, "hookB": hb,
+            "hookSizeA": fit(ha, L["card"]["w"] - 120, 200, 80), "hookSizeB": fit(hb, L["card"]["w"] - 200, 72, 40),
             "chip": "1 WORD · 5 LANGUAGES", "langs": langs, "beats": bf, "beatLen": int(round(60 / bpm * FPS)),
-            "cards": cards, "mouthA": mouth["A"], "mouthB": mouth["B"], "speakA": speak["A"], "speakB": speak["B"],
+            "cards": cards, "scenes": scenes, "hits": hits, "roundBeats": [bf[24 + i] for i in range(5)],
+            "mouthA": mouth["A"], "mouthB": mouth["B"], "speakA": speak["A"], "speakB": speak["B"],
+            "gestA": gest["A"], "gestB": gest["B"],
             "picture": data["picture"], "fastFrom": bf[24], "fastTo": bf[29] + 18, "L": L}
 
 
@@ -414,8 +506,16 @@ def layout_checks(props) -> dict:
         sc = script_of(lg["native"])
         if text_w(lg["native"], lg["nativeSize"], sc) > L["card"]["w"] - 140:
             fits.append(lg["code"] + " native")
-        if text_w(lg["guide"], lg["guideSize"]) > L["card"]["w"] - 180:
+        t, b = ink(lg["native"], lg["nativeSize"], sc)
+        mid, half = sum(NATIVE_BOX) / 2, (b - t) / 2 * POP_MAX
+        if mid - half < NATIVE_BOX[0] or mid + half > NATIVE_BOX[1] or abs((t + b) / 2 + lg["nativeBase"] - mid) > 1.5:
+            fits.append(lg["code"] + " native touches chip or guide")
+        if text_w(lg["guide"], lg["guideSize"]) > L["card"]["w"] - 200:
             fits.append(lg["code"] + " guide")
+        if text_w(lg["native"], lg["rowNativeSize"], sc) > 430 or text_w(lg["name"].upper(), lg["rowNameSize"]) > 300:
+            fits.append(lg["code"] + " roundup row")
+    if text_w(props["wordUpper"], props["wordSize"]) > 250:
+        fits.append("word label")
     return {"overlaps": bad, "unsafe_text": unsafe, "scene_share": round(share, 3), "text_overflow": fits,
             "pass": not bad and not unsafe and not fits and 0.55 <= share <= 0.65}
 
@@ -471,10 +571,10 @@ def checks(data: dict, out: Path) -> dict:
     v = next(s for s in pr["streams"] if s["codec_type"] == "video")
     dur = float(pr["format"]["duration"])
     c["format"] = {"w": v["width"], "h": v["height"], "fps": v["r_frame_rate"], "seconds": round(dur, 2),
-                   "pass": v["width"] == 1080 and v["height"] == 1920 and v["r_frame_rate"] == "30/1" and 18 <= dur <= 24}
+                   "range_s": [20, 26], "pass": v["width"] == 1080 and v["height"] == 1920 and v["r_frame_rate"] == "30/1" and 20 <= dur <= 26}
     ln = audio.loudness(final)
     c["loudness"] = {**ln, "pass": ln["I"] is not None and abs(ln["I"] + 14) <= 1.0 and ln["TP"] <= -1.0}
-    c["bpm"] = {"bpm": stats["bpm"], "pass": 96 <= stats["bpm"] <= 110}
+    c["bpm"] = {"bpm": stats["bpm"], "range": [76, 110], "pass": 76 <= stats["bpm"] <= 110}
     c["first_word"] = {"s": stats["first_word_s"], "pass": stats["first_word_s"] <= 0.3}
     c["beat_alignment"] = {"max_err_ms": stats["max_align_err_ms"], "limit_ms": ALIGN_MS,
                            "method": "rising edge through 10% of the word peak (5 ms RMS) nearest the beat, measured on the summed voice stem",
@@ -487,12 +587,64 @@ def checks(data: dict, out: Path) -> dict:
     diff = float(np.abs(a - b).mean())
     c["loop_seam"] = {"mean_abs_diff_0_255": round(diff, 2), "pass": diff < 12}
     c["schema"] = {"pass": True}
+    c.update(extra_checks(stats, props, out, final))
     c["pass"] = all(x.get("pass") for x in c.values() if isinstance(x, dict))
     (out / "checks.json").write_text(json.dumps(c, indent=1, ensure_ascii=False))
     meta = {k: data[k] for k in ("id", "word", "hook", "title", "description", "hashtags")}
     meta["build"] = {k: v for k, v in stats.items() if k != "words"}
     (out / "meta.json").write_text(json.dumps(meta, indent=1, ensure_ascii=False))
     print(json.dumps(c, indent=1, ensure_ascii=False))
+    return c
+
+
+def extra_checks(stats, props, out, final) -> dict:
+    c = {}
+    # 1. speakers: native speaker alternates per bar, the other one echoes, both say native words
+    ws = stats["words"]
+    nat = [w["who"] for w in ws if w["kind"] == "native"]
+    echo = [w["who"] for w in ws if w["kind"] == "echo"]
+    alt = all(nat[i] != nat[i + 1] for i in range(len(nat) - 1)) and all(a != b for a, b in zip(nat, echo))
+    fast = [w["who"] for w in ws if w["kind"] == "fast"]
+    c["speakers"] = {"native": nat, "echo": echo, "roundup": fast,
+                     "pass": alt and len(nat) == 5 and len(echo) == 5 and {"A", "B"} <= set(nat) and {"A", "B"} <= set(fast)}
+    # 2. no empty card: on each language bar's first beat (+3 frames), before the native word is spoken,
+    # the card's lower band (native + guide area) has real ink, measured on the final video
+    cd = L["card"]
+    sc = 270 / 1080
+    y0, y1, x0, x1 = [int(v * sc) for v in (cd["y"] + 130, cd["y"] + cd["h"] - 20, cd["x"] + 40, cd["x"] + cd["w"] - 40)]
+    ink = []
+    langcards = [c_ for c_ in props["cards"] if c_["kind"] == "lang"]
+    bg = np.array([0xFF, 0xFB, 0xF2], np.float32)
+    for i, cr in enumerate(langcards):
+        im = frame_png(final, cr["f"] + 3, out / f"_card{i}.png")[y0:y1, x0:x1]
+        ink.append(round(float((np.abs(im - bg).max(2) > 40).mean()), 3))
+    c["card_not_empty_before_word"] = {"ink_fraction": ink, "min": 0.03, "pass": min(ink) >= 0.03}
+    # 3. variety: sky colour (left edge strip, x 0-50 y 300-700, nothing drawn over it) when each native is spoken
+    cols = []
+    for i, cr in enumerate(langcards):
+        im = frame_png(final, cr["showNative"], out / f"_sky{i}.png")
+        cols.append(im[int(300 * sc):int(700 * sc), 0:int(50 * sc)].reshape(-1, 3).mean(0))
+    dmin = min(float(np.abs(cols[a] - cols[b]).mean()) for a in range(5) for b in range(a + 1, 5))
+    c["scene_variety"] = {"scenes": [lg["scene"] for lg in props["langs"]], "min_pair_sky_diff_0_255": round(dmin, 1),
+                          "pass": len({lg["scene"] for lg in props["langs"]}) == 5 and dmin >= 8}
+    # 4. voices in front: voice vs ducked music RMS (same duck as audio.mix, 8 dB) inside every word window
+    v48, R = sf.read(out / "voice.wav")
+    m48, _ = sf.read(out / "sfx.wav")
+    win = int(0.02 * R)
+    rms = np.sqrt(np.convolve(v48 ** 2, np.ones(win) / win, "same"))
+    rel = int(0.15 * R)
+    sp = np.convolve((rms > 0.01).astype(float), np.ones(rel) / rel, "same").clip(0, 1)
+    nn = min(len(v48), len(m48))
+    md = m48[:nn] * (1 - (1 - 10 ** (-8 / 20)) * sp[:nn])
+    ratios = []
+    for w in ws:
+        a0, a1 = int(w["beat_s"] * R), int((w["beat_s"] + w["dur"]) * R)
+        ratios.append(20 * np.log10(np.sqrt((v48[a0:a1] ** 2).mean()) / (np.sqrt((md[a0:a1] ** 2).mean()) + 1e-9)))
+    c["voice_over_music"] = {"min_db": round(float(min(ratios)), 1), "median_db": round(float(np.median(ratios)), 1),
+                             "limit_db": 8, "pass": bool(min(ratios) >= 8)}
+    # 5. music loops: the beat wraps its tail into the start; level at the seam is continuous
+    seam = float(np.abs(m48[-int(0.01 * R):]).mean() - np.abs(m48[:int(0.01 * R)]).mean())
+    c["music_seam"] = {"abs_level_step": round(abs(seam), 4), "pass": abs(seam) < 0.05}
     return c
 
 
