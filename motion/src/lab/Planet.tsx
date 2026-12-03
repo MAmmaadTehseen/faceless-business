@@ -24,6 +24,67 @@ export type PlanetProps = {
   avgV: number[]; avgM: number[]; nowV: number[]; nowM: number[];
   final: { V: number; M: number; closest: number };
   cam: CamArrays; labels: { V: Label[]; M: Label[] }; captions: CapEvent[]; thumbFrame: number;
+  rings: { V: number; M: number };
+  tags: Record<"V" | "M", { x: number; y: number; w: number; h: number; text: string; from: number; to: number }>;
+  chart: { x0: number; x1: number; y0: number; y1: number; max: number; step: number; n: number; dV: number[]; dM: number[]; aV: number[]; aM: number[] };
+};
+
+/** Bottom-band strip (no text): each planet's true distance from Earth (thin) and its running average
+ *  (thick) from day 0 to the current sim day; the x axis stretches as time runs. */
+const DistStrip: React.FC<{ c: PlanetProps["chart"]; day: number; k: number }> = ({ c, day, k }) => {
+  const n = Math.min(c.n, Math.floor(day / c.step) + 1);
+  const xmax = Math.max(day, 180);
+  const X = (j: number) => c.x0 + (c.x1 - c.x0) * (j * c.step) / xmax;
+  const Y = (v: number) => c.y1 - (c.y1 - c.y0) * clamp01(v / c.max);
+  const path = (arr: number[], j0 = 0, j1 = n) => {
+    if (j1 - j0 < 2) return "";
+    let d = `M${X(j0).toFixed(1)},${Y(arr[j0]).toFixed(1)}`;
+    for (let j = j0 + 1; j < j1; j++) d += `L${X(j).toFixed(1)},${Y(arr[j]).toFixed(1)}`;
+    return d;
+  };
+  return (
+    <g opacity={k}>
+      <rect x={c.x0 - 20} y={c.y0 - 16} width={c.x1 - c.x0 + 40} height={c.y1 - c.y0 + 30} rx={22} fill={rgba("#0A1124", 0.55)} stroke={rgba("#3A4E78", 0.5)} strokeWidth={2} />
+      {[0.25, 0.5, 0.75].map((u) => <line key={u} x1={c.x0} x2={c.x1} y1={c.y1 - (c.y1 - c.y0) * u} y2={c.y1 - (c.y1 - c.y0) * u} stroke={rgba("#3A4E78", 0.45)} strokeWidth={2} strokeDasharray="6 10" />)}
+      {/* ghost of the days still to come inside the current window (the sim is precomputed) */}
+      <path d={path(c.dV, Math.max(0, n - 1), Math.min(c.n, Math.floor(xmax / c.step) + 1))} fill="none" stroke={rgba(C.A, 0.4)} strokeWidth={4} strokeDasharray="5 7" />
+      <path d={path(c.dM, Math.max(0, n - 1), Math.min(c.n, Math.floor(xmax / c.step) + 1))} fill="none" stroke={rgba(C.B, 0.4)} strokeWidth={4} strokeDasharray="5 7" />
+      <line x1={X(n - 1)} x2={X(n - 1)} y1={c.y0 - 6} y2={c.y1 + 6} stroke={rgba("#FFFFFF", 0.35)} strokeWidth={2} />
+      <path d={path(c.dV)} fill="none" stroke={rgba(C.A, 0.6)} strokeWidth={3} strokeLinejoin="round" />
+      <path d={path(c.dM)} fill="none" stroke={rgba(C.B, 0.6)} strokeWidth={3} strokeLinejoin="round" />
+      <path d={path(c.aV)} fill="none" stroke={C.A} strokeWidth={8} strokeLinecap="round" strokeLinejoin="round" />
+      <path d={path(c.aM)} fill="none" stroke={C.B} strokeWidth={8} strokeLinecap="round" strokeLinejoin="round" />
+      {n >= 2 ? <circle cx={X(n - 1)} cy={Y(c.aV[n - 1])} r={9} fill={C.A} stroke={C.ink} strokeWidth={3} /> : null}
+      {n >= 2 ? <circle cx={X(n - 1)} cy={Y(c.aM[n - 1])} r={9} fill={C.B} stroke={C.ink} strokeWidth={3} /> : null}
+    </g>
+  );
+};
+
+/** Verdict card over the headline plate: the two 8-year averages, huge (from props.final). */
+const ResultCard: React.FC<{ V: number; M: number; k: number; bumpM: number; bumpV: number }> = ({ V, M, k, bumpM, bumpV }) => {
+  const col = (cx: number, name: string, val: number, color: string, win: boolean, bump: number) => {
+    const size = 124, txt = String(val);
+    const nw = numW(txt, size), uw = textW("million km", 32);
+    const sc = 1 + 0.08 * bump;
+    return (
+      <g opacity={win ? 1 : 0.62}>
+        <rect x={cx - 214} y={234} width={428} height={222} rx={24} fill={win ? rgba(C.B, 0.2) : rgba(C.ink, 0.3)} stroke={win ? C.hi : rgba("#3A4E78", 0.9)} strokeWidth={win ? 6 : 3} />
+        <rect x={cx - (textW(name, 36) + 32) / 2} y={244} width={textW(name, 36) + 32} height={48} rx={14} fill={color} />
+        <T x={cx} y={281} size={36} fill={C.bg} anchor="middle">{name}</T>
+        <g transform={`translate(${cx} 352) scale(${sc}) translate(${-cx} -352)`}>
+          <Num x={cx - nw / 2} y={398} size={size} text={txt} fill={win ? C.hi : C.text} />
+        </g>
+        <T x={cx - uw / 2} y={444} size={32} fill={C.muted}>million km</T>
+      </g>
+    );
+  };
+  return (
+    <g opacity={k}>
+      <rect x={56} y={216} width={968} height={252} rx={28} fill={rgba(C.ink, 0.86)} />
+      {col(300, "MERCURY", M, C.B, true, bumpM)}
+      {col(780, "VENUS", V, C.A, false, bumpV)}
+    </g>
+  );
 };
 
 const STARS = makeStars("planet-stars", 2.4);
@@ -233,11 +294,12 @@ export const Planet: React.FC<PlanetProps> = (p) => {
   };
   const trail = (xs: number[], ys: number[]) =>
     Array.from({ length: 6 }, (_, k) => [xs[Math.max(0, i - 2 * (k + 1))], ys[Math.max(0, i - 2 * (k + 1))]] as [number, number]);
-  const pa = 1 - 0.55 * ffK;
+  const pa = (1 - 0.55 * ffK) * (1 - clamp01(win));
+  const vDim = 1 - 0.55 * clamp01(win);
   const marsR = 1.524 * p.S;
   const MONTHS = 365.25 / 29.53;   // star turns once per year; the Moon's phase angle 12.4x as fast
   const moonA = (k: number) => Math.PI / 2 + MONTHS * (p.star[k] - p.star[p.pre]);
-  const moonR = p.rad.Earth + 34;
+  const moonR = p.rad.Earth + 26;
   const moon = [ex + moonR * Math.cos(moonA(i)), ey + moonR * Math.sin(moonA(i))];
   const moonBlur = clamp01((Math.abs(moonA(i) - moonA(Math.max(0, i - 1))) - 0.35) / 0.6);
   const burst = (x: number, y: number, r: number, at: number, color: string) => {
@@ -277,15 +339,24 @@ export const Planet: React.FC<PlanetProps> = (p) => {
         <Trail pts={trail(p.mx, p.my)} r={p.rad.Mercury} color={C.B} />
         <Trail pts={trail(p.vx, p.vy)} r={p.rad.Venus} color={C.A} />
       </g>
+      <Earth x={ex} y={ey} r={p.rad.Earth} lx={sx} ly={sy} frame={frame} />
+      {win > 0 ? (
+        <g opacity={clamp01(win)}>
+          <circle cx={ex} cy={ey} r={p.rings.V} fill="none" stroke={rgba(C.A, 0.8)} strokeWidth={5} strokeDasharray="18 12" />
+          <circle cx={ex} cy={ey} r={(p.rings.V + p.rings.M) / 2} fill="none" stroke={rgba(C.B, 0.12)} strokeWidth={p.rings.V - p.rings.M} />
+          <circle cx={ex} cy={ey} r={p.rings.M} fill="none" stroke={rgba(C.B, 0.3)} strokeWidth={26} />
+          <circle cx={ex} cy={ey} r={p.rings.M} fill="none" stroke={C.B} strokeWidth={9} />
+          <circle cx={ex} cy={ey} r={p.rings.M} fill="none" stroke={C.hi} strokeWidth={3} />
+        </g>
+      ) : null}
       <Mercury x={merc[0]} y={merc[1]} r={p.rad.Mercury} lx={sx} ly={sy} spin={f * 0.4} />
-      <g transform={mostPulse > 0 ? `translate(${venus[0]} ${venus[1]}) scale(${1 + 0.18 * mostPulse}) translate(${-venus[0]} ${-venus[1]})` : undefined}>
+      <g opacity={vDim} transform={mostPulse > 0 ? `translate(${venus[0]} ${venus[1]}) scale(${1 + 0.18 * mostPulse}) translate(${-venus[0]} ${-venus[1]})` : undefined}>
         <Venus x={venus[0]} y={venus[1]} r={p.rad.Venus} lx={sx} ly={sy} drift={f / 240} />
       </g>
       {win > 0 ? <circle cx={merc[0]} cy={merc[1]} r={p.rad.Mercury + 12} fill="none" stroke={C.hi} strokeWidth={6} opacity={clamp01(win)} /> : null}
       {loopPulse > 0 ? <circle cx={venus[0]} cy={venus[1]} r={p.rad.Venus + 12} fill="none" stroke={C.A} strokeWidth={5} opacity={loopPulse} /> : null}
       {burst(merc[0], merc[1], p.rad.Mercury, ev.verdict + 3, C.hi)}
       {burst(merc[0], merc[1], p.rad.Mercury, ev.cross, C.B)}
-      <Earth x={ex} y={ey} r={p.rad.Earth} lx={sx} ly={sy} frame={frame} />
       {/* the Moon (art): one synodic month per 29.5 sim days, full at day 0 so it never meets Venus' label */}
       <circle cx={ex} cy={ey} r={moonR} fill="none" stroke={rgba("#C9D6FF", 0.22 + 0.4 * moonBlur)} strokeWidth={2 + 10 * moonBlur} strokeDasharray={moonBlur > 0.5 ? undefined : "6 8"} />
       {moonBlur < 0.9 ? (
@@ -369,7 +440,7 @@ export const Planet: React.FC<PlanetProps> = (p) => {
     const sp = text.indexOf(" ");
     const name = sp > 0 ? text.slice(0, sp) : text, rest = sp > 0 ? text.slice(sp) : "";
     return (
-      <g key={k} opacity={vis}>
+      <g key={k} opacity={vis * (k === "V" ? vDim : 1)}>
         <rect x={lx} y={ly} width={lw} height={LABEL_H} rx={12} fill={color} stroke={rgba(C.ink, 0.8)} strokeWidth={3} />
         <T x={lx + 14} y={ly + 33} size={32} fill={C.bg}>{name}</T>
         {rest ? <T x={lx + 14 + textW(name, 32)} y={ly + 33} size={32} fill={C.text}>{rest}</T> : null}
@@ -383,11 +454,13 @@ export const Planet: React.FC<PlanetProps> = (p) => {
       <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
         {world}
         <TopDim to={720} max={0.45} />
-        <FgDim from={1620} max={0.35} />
+        <FgDim from={1720} max={0.3} />
+        <DistStrip c={p.chart} day={p.day[i]} k={thumb ? 0 : 1} />
         <Vignette strength={0.3} />
 
         <SeriesChip text="SPACE · MODEL" color="#22D3EE" frame={frame} />
-        <ChipHeadline rows={headRows} size={84} />
+        <g opacity={1 - clamp01(win)}><ChipHeadline rows={headRows} size={84} /></g>
+        {win > 0 ? <ResultCard V={p.final.V} M={p.final.M} k={clamp01(win)} bumpM={Math.max(numPop(ev.num), numPop(ev.verdict + 3))} bumpV={numPop(ev.v170)} /> : null}
 
         {/* bars block */}
         <rect x={b.x} y={top} width={b.w} height={bottom - top} rx={22} fill={rgba("#0A1124", 0.86)} stroke={rgba("#3A4E78", 0.8)} strokeWidth={2} />
@@ -408,6 +481,18 @@ export const Planet: React.FC<PlanetProps> = (p) => {
           </g>
         ) : null}
 
+        {/* verdict ring tags (screen space, placed in Python on the rings) */}
+        {(["M", "V"] as const).map((k) => {
+          const t = p.tags[k];
+          if (thumb || frame < t.from || frame >= t.to) return null;
+          const a = clamp01((frame - t.from) / 6) * outK;
+          return (
+            <g key={"tag" + k} opacity={a}>
+              <rect x={t.x} y={t.y} width={t.w} height={t.h} rx={12} fill={k === "M" ? C.B : rgba(C.ink, 0.85)} stroke={k === "M" ? C.hi : C.A} strokeWidth={3} />
+              <T x={t.x + t.w / 2} y={t.y + 33} size={32} fill={k === "M" ? C.bg : C.A} anchor="middle">{t.text}</T>
+            </g>
+          );
+        })}
         {/* planet name labels (placed in Python, screen space) */}
         {labels}
         <g>

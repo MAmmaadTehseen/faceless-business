@@ -62,10 +62,10 @@ SUBS = {"a hundred fifty-five": "155", "a hundred seventy": "170", "a hundred an
         "a hundred and seventy": "170", "kilometres": "km"}
 
 # ---------------------------------------------------------------- geometry (screen px)
-S = 396.0                       # px per AU (Earth's orbit diameter 792 px)
-SUN = (540.0, 1134.0)
+S = 450.0                       # px per AU (round 3: wider so 1.3x planets clear Earth at Venus' inferior conjunction)
+SUN = (540.0, 1188.0)
 EARTH = (SUN[0], SUN[1] + S)    # fixed at 6 o'clock
-RAD = {"Sun": 64, "Earth": 60, "Venus": 44, "Mercury": 30}
+RAD = {"Sun": 80, "Earth": 62, "Venus": 56, "Mercury": 39}   # round 3: ~1.3x (Earth less, so Venus clears it)
 MKM = fp.AU_1e6KM
 R0 = 0.15                       # sim days per frame for the first 1.2 s and after the fast-forward
 PRE = 24                        # pre-roll frames (trails exist at frame 0)
@@ -74,7 +74,9 @@ BARS = {"x": 56, "y": 470, "w": 832, "h": 220, "x0": 290, "x1": 590, "max": 210}
 CAP = {"y": 762, "size": 76, "top": 700, "bottom": 792, "gap": 36, "pad": 14}
 LEGAL = {"x0": 56, "x1": 888, "y0": 800, "y1": 1458}   # where planet labels may sit
 LABEL_H = 44
-EARTH_LABEL = {"x": EARTH[0] - RAD["Earth"] - 16 - 132, "y": 1410, "w": 132, "h": LABEL_H}
+EARTH_LABEL = {"x": EARTH[0] - RAD["Earth"] - 2 - 132, "y": 1488, "w": 132, "h": LABEL_H}   # above-left of Earth, out of the Shorts UI band
+CHART = {"x0": 70, "x1": 1010, "y0": 1732, "y1": 1892, "max": 270, "step": 2.0}       # bottom band: distance-vs-time strip (no text)
+RING_TAG = {"M": ("MERCURY AVG", -140.0), "V": ("VENUS AVG", -65.0)}                   # tag text, angle (deg) from Earth
 
 
 def _word(timings, text, nth=1, para=None):
@@ -202,8 +204,32 @@ def schedule(timings: list[dict]) -> dict:
 
     cam = camera(N, SEAM, SEED, shakes=[crossF, fV + 4], whips=[fGo, fFF], punch=0.05, drift=0.03)
 
+    # ------------------------------------------------------------ verdict rings (round 3)
+    # 8-year average distance from Earth, drawn as rings centred on Earth; radii from the sim's own
+    # averages (AU * px/AU), never hand numbers. Tags sit on the rings, fixed in screen space.
+    ring_au = {k: float(fp.running(b, np.array([fp.RUN_DAYS]))[0][0]) for k, b in (("V", "Venus"), ("M", "Mercury"))}
+    rings = {k: round(v * S, 2) for k, v in ring_au.items()}
+    tf = min(N - 1, fV + 12)
+    tags = {}
+    for k, (text, deg) in RING_TAG.items():
+        a = math.radians(deg)
+        wx, wy = EARTH[0] + rings[k] * math.cos(a), EARTH[1] + rings[k] * math.sin(a)
+        cx, cy = to_screen(cam, tf, wx, wy)
+        w = _label_width(text)
+        tx = min(max(cx - w / 2, LEGAL["x0"]), LEGAL["x1"] - w)       # stays on the ring, inside the frame
+        tags[k] = {"x": round(tx, 1), "y": round(cy - LABEL_H / 2, 1), "w": round(w, 1), "h": LABEL_H, "text": text,
+                   "from": fV + 6, "to": seam0}
+    # distance-vs-time strip for the bottom band: true distance and running average, every 2 days
+    cd_days = np.arange(0.0, fp.RUN_DAYS + 1e-9, CHART["step"])
+    chart = {**CHART, "n": len(cd_days)}
+    for k, body in (("V", "Venus"), ("M", "Mercury")):
+        avg_c, _, _, now_c = fp.running(body, cd_days)
+        chart["d" + k] = [round(float(x) * MKM, 1) for x in now_c]
+        chart["a" + k] = [round(float(x) * MKM, 1) for x in avg_c]
+
     # ------------------------------------------------------------ planet labels (screen space)
-    labels = place_labels(N, cam, vx, vy, mx, my, ev_loop=f(loop["words"][0]["start"]), seam0=seam0, ff=((fGo - 2, fGo + 12), (fFF, fFFend + 4)))
+    labels = place_labels(N, cam, vx, vy, mx, my, ev_loop=f(loop["words"][0]["start"]), seam0=seam0, ff=((fGo - 2, fGo + 12), (fFF, fFFend + 4)),
+                          tags=tags)
 
     r2 = lambda a: [round(float(x), 2) for x in a]  # noqa: E731
     props = {
@@ -220,7 +246,7 @@ def schedule(timings: list[dict]) -> dict:
         "angV": [round(float(x), 4) for x in ang_v], "angM": [round(float(x), 4) for x in ang_m],
         "star": [round(float(x), 4) for x in star],
         "avgV": r2(shown_v), "avgM": r2(shown_m), "nowV": r2(now_v * MKM), "nowM": r2(now_m * MKM),
-        "final": final, "cam": cam, "labels": labels,
+        "final": final, "cam": cam, "labels": labels, "rings": rings, "ringAU": ring_au, "tags": tags, "chart": chart,
     }
     props["thumbFrame"] = int(frames[int(np.argmax(day >= 225))])
     assert props["thumbFrame"] < crossF
@@ -256,13 +282,14 @@ def _rect_hits(a, b, pad=6):
     return a[0] < b[0] + b[2] + pad and b[0] < a[0] + a[2] + pad and a[1] < b[1] + b[3] + pad and b[1] < a[1] + a[3] + pad
 
 
-def place_labels(N, cam, vx, vy, mx, my, ev_loop, seam0, ff=()):
+def place_labels(N, cam, vx, vy, mx, my, ev_loop, seam0, ff=(), tags=None):
     """Name labels for Venus and Mercury, placed per frame in screen space: keep the previous side
     while it is clear, else take the first clear side; positions glide (no jumps). Every candidate
     is checked against the other planets, the Sun, Earth, the Earth label, the other label and the
     text zones."""
     from camera import to_screen
-    sides = ["right", "left", "below", "above"]
+    sides = ["right", "left", "below", "above", "above-right", "above-left", "below-right", "below-left"]
+    sides += [f"{b}:{d}" for d in (40, -40, 80, -80, 120, -120) for b in ("below", "above")]   # shifted along x
     out = {"V": [], "M": []}
     prev = {"V": "right", "M": "below"}
     pos = {}
@@ -275,19 +302,31 @@ def place_labels(N, cam, vx, vy, mx, my, ev_loop, seam0, ff=()):
         se = to_screen(cam, fr, *EARTH)
         discs = {"V": (sv, RAD["Venus"] * z), "M": (sm, RAD["Mercury"] * z), "S": (ss, RAD["Sun"] * z + 10),
                  "E": (se, RAD["Earth"] * z)}
-        placed = [er]
+        placed = [er] + [(t["x"], t["y"] - 4, t["w"], t["h"] + 8) for t in (tags or {}).values() if t["from"] - 8 <= fr < t["to"]]
         for key in ("V", "M"):
             text = "VENUS" if key == "V" else "MERCURY"
             w = _label_width(text)
             (cx, cy), r = discs[key]
             def cand(side):
                 g = 12
+                if ":" in side:
+                    base, d = side.split(":")
+                    y = cy + r + g if base == "below" else cy - r - g - LABEL_H
+                    return (cx - w / 2 + int(d), y, w, LABEL_H)
                 if side == "right":
                     return (cx + r + g, cy - LABEL_H / 2, w, LABEL_H)
                 if side == "left":
                     return (cx - r - g - w, cy - LABEL_H / 2, w, LABEL_H)
                 if side == "below":
                     return (cx - w / 2, cy + r + g, w, LABEL_H)
+                if side == "above-right":
+                    return (cx + 0.2 * r, cy - r - g - LABEL_H, w, LABEL_H)
+                if side == "above-left":
+                    return (cx - 0.2 * r - w, cy - r - g - LABEL_H, w, LABEL_H)
+                if side == "below-right":
+                    return (cx + 0.2 * r, cy + r + g, w, LABEL_H)
+                if side == "below-left":
+                    return (cx - 0.2 * r - w, cy + r + g, w, LABEL_H)
                 return (cx - w / 2, cy - r - g - LABEL_H, w, LABEL_H)
 
             def ok(rc):
@@ -311,7 +350,7 @@ def place_labels(N, cam, vx, vy, mx, my, ev_loop, seam0, ff=()):
                 # glide: follow the planet exactly, ease only the side offset
                 ox, oy = target[0] - cx, target[1] - cy
                 pox, poy = pos[key + "o"]
-                k = 1.0 if any(a <= fr <= b for a, b in ff) else 0.35   # no lag in whips / whirl
+                k = 1.0 if any(a <= fr <= b for a, b in ff) else 0.5    # no lag in whips / whirl
                 ox, oy = pox + (ox - pox) * k, poy + (oy - poy) * k
                 pv = pv + (vis - pv) * 0.4
             else:
@@ -331,7 +370,8 @@ def text_rects(props: dict) -> list[dict]:
         {"id": "captions", "x": 90, "y": CAP["top"], "w": 810, "h": CAP["bottom"] - CAP["top"]},
         {"id": "headline", "x": 72, "y": 200, "w": 936, "h": 270},
         {"id": "earthLabel", **{k: EARTH_LABEL[k] for k in ("x", "y", "w", "h")}},
-    ]
+    ] + [{"id": "tag" + k, "x": t["x"], "y": t["y"], "w": t["w"], "h": t["h"],
+          "active": (lambda fr, t=t: t["from"] <= fr < t["to"])} for k, t in props.get("tags", {}).items()]
 
 
 def moving_objects(props: dict) -> list[dict]:
@@ -375,6 +415,16 @@ def extra_checks(props: dict, stats: dict) -> dict:
             run[k] = run[k] + 1 if bad else 0
             if run[k] > worst:
                 worst, where = run[k], (k, f)
+    # round 3: the verdict rings must be the sim's 8-year averages (recomputed here, independently of props)
+    ring_err = {}
+    for k, body in (("V", "Venus"), ("M", "Mercury")):
+        days = np.arange(0.0, fp.RUN_DAYS + 0.005, 0.01)
+        d = fp.dist(body, days)
+        mean_au = float(np.sum((d[1:] + d[:-1]) / 2 * np.diff(days)) / (days[-1] - days[0]))
+        ring_err[k] = round(abs(props["rings"][k] / S - mean_au) * MKM, 3)          # million km
+    rings_ok = (max(ring_err.values()) < 0.5 and props["rings"]["M"] < props["rings"]["V"]
+                and round(props["rings"]["M"] / S * MKM) == props["final"]["M"]
+                and round(props["rings"]["V"] / S * MKM) == props["final"]["V"])
     hidden = sum(1 for f in range(n) for k in ("V", "M") if props["labels"][k][f][3] < 0.5)
     return {"labels_clear_<=6_frames": (worst <= 6, {"worst_run": worst, "at": where}),
             "labels_hidden_frames": (hidden < 0.05 * n * 2, hidden),
@@ -383,7 +433,8 @@ def extra_checks(props: dict, stats: dict) -> dict:
             "verdict_section_<=5.0s_before_loop_line": (
                 (props["ev"]["loop"] - props["ev"]["verdict"]) / FPS <= 5.0,
                 round((props["ev"]["loop"] - props["ev"]["verdict"]) / FPS, 2)),
-            "length_27-31s": (27 <= stats["seconds"] <= 31.0, stats["seconds"])}
+            "length_27-31s": (27 <= stats["seconds"] <= 31.0, stats["seconds"]),
+            "verdict_rings_match_computed_averages": (rings_ok, {"err_million_km": ring_err, "rings_px": props["rings"]})}
 
 
 META = {
