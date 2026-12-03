@@ -38,7 +38,7 @@
   "hashtags": ["#science", "#physics", "#rain"],
   "sources": [
     "Bocci F. (2012) Whether or not to run in the rain. European Journal of Physics 33, 1321 (two-surface model: top area x time + front area x distance)",
-    "Gunn R., Kinzer G.D. (1949) The terminal velocity of fall for water droplets in stagnant air. J. Meteorology 6, 243 (about 6 m/s for ~1.5 mm drops)",
+    "Gunn R., Kinzer G.D. (1949) The terminal velocity of fall for water droplets in stagnant air. J. Meteorology 6, 243 (about 6 m/s for ~1.8 mm drops)",
     "Numbers on screen: computed by lab/duel/models.py rain_run_walk from the params above"
   ]
 }
