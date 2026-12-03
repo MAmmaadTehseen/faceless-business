@@ -10,6 +10,7 @@ import { Timeline } from "./Timeline";
 import { Scale } from "./Scale";
 import { Orbit } from "./Orbit";
 import { WordReveal } from "./WordReveal";
+import { TestShort } from "./lab/TestShort";
 import { Brand, FPS } from "./lib";
 
 const BRAND_TW: Brand = { accent: [231, 196, 122], bg: [14, 18, 26] };
@@ -144,6 +145,19 @@ export const RemotionRoot: React.FC = () => {
           width: 1080,
           height: 1920,
           seconds: 3,
+        }}
+        calculateMetadata={({ props }) => calcMeta(props)}
+      />
+      <Composition
+        id="TestShort"
+        component={TestShort}
+        fps={FPS}
+        defaultProps={{
+          seed: "kit-test-1",
+          captions: [],
+          width: 1080,
+          height: 1920,
+          seconds: 10,
         }}
         calculateMetadata={({ props }) => calcMeta(props)}
       />
