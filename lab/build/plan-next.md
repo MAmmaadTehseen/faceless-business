@@ -1,4 +1,5 @@
 # Owner decisions 2026-12-03
+- Budget: owner raised the lab API cap from $15 to $25 on 2026-12-03. Owner: no word list, let AI pick.
 - Planet Short: Pro builds (lab/run_pro_planet.sh <round>), the main session judges into lab/judge/planet-r<N>.md, owner makes the final pick.
 - Then Short 6: Ten Tongues chant. One word in five languages, Kokoro/Piper words on the beat over a code-made beat, two flat characters, big word cards. No singing yet.
 - Then the other four Shorts, copying the planet craft.

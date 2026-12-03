@@ -52,6 +52,19 @@ def words_check(obj):
     return errs
 
 
+def wordprompt(word: str) -> str:
+    wl = ", ".join(f"{c} ({n})" for c, n in LANGS)
+    return (
+        f"Everyday English word: '{word}'. Give the single most common everyday translation a native speaker "
+        f"would say for it in these languages, in this order: {wl}.\n"
+        "For each: code; name (English name of the language); native (the word in its usual native script, "
+        "lowercase for Latin scripts, no article; Hindi in Devanagari; Japanese in its usual written form, kanji if "
+        "that is usual); guide (an English-reader pronunciation guide, Latin letters and hyphens only, stressed "
+        "syllable in CAPITALS, at most 18 characters); tts_text (exactly what a TTS voice for that language should "
+        "read: equal to native for es/fr/it, Devanagari for hi, kana-only reading for ja). Guides: every part between "
+        "hyphens needs a vowel; a one-syllable word has no hyphen (write 'doodh', not 'DOOD-h'). Exactly 5 entries.")
+
+
 COVER_W, COVER_H = 1080, 1920
 
 
@@ -68,7 +81,7 @@ def make_cover(cli, data, out: Path) -> Path:
         f"'{data['hook']}' at the top (150px+, font-family 'Cover', high contrast), one huge, richly shaded, colourful "
         f"drawing of '{data['word']}' in the middle, bright gradient background. No foreign words, no flags, no people's "
         "text, no logos. Keep all text inside x 60-930 and y 120-1500; nothing important in the bottom 400 px. Text must "
-        "not touch or overlap the drawing. Output only the HTML."), None, 8000)
+        "not touch or overlap the drawing. Output only the HTML."), None, 10000)
     html = re.sub(r"^```\w*|```$", "", html.strip(), flags=re.M)
     html = re.sub(r"<script.*?</script>|</?(script|iframe|link|object|embed|base|meta)\b[^>]*>", "", html, flags=re.S | re.I)
     font = base64.b64encode((B.REPO / "assets/fonts/ofl/Poppins-ExtraBold.ttf").read_bytes()).decode()
@@ -92,53 +105,74 @@ def make_cover(cli, data, out: Path) -> Path:
     return png
 
 
+WSCHEMA = {"type": "object", "required": ["languages"], "properties": {"languages": {"type": "array", "items": LANG_ITEM}}}
+VSCHEMA = {"type": "object", "required": ["items"], "properties": {"items": {"type": "array", "items": {
+    "type": "object", "required": ["code", "agree", "note"], "properties": {
+        "code": {"type": "string"}, "agree": {"type": "boolean"}, "note": {"type": "string"}}}}}}
+
+
+def pick_words(cli, args) -> list[str]:
+    used = json.loads((HERE / "used.json").read_text()) if (HERE / "used.json").exists() else []
+    def ok(o):
+        w = [x.lower() for x in o["words"]]
+        errs = [f"'{x}' was used before" for x in w if x in used] + [f"'{x}' is not one plain word" for x in w if not re.fullmatch(r"[a-z]{3,9}", x)]
+        return errs + (["give 6 different words"] if len(set(w)) < 6 else [])
+    got = cli.json_step("pick", (
+        f"Pick 6 everyday English nouns for a language Short (theme: {args.theme}). Each must be one concrete thing that is "
+        "easy to draw as an icon, known worldwide, with one obvious, short everyday word in Spanish, French, Italian, Hindi "
+        "and Japanese (no food whose meaning changes by culture, such as bread). Order by how many people would search "
+        f"'how to say it in other languages'. Never use: {', '.join(used)}."),
+        {"type": "object", "required": ["words"], "properties": {"words": {"type": "array", "items": {"type": "string"}}}}, max_tokens=600, check=ok)
+    return [x.lower() for x in got["words"][:6]]
+
+
+def checked_words(cli, word, result):
+    langs = cli.json_step("words", wordprompt(word), WSCHEMA, max_tokens=1500, check=words_check)["languages"]
+    for attempt in (1, 2):
+        doubts = []
+        for step in ("verify", "verify2"):
+            items = cli.json_step(step, (
+                f"Check these translations of the everyday English word '{word}', shown with a picture of it. agree=true only "
+                "if a native speaker would by default use this word for that picture (same everyday meaning, not narrower), "
+                "the tts_text reads it correctly, and the pronunciation guide is a fair help for English readers. Otherwise "
+                "agree=false with a short note. All 5 languages.\n" + json.dumps(langs, ensure_ascii=False)), VSCHEMA, max_tokens=1200)["items"]
+            if sorted(v["code"] for v in items) != sorted(c for c, _ in LANGS):
+                raise StepFailed(f"{step} did not check all five languages")
+            doubts += [{"by": step, **v} for v in items if not v["agree"]]
+        result.setdefault("checks", []).append({"word": word, "attempt": attempt, "doubts": doubts})
+        if not doubts:
+            return langs
+        if attempt == 1:
+            langs = cli.json_step("words", wordprompt(word) + "\n\nYour last answer was:\n" + json.dumps(langs, ensure_ascii=False) +
+                                  "\nExperts objected:\n" + json.dumps(doubts, ensure_ascii=False) +
+                                  "\nFix those languages only, keep the others unchanged.", WSCHEMA, max_tokens=1500, check=words_check)["languages"]
+    raise StepFailed(f"translation doubts remain: {doubts}")
+
+
 def run(args) -> dict:
-    wid = args.id or re.sub(r"[^a-z0-9]+", "-", args.word.lower()).strip("-")
+    wid = args.id
     out = B.LAB / "out" / f"chant-{wid}"
-    out.mkdir(parents=True, exist_ok=True)
     cli = Client(out, max_usd=args.max_usd)
     result: dict = {"id": wid, "word": args.word, "started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
     t0 = time.time()
 
-    # 1) words
-    wschema = {"type": "object", "required": ["languages"], "properties": {"languages": {
-        "type": "array", "items": LANG_ITEM}}}
-    wl = ", ".join(f"{c} ({n})" for c, n in LANGS)
-    words_prompt = (
-        f"Everyday English word: '{args.word}'. Give the single most common everyday translation a native speaker "
-        f"would say for it in these languages, in this order: {wl}.\n"
-        "For each: code; name (English name of the language); native (the word in its usual native script, "
-        "lowercase for Latin scripts, no article; Hindi in Devanagari; Japanese in its usual written form, kanji if "
-        "that is usual); guide (an English-reader pronunciation guide, Latin letters and hyphens only, stressed "
-        "syllable in CAPITALS, at most 18 characters); tts_text (exactly what a TTS voice for that language should "
-        "read: equal to native for es/fr/it, Devanagari for hi, kana-only reading for ja). Guides: every part between "
-        "hyphens needs a vowel; a one-syllable word has no hyphen (write 'doodh', not 'DOOD-h'). Exactly 5 entries.")
-    words = cli.json_step("words", words_prompt, wschema, max_tokens=1500, check=words_check)
-    langs = words["languages"]
-
-    # 2) independent verification with a different model
-    vschema = {"type": "object", "required": ["items"], "properties": {"items": {"type": "array", "items": {
-        "type": "object", "required": ["code", "agree", "note"], "properties": {
-            "code": {"type": "string"}, "agree": {"type": "boolean"}, "note": {"type": "string"}}}}}}
-    def verify_words(langs):
-        return cli.json_step("verify", (
-            f"Check these translations of the everyday English word '{args.word}'. For each language say agree=true only "
-            "if the native word is a correct, common everyday translation, the tts_text reads it correctly, and the "
-            "pronunciation guide is a fair approximation. Otherwise agree=false with a short note.\n" +
-            json.dumps(langs, ensure_ascii=False)), vschema, max_tokens=1200)
-
-    verify = verify_words(langs)
-    disagree = [v for v in verify["items"] if not v["agree"]]
-    if disagree:  # exactly one second try, using the checker's notes; the same checker must then agree
-        result["first_try_disagreed"] = disagree
-        words = cli.json_step("words", words_prompt + "\n\nYour last answer was:\n" + json.dumps(langs, ensure_ascii=False) +
-                              "\nA second expert objected:\n" + json.dumps(disagree, ensure_ascii=False) +
-                              "\nFix those languages only, keep the others unchanged.", wschema, max_tokens=1500, check=words_check)
-        langs = words["languages"]
-        verify = verify_words(langs)
-        disagree = [v for v in verify["items"] if not v["agree"]]
-    if len(verify["items"]) != 5 or disagree:
-        raise StepFailed(f"translation check disagreed: {disagree or verify['items']}")
+    # 1) choose a word and translate it; a doubtful or too long word is dropped and the next one is tried
+    result["rejected"] = []
+    for word in ([args.word] if args.word else pick_words(cli, args)):
+        try:
+            langs = checked_words(cli, word, result)
+            try:
+                trial = {**json.loads((HERE / "water.json").read_text()), "id": wid, "word": word, "languages": langs, "bpm": args.bpm}
+                B.build_audio(trial, out)  # voices first: free, and proves every word fits the beat
+            except SystemExit as e:
+                raise StepFailed(f"voice: {e}") from None
+            break
+        except StepFailed as e:
+            result["rejected"].append({"word": word, "why": str(e)[:400]})
+            print("rejected", word, str(e)[:200], flush=True)
+    else:
+        raise StepFailed(f"no word passed: {result['rejected']}")
+    args.word = result["word"] = word
 
     # 3) picture shape data
     pschema = {"type": "object", "required": ["picture"], "properties": {"picture": SCHEMA["properties"]["picture"]}}
@@ -179,6 +213,9 @@ def run(args) -> dict:
     checks = B.video(data, out)
     result["checks_pass"] = checks["pass"]
 
+    import listen
+    result["heard"] = listen.listen(data, out)  # warn-only
+
     # 6) cover (a failed or rejected cover falls back to the video frame, and result.json says so)
     cover_png = None
     try:
@@ -202,7 +239,9 @@ def run(args) -> dict:
         "stop release: letters touching a box or label, hands covering the picture, text overlapping art or other text, cropped or unreadable text, missing-glyph boxes, cut-off "
         "characters, a picture that does not show the word, wrong word, empty or broken frames. Empty list if none. "
         + ("The third image is the separate cover: score it 0-100 in cover_score and list its defects (overlapping, cropped, "
-           "touching or hard-to-read text, wrong word, drawing not recognisable, broken layout) in cover_defects."
+           "touching or hard-to-read text, wrong word, drawing not recognisable, broken layout) in cover_defects. "
+           "The bottom fifth is empty on purpose (app buttons go there); do not list empty space or taste. "
+           "List only defects that would stop you publishing it."
            if cover_png else "There is no cover image: cover_score 0, cover_defects empty.")),
         jschema, images=[out / "sheet.jpg", out / "frame0.png"] + ([cover_png] if cover_png else []), max_tokens=1500)
     ok = bool(cover_png) and judge["cover_score"] >= 75 and not judge["cover_defects"]
@@ -214,12 +253,13 @@ def run(args) -> dict:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--word", required=True)
+    ap.add_argument("--word", default="")
+    ap.add_argument("--theme", default="anything")
     ap.add_argument("--id")
     ap.add_argument("--max-usd", type=float, default=0.60)
     ap.add_argument("--bpm", type=float, default=80)
     args = ap.parse_args()
-    wid = args.id or re.sub(r"[^a-z0-9]+", "-", args.word.lower()).strip("-")
+    args.id = wid = args.id or re.sub(r"[^a-z0-9]+", "-", (args.word or "auto").lower()).strip("-")
     out = B.LAB / "out" / f"chant-{wid}"
     out.mkdir(parents=True, exist_ok=True)
     t0 = time.time()
