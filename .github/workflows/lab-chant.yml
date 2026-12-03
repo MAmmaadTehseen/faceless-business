@@ -85,6 +85,7 @@ jobs:
             lab/out/chant-*/final.mp4
             lab/out/chant-*/frame0.png
             lab/out/chant-*/cover.png
+            lab/out/chant-*/cover_model.png
             lab/out/chant-*/sheet.jpg
             lab/out/chant-*/*.json
             lab/chant/*.json
