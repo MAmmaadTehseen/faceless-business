@@ -10,6 +10,7 @@ import { Timeline } from "./Timeline";
 import { Scale } from "./Scale";
 import { Orbit } from "./Orbit";
 import { WordReveal } from "./WordReveal";
+import { Chant, ChantProps } from "./lab/Chant";
 import { Brand, FPS } from "./lib";
 
 const BRAND_TW: Brand = { accent: [231, 196, 122], bg: [14, 18, 26] };
@@ -146,6 +147,16 @@ export const RemotionRoot: React.FC = () => {
           seconds: 3,
         }}
         calculateMetadata={({ props }) => calcMeta(props)}
+      />
+      <Composition
+        id="Chant"
+        component={Chant}
+        fps={FPS}
+        width={1080}
+        height={1920}
+        durationInFrames={30}
+        defaultProps={{ frames: 30 } as unknown as ChantProps}
+        calculateMetadata={({ props }) => ({ durationInFrames: Math.max(1, props.frames ?? 30) })}
       />
     </>
   );

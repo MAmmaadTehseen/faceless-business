@@ -1,0 +1,18 @@
+{
+  "$comment": "Step -> provider:model, from lab/bake/PICKS.md (2026-12-03). Override per step with env LAB_STEP_<NAME>=provider:model. No fallback between providers. Prices are USD per million tokens (input, output) as used in lab/bake/bake.py; LunaRoute is zero marginal cost.",
+  "steps": {
+    "words": "lunaroute:glm-5.3",
+    "verify": "anthropic:claude-sonnet-5-5",
+    "picture": "anthropic:claude-opus-5-5",
+    "hook": "anthropic:claude-opus-5-5",
+    "title": "anthropic:claude-opus-5-5",
+    "cover": "anthropic:claude-opus-5-5",
+    "judge": "anthropic:claude-opus-5-5"
+  },
+  "thinking_disabled": ["words"],
+  "prices": {
+    "claude-opus-5-5": [4, 20],
+    "claude-sonnet-5-5": [2, 10],
+    "claude-haiku-5-5": [0.1, 0.5]
+  }
+}

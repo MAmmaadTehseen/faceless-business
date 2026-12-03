@@ -1,0 +1,83 @@
+name: lab-chant
+run-name: lab chant ${{ inputs.word || github.sha }}
+on:
+  push:
+    branches: [shorts-test]
+  workflow_dispatch:
+    inputs:
+      word:
+        description: "English word to chant"
+        required: false
+        default: "milk"
+      max_usd:
+        description: "Stop when model spend would exceed this (USD)"
+        required: false
+        default: "0.60"
+concurrency:
+  group: lab-chant
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  chant:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      LUNAROUTE_API_KEY: ${{ secrets.LUNAROUTE_API_KEY }}
+      LUNAROUTE_BASE_URL: ${{ vars.LUNAROUTE_BASE_URL || 'https://gw.lunaroute.com' }}
+      TTS_BACKEND: kokoro
+      PYTHON_DOTENV_DISABLED: "1"
+      HF_HOME: ${{ github.workspace }}/.hf
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm, cache-dependency-path: motion/package-lock.json }
+      - name: System packages (ffmpeg, espeak-ng, Noto fonts for every script)
+        run: |
+          for i in 1 2 3 4; do
+            sudo apt-get update -qq && sudo apt-get install -y -qq --fix-missing ffmpeg fonts-dejavu-core espeak-ng libfribidi0 libraqm0 \
+              fonts-noto-core fonts-noto-cjk fonts-noto-extra && break
+            echo "apt retry $i"; sleep 30
+          done
+          command -v ffmpeg
+          fc-list | grep -ciE "NotoSansDevanagari|NotoSansCJK" || { echo "Noto fonts missing" >&2; exit 1; }
+      - name: Install dependencies (CPU torch, Kokoro with ja/zh extras)
+        run: |
+          pip install -r requirements.txt
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install kokoro soundfile "misaki[zh]" fugashi jaconv mojimoji unidic-lite pyopenjtalk-plus fonttools
+      - name: Cache Kokoro model
+        uses: actions/cache@v4
+        with:
+          path: .hf
+          key: tts-lab-chant-v1
+      - name: Remotion (npm ci + browser)
+        working-directory: motion
+        run: |
+          npm ci
+          npx remotion browser ensure
+      - name: Chant Short (models, voices, render, checks, judge)
+        env:
+          WORD: ${{ inputs.word || 'milk' }}
+          MAX_USD: ${{ inputs.max_usd || '0.60' }}
+        run: |
+          [[ "$WORD" =~ ^[A-Za-z][A-Za-z\ -]{0,18}$ ]] || { echo "invalid word" >&2; exit 1; }
+          [[ "$MAX_USD" =~ ^[0-9]+(\.[0-9]+)?$ ]] || { echo "invalid max_usd" >&2; exit 1; }
+          python lab/chant/daily.py --word "$WORD" --max-usd "$MAX_USD"
+      - name: Keep outputs for 3 days
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lab-chant-${{ github.run_id }}
+          path: |
+            lab/out/chant-*/final.mp4
+            lab/out/chant-*/frame0.png
+            lab/out/chant-*/cover.png
+            lab/out/chant-*/sheet.jpg
+            lab/out/chant-*/*.json
+            lab/chant/*.json
+          retention-days: 3
+          if-no-files-found: ignore
