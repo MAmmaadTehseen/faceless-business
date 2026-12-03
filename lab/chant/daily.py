@@ -75,17 +75,29 @@ def make_cover(cli, data, out: Path) -> Path:
     import subprocess
     import tempfile
     from PIL import Image
-    html = cli.call("cover", (
-        f"Write one HTML file (inline CSS and SVG only, no scripts, no external files, body exactly {COVER_W}x{COVER_H} px, "
-        f"margin 0, overflow hidden): a scroll-stopping YouTube Shorts cover for '{data['hook']}'. Big bold title "
-        f"'{data['hook']}' at the top (150px+, font-family 'Cover', high contrast), one huge, richly shaded, colourful "
-        f"drawing of '{data['word']}' in the middle, bright gradient background. No foreign words, no flags, no people's "
-        "text, no logos. Keep all text inside x 60-930 and y 120-1500; nothing important in the bottom 400 px. Text must "
-        "not touch or overlap the drawing. Output only the HTML."), None, 10000)
-    html = re.sub(r"^```\w*|```$", "", html.strip(), flags=re.M)
-    html = re.sub(r"<script.*?</script>|</?(script|iframe|link|object|embed|base|meta)\b[^>]*>", "", html, flags=re.S | re.I)
+    svg = cli.call("cover", (
+        f"Draw one huge, richly shaded, colourful illustration of '{data['word']}' as a single inline SVG: "
+        "<svg viewBox=\"0 0 900 900\">...</svg>. Bold outlines, gradients, highlights, a soft shadow, instantly recognisable. "
+        "Fill about 85% of the box, keep everything inside it, centred, transparent background. No text, no letters, no "
+        "people, no flags, no scripts, no external files. Output only the SVG."), None, 10000)
+    m = re.search(r"<svg\b.*</svg>", svg, re.S | re.I)
+    if not m:
+        raise StepFailed("cover: no SVG")
+    art = re.sub(r"<script.*?</script>|<foreignObject.*?</foreignObject>|<text\b.*?</text>|</?(script|iframe|image|a|use)\b[^>]*>|\son\w+\s*=\s*(\"[^\"]*\"|'[^']*')", "", m.group(), flags=re.S | re.I)
+    import html as H
+    word, rest = data["word"].upper(), data["hook"]
+    rest = rest[len(word):].strip() if rest.upper().startswith(word) else "in 5 languages?"
+    size = B.fit(word, 840, 260, 90)
+    sub = B.fit(rest, 840, 120, 60)
     font = base64.b64encode((B.REPO / "assets/fonts/ofl/Poppins-ExtraBold.ttf").read_bytes()).decode()
-    html = ('<meta charset="utf-8"><style>@font-face{font-family:Cover;src:url(data:font/ttf;base64,' + font + ')}</style>') + html
+    # the title is always drawn by code in its own zone, so art can never cover it
+    html = f"""<meta charset="utf-8"><style>@font-face{{font-family:Cover;src:url(data:font/ttf;base64,{font})}}
+*{{margin:0;box-sizing:border-box}}body{{width:1080px;height:1920px;overflow:hidden;position:relative;font-family:Cover;text-align:center;
+background:radial-gradient(circle at 50% 56%,#FFD76A 0,#FF8A3D 28%,#E0418B 58%,#3B1D8F 100%)}}
+.t{{position:absolute;left:90px;width:900px;color:#fff;line-height:1.1;-webkit-text-stroke:14px #1B0F3B;paint-order:stroke fill}}
+.a{{position:absolute;left:105px;top:640px;width:870px;height:870px;overflow:hidden}}.a svg{{width:870px!important;height:870px!important}}</style>
+<div class="t" style="top:150px;font-size:{size}px;color:#FFE34D">{H.escape(word)}</div>
+<div class="t" style="top:{170 + int(size * 1.1)}px;font-size:{sub}px">{H.escape(rest)}</div><div class="a">{art}</div>"""
     chrome = next((c for c in ("google-chrome", "chromium", "chromium-browser") if shutil.which(c)), None)
     if not chrome:
         raise StepFailed("no Chrome for the cover")
@@ -130,12 +142,12 @@ def checked_words(cli, word, result):
     langs = cli.json_step("words", wordprompt(word), WSCHEMA, max_tokens=1500, check=words_check)["languages"]
     for attempt in (1, 2):
         doubts = []
-        for step in ("verify", "verify2"):
+        for step in ("verify2", "verify"):  # the free checker goes first, so its failures cost nothing
             items = cli.json_step(step, (
                 f"Check these translations of the everyday English word '{word}', shown with a picture of it. agree=true only "
                 "if a native speaker would by default use this word for that picture (same everyday meaning, not narrower), "
                 "the tts_text reads it correctly, and the pronunciation guide is a fair help for English readers. Otherwise "
-                "agree=false with a short note. All 5 languages.\n" + json.dumps(langs, ensure_ascii=False)), VSCHEMA, max_tokens=1200)["items"]
+                "agree=false with a short note. All 5 languages.\n" + json.dumps(langs, ensure_ascii=False)), VSCHEMA, max_tokens=6000 if step == "verify2" else 1200)["items"]
             if sorted(v["code"] for v in items) != sorted(c for c, _ in LANGS):
                 raise StepFailed(f"{step} did not check all five languages")
             doubts += [{"by": step, **v} for v in items if not v["agree"]]
