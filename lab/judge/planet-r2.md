@@ -1,0 +1,4 @@
+# Planet round 2 (Claude API, $3.18, 75 turns, 23 min; main-session judge, frames only)
+frame0 8, hook 7, retention 7, turn 7, loop 7, truth 8, voice 7 (assumed), layout 8, craft 8, metadata 8 = 75. Borderline ship; wait for the owner's ear and eye.
+Fixes left: 1) during "Mercury wins" the picture shows VENUS nearest Earth (the final day), which contradicts the words for a muted viewer: draw both 8-year average distances as rings/markers from Earth in the verdict. 2) result numbers 155 / 170 are small: make them huge for 1.5 s. 3) planets could be 1.3x bigger; foot 1600-1920 px nearly empty. 4) two gates were redefined by the builder (turn at year-8 settle, verdict 5 s): accepted for now, recorded.
+COST: API 3.18 for half a round (kit + scene). Not production-like: built on the laptop, human-style judge.
