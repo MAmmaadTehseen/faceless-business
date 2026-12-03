@@ -1,11 +1,12 @@
 {
  "ideas|0|glm-5.3": {
-  "text": "",
-  "sec": 77.5,
+  "text": "1. **\"What if the Earth stopped spinning?\"** \u2014 Everyone within weeks would be flung or starve, but the real killer is the atmosphere becoming a global 1,000 mph wind storm \u2014 show Earth slowing, then atmosphere shearing off cities in streaking wind vectors.\n\n2. **\"How long would you survive on each planet?\"** \u2014 Venus kills you in ~1 second (before you even land), not Mercury, the \"hottest planet\" misconception \u2014 animate a falling astronaut figure with countdown timers flashing per planet.\n\n3. **\"What happens if you fall into a black hole?\"** \u2014 From your view you cross the horizon fine; from Earth's view you're frozen there forever \u2014 both timelines play simultaneously in split-screen as a stick figure stretches and freezes.\n\n4. **\"Can you really outrun a T-Rex?\"** \u2014 Yes, easily: a real T-Rex tops out ~20 mph, slower than most fit humans \u2014 show a human sprite sprinting away while a lumbering T-Rex sprite gradually falls behind with speed bars.\n\n5. **\"What if the ocean drained instantly?\"** \u2014 Continental shelves would expose land bridges humans migrated across 20,000 years ago \u2014 animate water level dropping in stages revealing seafloor terrain and ancient migration routes lighting up.\n\n6. **\"Why doesn't the ISS fall down?\"** \u2014 It IS falling, constantly, at 17,000 mph \u2014 it just misses the Earth every second \u2014 show the station arcing down toward a curving Earth surface that keeps \"escaping\" underneath it.\n\n7. **\"What if everyone on Earth jumped at once?\"** \u2014 Literally nothing happens to Earth, but the sound of 8 billion people landing is like a massive bomb \u2014 animate synchronized stick figures, a force meter that barely twitches, then a shockwave ring.\n\n8. **\"How hot is lightning compared to the sun's surface?\"** \u2014 Lightning is ~5x hotter than the sun's surface, hot enough to instantly vaporize moisture in a tree \u2014 show a bolt strike with temperature bars racing past the sun's 5,500\u00b0C mark and a tree exploding.",
+  "sec": 9.7,
   "in": 48,
-  "out": 6000,
-  "usd": 0.0,
-  "stop": "max_tokens"
+  "out": 463,
+  "usd": 0,
+  "stop": "end_turn",
+  "thinking_off": true
  },
  "ideas|0|glm-5.3-flash": {
   "text": "1. **\"how do crowds escape a room fastest\"** \u2192 a pillar in front of the exit *halves* escape time by breaking the door crush \u2192 dots jam at the doorway, a pillar drops in mid-sim, the flow suddenly pours.\n\n2. **\"AI learns to walk\"** \u2192 it never evolves legs \u2014 falling forward and face-sliding is faster, so generation 1,000 is a professional faller \u2192 stick figure flails, plants its face, glides past the \"perfect\" walker.\n\n3. **\"why does traffic jam for no reason\"** \u2192 one brake tap becomes a wave that rolls backward and outlives the car that caused it \u2192 red car brakes, the red wave ripples back through green cars long after it's gone.\n\n4. **\"zombie outbreak simulation\"** \u2192 if 90% of people just stay home, zombies starve out with zero fights \u2014 no hosts to find \u2192 streets flood, dots hide indoors, zombie dots flicker gray one by one.\n\n5. **\"how do ants find the shortest path\"** \u2192 no ant knows \u2014 scent on the short bridge gets reinforced before it fades, so the colony just \"settles\" on it \u2192 two bridges, trails thicken on one, the swarm funnels across.\n\n6. **\"does fire spread faster uphill or downhill\"** \u2192 uphill, up to 2x \u2014 flames preheat the fuel above them \u2192 a fire front crawls down one slope, then rockets up the other side.\n\n7. **\"can a tiny domino knock over a big one\"** \u2192 yes \u2014 each topples a ~1.5x bigger neighbor, and a real lab demo took 13 thumbnail dominoes to a 100-lb block \u2192 cascade grows frame by frame until the giant slab crashes.\n\n8. **\"lava vs ice who wins\"** \u2192 the ice usually survives \u2014 a steam blanket insulates it while the lava hardens to glass on top \u2192 orange blob pours onto a blue block, white steam puffs up, crust forms and cracks.",
@@ -32,12 +33,13 @@
   "stop": "end_turn"
  },
  "ideas|0|glm-5.3-vision": {
-  "text": "",
-  "sec": 85.8,
+  "text": "1. **\"Why do birds fly in a V shape?\"** \u2014 The lead bird isn't \"leading\": they rotate positions because drafting saves up to 20% energy, and the flock shares the burden equally. On screen: 2D flock swaps leader spots every few seconds with energy bars visibly draining faster up front.\n\n2. **\"What happens if everyone runs to one side of a ship?\"** \u2014 Nothing dramatic on a big cruise ship, but on a small ferry it can list and capsize (real incidents exist). On screen: a top-down crowd swarms to port, then a side-view hull tilts with a tilting water line.\n\n3. **\"Why doesn't the crowd crush happen until AFTER the show?\"** \u2014 Crowd crushes occur at bottlenecks when flow reverses and pressure waves form \u2014 people pushing from behind, not trampling. On screen: dot-crowd simulation with color-coded pressure spikes pulsing near a narrow exit gate.\n\n4. **\"How long would it take to fall through the center of the Earth?\"** \u2014 About 38 minutes, not days \u2014 gravity actually decreases as you fall, peaking your speed at ~28,000 km/h. On screen: a cutaway Earth with a dot oscillating back and forth with a live timer and shrinking gravity arrows.\n\n5. **\"Why do traffic jams appear out of nowhere?\"** \u2014 \"Phantom jams\" from one driver braking slightly create a shockwave that travels backward at ~20 km/h. On screen: top-down highway loop where one car brakes and a red jam-wave visibly ripples upstream.\n\n6. **\"What if every Chinese person jumped at the same time?\"** \u2014 The Earth moves less than an atom's width \u2014 but a synchronized jump in one city could register as a measurable seismic blip (it was actually tried in Munich, 2005). On screen: world map with a mass-jump animation and a seismograph needle twitching.\n\n7. **\"Why do penguins push one penguin into the water first?\"** \u2014 They don't vote or sacrifice \u2014 waiting crowds at the ice edge cause random \"domino pushes,\" and the first penguin being eaten actually signals safe water for the rest. On screen: 2D penguins crowding an ice ledge with domino-push physics and an orca shadow appearing/disappearing.\n\n8. **\"How many ping pong balls would it take to fill an entire house?\"** \u2014 Roughly 1.5 million \u2014 but the surprise: densely packed spheres only fill ~64% of space no matter how perfectly you pour. On screen: a cutaway house filling with animated balls while a packing-efficiency counter stalls at 64%.",
+  "sec": 9.7,
   "in": 48,
-  "out": 6000,
-  "usd": 0.0,
-  "stop": "max_tokens"
+  "out": 564,
+  "usd": 0,
+  "stop": "end_turn",
+  "thinking_off": true
  },
  "ideas|0|claude-opus-5-5": {
   "text": "1. **\"Monty Hall problem explained\"**: Switching doors wins 2/3 of the time, not 50/50. *On screen:* 1,000 games play at high speed while separate \"stay\" and \"switch\" win counters diverge toward 33% and 67%.\n\n2. **\"Birthday paradox how many people\"**: Just 23 people give a better than 50% chance that two share a birthday. *On screen:* Dots drop one by one onto a 365-cell calendar grid until two land in the same cell and flash red, with the probability meter climbing alongside.\n\n3. **\"Why do traffic jams happen for no reason\"**: One driver's brief brake tap can create a jam that travels *backward* through traffic while every car keeps moving. *On screen:* Cars circle a ring road, one brakes, and a red stop-and-go wave crawls in the opposite direction.\n\n4. **\"Fastest path for a ball to roll down\"**: The curved cycloid beats the straight line, even though the line is shorter. *On screen:* Balls race down a straight ramp, a cycloid, and a steep dip side by side, and the cycloid ball wins.\n\n5. **\"How many times should you shuffle cards\"**: About seven riffle shuffles are needed to properly randomize a 52-card deck. *On screen:* A deck shown as a smooth rainbow gradient turns into random color noise, shuffle by shuffle.\n\n6. **\"Does a random walk always come back\"**: In 2D, a random walker is certain to eventually return home, but in 3D it may never return. *On screen:* A glowing dot wanders from the origin, leaving a trail, and keeps stumbling back to the start.\n\n7. **\"Why do big nuts rise to the top\"**: Shaking makes the largest pieces rise, even though they're heavier (the Brazil nut effect). *On screen:* A box of small disks vibrates while one big disk steadily climbs to the surface.\n\n8. **\"Galton board bell curve\"**: Thousands of random left/right bounces always pile up into the same bell curve. *On screen:* Balls rain through a peg triangle and stack in bins until the bell shape emerges.",
@@ -158,5 +160,1013 @@
   "out": 2115,
   "usd": 0.0,
   "stop": "end_turn"
+ },
+ "hook|0|glm-5.3-vision": {
+  "text": "1. \"Did you know stopping every small forest fire can actually create a giant one?\"\n\n2. \"What happens when we put out every little forest fire for a hundred years?\"\n\n3. \"Why did a century of firefighting make America's wildfires bigger than ever?\"\n\n4. \"What if every tiny fire we extinguished was quietly fueling the next megafire?\"\n\n5. \"Why do forests that never burn end up burning catastrophically?\"",
+  "sec": 12.2,
+  "in": 58,
+  "out": 112,
+  "usd": 0,
+  "stop": "end_turn",
+  "thinking_off": true
+ },
+ "hook|0|claude-opus-5-5": {
+  "text": "1. Why does putting out every small fire make forests burn worse?\n2. How did a century of stopping wildfires help create today's megafires?\n3. What happens to a forest when you never let it burn?\n4. Why did the Forest Service's \"10 a.m. rule\" fuel bigger wildfires?\n5. Can stopping small forest fires actually set up a catastrophic one?",
+  "sec": 9.2,
+  "in": 74,
+  "out": 855,
+  "usd": 0.017396,
+  "stop": "end_turn"
+ },
+ "hook|0|claude-sonnet-5-5": {
+  "text": "1. Why did a century of stopping forest fires make them worse?\n2. What happens to the dead branches when we extinguish every forest fire?\n3. Did you know small wildfires clear the fuel that feeds megafires?\n4. Why do land managers deliberately set prescribed burns in forests?\n5. Why do Arizona pine forests have far more trees than in 1900?",
+  "sec": 7.3,
+  "in": 74,
+  "out": 967,
+  "usd": 0.009818,
+  "stop": "end_turn"
+ },
+ "hook|0|claude-haiku-5-5": {
+  "text": "1. Why does stopping every small forest fire create a monster?\n2. Ever wonder why smothering small wildfires leads to giant ones?\n3. Why would putting out tiny forest fires make the big ones worse?\n4. What happens to dead wood when we stop every small forest fire?\n5. Is stopping every small forest fire actually making wildfires bigger?",
+  "sec": 4.1,
+  "in": 74,
+  "out": 838,
+  "usd": 0.00042639999999999996,
+  "stop": "end_turn"
+ },
+ "hook|1|glm-5.3": {
+  "text": "1. Should you run or walk in the rain to stay drier?\n2. Which keeps you drier in a downpour: running or walking?\n3. Does running in the rain actually keep you drier than walking?\n4. No umbrella, it's pouring \u2014 do you run or do you walk?\n5. MythBusters tested this: run or walk in the rain \u2014 who stays drier?",
+  "sec": 26.8,
+  "in": 58,
+  "out": 2317,
+  "usd": 0.0,
+  "stop": "end_turn"
+ },
+ "hook|1|glm-5.3-flash": {
+  "text": "1. Caught in the rain\u2014sprint or stroll, which keeps you drier?\n2. No umbrella, rain pouring\u2014does running actually beat walking?\n3. Everyone has a theory\u2014but does running in rain keep you drier?\n4. MythBusters tested it\u2014does sprinting through rain keep you drier?\n5. You're ten steps from cover\u2014run or walk to stay drier?",
+  "sec": 63.1,
+  "in": 58,
+  "out": 2052,
+  "usd": 0.0,
+  "stop": "end_turn"
+ },
+ "hook|1|deepseek-4.1-flash": {
+  "text": "1. Does running or walking in rain keep you drier?\n2. In rain, which keeps you drier: running or walking?\n3. Rainy day: does running or walking leave you drier?\n4. Which keeps you drier in rain\u2014running or walking?\n5. Running vs. walking in rain: which keeps you drier?",
+  "sec": 8.3,
+  "in": 75,
+  "out": 461,
+  "usd": 0.0,
+  "stop": "end_turn"
+ },
+ "hook|1|muse-spark-open": {
+  "text": "1. Does running in the rain keep you drier than walking?\n2. Should you run or walk in rain to stay drier?\n3. Caught in rain: will walking or running soak you more?\n4. Want to stay drier in rain \u2014 walk or run?\n5. Walking or running in rain, which actually keeps you drier?",
+  "sec": 5.2,
+  "in": 190,
+  "out": 1494,
+  "usd": 0.0,
+  "stop": "end_turn"
+ },
+ "hook|1|glm-5.3-vision": {
+  "text": "1. Running or walking in the rain \u2014 which actually keeps you drier?\n2. Does running in the rain really keep you drier than walking?\n3. Caught in the rain \u2014 should you run or walk?\n4. When it's pouring, does running get you less wet than walking?\n5. No umbrella, rain's coming down: do you run or walk?",
+  "sec": 15.9,
+  "in": 58,
+  "out": 1953,
+  "usd": 0.0,
+  "stop": "end_turn"
+ },
+ "hook|1|claude-opus-5-5": {
+  "text": "1. Caught in a downpour: should you run or walk to stay drier?\n2. MythBusters got this wrong first: does running keep you drier in rain?\n3. Running soaks your front faster, so why does it keep you drier?\n4. Scientists measured it: does running in rain really beat walking?\n5. Same rain, same distance: does running or walking leave you wetter?",
+  "sec": 9.4,
+  "in": 74,
+  "out": 864,
+  "usd": 0.017576,
+  "stop": "end_turn"
+ },
+ "hook|1|claude-sonnet-5-5": {
+  "text": "1. Does running in the rain actually keep you drier than walking?\n2. Walking or running through rain: which one gets you less wet?\n3. Running in rain: fewer drops on your head, more on your chest?\n4. Is a ten-second sprint in the rain really drier than walking?\n5. Should you run or walk to your car in the rain?",
+  "sec": 7.3,
+  "in": 74,
+  "out": 875,
+  "usd": 0.008898,
+  "stop": "end_turn"
+ },
+ "hook|1|claude-haiku-5-5": {
+  "text": "1. Should you run or walk in the rain to stay drier?\n2. Does running through the rain actually keep you drier than walking?\n3. Run or walk in the rain: which one leaves you drier?\n4. Is running in the rain really better than walking to stay dry?\n5. When it's pouring, does running or walking keep your clothes drier?",
+  "sec": 4.3,
+  "in": 74,
+  "out": 772,
+  "usd": 0.00039339999999999997,
+  "stop": "end_turn"
+ },
+ "hook|2|glm-5.3": {
+  "text": "1. \"Why can adding a road make traffic slower?\"\n\n2. \"How can one new shortcut slow down every single driver?\"\n\n3. \"Why did removing Seoul's highway actually speed up traffic?\"\n\n4. \"What is Braess's paradox, and why did it fool city planners?\"\n\n5. \"Why did Stuttgart build new roads and end up with worse jams?\"\n\n(Factual anchors if you need them: #3 is the Cheonggyecheon expressway removal, #5 is the case Braess himself cited in 1968.)",
+  "sec": 27.1,
+  "in": 59,
+  "out": 2265,
+  "usd": 0.0,
+  "stop": "end_turn"
+ },
+ "hook|2|glm-5.3-flash": {
+  "text": "1. Why did Seoul tear down a highway to fix traffic?\n2. Can adding a road make everyone's commute slower?\n3. Why can one shortcut slow down every single driver?\n4. How did closing one street speed up New York traffic?\n5. What is Braess's paradox, and why does it slow traffic?",
+  "sec": 43.2,
+  "in": 59,
+  "out": 1395,
+  "usd": 0.0,
+  "stop": "end_turn"
+ },
+ "hook|2|deepseek-4.1-flash": {
+  "text": "1. Can adding one road make traffic slower\u2014Braess\u2019s paradox?\n2. Why does a new road sometimes slow traffic\u2014Braess\u2019s paradox?\n3. Can a shortcut make everyone\u2019s commute slower\u2014Braess\u2019s paradox?\n4. How can one extra road slow all drivers\u2014Braess\u2019s paradox?\n5. Why can adding a road increase traffic jams\u2014Braess\u2019s paradox?",
+  "sec": 6.4,
+  "in": 77,
+  "out": 660,
+  "usd": 0.0,
+  "stop": "end_turn"
+ },
+ "hook|2|muse-spark-open": {
+  "text": "1. Why does adding a new road make traffic slower?\n2. Can building a new road actually slow everyone down?\n3. How can one extra road make your commute slower?\n4. Why did a new shortcut road make traffic worse?\n5. What is Braess's paradox and why do new roads jam traffic?",
+  "sec": 6.5,
+  "in": 191,
+  "out": 1515,
+  "usd": 0.0,
+  "stop": "end_turn"
+ },
+ "hook|2|glm-5.3-vision": {
+  "text": "1. Why can adding a new road make traffic slower?\n\n2. Why did Seoul's traffic improve after it demolished a highway?\n\n3. Why did closing 42nd Street make Manhattan traffic flow better?\n\n4. Why is there a paradox named after adding roads to cities?\n\n5. Can one new shortcut slow every driver down?\n\nFact anchors for lines 2 and 3: Seoul tore down the Cheonggyecheon expressway (2003\u201305) and traffic flow improved; New York closed 42nd Street on Earth Day 1990 and predicted gridlock never came.",
+  "sec": 50.8,
+  "in": 59,
+  "out": 4481,
+  "usd": 0.0,
+  "stop": "end_turn"
+ },
+ "hook|2|claude-opus-5-5": {
+  "text": "1. Can adding a new road actually make everyone's commute slower?\n2. What is Braess's paradox, and why can new roads slow traffic?\n3. Braess's paradox: why did removing a Seoul highway speed traffic?\n4. Stuttgart built a new road in 1969. Why did traffic get worse?\n5. How can one extra shortcut add minutes to every driver's trip?",
+  "sec": 12.9,
+  "in": 77,
+  "out": 1099,
+  "usd": 0.022288,
+  "stop": "end_turn"
+ },
+ "hook|2|claude-sonnet-5-5": {
+  "text": "1. Why can adding a new road make everyone's commute slower? (10 words)\n2. What is Braess's paradox, where a new road can slow every driver? (12 words)\n3. Why does Braess's paradox say a shortcut can jam everyone? (10 words)\n4. Ever heard of Braess's paradox, where closing a road can speed traffic? (12 words)\n5. Why can one extra shortcut slow every driver in Braess's paradox? (11 words)",
+  "sec": 9.2,
+  "in": 77,
+  "out": 1121,
+  "usd": 0.011364,
+  "stop": "end_turn"
+ },
+ "hook|2|claude-haiku-5-5": {
+  "text": "1. Can one extra road actually make everyone's commute longer?\n2. Why can adding a shortcut make your drive slower?\n3. Have you heard of Braess's paradox, where new roads slow everyone down?\n4. Did you know a new road can jam traffic that was flowing fine?\n5. What if the fastest route for you is the slowest for everyone?",
+  "sec": 5.6,
+  "in": 77,
+  "out": 859,
+  "usd": 0.0004372,
+  "stop": "end_turn"
+ },
+ "script|0|glm-5.3": {
+  "text": "Could putting out small fires actually create a giant one? Sounds crazy. But wait. For decades, we put out nearly every fire \u2014 fast. Small fires, though, do a quiet job. They burn low, and often \u2014 clearing dead wood, brush, little trees. Stop them, and that fuel just stays. And piles up. Then comes a drought. One lightning strike. Now there's so much to burn, the fire climbs into the treetops \u2014 huge, hot, unstoppable. So yes. Every little fire we stopped left fuel behind \u2014 saved up for one monster.",
+  "sec": 25.3,
+  "in": 79,
+  "out": 3401,
+  "usd": 0.0,
+  "stop": "end_turn"
+ },
+ "script|0|glm-5.3-flash": {
+  "text": "Why does putting out every small fire make forests burn worse?\n\nYou'd think stopping fires is always good. Right?\n\nBut wait.\n\nSmall fires burn dead leaves, dry brush, fallen branches. Nature's cleanup crew.\n\nStop them, and that fuel piles up. Year after year.\n\nSo when a big fire finally starts\u2014\n\nthere's nothing to slow it down.\n\nDry fuel everywhere. The fire burns hotter, spreads faster, climbs higher.\n\nThat's how one spark becomes a megafire.\n\nThe fix? Let small fires burn. Like we did for centuries. Like nature intended.",
+  "sec": 29.9,
+  "in": 79,
+  "out": 1176,
+  "usd": 0.0,
+  "stop": "end_turn"
+ },
+ "script|0|deepseek-4.1-flash": {
+  "text": "Why do we rush to put out every small forest fire? Good question. We see flames, we worry, we call it in. But wait\u2014fire isn\u2019t always the enemy. Many forests naturally burn small, low-intensity fires. Those fires clear brush, dead wood, and extra fuel. When we suppress them all, fuel piles up, year after year. Then a spark, wind, and dry weather can turn it into a huge, uncontrollable fire. That\u2019s the catch: stopping small fires can feed bigger ones.",
+  "sec": 10.0,
+  "in": 98,
+  "out": 795,
+  "usd": 0.0,
+  "stop": "end_turn"
+ },
+ "script|0|muse-spark-open": {
+  "text": "Why does putting out every small forest fire lead to a huge one? Sounds wrong, right? But wait. Small fires are like nature's cleanup \u2014 they burn dead leaves, dry wood, and thick brush on the ground. When we stop every fire, that fuel just piles up, year after year. Then, when a fire finally starts \u2014 there is so much to burn. It grows hotter, faster, and out of control. Turns out, letting some small fires burn keeps the whole forest safe.",
+  "sec": 4.4,
+  "in": 211,
+  "out": 1396,
+  "usd": 0.0,
+  "stop": "end_turn"
+ },
+ "script|0|glm-5.3-vision": {
+  "text": "Ever wonder why forest fires keep getting so big? Here's the catch. For a century, we put out almost every fire. Fast. Every spark, snuffed out. Sounds smart, right? But wait. Small fires used to burn off the brush, the dead wood \u2014 nature's cleaning crew. Stop them all, and that stuff just... piles up. Year after year. Then lightning strikes. Too much fuel. The fire doesn't crawl \u2014 it explodes. That's the answer. Put out every small fire... and you build the next huge one.",
+  "sec": 44.4,
+  "in": 79,
+  "out": 2297,
+  "usd": 0.0,
+  "stop": "end_turn"
+ },
+ "script|0|claude-opus-5-5": {
+  "text": "What if putting out every forest fire is what makes them worse? Sounds backwards, right? For most of the 1900s, the rule was simple: put out every fire, fast. And it worked... for a while. But wait. Many forests used to burn a little, every few years. Small, low fires cleared dead leaves, fallen branches, and crowded young trees. Stop those fires, and all that fuel just piles up. Year after year. So when a fire finally gets going, it doesn't stay small. It burns hotter, climbs into the treetops, and becomes a monster.",
+  "sec": 8.4,
+  "in": 103,
+  "out": 907,
+  "usd": 0.018552,
+  "stop": "end_turn"
+ },
+ "script|0|claude-sonnet-5-5": {
+  "text": "Why would stopping small fires cause a giant one? Sounds backwards, right?\n\nFor about a century, we put out almost every forest fire fast. Sounds smart. But wait.\n\nSmall fires used to clear away dead leaves, fallen branches, and thick brush. Without them, that fuel piles up, year after year. Young trees crowd together, too.\n\nThen one day, a spark hits. And now there's so much fuel, the fire burns hotter, spreads faster, and climbs into the treetops.\n\nSo here's the answer: fire isn't always the enemy. Letting small, controlled fires burn can prevent the huge ones.",
+  "sec": 3.4,
+  "in": 103,
+  "out": 201,
+  "usd": 0.002216,
+  "stop": "end_turn"
+ },
+ "script|0|claude-haiku-5-5": {
+  "text": "Why would putting out fires cause a bigger fire? But wait. For a century, many forests were protected from every spark. Small, natural fires cleared dead leaves, twigs and dry brush. Without them, fuel piles up. Thick and dry. Then one lightning strike hits, and the whole hillside goes up. Hotter. Faster. Harder to stop. So foresters now set controlled burns to clear that fuel safely. Less fuel, smaller fires. Fire isn't always the enemy. Sometimes, saving the forest means letting it burn a little.",
+  "sec": 8.2,
+  "in": 103,
+  "out": 1990,
+  "usd": 0.0010053,
+  "stop": "end_turn"
+ },
+ "script|1|glm-5.3": {
+  "text": "Caught in the rain, no umbrella. Run \u2014 or walk? Quick, decide. Running feels wetter, right? You're crashing into drops. But wait. Walking means staying out there longer. Every extra second, more rain lands on your head. And your head \u2014 that's what really soaks. So which one wins? Here's the science. The drops you hit up front? About the same either way. But the drops from above \u2014 they add up with time. So the answer is: run. Get inside sooner, stay drier. Or, you know \u2014 just grab an umbrella.",
+  "sec": 46.6,
+  "in": 79,
+  "out": 3529,
+  "usd": 0.0,
+  "stop": "end_turn"
+ },
+ "script|1|glm-5.3-flash": {
+  "text": "Ugh\u2014raining again. Do you run... or walk? It sounds obvious. Or is it? Feels like running just slams more drops into your face, right? But wait. Rain falls from above. Every second you're outside, more drops land on your head and shoulders. Run, and you cut that time way down. Sure, your front catches a few extra drops\u2014but you'd walk into those anyway. Physicists crunched the numbers. Runners always end up drier. So next time the sky opens up... don't stroll. Sprint.",
+  "sec": 110.8,
+  "in": 79,
+  "out": 3219,
+  "usd": 0.0,
+  "stop": "end_turn"
+ },
+ "script|1|deepseek-4.1-flash": {
+  "text": "Run or walk in the rain\u2014which keeps you drier? Hmm. Walk, and you\u2019re out there longer, soaking up more rain. Run, and you hit drops faster\u2014splash, splash\u2014so your front gets wetter. But wait. Scientists have tested this. For a fixed distance, running usually wins: less time in the rain means less water on you, even with those extra front hits. Wind and clothes can change the details. But in normal rain, run. You\u2019ll be drier. Mostly.",
+  "sec": 6.9,
+  "in": 97,
+  "out": 1011,
+  "usd": 0.0,
+  "stop": "end_turn"
+ },
+ "script|1|muse-spark-open": {
+  "text": "Should you run or walk in the rain to stay drier? Most people walk - slow, steady, trying not to get soaked. Hmm, feels right, doesn't it? But wait. The longer you're out there, the more rain falls on you. Scientists tested this - running gets you out faster, so less water hits your head and shoulders. Yeah, you hit a few more drops in front, but it's tiny. So want to stay drier? Run - don't walk.",
+  "sec": 6.6,
+  "in": 211,
+  "out": 1900,
+  "usd": 0.0,
+  "stop": "end_turn"
+ },
+ "script|1|glm-5.3-vision": {
+  "text": "It's pouring, and you've got no umbrella. Do you run \u2014 or walk? Instinct says run. But wait \u2014 plenty of people swear walking keeps you drier. Really? Here's the science. Your front gets hit based on how far you go, not how fast. Same trip, same splash. But your head soaks the whole time you're out there. Run, and you're inside sooner \u2014 way fewer drops on top. So running wins. Even MythBusters proved it. Next time the sky opens up \u2014 sprint. You'll get there drier.",
+  "sec": 41.4,
+  "in": 79,
+  "out": 3660,
+  "usd": 0.0,
+  "stop": "end_turn"
+ },
+ "script|1|claude-opus-5-5": {
+  "text": "It's pouring. You're caught outside. Do you run... or just walk? Hmm.\n\nRunning feels smart. But wait. When you run, you crash into more raindrops in front of you. So maybe walking wins?\n\nHere's the trick. Rain hits you two ways: from above, and from the front. The front part? About the same no matter your speed, because you cross the same rain either way. But rain from above keeps falling on you the whole time you're out there.\n\nSo... run. Less time, less rain on your head. You'll still get wet, just less.",
+  "sec": 9.9,
+  "in": 103,
+  "out": 1006,
+  "usd": 0.020532,
+  "stop": "end_turn"
+ },
+ "script|1|claude-sonnet-5-5": {
+  "text": "Run or walk in the rain, which keeps you drier? Most people say run. Makes sense, right? Less time outside, less water. But wait. When you run, you slam into more raindrops every second. Hmm. So does it cancel out? Scientists have tested this, with math and with real runners. The answer: running keeps you drier. Not by a lot, but it does. Fewer seconds in the rain beats more drops per second. So next time it pours, go ahead, run. Just watch out for puddles.",
+  "sec": 10.2,
+  "in": 103,
+  "out": 1435,
+  "usd": 0.014556,
+  "stop": "end_turn"
+ },
+ "script|1|claude-haiku-5-5": {
+  "text": "Caught in the rain. Run, or walk? Most people say walk. Seems logical, right? Slow and steady. Hmm, not so fast. But wait. Rain falls mostly straight down, so every extra second you spend walking means more drops landing on your head and shoulders. Running cuts your time under the sky. Sure, you run into more drops up front, but you spend far less time getting hit overall. Surprised? Me too. So, the answer? Run. You'll stay drier.",
+  "sec": 10.3,
+  "in": 103,
+  "out": 1938,
+  "usd": 0.0009793,
+  "stop": "end_turn"
+ },
+ "script|2|glm-5.3": {
+  "text": "What if I told you a new road can make traffic slower? Not faster \u2014 slower. Sounds crazy, right? But wait \u2014 it's real. A mathematician proved it back in 1968. Picture it. Every driver, grabbing the route that looks fastest. Now add a shiny new road \u2014 a shortcut. Perfect. Except everyone thinks the same thing. The shortcut fills up, side streets jam, a new bottleneck appears. And now? Everyone's late. Why? Because when we all pick for ourselves, we can all lose together. It's called Braess's paradox.",
+  "sec": 41.3,
+  "in": 80,
+  "out": 4704,
+  "usd": 0.0,
+  "stop": "end_turn"
+ },
+ "script|2|glm-5.3-flash": {
+  "text": "Can adding a road make traffic slower? Sounds impossible, right? More lanes should mean faster trips. But wait. Back in 1968, mathematician Dietrich Braess proved the opposite. Add a new shortcut, and drivers all rush to it. It jams. So they switch routes \u2014 then switch back \u2014 over and over, until nobody saves time. Sometimes everyone gets slower. And this is real. Seoul tore out a whole highway... and traffic actually got better. So sometimes the fastest fix isn't a new road. It's removing one.",
+  "sec": 43.3,
+  "in": 80,
+  "out": 2020,
+  "usd": 0.0,
+  "stop": "end_turn"
+ },
+ "script|2|deepseek-4.1-flash": {
+  "text": "Ever thought a new road could make traffic slower? Sounds impossible, right? Cities add a lane or a shortcut, expecting an easier commute. But wait\u2014drivers quickly switch routes, each chasing the faster option. That can push more cars onto the same shared bottlenecks. Sometimes, everyone ends up slower. This is Braess\u2019s paradox: adding capacity can change choices and reduce total traffic flow. Engineers can model road changes before building them to avoid costly surprises.",
+  "sec": 14.7,
+  "in": 99,
+  "out": 1575,
+  "usd": 0.0,
+  "stop": "end_turn"
+ },
+ "script|2|muse-spark-open": {
+  "text": "What if building a new road... made traffic worse?\n\nSounds crazy, right? But it happens.\n\nDrivers all pick what looks like the fastest route \u2014 that new shortcut. So everyone crowds it.\n\nBut wait. More cars on the same path \u2014 means more jams for everyone.\n\nThat's Braess's paradox. When each person picks the best road for them, the whole group moves slower. Sometimes, closing a road helps traffic flow. Studies show, if the shortcut closes, everyone can get there faster.",
+  "sec": 7.3,
+  "in": 212,
+  "out": 1659,
+  "usd": 0.0,
+  "stop": "end_turn"
+ },
+ "script|2|glm-5.3-vision": {
+  "text": "Building a new road should mean less traffic. Right? But sometimes\u2014adding a road makes everything slower. Drivers get stuck in worse jams than before. But wait\u2014how can more roads mean more traffic? Here's the twist. Every driver picks their own fastest route. But when thousands choose the same way, that \"fast\" road clogs up. The new shortcut pulls everyone in\u2014then traps them. It's called Braess's paradox\u2014more options, slower traffic. It's real. It's been measured in cities like Seoul and New York. Fewer roads, faster drivers. Sometimes less really is more.",
+  "sec": 2.1,
+  "in": 80,
+  "out": 127,
+  "usd": 0,
+  "stop": "end_turn",
+  "thinking_off": true
+ },
+ "script|2|claude-opus-5-5": {
+  "text": "Can building a new road make your drive slower? Sounds crazy, right? More roads, less traffic... that's the idea. But wait. In 1968, a German mathematician named Dietrich Braess showed it can happen. Picture two routes, both busy. Then a new shortcut opens. Every driver thinks the same thing: I'll take the quick one. Hmm. So everyone piles in, and the roads it connects to jam up. The result? Each driver chose what looked fastest for them... and together, everyone got home later. That's Braess's paradox.",
+  "sec": 10.2,
+  "in": 106,
+  "out": 985,
+  "usd": 0.020124,
+  "stop": "end_turn"
+ },
+ "script|2|claude-sonnet-5-5": {
+  "text": "Can adding a road make traffic worse? Yes, really.\n\nPicture two routes to the same place. Each has one stretch that jams when busy, and one that's always quick. Drivers split evenly, and everyone's trip takes the same time.\n\nNow add a shortcut. It looks great. Every driver thinks, \"I'll take that!\"\n\nBut wait.\n\nSoon everyone's crowding onto the jam-prone stretches. Trips get slower, for everybody.\n\nWhy? Each driver picks what's best for them, not for the group.\n\nThat's Braess's paradox. Sometimes, fewer choices mean smoother roads.",
+  "sec": 9.8,
+  "in": 106,
+  "out": 1051,
+  "usd": 0.010722,
+  "stop": "end_turn"
+ },
+ "script|2|claude-haiku-5-5": {
+  "text": "Ever wondered why adding a new road can make traffic worse? Sounds crazy, right? More space, more lanes, surely that helps. Hmm. But wait. Picture two routes to work. Each driver picks whichever seems fastest. Now add a quick shortcut in the middle. Everyone rushes onto it. Suddenly, that shortcut jams. And every trip takes longer. Wild, right? In 1968, a mathematician named Dietrich Braess spotted this. Now it's called Braess's paradox. Because when every driver chases their own best route, the whole system can slow down. Sometimes, removing a road actually speeds things up.",
+  "sec": 7.6,
+  "in": 106,
+  "out": 1561,
+  "usd": 0.0007911,
+  "stop": "end_turn"
+ },
+ "seo|0|glm-5.3": {
+  "text": "**Title:** Why Putting Out Small Fires Backfires *(37 characters)*\n\n**Description:** For a century, we've been taught that every forest fire is the enemy \u2014 but stamping out each small blaze may be quietly setting the stage for catastrophe. Here's how total fire suppression leaves forests loaded with fuel for an unstoppable megafire.\n\n**Hashtags:** #Wildfires #FireScience #Shorts",
+  "sec": 49.9,
+  "in": 57,
+  "out": 4098,
+  "usd": 0.0,
+  "stop": "end_turn"
+ },
+ "seo|0|glm-5.3-flash": {
+  "text": "**Title:** Why wildfires keep getting worse *(32 characters)*\n\n**Description:** Smokey Bear meant well, but putting out every small fire may be the biggest fire risk of all. Watch to learn how decades of fire suppression turned our forests into tinderboxes.\n\n**Hashtags:** #Wildfires #ForestFires #Ecology",
+  "sec": 46.3,
+  "in": 57,
+  "out": 1287,
+  "usd": 0.0,
+  "stop": "end_turn"
+ },
+ "seo|0|deepseek-4.1-flash": {
+  "text": "**Title:** Forest Fire Suppression Explained\n\n**Description:** Putting out every small forest fire sounds protective, but fire suppression can reshape forests and fuel loads over time. This Short explains why that can make future wildfires larger and harder to control.\n\n**Hashtags:** #Wildfire #ForestFire #FireEcology",
+  "sec": 5.3,
+  "in": 77,
+  "out": 565,
+  "usd": 0.0,
+  "stop": "end_turn"
+ },
+ "seo|0|muse-spark-open": {
+  "text": "Here is your optimized Shorts package for that topic:\n\n**TITLE (43 characters - search phrase first):**\nWhy Putting Out Every Forest Fire Backfires\n\n**DESCRIPTION (2 sentences):**\nFor over a century we rushed to put out every small forest fire to save the trees. Scientists now say this well-meaning tactic has created the perfect conditions for today's unstoppable megafires.\n\n**HASHTAGS (3):**\n#Wildfire #ForestFacts #NatureScience",
+  "sec": 16.3,
+  "in": 191,
+  "out": 4092,
+  "usd": 0.0,
+  "stop": "end_turn"
+ },
+ "seo|0|glm-5.3-vision": {
+  "text": "**Title:** Why Wildfires Are Getting Worse \ud83d\udd25\n*(33 characters)*\n\n**Description:** For over a century, we've rushed to extinguish every small forest fire. But the strategy meant to protect us may be building toward the most destructive wildfire imaginable.\n\n**Hashtags:** #Wildfires #FireScience #Shorts",
+  "sec": 13.8,
+  "in": 57,
+  "out": 1432,
+  "usd": 0.0,
+  "stop": "end_turn"
+ },
+ "seo|0|claude-opus-5-5": {
+  "text": "**Title:** Forest Fire Suppression: Why It Can Backfire\n\n**Description:** For decades, the goal was to put out every wildfire as fast as possible, but that strategy may be fueling the massive megafires we see today. Discover the surprising reason that letting small fires burn can actually protect forests.\n\n**Hashtags:** #Wildfires #ForestFire #ScienceShorts",
+  "sec": 6.4,
+  "in": 78,
+  "out": 593,
+  "usd": 0.012172,
+  "stop": "end_turn"
+ },
+ "seo|0|claude-sonnet-5-5": {
+  "text": "**Title:** Why Stopping Small Forest Fires Backfires (46 characters)\n\n**Description:** For decades, fire crews put out every small blaze, but that may have set the stage for today's massive wildfires. Find out what quietly builds up in the forest when fire is kept away.\n\n**Hashtags:** #WildfireScience #ForestFires #ScienceExplained",
+  "sec": 2.4,
+  "in": 78,
+  "out": 123,
+  "usd": 0.001386,
+  "stop": "end_turn"
+ },
+ "seo|0|claude-haiku-5-5": {
+  "text": "**Title:** Forest fire prevention: why it backfires\n\n**Description:** Stopping every small forest fire sounds like the safe choice, but it lets dead wood and brush pile up for decades. When the next fire finally starts, it can burn hotter and spread far beyond control.\n\n**Hashtags:** #ForestFire #WildfireScience #NatureFacts",
+  "sec": 2.6,
+  "in": 78,
+  "out": 395,
+  "usd": 0.0002053,
+  "stop": "end_turn"
+ },
+ "seo|1|glm-5.3": {
+  "text": "**Title:** Run or Walk in the Rain? Science Settles It\n\n**Description:** Should you sprint through a downpour or casually stroll to stay driest? The physics behind this rainy-day debate has a definitive answer \u2014 and it might change how you get home.\n\n**Hashtags:** #Shorts #Rain #ScienceFacts",
+  "sec": 44.9,
+  "in": 57,
+  "out": 4233,
+  "usd": 0.0,
+  "stop": "end_turn"
+ },
+ "seo|1|glm-5.3-flash": {
+  "text": "**Title:** Run or walk in the rain? Most get it wrong *(42 characters)*\n\n**Description:** Everyone has a theory about beating the rain, but physics gets the final say. We break down the raindrop math, speed, and exposure time to settle this classic debate once and for all.\n\n**Hashtags:** #PhysicsFacts #RainScience #Shorts",
+  "sec": 43.3,
+  "in": 57,
+  "out": 1822,
+  "usd": 0.0,
+  "stop": "end_turn"
+ },
+ "seo|1|deepseek-4.1-flash": {
+  "text": "**Title:** Run or walk in rain: which keeps you drier?\n\n**Description:** We test whether running or walking through rain leaves you wetter. Watch to see which strategy actually wins.\n\n**Hashtags:** #Rain #ScienceShorts #Shorts",
+  "sec": 2.5,
+  "in": 76,
+  "out": 439,
+  "usd": 0.0,
+  "stop": "end_turn"
+ },
+ "seo|1|muse-spark-open": {
+  "text": "**Title:**\nRun or Walk in the Rain: Which Keeps You Drier?\n\n**Description:**\nWe've all sprinted through a downpour to stay dry, but does it actually work? Watch this 30-second science breakdown before your next rainy dash.\n\n**Hashtags:**\n#RainScience #PhysicsFacts #MythBusted",
+  "sec": 7.6,
+  "in": 191,
+  "out": 1767,
+  "usd": 0.0,
+  "stop": "end_turn"
+ },
+ "seo|1|glm-5.3-vision": {
+  "text": "**Title:**\nRun or Walk in the Rain: Which Keeps You Drier?\n\n**Description:**\nYou're caught in a downpour with no umbrella\u2014do you sprint or stroll to stay driest? We break down the surprising physics behind this everyday dilemma.\n\n**Hashtags:**\n#shorts #science #rain",
+  "sec": 9.3,
+  "in": 57,
+  "out": 800,
+  "usd": 0.0,
+  "stop": "end_turn"
+ },
+ "seo|1|claude-opus-5-5": {
+  "text": "**Title:** Run or Walk in the Rain: Which Keeps You Drier?\n\n**Description:** Caught in a downpour with no umbrella, should you sprint for cover or take your time? We break down the surprising science behind staying dry in the rain.\n\n**Hashtags:** #ScienceExplained #RainScience #PhysicsFacts",
+  "sec": 2.9,
+  "in": 78,
+  "out": 234,
+  "usd": 0.004992,
+  "stop": "end_turn"
+ },
+ "seo|1|claude-sonnet-5-5": {
+  "text": "**Title:** Run or Walk in Rain: Which Keeps You Drier?\n\n(47 characters)\n\n**Description:**\nWe tested whether sprinting or strolling through a downpour actually makes a difference in how soaked you get. Watch to find out which one wins before your next rainy commute!\n\n**Hashtags:**\n#RainScience #Shorts #WalkOrRun",
+  "sec": 1.7,
+  "in": 78,
+  "out": 123,
+  "usd": 0.001386,
+  "stop": "end_turn"
+ },
+ "seo|1|claude-haiku-5-5": {
+  "text": "**Title:** Run or Walk in Rain: Which Keeps You Drier?\n\n**Description:** Ever wondered whether running or walking through the rain leaves you wetter? We break down the physics of rain exposure to find out which option really keeps you drier.\n\n**Hashtags:** #RainPhysics #ScienceShorts #RunningInTheRain",
+  "sec": 2.0,
+  "in": 78,
+  "out": 332,
+  "usd": 0.00017380000000000002,
+  "stop": "end_turn"
+ },
+ "seo|2|glm-5.3": {
+  "text": "**Title:** Why is traffic so slow? It's not what you think\n\n*(47 characters \u2014 leads with a common search phrase and teases without spoiling)*\n\n**Description:** What happens when a city adds a brand-new road to fix congestion? The answer is a paradox so strange, mathematicians had to give it a name.\n\n**Hashtags:** #BraessParadox #TrafficJams #UrbanPlanning",
+  "sec": 30.5,
+  "in": 58,
+  "out": 2683,
+  "usd": 0.0,
+  "stop": "end_turn"
+ },
+ "seo|2|glm-5.3-flash": {
+  "text": "**Title:** Why does adding a road make traffic slower? *(43 characters)*\n\n**Description:** A city built a new road to speed up traffic \u2014 and every commute got slower instead. Braess's paradox shows how the \"obvious\" fix can backfire, and the math behind it will break your brain.\n\n**Hashtags:** #BraessParadox #Traffic #GameTheory",
+  "sec": 62.4,
+  "in": 58,
+  "out": 2083,
+  "usd": 0.0,
+  "stop": "end_turn"
+ },
+ "seo|2|deepseek-4.1-flash": {
+  "text": "**Title:** Braess's Paradox: Can New Roads Slow Traffic?\n\n**Description:** Adding a new road can sometimes make everyone\u2019s commute worse instead of better. This Short unpacks the counterintuitive traffic phenomenon known as Braess\u2019s paradox.\n\n**Hashtags:** #BraessParadox #Traffic #GameTheory",
+  "sec": 14.1,
+  "in": 78,
+  "out": 998,
+  "usd": 0.0,
+  "stop": "end_turn"
+ },
+ "seo|2|muse-spark-open": {
+  "text": "**Title (41 characters):**\nWhy Adding More Roads Makes Traffic Worse\n\n**Description (2 sentences):**\nThey built a new shortcut to fix traffic, but it made everyone's commute slower. Here's the counterintuitive math behind Braess's Paradox and why the fastest route for you isn't fastest for everyone.\n\n**Hashtags:**\n#BraessParadox #GameTheory #Traffic",
+  "sec": 10.4,
+  "in": 192,
+  "out": 2527,
+  "usd": 0.0,
+  "stop": "end_turn"
+ },
+ "seo|2|glm-5.3-vision": {
+  "text": "**Title:** Why is traffic so slow? The reason is absurd\n\n**Description:** Engineers once added a brand-new road to fix congestion\u2014and traffic got *worse*. This is Braess's paradox, and it explains why every driver selfishly chasing the fastest route can actually slow everyone down.\n\n**Hashtags:** #BraessParadox #TrafficJam #Shorts",
+  "sec": 24.7,
+  "in": 58,
+  "out": 1322,
+  "usd": 0.0,
+  "stop": "end_turn"
+ },
+ "seo|2|claude-opus-5-5": {
+  "text": "**Title:** Braess's Paradox: What Happens With a New Road?\n\n**Description:** City planners added a shortcut to ease congestion, but the results were not what anyone expected. Watch how drivers each choosing their fastest route can change the commute for everyone, and why a famous math puzzle explains it.\n\n**Hashtags:** #BraessParadox #GameTheory #MathShorts",
+  "sec": 5.2,
+  "in": 81,
+  "out": 452,
+  "usd": 0.009364,
+  "stop": "end_turn"
+ },
+ "seo|2|claude-sonnet-5-5": {
+  "text": "**Title:** Why Adding Roads Makes Traffic Worse \ud83d\ude97\n\n*(41 characters. It leads with the search phrase and leaves out the explanation.)*\n\n**Description:**\nBuilding a new road should cut traffic, but sometimes it makes everyone's commute longer. Find out how Braess's paradox shows that drivers can end up worse off when each one picks their own best route.\n\n**Hashtags:**\n#BraessParadox #TrafficScience #GameTheory",
+  "sec": 2.5,
+  "in": 81,
+  "out": 157,
+  "usd": 0.001732,
+  "stop": "end_turn"
+ },
+ "seo|2|claude-haiku-5-5": {
+  "text": "**Title:** Why does a new road make traffic worse?\n\n**Description:** Adding a new road sounds like it should ease congestion, but sometimes it makes every commute slower. This surprising effect, called Braess's paradox, shows how drivers all chasing the fastest route can accidentally create gridlock.\n\n**Hashtags:** #Braess #TrafficParadox #MathShorts",
+  "sec": 2.2,
+  "in": 81,
+  "out": 337,
+  "usd": 0.00017659999999999998,
+  "stop": "end_turn"
+ },
+ "facts|0|glm-5.3": {
+  "text": "1: TRUE\n2: TRUE\n3: TRUE\n4: TRUE\n5: FALSE\n6: TRUE\n7: TRUE\n8: FALSE\n9: FALSE\n10: TRUE\n11: TRUE\n12: TRUE",
+  "sec": 36.9,
+  "in": 189,
+  "out": 5900,
+  "usd": 0.0,
+  "stop": "end_turn",
+  "score": 92
+ },
+ "facts|0|glm-5.3-flash": {
+  "text": "1: TRUE\n2: TRUE\n3: FALSE\n4: TRUE\n5: FALSE\n6: TRUE\n7: TRUE\n8: FALSE\n9: FALSE\n10: TRUE\n11: TRUE\n12: TRUE",
+  "sec": 25.5,
+  "in": 189,
+  "out": 1218,
+  "usd": 0.0,
+  "stop": "end_turn",
+  "score": 100
+ },
+ "facts|0|deepseek-4.1-flash": {
+  "text": "1: TRUE\n2: TRUE\n3: FALSE\n4: TRUE\n5: FALSE\n6: TRUE\n7: TRUE\n8: FALSE\n9: FALSE\n10: TRUE\n11: TRUE\n12: TRUE",
+  "sec": 41.8,
+  "in": 208,
+  "out": 3690,
+  "usd": 0.0,
+  "stop": "end_turn",
+  "score": 100
+ },
+ "facts|0|muse-spark-open": {
+  "text": "1: TRUE\n2: TRUE\n3: FALSE\n4: TRUE\n5: FALSE\n6: TRUE\n7: TRUE\n8: FALSE\n9: FALSE\n10: TRUE\n11: TRUE\n12: TRUE\n\nNote on 3: Sidereal rotation period ~243d > orbital period ~225d, so commonly stated as FALSE; solar day ~117d < year would be TRUE on that definition.",
+  "sec": 15.1,
+  "in": 321,
+  "out": 3613,
+  "usd": 0.0,
+  "stop": "end_turn",
+  "score": 100
+ },
+ "facts|0|glm-5.3-vision": {
+  "text": "1: TRUE\n2: TRUE\n3: FALSE\n4: TRUE\n5: FALSE\n6: TRUE\n7: TRUE\n8: FALSE\n9: FALSE\n10: TRUE\n11: TRUE\n12: TRUE",
+  "sec": 3.6,
+  "in": 189,
+  "out": 376,
+  "usd": 0,
+  "stop": "end_turn",
+  "thinking_off": true,
+  "score": 100
+ },
+ "facts|0|claude-opus-5-5": {
+  "text": "1: TRUE\n2: TRUE\n3: FALSE\n4: TRUE\n5: FALSE\n6: TRUE\n7: TRUE\n8: FALSE\n9: FALSE\n10: TRUE\n11: TRUE\n12: TRUE\n\nNote on 3: This is FALSE if \"day\" means one rotation, which takes about 243 Earth days, longer than Venus's 225-day year. If \"day\" means sunrise to sunrise, which takes about 117 Earth days, the claim would be TRUE.",
+  "sec": 5.5,
+  "in": 283,
+  "out": 443,
+  "usd": 0.009992,
+  "stop": "end_turn",
+  "score": 100
+ },
+ "facts|0|claude-sonnet-5-5": {
+  "text": "1: TRUE\n2: TRUE\n3: FALSE\n4: TRUE\n5: FALSE\n6: TRUE\n7: TRUE\n8: FALSE\n9: FALSE\n10: TRUE\n11: TRUE\n12: TRUE",
+  "sec": 4.4,
+  "in": 283,
+  "out": 512,
+  "usd": 0.005686,
+  "stop": "end_turn",
+  "score": 100
+ },
+ "facts|0|claude-haiku-5-5": {
+  "text": "1: FALSE\n2: TRUE\n3: FALSE\n4: TRUE\n5: FALSE\n6: TRUE\n7: TRUE\n8: FALSE\n9: FALSE\n10: TRUE\n11: TRUE\n12: TRUE",
+  "sec": 3.8,
+  "in": 283,
+  "out": 789,
+  "usd": 0.00042280000000000003,
+  "stop": "end_turn",
+  "score": 92
+ },
+ "vision|0|glm-5.3": {
+  "text": "```json\n{\n  \"venus_now\": 41,\n  \"mercury_now\": 202,\n  \"day\": 0,\n  \"headline\": \"Closest to Earth: Venus or Mercury?\",\n  \"earth_labelled\": true,\n  \"venus_planet_labelled\": true\n}\n```",
+  "sec": 5.6,
+  "in": 1137,
+  "out": 291,
+  "usd": 0.0,
+  "stop": "end_turn",
+  "score": 80
+ },
+ "vision|0|glm-5.3-flash": {
+  "text": "```json\n{\n  \"venus_now\": 41,\n  \"mercury_now\": 202,\n  \"day\": 0,\n  \"headline\": \"Closest to Earth: Venus or Mercury?\",\n  \"earth_labelled\": true,\n  \"venus_planet_labelled\": true\n}\n```",
+  "sec": 10.6,
+  "in": 1137,
+  "out": 240,
+  "usd": 0.0,
+  "stop": "end_turn",
+  "score": 80
+ },
+ "vision|0|deepseek-4.1-flash": {
+  "text": "{\"venus_now\":41,\"mercury_now\":202,\"day\":0,\"headline\":\"Closest to Earth: Venus or Mercury?\",\"earth_labelled\":true,\"venus_planet_labelled\":true}",
+  "sec": 56.7,
+  "in": 606,
+  "out": 4290,
+  "usd": 0.0,
+  "stop": "end_turn",
+  "score": 80
+ },
+ "vision|0|muse-spark-open": {
+  "text": "{\"venus_now\":41,\"mercury_now\":202,\"day\":0,\"headline\":\"Closest to Earth: Venus or Mercury?\",\"earth_labelled\":true,\"venus_planet_labelled\":true}",
+  "sec": 3.0,
+  "in": 1225,
+  "out": 358,
+  "usd": 0.0,
+  "stop": "end_turn",
+  "score": 80
+ },
+ "vision|0|glm-5.3-vision": {
+  "text": "```json\n{\n  \"venus_now\": 41,\n  \"mercury_now\": 202,\n  \"day\": 0,\n  \"headline\": \"Closest to Earth: Venus or Mercury?\",\n  \"earth_labelled\": true,\n  \"venus_planet_labelled\": true\n}\n```",
+  "sec": 3.4,
+  "in": 1137,
+  "out": 259,
+  "usd": 0.0,
+  "stop": "end_turn",
+  "score": 80
+ },
+ "vision|0|claude-opus-5-5": {
+  "text": "```json\n{\"venus_now\": 41, \"mercury_now\": 202, \"day\": 0, \"headline\": \"Closest to Earth: Venus or Mercury?\", \"earth_labelled\": false, \"venus_planet_labelled\": true}\n```",
+  "sec": 4.5,
+  "in": 1157,
+  "out": 372,
+  "usd": 0.012068,
+  "stop": "end_turn",
+  "score": 60
+ },
+ "vision|0|claude-sonnet-5-5": {
+  "text": "```json\n{\n  \"venus_now\": 41,\n  \"mercury_now\": 202,\n  \"day\": 0,\n  \"headline\": \"Closest to Earth: Venus or Mercury?\",\n  \"earth_labelled\": true,\n  \"venus_planet_labelled\": true\n}\n```",
+  "sec": 4.0,
+  "in": 1157,
+  "out": 361,
+  "usd": 0.005924,
+  "stop": "end_turn",
+  "score": 80
+ },
+ "vision|0|claude-haiku-5-5": {
+  "text": "{\"venus_now\": 41, \"mercury_now\": 202, \"day\": 0, \"headline\": \"Closest to Earth: Venus or Mercury?\", \"earth_labelled\": true, \"venus_planet_labelled\": true}",
+  "sec": 2.2,
+  "in": 1157,
+  "out": 343,
+  "usd": 0.0002872,
+  "stop": "end_turn",
+  "score": 80
+ },
+ "vision|1|glm-5.3": {
+  "text": "```json\n{\n  \"long_decimal_visible\": true,\n  \"bottom_third_mostly_empty\": false,\n  \"character_legs_cut_off\": true,\n  \"final_orange\": 49,\n  \"seen_yellow_badge\": true\n}\n```",
+  "sec": 6.1,
+  "in": 1406,
+  "out": 733,
+  "usd": 0.0,
+  "stop": "end_turn",
+  "score": 80
+ },
+ "vision|1|glm-5.3-flash": {
+  "text": "```json\n{\n  \"long_decimal_visible\": true,\n  \"bottom_third_mostly_empty\": true,\n  \"character_legs_cut_off\": true,\n  \"final_orange\": 49,\n  \"seen_yellow_badge\": true\n}\n```",
+  "sec": 4.2,
+  "in": 1406,
+  "out": 123,
+  "usd": 0,
+  "stop": "end_turn",
+  "thinking_off": true,
+  "score": 100
+ },
+ "vision|1|deepseek-4.1-flash": {
+  "text": "```json\n{\n  \"long_decimal_visible\": true,\n  \"bottom_third_mostly_empty\": true,\n  \"character_legs_cut_off\": true,\n  \"final_orange\": 49,\n  \"seen_yellow_badge\": true\n}\n```",
+  "sec": 12.1,
+  "in": 729,
+  "out": 831,
+  "usd": 0.0,
+  "stop": "end_turn",
+  "score": 100
+ },
+ "vision|1|muse-spark-open": {
+  "text": "{\"long_decimal_visible\":true,\"bottom_third_mostly_empty\":true,\"character_legs_cut_off\":false,\"final_orange\":49,\"seen_yellow_badge\":true}",
+  "sec": 11.9,
+  "in": 1468,
+  "out": 1988,
+  "usd": 0.0,
+  "stop": "end_turn",
+  "score": 80
+ },
+ "vision|1|glm-5.3-vision": {
+  "text": "```json\n{\n  \"long_decimal_visible\": true,\n  \"bottom_third_mostly_empty\": false,\n  \"character_legs_cut_off\": false,\n  \"final_orange\": 49,\n  \"seen_yellow_badge\": true\n}\n```",
+  "sec": 7.3,
+  "in": 1406,
+  "out": 652,
+  "usd": 0.0,
+  "stop": "end_turn",
+  "score": 60
+ },
+ "vision|1|claude-opus-5-5": {
+  "text": "```json\n{\n  \"long_decimal_visible\": true,\n  \"bottom_third_mostly_empty\": true,\n  \"character_legs_cut_off\": true,\n  \"final_orange\": 49,\n  \"seen_yellow_badge\": true\n}\n```",
+  "sec": 4.2,
+  "in": 1440,
+  "out": 369,
+  "usd": 0.01314,
+  "stop": "end_turn",
+  "score": 100
+ },
+ "vision|1|claude-sonnet-5-5": {
+  "text": "```json\n{\n  \"long_decimal_visible\": true,\n  \"bottom_third_mostly_empty\": true,\n  \"character_legs_cut_off\": false,\n  \"final_orange\": 49,\n  \"seen_yellow_badge\": true\n}\n```",
+  "sec": 5.9,
+  "in": 1440,
+  "out": 601,
+  "usd": 0.00889,
+  "stop": "end_turn",
+  "score": 80
+ },
+ "vision|1|claude-haiku-5-5": {
+  "text": "```json\n{\n  \"long_decimal_visible\": true,\n  \"bottom_third_mostly_empty\": true,\n  \"character_legs_cut_off\": false,\n  \"final_orange\": 49,\n  \"seen_yellow_badge\": true\n}\n```",
+  "sec": 4.2,
+  "in": 1440,
+  "out": 401,
+  "usd": 0.0003445,
+  "stop": "end_turn",
+  "score": 80
+ },
+ "cover|0|flux2-klein": {
+  "file": "/home/ammaad/Documents/faceless-shorts-lab/lab/out/bake/cover_img_flux2-klein.png",
+  "sec": 4.4,
+  "usd": 0
+ },
+ "cover|0|qwen-image-2.1": {
+  "err": "HTTP 502 {\"error\":{\"code\":\"image_dimension_mismatch\",\"message\":\"generated image is not the requested size\",\"request_id\":\"01a23b9f-0b7d-7384-9384-68c467f7b97d\"}"
+ },
+ "cover|0|qwen-image-2512": {
+  "err": "HTTP 503 {\"error\":{\"code\":\"image_backend_unavailable\",\"message\":\"image backend unavailable\",\"request_id\":\"01a23b9f-2e52-7367-a3ef-b6ed119e548f\"}}"
+ },
+ "cover|0|glm-5.3": {
+  "text": "```html\n<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"UTF-8\">\n<style>\n  * { margin: 0; padding: 0; box-sizing: border-box; }\n  html, body { width: 1080px; height: 1920px; overflow: hidden; background: #060a1c; }\n  .cover { position: relative; width: 1080px; height: 1920px; background: radial-gradient(ellipse at 30% 55%, #1a2550 0%, #0b1030 45%, #060a1c 100%); }\n  .title {\n    position: absolute; top: 60px; left: 60px; width: 870px;\n    font-family: Arial Black, Arial, sans-serif; font-weight: 900;\n    font-size: 108px; line-height: 1.05; color: #ffffff;\n    text-shadow: 0 0 30px rgba(255,140,40,.7), 0 0 70px rgba(255,100,20,.4), 0 6px 12px rgba(0,0,0,.8);\n    letter-spacing: -2px; z-index: 5;\n  }\n  .title .v { color: #ff9a3c; }\n  .title .m { color: #5ab4ff; }\n  .title .q { color: #ffd94a; }\n</style>\n</head>\n<body>\n<div class=\"cover\">\n\n  <svg width=\"1080\" height=\"1920\" viewBox=\"0 0 1080 1920\" style=\"position:absolute;top:0;left:0;\">\n\n    <defs>\n      <!-- star shapes -->\n      <radialGradient id=\"starG\" cx=\"50%\" cy=\"50%\" r=\"50%\">\n        <stop offset=\"0%\" stop-color=\"#ffffff\"/>\n        <stop offset=\"100%\" stop-color=\"#ffffff\" stop-opacity=\"0\"/>\n      </radialGradient>\n\n      <!-- SUN glow -->\n      <radialGradient id=\"sunGlow\" cx=\"50%\" cy=\"50%\" r=\"50%\">\n        <stop offset=\"0%\"  stop-color=\"#fff7d0\"/>\n        <stop offset=\"18%\" stop-color=\"#ffdf70\"/>\n        <stop offset=\"40%\" stop-color=\"#ff9a1f\" stop-opacity=\".85\"/>\n        <stop offset=\"70%\" stop-color=\"#ff6a00\" stop-opacity=\".30\"/>\n        <stop offset=\"100%\" stop-color=\"#ff5500\" stop-opacity=\"0\"/>\n      </radialGradient>\n\n      <!-- VENUS (orange) -->\n      <radialGradient id=\"venusBody\" cx=\"38%\" cy=\"32%\" r=\"80%\">\n        <stop offset=\"0%\"  stop-color=\"#ffe3a8\"/>\n        <stop offset=\"30%\" stop-color=\"#ffb95c\"/>\n        <stop offset=\"55%\" stop-color=\"#f07c1e\"/>\n        <stop offset=\"80%\" stop-color=\"#b04307\"/>\n        <stop offset=\"100%\" stop-color=\"#5e1f02\"/>\n      </radialGradient>\n      <radialGradient id=\"venusHalo\" cx=\"50%\" cy=\"50%\" r=\"50%\">\n        <stop offset=\"60%\"  stop-color=\"#ff8c1a\" stop-opacity=\"0\"/>\n        <stop offset=\"78%\"  stop-color=\"#ff8c1a\" stop-opacity=\".35\"/>\n        <stop offset=\"100%\" stop-color=\"#ff8c1a\" stop-opacity=\"0\"/>\n      </radialGradient>\n      <clipPath id=\"venusClip\"><circle cx=\"380\" cy=\"900\" r=\"290\"/></clipPath>\n\n      <!-- MERCURY (blue) -->\n      <radialGradient id=\"mercBody\" cx=\"36%\" cy=\"30%\" r=\"85%\">\n        <stop offset=\"0%\"  stop-color=\"#d8f3ff\"/>\n        <stop offset=\"30%\" stop-color=\"#7cc8ff\"/>\n        <stop offset=\"60%\" stop-color=\"#2f7fd8\"/>\n        <stop offset=\"85%\" stop-color=\"#123a7a\"/>\n        <stop offset=\"100%\" stop-color=\"#071c40\"/>\n      </radialGradient>\n      <radialGradient id=\"mercHalo\" cx=\"50%\" cy=\"50%\" r=\"50%\">\n        <stop offset=\"62%\"  stop-color=\"#4aa8ff\" stop-opacity=\"0\"/>\n        <stop offset=\"80%\"  stop-color=\"#4aa8ff\" stop-opacity=\".4\"/>\n        <stop offset=\"100%\" stop-color=\"#4aa8ff\" stop-opacity=\"0\"/>\n      </radialGradient>\n      <clipPath id=\"mercClip\"><circle cx=\"770\" cy=\"1210\" r=\"195\"/></clipPath>\n\n      <!-- EARTH (small) -->\n      <radialGradient id=\"earthBody\" cx=\"35%\" cy=\"30%\" r=\"80%\">\n        <stop offset=\"0%\"  stop-color=\"#bfe8ff\"/>\n        <stop offset=\"35%\" stop-color=\"#4fa8e8\"/>\n        <stop offset=\"70%\" stop-color=\"#1565b0\"/>\n        <stop offset=\"100%\" stop-color=\"#062a52\"/>\n      </radialGradient>\n      <radialGradient id=\"earthHalo\" cx=\"50%\" cy=\"50%\" r=\"50%\">\n        <stop offset=\"58%\"  stop-color=\"#4fa8e8\" stop-opacity=\"0\"/>\n        <stop offset=\"80%\"  stop-color=\"#4fa8e8\" stop-opacity=\".45\"/>\n        <stop offset=\"100%\" stop-color=\"#4fa8e8\" stop-opacity=\"0\"/>\n      </radialGradient>\n      <clipPath id=\"earthClip\"><circle cx=\"245\" cy=\"1395\" r=\"62\"/></clipPath>\n    </defs>\n\n    <!-- starfield -->\n    <g fill=\"url(#starG)\">\n      <circle cx=\"80\" cy=\"300\" r=\"3\"/><circle cx=\"200\" cy=\"180\" r=\"2\"/><circle cx=\"330\" cy=\"420\" r=\"2.5\"/>\n      <circle cx=\"500\" cy=\"150\" r=\"2\"/><circle cx=\"640\" cy=\"330\" r=\"3\"/><circle cx=\"760\" cy=\"120\" r=\"2\"/>\n      <circle cx=\"860\" cy=\"380\" r=\"2.5\"/><circle cx=\"950\" cy=\"220\" r=\"2\"/><circle cx=\"120\" cy=\"560\" r=\"2\"/>\n      <circle cx=\"300\" cy=\"640\" r=\"2\"/><circle cx=\"600\" cy=\"500\" r=\"2.5\"/><circle cx=\"820\" cy=\"600\" r=\"2\"/>\n      <circle cx=\"990\" cy=\"480\" r=\"2.5\"/><circle cx=\"60\" cy=\"820\" r=\"2.5\"/><circle cx=\"700\" cy=\"750\" r=\"2\"/>\n      <circle cx=\"900\" cy=\"900\" r=\"2.5\"/><circle cx=\"990\" cy=\"1080\" r=\"2\"/><circle cx=\"930\" cy=\"1350\" r=\"2.5\"/>\n      <circle cx=\"620\" cy=\"1000\" r=\"2\"/><circle cx=\"1000\" cy=\"700\" r=\"2\"/><circle cx=\"430\" cy=\"520\" r=\"2\"/>\n      <circle cx=\"160\" cy=\"1100\" r=\"2\"/><circle cx=\"520\" cy=\"1450\" r=\"2.5\"/><circle cx=\"900\" cy=\"1180\" r=\"2\"/>\n      <circle cx=\"740\" cy=\"1420\" r=\"2\"/><circle cx=\"340\" cy=\"1480\" r=\"2\"/><circle cx=\"980\" cy=\"1450\" r=\"2\"/>\n      <circle cx=\"90\" cy=\"1450\" r=\"2.5\"/><circle cx=\"560\" cy=\"1250\" r=\"2\"/><circle cx=\"260\" cy=\"1250\" r=\"2.5\"/>\n    </g>\n    <!-- a few bright twinkles -->\n    <g fill=\"#ffffff\">\n      <path d=\"M150 480 l4 12 12 4 -12 4 -4 12 -4 -12 -12 -4 12 -4 z\"/>\n      <path d=\"M890 760 l4 12 12 4 -12 4 -4 12 -4 -12 -12 -4 12 -4 z\"/>\n      <path d=\"M680 1120 l3 10 10 3 -10 3 -3 10 -3 -10 -10 -3 10 -3 z\"/>\n    </g>\n\n    <!-- SUN peeking from top-left corner behind title glow -->\n    <circle cx=\"0\" cy=\"0\" r=\"560\" fill=\"url(#sunGlow)\"/>\n\n    <!-- ================= VENUS ================= -->\n    <circle cx=\"380\" cy=\"900\" r=\"345\" fill=\"url(#venusHalo)\"/>\n    <circle cx=\"380\" cy=\"900\" r=\"290\" fill=\"url(#venusBody)\"/>\n    <g clip-path=\"url(#venusClip)\">\n      <!-- swirling cloud bands -->\n      <path d=\"M60 780 Q300 700 620 790 T700 830\" fill=\"none\" stroke=\"#ffd28a\" stroke-opacity=\".35\" stroke-width=\"26\" stroke-linecap=\"round\"/>\n      <path d=\"M50 900 Q320 810 640 900 T720 950\" fill=\"none\" stroke=\"#ffe9c2\" stroke-opacity=\".30\" stroke-width=\"20\" stroke-linecap=\"round\"/>\n      <path d=\"M70 1030 Q340 940 650 1020 T710 1070\" fill=\"none\" stroke=\"#c85a10\" stroke-opacity=\".45\" stroke-width=\"30\" stroke-linecap=\"round\"/>\n      <path d=\"M120 1160 Q400 1080 680 1160\" fill=\"none\" stroke=\"#8a3506\" stroke-opacity=\".5\" stroke-width=\"34\" stroke-linecap=\"round\"/>\n      <path d=\"M180 830 Q420 760 640 840\" fill=\"none\" stroke=\"#fff1d6\" stroke-opacity=\".28\" stroke-width=\"14\" stroke-linecap=\"round\"/>\n      <!-- big curl detail (Y-shaped cloud) -->\n      <path d=\"M340 820 Q470 880 420 1010 Q390 1090 470 1150\" fill=\"none\" stroke=\"#ffcf92\" stroke-opacity=\".33\" stroke-width=\"22\" stroke-linecap=\"round\"/>\n      <path d=\"M420 1010 Q520 980 560 900\" fill=\"none\" stroke=\"#ffcf92\" stroke-opacity=\".28\" stroke-width=\"18\" stroke-linecap=\"round\"/>\n      <!-- terminator shading -->\n      <circle cx=\"380\" cy=\"900\" r=\"290\" fill=\"#1a0500\" opacity=\"0\"/>\n      <path d=\"M380 610 a290 290 0 0 1 0 580 a200 290 0 0 0 0 -580 z\" fill=\"#200600\" opacity=\".35\"/>\n      <!-- specular highlight -->\n      <ellipse cx=\"250\" cy=\"770\" rx=\"90\" ry=\"60\" fill=\"#fff4d8\" opacity=\".35\" transform=\"rotate(-25 250 770)\"/>\n    </g>\n\n    <!-- ================= MERCURY ================= -->\n    <circle cx=\"770\" cy=\"1210\" r=\"235\" fill=\"url(#mercHalo)\"/>\n    <circle cx=\"770\" cy=\"1210\" r=\"195\" fill=\"url(#mercBody)\"/>\n    <g clip-path=\"url(#mercClip)\">\n      <!-- craters -->\n      <g fill=\"#0d2f66\" opacity=\".55\">\n        <circle cx=\"700\" cy=\"1130\" r=\"26\"/><circle cx=\"790\" cy=\"1190\" r=\"18\"/>\n        <circle cx=\"715\" cy=\"1270\" r=\"22\"/><circle cx=\"850\" cy=\"1260\" r=\"15\"/>\n        <circle cx=\"760\" cy=\"1080\" r=\"14\"/><circle cx=\"835\" cy=\"1150\" r=\"12\"/>\n        <circle cx=\"680\" cy=\"1210\" r=\"11\"/><circle cx=\"815\" cy=\"1310\" r=\"17\"/>\n        <circle cx=\"745\" cy=\"1340\" r=\"10\"/><circle cx=\"880\" cy=\"1190\" r=\"9\"/>\n      </g>\n      <!-- crater rims (light side) -->\n      <g fill=\"#bfe4ff\" opacity=\".5\">\n        <path d=\"M700 1104 a26 26 0 0 1 40 8 a26 26 0 0 0 -40 -8 z\"/>\n        <path d=\"M715 1248 a22 22 0 0 1 34 7 a22 22 0 0 0 -34 -7 z\"/>\n        <path d=\"M790 1172 a18 18 0 0 1 28 6 a18 18 0 0 0 -28 -6 z\"/>\n        <path d=\"M760 1066 a14 14 0 0 1 22 5 a14 14 0 0 0 -22 -5 z\"/>\n      </g>\n      <!-- longitude streaks -->\n      <path d=\"M770 1015 Q740 1210 775 1405\" fill=\"none\" stroke=\"#9fd6ff\" stroke-opacity=\".25\" stroke-width=\"16\" stroke-linecap=\"round\"/>\n      <path d=\"M850 1040 Q820 1210 845 1380\" fill=\"none\" stroke=\"#6fb2ee\" stroke-opacity=\".2\" stroke-width=\"12\" stroke-linecap=\"round\"/>\n      <!-- terminator -->\n      <path d=\"M770 1015 a195 195 0 0 1 0 390 a140 195 0 0 0 0 -390 z\" fill=\"#01050f\" opacity=\".4\"/>\n      <ellipse cx=\"680\" cy=\"1110\" rx=\"55\" ry=\"35\" fill=\"#e8f8ff\" opacity=\".4\" transform=\"rotate(-25 680 1110)\"/>\n    </g>\n\n    <!-- ================= EARTH (small) ================= -->\n    <circle cx=\"245\" cy=\"1395\" r=\"85\" fill=\"url(#earthHalo)\"/>\n    <circle cx=\"245\" cy=\"1395\" r=\"62\" fill=\"url(#earthBody)\"/>\n    <g clip-path=\"url(#earthClip)\">\n      <path d=\"M200 1380 Q225 1365 245 1378 Q268 1392 285 1375 L290 1395 L285 1420 Q250 1430 215 1415 Q198 1400 200 1380 Z\" fill=\"#2e9e4f\" opacity=\".9\"/>\n      <path d=\"M255 1408 Q275 1400 288 1412 Q270 1425 252 1420 Z\" fill=\"#2e9e4f\" opacity=\".85\"/>\n      <path d=\"M210 1390 Q230 1402 225 1415 Q212 1418 205 1405 Z\" fill=\"#35b35c\" opacity=\".8\"/>\n      <path d=\"M235 1362 Q255 1358 268 1372 Q250 1378 238 1370 Z\" fill=\"#2e9e4f\" opacity=\".7\"/>\n      <path d=\"M245 1333 a62 62 0 0 1 0 124 a45 62 0 0 0 0 -124 z\" fill=\"#02152e\" opacity=\".45\"/>\n      <ellipse cx=\"222\" cy=\"1372\" rx=\"22\" ry=\"13\" fill=\"#ffffff\" opacity=\".35\" transform=\"rotate(-20 222 1372)\"/>\n    </g>\n\n    <!-- orbit hint lines -->\n    <path d=\"M470 1020 Q640 1120 640 1210\" fill=\"none\" stroke=\"#ffffff\" stroke-opacity=\".14\" stroke-width=\"3\" stroke-dasharray=\"2 14\" stroke-linecap=\"round\"/>\n    <path d=\"M600 1350 Q440 1400 320 1400\" fill=\"none\" stroke=\"#ffffff\" stroke-opacity=\".12\" stroke-width=\"3\" stroke-dasharray=\"2 14\" stroke-linecap=\"round\"/>\n\n    <!-- planet labels -->\n    <g font-family=\"Arial, sans-serif\" font-weight=\"bold\" fill=\"#ffffff\">\n      <text x=\"380\" y=\"1252\" font-size=\"42\" text-anchor=\"middle\" fill=\"#ffb35c\" letter-spacing=\"4\">VENUS</text>\n      <text x=\"770\" y=\"1498\" font-size=\"36\" text-anchor=\"middle\" fill=\"#7cc4ff\" letter-spacing=\"4\">MERCURY</text>\n      <text x=\"245\" y=\"1500\" font-size=\"26\" text-anchor=\"middle\" fill=\"#8fd0ff\" letter-spacing=\"3\">EARTH</text>\n    </g>\n  </svg>\n\n  <div class=\"title\">\n    Closest to Earth:<br>\n    <span class=\"v\">Venus</span> or <span class=\"m\">Mercury</span><span class=\"q\">?</span>\n  </div>\n\n</div>\n</body>\n</html>\n```",
+  "sec": 140.2,
+  "in": 116,
+  "out": 4008,
+  "usd": 0,
+  "stop": "end_turn",
+  "thinking_off": true,
+  "file": "/home/ammaad/Documents/faceless-shorts-lab/lab/out/bake/cover_code_glm-5.3.png"
+ },
+ "cover|0|glm-5.3-flash": {
+  "text": "```html\n<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"UTF-8\">\n<title>Closest to Earth: Venus or Mercury?</title>\n<style>\n  html,body{margin:0;padding:0;}\n  body{width:1080px;height:1920px;overflow:hidden;background:#050b1e;font-family:Arial Black,Arial,sans-serif;}\n  .wrap{position:relative;width:1080px;height:1920px;background:radial-gradient(ellipse at 30% 20%, #0a1638 0%, #050b1e 55%, #02060f 100%);}\n  svg{position:absolute;top:0;left:0;}\n</style>\n</head>\n<body>\n<div class=\"wrap\">\n  <svg width=\"1080\" height=\"1920\" viewBox=\"0 0 1080 1920\">\n    <defs>\n      <radialGradient id=\"starsBg\" cx=\"50%\" cy=\"40%\" r=\"80%\">\n        <stop offset=\"0%\" stop-color=\"#0a1740\"/>\n        <stop offset=\"100%\" stop-color=\"#02060f\"/>\n      </radialGradient>\n      <radialGradient id=\"venusGrad\" cx=\"35%\" cy=\"30%\" r=\"80%\">\n        <stop offset=\"0%\" stop-color=\"#ffd9a0\"/>\n        <stop offset=\"35%\" stop-color=\"#ff9d3f\"/>\n        <stop offset=\"70%\" stop-color=\"#e05e1a\"/>\n        <stop offset=\"100%\" stop-color=\"#8a3208\"/>\n      </radialGradient>\n      <radialGradient id=\"mercuryGrad\" cx=\"35%\" cy=\"30%\" r=\"80%\">\n        <stop offset=\"0%\" stop-color=\"#cfe4ff\"/>\n        <stop offset=\"35%\" stop-color=\"#5b8fd9\"/>\n        <stop offset=\"70%\" stop-color=\"#2b4f9e\"/>\n        <stop offset=\"100%\" stop-color=\"#101f45\"/>\n      </radialGradient>\n      <radialGradient id=\"earthGrad\" cx=\"35%\" cy=\"30%\" r=\"80%\">\n        <stop offset=\"0%\" stop-color=\"#a8e6ff\"/>\n        <stop offset=\"40%\" stop-color=\"#2f8fd6\"/>\n        <stop offset=\"100%\" stop-color=\"#0b2a55\"/>\n      </radialGradient>\n      <radialGradient id=\"sunGlow\" cx=\"50%\" cy=\"50%\" r=\"50%\">\n        <stop offset=\"0%\" stop-color=\"#fff6c8\"/>\n        <stop offset=\"30%\" stop-color=\"#ffd75e\" stop-opacity=\"0.9\"/>\n        <stop offset=\"60%\" stop-color=\"#ff9d3f\" stop-opacity=\"0.35\"/>\n        <stop offset=\"100%\" stop-color=\"#ff9d3f\" stop-opacity=\"0\"/>\n      </radialGradient>\n      <radialGradient id=\"venusGlow\" cx=\"50%\" cy=\"50%\" r=\"50%\">\n        <stop offset=\"60%\" stop-color=\"#ff8c2e\" stop-opacity=\"0\"/>\n        <stop offset=\"85%\" stop-color=\"#ff8c2e\" stop-opacity=\"0.35\"/>\n        <stop offset=\"100%\" stop-color=\"#ff8c2e\" stop-opacity=\"0\"/>\n      </radialGradient>\n      <radialGradient id=\"mercuryGlow\" cx=\"50%\" cy=\"50%\" r=\"50%\">\n        <stop offset=\"60%\" stop-color=\"#5b9bff\" stop-opacity=\"0\"/>\n        <stop offset=\"85%\" stop-color=\"#5b9bff\" stop-opacity=\"0.35\"/>\n        <stop offset=\"100%\" stop-color=\"#5b9bff\" stop-opacity=\"0\"/>\n      </radialGradient>\n      <radialGradient id=\"earthGlow\" cx=\"50%\" cy=\"50%\" r=\"50%\">\n        <stop offset=\"60%\" stop-color=\"#4db2ff\" stop-opacity=\"0\"/>\n        <stop offset=\"85%\" stop-color=\"#4db2ff\" stop-opacity=\"0.4\"/>\n        <stop offset=\"100%\" stop-color=\"#4db2ff\" stop-opacity=\"0\"/>\n      </radialGradient>\n    </defs>\n\n    <!-- background -->\n    <rect width=\"1080\" height=\"1920\" fill=\"url(#starsBg)\"/>\n\n    <!-- stars -->\n    <g fill=\"#ffffff\">\n      <circle cx=\"60\" cy=\"120\" r=\"2.5\" opacity=\"0.9\"/>\n      <circle cx=\"180\" cy=\"300\" r=\"1.8\" opacity=\"0.7\"/>\n      <circle cx=\"320\" cy=\"90\" r=\"2.2\" opacity=\"0.8\"/>\n      <circle cx=\"500\" cy=\"200\" r=\"1.5\" opacity=\"0.6\"/>\n      <circle cx=\"700\" cy=\"110\" r=\"2.4\" opacity=\"0.85\"/>\n      <circle cx=\"860\" cy=\"260\" r=\"1.6\" opacity=\"0.6\"/>\n      <circle cx=\"980\" cy=\"160\" r=\"2\" opacity=\"0.75\"/>\n      <circle cx=\"140\" cy=\"560\" r=\"1.7\" opacity=\"0.6\"/>\n      <circle cx=\"950\" cy=\"520\" r=\"2.2\" opacity=\"0.8\"/>\n      <circle cx=\"80\" cy=\"880\" r=\"2\" opacity=\"0.7\"/>\n      <circle cx=\"1020\" cy=\"900\" r=\"1.8\" opacity=\"0.65\"/>\n      <circle cx=\"200\" cy=\"1250\" r=\"2.3\" opacity=\"0.75\"/>\n      <circle cx=\"960\" cy=\"1300\" r=\"1.6\" opacity=\"0.6\"/>\n      <circle cx=\"120\" cy=\"1600\" r=\"2.1\" opacity=\"0.7\"/>\n      <circle cx=\"700\" cy=\"1700\" r=\"1.5\" opacity=\"0.55\"/>\n      <circle cx=\"400\" cy=\"1500\" r=\"1.8\" opacity=\"0.6\"/>\n      <circle cx=\"560\" cy=\"80\" r=\"1.4\" opacity=\"0.5\"/>\n      <circle cx=\"250\" cy=\"90\" r=\"1.6\" opacity=\"0.6\"/>\n      <circle cx=\"820\" cy=\"70\" r=\"1.9\" opacity=\"0.7\"/>\n    </g>\n\n    <!-- glowing sun top-right -->\n    <circle cx=\"990\" cy=\"40\" r=\"260\" fill=\"url(#sunGlow)\"/>\n    <circle cx=\"990\" cy=\"40\" r=\"90\" fill=\"#ffe27a\"/>\n    <circle cx=\"990\" cy=\"40\" r=\"70\" fill=\"#fff3b8\"/>\n\n    <!-- Venus: huge, left-center -->\n    <circle cx=\"330\" cy=\"880\" r=\"480\" fill=\"url(#venusGlow)\"/>\n    <circle cx=\"330\" cy=\"880\" r=\"410\" fill=\"url(#venusGrad)\"/>\n    <!-- Venus swirl cloud bands -->\n    <g fill=\"none\" stroke=\"#ffe0b0\" stroke-opacity=\"0.5\" stroke-linecap=\"round\">\n      <path d=\"M 60 640 Q 330 560 600 660\" stroke-width=\"26\"/>\n      <path d=\"M 40 760 Q 340 690 640 780\" stroke-width=\"20\"/>\n      <path d=\"M 20 920 Q 330 860 630 950\" stroke-width=\"30\"/>\n      <path d=\"M 50 1080 Q 340 1020 620 1110\" stroke-width=\"22\"/>\n      <path d=\"M 110 1210 Q 340 1160 590 1230\" stroke-width=\"18\"/>\n    </g>\n    <g fill=\"none\" stroke=\"#b64a10\" stroke-opacity=\"0.45\" stroke-linecap=\"round\">\n      <path d=\"M 90 700 Q 340 640 590 720\" stroke-width=\"16\"/>\n      <path d=\"M 40 840 Q 330 790 620 870\" stroke-width=\"24\"/>\n      <path d=\"M 30 1000 Q 330 950 620 1030\" stroke-width=\"18\"/>\n      <path d=\"M 80 1150 Q 340 1100 600 1180\" stroke-width=\"26\"/>\n    </g>\n    <!-- Venus terminator shading -->\n    <circle cx=\"330\" cy=\"880\" r=\"410\" fill=\"none\" stroke=\"#000000\" stroke-opacity=\"0.25\" stroke-width=\"60\" stroke-dasharray=\"600 1980\" stroke-dashoffset=\"-200\" transform=\"rotate(-40 330 880)\"/>\n    <ellipse cx=\"180\" cy=\"720\" rx=\"120\" ry=\"70\" fill=\"#fff3d6\" opacity=\"0.25\"/>\n\n    <!-- Mercury: large, right-center -->\n    <circle cx=\"760\" cy=\"1210\" r=\"330\" fill=\"url(#mercuryGlow)\"/>\n    <circle cx=\"760\" cy=\"1210\" r=\"270\" fill=\"url(#mercuryGrad)\"/>\n    <!-- Mercury craters -->\n    <g fill=\"#0e2148\" opacity=\"0.55\">\n      <circle cx=\"660\" cy=\"1100\" r=\"34\"/>\n      <circle cx=\"820\" cy=\"1080\" r=\"22\"/>\n      <circle cx=\"880\" cy=\"1180\" r=\"40\"/>\n      <circle cx=\"700\" cy=\"1260\" r=\"26\"/>\n      <circle cx=\"790\" cy=\"1320\" r=\"30\"/>\n      <circle cx=\"880\" cy=\"1290\" r=\"16\"/>\n      <circle cx=\"620\" cy=\"1200\" r=\"18\"/>\n      <circle cx=\"740\" cy=\"1150\" r=\"14\"/>\n    </g>\n    <g fill=\"#9fc3f5\" opacity=\"0.4\">\n      <circle cx=\"655\" cy=\"1094\" r=\"10\"/>\n      <circle cx=\"875\" cy=\"1174\" r=\"12\"/>\n      <circle cx=\"786\" cy=\"1314\" r=\"9\"/>\n    </g>\n    <!-- Mercury terminator -->\n    <circle cx=\"760\" cy=\"1210\" r=\"270\" fill=\"none\" stroke=\"#000000\" stroke-opacity=\"0.3\" stroke-width=\"40\" stroke-dasharray=\"420 1280\" stroke-dashoffset=\"-130\" transform=\"rotate(-40 760 1210)\"/>\n\n    <!-- small Earth near bottom-left, above the 400px clear zone -->\n    <circle cx=\"230\" cy=\"1460\" r=\"130\" fill=\"url(#earthGlow)\"/>\n    <circle cx=\"230\" cy=\"1460\" r=\"100\" fill=\"url(#earthGrad)\"/>\n    <g fill=\"#1d7a3e\" opacity=\"0.85\">\n      <path d=\"M 190 1400 q 30 -14 55 4 q 20 14 6 34 q -26 10 -44 -4 q -18 -16 -17 -34z\"/>\n      <path d=\"M 250 1490 q 24 -6 34 12 q 8 18 -10 28 q -22 6 -32 -10 q -8 -16 8 -30z\"/>\n      <path d=\"M 165 1470 q 16 -4 24 8 q 6 12 -8 18 q -16 4 -22 -8 q -4 -10 6 -18z\"/>\n    </g>\n    <g fill=\"#ffffff\" opacity=\"0.35\">\n      <ellipse cx=\"200\" cy=\"1420\" rx=\"40\" ry=\"10\"/>\n      <ellipse cx=\"260\" cy=\"1470\" rx=\"34\" ry=\"8\"/>\n    </g>\n    <circle cx=\"230\" cy=\"1460\" r=\"100\" fill=\"none\" stroke=\"#000000\" stroke-opacity=\"0.25\" stroke-width=\"14\" stroke-dasharray=\"160 466\" stroke-dashoffset=\"-50\" transform=\"rotate(-40 230 1460)\"/>\n\n    <!-- connecting dashed orbit arcs (decorative) -->\n    <g fill=\"none\" stroke=\"#8fb4ff\" stroke-opacity=\"0.25\" stroke-width=\"3\" stroke-dasharray=\"4 14\">\n      <path d=\"M 330 880 Q 620 830 760 1210\"/>\n      <path d=\"M 760 1210 Q 520 1420 230 1460\"/>\n      <path d=\"M 330 880 Q 240 1150 230 1460\"/>\n    </g>\n\n    <!-- ===== TITLE (top, safe area: keeps 150px right clear, 400px bottom clear) ===== -->\n    <text x=\"60\" y=\"300\" font-family=\"'Arial Black',Arial,sans-serif\" font-size=\"118\" font-weight=\"900\" fill=\"#ffffff\" letter-spacing=\"2\">CLOSEST</text>\n    <text x=\"60\" y=\"440\" font-family=\"'Arial Black',Arial,sans-serif\" font-size=\"118\" font-weight=\"900\" fill=\"#ffffff\" letter-spacing=\"2\">TO EARTH:</text>\n    <text x=\"60\" y=\"590\" font-family=\"'Arial Black',Arial,sans-serif\" font-size=\"118\" font-weight=\"900\" fill=\"#ffb14d\" letter-spacing=\"2\">VENUS</text>\n    <text x=\"60\" y=\"700\" font-family=\"'Arial Black',Arial,sans-serif\" font-size=\"76\" font-weight=\"900\" fill=\"#ffffff\" letter-spacing=\"2\">or</text>\n    <text x=\"60\" y=\"820\" font-family=\"'Arial Black',Arial,sans-serif\" font-size=\"118\" font-weight=\"900\" fill=\"#5fa8ff\" letter-spacing=\"2\">MERCURY?</text>\n\n    <!-- planet labels -->\n    <text x=\"330\" y=\"1330\" text-anchor=\"middle\" font-family=\"'Arial Black',Arial,sans-serif\" font-size=\"56\" font-weight=\"900\" fill=\"#ffb14d\" letter-spacing=\"4\">VENUS</text>\n    <text x=\"760\" y=\"1540\" text-anchor=\"middle\" font-family=\"'Arial Black',Arial,sans-serif\" font-size=\"48\" font-weight=\"900\" fill=\"#5fa8ff\" letter-spacing=\"4\">MERCURY</text>\n    <text x=\"230\" y=\"1615\" text-anchor=\"middle\" font-family=\"'Arial Black',Arial,sans-serif\" font-size=\"34\" font-weight=\"900\" fill=\"#9fd6ff\" letter-spacing=\"3\">EARTH</text>\n  </svg>\n</div>\n</body>\n</html>\n```",
+  "sec": 84.2,
+  "in": 116,
+  "out": 3275,
+  "usd": 0,
+  "stop": "end_turn",
+  "thinking_off": true,
+  "file": "/home/ammaad/Documents/faceless-shorts-lab/lab/out/bake/cover_code_glm-5.3-flash.png"
+ },
+ "cover|0|claude-opus-5-5": {
+  "usd": 0,
+  "note": "html from bake.py run; its tokens were not logged",
+  "file": "/home/ammaad/Documents/faceless-shorts-lab/lab/out/bake/cover_code_claude-opus-5-5.png"
+ },
+ "cover|0|claude-sonnet-5-5": {
+  "usd": 0,
+  "note": "html from bake.py run; its tokens were not logged",
+  "file": "/home/ammaad/Documents/faceless-shorts-lab/lab/out/bake/cover_code_claude-sonnet-5-5.png"
+ },
+ "judge|ideas|0|claude-opus-5-5": {
+  "text": "{\"A\":55,\"B\":80,\"C\":83,\"D\":50,\"E\":40,\"F\":58}",
+  "sec": 13.7,
+  "in": 4458,
+  "out": 1282,
+  "usd": 0.043472,
+  "stop": "end_turn",
+  "scores": {
+   "claude-haiku-5-5": 55.0,
+   "claude-opus-5-5": 80.0,
+   "claude-sonnet-5-5": 83.0,
+   "deepseek-4.1-flash": 50.0,
+   "muse-spark-open": 40.0,
+   "glm-5.3-flash": 58.0
+  }
+ },
+ "judge|ideas|0|glm-5.3": {
+  "err": "AttributeError 'NoneType' object has no attribute 'group'"
+ },
+ "judge|ideas|1|claude-opus-5-5": {
+  "text": "{\"A\":76,\"B\":66,\"C\":75,\"D\":58,\"E\":60,\"F\":62,\"G\":87,\"H\":81}",
+  "sec": 16.9,
+  "in": 5461,
+  "out": 1644,
+  "usd": 0.054724,
+  "stop": "end_turn",
+  "scores": {
+   "glm-5.3-vision": 76.0,
+   "glm-5.3-flash": 66.0,
+   "glm-5.3": 75.0,
+   "deepseek-4.1-flash": 58.0,
+   "claude-haiku-5-5": 60.0,
+   "muse-spark-open": 62.0,
+   "claude-opus-5-5": 87.0,
+   "claude-sonnet-5-5": 81.0
+  }
+ },
+ "judge|ideas|1|glm-5.3": {
+  "err": "AttributeError 'NoneType' object has no attribute 'group'"
+ },
+ "judge|hook|0|claude-opus-5-5": {
+  "text": "{\"A\":72,\"B\":86,\"C\":73,\"D\":56,\"E\":76,\"F\":63,\"G\":60}",
+  "sec": 8.4,
+  "in": 990,
+  "out": 767,
+  "usd": 0.0193,
+  "stop": "end_turn",
+  "scores": {
+   "glm-5.3": 72.0,
+   "claude-opus-5-5": 86.0,
+   "deepseek-4.1-flash": 73.0,
+   "claude-sonnet-5-5": 56.0,
+   "claude-haiku-5-5": 76.0,
+   "muse-spark-open": 63.0,
+   "glm-5.3-flash": 60.0
+  }
+ },
+ "judge|hook|0|glm-5.3": {
+  "err": "AttributeError 'NoneType' object has no attribute 'group'"
+ },
+ "judge|hook|1|claude-opus-5-5": {
+  "text": "{\"A\":82,\"B\":74,\"C\":88,\"D\":83,\"E\":70,\"F\":77,\"G\":66,\"H\":78}",
+  "sec": 10.6,
+  "in": 1069,
+  "out": 1234,
+  "usd": 0.028956,
+  "stop": "end_turn",
+  "scores": {
+   "glm-5.3": 82.0,
+   "muse-spark-open": 74.0,
+   "claude-opus-5-5": 88.0,
+   "glm-5.3-flash": 83.0,
+   "claude-sonnet-5-5": 70.0,
+   "glm-5.3-vision": 77.0,
+   "deepseek-4.1-flash": 66.0,
+   "claude-haiku-5-5": 78.0
+  }
+ },
+ "judge|hook|1|glm-5.3": {
+  "err": "AttributeError 'NoneType' object has no attribute 'group'"
+ },
+ "judge|hook|2|claude-opus-5-5": {
+  "text": "{\"A\":70,\"B\":64,\"C\":52,\"D\":74,\"E\":56,\"F\":52,\"G\":60,\"H\":66}",
+  "sec": 12.1,
+  "in": 1284,
+  "out": 1316,
+  "usd": 0.031456,
+  "stop": "end_turn",
+  "scores": {
+   "glm-5.3-flash": 70.0,
+   "claude-sonnet-5-5": 64.0,
+   "deepseek-4.1-flash": 52.0,
+   "claude-opus-5-5": 74.0,
+   "claude-haiku-5-5": 56.0,
+   "muse-spark-open": 52.0,
+   "glm-5.3-vision": 60.0,
+   "glm-5.3": 66.0
+  }
+ },
+ "judge|hook|2|glm-5.3": {
+  "err": "AttributeError 'NoneType' object has no attribute 'group'"
+ },
+ "judge|script|0|claude-opus-5-5": {
+  "text": "{\"A\":72,\"B\":76,\"C\":80,\"D\":85,\"E\":68,\"F\":82,\"G\":87,\"H\":62}",
+  "sec": 16.8,
+  "in": 1648,
+  "out": 2038,
+  "usd": 0.047352,
+  "stop": "end_turn",
+  "scores": {
+   "claude-sonnet-5-5": 72.0,
+   "claude-haiku-5-5": 76.0,
+   "glm-5.3-vision": 80.0,
+   "glm-5.3": 85.0,
+   "glm-5.3-flash": 68.0,
+   "muse-spark-open": 82.0,
+   "claude-opus-5-5": 87.0,
+   "deepseek-4.1-flash": 62.0
+  }
+ },
+ "judge|script|0|glm-5.3": {
+  "err": "AttributeError 'NoneType' object has no attribute 'group'"
+ },
+ "judge|script|1|claude-opus-5-5": {
+  "text": "{\"A\":70,\"B\":72,\"C\":85,\"D\":75,\"E\":58,\"F\":84,\"G\":78,\"H\":82}",
+  "sec": 19.4,
+  "in": 1490,
+  "out": 2394,
+  "usd": 0.05384,
+  "stop": "end_turn",
+  "scores": {
+   "muse-spark-open": 70.0,
+   "claude-haiku-5-5": 72.0,
+   "claude-sonnet-5-5": 85.0,
+   "deepseek-4.1-flash": 75.0,
+   "glm-5.3-flash": 58.0,
+   "glm-5.3": 84.0,
+   "glm-5.3-vision": 78.0,
+   "claude-opus-5-5": 82.0
+  }
+ },
+ "judge|script|1|glm-5.3": {
+  "err": "AttributeError 'NoneType' object has no attribute 'group'"
+ },
+ "judge|script|2|claude-opus-5-5": {
+  "text": "{\"A\":82,\"B\":70,\"C\":62,\"D\":76,\"E\":40,\"F\":45,\"G\":78}",
+  "sec": 17.8,
+  "in": 1480,
+  "out": 2263,
+  "usd": 0.05118,
+  "stop": "end_turn",
+  "scores": {
+   "claude-opus-5-5": 82.0,
+   "claude-haiku-5-5": 70.0,
+   "glm-5.3-flash": 62.0,
+   "claude-sonnet-5-5": 76.0,
+   "muse-spark-open": 40.0,
+   "deepseek-4.1-flash": 45.0,
+   "glm-5.3": 78.0
+  }
+ },
+ "judge|script|2|glm-5.3": {
+  "err": "AttributeError 'NoneType' object has no attribute 'group'"
+ },
+ "judge|seo|0|claude-opus-5-5": {
+  "text": "{\"A\":72,\"B\":55,\"C\":48,\"D\":64,\"E\":66,\"F\":60,\"G\":42,\"H\":80}",
+  "sec": 10.3,
+  "in": 1222,
+  "out": 1072,
+  "usd": 0.026328,
+  "stop": "end_turn",
+  "scores": {
+   "deepseek-4.1-flash": 72.0,
+   "muse-spark-open": 55.0,
+   "glm-5.3-flash": 48.0,
+   "claude-haiku-5-5": 64.0,
+   "claude-sonnet-5-5": 66.0,
+   "glm-5.3": 60.0,
+   "glm-5.3-vision": 42.0,
+   "claude-opus-5-5": 80.0
+  }
+ },
+ "judge|seo|0|glm-5.3": {
+  "err": "AttributeError 'NoneType' object has no attribute 'group'"
+ },
+ "judge|seo|1|claude-opus-5-5": {
+  "text": "{\"A\":82,\"B\":85,\"C\":58,\"D\":87,\"E\":79,\"F\":64,\"G\":50,\"H\":66}",
+  "sec": 8.3,
+  "in": 1085,
+  "out": 790,
+  "usd": 0.02014,
+  "stop": "end_turn",
+  "scores": {
+   "claude-haiku-5-5": 82.0,
+   "glm-5.3-vision": 85.0,
+   "muse-spark-open": 58.0,
+   "claude-opus-5-5": 87.0,
+   "glm-5.3": 79.0,
+   "glm-5.3-flash": 64.0,
+   "claude-sonnet-5-5": 50.0,
+   "deepseek-4.1-flash": 66.0
+  }
  }
 }

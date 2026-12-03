@@ -1,0 +1,433 @@
+{
+ "ideas|0|0": {
+  "scores": {
+   "glm-5.3-flash": 92.0,
+   "deepseek-4.1-flash": 78.0,
+   "claude-opus-5-5": 90.0,
+   "claude-haiku-5-5": 88.0,
+   "muse-spark-open": 74.0,
+   "glm-5.3-vision": 66.0,
+   "glm-5.3": 58.0,
+   "claude-sonnet-5-5": 91.0
+  },
+  "usd": 0
+ },
+ "ideas|0|1": {
+  "scores": {
+   "glm-5.3-flash": 88.0,
+   "claude-haiku-5-5": 90.0,
+   "claude-sonnet-5-5": 92.0,
+   "muse-spark-open": 80.0,
+   "glm-5.3": 82.0,
+   "glm-5.3-vision": 85.0,
+   "deepseek-4.1-flash": 88.0,
+   "claude-opus-5-5": 91.0
+  },
+  "usd": 0
+ },
+ "ideas|0|2": {
+  "scores": {
+   "muse-spark-open": 88.0,
+   "claude-opus-5-5": 90.0,
+   "glm-5.3-vision": 82.0,
+   "glm-5.3": 80.0,
+   "deepseek-4.1-flash": 87.0,
+   "claude-haiku-5-5": 90.0,
+   "claude-sonnet-5-5": 91.0,
+   "glm-5.3-flash": 89.0
+  },
+  "usd": 0
+ },
+ "ideas|1|0": {
+  "scores": {
+   "muse-spark-open": 85.0,
+   "claude-sonnet-5-5": 96.0,
+   "glm-5.3-vision": 97.0,
+   "glm-5.3-flash": 88.0,
+   "deepseek-4.1-flash": 90.0,
+   "glm-5.3": 95.0,
+   "claude-opus-5-5": 94.0,
+   "claude-haiku-5-5": 93.0
+  }
+ },
+ "ideas|1|1": {
+  "scores": {
+   "glm-5.3": 90.0,
+   "muse-spark-open": 85.0,
+   "deepseek-4.1-flash": 80.0,
+   "claude-opus-5-5": 91.0,
+   "glm-5.3-flash": 86.0,
+   "claude-haiku-5-5": 83.0,
+   "claude-sonnet-5-5": 90.0,
+   "glm-5.3-vision": 89.0
+  }
+ },
+ "ideas|1|2": {
+  "scores": {
+   "claude-haiku-5-5": 88.0,
+   "glm-5.3": 91.0,
+   "claude-sonnet-5-5": 90.0,
+   "glm-5.3-vision": 92.0,
+   "glm-5.3-flash": 89.0,
+   "claude-opus-5-5": 90.0,
+   "muse-spark-open": 82.0,
+   "deepseek-4.1-flash": 80.0
+  }
+ },
+ "hook|0|0": {
+  "scores": {
+   "glm-5.3-flash": 88.0,
+   "muse-spark-open": 76.0,
+   "deepseek-4.1-flash": 80.0,
+   "glm-5.3-vision": 74.0,
+   "claude-sonnet-5-5": 84.0,
+   "glm-5.3": 90.0,
+   "claude-opus-5-5": 87.0,
+   "claude-haiku-5-5": 81.0
+  },
+  "usd": 0
+ },
+ "hook|0|1": {
+  "scores": {
+   "muse-spark-open": 71.0,
+   "claude-opus-5-5": 84.0,
+   "deepseek-4.1-flash": 77.0,
+   "glm-5.3-flash": 88.0,
+   "claude-sonnet-5-5": 81.0,
+   "claude-haiku-5-5": 80.0,
+   "glm-5.3": 83.0,
+   "glm-5.3-vision": 68.0
+  },
+  "usd": 0
+ },
+ "hook|0|2": {
+  "scores": {
+   "muse-spark-open": 78.0,
+   "glm-5.3": 86.0,
+   "claude-opus-5-5": 82.0,
+   "claude-haiku-5-5": 74.0,
+   "claude-sonnet-5-5": 79.0,
+   "glm-5.3-vision": 72.0,
+   "deepseek-4.1-flash": 70.0,
+   "glm-5.3-flash": 83.0
+  },
+  "usd": 0
+ },
+ "hook|1|0": {
+  "scores": {
+   "glm-5.3-flash": 82.0,
+   "deepseek-4.1-flash": 58.0,
+   "glm-5.3": 76.0,
+   "claude-haiku-5-5": 72.0,
+   "muse-spark-open": 68.0,
+   "claude-opus-5-5": 80.0,
+   "claude-sonnet-5-5": 70.0,
+   "glm-5.3-vision": 72.0
+  }
+ },
+ "hook|1|1": {
+  "scores": {
+   "claude-sonnet-5-5": 74.0,
+   "glm-5.3-flash": 90.0,
+   "glm-5.3-vision": 72.0,
+   "claude-haiku-5-5": 73.0,
+   "deepseek-4.1-flash": 60.0,
+   "claude-opus-5-5": 88.0,
+   "muse-spark-open": 71.0,
+   "glm-5.3": 84.0
+  }
+ },
+ "hook|1|2": {
+  "scores": {
+   "claude-haiku-5-5": 72.0,
+   "glm-5.3": 82.0,
+   "claude-sonnet-5-5": 76.0,
+   "claude-opus-5-5": 88.0,
+   "glm-5.3-flash": 85.0,
+   "muse-spark-open": 70.0,
+   "glm-5.3-vision": 75.0,
+   "deepseek-4.1-flash": 60.0
+  }
+ },
+ "hook|2|0": {
+  "scores": {
+   "muse-spark-open": 78.0,
+   "claude-sonnet-5-5": 62.0,
+   "claude-opus-5-5": 84.0,
+   "deepseek-4.1-flash": 70.0,
+   "glm-5.3-flash": 80.0,
+   "claude-haiku-5-5": 72.0,
+   "glm-5.3": 88.0,
+   "glm-5.3-vision": 86.0
+  }
+ },
+ "hook|2|1": {
+  "scores": {
+   "glm-5.3-vision": 90.0,
+   "claude-opus-5-5": 82.0,
+   "deepseek-4.1-flash": 65.0,
+   "claude-sonnet-5-5": 60.0,
+   "claude-haiku-5-5": 85.0,
+   "glm-5.3": 78.0,
+   "muse-spark-open": 75.0,
+   "glm-5.3-flash": 88.0
+  }
+ },
+ "hook|2|2": {
+  "scores": {
+   "claude-opus-5-5": 88.0,
+   "claude-haiku-5-5": 89.0,
+   "glm-5.3-flash": 88.0,
+   "claude-sonnet-5-5": 55.0,
+   "glm-5.3": 80.0,
+   "deepseek-4.1-flash": 70.0,
+   "muse-spark-open": 82.0,
+   "glm-5.3-vision": 87.0
+  }
+ },
+ "script|0|0": {
+  "scores": {
+   "muse-spark-open": 86.0,
+   "glm-5.3-flash": 82.0,
+   "glm-5.3": 90.0,
+   "claude-sonnet-5-5": 80.0,
+   "claude-opus-5-5": 88.0,
+   "glm-5.3-vision": 91.0,
+   "claude-haiku-5-5": 87.0,
+   "deepseek-4.1-flash": 85.0
+  }
+ },
+ "script|0|1": {
+  "scores": {
+   "claude-opus-5-5": 90.0,
+   "claude-haiku-5-5": 86.0,
+   "muse-spark-open": 88.0,
+   "glm-5.3-flash": 85.0,
+   "deepseek-4.1-flash": 89.0,
+   "claude-sonnet-5-5": 77.0,
+   "glm-5.3-vision": 87.0,
+   "glm-5.3": 90.0
+  }
+ },
+ "script|0|2": {
+  "scores": {
+   "glm-5.3": 90.0,
+   "claude-haiku-5-5": 82.0,
+   "glm-5.3-flash": 84.0,
+   "claude-opus-5-5": 91.0,
+   "claude-sonnet-5-5": 88.0,
+   "muse-spark-open": 80.0,
+   "glm-5.3-vision": 89.0,
+   "deepseek-4.1-flash": 78.0
+  }
+ },
+ "script|1|0": {
+  "scores": {
+   "claude-haiku-5-5": 88.0,
+   "glm-5.3-vision": 84.0,
+   "muse-spark-open": 86.0,
+   "glm-5.3": 87.0,
+   "deepseek-4.1-flash": 90.0,
+   "claude-sonnet-5-5": 89.0,
+   "claude-opus-5-5": 88.0,
+   "glm-5.3-flash": 89.0
+  }
+ },
+ "script|1|1": {
+  "scores": {
+   "claude-sonnet-5-5": 88.0,
+   "glm-5.3-vision": 90.0,
+   "muse-spark-open": 86.0,
+   "claude-haiku-5-5": 92.0,
+   "claude-opus-5-5": 94.0,
+   "deepseek-4.1-flash": 91.0,
+   "glm-5.3": 87.0,
+   "glm-5.3-flash": 89.0
+  }
+ },
+ "script|1|2": {
+  "scores": {
+   "claude-haiku-5-5": 88.0,
+   "muse-spark-open": 85.0,
+   "glm-5.3-vision": 90.0,
+   "claude-opus-5-5": 84.0,
+   "deepseek-4.1-flash": 82.0,
+   "glm-5.3-flash": 83.0,
+   "claude-sonnet-5-5": 86.0,
+   "glm-5.3": 87.0
+  }
+ },
+ "script|2|0": {
+  "scores": {
+   "claude-sonnet-5-5": 88.0,
+   "glm-5.3-vision": 78.0,
+   "glm-5.3-flash": 86.0,
+   "muse-spark-open": 84.0,
+   "claude-opus-5-5": 90.0,
+   "claude-haiku-5-5": 82.0,
+   "deepseek-4.1-flash": 76.0,
+   "glm-5.3": 89.0
+  },
+  "usd": 0
+ },
+ "script|2|1": {
+  "scores": {
+   "glm-5.3-flash": 68.0,
+   "glm-5.3-vision": 80.0,
+   "muse-spark-open": 78.0,
+   "deepseek-4.1-flash": 60.0,
+   "glm-5.3": 85.0,
+   "claude-haiku-5-5": 88.0,
+   "claude-sonnet-5-5": 83.0,
+   "claude-opus-5-5": 86.0
+  },
+  "usd": 0
+ },
+ "script|2|2": {
+  "scores": {
+   "glm-5.3-flash": 85.0,
+   "glm-5.3-vision": 72.0,
+   "claude-haiku-5-5": 86.0,
+   "glm-5.3": 84.0,
+   "deepseek-4.1-flash": 60.0,
+   "claude-sonnet-5-5": 83.0,
+   "claude-opus-5-5": 82.0,
+   "muse-spark-open": 80.0
+  },
+  "usd": 0
+ },
+ "seo|0|0": {
+  "scores": {
+   "muse-spark-open": 88.0,
+   "deepseek-4.1-flash": 75.0,
+   "claude-sonnet-5-5": 90.0,
+   "glm-5.3": 70.0,
+   "claude-opus-5-5": 62.0,
+   "glm-5.3-flash": 85.0,
+   "glm-5.3-vision": 86.0,
+   "claude-haiku-5-5": 68.0
+  }
+ },
+ "seo|0|1": {
+  "scores": {
+   "claude-haiku-5-5": 82.0,
+   "glm-5.3-flash": 88.0,
+   "glm-5.3": 80.0,
+   "claude-sonnet-5-5": 84.0,
+   "claude-opus-5-5": 82.0,
+   "glm-5.3-vision": 85.0,
+   "muse-spark-open": 75.0,
+   "deepseek-4.1-flash": 78.0
+  }
+ },
+ "seo|0|2": {
+  "scores": {
+   "glm-5.3-vision": 78.0,
+   "claude-opus-5-5": 62.0,
+   "glm-5.3-flash": 76.0,
+   "claude-sonnet-5-5": 58.0,
+   "glm-5.3": 60.0,
+   "claude-haiku-5-5": 55.0,
+   "deepseek-4.1-flash": 52.0,
+   "muse-spark-open": 48.0
+  }
+ },
+ "seo|1|0": {
+  "scores": {
+   "claude-sonnet-5-5": 72.0,
+   "claude-haiku-5-5": 70.0,
+   "glm-5.3-vision": 74.0,
+   "muse-spark-open": 78.0,
+   "glm-5.3": 82.0,
+   "glm-5.3-flash": 88.0,
+   "claude-opus-5-5": 75.0,
+   "deepseek-4.1-flash": 73.0
+  }
+ },
+ "seo|1|1": {
+  "scores": {
+   "muse-spark-open": 78.0,
+   "glm-5.3-flash": 88.0,
+   "glm-5.3": 85.0,
+   "claude-sonnet-5-5": 80.0,
+   "deepseek-4.1-flash": 74.0,
+   "glm-5.3-vision": 82.0,
+   "claude-opus-5-5": 84.0,
+   "claude-haiku-5-5": 77.0
+  }
+ },
+ "seo|1|2": {
+  "scores": {
+   "deepseek-4.1-flash": 78.0,
+   "claude-sonnet-5-5": 82.0,
+   "claude-haiku-5-5": 80.0,
+   "glm-5.3": 85.0,
+   "glm-5.3-vision": 76.0,
+   "muse-spark-open": 84.0,
+   "claude-opus-5-5": 83.0,
+   "glm-5.3-flash": 90.0
+  }
+ },
+ "seo|2|0": {
+  "scores": {
+   "deepseek-4.1-flash": 55.0,
+   "claude-opus-5-5": 50.0,
+   "claude-haiku-5-5": 76.0,
+   "muse-spark-open": 58.0,
+   "glm-5.3-vision": 88.0,
+   "glm-5.3": 92.0,
+   "claude-sonnet-5-5": 58.0,
+   "glm-5.3-flash": 74.0
+  },
+  "usd": 0
+ },
+ "seo|2|1": {
+  "scores": {
+   "glm-5.3-flash": 85.0,
+   "deepseek-4.1-flash": 70.0,
+   "claude-haiku-5-5": 82.0,
+   "glm-5.3": 88.0,
+   "glm-5.3-vision": 87.0,
+   "claude-opus-5-5": 72.0,
+   "muse-spark-open": 70.0,
+   "claude-sonnet-5-5": 72.0
+  },
+  "usd": 0
+ },
+ "seo|2|2": {
+  "scores": {
+   "claude-opus-5-5": 55.0,
+   "glm-5.3": 88.0,
+   "glm-5.3-vision": 60.0,
+   "muse-spark-open": 76.0,
+   "deepseek-4.1-flash": 72.0,
+   "glm-5.3-flash": 80.0,
+   "claude-sonnet-5-5": 74.0,
+   "claude-haiku-5-5": 78.0
+  },
+  "usd": 0
+ },
+ "cover|0|0": {
+  "scores": {
+   "flux2-klein": 100.0,
+   "glm-5.3": 100.0,
+   "claude-sonnet-5-5": 100.0,
+   "claude-opus-5-5": 100.0,
+   "glm-5.3-flash": 100.0
+  },
+  "usd": 0
+ },
+ "cover|0|1": {
+  "err": "AttributeError 'NoneType' object has no attribute 'group'"
+ },
+ "cover|0|2": {
+  "scores": {
+   "claude-opus-5-5": 55.0,
+   "flux2-klein": 80.0,
+   "claude-sonnet-5-5": 62.0,
+   "glm-5.3-flash": 82.0,
+   "glm-5.3": 78.0
+  },
+  "usd": 0
+ }
+}

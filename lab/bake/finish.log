@@ -1,0 +1,43 @@
+ideas|0|glm-5.3 (1938, 'end_turn', None)
+ideas|0|glm-5.3-vision (2361, 'end_turn', None)
+hook|0|glm-5.3-vision (402, 'end_turn', None)
+script|2|glm-5.3-vision (562, 'end_turn', None)
+facts|0|glm-5.3-vision (102, 'end_turn', 100)
+vision|1|glm-5.3-flash (168, 'end_turn', 100)
+cover|0|qwen-image-2.1 {'err': 'HTTP 502 {"error":{"code":"image_dimension_mismatch","message":"generated image is not the requested size","request_id":"01a23b9f-0b7d-7384-9384-68c467f7b97d"}'}
+cover|0|qwen-image-2512 {'err': 'HTTP 503 {"error":{"code":"image_backend_unavailable","message":"image backend unavailable","request_id":"01a23b9f-2e52-7367-a3ef-b6ed119e548f"}}'}
+cover|0|glm-5.3 {'sec': 140.2, 'in': 116, 'out': 4008, 'usd': 0, 'stop': 'end_turn', 'thinking_off': True, 'file': '/home/ammaad/Documents/faceless-shorts-lab/lab/out/bake/cover_code_glm-5.3.png'}
+cover|0|glm-5.3-flash {'sec': 84.2, 'in': 116, 'out': 3275, 'usd': 0, 'stop': 'end_turn', 'thinking_off': True, 'file': '/home/ammaad/Documents/faceless-shorts-lab/lab/out/bake/cover_code_glm-5.3-flash.png'}
+cover|0|claude-opus-5-5 {'usd': 0, 'note': 'html from bake.py run; its tokens were not logged', 'file': '/home/ammaad/Documents/faceless-shorts-lab/lab/out/bake/cover_code_claude-opus-5-5.png'}
+cover|0|claude-sonnet-5-5 {'usd': 0, 'note': 'html from bake.py run; its tokens were not logged', 'file': '/home/ammaad/Documents/faceless-shorts-lab/lab/out/bake/cover_code_claude-sonnet-5-5.png'}
+luna ideas|0|0 {'scores': {'glm-5.3-flash': 92.0, 'deepseek-4.1-flash': 78.0, 'claude-opus-5-5': 90.0, 'claude-haiku-5-5': 88.0, 'muse-spark-open': 74.0, 'glm-5.3-vision': 66.0, 'glm-5.3': 58.0, 'claude-sonnet-5-5': 91.0}, 'usd': 0}
+claude ideas|0|0 {'scores': {'glm-5.3-flash': 58.0, 'deepseek-4.1-flash': 72.0, 'claude-opus-5-5': 86.0, 'claude-haiku-5-5': 68.0, 'muse-spark-open': 50.0, 'glm-5.3-vision': 38.0, 'glm-5.3': 30.0, 'claude-sonnet-5-5': 88.0}, 'usd': 0.052592}
+luna ideas|0|1 {'scores': {'glm-5.3-flash': 88.0, 'claude-haiku-5-5': 90.0, 'claude-sonnet-5-5': 92.0, 'muse-spark-open': 80.0, 'glm-5.3': 82.0, 'glm-5.3-vision': 85.0, 'deepseek-4.1-flash': 88.0, 'claude-opus-5-5': 91.0}, 'usd': 0}
+claude ideas|0|1 {'scores': {'glm-5.3-flash': 52.0, 'claude-haiku-5-5': 58.0, 'claude-sonnet-5-5': 82.0, 'muse-spark-open': 50.0, 'glm-5.3': 25.0, 'glm-5.3-vision': 33.0, 'deepseek-4.1-flash': 60.0, 'claude-opus-5-5': 85.0}, 'usd': 0.055892}
+luna ideas|0|2 {'scores': {'muse-spark-open': 88.0, 'claude-opus-5-5': 90.0, 'glm-5.3-vision': 82.0, 'glm-5.3': 80.0, 'deepseek-4.1-flash': 87.0, 'claude-haiku-5-5': 90.0, 'claude-sonnet-5-5': 91.0, 'glm-5.3-flash': 89.0}, 'usd': 0}
+claude ideas|0|2 {'scores': {'muse-spark-open': 48.0, 'claude-opus-5-5': 82.0, 'glm-5.3-vision': 28.0, 'glm-5.3': 30.0, 'deepseek-4.1-flash': 60.0, 'claude-haiku-5-5': 66.0, 'claude-sonnet-5-5': 85.0, 'glm-5.3-flash': 62.0}, 'usd': 0.055452}
+luna hook|0|0 {'scores': {'glm-5.3-flash': 88.0, 'muse-spark-open': 76.0, 'deepseek-4.1-flash': 80.0, 'glm-5.3-vision': 74.0, 'claude-sonnet-5-5': 84.0, 'glm-5.3': 90.0, 'claude-opus-5-5': 87.0, 'claude-haiku-5-5': 81.0}, 'usd': 0}
+claude hook|0|0 {'scores': {'glm-5.3-flash': 70.0, 'muse-spark-open': 64.0, 'deepseek-4.1-flash': 80.0, 'glm-5.3-vision': 30.0, 'claude-sonnet-5-5': 64.0, 'glm-5.3': 81.0, 'claude-opus-5-5': 87.0, 'claude-haiku-5-5': 77.0}, 'usd': 0.032216}
+luna hook|0|1 {'scores': {'muse-spark-open': 71.0, 'claude-opus-5-5': 84.0, 'deepseek-4.1-flash': 77.0, 'glm-5.3-flash': 88.0, 'claude-sonnet-5-5': 81.0, 'claude-haiku-5-5': 80.0, 'glm-5.3': 83.0, 'glm-5.3-vision': 68.0}, 'usd': 0}
+claude hook|0|1 {'scores': {'muse-spark-open': 80.0, 'claude-opus-5-5': 85.0, 'deepseek-4.1-flash': 68.0, 'glm-5.3-flash': 58.0, 'claude-sonnet-5-5': 64.0, 'claude-haiku-5-5': 78.0, 'glm-5.3': 79.0, 'glm-5.3-vision': 28.0}, 'usd': 0.033776}
+luna hook|0|2 {'scores': {'muse-spark-open': 78.0, 'glm-5.3': 86.0, 'claude-opus-5-5': 82.0, 'claude-haiku-5-5': 74.0, 'claude-sonnet-5-5': 79.0, 'glm-5.3-vision': 72.0, 'deepseek-4.1-flash': 70.0, 'glm-5.3-flash': 83.0}, 'usd': 0}
+claude hook|0|2 {'scores': {'muse-spark-open': 72.0, 'glm-5.3': 74.0, 'claude-opus-5-5': 84.0, 'claude-haiku-5-5': 77.0, 'claude-sonnet-5-5': 60.0, 'glm-5.3-vision': 28.0, 'deepseek-4.1-flash': 70.0, 'glm-5.3-flash': 64.0}, 'usd': 0.025776}
+luna script|2|0 {'scores': {'claude-sonnet-5-5': 88.0, 'glm-5.3-vision': 78.0, 'glm-5.3-flash': 86.0, 'muse-spark-open': 84.0, 'claude-opus-5-5': 90.0, 'claude-haiku-5-5': 82.0, 'deepseek-4.1-flash': 76.0, 'glm-5.3': 89.0}, 'usd': 0}
+claude script|2|0 {'scores': {'claude-sonnet-5-5': 80.0, 'glm-5.3-vision': 52.0, 'glm-5.3-flash': 66.0, 'muse-spark-open': 60.0, 'claude-opus-5-5': 85.0, 'claude-haiku-5-5': 64.0, 'deepseek-4.1-flash': 33.0, 'glm-5.3': 74.0}, 'usd': 0.057896}
+luna script|2|1 {'scores': {'glm-5.3-flash': 68.0, 'glm-5.3-vision': 80.0, 'muse-spark-open': 78.0, 'deepseek-4.1-flash': 60.0, 'glm-5.3': 85.0, 'claude-haiku-5-5': 88.0, 'claude-sonnet-5-5': 83.0, 'claude-opus-5-5': 86.0}, 'usd': 0}
+claude script|2|1 {'scores': {'glm-5.3-flash': 68.0, 'glm-5.3-vision': 48.0, 'muse-spark-open': 60.0, 'deepseek-4.1-flash': 42.0, 'glm-5.3': 78.0, 'claude-haiku-5-5': 72.0, 'claude-sonnet-5-5': 80.0, 'claude-opus-5-5': 85.0}, 'usd': 0.052756}
+luna script|2|2 {'scores': {'glm-5.3-flash': 85.0, 'glm-5.3-vision': 72.0, 'claude-haiku-5-5': 86.0, 'glm-5.3': 84.0, 'deepseek-4.1-flash': 60.0, 'claude-sonnet-5-5': 83.0, 'claude-opus-5-5': 82.0, 'muse-spark-open': 80.0}, 'usd': 0}
+claude script|2|2 {'scores': {'glm-5.3-flash': 66.0, 'glm-5.3-vision': 52.0, 'claude-haiku-5-5': 73.0, 'glm-5.3': 77.0, 'deepseek-4.1-flash': 38.0, 'claude-sonnet-5-5': 80.0, 'claude-opus-5-5': 81.0, 'muse-spark-open': 56.0}, 'usd': 0.049576}
+luna seo|2|0 {'scores': {'deepseek-4.1-flash': 55.0, 'claude-opus-5-5': 50.0, 'claude-haiku-5-5': 76.0, 'muse-spark-open': 58.0, 'glm-5.3-vision': 88.0, 'glm-5.3': 92.0, 'claude-sonnet-5-5': 58.0, 'glm-5.3-flash': 74.0}, 'usd': 0}
+claude seo|2|0 {'scores': {'deepseek-4.1-flash': 72.0, 'claude-opus-5-5': 62.0, 'claude-haiku-5-5': 78.0, 'muse-spark-open': 64.0, 'glm-5.3-vision': 48.0, 'glm-5.3': 44.0, 'claude-sonnet-5-5': 60.0, 'glm-5.3-flash': 80.0}, 'usd': 0.032948}
+luna seo|2|1 {'scores': {'glm-5.3-flash': 85.0, 'deepseek-4.1-flash': 70.0, 'claude-haiku-5-5': 82.0, 'glm-5.3': 88.0, 'glm-5.3-vision': 87.0, 'claude-opus-5-5': 72.0, 'muse-spark-open': 70.0, 'claude-sonnet-5-5': 72.0}, 'usd': 0}
+claude seo|2|1 {'scores': {'glm-5.3-flash': 70.0, 'deepseek-4.1-flash': 74.0, 'claude-haiku-5-5': 82.0, 'glm-5.3': 45.0, 'glm-5.3-vision': 52.0, 'claude-opus-5-5': 68.0, 'muse-spark-open': 70.0, 'claude-sonnet-5-5': 64.0}, 'usd': 0.029448}
+luna seo|2|2 {'scores': {'claude-opus-5-5': 55.0, 'glm-5.3': 88.0, 'glm-5.3-vision': 60.0, 'muse-spark-open': 76.0, 'deepseek-4.1-flash': 72.0, 'glm-5.3-flash': 80.0, 'claude-sonnet-5-5': 74.0, 'claude-haiku-5-5': 78.0}, 'usd': 0}
+claude seo|2|2 {'scores': {'claude-opus-5-5': 74.0, 'glm-5.3': 40.0, 'glm-5.3-vision': 42.0, 'muse-spark-open': 60.0, 'deepseek-4.1-flash': 80.0, 'glm-5.3-flash': 62.0, 'claude-sonnet-5-5': 60.0, 'claude-haiku-5-5': 80.0}, 'usd': 0.025208}
+luna cover|0|0 {'scores': {'flux2-klein': 100.0, 'glm-5.3': 100.0, 'claude-sonnet-5-5': 100.0, 'claude-opus-5-5': 100.0, 'glm-5.3-flash': 100.0}, 'usd': 0}
+claude cover|0|0 {'scores': {'flux2-klein': 32.0, 'glm-5.3': 72.0, 'claude-sonnet-5-5': 56.0, 'claude-opus-5-5': 82.0, 'glm-5.3-flash': 48.0}, 'usd': 0.028632}
+luna cover|0|1 {'err': "AttributeError 'NoneType' object has no attribute 'group'"}
+claude cover|0|1 {'scores': {'flux2-klein': 34.0, 'glm-5.3-flash': 40.0, 'claude-sonnet-5-5': 50.0, 'glm-5.3': 74.0, 'claude-opus-5-5': 80.0}, 'usd': 0.029092}
+luna cover|0|2 {'scores': {'claude-opus-5-5': 55.0, 'flux2-klein': 80.0, 'claude-sonnet-5-5': 62.0, 'glm-5.3-flash': 82.0, 'glm-5.3': 78.0}, 'usd': 0}
+claude cover|0|2 {'scores': {'claude-opus-5-5': 80.0, 'flux2-klein': 30.0, 'claude-sonnet-5-5': 55.0, 'glm-5.3-flash': 48.0, 'glm-5.3': 83.0}, 'usd': 0.030132}
+SPENT extra judge 0.591392
