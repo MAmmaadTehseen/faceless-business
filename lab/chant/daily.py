@@ -1,6 +1,6 @@
 """lab/chant/daily.py: tier B. One word -> data file -> voices -> render -> checks -> AI judge -> result.json.
 
-  python lab/chant/daily.py --word water [--id water] [--max-usd 0.60] [--bpm 96]
+  python lab/chant/daily.py --word water [--id water] [--max-usd 0.60] [--bpm 80]
 
 Steps (provider:model from lab/kit/llm_config.json, env LAB_STEP_<NAME> overrides one step):
   words   (lunaroute:glm-5.3, thinking off)  native / guide / tts_text for es fr it hi ja
@@ -146,7 +146,7 @@ def main():
     ap.add_argument("--word", required=True)
     ap.add_argument("--id")
     ap.add_argument("--max-usd", type=float, default=0.60)
-    ap.add_argument("--bpm", type=float, default=96)
+    ap.add_argument("--bpm", type=float, default=80)
     args = ap.parse_args()
     wid = args.id or re.sub(r"[^a-z0-9]+", "-", args.word.lower()).strip("-")
     out = B.LAB / "out" / f"chant-{wid}"
