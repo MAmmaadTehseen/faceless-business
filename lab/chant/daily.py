@@ -83,7 +83,8 @@ def make_cover(cli, data, out: Path) -> Path:
     m = re.search(r"<svg\b.*</svg>", svg, re.S | re.I)
     if not m:
         raise StepFailed("cover: no SVG")
-    art = re.sub(r"<script.*?</script>|<foreignObject.*?</foreignObject>|<text\b.*?</text>|</?(script|iframe|image|a|use)\b[^>]*>|\son\w+\s*=\s*(\"[^\"]*\"|'[^']*')", "", m.group(), flags=re.S | re.I)
+    art = re.sub(r"<script.*?</script>|<foreignObject.*?</foreignObject>|<text\b.*?</text>|</?(script|iframe|image|a)\b[^>]*>|\son\w+\s*=\s*(\"[^\"]*\"|'[^']*')", "", m.group(), flags=re.S | re.I)
+    art = re.sub(r"<use\b(?![^>]*href=[\"']#)[^>]*>", "", art, flags=re.I)  # shapes reused inside the drawing are fine
     import html as H
     word, rest = data["word"].upper(), data["hook"]
     rest = rest[len(word):].strip() if rest.upper().startswith(word) else "in 5 languages?"

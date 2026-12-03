@@ -13,6 +13,7 @@ import { WordReveal } from "./WordReveal";
 import { TestShort } from "./lab/TestShort";
 import { Planet, PlanetProps } from "./lab/Planet";
 import { Chant, ChantProps } from "./lab/Chant";
+import { Duel, DuelProps } from "./lab/Duel";
 import { Brand, FPS } from "./lib";
 
 const BRAND_TW: Brand = { accent: [231, 196, 122], bg: [14, 18, 26] };
@@ -181,6 +182,16 @@ export const RemotionRoot: React.FC = () => {
         height={1920}
         durationInFrames={30}
         defaultProps={{ frames: 30 } as unknown as ChantProps}
+        calculateMetadata={({ props }) => ({ durationInFrames: Math.max(1, props.frames ?? 30) })}
+      />
+      <Composition
+        id="Duel"
+        component={Duel}
+        fps={FPS}
+        width={1080}
+        height={1920}
+        durationInFrames={30}
+        defaultProps={{ frames: 30 } as unknown as DuelProps}
         calculateMetadata={({ props }) => ({ durationInFrames: Math.max(1, props.frames ?? 30) })}
       />
     </>

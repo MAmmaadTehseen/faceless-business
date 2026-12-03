@@ -9,7 +9,7 @@
   "cover": "lunaroute:glm-5.3",
   "judge": "anthropic:claude-opus-5-5",
   "pick": "lunaroute:glm-5.3",
-  "verify2": "lunaroute:deepseek-4.1-flash"
+  "verify2": "lunaroute:glm-5.3-flash"
  },
  "thinking_disabled": [
   "words",
