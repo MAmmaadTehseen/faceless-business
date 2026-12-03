@@ -51,7 +51,7 @@ def cap_width_fn(size=80, gap=30, pad=12):
 def build_audio(spec, out: Path) -> dict:
     paras = spec.paragraphs()
     # bump VOICE_VERSION whenever audio.build_voice changes how it cuts or joins audio
-    VOICE_VERSION = "trim-energy-1"
+    VOICE_VERSION = "trim-energy-2-sentences"
     key = hashlib.sha256(json.dumps([spec.VOICE, paras, VOICE_VERSION], sort_keys=True).encode()).hexdigest()[:16]
     cache = out / "voice_cache"
     cache.mkdir(parents=True, exist_ok=True)
@@ -65,18 +65,21 @@ def build_audio(spec, out: Path) -> dict:
     sch = spec.schedule(timings)
     props = sch["props"]
     cap = getattr(spec, "CAP", {"size": 80})
-    events = audio.caption_events(timings, getattr(spec, "SUBS", None), width_fn=cap_width_fn(cap["size"]))
+    events = audio.caption_events(timings, getattr(spec, "SUBS", None), width_fn=cap_width_fn(cap["size"], cap.get("gap", 30), cap.get("pad", 12)))
     props["captions"] = events
     total = sch["frames"] / spec.FPS
     sfx = audio.sfx_track(sch["cues"], total)
     ln = audio.mix(v24, sfx, total, out / "mix.wav")
     ids = [p["id"] for p in paras]
     body_ids = [i for i in ids if i not in ("verdict",)]
+    # planned dramatic pauses (a paragraph `lead` >= 0.3 s) are checked separately (<= 0.9 s)
+    planned = tuple(p["id"] for p in paras if float(p.get("lead", 0)) >= 0.3) or ("verdict",)
     stats = {"lufs": ln["I"], "true_peak": ln["TP"], "seconds": round(total, 2), "frames": sch["frames"],
              "words": sum(len(t["words"]) for t in timings),
              "wpm_all": audio.wpm(timings, ids), "wpm_body": audio.wpm(timings, body_ids),
              "speech_start": timings[0]["words"][0]["start"],
-             "max_pause_excl_verdict_gap": audio.max_pause(timings, skip_before=("verdict",)),
+             "max_pause_excl_verdict_gap": audio.max_pause(timings, skip_before=planned),
+             "planned_pauses": audio.pauses_before(timings, planned),
              **sch["checks"]}
     (out / "timings.json").write_text(json.dumps(timings, indent=1))
     (out / "props.json").write_text(json.dumps(props))

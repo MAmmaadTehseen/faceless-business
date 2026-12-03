@@ -353,3 +353,13 @@ def max_pause(timings: list[dict], skip_before: tuple[str, ...] = ()) -> float:
                 worst = max(worst, w["start"] - prev)
             prev = w["end"]
     return round(worst, 3)
+
+
+def pauses_before(timings: list[dict], ids: tuple[str, ...]) -> dict:
+    """Silence before the first word of each listed paragraph (planned pauses)."""
+    out, prev = {}, None
+    for t in timings:
+        if prev is not None and t["id"] in ids:
+            out[t["id"]] = round(t["words"][0]["start"] - prev, 3)
+        prev = t["words"][-1]["end"]
+    return out

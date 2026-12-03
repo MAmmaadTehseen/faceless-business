@@ -23,7 +23,7 @@ import facts_planet as fp
 
 ID = "planet"
 COMPOSITION = "Planet"
-VOICE = "bf_emma"
+VOICE = "am_michael"
 SEED = "planet-s1"
 FPS = 30
 
@@ -37,15 +37,25 @@ HOOKS = {
 
 
 def paragraphs() -> list[dict]:
+    """Directed per sentence (owner-voice-feedback.md): own speed, planned silence (`lead`, added to
+    the ~0.24 s sentence join) before the turn and before the answer, reactive short lines."""
+    L = lambda i, sp, text, lead=0.0: {"id": i, "speed": sp, "lead": lead, "text": text}  # noqa: E731
     return [
-        {"id": "hook", "speed": 1.0, "text": HOOKS["H1"] + " Most people say Venus."},
-        {"id": "run", "speed": 1.0, "text": "And right now, it's winning. But planets move, so let's keep an average. "
-         "Venus swings away, round behind the Sun, and its average climbs. "
-         "Mercury never gets that close. But it never gets that far, either, because it hugs the Sun."},
-        {"id": "turn", "speed": 1.0, "text": "Now watch the averages. Closer. There, they cross. Fast forward, eight years."},
-        {"id": "verdict", "speed": 1.0, "lead": 0.3, "text": "On average, Mercury wins: "
-         "a hundred and fifty-five million, to a hundred and seventy."},
-        {"id": "loop", "speed": 1.0, "text": "Venus only wins the closest pass."},
+        L("hook", 1.04, "Which planet is closest to Earth?"),
+        L("hook2", 0.98, "Venus, or Mercury?"),
+        L("hook3", 1.06, "Most people say Venus."),
+        L("run", 1.1, "And right now? It's winning."),
+        L("run2", 1.1, "So let's keep an average."),
+        L("run3", 1.12, "Venus swings away, behind the Sun, and its average climbs."),
+        L("wait", 0.94, "But wait.", 0.16),
+        L("run4", 1.1, "Mercury never gets that close. But it never gets that far. It hugs the Sun."),
+        L("turn", 0.98, "Now watch the averages.", 0.4),
+        L("turn2", 0.9, "Closer."),
+        L("turn3", 1.04, "There!"),
+        L("turn4", 1.12, "Fast forward, eight years."),
+        L("verdict", 0.98, "On average, Mercury wins.", 0.36),
+        L("verdict2", 1.06, "A hundred and fifty-five million, to a hundred and seventy."),
+        L("loop", 1.0, "Venus only wins the closest pass.", 0.06),
     ]
 
 
@@ -61,7 +71,7 @@ R0 = 0.15                       # sim days per frame for the first 1.2 s and aft
 PRE = 24                        # pre-roll frames (trails exist at frame 0)
 SEAM = 20                       # loop seam frames
 BARS = {"x": 56, "y": 470, "w": 832, "h": 220, "x0": 290, "x1": 590, "max": 210}
-CAP = {"y": 762, "size": 76, "top": 700, "bottom": 792}
+CAP = {"y": 762, "size": 76, "top": 700, "bottom": 792, "gap": 36, "pad": 14}
 LEGAL = {"x0": 56, "x1": 888, "y0": 800, "y1": 1458}   # where planet labels may sit
 LABEL_H = 44
 EARTH_LABEL = {"x": EARTH[0] - RAD["Earth"] - 16 - 132, "y": 1410, "w": 132, "h": LABEL_H}
@@ -70,7 +80,7 @@ EARTH_LABEL = {"x": EARTH[0] - RAD["Earth"] - 16 - 132, "y": 1410, "w": 132, "h"
 def _word(timings, text, nth=1, para=None):
     k = 0
     for t in timings:
-        if para and t["id"] != para:
+        if para and not t["id"].startswith(para):
             continue
         for w in t["words"]:
             if _norm(w["text"]) == _norm(text):
@@ -202,7 +212,7 @@ def schedule(timings: list[dict]) -> dict:
         "bars": BARS, "cap": CAP, "earthLabel": EARTH_LABEL,
         "ev": {"go": fGo, "most": f(w_most["start"]), "avg": f(w_avg["start"]), "swing": f(w_swings["start"]),
                "merc": f(w_merc["start"]), "watch": f(w_watch["start"]), "cross": crossF,
-               "there": f(w_there["start"]), "ff": fFF, "ffEnd": fFFend, "verdict": fV,
+               "there": f(w_there["start"]), "wait": f(_word(timings, "wait")["start"]), "ff": fFF, "ffEnd": fFFend, "verdict": fV,
                "num": f(w_155["start"]), "v170": f(w_170["start"]), "loop": f(loop["words"][0]["start"]),
                "seam": seam0},
         "day": r2(clock), "vx": r2(vx), "vy": r2(vy), "mx": r2(mx), "my": r2(my),
@@ -222,6 +232,8 @@ def schedule(timings: list[dict]) -> dict:
             {"t": T(fFFend), "kind": "sweep", "dur": (fFFend - fFF) / FPS},
             {"t": T(fV + 4), "kind": "hit", "level": -15.0},
             {"t": T(f(w_155["start"])), "kind": "chime"},
+            {"t": T(f(_word(timings, "wait")["start"])), "kind": "blip", "pitch": 520, "level": -22.0},
+            {"t": T(f(w_watch["start"])) - 0.3, "kind": "whoosh", "dur": 0.3, "seed": 9},
             {"t": T(seam0 + 2), "kind": "rewind", "dur": 0.6}, {"t": T(N - 1) + 0.02, "kind": "tick"}]
     last = None
     for fr in range(fGo + 6, crossF, 5):         # counter ticks, at most 6/s
