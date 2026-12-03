@@ -161,9 +161,21 @@ def tts(text: str, voice: str, speed: float) -> tuple[np.ndarray, list[dict]]:
 def _trim(a: np.ndarray, words: list[dict], pad: float = 0.06) -> tuple[np.ndarray, list[dict]]:
     """Cut leading/trailing silence around the spoken words (keeps `pad` s)."""
     s = max(0.0, words[0]["start"] - pad)
-    e = min(len(a) / TTS_RATE, words[-1]["end"] + pad * 2)
+    # Kokoro's last token often ends at the end of the buffer (silence included): find the real
+    # end of speech from the signal energy (last 10 ms window above 2 % of the peak).
+    win = int(0.01 * TTS_RATE)
+    n = len(a) // win
+    rms = np.sqrt((a[: n * win].reshape(n, win) ** 2).mean(axis=1))
+    loud = np.nonzero(rms > 0.02 * (rms.max() or 1))[0]
+    speech_end = (loud[-1] + 1) * win / TTS_RATE if len(loud) else words[-1]["end"]
+    speech_end = max(speech_end, words[-1]["start"] + 0.15)
+    e = min(len(a) / TTS_RATE, speech_end + pad)
     seg = a[int(s * TTS_RATE): int(e * TTS_RATE)]
-    return seg, [{**w, "start": w["start"] - s, "end": w["end"] - s} for w in words]
+    # fade the last 30 ms so the cut never clicks
+    k = min(len(seg), int(0.03 * TTS_RATE))
+    seg = seg.copy()
+    seg[-k:] *= np.linspace(1, 0, k, dtype=seg.dtype)
+    return seg, [{**w, "start": w["start"] - s, "end": min(w["end"], e) - s} for w in words]
 
 
 def build_voice(paragraphs: list[dict], voice: str, gap: float = 0.12):
@@ -189,6 +201,52 @@ def build_voice(paragraphs: list[dict], voice: str, gap: float = 0.12):
 # ------------------------------------------------------------------ captions
 def _norm(s: str) -> str:
     return re.sub(r"[^a-z0-9]", "", s.lower())
+
+
+FUNCTION_WORDS = {"a", "an", "the", "to", "of", "and", "or", "but", "in", "on", "at", "for", "so", "its",
+                  "it's", "is", "it", "that", "than", "with", "by", "from", "round", "never", "watch"}
+
+
+def _ends(t: dict) -> bool:
+    return t["t"][-1] in ".!?:,;"
+
+
+def chunk_phrases(toks: list[dict], max_words: int = 3, max_width: float = 810, width_fn=None) -> list[list[dict]]:
+    """Split one paragraph's tokens into 2-3 word caption chunks.
+    - break after sentence/clause punctuation;
+    - never end a chunk on a function word ("to", "the", "and"...) unless punctuation follows it,
+      so "to / 170" cannot happen: the function word moves to the next chunk;
+    - never leave a single-word chunk if it can join a neighbour (max 4 words, width permitting);
+    - width_fn(list_of_texts) must stay <= max_width."""
+    fits = (lambda ws: width_fn([w["t"] for w in ws]) <= max_width) if width_fn else (lambda ws: True)
+    chunks: list[list[dict]] = []
+    cur: list[dict] = []
+    for t in toks:
+        if cur and not fits(cur + [t]):
+            chunks.append(cur)
+            cur = []
+        cur.append(t)
+        if _ends(t) or len(cur) >= max_words:
+            chunks.append(cur)
+            cur = []
+    if cur:
+        chunks.append(cur)
+    # move a trailing function word to the next chunk
+    for i in range(len(chunks) - 1):
+        c = chunks[i]
+        while len(c) > 1 and not _ends(c[-1]) and c[-1]["t"].lower().strip(",.") in FUNCTION_WORDS \
+                and fits([c[-1]] + chunks[i + 1]) and len(chunks[i + 1]) < max_words + 1:
+            chunks[i + 1].insert(0, c.pop())
+    # absorb single-word chunks into a neighbour within the same clause
+    out: list[list[dict]] = []
+    for c in chunks:
+        if out and len(c) == 1 and not _ends(out[-1][-1]) and len(out[-1]) < max_words + 1 and fits(out[-1] + c):
+            out[-1] = out[-1] + c
+        elif out and len(out[-1]) == 1 and not _ends(out[-1][-1]) and len(c) < max_words + 1 and fits(out[-1] + c):
+            out[-1] = out[-1] + c
+        else:
+            out.append(c)
+    return [c for c in out if c]
 
 
 def caption_events(timings: list[dict], subs: dict[str, str] | None = None, max_words: int = 3,
@@ -223,20 +281,7 @@ def caption_events(timings: list[dict], subs: dict[str, str] | None = None, max_
                 merged[-1]["e"] = t["e"]
             else:
                 merged.append(dict(t))
-        chunk: list[dict] = []
-        chunks = []
-        for t in merged:
-            chunk.append(t)
-            too_wide = width_fn and width_fn(" ".join(x["t"] for x in chunk)) > max_width
-            if too_wide and len(chunk) > 1:
-                chunk.pop()
-                chunks.append(chunk)
-                chunk = [t]
-            if len(chunk) >= max_words or t["t"][-1] in ".!?:,;":
-                chunks.append(chunk)
-                chunk = []
-        if chunk:
-            chunks.append(chunk)
+        chunks = chunk_phrases(merged, max_words, max_width, width_fn)
         for c in chunks:
             events.append({"s": c[0]["s"], "e": c[-1]["e"], "w": c})
     # hold each event until the next one starts (at most 0.5 s), so captions do not flicker

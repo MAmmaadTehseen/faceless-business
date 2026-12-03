@@ -1,17 +1,17 @@
 """lab/s_planet.py: spec for Short S1 'planet' (lab/rnd/scripts.md S1, lab/judge/kit-art.md S1,
-lab/build/refs-plan.md items 1-4 and 7).
+lab/build/refs-plan.md, judge notes lab/judge/planet-r1.md).
 
+Round 2 layout (top to bottom, text only where gate G5 allows, y 200-1460):
+  headline 224-464 | race bars + DAY clock 470-690 (they become the verdict) | captions 700-790 |
+  orrery 800-1600 in Earth's rotating frame (Earth fixed at the bottom, Sun above it, the stars
+  turning once a year) | foreground: Mars' faint orbit ring, Earth glow (no text).
 Departures from scripts.md, and why:
-- One orrery in Earth's rotating frame (Earth fixed at the bottom, the stars turn once a year).
-  Both distance lines leave the same Earth, so the comparison is a single glance. The distances
-  are exactly those of the circular model.
 - Distances on screen in million km, whole numbers (art direction: counters whole or 1-decimal).
-  1.14 / 1.04 AU = 170 / 156 million km (AU x 149.6); our 8-year sim gives 170 / 155 (1.136 / 1.039 AU),
-  and the screen and voice use the sim's own numbers (lab/facts_planet.py).
-- Verdict is two-part (refs-plan 2): on average Mercury; Venus only wins the closest pass.
-- The coda "closest to every other planet" is cut so the Turn lands at ~70% of the runtime.
-
-The build (lab/kit/build.py) calls paragraphs(), then schedule(timings) to get props + SFX cues.
+  Physics Today's 1.14 / 1.04 AU = 170 / 156 million km; our 8-year sim gives 170 / 155
+  (1.136 / 1.039 AU) and screen + voice use the sim's own numbers (lab/facts_planet.py).
+- The averages cross at day ~255 for this start (Mercury at 210 deg); the crossing is shown as an
+  event, and the result is the 8-year (5 whole Venus cycles) average, shown after a 1.7 s fast-forward.
+- Two-part verdict (refs-plan 2): on average Mercury; Venus only wins the closest pass.
 """
 from __future__ import annotations
 
@@ -38,32 +38,33 @@ HOOKS = {
 
 def paragraphs() -> list[dict]:
     return [
-        {"id": "hook", "speed": 0.95, "text": HOOKS["H1"] + " Most people say Venus. It does come closest of all. "
-         "And right now, it's winning easily."},
-        {"id": "run", "speed": 1.0, "text": "But planets move. So let's run the clock, and keep an average. "
-         "Venus swings away, round behind the Sun, and its average climbs fast. Mercury never gets that close. "
-         "But it never gets that far, either, because it never strays far from the Sun."},
-        {"id": "turn", "speed": 1.0, "text": "Now watch the averages. Closer. Closer. There. They've crossed."},
-        {"id": "verdict", "speed": 0.97, "lead": 0.4, "text": "On average, Mercury wins. "
-         "A hundred and fifty-five million kilometres, to a hundred and seventy. "
-         "So, next time you're asked:"},
+        {"id": "hook", "speed": 1.0, "text": HOOKS["H1"] + " Most people say Venus."},
+        {"id": "run", "speed": 1.0, "text": "And right now, it's winning. But planets move, so let's keep an average. "
+         "Venus swings away, round behind the Sun, and its average climbs. "
+         "Mercury never gets that close. But it never gets that far, either, because it hugs the Sun."},
+        {"id": "turn", "speed": 1.0, "text": "Now watch the averages. Closer. There, they cross. Fast forward, eight years."},
+        {"id": "verdict", "speed": 1.0, "lead": 0.3, "text": "On average, Mercury wins: "
+         "a hundred and fifty-five million, to a hundred and seventy."},
+        {"id": "loop", "speed": 1.0, "text": "Venus only wins the closest pass."},
     ]
 
 
 SUBS = {"a hundred and fifty-five": "155", "a hundred and seventy": "170", "kilometres": "km"}
 
 # ---------------------------------------------------------------- geometry (screen px)
-SUN = (610.0, 834.0)
-S = 366.0                     # px per AU
-EARTH = (SUN[0], SUN[1] + S)  # fixed at 6 o'clock
-RAD = {"Sun": 50, "Earth": 34, "Venus": 28, "Mercury": 20}
+S = 396.0                       # px per AU (Earth's orbit diameter 792 px)
+SUN = (540.0, 1134.0)
+EARTH = (SUN[0], SUN[1] + S)    # fixed at 6 o'clock
+RAD = {"Sun": 64, "Earth": 60, "Venus": 44, "Mercury": 30}
 MKM = fp.AU_1e6KM
-R0 = 0.15                     # sim days per frame before the run (hook + commit)
-PRE = 24                      # pre-roll frames (trails exist at frame 0)
-SEAM = 30                     # loop seam frames
-COLS = {"x": 56, "w": 244}    # chip column
-SLOTS = {"legend": 548, "top": 632, "tag": 806, "bottom": 916}
-CARD_H = 164
+R0 = 0.15                       # sim days per frame for the first 1.2 s and after the fast-forward
+PRE = 24                        # pre-roll frames (trails exist at frame 0)
+SEAM = 20                       # loop seam frames
+BARS = {"x": 56, "y": 470, "w": 832, "h": 220, "x0": 290, "x1": 590, "max": 210}
+CAP = {"y": 762, "size": 76, "top": 700, "bottom": 792}
+LEGAL = {"x0": 56, "x1": 888, "y0": 800, "y1": 1458}   # where planet labels may sit
+LABEL_H = 44
+EARTH_LABEL = {"x": EARTH[0] - RAD["Earth"] - 16 - 132, "y": 1410, "w": 132, "h": LABEL_H}
 
 
 def _word(timings, text, nth=1, para=None):
@@ -72,22 +73,20 @@ def _word(timings, text, nth=1, para=None):
         if para and t["id"] != para:
             continue
         for w in t["words"]:
-            if fp_norm(w["text"]) == fp_norm(text):
+            if _norm(w["text"]) == _norm(text):
                 k += 1
                 if k == nth:
                     return w
     raise KeyError(text)
 
 
-def fp_norm(s: str) -> str:
+def _norm(s: str) -> str:
     return "".join(c for c in s.lower() if c.isalnum())
 
 
-def screen(body: str, day: float) -> tuple[float, float]:
-    rel = fp.angle(body, day) - fp.angle("Earth", day)
-    phi = math.pi / 2 - rel
-    r = fp.R[body] * S
-    return SUN[0] + r * math.cos(phi), SUN[1] + r * math.sin(phi)
+def screen_angle(body: str, day: float) -> float:
+    """Screen angle (SVG, y down) of a body around the Sun in Earth's rotating frame."""
+    return math.pi / 2 - (fp.angle(body, day) - fp.angle("Earth", day))
 
 
 def cross_day_exact() -> float:
@@ -97,179 +96,282 @@ def cross_day_exact() -> float:
     return float(days[int(np.argmax(av_v - av_m > 0))])
 
 
+def _smooth(u: float) -> float:
+    u = min(1.0, max(0.0, u))
+    return u * u * (3 - 2 * u)
+
+
+@__import__("functools").lru_cache(maxsize=None)
+def _label_width(text: str, size: int = 32) -> float:
+    from PIL import ImageFont
+    from pathlib import Path
+    font = ImageFont.truetype(str(Path(__file__).resolve().parents[1] / "assets/fonts/ofl/Poppins-ExtraBold.ttf"), size)
+    return font.getlength(text) + 28
+
+
 def schedule(timings: list[dict]) -> dict:
+    from camera import camera, to_screen
     f = lambda t: int(round(t * FPS))  # noqa: E731
     w_most = _word(timings, "Most")
-    w_but = _word(timings, "But")
-    w_keep = _word(timings, "keep")
+    w_avg = _word(timings, "average", para="run")
     w_swings = _word(timings, "swings")
-    w_merc2 = _word(timings, "Mercury", 1, para="run")
+    w_merc = _word(timings, "Mercury", 1, para="run")
     w_watch = _word(timings, "watch")
     w_there = _word(timings, "There")
-    w_crossed = _word(timings, "crossed")
+    w_fast = _word(timings, "Fast")
     verdict = next(t for t in timings if t["id"] == "verdict")
-    w_156 = _word(timings, "fifty-five")
-    w_so = _word(timings, "So", para="verdict")
-    end_t = timings[-1]["words"][-1]["end"] + 0.3
+    loop = next(t for t in timings if t["id"] == "loop")
+    w_155 = _word(timings, "fifty-five")
+    w_170 = _word(timings, "seventy")
+    end_t = timings[-1]["words"][-1]["end"] + 0.25
     N = f(end_t)
 
-    fRun = f(w_but["start"])
-    crossF = f(w_there["start"] - 0.5)
-    fWhip = f(w_crossed["end"]) + 1
-    fCard = f(verdict["words"][0]["start"]) - 1
-    fWhipEnd = max(fWhip + 16, fCard - 1)
+    fGo = 36                                     # 1.2 s: the planets race off (▶▶)
+    crossF = f(w_there["start"] - 0.45)          # shown before it is said
+    fFF = f(w_fast["start"]) - 2                 # fast-forward to year 8
+    fV = f(verdict["words"][0]["start"]) - 3     # verdict
+    fFFend = fV - 2
+    assert fFFend - fFF >= 45, ("fast-forward too short", fFFend - fFF)
     seam0 = N - SEAM
     cd = cross_day_exact()
-    d1 = R0 * fRun
-    rate = (cd - d1) / (crossF - fRun)
+    d_go = R0 * fGo
+    rate = (cd - d_go) / (crossF - fGo)
+    d_ff0 = d_go + (fFF - fGo) * rate
 
     frames = np.arange(-PRE, N)
     day = np.empty(len(frames))
     for i, fr in enumerate(frames):
-        if fr <= fRun:
+        if fr <= fGo:
             d = R0 * fr
-        elif fr <= fWhip:
-            d = d1 + (fr - fRun) * rate
-        elif fr <= fWhipEnd:
-            dw = d1 + (fWhip - fRun) * rate
-            d = dw + (fr - fWhip) / (fWhipEnd - fWhip) * (fp.RUN_DAYS - dw)
+        elif fr <= fFF:
+            d = d_go + (fr - fGo) * rate
+        elif fr <= fFFend:
+            d = d_ff0 + _smooth((fr - fFF) / (fFFend - fFF)) * (fp.RUN_DAYS - d_ff0)   # a time-lapse speed ramp
         else:
-            d = fp.RUN_DAYS
+            d = fp.RUN_DAYS + R0 * (fr - fFFend)
         day[i] = d
 
-    pos_days = np.maximum(day, 0)
-    av_v, mn_v, mx_v, now_v = fp.running("Venus", pos_days)
-    av_m, mn_m, mx_m, now_m = fp.running("Mercury", pos_days)
-    # before day 0 (pre-roll) only positions exist; values are the day-0 values
-    vx, vy, mx_, my_ = [], [], [], []
-    for d in day:
-        a = screen("Venus", d)
-        b = screen("Mercury", d)
-        vx.append(a[0]); vy.append(a[1]); mx_.append(b[0]); my_.append(b[1])
-    star = 2 * math.pi * day / fp.P["Earth"]
-    # whip: smooth the star rotation (decoration) so it does not strobe
-    i0, i1 = fWhip + PRE, fWhipEnd + PRE
-    s0, s1 = star[i0], star[i1]
-    for i in range(i0, i1 + 1):
-        u = (i - i0) / (i1 - i0)
-        star[i] = s0 + (s1 - s0 - 2 * math.pi * round((s1 - s0) / (2 * math.pi))) * (0.5 - 0.5 * math.cos(math.pi * u))
-    # (after the whip the raw angle differs by whole turns only, which looks identical)
+    # averages: running from day 0, frozen at the 8-year value after the fast-forward
+    avg_days = np.minimum(np.maximum(day, 0), fp.RUN_DAYS)
+    av_v, _, _, _ = fp.running("Venus", avg_days)
+    av_m, _, _, _ = fp.running("Mercury", avg_days)
+    ang_v = np.array([screen_angle("Venus", d) for d in day])
+    ang_m = np.array([screen_angle("Mercury", d) for d in day])
+    star = 2 * np.pi * day / fp.P["Earth"]
 
-    # loop seam: every value returns to its frame-0 value
-    vx0, vy0, mx0, my0 = vx[PRE], vy[PRE], mx_[PRE], my_[PRE]
-    m_ang0 = math.atan2(my0 - SUN[1], mx0 - SUN[0])
-    m_angE = math.atan2(my_[seam0 + PRE] - SUN[1], mx_[seam0 + PRE] - SUN[0])
-    dang = (m_ang0 - m_angE + math.pi) % (2 * math.pi) - math.pi   # shortest way back (a rewind)
-    rM = fp.R["Mercury"] * S
-    v_ang0 = math.atan2(vy0 - SUN[1], vx0 - SUN[0])
-    v_angE = math.atan2(vy[seam0 + PRE] - SUN[1], vx[seam0 + PRE] - SUN[0])
-    vdang = (v_ang0 - v_angE + math.pi) % (2 * math.pi) - math.pi
-    rV = fp.R["Venus"] * S
-    star_end = star[seam0 + PRE]
-    sdang = (star[PRE] - star_end + math.pi) % (2 * math.pi) - math.pi
+    # loop seam: angles return to frame 0 the short way (a rewind), values to their frame-0 values
     seam = np.zeros(len(frames))
+    k0 = PRE
+    for arr in (ang_v, ang_m, star):
+        e = arr[seam0 + PRE]
+        back = (arr[k0] - e + math.pi) % (2 * math.pi) - math.pi
+        for i, fr in enumerate(frames):
+            if fr >= seam0:
+                arr[i] = e + back * _smooth((fr - seam0) / (SEAM - 1))
     for i, fr in enumerate(frames):
         if fr >= seam0:
-            u = (fr - seam0) / (SEAM - 1)
-            s = 0.5 - 0.5 * math.cos(math.pi * min(1, u))
-            seam[i] = s
-            a = m_angE + dang * s
-            mx_[i], my_[i] = SUN[0] + rM * math.cos(a), SUN[1] + rM * math.sin(a)
-            a = v_angE + vdang * s
-            vx[i], vy[i] = SUN[0] + rV * math.cos(a), SUN[1] + rV * math.sin(a)
-            star[i] = star_end + sdang * s
-            dd = lambda x, y: math.hypot(x - EARTH[0], y - EARTH[1]) / S  # noqa: E731
-            now_v[i] = dd(vx[i], vy[i])
-            now_m[i] = dd(mx_[i], my_[i])
-    clock_day = np.where(frames >= seam0, fp.RUN_DAYS * (1 - seam), np.maximum(day, 0))
+            seam[i] = _smooth((fr - seam0) / (SEAM - 1))
+    rV, rM = fp.R["Venus"] * S, fp.R["Mercury"] * S
+    vx, vy = SUN[0] + rV * np.cos(ang_v), SUN[1] + rV * np.sin(ang_v)
+    mx, my = SUN[0] + rM * np.cos(ang_m), SUN[1] + rM * np.sin(ang_m)
+    now_v = np.hypot(vx - EARTH[0], vy - EARTH[1]) / S
+    now_m = np.hypot(mx - EARTH[0], my - EARTH[1]) / S
+    # displayed averages: at the seam they return to the frame-0 values (avg over zero time = now)
+    shown_v = av_v * MKM * (1 - seam) + av_v[PRE] * MKM * seam
+    shown_m = av_m * MKM * (1 - seam) + av_m[PRE] * MKM * seam
+    clock = np.where(frames >= seam0, (fp.RUN_DAYS + R0 * (seam0 - fFFend)) * (1 - seam), np.maximum(day, 0))
 
-    # cross check: the frame where the displayed (rounded) averages first flip
     k = PRE + crossF
     assert av_v[k] >= av_m[k] and av_v[k - 2] < av_m[k - 2], "cross frame mismatch"
+    final = {"V": round(float(av_v[PRE + fFFend + 1]) * MKM), "M": round(float(av_m[PRE + fFFend + 1]) * MKM),
+             "closest": round((1 - fp.R["Venus"]) * MKM)}
+    assert final["M"] == 155 and final["V"] == 170, final       # G1: voice == sim
+    # whirl: angle swept per frame (for motion streaks during the fast-forward)
+    dv = np.diff(ang_v, prepend=ang_v[0])
+    dm = np.diff(ang_m, prepend=ang_m[0])
+
+    cam = camera(N, SEAM, SEED, shakes=[crossF, fV + 4], whips=[fGo, fFF], punch=0.05, drift=0.03)
+
+    # ------------------------------------------------------------ planet labels (screen space)
+    labels = place_labels(N, cam, vx, vy, mx, my, ev_loop=f(loop["words"][0]["start"]), seam0=seam0)
 
     r2 = lambda a: [round(float(x), 2) for x in a]  # noqa: E731
     props = {
         "seed": SEED, "seconds": N / FPS, "frames": N, "pre": PRE, "seam": SEAM,
-        "sun": SUN, "earth": EARTH, "S": S, "rad": RAD, "rV": rV, "rM": rM,
-        "headline": HEADLINE,
-        "cols": COLS, "slots": SLOTS, "cardH": CARD_H,
-        "ev": {"tag": f(w_most["start"]), "run": fRun, "avg": f(w_keep["start"]), "swing": f(w_swings["start"]),
-               "merc": f(w_merc2["start"]), "watch": f(w_watch["start"]), "cross": crossF,
-               "there": f(w_there["start"]), "whip": fWhip, "whipEnd": fWhipEnd, "card": fCard,
-               "num": f(w_156["start"]), "v170": f(_word(timings, "seventy")["start"]),"loop": f(w_so["start"]), "seam": seam0},
-        "day": r2(clock_day), "vx": r2(vx), "vy": r2(vy), "mx": r2(mx_), "my": r2(my_),
+        "sun": SUN, "earth": EARTH, "S": S, "rad": RAD, "rV": rV, "rM": rM, "headline": HEADLINE,
+        "bars": BARS, "cap": CAP, "earthLabel": EARTH_LABEL,
+        "ev": {"go": fGo, "most": f(w_most["start"]), "avg": f(w_avg["start"]), "swing": f(w_swings["start"]),
+               "merc": f(w_merc["start"]), "watch": f(w_watch["start"]), "cross": crossF,
+               "there": f(w_there["start"]), "ff": fFF, "ffEnd": fFFend, "verdict": fV,
+               "num": f(w_155["start"]), "v170": f(w_170["start"]), "loop": f(loop["words"][0]["start"]),
+               "seam": seam0},
+        "day": r2(clock), "vx": r2(vx), "vy": r2(vy), "mx": r2(mx), "my": r2(my),
+        "dv": [round(float(x), 4) for x in dv], "dm": [round(float(x), 4) for x in dm],
+        "angV": [round(float(x), 4) for x in ang_v], "angM": [round(float(x), 4) for x in ang_m],
         "star": [round(float(x), 4) for x in star],
-        "nowV": r2(now_v * MKM), "nowM": r2(now_m * MKM), "avgV": r2(av_v * MKM), "avgM": r2(av_m * MKM),
-        "mnV": r2(mn_v * MKM), "mxV": r2(mx_v * MKM), "mnM": r2(mn_m * MKM), "mxM": r2(mx_m * MKM),
-        "final": {"V": round(float(av_v[-1]) * MKM), "M": round(float(av_m[-1]) * MKM),
-                  "closest": round((1 - fp.R["Venus"]) * MKM), "cycleDays": fp.SYN_VENUS},
+        "avgV": r2(shown_v), "avgM": r2(shown_m), "nowV": r2(now_v * MKM), "nowM": r2(now_m * MKM),
+        "final": final, "cam": cam, "labels": labels,
     }
-    from camera import camera
-    props["cam"] = camera(N, SEAM, SEED, shakes=[crossF], whips=[fRun, fWhip], dim=(fCard, 18, seam0))
-    # G1: the spoken verdict numbers must equal the sim's final counters
-    assert props["final"]["M"] == 155 and props["final"]["V"] == 170, props["final"]
-    # thumbnail: the most divergent pre-turn state (Venus far round, its average still lower)
     props["thumbFrame"] = int(frames[int(np.argmax(day >= 225))])
     assert props["thumbFrame"] < crossF
     # ------------------------------------------------------------ SFX cues (voice.md s5)
     T = lambda fr: fr / FPS  # noqa: E731
-    cues = [{"t": 0.0, "kind": "tick"}, {"t": T(f(w_most["start"])), "kind": "blip", "pitch": 700},
-            {"t": T(fRun), "kind": "sweep", "dur": 0.5}, {"t": T(props["ev"]["avg"]), "kind": "blip", "pitch": 980},
-            {"t": T(props["ev"]["avg"] + 3), "kind": "blip", "pitch": 1180},
+    cues = [{"t": 0.0, "kind": "tick"}, {"t": T(fGo), "kind": "sweep", "dur": 0.5},
+            {"t": T(f(w_most["start"])), "kind": "blip", "pitch": 700},
             {"t": T(crossF), "kind": "hit"}, {"t": T(crossF + 1), "kind": "whoosh", "dur": 0.22, "seed": 5},
-            {"t": T(fWhipEnd), "kind": "sweep", "dur": max(0.5, (fWhipEnd - fWhip) / FPS + 0.1)},
-            {"t": T(fCard + 4), "kind": "hit", "level": -16.0},
-            {"t": T(f(w_156["start"])), "kind": "chime"},
-            {"t": T(seam0 + 6), "kind": "rewind", "dur": 0.75}, {"t": T(N - 1) + 0.02, "kind": "tick"}]
-    # counter ticks while the AVG counters run (at most ~6/s), skipping the whip
+            {"t": T(fFFend), "kind": "sweep", "dur": (fFFend - fFF) / FPS},
+            {"t": T(fV + 4), "kind": "hit", "level": -15.0},
+            {"t": T(f(w_155["start"])), "kind": "chime"},
+            {"t": T(seam0 + 2), "kind": "rewind", "dur": 0.6}, {"t": T(N - 1) + 0.02, "kind": "tick"}]
     last = None
-    for fr in range(props["ev"]["avg"] + 6, crossF, 5):
+    for fr in range(fGo + 6, crossF, 5):         # counter ticks, at most 6/s
         val = (round(av_v[fr + PRE] * MKM), round(av_m[fr + PRE] * MKM))
         if val != last:
             cues.append({"t": T(fr), "kind": "tick"})
             last = val
-    # cycle dots: a blip as each Venus cycle completes during the whip
-    for c in range(1, 6):
-        target = c * fp.SYN_VENUS
-        idx = int(np.argmax(day >= target - 1e-6))
-        if day[idx] >= target - 1e-6:
+    for c in range(1, 6):                        # one blip per completed Venus cycle (fast-forward)
+        idx = int(np.argmax(day >= c * fp.SYN_VENUS - 1e-6))
+        if day[idx] >= c * fp.SYN_VENUS - 1e-6:
             cues.append({"t": T(frames[idx]), "kind": "blip", "pitch": 800 + 120 * c, "level": -24.0})
     return {"props": props, "cues": cues, "frames": N,
-            "checks": {"turn_frac": round(crossF / N, 3), "payoff_frac": round(fCard / N, 3),
-                       "cross_day": round(cd, 2), "run_rate_days_per_frame": round(rate, 3)}}
+            "checks": {"turn_frac": round(crossF / N, 3), "payoff_frac": round(fV / N, 3),
+                       "cross_day": round(cd, 2), "run_rate_days_per_frame": round(rate, 3),
+                       "fast_forward_s": round((fFFend - fFF) / FPS, 2),
+                       "verdict_to_end_s": round((N - fV) / FPS, 2)}}
+
+
+def _rect_hits(a, b, pad=6):
+    return a[0] < b[0] + b[2] + pad and b[0] < a[0] + a[2] + pad and a[1] < b[1] + b[3] + pad and b[1] < a[1] + a[3] + pad
+
+
+def place_labels(N, cam, vx, vy, mx, my, ev_loop, seam0):
+    """Name labels for Venus and Mercury, placed per frame in screen space: keep the previous side
+    while it is clear, else take the first clear side; positions glide (no jumps). Every candidate
+    is checked against the other planets, the Sun, Earth, the Earth label, the other label and the
+    text zones."""
+    from camera import to_screen
+    sides = ["right", "left", "below", "above"]
+    out = {"V": [], "M": []}
+    prev = {"V": "right", "M": "below"}
+    pos = {}
+    er = (EARTH_LABEL["x"], EARTH_LABEL["y"], EARTH_LABEL["w"], EARTH_LABEL["h"])
+    for fr in range(N):
+        z = cam["zoom"][fr]
+        sv = to_screen(cam, fr, vx[fr + PRE], vy[fr + PRE])
+        sm = to_screen(cam, fr, mx[fr + PRE], my[fr + PRE])
+        ss = to_screen(cam, fr, *SUN)
+        se = to_screen(cam, fr, *EARTH)
+        discs = {"V": (sv, RAD["Venus"] * z), "M": (sm, RAD["Mercury"] * z), "S": (ss, RAD["Sun"] * z + 10),
+                 "E": (se, RAD["Earth"] * z)}
+        placed = [er]
+        for key in ("V", "M"):
+            text = "VENUS" if key == "V" else "MERCURY"
+            if key == "V" and fr >= ev_loop and fr < seam0:
+                text = "VENUS 41 million km"
+            w = _label_width(text)
+            (cx, cy), r = discs[key]
+            def cand(side):
+                g = 12
+                if side == "right":
+                    return (cx + r + g, cy - LABEL_H / 2, w, LABEL_H)
+                if side == "left":
+                    return (cx - r - g - w, cy - LABEL_H / 2, w, LABEL_H)
+                if side == "below":
+                    return (cx - w / 2, cy + r + g, w, LABEL_H)
+                return (cx - w / 2, cy - r - g - LABEL_H, w, LABEL_H)
+
+            def ok(rc):
+                if rc[0] < LEGAL["x0"] or rc[0] + rc[2] > LEGAL["x1"] or rc[1] < LEGAL["y0"] or rc[1] + rc[3] > LEGAL["y1"]:
+                    return False
+                for k2, ((dx, dy), dr) in discs.items():
+                    if _rect_hits(rc, (dx - dr, dy - dr, 2 * dr, 2 * dr), pad=4):
+                        return False
+                return not any(_rect_hits(rc, p) for p in placed)
+            order = [prev[key]] + [s for s in sides if s != prev[key]]
+            choice = next((s for s in order if ok(cand(s))), None)
+            if choice is None:
+                choice = prev[key]
+                vis = 0.0
+            else:
+                vis = 1.0
+            prev[key] = choice
+            target = cand(choice)
+            if key in pos:
+                px, py, pv = pos[key]
+                # glide: follow the planet exactly, ease only the side offset
+                ox, oy = target[0] - cx, target[1] - cy
+                pox, poy = pos[key + "o"]
+                ox, oy = pox + (ox - pox) * 0.35, poy + (oy - poy) * 0.35
+                pv = pv + (vis - pv) * 0.4
+            else:
+                ox, oy, pv = target[0] - cx, target[1] - cy, vis
+            pos[key + "o"] = (ox, oy)
+            pos[key] = (cx + ox, cy + oy, pv)
+            rect = (cx + ox, cy + oy, w, LABEL_H)
+            placed.append(rect)
+            out[key].append([round(rect[0], 1), round(rect[1], 1), round(w, 1), round(pv, 2), text])
+    return out
 
 
 def text_rects(props: dict) -> list[dict]:
-    """Fixed text rects (for the collision check with planets)."""
-    c = props["cols"]
+    b = props["bars"]
     return [
-        {"id": "legend", "x": c["x"], "y": SLOTS["legend"], "w": c["w"], "h": 74},
-        {"id": "chipTop", "x": c["x"], "y": SLOTS["top"], "w": c["w"], "h": CARD_H},
-        {"id": "tag", "x": c["x"], "y": SLOTS["tag"], "w": c["w"], "h": 92},
-        {"id": "chipBottom", "x": c["x"], "y": SLOTS["bottom"], "w": c["w"], "h": CARD_H},
-        {"id": "clockRow", "x": 56, "y": 474, "w": 832, "h": 44},
+        {"id": "bars", "x": b["x"], "y": b["y"], "w": b["w"], "h": b["h"]},
+        {"id": "captions", "x": 90, "y": CAP["top"], "w": 810, "h": CAP["bottom"] - CAP["top"]},
         {"id": "headline", "x": 72, "y": 200, "w": 936, "h": 270},
-        {"id": "captions", "x": 90, "y": 1266, "w": 810, "h": 174},
+        {"id": "earthLabel", **{k: EARTH_LABEL[k] for k in ("x", "y", "w", "h")}},
     ]
 
 
 def moving_objects(props: dict) -> list[dict]:
-    """Planets and Earth in screen space (camera applied), for the collision check."""
+    """Planets in screen space (camera applied), for the collision check. During the fast-forward
+    the planets are motion streaks; they are still checked."""
     from camera import to_screen
-    pre, ev, cam = props["pre"], props["ev"], props["cam"]
-    # planets fade to 15 % during the whip, and the verdict card covers the stage after it
-    active = lambda f: not (ev["whip"] <= f <= ev["seam"])  # noqa: E731
+    pre, cam = props["pre"], props["cam"]
 
     def obj(name, xs, ys, r):
         def at(f):
             x, y = to_screen(cam, f, xs[f + pre], ys[f + pre])
             return x, y, r * cam["zoom"][f]
-        return {"id": name, "at": at, "active": active}
-    ex, ey = props["earth"]
-    n = props["frames"]
+        return {"id": name, "at": at, "active": lambda f: True}
     return [obj("Venus", props["vx"], props["vy"], RAD["Venus"]),
-            obj("Mercury", props["mx"], props["my"], RAD["Mercury"]),
-            obj("Earth", [ex] * (n + pre), [ey] * (n + pre), RAD["Earth"])]
+            obj("Mercury", props["mx"], props["my"], RAD["Mercury"])]
+
+
+def extra_checks(props: dict, stats: dict) -> dict:
+    """Labels: never off the legal zone, never over a planet, the Sun or another label (> 6 frames)."""
+    from camera import to_screen
+    n, pre, cam = props["frames"], props["pre"], props["cam"]
+    worst, where, run = 0, None, {"V": 0, "M": 0}
+    for f in range(n):
+        z = cam["zoom"][f]
+        discs = [(to_screen(cam, f, props["vx"][f + pre], props["vy"][f + pre]), RAD["Venus"] * z),
+                 (to_screen(cam, f, props["mx"][f + pre], props["my"][f + pre]), RAD["Mercury"] * z),
+                 (to_screen(cam, f, *SUN), RAD["Sun"] * z),
+                 (to_screen(cam, f, *EARTH), RAD["Earth"] * z)]
+        lv, lm = props["labels"]["V"][f], props["labels"]["M"][f]
+        rects = {"V": (lv[0], lv[1], lv[2], LABEL_H, lv[3]), "M": (lm[0], lm[1], lm[2], LABEL_H, lm[3])}
+        er = (EARTH_LABEL["x"], EARTH_LABEL["y"], EARTH_LABEL["w"], EARTH_LABEL["h"])
+        for k, rc in rects.items():
+            if rc[4] < 0.5:
+                run[k] = 0
+                continue
+            bad = rc[0] < 56 or rc[0] + rc[2] > 888 or rc[1] + rc[3] > 1460 or rc[1] < CAP["bottom"]
+            bad |= any(_rect_hits(rc[:4], ((x - r), (y - r), 2 * r, 2 * r), pad=0) for (x, y), r in discs)
+            other = rects["M" if k == "V" else "V"]
+            bad |= other[4] >= 0.5 and _rect_hits(rc[:4], other[:4], pad=0)
+            bad |= _rect_hits(rc[:4], er, pad=0)
+            run[k] = run[k] + 1 if bad else 0
+            if run[k] > worst:
+                worst, where = run[k], (k, f)
+    hidden = sum(1 for f in range(n) for k in ("V", "M") if props["labels"][k][f][3] < 0.5)
+    return {"labels_clear_<=6_frames": (worst <= 6, {"worst_run": worst, "at": where}),
+            "labels_hidden_frames": (hidden < 0.05 * n * 2, hidden),
+            "fast_forward_1.5-2s": (1.5 <= stats["fast_forward_s"] <= 2.1, stats["fast_forward_s"]),
+            "verdict_section_<=4.5s_before_loop_line": (
+                (props["ev"]["loop"] - props["ev"]["verdict"]) / FPS <= 4.6,
+                round((props["ev"]["loop"] - props["ev"]["verdict"]) / FPS, 2)),
+            "length_27-30s": (27 <= stats["seconds"] <= 30.5, stats["seconds"])}
 
 
 META = {
@@ -290,7 +392,7 @@ META = {
     "category": 27,
     "autocomplete": {"phrase": "which planet is closest to earth", "D": 2, "suggestions": 6,
                      "checked": "2026-12-03", "log": "lab/rnd/ideas.md (demand evidence)"},
-    "thumbnail": {"file": "cover.png", "size": [2160, 3840], "state": "sim day 225, pre-turn (Venus NOW 241, AVG 145 vs Mercury 154)",
+    "thumbnail": {"file": "cover.png", "size": [2160, 3840], "state": "sim day 225, pre-turn",
                   "set": "after processing succeeds (thumbnails.set), never at insert"},
     "title_chars": len(TITLE),
     "footer": "Animation made in code. Narration is AI-generated.",

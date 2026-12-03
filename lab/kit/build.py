@@ -41,15 +41,18 @@ def sh(cmd, cwd=None, timeout=7200):
     return p.stdout
 
 
-def cap_width_fn(size=80):
+def cap_width_fn(size=80, gap=30, pad=12):
+    """Caption width as drawn by kit/text.tsx Captions: words + fixed gaps + the box padding."""
     from PIL import ImageFont
     font = ImageFont.truetype(str(REPO / "assets/fonts/ofl/Poppins-ExtraBold.ttf"), size)
-    return lambda s: font.getlength(s) + 28
+    return lambda words: sum(font.getlength(w) for w in words) + gap * (len(words) - 1) + 2 * pad
 
 
 def build_audio(spec, out: Path) -> dict:
     paras = spec.paragraphs()
-    key = hashlib.sha256(json.dumps([spec.VOICE, paras], sort_keys=True).encode()).hexdigest()[:16]
+    # bump VOICE_VERSION whenever audio.build_voice changes how it cuts or joins audio
+    VOICE_VERSION = "trim-energy-1"
+    key = hashlib.sha256(json.dumps([spec.VOICE, paras, VOICE_VERSION], sort_keys=True).encode()).hexdigest()[:16]
     cache = out / "voice_cache"
     cache.mkdir(parents=True, exist_ok=True)
     if (cache / f"{key}.json").exists():
@@ -61,7 +64,8 @@ def build_audio(spec, out: Path) -> dict:
         (cache / f"{key}.json").write_text(json.dumps(timings, indent=1))
     sch = spec.schedule(timings)
     props = sch["props"]
-    events = audio.caption_events(timings, getattr(spec, "SUBS", None), width_fn=cap_width_fn())
+    cap = getattr(spec, "CAP", {"size": 80})
+    events = audio.caption_events(timings, getattr(spec, "SUBS", None), width_fn=cap_width_fn(cap["size"]))
     props["captions"] = events
     total = sch["frames"] / spec.FPS
     sfx = audio.sfx_track(sch["cues"], total)
