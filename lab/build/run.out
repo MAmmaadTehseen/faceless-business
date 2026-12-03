@@ -6,3 +6,8 @@
 2026-12-03T11:12:38+05:00 refs on Pro
 2026-12-03T11:15:55+05:00 kit try 1
 2026-12-03T12:10:10+05:00 art direction on Pro
+2026-12-03T12:14:15+05:00 kit try 1
+2026-12-03T12:36:07+05:00 kit try 1
+2026-12-03T12:37:51+05:00 kit try 1
+Claude Code doesn't recognize the model "glm-5.3", so it assumes a context window of 1m tokens. Update Claude Code, or see https://code.claude.com/docs/en/model-config#correct-the-window-for-a-gateway-or-custom-model-id to set the window.
+[claude-code:unrecognized_model] {"model":"glm-5.3","query_source":"sdk"}

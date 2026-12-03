@@ -1,179 +1,230 @@
-// lab/TestShort.tsx — 10-second proof of the shared kit (build plan step 1).
-// Exercises: canvas + zones, seeded precomputed sim values, chips, counters,
-// pinned headline, sim clock + ▶▶ badge, MODEL tag, burned captions (word
-// timings passed as props), stick figure, verdict card, loop seam.
-// All motion values are pure functions of useCurrentFrame().
-import React from "react";
-import { useCurrentFrame, useVideoConfig, random } from "remotion";
+// motion/src/lab/TestShort.tsx — 10-second kit proof (build plan step 1).
+// One full-bleed night world (RAIN set): sky, skyline, two ground lanes,
+// rain, an orange walker and a blue runner as bean Figures, live chips,
+// ▶▶ badge, verdict card, burned captions, loop seam. No panel boxes.
+// Every value is a pure function of useCurrentFrame(); the sim is a seeded
+// dot-catch precomputed in props (or the built-in default).
+import React, { useMemo } from "react";
+import { useCurrentFrame, useVideoConfig } from "remotion";
 import {
-  C, FONT, Z, SeriesChip, Headline, HeadLine, OptionChip, SpeedBadge, ModelTag,
-  SmallPrint, VerdictCard, Captions, CapEvent, ClockRow, Panel, StickFigure,
-  clamp01, seg, easeOutCubic, popEase, moveEase, loopT, seamMix, quantFrame,
-  mulberry32, ensurePoppins,
+  C, W, H, SETS, SeriesChip, Headline, HeadWord, Chip, ChipBar, SpeedBadge,
+  VerdictCard, Captions, CapEvent, ClockRow, KitDefs, Grain, Vignette, FgDim,
+  Glow, Figure, rainField, RainStreaks, buildings, Skyline, Ground,
+  clamp01, loopT, seamMix, seamT, quantFrame, rand,
+  mulberry32, camAt, camTransform, ensurePoppins, fmtInt,
+  TEXT_RECTS, TextRectProbe, clearTextRects, textRectsAt,
 } from "./kit";
 
 export type TestShortProps = {
   seed?: string;
   captions?: CapEvent[];
-  /** hook sentence end seconds (audio arrives later from the build script) */
   fps?: number;
+  probe?: boolean;
+  probeOnly?: number;
 };
 
-const DOTS = 120;
+const SET = SETS.RAIN;
 
-/** Precompute every dot's trajectory (seeded): falls in panel A or B, one per
- *  t offset. Deterministic from `seed`; frames only index it. */
+/** Seeded dot-catch sim: each dot falls in lane 0 or 1 and lands at a
+ *  deterministic time. Precomputed once; frames only index it. */
 const dotTracks = (seed: string) => {
   const rng = mulberry32(seed);
-  return Array.from({ length: DOTS }, () => ({
-    x0: rng() * 900,
-    y0: rng() * 600,
-    speed: 60 + rng() * 120, // px per second
-    panel: rng() < 0.5 ? 0 : 1,
-    wob: rng() * 2 * Math.PI,
+  return Array.from({ length: 130 }, (_, i) => ({
+    lane: rng() < 0.5 ? 0 : 1,
+    x: 90 + rng() * 860,
+    land: 0.4 + rng() * 8.8,  // seconds
+    r: 7 + rng() * 6,
   }));
 };
 
-export const TestShort: React.FC<TestShortProps> = ({
-  seed = "kit-test-1",
-  captions = [],
-}) => {
+export const TestShort: React.FC<TestShortProps> = ({ seed = "kit-1", captions = [], probe = false, probeOnly }) => {
   ensurePoppins();
   const frame = useCurrentFrame();
   const { durationInFrames, fps } = useVideoConfig();
   const total = durationInFrames;
   const t = frame / fps;
+  clearTextRects();
 
-  // ---- sim state (pure function of frame) ----
-  const dots = dotTracks(seed);
-  // counters: dots landed in each panel so far, quantised to 3-frame steps (10 Hz)
+  // ---- precomputed seeded state ----
+  const dots = useMemo(() => dotTracks(seed), [seed]);
+  const rain = useMemo(() => rainField(seed + "rain", 240), [seed]);
+  const bs = useMemo(() => buildings(seed + "bld", 8), [seed]);
+
+  // ---- beats (10 s proof; the real Short clock scales the Run beat) ----
+  const TURN = 8.6 * fps, VERDICT = 9.0 * fps;
+  const lp = loopT(frame, total, 24);
+
+  // seam clock: world time rewinds across the last 24 frames so every
+  // periodic value (rain, gaits, drift) lands exactly on its frame-0 state.
+  const tWorld = seamT(frame, total, 24) / fps;
+
+  // counters: dots landed per lane, quantised to 10 Hz
   const qf = quantFrame(frame);
-  const landed = (panel: number): number => {
-    let n = 0;
-    for (const d of dots) {
-      if (d.panel !== panel) continue;
-      // each dot "lands" when its y crosses 600 px
-      if (d.y0 + d.speed * (t - 0.2 * ((d.x0 * 7) % 5)) > 600) n++;
-    }
-    return n;
-  };
+  const landed = (lane: number): number =>
+    dots.filter((d) => d.lane === lane && d.land <= qf / fps).length;
   const countA = landed(0);
-  const countB = landed(1);
+  // blue's dots land faster after 6 s (kit proof of the turn)
+  const countB = dots.filter(
+    (d) => d.lane === 1 && (d.land - (d.land > 6 ? 1.6 : 0)) <= qf / fps).length;
 
-  // ---- beats (10 s = 300 frames) ----
-  // Hook 0-2.5, Commit 2.5-6 (A ahead), Run 6-17 (counters climb, ▶▶ at 6s),
-  // Turn 17-21 (B passes A), Verdict 21-27, Loop 27-30 — scaled to 300 frames.
-  const TURN = 17 * fps, VERDICT = 21 * fps;
-  const lp = loopT(frame, total, 24); // loop-seam progress
+  // camera: drift + hook punch + a focus push onto the runner at 5 s.
+  // camAt takes the seam frame clock so drift rewinds exactly.
+  const cam = camAt(seamT(frame, total, 24), total, fps, [
+    { at: 5 * fps, tx: 640, ty: 1050, zoom: 1.18, len: 36, back: 30 },
+  ]);
+  // turn shake: 8 frames from TURN, amplitude 10 decaying
+  const shakeOn = frame >= TURN && frame < TURN + 8;
+  const shakeAmp = shakeOn ? 10 * Math.pow(0.7, frame - TURN) : 0;
+  const shakeX = shakeOn ? Math.sin(frame * 2.1) * shakeAmp : 0;
+  const shakeY = shakeOn ? Math.cos(frame * 2.7) * shakeAmp : 0;
 
-  // B's counter is tuned (in the test props) to pass A's at the Turn; here the
-  // fake sim makes B land faster after 6 s, purely as kit proof.
-  const bBoost = t < 6 ? 0 : 1.0;
-  const countBfast = Math.round(countB * (1 + 0.35 * bBoost * clamp01((t - 6) / 4)));
+  // figure phases (walk 32 f, run 20 f) with a pre-roll so frame 0 moves;
+  // phases run on the seam clock so the final frame matches frame 0.
+  const seamFrame = seamT(frame, total, 24);
+  const walkPh = seamFrame + 12;
+  const runPh = seamFrame + 5;
+  const groundFar = 880, groundNear = 1240;
+  // walker: near lane, H 320; runner: far lane, H 250 — walker dominates
+  const walkerX = seamMix(140 + (tWorld * 34) % 160, 140, lp);
+  const runnerX = seamMix(120 + (tWorld * 66) % 300, 120, lp);
+  const wet = clamp01(seamMix(t / 9, 0, lp)); // outfits darken live (second counter)
 
-  // flash border on panel B for 10 frames from the Turn
-  const flash = frame >= TURN && frame < TURN + 10 ? clamp01((frame - TURN + 2) / 4) : 0;
-
-  const capEvents: CapEvent[] = captions;
-
-  const lines: HeadLine[] = [
-    { t: "Kit proof:", c: null },
-    { t: "orange", c: C.optA },
-    { t: " or ", c: null },
-    { t: "blue", c: C.optB },
-    { t: "?", c: null },
+  const headRows = (): HeadWord[][] => [
+    [{ t: "Kit proof: catch" }],
+    [{ t: "orange", c: C.optA }, { t: " or " }, { t: "blue", c: C.optB }, { t: "?" }],
   ];
-  // flatten to 2 rows: row 1 "Kit proof:", row 2 "orange or blue?"
-  const rows: HeadLine[][] = [[{ t: "Kit proof:", c: null }], [
-    { t: "orange", c: C.optA }, { t: " or ", c: null }, { t: "blue", c: C.optB }, { t: "?", c: null },
-  ]];
+  const rows = headRows();
+
+  // ---- text layers (shared by the real render and the probe) ----
+  const textLayers = (
+    <g>
+      <SeriesChip text="SCIENCE · MODEL" color={C.hi} frame={frame} />
+      <Headline rows={rows} frame={frame} />
+      {/* sim clock rewinds with the world across the seam (honest rewind) */}
+      <ClockRow frame={frame} text={`SIM ${(Math.floor(tWorld * 10) / 10).toFixed(1)} s`}
+        dots={[0, 1, 2, 3, 4].map((i) => ({ on: t > i * 2 }))} />
+    </g>
+  );
+  const uiLayers = (
+    <g>
+      {/* chips docked at fixed rects, far + near lane */}
+      <Chip x={64} y={548} color={C.optB} label="RUN" value={fmtInt(seamMix(countB, 2, lp))} frame={frame} />
+      <Chip x={64} y={912} color={C.optA} label="WALK" value={fmtInt(seamMix(countA, 2, lp))} frame={frame} />
+      <ChipBar x={64} y={912 + 62} w={300} frac={clamp01(seamMix(t / 10, 0, lp))} color={C.optA} />
+      <SpeedBadge x={700} y={912} text="▶▶ ×4" frame={frame} at={6 * fps} goneAt={8.4 * fps} />
+      {/* delta chip at the turn, in the winner's colour */}
+      <Chip x={430} y={548} color={C.optB} label="Δ" value={`+${fmtInt(Math.max(0, countB - countA))}`} frame={frame} at={TURN} small />
+      <Captions events={captions} frame={frame} fps={fps} />
+      <VerdictCard frame={frame} at={VERDICT} total={total} color={C.optB}
+        line1={<span>Blue caught <span style={{ color: C.hi }}>{fmtInt(countB)}</span> drops</span>}
+        line2={"against orange's " + fmtInt(countA)}
+        line3="MODEL · seeded test sim" />
+    </g>
+  );
+
+  // probe mode: render the text layers invisibly first (they register their
+  // rects during render, in tree order), then paint the rect blocks.
+  if (probe) {
+    return (
+      <div style={{ position: "absolute", width: W, height: H, background: "#FFFFFF", overflow: "hidden" }}>
+        <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`}
+          style={{ position: "absolute", left: 0, top: 0, opacity: 0.001 }}>
+          <KitDefs />
+          {textLayers}
+          {uiLayers}
+        </svg>
+        <TextRectProbe frame={frame} rects={() => textRectsAt(frame)} only={probeOnly} />
+      </div>
+    );
+  }
 
   return (
-    <div style={{ position: "absolute", width: 1080, height: 1920, background: C.bg, fontFamily: FONT }}>
-      {/* series chip */}
-      <SeriesChip text="SCIENCE · MODEL" color={C.hi} frame={frame} />
+    <div style={{ position: "absolute", width: W, height: H, background: C.ink, overflow: "hidden" }}>
+      <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{ position: "absolute", left: 0, top: 0 }}>
+        <KitDefs />
+        {/* ============ BG WORLD (inside camera) ============ */}
+        <g transform={`${camTransform(cam)} translate(${shakeX} ${shakeY})`}>
+          {/* sky gradient */}
+          <rect x={-200} y={-200} width={W + 400} height={1100} fill="url(#lab-sky)" />
+          {/* stars */}
+          {starField(seed).map((s, i) => (
+            <rect key={i} x={s.x} y={s.y} width={s.r} height={s.r} fill={SET.accents.rain} opacity={s.tw ? 0.4 + 0.6 * Math.abs(Math.sin(seamFrame / 26 + i)) : 0.8} />
+          ))}
+          {/* skyline behind headline */}
+          <Skyline bs={bs} color="#111A2E" winColor={SET.accents.window} frame={seamFrame} />
+          {/* far ground + walker */}
+          <Ground y={groundFar} h={groundNear - groundFar} far={SET.groundFar} rim="#3C5274" />
+          {/* road band between lanes */}
+          <rect x={-80} y={groundFar + 200} width={W + 160} height={80} fill="#1A2334" />
+          {/* near ground */}
+          <Ground y={groundNear} h={H - groundNear + 200} far={SET.groundNear} rim="#3C5274" />
+          {/* rain over the world */}
+          <RainStreaks drops={rain} t={tWorld} />
+          {/* lamp glow */}
+          <Glow cx={330} cy={groundFar - 260} r={26} color={SET.accents.lamp} maxAlpha={0.16} />
+          <Glow cx={690} cy={groundNear - 260} r={26} color={SET.accents.lamp} maxAlpha={0.16} />
 
-      {/* pinned headline (2 rows) */}
-      <svg width={1080} height={240} viewBox="0 0 1080 240" style={{ position: "absolute", top: 276, left: 0 }}>
-        {rows.map((row, i) => {
-          const flat = row.map((w) => w.t).join("");
-          return (
-            <text key={i} x={540} y={120 + i * 100} textAnchor="middle" fontSize={92}
-              fontFamily={FONT} fontWeight={800} fill={C.text}
-              stroke="rgba(6,10,18,0.9)" strokeWidth={92 * 0.14} paintOrder="stroke" strokeLinejoin="round">
-              {row.map((w, j) => (
-                <tspan key={j} fill={w.c ?? C.text}>{w.t}</tspan>
-              ))}
-            </text>
-          );
-        })}
+          {/* ===== the two characters ===== */}
+          {/* runner: far lane, blue, running */}
+          <Figure x={runnerX} groundY={groundFar} H={250} facing={1} outfit={C.optB}
+            accessory="scarf" gait="run" phase={runPh} wet={wet * 0.7} />
+          {/* walker: near lane, orange, walking */}
+          <Figure x={walkerX} groundY={groundNear} H={320} facing={1} outfit={C.optA}
+            accessory="hood" gait="walk" phase={walkPh} wet={wet} />
+
+          {/* falling dots (the sim itself): streaks + splash on landing */}
+          {dots.map((d, i) => {
+            const tLand = d.land - (d.lane === 1 && d.land > 6 ? 1.6 : 0);
+            const fallT = tLand - tWorld;
+            const color = d.lane === 0 ? C.optA : C.optB;
+            if (fallT > 0 && fallT < 1.2) {
+              const y = (d.lane === 0 ? groundNear : groundFar) - fallT * 900 - 60;
+              return (
+                <g key={i}>
+                  <line x1={d.x} y1={y} x2={d.x} y2={y - 26} stroke={color} strokeWidth={5} opacity={0.75} />
+                  <circle cx={d.x} cy={y} r={d.r} fill={color} />
+                </g>
+              );
+            }
+            if (fallT <= 0 && fallT > -0.27) {
+              // splash: 3 particles, 8-frame life
+              const u = -fallT / 0.27;
+              const gy = d.lane === 0 ? groundNear : groundFar;
+              return (
+                <g key={i} opacity={1 - u}>
+                  {[0, 1, 2].map((k) => {
+                    const ang = 2.4 + k * 0.5 + rand(seed, i, k) * 0.4;
+                    const vx = Math.cos(ang) * 30 * u, vy = Math.sin(ang) * 30 * u - 20 * u * (1 - u) * 4;
+                    return <circle key={k} cx={d.x + vx} cy={gy - 4 - Math.abs(vy)} r={3} fill={color} />;
+                  })}
+                </g>
+              );
+            }
+            return null;
+          })}
+        </g>
+
+        {/* ============ TEXT LAYERS (outside the camera) ============ */}
+        {textLayers}
+        {uiLayers}
+
+        {/* ============ FOREGROUND (art only) ============ */}
+        <g>
+          <FgDim />
+          <Grain frame={frame} seed={seed} />
+          <Vignette />
+        </g>
       </svg>
-
-      {/* sim clock row + conditions */}
-      <ClockRow frame={frame} text={`T+${(frame / fps).toFixed(1)} s`} color={C.muted} />
-
-      {/* panels A (orange) and B (blue), stacked */}
-      <Panel x={60} y={560} w={960} h={320} dim={0}>
-        <svg width={960} height={320} viewBox="0 0 960 320">
-          {dots.filter((d) => d.panel === 0).map((d, i) => {
-            const fall = (t - 0.2 * ((d.x0 * 7) % 5)) * d.speed;
-            const y = (d.y0 * 0.2 + fall) % 640;
-            if (y > 300) return null;
-            return <circle key={i} cx={30 + d.x0} cy={y} r={5} fill={C.optA} opacity={0.85} />;
-          })}
-          <StickFigure x={820} y={280} h={200}
-            pose={{ lArm: [-30, 30], rArm: [30, -30], lLeg: [12, 18], rLeg: [-12, 18], lean: 2 }}
-            color={C.text} />
-        </svg>
-      </Panel>
-      <Panel x={60} y={920} w={960} h={320} flash={flash} flashColor={C.optB}>
-        <svg width={960} height={320} viewBox="0 0 960 320">
-          {dots.filter((d) => d.panel === 1).map((d, i) => {
-            const fall = (t - 0.2 * ((d.x0 * 7) % 5)) * d.speed;
-            const y = (d.y0 * 0.2 + fall) % 640;
-            if (y > 300) return null;
-            return <circle key={i} cx={30 + d.x0} cy={y} r={5} fill={C.optB} opacity={0.85} />;
-          })}
-          <StickFigure x={820} y={280} h={200}
-            pose={{ lArm: [-60, 40], rArm: [60, -40], lLeg: [26, 30], rLeg: [-26, 30], lean: 14 }}
-            color={C.text} />
-        </svg>
-      </Panel>
-
-      {/* option chips with live counters (seam-mixed back to frame-0 values) */}
-      <OptionChip x={76} y={576} color={C.optA} label="orange" frame={frame}
-        value={String(seamMix(countA, 3, lp))} />
-      <OptionChip x={76} y={936} color={C.optB} label="blue" frame={frame}
-        value={String(seamMix(countBfast, 3, lp))} />
-
-      {/* ▶▶ speed badge from 6 s */}
-      <SpeedBadge x={64} y={1084} text="▶▶ ×4" frame={frame} atFrame={6 * fps} total={total} />
-
-      {/* MODEL tag + conditions small print */}
-      <ModelTag x={812} y={1146} />
-      <SmallPrint x={76} y={1176} text="seeded test sim · dots land at random times" opacity={0.9} />
-
-      {/* delta chip appears at the turn, in the winner's colour */}
-      {frame >= TURN ? (
-        <OptionChip x={420} y={936} color={C.optB} label="+" frame={frame} atFrame={TURN}
-          value={String(Math.max(0, countBfast - countA))} small />
-      ) : null}
-
-      {/* burned captions from word timings (props) */}
-      <Captions events={capEvents} frame={frame} fps={fps} />
-
-      {/* verdict card */}
-      <VerdictCard frame={frame} atFrame={VERDICT} total={total} color={C.optB}
-        line1={<span>Blue: <span style={{ color: C.hi }}>{countBfast}</span> dots</span>}
-        line2="MODEL: seeded test sim · kit proof 2026-12-03" />
-
-      {/* conditions small print in the caption band when no caption is active */}
-      {capEvents.length === 0 && frame < 60 ? (
-        <SmallPrint x={90} y={1330} text="no captions supplied: pass captions props from word timings" />
-      ) : null}
-
-      {/* loop seam: nothing else needed — counters and chips seam-mix above */}
-      <SmallPrint x={72} y={1500 + 0} text="" />
     </div>
   );
+};
+
+/** star field: 3 parallax layers, 4 twinkling. */
+const starField = (seed: string) => {
+  const rng = mulberry32(seed + "stars");
+  const out: { x: number; y: number; r: number; tw: boolean }[] = [];
+  for (let i = 0; i < 140; i++) out.push({ x: rng() * W, y: rng() * 700, r: 1, tw: false });
+  for (let i = 0; i < 40; i++) out.push({ x: rng() * W, y: rng() * 700, r: 2, tw: false });
+  for (let i = 0; i < 8; i++) out.push({ x: rng() * W, y: rng() * 640, r: 3, tw: true });
+  return out;
 };
