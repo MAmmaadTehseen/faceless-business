@@ -61,9 +61,11 @@ def decide(spent_today: float, budget: float, slot: str, now: datetime) -> tuple
     return True, f"{slot}: ok ({spent_today:.2f} of today's {share:.2f} USD)"
 
 
-def check(slot: str) -> int:
+def check(slot: str, ignore_budget: bool = False) -> int:
     sb, now = client(), datetime.now(timezone.utc)
     ok, why = decide(day_spend(sb, now), float(setting(sb, "shorts_budget_usd", 90)), slot, now)
+    if ignore_budget and not ok:
+        ok, why = True, f"owner retry, budget check skipped ({why})"
     if setting(sb, "lab_paused", False) is True:
         ok, why = False, "lab_paused is true"
     print(why)
@@ -115,6 +117,7 @@ def main() -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     c = sub.add_parser("check")
     c.add_argument("--slot", choices=["am", "pm", "eve"], required=True)
+    c.add_argument("--ignore-budget", action="store_true", help="owner-requested retry; lab_paused still applies")
     lg = sub.add_parser("log")
     lg.add_argument("--channel", required=True)
     lg.add_argument("--costs", type=Path, required=True)
@@ -126,7 +129,7 @@ def main() -> int:
     a = ap.parse_args()
     if a.cmd == "skip":
         return log_skip(a.channel, a.result, a.run)
-    return check(a.slot) if a.cmd == "check" else log_costs(a.channel, a.costs, a.content_id)
+    return check(a.slot, a.ignore_budget) if a.cmd == "check" else log_costs(a.channel, a.costs, a.content_id)
 
 
 if __name__ == "__main__":
