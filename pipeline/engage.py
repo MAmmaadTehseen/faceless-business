@@ -19,8 +19,9 @@ from datetime import datetime, timezone
 from .common import Channel, Claude, CostGuard, log, now_iso
 from .db import DB
 from .publish import meta, youtube
+from .publish.quota import reserve
 
-ENGAGE_MODEL = "claude-sonnet-5-5"   # replies are short; Sonnet is plenty and a fraction of Opus
+ENGAGE_MODEL = "claude-opus-5-5"  # owner 2026-12-05: funnier comebacks; comments are few, cents a month 
 MAX_TURNS = 3
 MAX_SEND_ATTEMPTS = 3
 ATTEMPTS_KEY = "reply_attempts"
@@ -34,11 +35,17 @@ HARDSHIP = re.compile(
     r"cancer|chemo|terminal|diagnosed|hospital|depress\w*|anxiety|grief|grieving|passed away|funeral|"
     r"suicid\w*|self[- ]harm|homeless)\b", re.I)
 
-# Hostile-but-harmless comebacks (owner 2026-12-05): dismissive / AI-hate / "this is garbage" comments get ONE
-# short, good-humoured comeback. Code backstops on top of the model's judgement: never when the comment carries a
-# threat, sexual content, a hate marker or hardship; never a comeback that insults the person or swears; never on
-# Islam Heritage; never a second one to the same person on the same video, never inside a thread.
+# Hostile-but-harmless comebacks (owner 2026-12-05): dismissive / AI-hate / "this is garbage" comments get a
+# savage comeback, and every time they come back at us in that thread we answer again: we keep the last word.
+# Code backstops on top of the model's judgement: never when the comment carries a threat, sexual content, a hate
+# marker or hardship; never a reply that name-calls the person or swears; never on Islam Heritage. Roast threads
+# ignore MAX_TURNS and the daily reply cap; ROAST_THREAD_DAILY is only a loop guard (e.g. against a bot), the rest
+# waits for the next day. YouTube replies are booked in the quota ledger; when it is full they wait as 'queued'.
 ROAST = "roast"
+ROAST_THREAD_DAILY = 10
+QUEUED = "queued"
+YT_REPLY_UNITS = 50
+YT_REPLY_KEEP = 3000
 NO_ROAST = re.compile(
     r"\b(kill|die|dead|shoot|stab|bomb|rape|hang yourself|kys|find you|address|dox\w*|"
     r"sex\w*|nude\w*|porn\w*|dick|pussy|boobs?|"
@@ -54,15 +61,25 @@ PERSONAL_JAB = re.compile(
 def roast_ok(channel, comment: dict, reply: str, rows: list[dict]) -> bool:
     """True when a comeback may be drafted for this comment (see ROAST rules above)."""
     text = comment.get("text") or ""
-    if channel.key == "islamheritage" or "." in comment["platform_comment_id"]:
+    if channel.key == "islamheritage":
         return False
     if NO_ROAST.search(text) or HARDSHIP.search(text):
         return False
-    if PROFANITY.search(reply or "") or PERSONAL_JAB.search(reply or ""):
-        return False
-    author = (comment.get("author") or "").strip().lower()
-    return not any(r["id"] != comment["id"] and r.get("flag_reason") == ROAST
-                   and (not author or (r.get("author") or "").strip().lower() == author) for r in rows)
+    return not (PROFANITY.search(reply or "") or PERSONAL_JAB.search(reply or ""))
+
+
+def _roast_thread(rows) -> bool:
+    return any(r.get("flag_reason") == ROAST for r in rows)
+
+
+def _roasts_today(rows) -> int:
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    return sum(1 for r in rows if r.get("flag_reason") == ROAST and r.get("reply_status") == "sent"
+               and str(r.get("reply_sent_at") or "") >= today)
+
+
+class QuotaWait(Exception):
+    """YouTube quota for today is used up; the reply waits as 'queued' until the next quota day."""
 
 
 REPLY_SCHEMA = {
@@ -142,10 +159,12 @@ def _set_setting(db, key, value):
     db.set_setting(key, value)
 
 
-def _send(channel, c, text, auto_like):
+def _send(db, channel, c, text, auto_like):
     """Post `text` as a reply under the thread root. Raises on any API failure."""
     root = thread_root(c["platform_comment_id"])
     if c["platform"] == "youtube":
+        if not reserve(db, YT_REPLY_UNITS, keep_reserve=YT_REPLY_KEEP):
+            raise QuotaWait()
         youtube.reply(root, text)
     elif c["platform"] == "instagram":
         meta.ig_reply(root, text)
@@ -163,8 +182,8 @@ def _send(channel, c, text, auto_like):
 
 
 def _capped(c, sent_today, max_per_day) -> bool:
-    """Daily reply cap; Facebook is exempt (owner 2026-12-05: reply to every Facebook comment)."""
-    return c["platform"] != "facebook" and sent_today >= max_per_day
+    """Daily reply cap; Facebook and comebacks are exempt (owner 2026-12-05)."""
+    return c["platform"] != "facebook" and c.get("flag_reason") != ROAST and sent_today >= max_per_day
 
 
 def _may_send(channel, c, auto) -> bool:
@@ -176,7 +195,11 @@ def _try_send(db, channel, c, text, auto_like, attempts, keep_status=None) -> bo
     'approved' so the next run retries it) until MAX_SEND_ATTEMPTS failures."""
     key = str(c["id"])
     try:
-        liked = _send(channel, c, text, auto_like)
+        liked = _send(db, channel, c, text, auto_like)
+    except QuotaWait:
+        log.info("reply %s waits for YouTube quota", c["id"])
+        db.update("comments", {"id": c["id"]}, {"reply_status": QUEUED, "draft_reply": text})
+        return False
     except Exception as e:
         n = int(attempts.get(key, 0)) + 1
         attempts[key] = n
@@ -214,22 +237,29 @@ def save_suggestion(db, channel, topic: str, comment: dict) -> None:
 
 
 COMEBACK_RULES = (
-    "Hostile but harmless comments (dismissive, 'AI garbage', 'nobody cares', 'this is trash', 'boring') get ONE "
-    "short comeback with hostile=true, as savage as the platform rules allow (owner 2026-12-05: the commenter may "
-    "be offended, YouTube and Meta must not be). A real roast: dry, cocky, condescending, the kind of line people "
+    "Hostile but harmless comments (dismissive, 'AI garbage', 'nobody cares', 'this is trash', 'boring') get a "
+    "comeback with hostile=true, as savage as the platform rules allow (owner 2026-12-05: the commenter may be "
+    "offended, YouTube and Meta must not be). A real roast: dry, cocky, condescending, the kind of line people "
     "screenshot and like. Destroy their WORDS and their ACTIONS: the irony of watching and commenting on what they "
-    "'don't care' about, the engagement they just gave us, how wrong or lazy their take is, use a fact from the video only "
-    "as ammunition (fact first, burn last: the LAST words must be the punchline aimed at their take, never a plain "
-    "fact). Under 20 words, one or two sentences. Deadpan, no 'nice try', no cheerful exclamation marks, no explaining the joke, no "
-    "softening at the end. Hard limits (Meta bans these against private people): no name-calling or character labels "
-    "(idiot, stupid, loser, clown...), nothing about their intelligence, looks, body, identity, religion, nationality, "
-    "language, gender, job, family or life, no swearing, no threats or wishing harm. Examples of the right bite: "
-    "'You didn't care so hard you left a comment. The algorithm thanks you for your service.' / "
-    "'Garbage that knows Mars rusts. Your comment can't say the same.' / "
-    "'Robot voice, real asteroid. One of us moved a rock in space this week, the other typed this.' / "
-    "'Boring enough to watch to the end, apparently.' "
+    "'don't care' about, the engagement they just gave us, how lazy or wrong their take is. Do NOT bring up the "
+    "video's topic or facts unless their comment mentions something from it; the roast is about what THEY said. "
+    "Write a JOKE, not a statement or an observation: use a twist, an absurd comparison, exaggeration, a fake "
+    "award, a mock title, or turn their exact words into the punchline. If it would not get laughs and likes from "
+    "other viewers, rewrite it. The LAST words must be the punchline. Under 20 words. Deadpan, no 'nice try', no "
+    "cheerful exclamation marks, no explaining the joke, no softening at the end. Hard limits (Meta bans these "
+    "against private people): no name-calling or character labels (idiot, stupid, loser, clown...), nothing about "
+    "their intelligence, looks, body, identity, religion, nationality, language, gender, job, family or life, no "
+    "swearing, no threats or wishing harm. Examples of the right bite: "
+    "'nobody cares' -> 'President of the Nobody Cares Club, and still first to the meeting.' / "
+    "'AI garbage' -> 'Garbage got your attention, your time and a comment. Garbage is winning.' / "
+    "'who watches this' -> 'You. You watch this. Mystery solved.' / "
+    "'boring' -> 'Boring, says the man writing fan mail to it.' / "
+    "(in a thread) 'you're the trash' -> 'Arguing with trash for the third time. Who's really losing here?' "
     "If the comment has a threat, hate speech, slurs, sexual content, spam or mentions hardship, or you are unsure, "
-    "skip=true instead. A comeback never continues a thread.\n"
+    "skip=true instead. Items with roast_thread=true are someone coming back at our earlier comeback: we always "
+    "get the last word, so roast again (hostile=true) with a NEW angle that answers what they just said, never "
+    "repeat an earlier line from the thread. If they back down or are friendly, a short cocky closer is fine. "
+    "Items with roast_only=true: reply only if they turned hostile, otherwise skip=true.\n"
 )
 POLITE_RULES = ("Rude or dismissive comments: skip=true, or at most one calm, polite line. Never sarcasm here, "
                 "hostile=false.\n")
@@ -315,6 +345,17 @@ def engage_channel(db, channel, draft=True):
         if _try_send(db, channel, c, c["draft_reply"], auto_like, attempts):
             sent_today += 1
 
+    # 1b) Replies that waited for YouTube quota (no model call, no attempt used).
+    for c in db.select("comments", {"reply_status": QUEUED}):
+        if c["publication_id"] not in pub_ids or not c.get("draft_reply"):
+            continue
+        if _capped(c, sent_today, max_per_day) or not _may_send(channel, c, auto):
+            continue
+        if _try_send(db, channel, c, c["draft_reply"], auto_like, attempts):
+            sent_today += 1
+        elif _row_status(db, c["id"]) == QUEUED:
+            break  # quota still full: the rest wait too
+
     # 2) Draft new comments (only rows still 'new': approved/sent rows are never redrafted or re-flagged).
     if not draft:
         _save_attempts(db, attempts, start_attempts)
@@ -326,9 +367,12 @@ def engage_channel(db, channel, draft=True):
         item = {"id": c["id"], "platform": c["platform"], "author": c.get("author"), "comment": c["text"][:1500]}
         if "." in c["platform_comment_id"]:
             rows = _thread_rows(db, c)
-            if _turns(rows) >= MAX_TURNS or any(r.get("flag_reason") == ROAST for r in rows):
-                db.update("comments", {"id": c["id"]}, {"reply_status": "skipped"})
-                continue
+            if _roast_thread(rows):
+                if _roasts_today(rows) >= ROAST_THREAD_DAILY:
+                    continue  # loop guard: stays 'new', answered tomorrow
+                item["roast_thread"] = True
+            elif _turns(rows) >= MAX_TURNS:
+                item["roast_only"] = True  # a long friendly thread: answer only if they turn hostile
             item["thread"] = _history(rows, c["id"])
         pub = db.one("publications", {"id": c["publication_id"]}) or {}
         content = db.one("content", {"id": pub.get("content_id")}) or {}
@@ -366,7 +410,9 @@ def engage_channel(db, channel, draft=True):
             db.update("comments", {"id": c["id"]}, {"reply_status": "skipped"})
             continue
         roast = bool(d.get("hostile"))
-        if roast and not roast_ok(channel, c, d["reply"], db.select("comments", {"publication_id": c["publication_id"]})):
+        item = ctx[todo.index(c)]
+        if (item.get("roast_only") and not roast) or (
+                roast and not roast_ok(channel, c, d["reply"], db.select("comments", {"publication_id": c["publication_id"]}))):
             log.info("engage[%s]: comeback skipped for %s (guard)", channel.key, c["id"])
             db.update("comments", {"id": c["id"]}, {"reply_status": "skipped"})
             continue
@@ -390,6 +436,10 @@ def engage_channel(db, channel, draft=True):
             sent_today += 1
     _save_attempts(db, attempts, start_attempts)
     log.info("engage[%s]: drafted %d, sent today %d", channel.key, drafted, sent_today)
+
+
+def _row_status(db, cid):
+    return (db.one("comments", {"id": cid}) or {}).get("reply_status")
 
 
 def _save_attempts(db, attempts, before):

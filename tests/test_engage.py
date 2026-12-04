@@ -134,8 +134,9 @@ def test_thread_stops_after_three_of_our_replies(env):
     _comment(db, pub, "root1.r1", "b", reply_status="sent", reply_text="y")
     _comment(db, pub, "root1.r2", "c", reply_status="sent", reply_text="z")
     cid = _comment(db, pub, "root1.r3", "d")
+    FakeClaude.answer = {cid: {"reply": "friendly"}}  # not hostile: a friendly thread ends at three
     engage.engage_channel(db, Channel("escapevelocity"))
-    assert FakeClaude.calls == [] and sent == [] and _row(db, cid)["reply_status"] == "skipped"
+    assert sent == [] and _row(db, cid)["reply_status"] == "skipped"
 
 
 def test_failed_send_is_retried_at_most_three_times(env, monkeypatch):
@@ -166,7 +167,7 @@ def test_monthly_budget_stops_drafting(env):
     assert FakeClaude.calls == [] and _row(db, cid)["reply_status"] == "new"
 
 
-def test_sonnet_is_the_default_reply_model(env, monkeypatch):
+def test_engage_model_is_the_default_reply_model(env, monkeypatch):
     db, _ = env
     monkeypatch.delenv("LLM_MODEL_REPLY", raising=False)
     monkeypatch.delenv("CLAUDE_MODEL", raising=False)
@@ -180,7 +181,7 @@ def test_sonnet_is_the_default_reply_model(env, monkeypatch):
     cid = _comment(db, pub, "c1", "Hi")
     FakeClaude.answer = {cid: {"reply": "Hello. Mars has the tallest volcano."}}
     engage.engage_channel(db, Channel("escapevelocity"))
-    assert seen == [engage.ENGAGE_MODEL]
+    assert seen == [engage.ENGAGE_MODEL] == ["claude-opus-5-5"]
 
 
 def test_sync_stores_followups_only_in_our_threads():
@@ -305,23 +306,65 @@ def test_comeback_sent_once_and_marked(env):
     assert "Destroy their WORDS and their ACTIONS" in FakeClaude.calls[0]["prompt"]
 
 
-def test_second_comeback_to_same_person_on_same_video_is_skipped(env):
+def test_we_always_get_the_last_word_in_a_roast_thread(env):
     db, sent = env
     pub = _video(db)
-    _comment(db, pub, "c1", "boring", author="@sam", reply_status="sent", reply_text="Tough crowd!", flag_reason="roast")
-    cid = _comment(db, pub, "c2", "still trash", author="@sam")
-    FakeClaude.answer = {cid: {"reply": "Twice in one day, you must love it.", "hostile": True}}
+    for i in range(4):  # far past MAX_TURNS
+        _comment(db, pub, "root1" if i == 0 else f"root1.r{i}", "trash", reply_status="sent",
+                 reply_text="burn", flag_reason="roast", reply_sent_at="2026-01-01T00:00:00Z")
+    cid = _comment(db, pub, "root1.r9", "you're the trash", posted_at="2026-12-04T11:00:00Z")
+    FakeClaude.answer = {cid: {"reply": "Five replies deep in a video you don't care about. Dedication.", "hostile": True}}
+    engage.engage_channel(db, Channel("escapevelocity"))
+    assert sent == [("youtube", "root1", "Five replies deep in a video you don't care about. Dedication.")]
+    item = [x for x in __import__("json").loads(FakeClaude.calls[0]["prompt"].split("Comments:\n", 1)[1])]
+    assert item[0]["roast_thread"] is True and item[0]["thread"]
+
+
+def test_roast_thread_loop_guard_waits_for_tomorrow(env):
+    db, sent = env
+    pub = _video(db)
+    from datetime import datetime, timezone
+    now = datetime.now(timezone.utc).isoformat()
+    for i in range(engage.ROAST_THREAD_DAILY):
+        _comment(db, pub, "root1" if i == 0 else f"root1.r{i}", "x", reply_status="sent", reply_text="y",
+                 flag_reason="roast", reply_sent_at=now)
+    cid = _comment(db, pub, "root1.r99", "again", posted_at="2026-12-04T11:00:00Z")
+    engage.engage_channel(db, Channel("escapevelocity"))
+    assert sent == [] and FakeClaude.calls == [] and _row(db, cid)["reply_status"] == "new"
+
+
+def test_long_friendly_thread_only_answers_if_they_turn_hostile(env):
+    db, sent = env
+    pub = _video(db)
+    for i in range(3):
+        _comment(db, pub, "root1" if i == 0 else f"root1.r{i}", "q", reply_status="sent", reply_text="a")
+    cid = _comment(db, pub, "root1.r5", "cool thanks", posted_at="2026-12-04T11:00:00Z")
+    FakeClaude.answer = {cid: {"reply": "Anytime."}}
     engage.engage_channel(db, Channel("escapevelocity"))
     assert sent == [] and _row(db, cid)["reply_status"] == "skipped"
 
 
-def test_no_thread_continuation_after_a_comeback(env):
+def test_youtube_reply_waits_when_quota_is_full_then_sends(env, monkeypatch):
     db, sent = env
     pub = _video(db)
-    _comment(db, pub, "root1", "AI slop", reply_status="sent", reply_text="Slop that knows Mars rusts.", flag_reason="roast")
-    cid = _comment(db, pub, "root1.r1", "lol whatever")
+    cid = _comment(db, pub, "c1", "nobody cares")
+    FakeClaude.answer = {cid: {"reply": "You cared enough to type it.", "hostile": True}}
+    monkeypatch.setattr(engage, "reserve", lambda *a, **k: False)
     engage.engage_channel(db, Channel("escapevelocity"))
-    assert sent == [] and FakeClaude.calls == [] and _row(db, cid)["reply_status"] == "skipped"
+    assert sent == [] and _row(db, cid)["reply_status"] == "queued"
+    monkeypatch.setattr(engage, "reserve", lambda *a, **k: True)
+    engage.engage_channel(db, Channel("escapevelocity"))
+    assert sent == [("youtube", "c1", "You cared enough to type it.")] and _row(db, cid)["reply_status"] == "sent"
+    assert len(FakeClaude.calls) == 1
+
+
+def test_roast_prompt_keeps_the_video_out_unless_they_mention_it(env):
+    db, _ = env
+    pub = _video(db)
+    cid = _comment(db, pub, "c1", "nobody cares")
+    FakeClaude.answer = {cid: {"reply": "Yet here you are.", "hostile": True}}
+    engage.engage_channel(db, Channel("escapevelocity"))
+    assert "Do NOT bring up the video's topic or facts unless their comment mentions" in FakeClaude.calls[0]["prompt"]
 
 
 @pytest.mark.parametrize("comment,reply", [

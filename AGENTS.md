@@ -458,10 +458,14 @@ are absent. Review database ACLs/policies as well. The anon check does not test 
   updated to match. Hardship (layoff, illness, money, grief; model `hold` flag
   plus `HARDSHIP` regex backstop) stays a flagged draft for the owner. Islam Heritage (`auto_reply: false`) never
   auto-sends and its drafts get `ISLAM_RULES` (no rulings, sects, politics; "ask a qualified local scholar").
-- Comebacks (owner 2026-12-05): hostile-but-harmless comments (dismissive, "AI garbage", "boring") get ONE short
-  witty comeback (model `hostile` flag; row `flag_reason='roast'`, not flagged). Code guards in `engage.roast_ok`: never
-  with threats/sexual/hate markers/spam (`NO_ROAST`) or hardship in the comment, never profanity or personal jabs in
-  the reply, never on Islam Heritage (polite only), one per person per video, and a roast thread is never continued.
+- Comebacks (owner 2026-12-05): hostile-but-harmless comments (dismissive, "AI garbage", "boring") get a savage
+  joke roast of their words/actions (model `hostile` flag; row `flag_reason='roast'`, not flagged); the video is mentioned
+  only if they mention it. We always keep the last word: roast threads ignore MAX_TURNS and the daily reply cap
+  (loop guard `ROAST_THREAD_DAILY` = 10 per thread per UTC day, the rest waits for tomorrow); a friendly thread past 3
+  turns is answered only if they turn hostile. Guards in `engage.roast_ok`: never with threats/sexual/hate markers/spam
+  (`NO_ROAST`) or hardship in the comment, never profanity or name-calling in the reply (Meta bullying rules), never on
+  Islam Heritage (polite only). YouTube replies book 50 units in the quota ledger (keep 3000); when full they wait as
+  reply_status `queued` and go out after the quota day resets, no model call.
 - Owner approvals: dashboard Inbox > Held sets reply_status='approved' (+ edited draft_reply, flagged=false); engage
   posts every approved row under the thread root with its channel's account (no model call, no auto/daily gate,
   even with the budget guard closed), keeping 'approved' on failure until 3 attempts, then 'failed'.
@@ -489,7 +493,7 @@ are absent. Review database ACLs/policies as well. The anon check does not test 
   max_replies_per_day. Budget: ALL comment drafting stays within `engage_budget_usd` (0/month total; owner's 00 =
   0 Shorts + 0 comments); other platforms stop at `engage_other_budget_usd` (), Facebook may use the full 0.
   Hardship holds and Islam Heritage drafts-only still apply.
-- Cost: model `claude-sonnet-5-5` on anthropic (`LLM_MODEL_REPLY` overrides), one batched call per channel per run,
+- Cost: model `claude-opus-5-5` on anthropic (funnier comebacks, owner 2026-12-05) (`LLM_MODEL_REPLY` overrides), one batched call per channel per run,
   hard cap setting `engage_budget_usd` (default 10) of month-to-date `engage` costs. Measured Oct-Dec 2026: $0.09 total.
 
 ## Daily Shorts system (2026-12-04, current production path)
