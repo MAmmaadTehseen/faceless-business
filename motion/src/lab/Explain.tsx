@@ -49,11 +49,11 @@ export const countText = (final: string, u: number): string => {
 
 const TextItem: React.FC<{ t: Txt; p: ExplainProps; f: number }> = ({ t, p, f }) => {
   const a = t.from > 0 ? easeOutBack(prog(f, t.from, 8)) : 1;
-  const sc = 0.7 + 0.3 * a;
+  const sc = 0.85 + 0.15 * a;   // a beat change never shows an empty picture zone: new text starts visible
   const txt = t.t;   // no count-up: a sampled frame must never show a number different from the one said
   return (
     <text x={t.x} y={t.y} fontFamily={t.ar ? AR_FONT : FONT} fontWeight={800} fontSize={t.size} fill={fillOf(t.fill, p)} textAnchor={t.anchor}
-      direction={t.ar ? "rtl" : undefined} opacity={clamp01(a * 1.4)} stroke={C.ink} strokeWidth={t.size >= 60 ? 8 : 5}
+      direction={t.ar ? "rtl" : undefined} opacity={t.from > 0 ? clamp01(0.6 + a * 0.8) : 1} stroke={C.ink} strokeWidth={t.size >= 60 ? 8 : 5}
       strokeLinejoin="round" paintOrder="stroke"
       transform={sc !== 1 ? `translate(${t.x} ${t.y}) scale(${sc}) translate(${-t.x} ${-t.y})` : undefined}>{txt}</text>
   );
@@ -202,7 +202,7 @@ const PartView: React.FC<{ part: Part; p: ExplainProps; f: number }> = ({ part, 
       const col = part.stamp === "MYTH" ? "#FF5A4E" : "#3DDC84";
       const s = 1.15 - 0.15 * a;
       return (
-        <g opacity={clamp01(a * 2)} transform={`translate(${b.x + b.w / 2} ${b.y + b.h / 2}) rotate(-5) scale(${s}) translate(${-(b.x + b.w / 2)} ${-(b.y + b.h / 2)})`}>
+        <g opacity={clamp01(0.6 + a * 2)} transform={`translate(${b.x + b.w / 2} ${b.y + b.h / 2}) rotate(-5) scale(${s}) translate(${-(b.x + b.w / 2)} ${-(b.y + b.h / 2)})`}>
           <rect x={b.x} y={b.y} width={b.w} height={b.h} rx={18} fill={rgba(C.ink, 0.75)} stroke={col} strokeWidth={10} />
           <rect x={b.x + 16} y={b.y + 16} width={b.w - 32} height={b.h - 32} rx={10} fill="none" stroke={col} strokeWidth={3} />
           <text x={b.x + b.w / 2} y={b.y + 158} fontFamily={FONT} fontWeight={800} fontSize={150} fill={col} textAnchor="middle" letterSpacing={6}>{part.stamp}</text>
@@ -320,7 +320,7 @@ export const Explain: React.FC<ExplainProps> = (p) => {
           const push = ["hook", "icon", "map", "people"].includes(part.type) ? 1 + 0.04 * prog(f, part.from, Math.max(1, part.to - part.from)) : 1;
           const ox = p.stage.x + p.stage.w / 2 - 52, oy = p.stage.y + 330;
           return (
-            <g key={`${part.from}-${i}`} opacity={part.from > 0 ? a : 1}
+            <g key={`${part.from}-${i}`} opacity={part.from > 0 ? 0.6 + 0.4 * a : 1}
               transform={`translate(0 ${dy}) translate(${ox} ${oy}) scale(${push}) translate(${-ox} ${-oy})`}>
               <PartView part={part} p={p} f={f} />
             </g>

@@ -270,7 +270,8 @@ def write_beats(cli, key, cfg, text, topic, facts, q, strict) -> dict:
          f"The last beat: visual takeaway (one line that sums it up) and its say ends with exactly this sentence: '{CTA[key]}' "
          "Write like a top science communicator: every sentence adds a fact, a comparison a viewer can picture, or the "
          "payoff. No filler ('here is the number', 'let's see', 'we will use', 'in this video'). Two quantities = one "
-         "compare or scale beat, not two bignum beats. Units written the same way everywhere (km/h, never kph). An icon may appear "
+         "compare or scale beat, not two bignum beats. Use the exact metric names from the facts (if a fact says 'total area', "
+         "never write 'land area'); compare like with like (same year, same metric). Units written the same way everywhere (km/h, never kph). An icon may appear "
          "in at most 2 beats; prefer bignum/compare/scale/map/timeline for the middle. Build curiosity: the hook asks, the middle adds tension, the "
          "answer lands in the second half with the most surprising comparison. "
          "hook_title: the question on screen, <= 34 characters, names the subject. title: YouTube title <= 90 chars, the "
@@ -282,6 +283,31 @@ def write_beats(cli, key, cfg, text, topic, facts, q, strict) -> dict:
               "companion as a figure; people beats are only for everyday good manners. Say 'peace be upon him' after the "
               "Prophet's name if you mention him.")
 
+    return cli.json_step("beats", p, BEATS_SCHEMA, max_tokens=4000, check=beats_check(key, cfg, facts, q))
+
+
+METRIC_WORDS = ("land", "total", "water", "surface", "nominal", "ppp", "per capita", "gdp", "population", "metro", "metropolitan",
+                "urban", "city proper", "average", "median", "mean", "peak", "maximum", "minimum", "record", "annual", "daily",
+                "net", "gross", "dry", "wet", "sea level", "orbital", "diameter", "radius", "circumference", "mass", "weight")
+
+
+def metric_errors(o: dict, facts: list[dict]) -> list[str]:
+    """A metric word on screen or in the title (land, total, GDP, average...) must be the one the checked facts use,
+    so 'land area' can never label a total-area figure."""
+    ft = " ".join(f["claim"] for f in facts).lower()
+    shown = [("title", o.get("title", "")), ("hook_title", o.get("hook_title", "")), ("description", o.get("description", ""))]
+    for i, b in enumerate(o.get("beats") or []):
+        v = b.get("visual") or {}
+        shown.append((f"beat {i + 1} visual", json.dumps({k: v[k] for k in v if k not in ("icon", "type")}, ensure_ascii=False)))
+    errs = []
+    for where, t in shown:
+        for w in METRIC_WORDS:
+            if re.search(rf"\b{re.escape(w)}\b", t.lower()) and not re.search(rf"\b{re.escape(w)}\b", ft):
+                errs.append(f"{where} says '{w}' but the checked facts never do; use the facts' exact metric (compare like with like)")
+    return errs
+
+
+def beats_check(key, cfg, facts, q, icon_names=None):
     def check(o):
         d = {**o, "id": "check", "channel": key, "quran": q}
         d["icons"] = {k: {"shapes": [{"t": "circle", "cx": 100, "cy": 100, "r": 80, "fill": "#FFFFFF"}]} for k in (o.get("icons") or {})}
@@ -297,8 +323,11 @@ def write_beats(cli, key, cfg, text, topic, facts, q, strict) -> dict:
             errs.append("hashtags must start with #shorts")
         if o.get("accent2") and not re.fullmatch(r"#[0-9A-Fa-f]{6}", o["accent2"]):
             errs.append("accent2 must be #RRGGBB")
+        errs += metric_errors(o, facts)
+        if icon_names is not None:
+            errs += [f"icon {n!r} does not exist; use only {sorted(icon_names)}" for n in (o.get("icons") or {}) if n not in icon_names]
         return errs
-    return cli.json_step("beats", p, BEATS_SCHEMA, max_tokens=4000, check=check)
+    return check
 
 
 def draw_icon(cli, name, what) -> dict:
@@ -370,18 +399,56 @@ def run(a) -> dict:
     (HERE / f"{did}.json").write_text(json.dumps(d, indent=1, ensure_ascii=False))
     res.update({"topic": topic["topic"], "data_file": f"lab/explain/{did}.json", "facts": len(facts),
                 "suggestion": topic.get("from_suggestion") or None})
+    rules = "Channel rules:\n" + (HERE / "channels" / key / "beliefs.md").read_text()
+    build_and_judge(cli, out, d, facts, rules, res)
+    if not res["pass"]:
+        # ONE automatic repair round: the judge's blocking items and failed checks go back to the script step, the
+        # Short is rebuilt, re-checked and re-judged once. A second failure skips the day (never published).
+        res["first_try"] = {k: res[k] for k in ("judge", "checks_pass", "checks_failed")}
+        fixed = repair(cli, key, cfg, text, d, facts, q, res)
+        d.update({k: fixed[k] for k in ("hook_title", "beats") if k in fixed})
+        d["title"] = fixed.get("title", d["title"])[:90]
+        if fixed.get("description"):
+            d["description"] = fixed["description"].strip() + "\n\nSources:\n" + "\n".join(f"- {s['name']}: {s['url']}" for s in sources)
+        errs = EB.layout_errors(d, cfg)
+        if errs:
+            raise StepFailed(f"layout after repair: {errs[:4]}")
+        (HERE / f"{did}.json").write_text(json.dumps(d, indent=1, ensure_ascii=False))
+        res["repaired"] = True
+        build_and_judge(cli, out, d, facts, rules, res)
+    return res
+
+
+def build_and_judge(cli, out, d, facts, rules, res) -> None:
     t0 = time.time()
-    p = subprocess.run([sys.executable, str(HERE / "build.py"), did, "all"], capture_output=True, text=True)
-    res["build_seconds"] = round(time.time() - t0, 1)
+    p = subprocess.run([sys.executable, str(HERE / "build.py"), d["id"], "all"], capture_output=True, text=True)
+    res["build_seconds"] = round(res.get("build_seconds", 0) + time.time() - t0, 1)
     if p.returncode:
         raise StepFailed(f"build failed: {(p.stderr or p.stdout)[-1500:]}")
     checks = json.loads((out / "checks.json").read_text())
     res["checks_pass"] = bool(checks["_all_ok"])
     res["checks_failed"] = {k: v["value"] for k, v in checks.items() if not k.startswith("_") and not v["ok"]}
-    rules = "Channel rules:\n" + (HERE / "channels" / key / "beliefs.md").read_text()
     res["judge"] = judge(cli, out, d, facts, rules)
     res["pass"] = bool(res["checks_pass"] and res["judge"]["score"] >= 75 and not res["judge"]["blocking"])
-    return res
+
+
+def repair(cli, key, cfg, text, d, facts, q, res) -> dict:
+    """Fix the data file (retitle, re-beat, swap visuals) from the judge's blocking items and failed checks."""
+    cur = {k: d[k] for k in ("hook_title", "title", "beats")}
+    cur["description"] = d["description"].split("\n\nSources:")[0]
+    cur["hashtags"], cur["icons"] = d["hashtags"], {n: {"what": n} for n in d["icons"]}
+    probs = list(res["judge"].get("blocking") or [])
+    if res["judge"]["score"] < 75:
+        probs.append(f"judge score {res['judge']['score']} < 75; notes: {res['judge'].get('notes', '')[:900]}")
+    probs += [f"automatic check failed: {k} = {v}" for k, v in (res.get("checks_failed") or {}).items()]
+    fl = "\n".join(f"- {f['claim']} [{f['source_name']}]" for f in facts)
+    p = (f"{text}\n\nThis Short was rejected before publishing. Fix every problem below by changing the data: retitle, "
+         "rewrite or re-order beats, swap a visual for a better PART, shorten text. Keep what works. Use ONLY the checked facts "
+         f"and their exact metrics.\nChecked facts:\n{fl}\n\nProblems:\n- " + "\n- ".join(probs) +
+         f"\n\n{PART_DOC}\nOnly these icons exist (no new ones): {sorted(d['icons'])}.\nSame rules as before: 6-9 beats, beat 1 is "
+         f"one sentence (<= 12 words) with visual hook, last beat takeaway ending with exactly '{CTA[key]}', 85-115 words.\n"
+         "Current data:\n" + json.dumps(cur, ensure_ascii=False))
+    return cli.json_step("repair", p, BEATS_SCHEMA, max_tokens=4000, check=beats_check(key, cfg, facts, q, set(d["icons"])))
 
 
 def main():

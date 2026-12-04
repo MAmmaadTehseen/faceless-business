@@ -70,3 +70,10 @@ assert suggest.new_topics("worldinnumbers") == []   # a broken suggestion box ne
 for k in ("SUPABASE_URL", "SUPABASE_SERVICE_KEY"):
     os.environ.pop(k, None)
 print("suggestion tests ok")
+
+# metric words must match the checked facts (production run 47326134747: 'Land Area' over total-area figures)
+fx = [{"claim": "India's total area is about 3.29 million square kilometres."}]
+assert DY.metric_errors({"title": "India vs China Land Area", "beats": []}, fx)
+assert DY.metric_errors({"title": "India vs China: Total Area", "beats": []}, fx) == []
+assert DY.metric_errors({"title": "x", "beats": [{"say": "", "visual": {"type": "compare", "unit": "km² of land"}}]}, fx)
+print("metric tests ok")

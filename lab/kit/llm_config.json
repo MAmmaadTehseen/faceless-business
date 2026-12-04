@@ -13,7 +13,8 @@
   "topic": "lunaroute:glm-5.3",
   "facts": "anthropic:claude-sonnet-5-5",
   "beats": "anthropic:claude-sonnet-5-5",
-  "icon": "anthropic:claude-sonnet-5-5"
+  "icon": "anthropic:claude-sonnet-5-5",
+  "repair": "anthropic:claude-sonnet-5-5"
  },
  "thinking_disabled": [
   "words",
