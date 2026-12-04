@@ -39,7 +39,7 @@
   "description": {
    "type": "string",
    "minLength": 20,
-   "maxLength": 900
+   "maxLength": 1000
   },
   "hashtags": {
    "type": "array",
@@ -75,7 +75,8 @@
        "zh",
        "de",
        "pt",
-       "ru"
+       "ru",
+       "ar"
       ]
      },
      "name": {

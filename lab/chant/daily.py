@@ -27,11 +27,11 @@ from llm import BudgetExceeded, Client, StepFailed  # noqa: E402
 
 # The pool: each Short chants 5 of these 10; pick_langs rotates them so every language appears about equally.
 POOL = [("es", "Spanish"), ("fr", "French"), ("it", "Italian"), ("hi", "Hindi"), ("ja", "Japanese"),
-        ("zh", "Mandarin"), ("de", "German"), ("pt", "Portuguese"), ("ru", "Russian")]
-# 10th slot: Korean, once a voice with a clearly commercial licence is approved (lab/chant/LANG_LICENCES.md).
-# Add ("ko", "Korean") here, its voice in build.VOICES, a words_check rule (Hangul only, tts == native) and "ko" in schema.json.
+        ("zh", "Mandarin"), ("de", "German"), ("pt", "Portuguese"), ("ru", "Russian"), ("ar", "Arabic")]
 LANGS = POOL[:5]   # set per run by pick_langs()
 COUNTS = HERE / "lang_counts.json"
+AR_CREDIT = ("Arabic voice: Piper ar_JO-clartts-medium, trained on the ClArTTS dataset (MBZUAI), "
+             "licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).")
 LATIN_SAME = ("es", "fr", "it", "de", "pt")   # tts_text must equal native
 
 
@@ -71,6 +71,12 @@ def words_check(obj):
                 errs.append("ru native must be one Cyrillic word, lowercase, no Latin letters")
             if tts != nat:
                 errs.append("ru tts_text must equal native")
+        if c == "ar":
+            harakat = re.compile(r"[\u064B-\u0652\u0670]")
+            if not re.fullmatch(r"[\u0621-\u064A]+", nat) or B.script_of(nat) != "arabic":
+                errs.append("ar native must be one Modern Standard Arabic word in Arabic letters, without short-vowel marks")
+            if not re.fullmatch(r"[\u0621-\u064A\u064B-\u0652\u0670]+", tts) or harakat.sub("", tts) != nat:
+                errs.append("ar tts_text must be the native word, optionally with short-vowel marks (harakat) added, nothing else")
         if c in ("de", "pt") and B.script_of(nat) != "latin":
             errs.append(f"{c} native must be in Latin letters")
         if x.get("code") == "ja":
@@ -94,11 +100,11 @@ def wordprompt(word: str) -> str:
         f"would say for it in these languages, in this order: {wl}.\n"
         "For each: code; name (English name of the language); native (the word in its usual native script, "
         "lowercase for Latin and Cyrillic scripts, no article (German: the noun alone, capitalised as German writes it); "
-        "Hindi in Devanagari; Mandarin in simplified Chinese characters; Russian in Cyrillic; "
+        "Hindi in Devanagari; Mandarin in simplified Chinese characters; Russian in Cyrillic; Arabic in Arabic script (Modern Standard Arabic, no short-vowel marks in native); "
         "Japanese in its usual written form, kanji if "
         "that is usual); guide (an English-reader pronunciation guide, Latin letters and hyphens only, stressed "
         "syllable in CAPITALS, at most 18 characters); tts_text (exactly what a TTS voice for that language should "
-        "read: equal to native for es/fr/it/de/pt/zh/ru, Devanagari for hi, kana-only reading for ja). Mandarin guide: "
+        "read: equal to native for es/fr/it/de/pt/zh/ru; for ar the native word with full short-vowel marks (harakat) so the voice reads it correctly; Devanagari for hi, kana-only reading for ja). Mandarin guide: "
         "a pinyin-like English reading without tone marks. Guides: every part between "
         "hyphens needs a vowel; a one-syllable word has no hyphen (write 'doodh', not 'DOOD-h'). Exactly 5 entries.")
 
@@ -253,6 +259,8 @@ def run(args) -> dict:
         {"type": "object", "required": ["title", "description", "hashtags"], "properties": {
             k: SCHEMA["properties"][k] for k in ("title", "description", "hashtags")}}, max_tokens=800)
 
+    if any(x["code"] == "ar" for x in langs):   # CC BY 4.0: the Arabic voice is credited in every description
+        meta["description"] = meta["description"].rstrip() + "\n" + AR_CREDIT
     data = {"id": wid, "word": args.word.lower(), "bpm": args.bpm, "hook": hook["hook"], **meta,
             "languages": langs, "picture": pic["picture"]}
     errs = B.validate(data, SCHEMA)
