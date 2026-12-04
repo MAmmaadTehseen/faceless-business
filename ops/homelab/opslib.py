@@ -40,6 +40,8 @@ JOBS = (
     Job("daily-shorts-am", "daily-shorts.yml", "30 7 * * *", 60),
     Job("daily-shorts-pm", "daily-shorts.yml", "30 15 * * *", 60),
     Job("daily-shorts-eve", "daily-shorts.yml", "30 21 * * *", 60),
+    Job("daily-shorts-tt1", "daily-shorts.yml", "30 3 * * *", 60),
+    Job("daily-shorts-tt2", "daily-shorts.yml", "30 11 * * *", 60),
 )
 # Fire-and-forget: dispatched on each fire with no slot id, retries or alerts (a missed one is
 # simply the next one). The workflow keeps its own GitHub cron as the fallback.
