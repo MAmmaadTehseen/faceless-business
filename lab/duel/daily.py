@@ -32,7 +32,7 @@ def main():
         subprocess.run([sys.executable, str(HERE / "build.py"), a.id, "all"], check=True)
         res["build_seconds"] = round(time.time() - t0, 1)
         checks = json.loads((out / "checks.json").read_text())
-        res["checks_pass"] = bool(checks["pass"])
+        res["checks_pass"] = bool(checks["_all_ok"])
         d = json.loads((HERE / f"{a.id}.json").read_text())
         res["judge"] = cli.json_step("judge", (
             "You judge a 9:16 YouTube Short from its one-frame-per-second contact sheet (first image) and its frame 0 "
