@@ -2,7 +2,7 @@ import "server-only";
 import { filterPublications } from "./scope";
 import { db } from "./supabase";
 import { getContent } from "./content-data";
-import { ChannelFilter } from "./channels";
+import { CHANNELS, ChannelFilter } from "./channels";
 import { category } from "./categories";
 import { formatKind } from "./content-filters";
 import { Metric } from "./types";
@@ -209,7 +209,8 @@ async function loadAnalytics(
     total: sum(pubs, start, end),
     previous: sum(pubs, previous, start),
     daily,
-    channels: groups(["futurework", "tradewinds", "escapevelocity", "tentongues", "filmreview"], "channel"),
+    // Every channel key in the data (the five daily-Shorts channels were missing from a fixed list and showed 0).
+    channels: groups([...new Set([...CHANNELS.map((c) => c.key as string), ...items.map((c) => c.channel)])], "channel"),
     formats: groups(["long", "short", "daily"], "format"),
     categories: groups([...new Set(items.map(category))].sort(), "category"),
     platforms: groups(platform ? [platform] : ["youtube", "instagram", "facebook"], "platform"),
