@@ -3,10 +3,11 @@
   python scripts/lab_budget.py check --slot am|pm|eve      # appends SKIP_CHANNEL=1 to $GITHUB_ENV when not allowed
   python scripts/lab_budget.py log --channel KEY --costs out/.../costs.json [--content-id ID]
 
-Every model call of a lab run (failed runs too) goes into the `costs` table, so the monthly
-budget (setting monthly_budget_usd, default 100) covers it, like CostGuard does for the pipeline.
-Regular slots (am, pm) run while month-to-date spend + one run stays under the budget.
-The bonus slot (eve) runs only while spend is under an even pace that ends the month at the budget.
+Every model call of a daily Short (failed runs too) goes into the `costs` table with a `lab_` step.
+Owner rule 2026-12-04: the Shorts budget (setting shorts_budget_usd, default 90 USD a month; comment
+replies and development are separate) is split evenly per day, decided up front: each UTC day may
+spend shorts_budget_usd / days-in-month, so nothing can front-load the month. Every slot (am, pm,
+eve) runs only while today's spend + one average run stays inside today's share.
 """
 from __future__ import annotations
 
@@ -18,7 +19,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-RUN_USD = 0.60  # worst case for one Short (each run's own --max-usd cap)
+RUN_USD = 0.25  # an average Short (each run is still hard-capped by its own --max-usd 0.60)
 
 
 def client():
@@ -37,31 +38,32 @@ def setting(sb, key, default):
         return v
 
 
-def month_spend(sb, now) -> float:
-    start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0).isoformat()
+def day_spend(sb, now) -> float:
+    start = now.replace(hour=0, minute=0, second=0, microsecond=0).isoformat()
     total, offset = 0.0, 0
     while True:
-        rows = sb.table("costs").select("usd").gte("at", start).range(offset, offset + 999).execute().data
+        rows = (sb.table("costs").select("usd").gte("at", start).like("step", "lab\\_%")
+                .range(offset, offset + 999).execute().data)
         total += sum(float(r.get("usd") or 0) for r in rows)
         if len(rows) < 1000:
             return total
         offset += 1000
 
 
-def decide(spent: float, budget: float, slot: str, now: datetime) -> tuple[bool, str]:
-    if spent + RUN_USD > budget:
-        return False, f"budget: {spent:.2f} of {budget:.2f} USD spent this month"
-    if slot == "eve":
-        days = calendar.monthrange(now.year, now.month)[1]
-        pace = budget * now.day / days  # even spend that ends the month at the budget
-        if spent + RUN_USD > pace:
-            return False, f"bonus slot: {spent:.2f} spent, pace allows {pace:.2f} by end of today"
-    return True, f"ok: {spent:.2f} of {budget:.2f} USD spent this month"
+def daily_share(budget: float, now: datetime) -> float:
+    return budget / calendar.monthrange(now.year, now.month)[1]
+
+
+def decide(spent_today: float, budget: float, slot: str, now: datetime) -> tuple[bool, str]:
+    share = daily_share(budget, now)
+    if spent_today + RUN_USD > share:
+        return False, f"{slot}: today's share used ({spent_today:.2f} of {share:.2f} USD)"
+    return True, f"{slot}: ok ({spent_today:.2f} of today's {share:.2f} USD)"
 
 
 def check(slot: str) -> int:
     sb, now = client(), datetime.now(timezone.utc)
-    ok, why = decide(month_spend(sb, now), float(setting(sb, "monthly_budget_usd", 100)), slot, now)
+    ok, why = decide(day_spend(sb, now), float(setting(sb, "shorts_budget_usd", 90)), slot, now)
     if setting(sb, "lab_paused", False) is True:
         ok, why = False, "lab_paused is true"
     print(why)
