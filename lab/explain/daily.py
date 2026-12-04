@@ -38,7 +38,7 @@ UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chr
 
 FORMATS = {
     "worldinnumbers": "Map Battles (country vs country, use map + compare), Then vs Now (a price or thing across time, use timeline + compare), Size Matters (scale comparisons, use scale + bignum)",
-    "howitworksdrawn": "Kitchen Physics (the science of one everyday food or cooking moment) and How Stuff Works (one machine or object); use icon, bignum, timeline (steps as years is wrong: only real years), compare, verdict for myths",
+    "howitworksdrawn": "At least 60% of the narration explains HOW it works (the mechanism, step by step); history or trivia at most one beat. Kitchen Physics (the science of one everyday food or cooking moment) and How Stuff Works (one machine or object); use icon, bignum, timeline (steps as years is wrong: only real years), compare, verdict for myths",
     "hiddenpowers": "Animal Superpowers (one ability with a measured number and a human comparison: bignum, compare, scale) and Brain Glitch (one well-established perception effect the viewer can try: icon, people, verdict)",
     "whereitallbegan": "One Minute History (one real moment: map + timeline), Word Roots (one English word's documented journey: timeline + map), Myth or Fact (one popular belief: verdict)",
     "escapevelocity": "Mission Numbers (one real mission or spacecraft: bignum, timeline, scale, compare), Planet Facts (one planet or moon: scale, compare, bignum), Sky Facts (one star, rocket or astronomy measurement: bignum, scale, verdict for a popular space myth); only measured or published numbers, never speculation stated as fact, no 'aliens found' or doom clickbait",
@@ -53,13 +53,13 @@ CTA = {"worldinnumbers": "Follow for one world comparison every day.",
        "escapevelocity": "Follow for one space fact every day."}
 
 PART_DOC = """Visual PART types (one per beat; every text short):
-- hook: {"type":"hook","icon":NAME} (beat 1 only; the head plate already shows hook_title)
+- hook: {"type":"hook","icon":NAME,"badge":"<= 12 chars: the Short's most surprising number from the facts, e.g. '24 bn km'"} (beat 1 only; the head plate already shows hook_title; the badge is a sticker on the picture so frame 0 already shows the number)
 - icon: {"type":"icon","icon":NAME,"label":"<= 28 chars"}
 - bignum: {"type":"bignum","value":"<= 9 chars, e.g. '8,849 m' or '1,200'","label":"<= 45 chars"}
 - compare: {"type":"compare","unit":"<= 24 chars","year":"e.g. '2023' or ''","a":{"label":"<= 14 chars","value":NUMBER,"display":"<= 9 chars"},"b":{...}}
 - scale: {"type":"scale","unit":"...","a":{"label","value":NUMBER,"display","icon":NAME or null},"b":{...}} (ratio between 1:1 and 1:25)
 - map: {"type":"map","countries":["Common English country names", 1-4],"label":"<= 40 chars","place":null or {"name":"Town, Region","lat":42.08,"lon":-70.94,"country":"one of countries"}} (a label naming a town/city/site needs place with its real coordinates; otherwise only countries are highlighted)
-- timeline: {"type":"timeline","points":[{"year":"1492","label":"<= 20 chars"}, 2-5 points, real years only]}
+- timeline: {"type":"timeline","points":[{"year":"1492","label":"<= 20 chars"}, 3-5 points, real years only]} (two dates are a compare or bignum, never a timeline)
 - people: {"type":"people","left":POSE,"right":POSE,"label":"<= 30 chars"} POSE one of stand, wave, handshake, talk, listen, give, sit, walk (two plain white-line figures; an everyday scene only)
 - quote: {"type":"quote","text":"<= 160 chars","ref":"named source, <= 40 chars"}
 - verdict: {"type":"verdict","stamp":"MYTH" or "FACT","claim":"<= 60 chars: a popular belief stated plainly; MYTH = the belief is false, FACT = it is true"}
@@ -262,7 +262,7 @@ def write_beats(cli, key, cfg, text, topic, facts, q, strict) -> dict:
             '{"type":"quote","quran":true,"text":"","ref":""} and say in English what it means (never recite Arabic).') if q else ""
     p = (f"{text}\n\nWrite today's Short about: {topic['topic']} ({topic['format']}).\nChecked facts (use ONLY these facts "
          f"and numbers; nothing else):\n{fl}{qtxt}\n\n{PART_DOC}\n\n"
-         "Rules: 6-9 beats; each beat = one or two spoken sentences ('say', plain spoken English, numbers as digits) + one "
+         "Rules: 6-9 beats; each beat = one or two spoken sentences of at most 20 words (a picture held longer looks static) ('say', plain spoken English, numbers as digits) + one "
          "visual that shows exactly what is said; every label reads as a complete phrase (e.g. '600 times heavier than a human "
          "heart', never a clipped fragment). Count-up numbers: put the number in a bignum beat that lasts at least 2 sentences "
          "only if the number is the point. Total 85-115 words (about 35 seconds). Beat 1 is the hook: its first "
@@ -343,6 +343,57 @@ def draw_icon(cli, name, what) -> dict:
         max_tokens=7000)["picture"]
 
 
+def icon_png(shapes: list[dict], out: Path, name: str) -> Path | None:
+    """Rasterise an icon (shape data) with headless Chrome on a mid-grey card; None when Chrome is missing."""
+    import html as H
+    import shutil
+    import tempfile
+    chrome = next((c for c in ("google-chrome", "chromium", "chromium-browser") if shutil.which(c)), None)
+    if not chrome:
+        return None
+    el = []
+    for sh in shapes:
+        a = {"fill": sh.get("fill"), "stroke": sh.get("stroke"), "stroke-width": sh.get("sw"), "opacity": sh.get("opacity")}
+        geo = {"circle": ("cx", "cy", "r"), "ellipse": ("cx", "cy", "rx", "ry"), "rect": ("x", "y", "w", "h", "rx"),
+               "path": ("d",), "polygon": ("points",)}.get(sh.get("t"), ())
+        for k in geo:
+            a[{"w": "width", "h": "height"}.get(k, k)] = sh.get(k)
+        attrs = " ".join(f'{k}="{H.escape(str(v))}"' for k, v in a.items() if v is not None)
+        el.append(f"<{sh.get('t')} {attrs}/>")
+    page = out / f"_icon_{name}.html"
+    png = out / f"_icon_{name}.png"
+    page.write_text(f'<body style="margin:0;background:#3A4150"><svg width="400" height="400" viewBox="0 0 200 200">{"".join(el)}</svg></body>')
+    prof = tempfile.mkdtemp()
+    try:
+        subprocess.run([chrome, "--headless=new", "--no-sandbox", "--disable-gpu", "--hide-scrollbars", "--window-size=400,400",
+                        "--host-resolver-rules=MAP * 127.0.0.1", f"--user-data-dir={prof}", f"--screenshot={png}", page.resolve().as_uri()],
+                       check=True, timeout=60, capture_output=True)
+    except Exception:
+        return None
+    finally:
+        shutil.rmtree(prof, ignore_errors=True)
+    return png if png.exists() else None
+
+
+def checked_icon(cli, name, what, out: Path, res: dict) -> dict:
+    """Draw, then a free vision model says what it sees; one redraw with that feedback when it does not read as `what`."""
+    pic = draw_icon(cli, name, what)
+    png = icon_png(pic["shapes"], out, name)
+    if png is None:
+        return pic
+    sch = {"type": "object", "required": ["looks_like", "matches"], "properties": {"looks_like": {"type": "string"}, "matches": {"type": "boolean"}}}
+    try:
+        v = cli.json_step("iconcheck", (f"What does this simple icon show, in 2-5 words? Would a viewer instantly read it as '{what}'? "
+                                        "matches=true only if yes."), sch, images=[png], max_tokens=400)
+    except StepFailed:
+        return pic
+    res.setdefault("icon_checks", []).append({"icon": name, "what": what, **v})
+    if v["matches"]:
+        return pic
+    return draw_icon(cli, name, f"{what} (a previous drawing looked like '{v['looks_like']}' instead; make the defining features "
+                                "of the real thing obvious: silhouette, proportions, the one detail everyone recognises)")
+
+
 def judge(cli, out, d, facts, rules) -> dict:
     return cli.json_step("judge", (
         "You judge a 9:16 YouTube Short from its one-frame-per-second contact sheet (first image, timestamps top-left) and "
@@ -382,7 +433,7 @@ def run(a) -> dict:
     icons = {}
     for name, spec in list((beats.get("icons") or {}).items())[:2]:
         what = spec.get("what") if isinstance(spec, dict) else str(spec)
-        icons[name] = draw_icon(cli, name, what or name)
+        icons[name] = checked_icon(cli, name, what or name, out, res)
     sources = []
     for f in sorted(facts, key=lambda f: "wikipedia" in f["source_url"]):   # named institutions first
         if f["source_url"] not in [s["url"] for s in sources]:
