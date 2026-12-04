@@ -55,6 +55,7 @@ jobs:
       TTS_BACKEND: kokoro
       PYTHON_DOTENV_DISABLED: "1"
       HF_HOME: ${{ github.workspace }}/.hf
+      PIPER_VOICES_DIR: ${{ github.workspace }}/.piper
     steps:
       - if: github.event_name == 'workflow_dispatch' && inputs.channel != 'all' && inputs.channel != matrix.channel
         run: echo "SKIP_CHANNEL=1" >> "$GITHUB_ENV"
@@ -123,12 +124,14 @@ jobs:
         run: |
           pip install -r requirements.txt -r lab-src/requirements.txt
           pip install torch --index-url https://download.pytorch.org/whl/cpu
-          pip install kokoro soundfile "misaki[zh]" fugashi jaconv mojimoji unidic-lite pyopenjtalk-plus fonttools
+          pip install kokoro soundfile "misaki[zh]" piper-tts fugashi jaconv mojimoji unidic-lite pyopenjtalk-plus fonttools
       - uses: actions/cache@v4
         if: env.SKIP_CHANNEL != '1'
         with:
-          path: .hf
-          key: tts-lab-${{ matrix.style }}-v1
+          path: |
+            .hf
+            .piper
+          key: tts-lab-${{ matrix.style }}-v2-piper
       - name: Remotion
         if: env.SKIP_CHANNEL != '1'
         working-directory: lab-src/motion
@@ -146,6 +149,7 @@ jobs:
           RID: ${{ matrix.channel }}-${{ github.run_id }}
         run: |
           if [ "$STYLE" = chant ]; then
+            cp lab/chant/lang_counts.json /tmp/lang_base.json
             python lab/chant/test_offline.py
             python lab/chant/daily.py --id "$RID" --max-usd 0.60
           else
@@ -170,9 +174,15 @@ jobs:
         run: |
           git config user.name "lab-bot"; git config user.email "lab-bot@users.noreply.github.com"
           cp "$UF" /tmp/used_new.json
+          LC=lab/chant/lang_counts.json
+          if [ "${{ matrix.style }}" = chant ]; then cp $LC /tmp/lang_now.json; fi
           for i in 1 2 3 4 5; do
             git fetch -q origin shorts-test && git checkout -q -f -B shorts-test origin/shorts-test
             python -c "import json,os,sys;f=sys.argv[1];u=json.load(open(f)) if os.path.exists(f) else [];[u.append(w) for w in json.load(open('/tmp/used_new.json')) if w not in u];open(f,'w').write(json.dumps(u,ensure_ascii=False))" "$UF"
+            if [ -f /tmp/lang_now.json ]; then
+              python -c "import json;b=json.load(open('/tmp/lang_base.json'));n=json.load(open('/tmp/lang_now.json'));f='$LC';c=json.load(open(f));[c.__setitem__(k,c.get(k,0)+n[k]-b.get(k,0)) for k in n];open(f,'w').write(json.dumps(c,indent=0,sort_keys=True))"
+              git add $LC
+            fi
             git add "$UF"; git diff --cached --quiet && break
             git commit -qm "used words [skip ci]" && git push -q origin shorts-test && break
             sleep $((RANDOM % 10 + 3))
