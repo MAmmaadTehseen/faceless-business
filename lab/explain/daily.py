@@ -260,6 +260,13 @@ def number_errors(d: dict, facts: list[dict], q: dict | None) -> list[str]:
     if q:
         allowed |= _digits(q["ref"])
     allowed |= {"1", "2", "3", "4", "5", "10"}   # counts like 'two people', 'one word'
+    base = [float(x) for x in allowed if re.fullmatch(r"\d+(\.\d+)?", x) and float(x) > 0]
+    for x in base:   # ratios and differences of two checked numbers (computed, not invented): '3.5 times', '93 more'
+        for y in base:
+            if x != y:
+                for v in (x / y, x - y):
+                    if v > 0:
+                        allowed |= {f"{v:.0f}", f"{v:.1f}"}
 
     def ok(n):
         if n in allowed or any(n == a.split(".")[0] for a in allowed):
@@ -289,7 +296,7 @@ def write_beats(cli, key, cfg, text, topic, facts, q, strict) -> dict:
          "Rules: 6-9 beats; each beat = one or two spoken sentences of at most 20 words (a picture held longer looks static) ('say', plain spoken English, numbers as digits) + one "
          "visual that shows exactly what is said; every label reads as a complete phrase (e.g. '600 times heavier than a human "
          "heart', never a clipped fragment). Count-up numbers: put the number in a bignum beat that lasts at least 2 sentences "
-         "only if the number is the point. Total 85-115 words (about 35 seconds). Beat 1 is the hook: its first "
+         "only if the number is the point. Total 90-105 words (count them; about 35 seconds). Beat 1 is the hook: its first "
          "is ONE sentence only: a question or surprising claim of at most 12 words that names the real subject; visual type hook. "
          "Keep the payoff for the second half. Vary the visuals (no type more than twice, except people on manners topics). "
          f"The last beat: visual takeaway (one line that sums it up) and its say ends with exactly this sentence: '{CTA[key]}' "

@@ -423,6 +423,19 @@ def _split_say(say: str) -> tuple[str, str] | None:
     return left + ".", right[0].upper() + right[1:]
 
 
+def tidy_visual_texts(d: dict) -> None:
+    """In place: the spoken 'Follow for ...' line never belongs on a card, and a takeaway card keeps one sentence."""
+    for b in d.get("beats") or []:
+        v = b.get("visual") or {}
+        for k in ("text", "label", "claim"):
+            if isinstance(v.get(k), str):
+                v[k] = re.sub(r"\s*Follow for\b[^.?!]*[.?!]?\s*$", "", v[k]).strip()
+        if v.get("type") == "takeaway" and isinstance(v.get("text"), str):
+            first = re.split(r"(?<=[.?!])\s+", v["text"])[0]
+            if not fit(v["text"], 760, 3, range(84, 47, -4)) and fit(first, 760, 3, range(84, 47, -4)):
+                v["text"] = first
+
+
 def split_long_beats(d: dict) -> None:
     """In place: a beat whose narration is over 20 words becomes two beats (the picture is held over the second half
     with a gentle variation), instead of failing the 20-word rule. Max 10 beats."""
@@ -699,6 +712,7 @@ def layout_errors(d: dict, cfg: dict | None = None) -> list[str]:
     """Layout check without TTS (beats get nominal 90-frame windows). Used as the model's repair check."""
     cfg = cfg or channel_cfg(d["channel"])
     split_long_beats(d)   # deterministic fixes first (in place), so a repair call is never spent on them
+    tidy_visual_texts(d)
     e = data_errors(d, bool(cfg.get("strict_sources")))
     if e:
         return e
