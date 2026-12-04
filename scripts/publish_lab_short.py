@@ -26,6 +26,65 @@ from pipeline.db import DB  # noqa: E402
 from pipeline.publish import mark_published_now, publish_short  # noqa: E402
 
 
+FB_PER_DAY = 2            # owner 2026-12-05: fewer, better Facebook Reels per Page
+FB_MIN_SCORE = 78         # judge score below this: YouTube/Instagram only
+FB_PEAK_UTC = (15, 1)     # 20:00 Pakistan evening, then 20:00 US Eastern (01:00 UTC next day)
+FB_QUESTION = {"chant": "Which language sounds best to you?",
+               "explain": "Did you know this? Tell us in the comments."}
+
+
+def facebook_caption(d: dict, style: str) -> str:
+    """Native Facebook caption: hook line, one question, 3-5 hashtags, no links."""
+    hook = (d.get("hook") or d.get("title") or "").strip()
+    tags = [h for h in d.get("hashtags", []) if h.lower() not in ("#shorts", "#short")][:5]
+    if len(tags) < 3:
+        tags += [t for t in ("#reels", "#facts", "#learn") if t not in tags][:3 - len(tags)]
+    return f"{hook}\n\n{FB_QUESTION.get(style, FB_QUESTION['explain'])}\n\n{' '.join(tags)}"
+
+
+def facebook_slot(db, channel_key: str, now: datetime) -> datetime | None:
+    """Next free peak time for this Page (at most FB_PER_DAY per UTC day), at least 15 min ahead."""
+    from datetime import timedelta
+    taken = []
+    for p in db.select("publications", {"platform": "facebook"}):
+        if p["content_id"].startswith(channel_key + "-") and p.get("status") == "live" and p.get("publish_at"):
+            taken.append(datetime.fromisoformat(p["publish_at"].replace("Z", "+00:00")))
+    for day in range(0, 4):
+        base = (now + timedelta(days=day)).replace(minute=0, second=0, microsecond=0)
+        for hour in FB_PEAK_UTC:
+            slot = base.replace(hour=hour) + (timedelta(days=1) if hour < 12 else timedelta(0))
+            if slot < now + timedelta(minutes=15) or slot in taken:
+                continue
+            if sum(1 for t in taken if t.date() == slot.date()) >= FB_PER_DAY:
+                continue
+            return slot
+    return None
+
+
+def post_facebook(db, ch, row, d, res, style, video) -> None:
+    from pipeline.publish import meta, record
+    from pipeline.common import now_iso
+    meta.use_channel(ch)
+    if not meta.fb_configured():
+        return
+    score = (res.get("judge") or {}).get("score") or 0
+    if score < FB_MIN_SCORE:
+        print(f"facebook: skipped {row['id']} (judge {score} < {FB_MIN_SCORE}; only the stronger Shorts go to Facebook)")
+        return
+    slot = facebook_slot(db, ch.key, datetime.now(timezone.utc))
+    if not slot:
+        print(f"facebook: skipped {row['id']} (Page already has {FB_PER_DAY} Reels planned per day)")
+        return
+    try:
+        r = meta.publish_facebook_reel(video, facebook_caption(d, style), publish_at=slot)
+        record(db, {"content_id": row["id"], "platform": "facebook", "platform_id": r["id"], "url": r.get("url"),
+                    "privacy": "public", "status": "live", "publish_at": slot.isoformat(), "published_at": now_iso()},
+               on="content_id,platform")
+        print(f"facebook: reel {r['id']} scheduled for {slot.isoformat()}")
+    except Exception as e:
+        print(f"::warning::facebook failed for {row['id']}: {type(e).__name__}: {str(e)[:200]}")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--channel", required=True)
@@ -76,11 +135,14 @@ def main() -> None:
         # Stays unlisted until the owner has watched the first ones and setting review_ok_<key> is true.
         privacy = "unlisted"
         print(f"::notice::{cid}: owner review period, uploaded unlisted (set review_ok_{ch.key}=true to go public)")
-    results = publish_short(db, row, ch, privacy)
+    results = publish_short(db, row, ch, privacy, facebook=False)
+    if privacy == "public":
+        style = "chant" if "/chant/" in str(a.data) else "explain"
+        post_facebook(db, ch, row, d, res, style, video)
     mark_published_now(db, cid)
     print(json.dumps(results, indent=1))
     from pipeline.publish import meta
-    wanted = {"youtube"} | ({p for p, ok in (("instagram", meta.ig_configured()), ("facebook", meta.fb_configured())) if ok}
+    wanted = {"youtube"} | ({p for p, ok in (("instagram", meta.ig_configured()),) if ok}
                             if privacy == "public" else set())
     missing = wanted - {r["platform"] for r in results}
     if "youtube" in missing:

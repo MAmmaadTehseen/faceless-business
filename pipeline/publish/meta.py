@@ -206,7 +206,8 @@ def publish_instagram_reel(video: Path, caption: str, thumb_offset_ms: int = 200
     return {"id": p["id"], "url": perm}
 
 
-def publish_facebook_reel(video_path: Path, description: str) -> dict:
+def publish_facebook_reel(video_path: Path, description: str, publish_at: "datetime | None" = None) -> dict:
+    """Upload a Page Reel. With publish_at (10 min to 29 days ahead) Facebook publishes it at that time."""
     page = _current.env("META_PAGE_ID")
     s = _publish_response(requests.post(f"{G}/{page}/video_reels", data={"upload_phase": "start", "access_token": _tok()}, timeout=60))
     if "video_id" not in s:
@@ -218,8 +219,11 @@ def publish_facebook_reel(video_path: Path, description: str) -> dict:
                            headers={"Authorization": f"OAuth {_tok()}", "offset": "0", "file_size": str(size)}, data=f, timeout=600))
     if not up.get("success"):
         raise RuntimeError(f"facebook reel upload failed: {up}")
-    fin = _publish_response(requests.post(f"{G}/{page}/video_reels", data={"upload_phase": "finish", "video_id": vid, "video_state": "PUBLISHED",
-                                                         "description": description[:5000], "access_token": _tok()}, timeout=60))
+    data = {"upload_phase": "finish", "video_id": vid, "video_state": "PUBLISHED",
+            "description": description[:5000], "access_token": _tok()}
+    if publish_at is not None:
+        data.update({"video_state": "SCHEDULED", "scheduled_publish_time": str(int(publish_at.timestamp()))})
+    fin = _publish_response(requests.post(f"{G}/{page}/video_reels", data=data, timeout=60))
     if not fin.get("success"):
         raise RuntimeError(f"facebook reel finish failed: {fin}")
     log.info("facebook: reel %s", vid)

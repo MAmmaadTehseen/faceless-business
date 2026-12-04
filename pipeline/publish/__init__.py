@@ -570,7 +570,11 @@ class _NotConnected(Exception):
     """The channel has no account on this platform yet."""
 
 
-def publish_short(db, short_row, channel, privacy, long_url=None, *, slot=None, queue_youtube=False):
+class _SkipFacebook(Exception):
+    """Facebook handled by the caller."""
+
+
+def publish_short(db, short_row, channel, privacy, long_url=None, *, slot=None, queue_youtube=False, facebook=True):
     youtube.use_channel(channel); meta.use_channel(channel)
     s = dict(short_row)
     if s.get("placeholder") or s.get("qa_status") != "passed":
@@ -620,6 +624,8 @@ def publish_short(db, short_row, channel, privacy, long_url=None, *, slot=None, 
             log.error("instagram failed: %s", e)
             record(db, {"content_id": s["id"], "platform": "instagram", "status": "failed", "error": str(e)[:500]}, on="content_id,platform")
         try:
+            if not facebook:
+                raise _SkipFacebook()
             if not meta.fb_configured():
                 raise _NotConnected("facebook")
             if fb and fb.get("platform_id"):
@@ -629,6 +635,8 @@ def publish_short(db, short_row, channel, privacy, long_url=None, *, slot=None, 
             record(db, {"content_id": s["id"], "platform": "facebook", "platform_id": r["id"], "url": r.get("url"), "privacy": "public",
                                        "status": "live", "published_at": now_iso()}, on="content_id,platform")
             results.append({"platform": "facebook", "content_id": s["id"], **r})
+        except _SkipFacebook:
+            pass  # the caller posts the Facebook Reel itself (scripts/publish_lab_short.py)
         except _NotConnected:
             log.info("facebook: %s has no Facebook Page connected; skipped", channel.key)
         except Exception as e:
