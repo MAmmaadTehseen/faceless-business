@@ -7,6 +7,8 @@ import { C, FONT, W, H, clamp01, easeOutBack, easeOutCubic, mix, prog, rgba } fr
 import { Captions, CapEvent, useKitFont } from "./kit/text";
 import { Grain } from "./kit/world";
 import { People, Pose } from "./explain/People";
+import { OrbitRing, Planet, SpaceSky } from "./kit/space";
+import { StarField, makeStars } from "./kit/world";
 
 const AR_FONT = "Noto Naskh Arabic Bold";
 type Box = { x: number; y: number; w: number; h: number };
@@ -256,6 +258,18 @@ const Backdrop: React.FC<{ p: ExplainProps; f: number }> = ({ p, f }) => {
         <rect x={0} y={0} width={W} height={H} fill={mix(p.bg, "#6B4A22", 0.35)} />
         {g}
         <rect x={18} y={18} width={W - 36} height={H - 36} rx={20} fill="none" stroke={rgba("#F3E3C3", 0.14)} strokeWidth={3} />
+      </g>
+    );
+  }
+  if (t.bg === "space") {
+    // deep navy sky, slow-turning star field, a lit planet with its terminator and an orbit ring (Escape Velocity)
+    const stars = makeStars(p.seed, 1.4);
+    return (
+      <g>
+        <SpaceSky w={W} h={H} />
+        <StarField stars={stars} frame={f} ox={540} oy={960} rot={f * 0.0006} />
+        <OrbitRing x={900} y={1640} r={520} color={p.accent} opacity={0.22} dash={14} offset={-f * 0.6} width={3} />
+        <Planet id="bgplanet" x={900 + 6 * Math.sin(f / 200)} y={1640} r={300} color="#3A5BA0" lx={300} ly={900} />
       </g>
     );
   }

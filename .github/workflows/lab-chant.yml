@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        theme: [nature]
+        theme: [escapevelocity]
     env:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       LUNAROUTE_API_KEY: ${{ secrets.LUNAROUTE_API_KEY }}
@@ -76,12 +76,17 @@ jobs:
         run: |
           [[ "$MAX_USD" =~ ^[0-9]+(\.[0-9]+)?$ ]] || { echo "invalid max_usd" >&2; exit 1; }
           cp lab/chant/lang_counts.json /tmp/lang_base.json
-          python lab/chant/daily.py --theme "$THEME" --id "auto-$THEME" --max-usd "$MAX_USD"
+          if [ -d "lab/explain/channels/$THEME" ]; then
+            python lab/explain/daily.py --channel "$THEME" --id "$THEME-${{ github.run_id }}" --max-usd "$MAX_USD"
+          else
+            python lab/chant/daily.py --theme "$THEME" --id "auto-$THEME" --max-usd "$MAX_USD"
+          fi
       - name: Remember used words and language counts (no new run is started by this push)
         if: success()
         run: |
           git config user.name "lab-bot"; git config user.email "lab-bot@users.noreply.github.com"
           cp lab/chant/used.json /tmp/used.json; cp lab/chant/lang_counts.json /tmp/lang_now.json
+          export UT="lab/explain/used_${{ matrix.theme }}.json"; [ -f "$UT" ] && cp "$UT" /tmp/used_topics.json || echo "[]" > /tmp/used_topics.json
           for i in 1 2 3 4 5; do
             git fetch -q origin shorts-test && git checkout -q -f -B shorts-test origin/shorts-test
             python - <<'PY'
@@ -94,8 +99,14 @@ jobs:
           for k in now:   # add only this run's increments to whatever the other runs already pushed
               c[k] = c.get(k, 0) + now[k] - base.get(k, 0)
           open("lab/chant/lang_counts.json", "w").write(json.dumps(c, indent=0, sort_keys=True))
+          import os
+          ut, new = os.environ["UT"], json.load(open("/tmp/used_topics.json"))
+          if new:
+              old = json.load(open(ut)) if os.path.exists(ut) else []
+              old += [t for t in new if t.lower() not in [x.lower() for x in old]]
+              open(ut, "w").write(json.dumps(old, indent=0, ensure_ascii=False))
           PY
-            git add lab/chant/used.json lab/chant/lang_counts.json; git diff --cached --quiet && break
+            git add lab/chant/used.json lab/chant/lang_counts.json lab/explain/used_*.json 2>/dev/null; git diff --cached --quiet && break
             git commit -qm "used words + language counts [skip ci]" && git push -q origin shorts-test && break
             sleep $((RANDOM % 10 + 3))
           done

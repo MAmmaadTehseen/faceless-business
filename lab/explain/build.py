@@ -53,7 +53,7 @@ SRC = {"x": 56, "y": 1262, "w": 864, "h": 46}
 CAP = {"y": 1392, "size": 76, "gap": 30, "pad": 14}
 CAP_BOX = {"x": 70, "y": 1318, "w": 850, "h": 110}
 # Kokoro speed per voice so every channel lands near 170-180 wpm (af_nicole is a slow, breathy voice: ~108 wpm at 1.0)
-VOICE_SPEED = {"bf_emma": 1.15, "af_sarah": 1.1, "am_onyx": 1.05, "bm_fable": 1.16, "am_adam": 1.16, "af_aoede": 1.2}
+VOICE_SPEED = {"bf_emma": 1.15, "af_sarah": 1.1, "am_onyx": 1.05, "bm_fable": 1.16, "am_adam": 1.16, "af_aoede": 1.2, "af_heart": 1.2}
 PARTS = ("hook", "icon", "bignum", "compare", "map", "timeline", "scale", "people", "quote", "verdict", "takeaway")
 POSES = ("stand", "wave", "handshake", "talk", "listen", "give", "sit", "walk")
 
@@ -66,10 +66,11 @@ THEMES = {
     "blueprint": {"name": "blueprint", "outline": "#DCEBFF", "ow": 2, "lines": False, "bg": "grid", "plateA": 0.5, "blob": False, "soft": False},
     "cartoon": {"name": "cartoon", "outline": "#0B0B10", "ow": 9, "lines": True, "bg": "dots", "plateA": 0.85, "blob": True, "soft": False},
     "storybook": {"name": "storybook", "outline": "#4A2E14", "ow": 5, "lines": True, "bg": "paper", "plateA": 0.6, "blob": True, "soft": True},
+    "space": {"name": "space", "outline": None, "ow": 0, "lines": False, "bg": "space", "plateA": 0.6, "blob": False, "soft": False},
     "geometric": {"name": "geometric", "outline": None, "ow": 0, "lines": False, "bg": "stars", "plateA": 0.6, "blob": False, "soft": False},
 }
 CHANNEL_THEME = {"worldinnumbers": "flat", "howitworksdrawn": "blueprint", "hiddenpowers": "cartoon",
-                 "whereitallbegan": "storybook", "islamheritage": "geometric"}
+                 "whereitallbegan": "storybook", "islamheritage": "geometric", "escapevelocity": "space"}
 
 
 def channel_cfg(key: str) -> dict:
