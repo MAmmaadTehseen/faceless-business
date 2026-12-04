@@ -180,7 +180,10 @@ def pick_words(cli, args) -> list[str]:
     got = cli.json_step("pick", (
         f"Pick 6 everyday English nouns for a language Short (theme: {args.theme}). Each must be one concrete thing that is "
         "easy to draw as an icon, known worldwide, with one obvious, short everyday word in Spanish, French, Italian, Hindi "
-        "and Japanese (no food whose meaning changes by culture, such as bread). Order by how many people would search "
+        "and Japanese. Prefer simple, iconic, visual nouns: nature and sky (moon, star, sun, rain, tree), animals (bird, cat, "
+        "fish), the body (hand, eye), food staples that mean the same everywhere (rice, egg, apple), home objects (door, cup); "
+        "avoid vehicles, abstract ideas and words whose meaning changes by culture (our Shorts: moon, star and bird drew "
+        "5-7x the views of car; no food whose meaning changes by culture, such as bread). Order by how many people would search "
         f"'how to say it in other languages'. Never use: {', '.join(used)}." + (
             f" Viewers asked for these words: {', '.join(sug)}. Put any that fit every rule above first, spelled exactly." if sug else "")).replace(
             "Spanish, French, Italian, Hindi and Japanese", names()),
