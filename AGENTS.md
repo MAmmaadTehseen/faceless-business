@@ -447,7 +447,7 @@ are absent. Review database ACLs/policies as well. The anon check does not test 
 
 ## Comments engine (2026-12-04)
 - `pipeline/engage.py` (engage.yml, 6 h) + `pipeline/sync.py` (fetch). All nine channels' secrets are mapped in
-  engage.yml and sync.yml; a new channel key needs its five secret lines in BOTH files.
+  engage.yml, sync.yml and comments.yml; a new channel key needs its five secret lines in ALL three.
 - Threads: YouTube `commentThreads` part=snippet,replies (same 1 unit; `comments.list` only when a thread has >5
   replies), IG `replies{...}`, FB `comments{...}`. Reply rows are stored as `<root id>.<reply id>`; only threads we are
   in (root is ours, e.g. the Short link comment, or we already replied) are kept. We always answer under the root and
@@ -464,5 +464,12 @@ are absent. Review database ACLs/policies as well. The anon check does not test 
 - Failed sends retry from the saved draft with no model call, max 3 attempts (setting `reply_attempts`). IG/FB reply
   errors now raise (they used to be marked sent). Facebook comments are liked (`auto_like`); YouTube hearts/pins and
   IG likes have no API.
+- Fast check: `pipeline/comment_poll.py` (comments.yml, every 10 min, active channels only; futurework/tradewinds/
+  filmreview stay on the 6-hourly sync). IG: one media comments_count call, reads only media whose count grew (setting
+  `ig_comment_counts_<key>`); FB: one `/{page}/video_reels` call (`fb_comment_counts_<key>`); YouTube at most every
+  30 min per channel: one 1-unit `commentThreads.list(allThreadsRelatedToChannelId)` + 1 unit per thread we replied to
+  in the last 7 days (max 5), booked in the quota ledger and skipped while < 3000 units remain (~340 units/day).
+  Engage runs only for channels with new comments or approved replies. engage.yml shares concurrency group
+  `comments` so the two never reply twice. A new channel key needs its secrets in comments.yml too.
 - Cost: model `claude-sonnet-5-5` on anthropic (`LLM_MODEL_REPLY` overrides), one batched call per channel per run,
   hard cap setting `engage_budget_usd` (default 10) of month-to-date `engage` costs. Measured Oct-Dec 2026: $0.09 total.

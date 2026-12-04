@@ -236,25 +236,49 @@ def comments(video_id: str, max_results: int = 50) -> list[dict]:
         return []
     me = _my_channel_id()
     out = []
+    for it in res.get("items", []):
+        out.extend(thread_rows(it, me))
+    return out
 
+
+def thread_rows(item: dict, me: str) -> list[dict]:
+    """One commentThreads item -> the top-level comment plus its replies (`<top id>.<reply id>`)."""
     def row(c, parent=None):
         s = c["snippet"]
         return {"platform_comment_id": c["id"] if parent is None or "." in c["id"] else f"{parent}.{c['id']}",
                 "author": s.get("authorDisplayName"), "text": s.get("textDisplay", ""), "posted_at": s.get("publishedAt"),
                 "is_own": s.get("authorChannelId", {}).get("value") == me}
 
-    for it in res.get("items", []):
-        top = it["snippet"]["topLevelComment"]
-        out.append(row(top))
-        replies = it.get("replies", {}).get("comments", [])
-        total = int(it["snippet"].get("totalReplyCount") or 0)
-        if total > len(replies):
-            try:  # commentThreads carries at most 5 replies; read the rest (1 unit) only for longer threads
-                replies = yt().comments().list(part="snippet", parentId=top["id"], maxResults=100, textFormat="plainText").execute().get("items", [])
-            except Exception as e:
-                log.warning("reply fetch failed for %s: %s", top["id"], e)
-        out.extend(row(r, top["id"]) for r in replies)
+    top = item["snippet"]["topLevelComment"]
+    out = [row(top)]
+    replies = item.get("replies", {}).get("comments", [])
+    total = int(item["snippet"].get("totalReplyCount") or 0)
+    if total > len(replies):
+        try:  # commentThreads carries at most 5 replies; read the rest (1 unit) only for longer threads
+            replies = yt().comments().list(part="snippet", parentId=top["id"], maxResults=100, textFormat="plainText").execute().get("items", [])
+        except Exception as e:
+            log.warning("reply fetch failed for %s: %s", top["id"], e)
+    out.extend(row(r, top["id"]) for r in replies)
     return out
+
+
+def channel_threads(max_results: int = 50) -> list[tuple[str, list[dict]]]:
+    """Newest comment threads across ALL of the selected channel's videos in one 1-unit call:
+    [(video id, rows)], rows as in `comments()`."""
+    me = _my_channel_id()
+    res = yt().commentThreads().list(part="snippet,replies", allThreadsRelatedToChannelId=me, maxResults=max_results,
+                                     order="time", textFormat="plainText").execute()
+    return [(it["snippet"].get("videoId"), thread_rows(it, me)) for it in res.get("items", [])]
+
+
+def thread_replies(root_id: str) -> list[dict]:
+    """Replies under one top-level comment (1 unit), as `<root>.<reply>` rows."""
+    me = _my_channel_id()
+    res = yt().comments().list(part="snippet", parentId=root_id, maxResults=100, textFormat="plainText").execute()
+    return [{"platform_comment_id": r["id"] if "." in r["id"] else f"{root_id}.{r['id']}",
+             "author": r["snippet"].get("authorDisplayName"), "text": r["snippet"].get("textDisplay", ""),
+             "posted_at": r["snippet"].get("publishedAt"),
+             "is_own": r["snippet"].get("authorChannelId", {}).get("value") == me} for r in res.get("items", [])]
 
 
 def thread_root(comment_id: str) -> str:

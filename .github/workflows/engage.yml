@@ -29,6 +29,7 @@ jobs:
         run: python3 ops/homelab/slot_guard.py
   engage:
     needs: guard
+    concurrency: { group: comments, cancel-in-progress: false }  # never alongside comments.yml
     if: needs.guard.outputs.proceed == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
