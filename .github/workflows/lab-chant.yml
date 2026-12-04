@@ -36,9 +36,10 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: "22", cache: npm, cache-dependency-path: motion/package-lock.json }
       - name: System packages (ffmpeg, espeak-ng, Noto fonts for every script)
+        timeout-minutes: 25
         run: |
           for i in 1 2 3 4; do
-            sudo apt-get update -qq && sudo apt-get install -y -qq --fix-missing ffmpeg fonts-dejavu-core espeak-ng libfribidi0 libraqm0 \
+            sudo timeout 300 apt-get update -qq && sudo timeout 600 apt-get install -y -qq --fix-missing ffmpeg fonts-dejavu-core espeak-ng libfribidi0 libraqm0 \
               fonts-noto-core fonts-noto-cjk fonts-noto-extra && break
             echo "apt retry $i"; sleep 30
           done
