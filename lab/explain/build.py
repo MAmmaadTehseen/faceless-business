@@ -168,6 +168,8 @@ def data_errors(d: dict, strict: bool = False) -> list[str]:
             continue
         if not b.get("say", "").strip():
             e.append(f"beat {n}: empty say")
+        if re.search(r"\d\.\d{3,}", b.get("say", "") + json.dumps(b.get("visual") or {})):
+            e.append(f"beat {n}: round long decimals (say 42.2 km, not 42.195 km); keep at most 2 decimals")
         if len(b.get("say", "").split()) > 20:
             e.append(f"beat {n}: say is longer than 20 words (a picture held over ~6 s looks static); split it into two beats")
         if t in ("hook", "icon") and v.get("icon") not in (d.get("icons") or {}):
@@ -706,7 +708,17 @@ def main():
             raise SystemExit("layout: " + "; ".join(errs[:6]))
     if cmd in ("audio", "all"):
         assets()
-        kit.build_audio(sp, out)
+        st = kit.build_audio(sp, out)
+        # free pre-render fix: a slow voice/script is re-voiced faster once (Kokoro is local), so the speech-rate,
+        # length and hook-time checks pass without a paid repair; never above 1.35x
+        for _ in range(2):
+            if not (st["wpm_all"] < 160 or st["seconds"] > 48 or st["hook_end_s"] > 4.0) or sp.paragraphs()[0]["speed"] >= 1.35:
+                break
+            k = max(178 / max(st["wpm_all"], 1), st["seconds"] / 45, st["hook_end_s"] / 3.7)
+            for p in sp.paragraphs():
+                p["speed"] = round(min(1.35, p["speed"] * k), 3)
+            print(f"re-voicing at speed {sp.paragraphs()[0]['speed']} (wpm {st['wpm_all']}, {st['seconds']} s)", flush=True)
+            st = kit.build_audio(sp, out)
     if cmd == "stills":
         assets()
         scale, frs = 0.5, []

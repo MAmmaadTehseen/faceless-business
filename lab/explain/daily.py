@@ -284,7 +284,23 @@ def write_beats(cli, key, cfg, text, topic, facts, q, strict) -> dict:
               "companion as a figure; people beats are only for everyday good manners. Say 'peace be upon him' after the "
               "Prophet's name if you mention him.")
 
-    return cli.json_step("beats", p, BEATS_SCHEMA, max_tokens=7000, check=beats_check(key, cfg, facts, q))
+    beats = cli.json_step("beats", p, BEATS_SCHEMA, max_tokens=7000, check=beats_check(key, cfg, facts, q))
+    # free pre-render check: the on-screen question must be answered by the narration (the judge blocked a Hubble Short
+    # whose headline asked 'why' and never said); one rewrite with the reason when it is not
+    sch = {"type": "object", "required": ["delivers", "why"], "properties": {"delivers": {"type": "boolean"}, "why": {"type": "string"}}}
+    try:
+        v = cli.json_step("promise", (
+            f"On-screen headline for the whole Short: {beats['hook_title']!r}. Title: {beats['title']!r}. Narration: "
+            + " ".join(b["say"] for b in beats["beats"]) + "\nDoes the narration clearly deliver what the headline and title "
+            "promise (if they ask a question, is the answer said plainly)? delivers=false with a one-sentence reason if not."),
+            sch, max_tokens=600)
+    except StepFailed:
+        return beats
+    if v["delivers"]:
+        return beats
+    return cli.json_step("beats", p + f"\n\nA reviewer rejected your previous draft: {v['why']} Make the headline and title "
+                         "promise exactly what the narration delivers, or answer the question plainly.", BEATS_SCHEMA,
+                         max_tokens=7000, check=beats_check(key, cfg, facts, q))
 
 
 METRIC_WORDS = ("land", "total", "water", "surface", "nominal", "ppp", "per capita", "gdp", "population", "metro", "metropolitan",
