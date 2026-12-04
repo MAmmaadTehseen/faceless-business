@@ -18,7 +18,7 @@ const FLAT: Theme = { name: "flat", outline: null, ow: 0, lines: false, bg: "pla
 export type ExplainProps = {
   frames: number; seed: string; accent: string; accent2: string; bg: string; chip: Box; head: Box; stage: Box;
   texts: Txt[]; parts: Part[]; icons: Record<string, { shapes: Shape[] }>; captions: CapEvent[]; cap: { y: number; size: number };
-  mode: string; arabic: boolean; theme?: Theme;
+  mode: string; arabic: boolean; theme?: Theme; progress?: { y: number; starts: number[] };
 };
 const th = (p: ExplainProps): Theme => p.theme ?? FLAT;
 
@@ -314,6 +314,25 @@ export const Explain: React.FC<ExplainProps> = (p) => {
         })}
         {p.texts.filter((t) => !t.own && f >= t.from && f < t.to).map((t, i) => <TextItem key={`${t.id}-${i}`} t={t} p={p} f={f} />)}
         <Captions events={p.captions} frame={f} y={p.cap.y} size={p.cap.size} />
+        {p.progress ? (() => {
+          // beat progress: one segment per beat, the current one filling (keeps the lower frame alive)
+          const st = p.progress.starts, n = st.length, gap = 12, x0 = 140, w = (700 - gap * (n - 1)) / n;
+          return (
+            <g>
+              {st.map((s0, i) => {
+                const s1 = i + 1 < n ? st[i + 1] : p.frames;
+                const u = clamp01((f - s0) / Math.max(1, s1 - s0));
+                const x = x0 + i * (w + gap);
+                return (
+                  <g key={i}>
+                    <rect x={x} y={p.progress!.y} width={w} height={10} rx={5} fill={rgba("#F5F7FA", 0.18)} />
+                    <rect x={x} y={p.progress!.y} width={w * u} height={10} rx={5} fill={p.accent} />
+                  </g>
+                );
+              })}
+            </g>
+          );
+        })() : null}
         <Grain frame={f} seed={p.seed} opacity={0.05} />
       </svg>
     </AbsoluteFill>

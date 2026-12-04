@@ -255,7 +255,7 @@ def write_beats(cli, key, cfg, text, topic, facts, q, strict) -> dict:
          "visual that shows exactly what is said; every label reads as a complete phrase (e.g. '600 times heavier than a human "
          "heart', never a clipped fragment). Count-up numbers: put the number in a bignum beat that lasts at least 2 sentences "
          "only if the number is the point. Total 85-115 words (about 35 seconds). Beat 1 is the hook: its first "
-         "sentence is a question or surprising claim of at most 12 words that names the real subject; visual type hook. "
+         "is ONE sentence only: a question or surprising claim of at most 12 words that names the real subject; visual type hook. "
          "Keep the payoff for the second half. Vary the visuals (no type more than twice, except people on manners topics). "
          f"The last beat: visual takeaway (one line that sums it up) and its say ends with exactly this sentence: '{CTA[key]}' "
          "Write like a top science communicator: every sentence adds a fact, a comparison a viewer can picture, or the "
@@ -293,13 +293,13 @@ def write_beats(cli, key, cfg, text, topic, facts, q, strict) -> dict:
 def draw_icon(cli, name, what) -> dict:
     return cli.json_step("icon", (
         f"Draw '{what}' as a bold, flat-shaded, emoji-like icon made of simple SVG shapes in a 200x200 box (origin top-left, "
-        "keep it inside roughly x 10-190, y 10-195). 8-30 shapes, painted back to front: a soft ground shadow first, main "
+        "keep it inside roughly x 10-190, y 10-195). 8-22 shapes (short path data), painted back to front: a soft ground shadow first, main "
         "forms, a darker shade shape on one side, a light highlight, a dark outline stroke (sw 4-6) on the main silhouette. "
         "Colours #RRGGBB, bright and clear on a dark background. No text, no letters, no faces of real people, no religious "
         "figures. Shape keys: t (circle|ellipse|rect|path|polygon), fill, optional stroke, sw, opacity, cx, cy, r, rx, ry, "
         "x, y, w, h, d (path commands, numbers only), points, anim (none|bob|pulse|spin; at most 2 small parts animated). "
         f"It must read instantly as {what} at 300 px."), {"type": "object", "required": ["picture"], "properties": {"picture": PICTURE}},
-        max_tokens=4000)["picture"]
+        max_tokens=7000)["picture"]
 
 
 def judge(cli, out, d, facts, rules) -> dict:
