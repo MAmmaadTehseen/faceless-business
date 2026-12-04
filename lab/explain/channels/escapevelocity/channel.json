@@ -1,0 +1,130 @@
+{
+  "key": "escapevelocity",
+  "name": "Escape Velocity",
+  "handle": "escapevelocitydaily",
+  "instagram_handle": "escapevelocity.daily",
+  "cross_mention_keywords": [
+    "NASA",
+    "SpaceX",
+    "satellite",
+    "space",
+    "rocket",
+    "lunar",
+    "Mars"
+  ],
+  "cross_mention_line": "More on the space and science side at @{handle}.",
+  "tagline": "Launches, missions and the science that gets us off this rock.",
+  "niche_keywords": [
+    "NASA",
+    "SpaceX launch",
+    "Starship",
+    "Artemis",
+    "Mars mission",
+    "James Webb telescope",
+    "asteroid",
+    "fusion energy",
+    "ESA",
+    "satellite"
+  ],
+  "voice": {
+    "kokoro": "af_heart",
+    "edge": "en-US-AvaMultilingualNeural",
+    "rate": "+2%",
+    "hook_rate": "-6%"
+  },
+  "style": {
+    "accent": [
+      34,
+      211,
+      238
+    ],
+    "bg": [
+      4,
+      7,
+      14
+    ],
+    "caption_colour": "&H00FFFFFF",
+    "caption_outline": "&HA0000000",
+    "font_size_long": 20,
+    "font_size_short": 26,
+    "fonts": {
+      "caption": "BebasNeue-Regular.ttf",
+      "headline": "Exo2-Black.ttf"
+    },
+    "motion": false
+  },
+  "footage": {
+    "providers": [
+      "commons",
+      "nasa",
+      "pixabay",
+      "pexels"
+    ],
+    "nasa": true
+  },
+  "schedule": {
+    "days": [
+      "Mon",
+      "Thu",
+      "Sun"
+    ],
+    "utc_hour": 16
+  },
+  "shorts_per_long": 4,
+  "category_id": "28",
+  "description_footer": "Sources are listed above. Footage courtesy of NASA/ESA and public archives. Narration is AI-generated. Three videos a week: subscribe.",
+  "hashtags": [
+    "Space",
+    "NASA",
+    "SpaceX",
+    "Astronomy",
+    "Rockets"
+  ],
+  "caption_question": "Which mission are you watching next? Tell us in the comments.",
+  "youtube_url": "https://www.youtube.com/@escapevelocitydaily",
+  "topic_playlists": [
+    {
+      "key": "launches",
+      "title": "Rockets and Launches",
+      "cross_mention_keywords": [
+        "SpaceX",
+        "Starship",
+        "rocket",
+        "launch"
+      ]
+    },
+    {
+      "key": "moon",
+      "title": "Moon and Mars",
+      "cross_mention_keywords": [
+        "Artemis",
+        "lunar",
+        "Moon",
+        "Mars"
+      ]
+    },
+    {
+      "key": "cosmos",
+      "title": "Exploring the Universe",
+      "cross_mention_keywords": [
+        "James Webb",
+        "telescope",
+        "asteroid",
+        "galaxy"
+      ]
+    },
+    {
+      "key": "frontiers",
+      "title": "Frontier Science",
+      "cross_mention_keywords": [
+        "fusion",
+        "satellite",
+        "science",
+        "ESA"
+      ]
+    }
+  ],
+  "shorts_same_day": true,
+  "shorts_spacing_hours": 4,
+  "max_youtube_per_day": 3
+}

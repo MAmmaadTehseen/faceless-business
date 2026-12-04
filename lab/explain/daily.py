@@ -40,6 +40,7 @@ FORMATS = {
     "howitworksdrawn": "Kitchen Physics (the science of one everyday food or cooking moment) and How Stuff Works (one machine or object); use icon, bignum, timeline (steps as years is wrong: only real years), compare, verdict for myths",
     "hiddenpowers": "Animal Superpowers (one ability with a measured number and a human comparison: bignum, compare, scale) and Brain Glitch (one well-established perception effect the viewer can try: icon, people, verdict)",
     "whereitallbegan": "One Minute History (one real moment: map + timeline), Word Roots (one English word's documented journey: timeline + map), Myth or Fact (one popular belief: verdict)",
+    "escapevelocity": "Mission Numbers (one real mission or spacecraft: bignum, timeline, scale, compare), Planet Facts (one planet or moon: scale, compare, bignum), Sky Facts (one star, rocket or astronomy measurement: bignum, scale, verdict for a popular space myth); only measured or published numbers, never speculation stated as fact, no 'aliens found' or doom clickbait",
     "islamheritage": "History (real events and places with dates: map + timeline), Scholars & Science (a documented scholar and their work: timeline + icon + bignum), Places & Architecture (real sizes and dates: bignum + scale + map), Adab (everyday good manners acted by the two white-line people: people)",
 }
 
@@ -47,7 +48,8 @@ CTA = {"worldinnumbers": "Follow for one world comparison every day.",
        "howitworksdrawn": "Follow for one everyday thing explained every day.",
        "hiddenpowers": "Follow for one hidden power every day.",
        "whereitallbegan": "Follow for one true origin story every day.",
-       "islamheritage": "Follow for one piece of Islamic heritage every day."}
+       "islamheritage": "Follow for one piece of Islamic heritage every day.",
+       "escapevelocity": "Follow for one space fact every day."}
 
 PART_DOC = """Visual PART types (one per beat; every text short):
 - hook: {"type":"hook","icon":NAME} (beat 1 only; the head plate already shows hook_title)
@@ -110,7 +112,7 @@ def fetch_text(url: str, timeout: float = 12) -> str | None:
 
 RELIABLE = re.compile(r"^https?://([a-z0-9-]+\.)*(wikipedia\.org|britannica\.com|nasa\.gov|noaa\.gov|nih\.gov|[a-z0-9-]+\.gov|"
                       r"[a-z0-9-]+\.edu|[a-z0-9-]+\.ac\.uk|un\.org|who\.int|worldbank\.org|oecd\.org|imf\.org|unesco\.org|"
-                      r"esa\.int|nationalgeographic\.com|si\.edu|nhm\.ac\.uk|amnh\.org|metmuseum\.org|britishmuseum\.org|"
+                      r"esa\.int|jaxa\.jp|iau\.org|eso\.org|jpl\.nasa\.gov|nationalgeographic\.com|si\.edu|nhm\.ac\.uk|amnh\.org|metmuseum\.org|britishmuseum\.org|"
                       r"etymonline\.com|oed\.com|merriam-webster\.com|quran\.com|sunnah\.com|ons\.gov\.uk|stats\.oecd\.org|"
                       r"ourworldindata\.org|iucnredlist\.org|royalsociety\.org|nature\.com|science\.org)(/|$)", re.I)
 
