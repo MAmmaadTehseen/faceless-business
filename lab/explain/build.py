@@ -1,0 +1,676 @@
+"""lab/explain/build.py: build an "explain" Short from lab/explain/<id>.json (written by daily.py).
+
+Usage:
+  .venv/bin/python lab/explain/build.py <id> validate     # data checks + layout (no TTS)
+  .venv/bin/python lab/explain/build.py <id> audio        # TTS (cached), schedule, captions, mix, props
+  .venv/bin/python lab/explain/build.py <id> stills 0 300 # half-size PNG stills -> lab/out/explain-<id>/st/
+  .venv/bin/python lab/explain/build.py <id> video        # render + mux + sheet + checks
+  .venv/bin/python lab/explain/build.py <id> all          # validate, audio, video
+
+One data file = one Short: hook title, 6-10 beats, each {say, visual}. A visual is one typed PART
+(hook, icon, bignum, compare, map, timeline, scale, people, quote, verdict, takeaway). Python owns
+the layout: every text is measured here (PIL, the real fonts) and placed in a box; motion/src/lab/Explain.tsx
+only draws. layout_errors() is also the model-repair check in daily.py, so text that cannot fit is
+rewritten by the model instead of being squeezed.
+"""
+from __future__ import annotations
+
+import json
+import math
+import os
+import re
+import shutil
+import sys
+import types
+from functools import lru_cache
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]
+LAB = REPO / "lab"
+HERE = LAB / "explain"
+sys.path[:0] = [str(LAB / "kit"), str(HERE)]
+import glob  # noqa: E402
+
+_nodes = sorted(glob.glob(os.path.expanduser("~/.nvm/versions/node/v22*/bin")))
+if _nodes and _nodes[-1] not in os.environ["PATH"]:
+    os.environ["PATH"] = _nodes[-1] + os.pathsep + os.environ["PATH"]
+import build as kit  # noqa: E402
+
+kit.NPX = shutil.which("npx") or "npx"
+
+FPS = 30
+TAIL = 24                      # frames after the last word (the takeaway stays)
+FONT = REPO / "assets/fonts/ofl/Poppins-ExtraBold.ttf"
+AR_FONTS = [REPO / "lab/assets/NotoNaskhArabic-Bold.ttf", Path("/usr/share/fonts/truetype/noto/NotoNaskhArabic-Bold.ttf")]
+
+# ------------------------------------------------------------------ layout (px, 1080x1920)
+CHIP = {"x": 56, "y": 118, "w": 0, "h": 58}
+HEAD = {"x": 56, "y": 196, "w": 968, "h": 250}
+STAGE = {"x": 56, "y": 476, "w": 968, "h": 780}
+TEXT_X1 = 920                   # no stage text right of this (Shorts buttons)
+SCX = 488                       # stage text centre: middle of x 56..920 (captions use 495)
+SRC = {"x": 56, "y": 1262, "w": 864, "h": 46}
+CAP = {"y": 1392, "size": 76, "gap": 30, "pad": 14}
+CAP_BOX = {"x": 70, "y": 1318, "w": 850, "h": 110}
+PARTS = ("hook", "icon", "bignum", "compare", "map", "timeline", "scale", "people", "quote", "verdict", "takeaway")
+POSES = ("stand", "wave", "handshake", "talk", "listen", "give", "sit", "walk")
+
+
+# One visual theme per channel (YouTube's inauthentic-content rule: channels must look distinct). Drawn in code only.
+# outline: drawn around icons/bars/plates; lines: icon strokes kept (True) or removed (flat, lineless);
+# bg: background pattern; plate: head/stage plate fill alpha; blob: soft colour glows on/off.
+THEMES = {
+    "flat": {"name": "flat", "outline": None, "ow": 0, "lines": False, "bg": "planes", "plateA": 0.55, "blob": False, "soft": False},
+    "blueprint": {"name": "blueprint", "outline": "#DCEBFF", "ow": 2, "lines": False, "bg": "grid", "plateA": 0.5, "blob": False, "soft": False},
+    "cartoon": {"name": "cartoon", "outline": "#0B0B10", "ow": 9, "lines": True, "bg": "dots", "plateA": 0.85, "blob": True, "soft": False},
+    "storybook": {"name": "storybook", "outline": "#4A2E14", "ow": 5, "lines": True, "bg": "paper", "plateA": 0.6, "blob": True, "soft": True},
+    "geometric": {"name": "geometric", "outline": None, "ow": 0, "lines": False, "bg": "stars", "plateA": 0.6, "blob": False, "soft": False},
+}
+CHANNEL_THEME = {"worldinnumbers": "flat", "howitworksdrawn": "blueprint", "hiddenpowers": "cartoon",
+                 "whereitallbegan": "storybook", "islamheritage": "geometric"}
+
+
+def channel_cfg(key: str) -> dict:
+    return json.loads((HERE / "channels" / key / "channel.json").read_text())
+
+
+# ------------------------------------------------------------------ fonts + measuring
+@lru_cache(maxsize=None)
+def _font(size: int, arabic: bool = False):
+    from PIL import ImageFont
+    if arabic:
+        p = next(p for p in AR_FONTS if p.exists())
+        return ImageFont.truetype(str(p), size, layout_engine=ImageFont.Layout.RAQM)
+    return ImageFont.truetype(str(FONT), size)
+
+
+def is_arabic(t: str) -> bool:
+    return bool(re.search(r"[؀-ۿ]", t))
+
+
+def tw(t: str, size: int) -> float:
+    if is_arabic(t):
+        return _font(size, True).getlength(t, direction="rtl")
+    return _font(size).getlength(t)
+
+
+def text_box(t: str, x: float, y: float, size: int, anchor: str = "start") -> dict:
+    """Ink box of text drawn at baseline y (PIL 'ls' anchor = left/baseline)."""
+    ar = is_arabic(t)
+    f = _font(size, ar)
+    kw = {"direction": "rtl"} if ar else {}
+    l, top, r, b = f.getbbox(t, anchor="ls", **kw)
+    w = f.getlength(t, **kw)
+    x0 = x - (w / 2 if anchor == "middle" else w if anchor == "end" else 0)
+    return {"x": x0 + l, "y": y + top, "w": r - l, "h": b - top}
+
+
+def wrap(text: str, size: int, width: float) -> list[str]:
+    out, cur = [], ""
+    for w in text.split():
+        nxt = (cur + " " + w).strip()
+        if tw(nxt, size) <= width or not cur:
+            cur = nxt
+        else:
+            out.append(cur)
+            cur = w
+    return out + ([cur] if cur else [])
+
+
+def fit(text: str, width: float, max_lines: int, sizes) -> tuple[int, list[str]] | None:
+    """Largest size whose wrap has <= max_lines lines and no line wider than width."""
+    for s in sizes:
+        ls = wrap(text, s, width)
+        if len(ls) <= max_lines and all(tw(x, s) <= width for x in ls):
+            return s, ls
+    return None
+
+
+# ------------------------------------------------------------------ data checks
+def _num(x) -> float | None:
+    try:
+        return float(x)
+    except (TypeError, ValueError):
+        return None
+
+
+def data_errors(d: dict, strict: bool = False) -> list[str]:
+    """Structure + content rules (no layout). Returned as plain-language errors for the model repair."""
+    e = []
+    beats = d.get("beats") or []
+    if not 6 <= len(beats) <= 10:
+        e.append(f"need 6-10 beats, got {len(beats)}")
+    if beats and beats[0].get("visual", {}).get("type") != "hook":
+        e.append("beat 1 visual must be type 'hook'")
+    if beats and beats[-1].get("visual", {}).get("type") != "takeaway":
+        e.append("the last beat visual must be type 'takeaway'")
+    words = sum(len(b.get("say", "").split()) for b in beats)
+    if not 80 <= words <= 125:
+        e.append(f"narration must be 80-125 words in total (30-45 s), got {words}")
+    if beats:
+        first = re.split(r"(?<=[.?!])\s", beats[0].get("say", "").strip())[0]
+        if len(first.split()) > 12:
+            e.append(f"first sentence must be <= 12 words: {first!r}")
+        last = beats[-1].get("say", "")
+        if not re.search(r"\bFollow for\b[^.?!]*[.?!]?\s*$", last):
+            e.append("the last beat's narration must end with one sentence starting 'Follow for ...'")
+        if sum(len(re.findall(r"\bFollow\b", b.get("say", ""))) for b in beats) != 1:
+            e.append("say 'Follow for ...' exactly once, at the very end")
+    used = [b.get("visual", {}).get("type") for b in beats]
+    for i, b in enumerate(beats):
+        v, n = b.get("visual") or {}, i + 1
+        t = v.get("type")
+        if t not in PARTS:
+            e.append(f"beat {n}: unknown visual type {t!r}")
+            continue
+        if not b.get("say", "").strip():
+            e.append(f"beat {n}: empty say")
+        if len(b.get("say", "").split()) > 30:
+            e.append(f"beat {n}: say is longer than 30 words")
+        if t in ("hook", "icon") and v.get("icon") not in (d.get("icons") or {}):
+            e.append(f"beat {n}: icon {v.get('icon')!r} is not in icons")
+        if t == "bignum" and not (v.get("value") and v.get("label")):
+            e.append(f"beat {n}: bignum needs value and label")
+        if t in ("compare", "scale"):
+            for k in ("a", "b"):
+                o = v.get(k) or {}
+                if not o.get("label") or _num(o.get("value")) is None or not o.get("display"):
+                    e.append(f"beat {n}: {t}.{k} needs label, numeric value and display")
+                elif _num(o["value"]) <= 0:
+                    e.append(f"beat {n}: {t}.{k}.value must be > 0")
+            if t == "scale" and all(_num((v.get(k) or {}).get("value")) for k in "ab"):
+                a, b2 = _num(v["a"]["value"]), _num(v["b"]["value"])
+                if min(a, b2) / max(a, b2) < 0.04:
+                    e.append(f"beat {n}: scale ratio below 1:25 cannot be drawn; use compare or bignum")
+        if t == "map":
+            cs = v.get("countries") or []
+            if not 1 <= len(cs) <= 4:
+                e.append(f"beat {n}: map needs 1-4 countries")
+            for c in cs:
+                if country(c) is None:
+                    e.append(f"beat {n}: unknown country {c!r} (use the common English name)")
+        if t == "timeline":
+            pts = v.get("points") or []
+            if not 2 <= len(pts) <= 5:
+                e.append(f"beat {n}: timeline needs 2-5 points")
+            ys = [p.get("year") for p in pts]
+            if any(not re.fullmatch(r"-?\d{1,4}( BCE| CE| AH)?", str(y or "")) for y in ys):
+                e.append(f"beat {n}: timeline years must be numbers like '1492' or '622 CE'")
+        if t == "people":
+            for k in ("left", "right"):
+                if v.get(k) not in POSES:
+                    e.append(f"beat {n}: people.{k} must be one of {list(POSES)}")
+        if t == "quote" and not (v.get("text") and v.get("ref")):
+            e.append(f"beat {n}: quote needs text and ref")
+        if t == "verdict" and v.get("stamp") not in ("MYTH", "FACT"):
+            e.append(f"beat {n}: verdict.stamp must be MYTH or FACT")
+        if t == "takeaway" and not v.get("text"):
+            e.append(f"beat {n}: takeaway needs text")
+    if used.count("takeaway") != 1:
+        e.append("exactly one takeaway beat (the last)")
+    if used.count("hook") != 1:
+        e.append("exactly one hook beat (the first)")
+    if strict:
+        for i, b in enumerate(beats):
+            v = b.get("visual") or {}
+            if v.get("type") == "quote" and not v.get("quran"):
+                e.append(f"beat {i + 1}: on this channel a quote must be the fetched Quran verse (quran: true) or removed")
+            if v.get("type") == "people" and re.search(r"prophet|companion|caliph|sahab", json.dumps(v), re.I):
+                e.append(f"beat {i + 1}: people scenes may never show a prophet or companion")
+    return e
+
+
+# ------------------------------------------------------------------ geography
+ALIASES = {"us": "united states of america", "usa": "united states of america", "united states": "united states of america",
+           "america": "united states of america", "uk": "united kingdom", "britain": "united kingdom",
+           "great britain": "united kingdom", "england": "united kingdom", "south korea": "south korea", "korea": "south korea",
+           "uae": "united arab emirates", "czech republic": "czechia", "holland": "netherlands", "ivory coast": "côte d'ivoire",
+           "turkey": "turkey", "türkiye": "turkey", "drc": "dem. rep. congo", "congo": "dem. rep. congo",
+           "bosnia": "bosnia and herz.", "palestine": "palestine"}
+
+
+@lru_cache(maxsize=1)
+def _geo() -> dict:
+    g = json.loads((REPO / "assets/geo/ne_110m_countries.geojson").read_text())
+    out = {}
+    for f in g["features"]:
+        p = f["properties"]
+        for k in ("NAME", "NAME_LONG", "ADMIN", "NAME_EN"):
+            if p.get(k):
+                out.setdefault(p[k].lower(), f)
+    return out
+
+
+def country(name: str):
+    n = (name or "").strip().lower()
+    return _geo().get(ALIASES.get(n, n)) or _geo().get(n)
+
+
+def _rings(f) -> list[list[tuple[float, float]]]:
+    g = f["geometry"]
+    polys = g["coordinates"] if g["type"] == "MultiPolygon" else [g["coordinates"]]
+    return [ring for poly in polys for ring in poly[:1]]
+
+
+def map_geometry(names: list[str], box: dict) -> dict:
+    """Equirectangular view framed on the named countries (largest polygon each), paths in screen px."""
+    feats = [country(n) for n in names]
+    pts = []
+    for f in feats:
+        rings = sorted(_rings(f), key=len, reverse=True)
+        main = rings[0]
+        mx = sum(p[0] for p in main) / len(main)
+        for r in rings:  # far-away islands (e.g. Alaska for the US is fine, overseas territories are not)
+            cx = sum(p[0] for p in r) / len(r)
+            if abs(cx - mx) < 60:
+                pts += r
+    lon0, lon1 = min(p[0] for p in pts), max(p[0] for p in pts)
+    lat0, lat1 = min(p[1] for p in pts), max(p[1] for p in pts)
+    k = math.cos(math.radians(max(-60, min(60, (lat0 + lat1) / 2))))
+    cx, cy = (lon0 + lon1) / 2, (lat0 + lat1) / 2
+    span_x = max((lon1 - lon0) * k, 24) * 1.35
+    span_y = max(lat1 - lat0, 14) * 1.35
+    scale = min(box["w"] / span_x, box["h"] / span_y)
+
+    def P(lon, lat):
+        return (box["x"] + box["w"] / 2 + (lon - cx) * k * scale, box["y"] + box["h"] / 2 - (lat - cy) * scale)
+    hi = {id(f): i for i, f in enumerate(feats)}
+    land, high, seen = [], [], set()
+    for f in _geo().values():
+        if id(f) in seen:
+            continue
+        seen.add(id(f))
+        d = []
+        for r in _rings(f):
+            q = [P(*p) for p in r]
+            if max(x for x, _ in q) < box["x"] - 50 or min(x for x, _ in q) > box["x"] + box["w"] + 50 or \
+               max(y for _, y in q) < box["y"] - 50 or min(y for _, y in q) > box["y"] + box["h"] + 50:
+                continue
+            d.append("M" + " L".join(f"{x:.1f},{y:.1f}" for x, y in q) + " Z")
+        if not d:
+            continue
+        item = {"f": f, "d": " ".join(d)}
+        if id(f) in hi:
+            item["hi"] = hi[id(f)]
+            high.append(item)
+        else:
+            land.append(item)
+    uniq = [{"d": it["d"]} for it in land]
+    # label anchor: centroid of each highlighted country's main ring, clamped into the box
+    anchors = []
+    for i, f in enumerate(feats):
+        r = sorted(_rings(f), key=len, reverse=True)[0]
+        x, y = P(sum(p[0] for p in r) / len(r), sum(p[1] for p in r) / len(r))
+        anchors.append([round(min(max(x, box["x"] + 40), box["x"] + box["w"] - 40), 1),
+                        round(min(max(y, box["y"] + 40), box["y"] + box["h"] - 40), 1)])
+    return {"land": uniq, "high": [{"d": h["d"], "i": h["hi"]} for h in sorted(high, key=lambda h: h["hi"])],
+            "anchors": anchors, "clip": box}
+
+
+# ------------------------------------------------------------------ layout per part
+class Layout:
+    """Collects texts (measured) and shape rects for one Short; errors are plain language for the model."""
+
+    def __init__(self):
+        self.texts: list[dict] = []
+        self.rects: list[dict] = []
+        self.errors: list[str] = []
+
+    def text(self, tid, t, x, y, size, fill="text", anchor="middle", box="stage", show=(0, 10 ** 6), arabic=False):
+        self.texts.append({"id": tid, "t": t, "x": round(x, 1), "y": round(y, 1), "size": size, "fill": fill,
+                           "anchor": anchor, "box": box, "from": show[0], "to": show[1], "ar": bool(arabic)})
+
+    def block(self, tid, text, cx, top, width, max_lines, sizes, fill="text", show=(0, 10 ** 6), lead=1.18, what=""):
+        """Wrapped, centred text block starting at `top`; returns its bottom y."""
+        r = fit(text, width, max_lines, sizes)
+        if r is None:
+            self.errors.append(f"{what or tid}: text {text!r} is too long; shorten it")
+            r = (sizes[-1], wrap(text, sizes[-1], width)[:max_lines])
+        s, lines = r
+        y = top
+        for i, ln in enumerate(lines):
+            y += s * (0.92 if i == 0 else lead)
+            self.text(f"{tid}{i}", ln, cx, y, s, fill, "middle", show=show, arabic=is_arabic(ln))
+        return y + s * 0.3
+
+
+def part_geometry(L: Layout, i: int, v: dict, d: dict, show: tuple[int, int], tail_to: int) -> dict:
+    """Geometry for beat i's visual. Text goes into L; returns the drawing data for Explain.tsx."""
+    S = STAGE
+    cx = SCX
+    t = v["type"]
+    g: dict = {"type": t}
+    what = f"beat {i + 1} ({t})"
+    if t in ("hook", "icon"):
+        size = 540 if t == "hook" else 480
+        g["icon"] = v["icon"]
+        top = S["y"] + (60 if v.get("label") else 110)
+        g["box"] = {"x": cx - size / 2, "y": top, "w": size, "h": size}
+        if v.get("label"):
+            L.block(f"b{i}lab", v["label"], cx, top + size + 30, 800, 2, range(64, 39, -4), show=show, what=what + " label")
+    elif t == "bignum":
+        val = str(v["value"]).strip()
+        r = fit(val, 800, 1, range(230, 95, -10))
+        if r is None:
+            L.errors.append(f"{what}: value {val!r} is too long for one line; shorten it (max ~9 characters)")
+            r = (100, [val])
+        s = r[0]
+        g["value"], g["size"], g["y"] = val, s, S["y"] + 380
+        L.texts.append({"id": f"b{i}val", "t": val, "x": cx, "y": S["y"] + 380, "size": s, "fill": "accent", "anchor": "middle",
+                        "box": "stage", "from": show[0], "to": show[1], "ar": False, "dyn": True})
+        L.block(f"b{i}lab", v["label"], cx, S["y"] + 470, 800, 3, range(60, 37, -4), show=show, what=what + " label")
+    elif t in ("compare", "scale"):
+        a, b = v["a"], v["b"]
+        va, vb = _num(a["value"]), _num(b["value"])
+        top = S["y"] + 70
+        if v.get("year") or v.get("unit"):
+            cap = " · ".join(x for x in (str(v.get("unit") or "").strip(), str(v.get("year") or "").strip()) if x)
+            L.block(f"b{i}cap", cap, cx, S["y"] + 6, 800, 1, range(40, 27, -2), fill="muted", show=show, what=what + " unit/year")
+        base = S["y"] + 640
+        hmax = 470 if t == "compare" else 490
+        m = max(va, vb)
+        cols = []
+        for k, o, val, x in (("a", a, va, SCX - 200), ("b", b, vb, SCX + 200)):
+            h = max(10.0, hmax * val / m)
+            w = 230 if t == "compare" else (230 * h / hmax if o.get("icon") is None else h)
+            w = max(w, 24) if t == "scale" else w
+            cols.append({"k": k, "x": x, "h": round(h, 1), "w": round(min(w, 330), 1), "base": base, "icon": o.get("icon")})
+            L.block(f"b{i}{k}val", str(o["display"]), x, base - h - 92, 370, 1, range(64, 35, -4),
+                    fill="accent" if k == "a" else "accent2", show=(show[0] + (26 if k == "a" else 38), show[1]), what=what + f" {k}.display")
+            L.block(f"b{i}{k}lab", o["label"], x, base + 18, 370, 2, range(46, 29, -2), show=show, what=what + f" {k}.label")
+        g["cols"], g["top"] = cols, top
+        # the value text must stay above the stage top and the unit caption
+        for c in cols:
+            if c["base"] - c["h"] - 92 < S["y"] + 50:
+                L.errors.append(f"{what}: internal layout (bar too tall)")
+    elif t == "map":
+        box = {"x": S["x"] + 10, "y": S["y"] + 20, "w": S["w"] - 20, "h": 600}
+        g.update(map_geometry(v["countries"], box))
+        L.block(f"b{i}lab", v.get("label") or ", ".join(v["countries"]), cx, S["y"] + 650, 800, 2, range(58, 35, -4),
+                show=show, what=what + " label")
+    elif t == "timeline":
+        pts = v["points"]
+        n = len(pts)
+        y0, y1 = S["y"] + 60, S["y"] + 720
+        step = (y1 - y0) / max(1, n - 1) if n > 1 else 0
+        lx = 200
+        g["line"] = {"x": lx, "y0": y0, "y1": y0 + step * (n - 1)}
+        g["dots"] = []
+        dur = show[1] - show[0] if show[1] < 10 ** 6 else 90
+        for j, p in enumerate(pts):
+            y = y0 + step * j
+            fr = show[0] + int(min(dur * 0.7, 30 * n) * j / max(1, n))
+            g["dots"].append({"y": round(y, 1), "from": fr})
+            yr = str(p["year"])
+            L.text(f"b{i}y{j}", yr, lx + 50, y - 4 + 20, 58 if n <= 4 else 50, "accent", "start", show=(fr, show[1]))
+            ywid = tw(yr, 58 if n <= 4 else 50)
+            sz = fit(p["label"], TEXT_X1 - (lx + 50 + ywid + 30) - 10, 1, range(44, 27, -2))
+            if sz is None:
+                sz2 = fit(p["label"], TEXT_X1 - (lx + 50) - 10, 1, range(40, 27, -2))
+                if sz2 is None or n == 5 and step < 120:
+                    L.errors.append(f"{what}: point label {p['label']!r} is too long; max ~22 characters")
+                    sz2 = (28, [p["label"]])
+                L.text(f"b{i}l{j}", sz2[1][0], lx + 50, y + 16 + 20 + sz2[0], sz2[0], "text", "start", show=(fr, show[1]))
+            else:
+                L.text(f"b{i}l{j}", sz[1][0], lx + 50 + ywid + 30, y - 4 + 20, sz[0], "text", "start", show=(fr, show[1]))
+    elif t == "people":
+        g["left"], g["right"] = v["left"], v["right"]
+        g["ground"], g["h"], g["xl"], g["xr"] = S["y"] + 620, 500, SCX - 200, SCX + 200
+        if v.get("label"):
+            L.block(f"b{i}lab", v["label"], cx, S["y"] + 665, 800, 2, range(58, 35, -4), show=show, what=what + " label")
+    elif t == "quote":
+        y = S["y"] + 70
+        q = d.get("quran") if v.get("quran") else None
+        if q:
+            r = fit(q["arabic"], 800, 3, range(64, 39, -4))
+            if r is None:
+                L.errors.append(f"{what}: this verse is too long to show; choose a shorter verse")
+                r = (40, wrap(q["arabic"], 40, 820)[:3])
+            s, lines = r
+            for j, ln in enumerate(lines):
+                y += s * 1.5
+                L.text(f"b{i}ar{j}", ln, cx, y, s, "text", "middle", show=show, arabic=True)
+            y += 30
+            text, ref = q["english"], q["ref"]
+        else:
+            text, ref = v["text"], v["ref"]
+        y = L.block(f"b{i}q", f"“{text}”", cx, y, 800, 5 if not q else 4, range(54, 31, -2), show=show, what=what + " text")
+        yb = L.block(f"b{i}ref", ref, cx, y + 24, 800, 1, range(40, 27, -2), fill="accent", show=show, what=what + " ref")
+        g["plate"] = {"x": S["x"] + 10, "y": S["y"] + 20, "w": TEXT_X1 - S["x"] - 10, "h": round(min(yb + 40, S["y"] + S["h"]) - S["y"] - 20, 1)}
+    elif t == "verdict":
+        stamp = v["stamp"]
+        g["stamp"], g["stampBox"] = stamp, {"x": cx - 250, "y": S["y"] + 130, "w": 500, "h": 210}
+        L.text(f"b{i}st", stamp, cx, S["y"] + 130 + 158, 150, "myth" if stamp == "MYTH" else "fact", "middle", show=show)
+        L.texts[-1]["own"] = True   # drawn rotated inside the stamp by Explain.tsx; measured here
+        if v.get("claim"):
+            L.block(f"b{i}cl", v["claim"], cx, S["y"] + 410, 800, 3, range(58, 35, -4), show=show, what=what + " claim")
+    elif t == "takeaway":
+        r = fit(v["text"], 760, 3, range(84, 47, -4)) or (48, ["x"] * 3)
+        th = r[0] * 0.92 + (len(r[1]) - 1) * r[0] * 1.18 + r[0] * 0.3
+        top = S["y"] + 360 - th / 2
+        bot = L.block(f"b{i}tk", v["text"], cx, top, 760, 3, range(84, 47, -4), fill="text", show=(show[0], tail_to),
+                      what=what + " text")
+        g["plate"] = {"x": S["x"] + 20, "y": round(top - 70, 1), "w": TEXT_X1 - S["x"] - 20, "h": round(bot - top + 130, 1)}
+    return g
+
+
+# ------------------------------------------------------------------ the spec the kit audio builder consumes
+def load(did: str) -> dict:
+    return json.loads((HERE / f"{did}.json").read_text())
+
+
+def _norm(s: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", s.lower())
+
+
+def make_spec(did: str) -> types.SimpleNamespace:
+    d = load(did)
+    cfg = channel_cfg(d["channel"])
+    sp = types.SimpleNamespace()
+    sp.ID = f"explain-{did}"
+    sp.COMPOSITION = "Explain"
+    sp.VOICE = cfg["voice"]["kokoro"]
+    sp.SEED = did
+    sp.FPS = FPS
+    sp.SUBS = {}
+    sp.CAP = CAP
+    sp.data, sp.cfg = d, cfg
+    sp.eb = sys.modules[__name__]
+    paras = [{"id": f"b{i}", "text": b["say"].strip(), "speed": float(d.get("speed", 1.08))} for i, b in enumerate(d["beats"])]
+    sp.paragraphs = lambda: paras
+    sp.schedule = lambda timings: schedule(sp, timings)
+    tags = [h.lstrip("#") for h in d.get("hashtags", [])]
+    sp.META = {"title": d["title"], "description": d.get("description", ""), "hashtags": d.get("hashtags", []), "tags": tags,
+               "sources": d.get("sources", []), "channel": d["channel"], "topic": d.get("topic"), "category": 27,
+               "footer": "Animation made in code. Narration is AI-generated."}
+    return sp
+
+
+def rgbhex(c) -> str:
+    return "#" + "".join(f"{int(x):02X}" for x in c)
+
+
+def head_layout(L: Layout, d: dict, cfg: dict, N: int):
+    """Hook title in the head plate (2 lines max) and the channel chip."""
+    r = fit(d["hook_title"].upper(), HEAD["w"] - 80, 2, range(96, 55, -4))
+    if r is None:
+        L.errors.append(f"hook_title {d['hook_title']!r} is too long for two lines; max ~34 characters")
+        r = (56, wrap(d["hook_title"].upper(), 56, HEAD["w"] - 80)[:2])
+    s, lines = r
+    pitch = s * 1.1
+    top = HEAD["y"] + (HEAD["h"] - pitch * len(lines)) / 2
+    for j, ln in enumerate(lines):
+        L.text(f"head{j}", ln, 540, top + j * pitch + s * 0.86, s, "text" if j == 0 else "accent", "middle", "head", (0, N))
+    srcs = []
+    for x in d.get("sources") or []:
+        n = re.sub(r"\s*\(.*?\)", "", x["name"]).strip()
+        if n and n not in srcs:
+            srcs.append(n)
+    if srcs:   # 'No source, no number': the named sources stay on screen under the stage
+        for k in range(len(srcs), 0, -1):
+            line = "Source: " + ", ".join(srcs[:k])
+            r = fit(line, SRC["w"] - 20, 1, range(30, 21, -2))
+            if r:
+                L.text("src", line, SRC["x"] + SRC["w"] / 2, SRC["y"] + 32, r[0], "muted", "middle", "src", (0, N))
+                break
+    chip = cfg["name"].upper()
+    L.text("chip", chip, CHIP["x"] + 30, CHIP["y"] + 41, 32, "text", "start", "chip", (0, N))
+    return {**CHIP, "w": round(tw(chip, 32) + 30 + 26, 1)}
+
+
+def build_layout(d: dict, cfg: dict, beat_frames: list[tuple[int, int]], N: int) -> tuple[Layout, list[dict], dict]:
+    L = Layout()
+    chip = head_layout(L, d, cfg, N)
+    parts = []
+    for i, b in enumerate(d["beats"]):
+        s0, s1 = beat_frames[i]
+        parts.append({"from": s0, "to": s1, **part_geometry(L, i, b["visual"], d, (s0, s1), N)})
+    return L, parts, chip
+
+
+def layout_errors(d: dict, cfg: dict | None = None) -> list[str]:
+    """Layout check without TTS (beats get nominal 90-frame windows). Used as the model's repair check."""
+    cfg = cfg or channel_cfg(d["channel"])
+    e = data_errors(d, bool(cfg.get("strict_sources")))
+    if e:
+        return e
+    n = len(d["beats"])
+    L, _, _ = build_layout(d, cfg, [(i * 90, (i + 1) * 90) for i in range(n)], n * 90 + TAIL)
+    return L.errors + fit_errors(L.texts)
+
+
+def _hit(a, b, pad=0):
+    return a["x"] < b["x"] + b["w"] + pad and b["x"] < a["x"] + a["w"] + pad and \
+        a["y"] < b["y"] + b["h"] + pad and b["y"] < a["y"] + a["h"] + pad
+
+
+def _inside(a, b, margin):
+    return a["x"] >= b["x"] + margin and a["y"] >= b["y"] + margin and \
+        a["x"] + a["w"] <= b["x"] + b["w"] - margin and a["y"] + a["h"] <= b["y"] + b["h"] - margin
+
+
+def fit_errors(texts: list[dict]) -> list[str]:
+    boxes = {"head": HEAD, "stage": {**STAGE, "w": TEXT_X1 - STAGE["x"]}, "chip": {**CHIP, "w": 1000}, "src": SRC}
+    bad = []
+    for t in texts:
+        bb = text_box(t["t"], t["x"], t["y"], t["size"], t["anchor"])
+        if not _inside(bb, boxes[t["box"]], 6):
+            bad.append(f"text {t['t']!r} does not fit its area; shorten it")
+    for i in range(len(texts)):
+        for j in range(i + 1, len(texts)):
+            a, b = texts[i], texts[j]
+            if a["to"] <= b["from"] or b["to"] <= a["from"]:
+                continue
+            if _hit(text_box(a["t"], a["x"], a["y"], a["size"], a["anchor"]), text_box(b["t"], b["x"], b["y"], b["size"], b["anchor"]), 4):
+                bad.append(f"texts {a['t']!r} and {b['t']!r} overlap; shorten one of them")
+    return bad
+
+
+def schedule(sp, timings: list[dict]) -> dict:
+    d, cfg = sp.data, sp.cfg
+    f = lambda t: int(round(t * FPS))  # noqa: E731
+    end_t = timings[-1]["words"][-1]["end"]
+    N = f(end_t) + TAIL
+    starts = [0] + [max(0, f(t["words"][0]["start"]) - 4) for t in timings[1:]]
+    beat_frames = [(starts[i], starts[i + 1] if i + 1 < len(starts) else N) for i in range(len(starts))]
+    L, parts, chip = build_layout(d, cfg, beat_frames, N)
+    accent = rgbhex(cfg["style"]["accent"])
+    bg = rgbhex(cfg["style"]["bg"])
+    icons = {k: {"shapes": v["shapes"]} for k, v in (d.get("icons") or {}).items()}
+    props = {"frames": N, "seed": d["id"], "accent": accent, "accent2": d.get("accent2") or "#F5F7FA", "bg": bg,
+             "chip": chip, "head": HEAD, "stage": STAGE, "texts": L.texts, "parts": parts, "icons": icons,
+             "cap": {"y": CAP["y"], "size": CAP["size"]}, "mode": "video", "arabic": any(t["ar"] for t in L.texts),
+             "theme": THEMES[CHANNEL_THEME.get(d["channel"], "flat")]}
+    props["thumbFrame"] = min(N - 1, beat_frames[0][1] - 10)
+    T = lambda x: x / FPS  # noqa: E731
+    cues = [{"t": 0.0, "kind": "tick"}]
+    for s0, _ in beat_frames[1:]:
+        cues.append({"t": T(s0 + 2), "kind": "whoosh", "dur": 0.22, "seed": s0 % 7})
+    for p in parts:
+        if p["type"] in ("bignum", "verdict"):
+            cues.append({"t": T(p["from"] + 8), "kind": "hit", "level": -16.0})
+        if p["type"] in ("compare", "scale"):
+            cues.append({"t": T(p["from"] + 6), "kind": "sweep", "dur": 0.4})
+        if p["type"] == "takeaway":
+            cues.append({"t": T(p["from"] + 6), "kind": "chime"})
+    hook = next(t for t in timings if t["id"] == "b0")
+    checks = {"hook_end_s": round(hook["words"][-1]["end"], 2), "beats": len(parts),
+              "beat_seconds": [round((b - a) / FPS, 2) for a, b in beat_frames], "layout_errors": L.errors}
+    return {"props": props, "cues": cues, "frames": N, "checks": checks}
+
+
+# ------------------------------------------------------------------ video + checks
+def assets() -> None:
+    pub = REPO / "motion/public"
+    (pub / "fonts").mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(FONT, pub / "fonts/Poppins-ExtraBold.ttf")
+    ar = next((p for p in AR_FONTS if p.exists()), None)
+    if ar:
+        shutil.copyfile(ar, pub / "fonts/NotoNaskhArabic-Bold.ttf")
+    shutil.copyfile(LAB / "assets/grain.png", pub / "grain.png")
+
+
+def video(sp, out: Path, concurrency: int = 6) -> dict:
+    import time
+    props = json.loads((out / "props.json").read_text())
+    n = props["frames"]
+    silent = out / "silent.mp4"
+    t0 = time.time()
+    kit.sh([kit.NPX, "remotion", "render", "src/Root.tsx", sp.COMPOSITION, silent, f"--props={out / 'props.json'}",
+            f"--frames=0-{n - 1}", f"--concurrency={concurrency}", "--codec=h264", "--crf=17",
+            "--pixel-format=yuv420p", "--log=error", "--overwrite"], cwd=kit.MOTION)
+    render_s = time.time() - t0
+    final = out / "final.mp4"
+    kit.sh(["ffmpeg", "-y", "-v", "error", "-i", silent, "-i", out / "mix.wav", "-map", "0:v", "-map", "1:a",
+            "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-shortest", "-movflags", "+faststart", final])
+    kit.sh([kit.NPX, "remotion", "still", "src/Root.tsx", sp.COMPOSITION, out / "frame0.png", f"--props={out / 'props.json'}",
+            "--frame=0", "--log=error", "--overwrite"], cwd=kit.MOTION)
+    import numpy as np
+    secs = n / FPS
+    cols = 6
+    rows = int(np.ceil(int(secs) / cols))
+    kit.sh(["ffmpeg", "-y", "-v", "error", "-i", final, "-vf",
+            f"fps=1,scale=270:-1,drawtext=fontfile={FONT}:text='%{{pts\\:hms}}':x=8:y=8:fontsize=22:fontcolor=white:box=1:boxcolor=black@0.6,"
+            f"tile={cols}x{rows}", "-frames:v", "1", "-q:v", "3", out / "sheet.jpg"])
+    stats = json.loads((out / "audio_stats.json").read_text())
+    stats["render_seconds"] = round(render_s, 1)
+    kit.write_meta(sp, out, stats)
+    import check_explain
+    res = check_explain.run(sp, out)
+    print(json.dumps(res, indent=1, default=str))
+    return res
+
+
+def main():
+    did, cmd, *rest = sys.argv[1:]
+    sp = make_spec(did)
+    out = LAB / "out" / sp.ID
+    out.mkdir(parents=True, exist_ok=True)
+    if cmd in ("validate", "all"):
+        errs = layout_errors(sp.data, sp.cfg)
+        print(json.dumps({"layout_errors": errs, "words": sum(len(p["text"].split()) for p in sp.paragraphs())}, indent=1))
+        if errs:
+            raise SystemExit("layout: " + "; ".join(errs[:6]))
+    if cmd in ("audio", "all"):
+        assets()
+        kit.build_audio(sp, out)
+    if cmd == "stills":
+        assets()
+        scale, frs = 0.5, []
+        for r in rest:
+            if r.startswith("--scale="):
+                scale = float(r.split("=")[1])
+            else:
+                frs.append(int(r))
+        for p in kit.stills(sp, out, frs, scale):
+            print(p)
+    if cmd in ("video", "all"):
+        assets()
+        video(sp, out, concurrency=min(6, os.cpu_count() or 1))
+    if cmd == "check":
+        import check_explain
+        print(json.dumps(check_explain.run(sp, out), indent=1, default=str))
+
+
+if __name__ == "__main__":
+    main()

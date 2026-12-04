@@ -9,13 +9,18 @@
   "cover": "lunaroute:glm-5.3",
   "judge": "anthropic:claude-opus-5-5",
   "pick": "lunaroute:glm-5.3",
-  "verify2": "lunaroute:glm-5.3-flash"
+  "verify2": "lunaroute:glm-5.3-flash",
+  "topic": "lunaroute:glm-5.3",
+  "facts": "anthropic:claude-sonnet-5-5",
+  "beats": "anthropic:claude-sonnet-5-5",
+  "icon": "anthropic:claude-sonnet-5-5"
  },
  "thinking_disabled": [
   "words",
   "pick",
   "cover",
-  "verify2"
+  "verify2",
+  "topic"
  ],
  "prices": {
   "claude-opus-5-5": [

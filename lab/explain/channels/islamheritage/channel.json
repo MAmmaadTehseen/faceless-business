@@ -1,0 +1,60 @@
+{
+  "key": "islamheritage",
+  "name": "Islam Heritage Daily",
+  "handle": "islamheritagedaily",
+  "instagram_handle": "islamheritagedaily",
+  "format": "lab_shorts",
+  "tagline": "Islamic history, scholars, places and good manners, told with sources.",
+  "niche_keywords": [
+    "islamic history",
+    "muslim scientists",
+    "islamic golden age",
+    "mosque architecture",
+    "adab",
+    "islamic heritage"
+  ],
+  "voice": {
+    "kokoro": "am_onyx",
+    "lang": "a"
+  },
+  "style": {
+    "accent": [
+      45,
+      212,
+      191
+    ],
+    "bg": [
+      8,
+      26,
+      28
+    ],
+    "fonts": {
+      "caption": "Poppins-ExtraBold.ttf",
+      "headline": "Poppins-ExtraBold.ttf"
+    }
+  },
+  "footage": {
+    "providers": []
+  },
+  "schedule": {
+    "days": [
+      "Mon",
+      "Tue",
+      "Wed",
+      "Thu",
+      "Fri",
+      "Sat",
+      "Sun"
+    ],
+    "utc_hour": 13
+  },
+  "daily_short_hour_utc": 13,
+  "max_youtube_per_day": 3,
+  "shorts_per_long": 0,
+  "synthetic_media": false,
+  "category_id": "27",
+  "youtube_url": "https://www.youtube.com/@islamheritagedaily",
+  "description_footer": "Islamic history, scholars, places and good manners, told with sources. Narration is AI-generated; sources are listed in the description. New Short every day: subscribe.",
+  "strict_sources": true,
+  "auto_reply": false
+}

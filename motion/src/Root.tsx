@@ -11,6 +11,7 @@ import { Scale } from "./Scale";
 import { Orbit } from "./Orbit";
 import { WordReveal } from "./WordReveal";
 import { Duel, DuelProps } from "./lab/Duel";
+import { Explain, ExplainProps } from "./lab/Explain";
 import { Chant, ChantProps } from "./lab/Chant";
 import { Brand, FPS } from "./lib";
 
@@ -157,6 +158,16 @@ export const RemotionRoot: React.FC = () => {
         height={1920}
         durationInFrames={30}
         defaultProps={{ frames: 30 } as unknown as DuelProps}
+        calculateMetadata={({ props }) => ({ durationInFrames: Math.max(1, props.frames ?? 30) })}
+      />
+      <Composition
+        id="Explain"
+        component={Explain}
+        fps={FPS}
+        width={1080}
+        height={1920}
+        durationInFrames={30}
+        defaultProps={{ frames: 30 } as unknown as ExplainProps}
         calculateMetadata={({ props }) => ({ durationInFrames: Math.max(1, props.frames ?? 30) })}
       />
       <Composition

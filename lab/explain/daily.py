@@ -1,0 +1,401 @@
+"""lab/explain/daily.py: one "explain" Short for a channel, with nobody watching.
+
+  python lab/explain/daily.py --channel <key> --id <id> [--max-usd 0.60] [--topic "..."]
+
+topic -> facts (each with a named source whose page must load) -> two independent fact checks (verify2, then
+verify) -> beats (script + one typed visual per beat; layout is checked and repaired) -> icons -> voice ->
+render -> automatic checks -> AI judge -> lab/out/explain-<id>/result.json. Exit 0 only on pass.
+A topic whose facts are doubted after one repair is dropped; after 3 topics the day is skipped (exit 1).
+Nothing is ever published from here. Keys come from the environment only.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import subprocess
+import sys
+import time
+import traceback
+import urllib.request
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+LAB = HERE.parent
+sys.path[:0] = [str(LAB / "kit")]
+from llm import BudgetExceeded, Client, StepFailed, validate  # noqa: E402
+
+sys.path.insert(0, str(HERE))
+import importlib.util  # noqa: E402
+
+_spec = importlib.util.spec_from_file_location("explain_build", HERE / "build.py")
+EB = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(EB)
+
+PICTURE = json.loads((LAB / "chant" / "schema.json").read_text())["properties"]["picture"]
+UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
+
+FORMATS = {
+    "worldinnumbers": "Map Battles (country vs country, use map + compare), Then vs Now (a price or thing across time, use timeline + compare), Size Matters (scale comparisons, use scale + bignum)",
+    "howitworksdrawn": "Kitchen Physics (the science of one everyday food or cooking moment) and How Stuff Works (one machine or object); use icon, bignum, timeline (steps as years is wrong: only real years), compare, verdict for myths",
+    "hiddenpowers": "Animal Superpowers (one ability with a measured number and a human comparison: bignum, compare, scale) and Brain Glitch (one well-established perception effect the viewer can try: icon, people, verdict)",
+    "whereitallbegan": "One Minute History (one real moment: map + timeline), Word Roots (one English word's documented journey: timeline + map), Myth or Fact (one popular belief: verdict)",
+    "islamheritage": "History (real events and places with dates: map + timeline), Scholars & Science (a documented scholar and their work: timeline + icon + bignum), Places & Architecture (real sizes and dates: bignum + scale + map), Adab (everyday good manners acted by the two white-line people: people)",
+}
+
+CTA = {"worldinnumbers": "Follow for one world comparison every day.",
+       "howitworksdrawn": "Follow for one everyday thing explained every day.",
+       "hiddenpowers": "Follow for one hidden power every day.",
+       "whereitallbegan": "Follow for one true origin story every day.",
+       "islamheritage": "Follow for one piece of Islamic heritage every day."}
+
+PART_DOC = """Visual PART types (one per beat; every text short):
+- hook: {"type":"hook","icon":NAME} (beat 1 only; the head plate already shows hook_title)
+- icon: {"type":"icon","icon":NAME,"label":"<= 28 chars"}
+- bignum: {"type":"bignum","value":"<= 9 chars, e.g. '8,849 m' or '1,200'","label":"<= 45 chars"}
+- compare: {"type":"compare","unit":"<= 24 chars","year":"e.g. '2023' or ''","a":{"label":"<= 14 chars","value":NUMBER,"display":"<= 9 chars"},"b":{...}}
+- scale: {"type":"scale","unit":"...","a":{"label","value":NUMBER,"display","icon":NAME or null},"b":{...}} (ratio between 1:1 and 1:25)
+- map: {"type":"map","countries":["Common English country names", 1-4],"label":"<= 40 chars"}
+- timeline: {"type":"timeline","points":[{"year":"1492","label":"<= 20 chars"}, 2-5 points, real years only]}
+- people: {"type":"people","left":POSE,"right":POSE,"label":"<= 30 chars"} POSE one of stand, wave, handshake, talk, listen, give, sit, walk (two plain white-line figures; an everyday scene only)
+- quote: {"type":"quote","text":"<= 160 chars","ref":"named source, <= 40 chars"}
+- verdict: {"type":"verdict","stamp":"MYTH" or "FACT","claim":"<= 60 chars, the belief being judged"}
+- takeaway: {"type":"takeaway","text":"<= 60 chars"} (last beat only; stays on screen)
+Icons: every NAME used must appear in "icons" as {"NAME": {"what": "a plain description of one simple object to draw"}}; at most 2 icons."""
+
+FACTS_SCHEMA = {"type": "object", "required": ["facts"], "properties": {
+    "facts": {"type": "array", "items": {"type": "object", "required": ["claim", "source_name", "source_url"], "properties": {
+        "claim": {"type": "string"}, "source_name": {"type": "string"}, "source_url": {"type": "string"}}}},
+    "quran_ref": {"type": "string"}}}
+VSCHEMA = {"type": "object", "required": ["items"], "properties": {"items": {"type": "array", "items": {
+    "type": "object", "required": ["n", "agree", "note"], "properties": {
+        "n": {"type": "integer"}, "agree": {"type": "boolean"}, "note": {"type": "string"}}}}}}
+BEATS_SCHEMA = {"type": "object", "required": ["hook_title", "title", "description", "hashtags", "beats", "icons"], "properties": {
+    "hook_title": {"type": "string"}, "title": {"type": "string"}, "description": {"type": "string"},
+    "hashtags": {"type": "array", "items": {"type": "string"}},
+    "beats": {"type": "array", "items": {"type": "object", "required": ["say", "visual"], "properties": {
+        "say": {"type": "string"}, "visual": {"type": "object"}}}},
+    "icons": {"type": "object"}, "accent2": {"type": "string"}}}
+JUDGE = {"type": "object", "required": ["score", "blocking", "notes"], "properties": {
+    "score": {"type": "number", "minimum": 0, "maximum": 100},
+    "blocking": {"type": "array", "items": {"type": "string"}}, "notes": {"type": "string"}}}
+
+
+def brief(key: str) -> tuple[dict, str]:
+    d = HERE / "channels" / key
+    cfg = json.loads((d / "channel.json").read_text())
+    return cfg, f"Channel: {cfg['name']} — {cfg['tagline']}\nFormats: {FORMATS[key]}\n\n{(d / 'beliefs.md').read_text()}\n{(d / 'style.md').read_text()}"
+
+
+def _digits(s: str) -> set[str]:
+    return {x.replace(",", "") for x in re.findall(r"\d[\d,]*(?:\.\d+)?", s or "")}
+
+
+def fetch_text(url: str, timeout: float = 12) -> str | None:
+    """Page text of a source URL (or None when it does not load). Never follows non-http schemes."""
+    if not re.match(r"^https?://", url or ""):
+        return None
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Language": "en"})
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            if r.status >= 400:
+                return None
+            raw = r.read(3_000_000).decode("utf-8", "replace")
+    except Exception:
+        return None
+    txt = re.sub(r"<script.*?</script>|<style.*?</style>", " ", raw, flags=re.S | re.I)
+    txt = re.sub(r"<[^>]+>", " ", txt)
+    return re.sub(r"\s+", " ", txt)
+
+
+RELIABLE = re.compile(r"^https?://([a-z0-9-]+\.)*(wikipedia\.org|britannica\.com|nasa\.gov|noaa\.gov|nih\.gov|[a-z0-9-]+\.gov|"
+                      r"[a-z0-9-]+\.edu|[a-z0-9-]+\.ac\.uk|un\.org|who\.int|worldbank\.org|oecd\.org|imf\.org|unesco\.org|"
+                      r"esa\.int|nationalgeographic\.com|si\.edu|nhm\.ac\.uk|amnh\.org|metmuseum\.org|britishmuseum\.org|"
+                      r"etymonline\.com|oed\.com|merriam-webster\.com|quran\.com|sunnah\.com|ons\.gov\.uk|stats\.oecd\.org|"
+                      r"ourworldindata\.org|iucnredlist\.org|royalsociety\.org|nature\.com|science\.org)(/|$)", re.I)
+
+
+def reliable(url: str) -> bool:
+    """A source that blocks automated reading (403) still counts when it is on a well-known reliable domain."""
+    return bool(RELIABLE.match(url or ""))
+
+
+def quran_verse(ref: str) -> dict | None:
+    """Arabic (Uthmani) + Sahih International English for 'surah:ayah' from api.alquran.cloud."""
+    m = re.fullmatch(r"\s*(\d{1,3}):(\d{1,3})\s*", ref or "")
+    if not m:
+        return None
+    url = f"https://api.alquran.cloud/v1/ayah/{m.group(1)}:{m.group(2)}/editions/quran-uthmani,en.sahih"
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": UA}), timeout=20) as r:
+            js = json.loads(r.read())
+        ar, en = js["data"][0], js["data"][1]
+        return {"arabic": ar["text"].strip(), "english": re.sub(r"\s+", " ", en["text"]).strip(),
+                "ref": f"Quran {m.group(1)}:{m.group(2)} (Sahih International)", "surah": ar["surah"]["englishName"]}
+    except Exception:
+        return None
+
+
+# ------------------------------------------------------------------ steps
+def pick_topics(cli, key, text, used) -> list[dict]:
+    sch = {"type": "object", "required": ["topics"], "properties": {"topics": {"type": "array", "items": {
+        "type": "object", "required": ["topic", "format"], "properties": {"topic": {"type": "string"}, "format": {"type": "string"}}}}}}
+
+    def ok(o):
+        t = [x["topic"].strip().lower() for x in o["topics"]]
+        return [f"'{x}' was used before" for x in t if x in used] + (["give 5 different topics"] if len(set(t)) < 5 else [])
+    got = cli.json_step("topic", (
+        f"{text}\n\nPick 5 topics for today's 35-second Short on this channel, best first. Each must be one specific, "
+        "surprising, well-documented thing (a named place, object, animal, event, word or person) whose key facts are "
+        "settled and easy to check in an encyclopaedia, with at least one concrete number or date. No current news, no "
+        "politics, nothing disputed. Prefer what many people search for. Each topic: a short noun phrase (<= 60 chars) + its "
+        f"format. Never use: {', '.join(used[-200:]) or 'nothing yet'}."), sch, max_tokens=800, check=ok)
+    return got["topics"][:5]
+
+
+def get_facts(cli, key, text, topic, strict, objections=None, prev=None) -> dict:
+    extra = ("\nOn this channel: no hadith at all. If (and only if) one Quran verse is directly and plainly about this "
+             "topic's theme, give quran_ref as 'surah:ayah' (a short verse, under 25 words in English); otherwise ''. "
+             "Never claim a verse predicted science.") if strict else "\nquran_ref: ''."
+    p = (f"{text}\n\nTopic: {topic['topic']} ({topic['format']}).\nGive 3-6 facts for a 35-second Short. Each fact: one "
+         "plain sentence with a concrete number, size or date; source_name = a reliable named source (encyclopaedia, "
+         "museum, university, official statistics, UNESCO, NASA); source_url = the exact page on that source that states "
+         "it (prefer an English Wikipedia or Britannica article URL that really exists). Only settled facts that any "
+         "encyclopaedia agrees on; round numbers the way the source does." + extra)
+    if objections:
+        p += ("\n\nYour last facts were:\n" + json.dumps(prev, ensure_ascii=False) + "\nFact checkers objected:\n" +
+              json.dumps(objections, ensure_ascii=False) + "\nRemove or correct every doubted fact; keep only what is certain.")
+    return cli.json_step("facts", p, FACTS_SCHEMA, max_tokens=2000,
+                         check=lambda o: [] if 3 <= len(o["facts"]) <= 6 else ["give 3-6 facts"])
+
+
+def check_facts(cli, topic, facts, rules, result) -> list[dict]:
+    """Both checkers must agree with every fact. Returns the doubts (empty = all agreed)."""
+    lines = []
+    for i, f in enumerate(facts):
+        page = f.get("_page")
+        seen = ""
+        if page is not None:
+            nums = _digits(f["claim"])
+            flat = page.replace(",", "")
+            seen = f" [source page loaded; its numbers {'all appear' if all(n in flat for n in nums) else 'do NOT all appear'} on it]"
+        lines.append(f"{i + 1}. {f['claim']} (source: {f['source_name']}){seen}")
+    doubts = []
+    for step in ("verify2", "verify"):
+        items = cli.json_step(step, (
+            f"You are a strict fact checker for a short educational video about: {topic['topic']}.\n{rules}\n"
+            "For each numbered fact answer agree=true only if it is correct as stated, settled (no serious dispute) and "
+            "fairly attributed to that kind of source (Wikipedia, Britannica and official statistics count as reliable); numbers must "
+            "match the established figure (rounding is fine); a claim that mixes two definitions (land vs total area) is wrong. "
+            "If unsure, agree=false. Short note.\n" + "\n".join(lines)), VSCHEMA, max_tokens=5000 if step == "verify2" else 1500)["items"]
+        if sorted(x["n"] for x in items) != list(range(1, len(facts) + 1)):
+            raise StepFailed(f"{step} did not check every fact")
+        doubts += [{"by": step, "fact": facts[x["n"] - 1]["claim"], "note": x["note"]} for x in items if not x["agree"]]
+        if doubts:   # the free checker goes first, so a doubt there costs nothing
+            break
+    result.setdefault("fact_checks", []).append({"topic": topic["topic"], "doubts": doubts})
+    return doubts
+
+
+def facts_for(cli, key, text, topic, strict, result) -> tuple[list[dict], dict | None]:
+    rules = ("Channel rules (any fact that breaks them: agree=false):\n" + (HERE / "channels" / key / "beliefs.md").read_text())
+    got = get_facts(cli, key, text, topic, strict)
+    for attempt in (1, 2):
+        facts = []
+        for f in got["facts"]:
+            page = fetch_text(f["source_url"])
+            if page is None and not reliable(f["source_url"]):
+                result.setdefault("dropped_sources", []).append(f["source_url"])
+                continue
+            facts.append({**f, "_page": page})
+        if len(facts) < 3:
+            raise StepFailed(f"fewer than 3 facts with a loading source: {result.get('dropped_sources', [])[-5:]}")
+        doubts = check_facts(cli, topic, facts, rules, result)
+        if not doubts:
+            q = None
+            if strict and (got.get("quran_ref") or "").strip():
+                q = quran_verse(got["quran_ref"])
+                if q is None:
+                    result["quran_skipped"] = got["quran_ref"]
+            return [{k: v for k, v in f.items() if k != "_page"} for f in facts], q
+        if attempt == 1:
+            got = get_facts(cli, key, text, topic, strict, doubts, [f["claim"] for f in facts])
+    raise StepFailed(f"fact doubts remain: {doubts[:3]}")
+
+
+def number_errors(d: dict, facts: list[dict], q: dict | None) -> list[str]:
+    """Every number shown or said must come from the checked facts (or the verse reference)."""
+    allowed = set()
+    for f in facts:
+        allowed |= _digits(f["claim"])
+    if q:
+        allowed |= _digits(q["ref"])
+    allowed |= {"1", "2", "3", "4", "5", "10"}   # counts like 'two people', 'one word'
+
+    def ok(n):
+        return n in allowed or any(n == a.split(".")[0] for a in allowed)
+    bad = []
+    for i, b in enumerate(d["beats"]):
+        for n in _digits(b["say"]) | _digits(json.dumps(b["visual"], ensure_ascii=False)):
+            if not ok(n):
+                bad.append(f"beat {i + 1}: number {n} is not in the checked facts; use only those numbers")
+    for n in _digits(d.get("hook_title", "")) | _digits(d.get("title", "")):
+        if not ok(n):
+            bad.append(f"title/hook number {n} is not in the checked facts")
+    return bad
+
+
+def write_beats(cli, key, cfg, text, topic, facts, q, strict) -> dict:
+    fl = "\n".join(f"- {f['claim']} [{f['source_name']}]" for f in facts)
+    qtxt = (f"\nA checked Quran verse is available: {q['ref']}: \"{q['english']}\". You may use it in ONE quote beat as "
+            '{"type":"quote","quran":true,"text":"","ref":""} and say in English what it means (never recite Arabic).') if q else ""
+    p = (f"{text}\n\nWrite today's Short about: {topic['topic']} ({topic['format']}).\nChecked facts (use ONLY these facts "
+         f"and numbers; nothing else):\n{fl}{qtxt}\n\n{PART_DOC}\n\n"
+         "Rules: 6-9 beats; each beat = one or two spoken sentences ('say', plain spoken English, numbers as digits) + one "
+         "visual that shows exactly what is said; every label reads as a complete phrase (e.g. '600 times heavier than a human "
+         "heart', never a clipped fragment). Count-up numbers: put the number in a bignum beat that lasts at least 2 sentences "
+         "only if the number is the point. Total 85-115 words (about 35 seconds). Beat 1 is the hook: its first "
+         "sentence is a question or surprising claim of at most 12 words that names the real subject; visual type hook. "
+         "Keep the payoff for the second half. Vary the visuals (no type more than twice, except people on manners topics). "
+         f"The last beat: visual takeaway (one line that sums it up) and its say ends with exactly this sentence: '{CTA[key]}' "
+         "Write like a top science communicator: every sentence adds a fact, a comparison a viewer can picture, or the "
+         "payoff. No filler ('here is the number', 'let's see', 'we will use', 'in this video'). Two quantities = one "
+         "compare or scale beat, not two bignum beats. Build curiosity: the hook asks, the middle adds tension, the "
+         "answer lands in the second half with the most surprising comparison. "
+         "hook_title: the question on screen, <= 34 characters, names the subject. title: YouTube title <= 90 chars, the "
+         "searchable subject first, no clickbait, no emoji. description: 1-3 plain sentences. hashtags: #shorts plus 3-6 "
+         "relevant ones. accent2: a hex colour for the second option that contrasts with the channel colour "
+         f"rgb{tuple(cfg['style']['accent'])} on a dark background.")
+    if strict:
+        p += ("\nThis channel's rules are strict (see above): respectful, no rulings, no sects, no politics, never a prophet or "
+              "companion as a figure; people beats are only for everyday good manners. Say 'peace be upon him' after the "
+              "Prophet's name if you mention him.")
+
+    def check(o):
+        d = {**o, "id": "check", "channel": key, "quran": q}
+        d["icons"] = {k: {"shapes": [{"t": "circle", "cx": 100, "cy": 100, "r": 80, "fill": "#FFFFFF"}]} for k in (o.get("icons") or {})}
+        errs = EB.layout_errors(d, cfg)
+        if o.get("beats") and not o["beats"][-1].get("say", "").strip().endswith(CTA[key]):
+            errs.append(f"the last beat's say must end with exactly: {CTA[key]}")
+        errs += number_errors(d, facts, q)
+        if len(o.get("icons") or {}) > 2:
+            errs.append("at most 2 icons")
+        if len(o.get("title", "")) > 90:
+            errs.append("title over 90 characters")
+        if not (o.get("hashtags") and o["hashtags"][0].lower() == "#shorts"):
+            errs.append("hashtags must start with #shorts")
+        if o.get("accent2") and not re.fullmatch(r"#[0-9A-Fa-f]{6}", o["accent2"]):
+            errs.append("accent2 must be #RRGGBB")
+        return errs
+    return cli.json_step("beats", p, BEATS_SCHEMA, max_tokens=4000, check=check)
+
+
+def draw_icon(cli, name, what) -> dict:
+    return cli.json_step("icon", (
+        f"Draw '{what}' as a bold, flat-shaded, emoji-like icon made of simple SVG shapes in a 200x200 box (origin top-left, "
+        "keep it inside roughly x 10-190, y 10-195). 8-30 shapes, painted back to front: a soft ground shadow first, main "
+        "forms, a darker shade shape on one side, a light highlight, a dark outline stroke (sw 4-6) on the main silhouette. "
+        "Colours #RRGGBB, bright and clear on a dark background. No text, no letters, no faces of real people, no religious "
+        "figures. Shape keys: t (circle|ellipse|rect|path|polygon), fill, optional stroke, sw, opacity, cx, cy, r, rx, ry, "
+        "x, y, w, h, d (path commands, numbers only), points, anim (none|bob|pulse|spin; at most 2 small parts animated). "
+        f"It must read instantly as {what} at 300 px."), {"type": "object", "required": ["picture"], "properties": {"picture": PICTURE}},
+        max_tokens=4000)["picture"]
+
+
+def judge(cli, out, d, facts, rules) -> dict:
+    return cli.json_step("judge", (
+        "You judge a 9:16 YouTube Short from its one-frame-per-second contact sheet (first image, timestamps top-left) and "
+        f"its frame 0 (second image). Channel: {d['channel_name']}. Title: {d['title']}. Narration: "
+        + " ".join(b["say"] for b in d["beats"]) + "\nChecked facts: " + "; ".join(f["claim"] for f in facts) +
+        "\nThe named sources are shown on screen under the picture ('Source: ...') and listed in the description." +
+        f"\n{rules}\nScore 0-100 for professional quality and clarity for a scrolling viewer; 75 is good enough to publish. "
+        "blocking = defects that must stop release: overlapping, cropped or unreadable text; a picture or chart that shows "
+        "something different from what is said or misleads (wrong country highlighted, bars in the wrong order of size); "
+        "numbers that contradict each other or the facts; broken or empty frames; anything breaking the channel rules above. "
+        "Empty list if none. Do not list taste."), JUDGE, images=[out / "sheet.jpg", out / "frame0.png"], max_tokens=1500)
+
+
+def run(a) -> dict:
+    key, did = a.channel, a.id
+    cfg, text = brief(key)
+    strict = bool(cfg.get("strict_sources"))
+    out = LAB / "out" / f"explain-{did}"
+    cli = Client(out, max_usd=a.max_usd)
+    res: dict = {"id": did, "channel": key, "started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "rejected": []}
+    uf = HERE / f"used_{key}.json"
+    used = [x.lower() for x in (json.loads(uf.read_text()) if uf.exists() else [])]
+    topics = [{"topic": a.topic, "format": "any"}] if a.topic else pick_topics(cli, key, text, used)
+    for topic in topics[:3]:
+        try:
+            facts, q = facts_for(cli, key, text, topic, strict, res)
+            beats = write_beats(cli, key, cfg, text, topic, facts, q, strict)
+            break
+        except StepFailed as e:
+            res["rejected"].append({"topic": topic["topic"], "why": str(e)[:400]})
+            print("rejected", topic["topic"], str(e)[:200], flush=True)
+    else:
+        raise StepFailed(f"no topic passed the fact checks: {res['rejected']}")
+    icons = {}
+    for name, spec in list((beats.get("icons") or {}).items())[:2]:
+        what = spec.get("what") if isinstance(spec, dict) else str(spec)
+        icons[name] = draw_icon(cli, name, what or name)
+    sources = []
+    for f in sorted(facts, key=lambda f: "wikipedia" in f["source_url"]):   # named institutions first
+        if f["source_url"] not in [s["url"] for s in sources]:
+            sources.append({"name": f["source_name"], "url": f["source_url"]})
+    if q:
+        sources.append({"name": q["ref"], "url": "https://quran.com/" + q["ref"].split()[1].replace(":", "/")})
+    desc = beats["description"].strip() + "\n\nSources:\n" + "\n".join(f"- {s['name']}: {s['url']}" for s in sources)
+    d = {"id": did, "channel": key, "channel_name": cfg["name"], "topic": topic["topic"], "format": topic["format"],
+         "title": beats["title"][:90], "description": desc, "hashtags": beats["hashtags"][:7], "sources": sources,
+         "hook_title": beats["hook_title"], "beats": beats["beats"], "icons": icons, "facts": facts, "quran": q,
+         "accent2": beats.get("accent2") or "#F5F7FA"}
+    errs = EB.layout_errors(d, cfg)
+    if errs:
+        raise StepFailed(f"layout after icons: {errs[:4]}")
+    (HERE / f"{did}.json").write_text(json.dumps(d, indent=1, ensure_ascii=False))
+    res.update({"topic": topic["topic"], "data_file": f"lab/explain/{did}.json", "facts": len(facts)})
+    t0 = time.time()
+    p = subprocess.run([sys.executable, str(HERE / "build.py"), did, "all"], capture_output=True, text=True)
+    res["build_seconds"] = round(time.time() - t0, 1)
+    if p.returncode:
+        raise StepFailed(f"build failed: {(p.stderr or p.stdout)[-1500:]}")
+    checks = json.loads((out / "checks.json").read_text())
+    res["checks_pass"] = bool(checks["_all_ok"])
+    res["checks_failed"] = {k: v["value"] for k, v in checks.items() if not k.startswith("_") and not v["ok"]}
+    rules = "Channel rules:\n" + (HERE / "channels" / key / "beliefs.md").read_text()
+    res["judge"] = judge(cli, out, d, facts, rules)
+    res["pass"] = bool(res["checks_pass"] and res["judge"]["score"] >= 75 and not res["judge"]["blocking"])
+    return res
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--channel", required=True)
+    ap.add_argument("--id", required=True)
+    ap.add_argument("--max-usd", type=float, default=0.60)
+    ap.add_argument("--topic", default="")
+    a = ap.parse_args()
+    out = LAB / "out" / f"explain-{a.id}"
+    out.mkdir(parents=True, exist_ok=True)
+    t0 = time.time()
+    try:
+        res = run(a)
+    except (BudgetExceeded, StepFailed, Exception) as e:  # fail loudly, but always write result.json
+        res = {"id": a.id, "channel": a.channel, "pass": False, "error": f"{type(e).__name__}: {e}",
+               "trace": traceback.format_exc()[-2000:]}
+    costs = json.loads((out / "costs.json").read_text()) if (out / "costs.json").exists() else []
+    res["usd"] = round(sum(c.get("usd", 0) for c in costs), 4)
+    res["seconds"] = round(time.time() - t0, 1)
+    if res.get("pass") and res.get("topic"):   # remember the topic so the channel never repeats it
+        uf = HERE / f"used_{a.channel}.json"
+        used = json.loads(uf.read_text()) if uf.exists() else []
+        if res["topic"].lower() not in [x.lower() for x in used]:
+            uf.write_text(json.dumps(used + [res["topic"]], indent=0, ensure_ascii=False))
+    (out / "result.json").write_text(json.dumps(res, indent=1, ensure_ascii=False))
+    print(json.dumps({k: v for k, v in res.items() if k != "trace"}, indent=1, ensure_ascii=False))
+    sys.exit(0 if res.get("pass") else 1)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,58 @@
+{
+  "key": "howitworksdrawn",
+  "name": "How It Works, Drawn",
+  "handle": "howitworksdrawn",
+  "instagram_handle": "howitworksdrawn",
+  "format": "lab_shorts",
+  "tagline": "The science of everyday things, drawn so it clicks in a minute.",
+  "niche_keywords": [
+    "how it works",
+    "everyday science",
+    "kitchen science",
+    "how things work",
+    "physics explained",
+    "engineering explained"
+  ],
+  "voice": {
+    "kokoro": "bf_emma",
+    "lang": "b"
+  },
+  "style": {
+    "accent": [
+      251,
+      146,
+      60
+    ],
+    "bg": [
+      28,
+      18,
+      10
+    ],
+    "fonts": {
+      "caption": "Poppins-ExtraBold.ttf",
+      "headline": "Poppins-ExtraBold.ttf"
+    }
+  },
+  "footage": {
+    "providers": []
+  },
+  "schedule": {
+    "days": [
+      "Mon",
+      "Tue",
+      "Wed",
+      "Thu",
+      "Fri",
+      "Sat",
+      "Sun"
+    ],
+    "utc_hour": 13
+  },
+  "daily_short_hour_utc": 13,
+  "max_youtube_per_day": 3,
+  "shorts_per_long": 0,
+  "synthetic_media": false,
+  "category_id": "27",
+  "youtube_url": "https://www.youtube.com/@howitworksdrawn",
+  "description_footer": "The science of everyday things, drawn so it clicks in a minute. Narration is AI-generated; sources are listed in the description. New Short every day: subscribe."
+}
