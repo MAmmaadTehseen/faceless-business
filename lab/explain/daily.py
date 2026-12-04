@@ -188,8 +188,13 @@ def get_facts(cli, key, text, topic, strict, objections=None, prev=None) -> dict
     if objections:
         p += ("\n\nYour last facts were:\n" + json.dumps(prev, ensure_ascii=False) + "\nFact checkers objected:\n" +
               json.dumps(objections, ensure_ascii=False) + "\nRemove or correct every doubted fact; keep only what is certain.")
-    return cli.json_step("facts", p, FACTS_SCHEMA, max_tokens=2000,
-                         check=lambda o: [] if 3 <= len(o["facts"]) <= 6 else ["give 3-6 facts"])
+    def fcheck(o):
+        e = [] if 3 <= len(o["facts"]) <= 6 else ["give 3-6 facts"]
+        measured = [f for f in o["facts"] if re.search(r"\d", re.sub(r"\b(1[0-9]|20)\d\d\b|\b\d{1,4}\s*(BC|BCE|AD|CE)\b", "", f["claim"]))]
+        if key != "islamheritage" and len(measured) < 2:   # the judge blocked a Short whose only number was a year
+            e.append("at least 2 facts must give a measured quantity (size, speed, count, distance, %), not only a year")
+        return e
+    return cli.json_step("facts", p, FACTS_SCHEMA, max_tokens=2000, check=fcheck)
 
 
 def check_facts(cli, topic, facts, rules, result) -> list[dict]:
@@ -238,8 +243,9 @@ def facts_for(cli, key, text, topic, strict, result) -> tuple[list[dict], dict |
             q = None
             if strict and (got.get("quran_ref") or "").strip():
                 q = quran_verse(got["quran_ref"])
-                if q is None:
+                if q is None or len(q["english"]) > 150 or len(q["arabic"]) > 120:   # too long to show: no verse today
                     result["quran_skipped"] = got["quran_ref"]
+                    q = None
             return [{k: v for k, v in f.items() if k != "_page"} for f in facts], q
         if attempt == 1:
             got = get_facts(cli, key, text, topic, strict, doubts, [f["claim"] for f in facts])
@@ -477,7 +483,7 @@ def judge(cli, out, d, facts, rules) -> dict:
         "something different from what is said or misleads (wrong country highlighted, bars in the wrong order of size); "
         "numbers that contradict each other or the facts; broken or empty frames; anything breaking the channel rules above. "
         "Empty list if none. Do not list taste. notes: at most 80 words."), JUDGE, images=[out / "sheet_judge.jpg", out / "frame0_judge.jpg"],
-        max_tokens=900)
+        max_tokens=1500)
 
 
 def run(a) -> dict:
