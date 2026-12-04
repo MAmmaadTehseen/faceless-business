@@ -12,11 +12,13 @@
   "verify2": "lunaroute:glm-5.3-flash",
   "topic": "lunaroute:glm-5.3",
   "facts": "anthropic:claude-sonnet-5-5",
-  "beats": "anthropic:claude-sonnet-5-5",
-  "icon": "anthropic:claude-sonnet-5-5",
+  "beats": "lunaroute:glm-5.3",
+  "icon": "lunaroute:glm-5.3",
   "repair": "anthropic:claude-sonnet-5-5",
   "iconcheck": "lunaroute:glm-5.3-vision",
-  "promise": "lunaroute:glm-5.3"
+  "promise": "lunaroute:glm-5.3",
+  "beats_fb": "anthropic:claude-sonnet-5-5",
+  "icon_fb": "anthropic:claude-sonnet-5-5"
  },
  "thinking_disabled": [
   "words",
@@ -25,7 +27,9 @@
   "verify2",
   "topic",
   "iconcheck",
-  "promise"
+  "promise",
+  "beats",
+  "icon"
  ],
  "prices": {
   "claude-opus-5-5": [

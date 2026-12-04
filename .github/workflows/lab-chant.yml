@@ -87,6 +87,7 @@ jobs:
           git config user.name "lab-bot"; git config user.email "lab-bot@users.noreply.github.com"
           cp lab/chant/used.json /tmp/used.json; cp lab/chant/lang_counts.json /tmp/lang_now.json
           export UT="lab/explain/used_${{ matrix.theme }}.json"; [ -f "$UT" ] && cp "$UT" /tmp/used_topics.json || echo "[]" > /tmp/used_topics.json
+          export IC="lab/explain/icons/${{ matrix.theme }}.json"; [ -f "$IC" ] && cp "$IC" /tmp/icons.json || echo "{}" > /tmp/icons.json
           for i in 1 2 3 4 5; do
             git fetch -q origin shorts-test && git checkout -q -f -B shorts-test origin/shorts-test
             python - <<'PY'
@@ -105,8 +106,14 @@ jobs:
               old = json.load(open(ut)) if os.path.exists(ut) else []
               old += [t for t in new if t.lower() not in [x.lower() for x in old]]
               open(ut, "w").write(json.dumps(old, indent=0, ensure_ascii=False))
+          ic, newi = os.environ["IC"], json.load(open("/tmp/icons.json"))
+          if newi:   # icon library: confirmed icons are reused by later Shorts of this channel
+              os.makedirs(os.path.dirname(ic), exist_ok=True)
+              lib = json.load(open(ic)) if os.path.exists(ic) else {}
+              lib.update({k: v for k, v in newi.items() if k not in lib})
+              open(ic, "w").write(json.dumps(lib, separators=(",", ":")))
           PY
-            git add lab/chant/used.json lab/chant/lang_counts.json lab/explain/used_*.json 2>/dev/null; git diff --cached --quiet && break
+            git add lab/chant/used.json lab/chant/lang_counts.json lab/explain/used_*.json lab/explain/icons 2>/dev/null; git diff --cached --quiet && break
             git commit -qm "used words + language counts [skip ci]" && git push -q origin shorts-test && break
             sleep $((RANDOM % 10 + 3))
           done

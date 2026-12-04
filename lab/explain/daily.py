@@ -140,6 +140,17 @@ def quran_verse(ref: str) -> dict | None:
 
 
 # ------------------------------------------------------------------ steps
+def step_fb(cli, step: str, prompt: str, schema: dict, **kw):
+    """The cheap model first (llm_config step), then the step's '<step>_fb' model once if the cheap one fails validation."""
+    try:
+        return cli.json_step(step, prompt, schema, **kw)
+    except StepFailed as e:
+        if f"{step}_fb" not in cli.cfg["steps"]:
+            raise
+        print(f"{step}: cheap model failed ({str(e)[:120]}); using {cli.cfg['steps'][step + '_fb']}", flush=True)
+        return cli.json_step(f"{step}_fb", prompt, schema, **kw)
+
+
 def pick_topics(cli, key, text, used, suggestions=()) -> list[dict]:
     sch = {"type": "object", "required": ["topics"], "properties": {"topics": {"type": "array", "items": {
         "type": "object", "required": ["topic", "format"], "properties": {"topic": {"type": "string"}, "format": {"type": "string"},
@@ -168,7 +179,7 @@ def get_facts(cli, key, text, topic, strict, objections=None, prev=None) -> dict
     extra = ("\nOn this channel: no hadith at all. If (and only if) one Quran verse is directly and plainly about this "
              "topic's theme, give quran_ref as 'surah:ayah' (a short verse, under 25 words in English); otherwise ''. "
              "Never claim a verse predicted science.") if strict else "\nquran_ref: ''."
-    p = (f"{text}\n\nTopic: {topic['topic']} ({topic['format']}).\nGive 3-6 facts for a 35-second Short. Each fact: one "
+    p = (f"{text}\n\nTopic: {topic['topic']} ({topic['format']}).\nGive 3-5 facts for a 35-second Short. Each fact: one short "
          "plain sentence with a concrete number, size or date; source_name = a reliable named source (encyclopaedia, "
          "museum, university, official statistics, UNESCO, NASA); source_url = the exact page on that source that states "
          "it (prefer an English Wikipedia or Britannica article URL that really exists). Only settled facts that any "
@@ -266,7 +277,8 @@ def write_beats(cli, key, cfg, text, topic, facts, q, strict) -> dict:
     qtxt = (f"\nA checked Quran verse is available: {q['ref']}: \"{q['english']}\". You may use it in ONE quote beat as "
             '{"type":"quote","quran":true,"text":"","ref":""} and say in English what it means (never recite Arabic).') if q else ""
     p = (f"{text}\n\nWrite today's Short about: {topic['topic']} ({topic['format']}).\nChecked facts (use ONLY these facts "
-         f"and numbers; nothing else):\n{fl}{qtxt}\n\n{PART_DOC}\n\n"
+         f"and numbers; nothing else):\n{fl}{qtxt}\n\n{PART_DOC}\nIcons already drawn for this channel (free to reuse by exactly this name): "
+         f"{', '.join(sorted(icon_library(key))) or 'none yet'}.\n\n"
          "Rules: 6-9 beats; each beat = one or two spoken sentences of at most 20 words (a picture held longer looks static) ('say', plain spoken English, numbers as digits) + one "
          "visual that shows exactly what is said; every label reads as a complete phrase (e.g. '600 times heavier than a human "
          "heart', never a clipped fragment). Count-up numbers: put the number in a bignum beat that lasts at least 2 sentences "
@@ -289,7 +301,7 @@ def write_beats(cli, key, cfg, text, topic, facts, q, strict) -> dict:
               "companion as a figure; people beats are only for everyday good manners. Say 'peace be upon him' after the "
               "Prophet's name if you mention him.")
 
-    beats = cli.json_step("beats", p, BEATS_SCHEMA, max_tokens=7000, check=beats_check(key, cfg, facts, q))
+    beats = step_fb(cli, "beats", p, BEATS_SCHEMA, max_tokens=7000, check=beats_check(key, cfg, facts, q))
     # free pre-render check: the on-screen question must be answered by the narration (the judge blocked a Hubble Short
     # whose headline asked 'why' and never said); one rewrite with the reason when it is not
     sch = {"type": "object", "required": ["delivers", "why"], "properties": {"delivers": {"type": "boolean"}, "why": {"type": "string"}}}
@@ -303,7 +315,7 @@ def write_beats(cli, key, cfg, text, topic, facts, q, strict) -> dict:
         return beats
     if v["delivers"]:
         return beats
-    return cli.json_step("beats", p + f"\n\nA reviewer rejected your previous draft: {v['why']} Make the headline and title "
+    return step_fb(cli, "beats", p + f"\n\nA reviewer rejected your previous draft: {v['why']} Make the headline and title "
                          "promise exactly what the narration delivers, or answer the question plainly.", BEATS_SCHEMA,
                          max_tokens=7000, check=beats_check(key, cfg, facts, q))
 
@@ -353,7 +365,7 @@ def beats_check(key, cfg, facts, q, icon_names=None):
 
 
 def draw_icon(cli, name, what) -> dict:
-    return cli.json_step("icon", (
+    return step_fb(cli, "icon", (
         f"Draw '{what}' as a bold, flat-shaded, emoji-like icon made of simple SVG shapes in a 200x200 box (origin top-left, "
         "keep it inside roughly x 10-190, y 10-195). 8-22 shapes (short path data), painted back to front: a soft ground shadow first, main "
         "forms, a darker shade shape on one side, a light highlight, a dark outline stroke (sw 4-6) on the main silhouette. "
@@ -396,8 +408,37 @@ def icon_png(shapes: list[dict], out: Path, name: str) -> Path | None:
     return png if png.exists() else None
 
 
-def checked_icon(cli, name, what, out: Path, res: dict) -> dict:
-    """Draw, then a free vision model says what it sees; one redraw with that feedback when it does not read as `what`."""
+ICON_DIR = HERE / "icons"
+
+
+def icon_key(name: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")
+
+
+def icon_library(key: str) -> dict:
+    f = ICON_DIR / f"{key}.json"
+    return json.loads(f.read_text()) if f.exists() else {}
+
+
+def save_icons(key: str, icons: dict, checks: list[dict]) -> None:
+    """After a pass: icons a vision check confirmed are kept per channel, so the next Short reuses them for free."""
+    ok = {c["icon"] for c in checks if c.get("matches")}
+    lib = icon_library(key)
+    for name, pic in icons.items():
+        if name in ok and icon_key(name) not in lib:
+            lib[icon_key(name)] = {"shapes": pic["shapes"]}
+    if lib:
+        ICON_DIR.mkdir(exist_ok=True)
+        (ICON_DIR / f"{key}.json").write_text(json.dumps(dict(list(lib.items())[-80:]), separators=(",", ":")))
+
+
+def checked_icon(cli, name, what, out: Path, res: dict, key: str = "") -> dict:
+    """Library icon if this channel already has a confirmed one; else draw, a free vision model says what it sees, and
+    one redraw with that feedback when it does not read as `what`."""
+    lib = icon_library(key) if key else {}
+    if icon_key(name) in lib:
+        res.setdefault("icons_reused", []).append(name)
+        return lib[icon_key(name)]
     pic = draw_icon(cli, name, what)
     png = icon_png(pic["shapes"], out, name)
     if png is None:
@@ -425,7 +466,8 @@ def judge(cli, out, d, facts, rules) -> dict:
         "blocking = defects that must stop release: overlapping, cropped or unreadable text; a picture or chart that shows "
         "something different from what is said or misleads (wrong country highlighted, bars in the wrong order of size); "
         "numbers that contradict each other or the facts; broken or empty frames; anything breaking the channel rules above. "
-        "Empty list if none. Do not list taste."), JUDGE, images=[out / "sheet.jpg", out / "frame0.png"], max_tokens=1500)
+        "Empty list if none. Do not list taste. notes: at most 80 words."), JUDGE, images=[out / "sheet_judge.jpg", out / "frame0_judge.jpg"],
+        max_tokens=900)
 
 
 def run(a) -> dict:
@@ -454,7 +496,7 @@ def run(a) -> dict:
     icons = {}
     for name, spec in list((beats.get("icons") or {}).items())[:2]:
         what = spec.get("what") if isinstance(spec, dict) else str(spec)
-        icons[name] = checked_icon(cli, name, what or name, out, res)
+        icons[name] = checked_icon(cli, name, what or name, out, res, key)
     sources = []
     for f in sorted(facts, key=lambda f: "wikipedia" in f["source_url"]):   # named institutions first
         if f["source_url"] not in [s["url"] for s in sources]:
@@ -584,6 +626,9 @@ def main():
         used = json.loads(uf.read_text()) if uf.exists() else []
         if res["topic"].lower() not in [x.lower() for x in used]:
             uf.write_text(json.dumps(used + [res["topic"]], indent=0, ensure_ascii=False))
+        if res.get("icon_checks"):
+            d = json.loads((HERE / f"{a.id}.json").read_text())
+            save_icons(a.channel, d.get("icons") or {}, res["icon_checks"])
         if res.get("suggestion"):   # a viewer's idea became a passing Short: close it in the suggestion box
             sys.path.insert(0, str(LAB / "kit"))
             import suggest
