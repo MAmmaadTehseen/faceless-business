@@ -125,3 +125,24 @@ for case in (bad_src, long_src, d):
     EB.head_layout(L, {**d, **{"sources": case.get("sources", [])}}, EB.channel_cfg("worldinnumbers"), 100)
     assert EB.fit_errors(L.texts) == [], EB.fit_errors(L.texts)
 print("source line tests ok")
+
+# tonight's production skips (run 47365574296): fixed in code before any repair call
+x = json.loads(json.dumps(d))
+x["beats"][2]["say"] = ("In 2023 the average Japanese worker put in 1,611 hours, and that number has been falling slowly "
+                        "for more than three decades now.")   # 25 words
+n0 = len(x["beats"])
+assert EB.layout_errors(x) == [], EB.layout_errors(x)
+assert len(x["beats"]) == n0 + 1 and all(len(b["say"].split()) <= 20 for b in x["beats"])
+assert x["beats"][3]["visual"]["type"] == x["beats"][2]["visual"]["type"] and x["beats"][3]["visual"].get("variant") == 1
+y = json.loads(json.dumps(d))
+y["beats"][4]["visual"] = {"type": "timeline", "points": [{"year": "490 BC", "label": "Persian force, 490 BC"},
+    {"year": "1896", "label": "First modern Olympic marathon"}, {"year": "1908", "label": "London sets 26.2 miles"},
+    {"year": "1921", "label": "Distance made official"}, {"year": "2023", "label": "Record under two hours ten"}]}
+errs = EB.layout_errors(y)
+assert errs == [], errs
+assert all(EB.fit(p["label"], EB.TEXT_X1 - 250 - 10, 1, range(40, 27, -2)) for p in y["beats"][4]["visual"]["points"])
+assert EB.shorten("Persian force, 490 BC", 120, 1, range(40, 27, -2)) in ("Persian force", "Persian")
+h = json.loads(json.dumps(d))
+h["beats"][0]["say"] = "Who works longer hours, Japan or the UK? Most people guess wrong."
+assert EB.layout_errors(h) == [] and h["beats"][0]["say"] == "Who works longer hours, Japan or the UK?"
+print("auto-fix tests ok")
