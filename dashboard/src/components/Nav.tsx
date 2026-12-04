@@ -6,7 +6,7 @@ import { Density } from "./Density";
 import { SyncControl } from "./SyncControl";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
-import { CHANNELS, ChannelFilter, accentCss, parseChannelFilter } from "@/lib/channels";
+import { CHANNELS, ChannelFilter, accentCss, parseChannelFilter, ACTIVE_CHANNELS } from "@/lib/channels";
 import { RANGES, parseRange } from "@/lib/range";
 
 const icons = {
@@ -112,7 +112,7 @@ export function Shell({ unread = 0, owner = false, banners, children }: { channe
         </form>
       </div>}
       <div className="cr-chips" role="radiogroup" aria-label="Channel">
-        {[{ key: "all", name: "All channels", color: "" }, ...CHANNELS.map(c => ({ key: c.key, name: c.short, color: accentCss(c) }))].map(c =>
+        {[{ key: "all", name: "All channels", color: "" }, ...ACTIVE_CHANNELS.map(c => ({ key: c.key, name: c.short, color: accentCss(c) }))].map(c =>
           <button key={c.key} type="button" role="radio" className="cr-chip" aria-checked={shownChannel === c.key} onClick={() => go({ channel: c.key }, { channel: c.key })}>
             {c.color && <span className="cr-sw" style={{ background: c.color }} aria-hidden />}{c.name}
           </button>)}

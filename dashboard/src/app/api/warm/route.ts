@@ -3,7 +3,7 @@ import { unstable_cache } from "next/cache";
 import { refreshData, DATA_TAG } from "@/lib/cache";
 import { COOKIE_NAME, createSessionToken } from "@/lib/auth";
 import { db } from "@/lib/supabase";
-import { CHANNELS } from "@/lib/channels";
+import { CHANNELS, ACTIVE_CHANNELS } from "@/lib/channels";
 
 // Called by sync.yml after each sync: when new metrics exist, clear cached reads and render the
 // main pages once, so the owner's first visit is served from cache. Public but harmless: it never
@@ -23,7 +23,7 @@ export async function GET(req: NextRequest) {
   const cookie = `${COOKIE_NAME}=${await createSessionToken("owner")}`;
   const origin = req.nextUrl.origin;
   const pages = [
-    ...["all", ...CHANNELS.map((c) => c.key)].map((channel) => `/?channel=${channel}&platform=all`),
+    ...["all", ...ACTIVE_CHANNELS.map((c) => c.key)].map((channel) => `/?channel=${channel}&platform=all`),
     ...["/content", "/analytics", "/queue", "/inbox", "/automation"].map((p) => `${p}?channel=all&platform=all`),
   ];
   const started = Date.now();

@@ -99,10 +99,9 @@ async function loadAnalytics(
       1,
       Math.ceil(
         (Date.now() -
-          Math.min(
-            Date.now(),
-            ...snapshots.map((m) => Date.parse(m.captured_at)),
-          )) /
+          // snapshots are sorted oldest first; spreading every row into Math.min overflowed the
+          // stack once metrics grew past ~100k rows (2026-12-04 home page crash).
+          Math.min(Date.now(), snapshots.length ? Date.parse(snapshots[0].captured_at) : Date.now())) /
           86400000,
       ) + 1,
     );

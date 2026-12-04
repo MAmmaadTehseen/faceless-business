@@ -99,7 +99,7 @@ export function SeriesReport({
     chart && dates.length > 0 && rows.some((r) => r.daily !== undefined);
   const chartFormat = columns[0]?.format;
   const chartDisplay = (value: number) => display(value, chartFormat);
-  const max = Math.max(1, ...selected.flatMap((r) => r.daily ?? []));
+  const max = selected.flatMap((r) => r.daily ?? []).reduce((a, b) => Math.max(a, b), 1);
   const x = (i: number) => 56 + (i * 888) / Math.max(1, dates.length - 1);
   const y = (v: number) => 210 - (v / max) * 174;
   function order(key: string) {

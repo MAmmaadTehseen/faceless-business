@@ -8,7 +8,7 @@ import { getOverview } from "@/lib/data";
 import { getPlatformContent } from "@/lib/content-data";
 import { getChannelFilter } from "@/lib/channel-filter";
 import { isOwner } from "@/lib/role";
-import { CHANNELS, accentCss, parseChannelFilter } from "@/lib/channels";
+import { CHANNELS, accentCss, parseChannelFilter, ACTIVE_CHANNELS } from "@/lib/channels";
 import { fmtUsd, fmtDate, fmtCount } from "@/lib/format";
 import { ContentList } from "@/components/ContentList";
 import { ActionButton } from "@/components/ActionButton";
@@ -37,7 +37,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
   ];
   const bad = todo.filter(t => t.sev === "bad").length;
   const delta = analytics.total.views - analytics.previous.views;
-  const shown = CHANNELS.filter(c => channel === "all" || c.key === channel);
+  const shown = ACTIVE_CHANNELS.filter(c => channel === "all" || c.key === channel);
   const slices = shown.map(c => ({ label: c.short, value: analytics.channels.find(a => a.name === c.key)?.views ?? 0, color: accentCss(c) }));
   const running = ov.health.filter(h => (channel === "all" || h.key === channel) && !sp.platform && h.lastRun && ["running", "in_progress", "queued"].includes(h.lastRun.status ?? ""));
   const budgetLeft = Math.max(0, ov.costs.budget - ov.costs.mtd);

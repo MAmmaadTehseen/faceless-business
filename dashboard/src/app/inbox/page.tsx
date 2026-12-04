@@ -2,7 +2,7 @@ import { Count } from "@/components/Count";
 import { scopedSearch } from "@/lib/server-scope";
 import { videoShorts } from "@/lib/video-detail";
 import { AutoFilters } from "@/components/AutoFilters";
-import { CHANNELS, parseChannelFilter } from "@/lib/channels";
+import { CHANNELS, parseChannelFilter, ACTIVE_CHANNELS } from "@/lib/channels";
 import { FilterSheet } from "@/components/FilterSheet";
 import { ReplaceLink as Link } from "@/components/ReplaceLink";
 import { db } from "@/lib/supabase";
@@ -108,7 +108,7 @@ export default async function InboxPage({
 <div className="hero"><p className="hero-label">{tab === "pending" ? "Awaiting a reply" : "Conversations in this view"}</p><p className="hero-value">{<Count value={comments.length}/>}</p></div>
       <FilterSheet count={[platform, sp.q, days !== "all", channel !== "all"].filter(Boolean).length}><AutoFilters key={JSON.stringify({ ...sp, q: undefined })} className="filter-bar mb-4">
         {sp.video && <><input type="hidden" name="video" value={sp.video}/><span className="text-xs text-muted">Filtered to this video and its Shorts</span></>}
-        <select name="channel" aria-label="Channel" defaultValue={channel}><option value="all">All channels</option>{CHANNELS.map(c => <option key={c.key} value={c.key}>{c.short}</option>)}</select>
+        <select name="channel" aria-label="Channel" defaultValue={channel}><option value="all">All channels</option>{ACTIVE_CHANNELS.map(c => <option key={c.key} value={c.key}>{c.short}</option>)}</select>
         <input name="q" aria-label="Search comments" placeholder="Search comments…" defaultValue={sp.q ?? ""} />
         <select name="platform" aria-label="Platform" defaultValue={platform}><option value="">All platforms</option>{PLATFORMS.map(p => <option key={p}>{p}</option>)}</select>
         <select name="days" aria-label="Date range" defaultValue={days}>{[["1", "Last 24 hours"], ["7", "7 days"], ["30", "30 days"], ["all", "All time"]].map(([v,l]) => <option key={v} value={v}>{l}</option>)}</select>

@@ -2,7 +2,7 @@
 import { FilterSheet } from "./FilterSheet";
 import { ReplaceLink as Link } from "@/components/ReplaceLink";
 import { AutoFilters } from "./AutoFilters";
-import { CHANNELS } from "@/lib/channels";
+import { CHANNELS, ACTIVE_CHANNELS } from "@/lib/channels";
 import { categories } from "@/lib/categories";
 import { Filters, sorts } from "@/lib/content-filters";
 export function ContentFilters({
@@ -22,7 +22,7 @@ export function ContentFilters({
     [
       "channel",
       "Channel",
-      [["all", "All channels"], ...CHANNELS.map((c) => [c.key, c.short])],
+      [["all", "All channels"], ...ACTIVE_CHANNELS.map((c) => [c.key, c.short])],
     ],
     [
       "kind",

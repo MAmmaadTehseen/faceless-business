@@ -3,7 +3,7 @@ import { Section } from "./Section";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Settings } from "@/lib/types";
-import { CHANNELS, accentCss } from "@/lib/channels";
+import { CHANNELS, accentCss, ACTIVE_CHANNELS } from "@/lib/channels";
 
 const splitKeywords = (v: string) =>
   v
@@ -27,7 +27,7 @@ export function SettingsForm({
     Record<string, string>
   >(() =>
     Object.fromEntries(
-      CHANNELS.map((c) => [
+      ACTIVE_CHANNELS.map((c) => [
         c.key,
         (initial[`niche_keywords_${c.key}`] ?? []).join("\n"),
       ]),
@@ -176,7 +176,7 @@ export function SettingsForm({
             channel.json.
           </p>
           <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-            {CHANNELS.map((c) => (
+            {ACTIVE_CHANNELS.map((c) => (
               <Field
                 key={c.key}
                 label={

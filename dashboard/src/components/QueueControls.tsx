@@ -2,7 +2,7 @@
 import { BottomSheet } from "./BottomSheet";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { CHANNELS, ChannelKey, DEFAULT_CHANNEL } from "@/lib/channels";
+import { CHANNELS, ChannelKey, DEFAULT_CHANNEL, ACTIVE_CHANNELS } from "@/lib/channels";
 
 export function AddTopicForm({ defaultChannel }: { defaultChannel?: ChannelKey }) {
   const router = useRouter();
@@ -30,7 +30,7 @@ export function AddTopicForm({ defaultChannel }: { defaultChannel?: ChannelKey }
     <form onSubmit={submit} className="flex flex-wrap gap-2">
       <input className="min-w-0 flex-1 basis-full sm:basis-0" placeholder="New topic..." value={topic} onChange={(e) => setTopic(e.target.value)} />
       <select value={channel} onChange={(e) => setChannel(e.target.value as ChannelKey)} aria-label="Channel">
-        {CHANNELS.map((c) => <option key={c.key} value={c.key}>{c.name}</option>)}
+        {ACTIVE_CHANNELS.map((c) => <option key={c.key} value={c.key}>{c.name}</option>)}
       </select>
       <button className="btn btn-primary" disabled={busy || !topic.trim()}>Add</button>
       {error && <span className="text-xs text-alert-fg">{error}</span>}

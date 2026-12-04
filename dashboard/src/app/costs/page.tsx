@@ -1,6 +1,6 @@
 import { scopedSearch } from "@/lib/server-scope";
 import { AutoFilters } from "@/components/AutoFilters";
-import { parseChannelFilter } from "@/lib/channels";
+import { parseChannelFilter, ACTIVE_CHANNELS } from "@/lib/channels";
 import { SeriesReport } from "@/components/SeriesReport";
 import { Section } from "@/components/Section";
 import Link from "@/components/ScopeLink";
@@ -84,7 +84,7 @@ export default async function CostsPage({ searchParams }: { searchParams: Promis
     byChannel.set(k, e);
   }
   const channelRows = [
-    ...CHANNELS.map((m) => ({
+    ...ACTIVE_CHANNELS.map((m) => ({
       key: m.key,
       meta: m,
       ...(byChannel.get(m.key) ?? { usd: 0, n: 0 }),

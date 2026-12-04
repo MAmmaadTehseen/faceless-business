@@ -1,6 +1,6 @@
 import "server-only";
 import { db } from "./supabase";
-import { CHANNELS, ChannelFilter, ChannelKey } from "./channels";
+import { ACTIVE_CHANNELS, ChannelFilter, ChannelKey } from "./channels";
 import { cached } from "./cache";
 import {
   Comment,
@@ -225,7 +225,7 @@ export async function getChannelHealth(): Promise<ChannelHealth[]> {
   }[];
   const queued = (queueRes.data ?? []) as { channel: string }[];
   const staleMs = 5 * 86400_000;
-  return CHANNELS.map((c) => {
+  return ACTIVE_CHANNELS.map((c) => {
     const lastRun = runs.find((r) => r.channel === c.key) ?? null;
     const lastContentAt =
       content.find((x) => x.channel === c.key)?.created_at ?? null;

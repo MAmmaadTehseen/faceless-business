@@ -1,6 +1,6 @@
 import "server-only";
 import { db } from "./supabase";
-import { CHANNELS, ChannelFilter } from "./channels";
+import { ACTIVE_CHANNELS, ChannelFilter } from "./channels";
 import { cached } from "./cache";
 
 type Row = { id: string; channel: string; kind: string; parent_id: string | null; bytes: number | null };
@@ -44,7 +44,7 @@ async function loadStockpile(channel: ChannelFilter) {
   const rate = Math.max(0, Number(settings.banked_release_per_day) || 0);
   return { rate, checkedAt: settings.stockpile_drive_space?.checked_at as string | undefined,
     driveUsed: settings.stockpile_drive_space?.used as number | undefined,
-    channels: CHANNELS.filter(c => channel === "all" || c.key === channel).map(c => {
+    channels: ACTIVE_CHANNELS.filter(c => channel === "all" || c.key === channel).map(c => {
       const banked = rows.filter(r => r.channel === c.key);
       const bundles = banked.filter(r => !r.parent_id).length;
       return { key: c.key, name: c.short, longs: banked.filter(r => r.kind === "long").length,

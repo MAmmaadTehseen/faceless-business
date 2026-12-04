@@ -33,7 +33,7 @@ test('worst status: red beats amber, stale green and missing count as amber', ()
   assert.equal(a.worst([{ ...fresh('green'), checked_at: '2026-12-03T00:00:00Z' }], now), 'amber');
 });
 test('every account channel has handles and links build', () => {
-  assert.equal(a.ACCOUNT_CHANNELS.length, 10);
+  assert.equal(a.ACCOUNT_CHANNELS.length, 7);
   assert.equal(a.facebookUrl('123'), 'https://www.facebook.com/profile.php?id=123');
   assert.equal(a.facebookUrl('worldinnumbersexplained'), 'https://www.facebook.com/worldinnumbersexplained');
   assert.equal(a.youtubeUrl('tentongues'), 'https://www.youtube.com/@tentongues');

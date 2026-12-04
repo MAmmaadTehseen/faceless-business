@@ -8,7 +8,7 @@ import { HubAnalytics, HubChannels } from "@/components/HubAnalytics";
 import { ReplaceLink as Link } from "@/components/ReplaceLink";
 import { getAnalytics, Totals } from "@/lib/analytics";
 import { getChannelFilter } from "@/lib/channel-filter";
-import { CHANNELS, accentCss, channelMeta, parseChannelFilter } from "@/lib/channels";
+import { CHANNELS, accentCss, channelMeta, parseChannelFilter, ACTIVE_CHANNELS } from "@/lib/channels";
 import { fmtCount } from "@/lib/format";
 import { filterContent } from "@/lib/content-filters";
 import { ContentFilters } from "@/components/ContentFilters";
@@ -164,7 +164,7 @@ export default async function Analytics({
     <div className="space-y-6">
       <div><h1 className="cr-h1">Analytics</h1><p className="cr-sub">{range.label} · {channel === "all" ? "all channels" : channelMeta(channel)?.short} · {sp.platform ? sp.platform : "all platforms"}</p></div>
       {tab !== "hub" && <div className="cr-two">
-        <DonutCard label="Views by channel" size={136} center={fmtCount(a.total.views)} sub="views" slices={CHANNELS.filter(c => channel === "all" || c.key === channel).map(c => ({ label: c.short, value: a.channels.find(x => x.name === c.key)?.views ?? 0, color: accentCss(c) }))} />
+        <DonutCard label="Views by channel" size={136} center={fmtCount(a.total.views)} sub="views" slices={ACTIVE_CHANNELS.filter(c => channel === "all" || c.key === channel).map(c => ({ label: c.short, value: a.channels.find(x => x.name === c.key)?.views ?? 0, color: accentCss(c) }))} />
         <div className="grid gap-4">
           <DonutCard label="Views by platform" size={112} slices={a.platforms.map((p, i) => ({ label: p.name === "youtube" ? "YouTube" : p.name === "instagram" ? "Instagram" : p.name === "facebook" ? "Facebook" : p.name, value: p.views, color: ["var(--accent)", "var(--warn)", "var(--muted)"][i] ?? "var(--ok)" }))} />
           <DonutCard label="Views by format" size={112} slices={a.formats.map((f, i) => ({ label: f.name === "long" ? "Long videos" : f.name === "short" ? "Shorts from videos" : "Daily Shorts", value: f.views, color: ["var(--fg)", "var(--accent)", "var(--muted)"][i] }))} />

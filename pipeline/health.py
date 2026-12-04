@@ -31,6 +31,8 @@ GRAPH = "https://graph.facebook.com/v21.0"
 IG = "https://graph.instagram.com/v21.0"
 TOKEN_URL = "https://oauth2.googleapis.com/token"
 DEFAULT_CHANNEL = "futurework"
+# Owner dropped these on 2026-12-04: not checked, not shown on the Accounts page.
+RETIRED = {"futurework", "tradewinds", "filmreview"}
 IG_TOKEN_DAYS = 60
 FB_SCOPES = ("pages_manage_posts", "pages_read_engagement", "pages_manage_engagement", "read_insights")
 WORKFLOWS = ("daily-shorts.yml", "sync.yml", "engage.yml")
@@ -86,7 +88,7 @@ def _error_text(resp) -> str:
 def channel_configs() -> list[dict]:
     """Every channel with a channel.json, plus channels that only have local.json (film review)."""
     out = []
-    for d in sorted(p for p in CHANNELS_DIR.iterdir() if p.is_dir()):
+    for d in sorted(p for p in CHANNELS_DIR.iterdir() if p.is_dir() and p.name not in RETIRED):
         for name in ("channel.json", "local.json"):
             f = d / name
             if f.exists():

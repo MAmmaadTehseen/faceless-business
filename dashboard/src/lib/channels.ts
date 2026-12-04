@@ -40,6 +40,10 @@ export const CHANNELS: ChannelMeta[] = [
   },
 ];
 
+/** Owner dropped these on 2026-12-04. Old links and history still resolve; pickers, tiles and chips hide them. */
+export const RETIRED_CHANNELS = new Set<string>(["futurework", "tradewinds", "filmreview"]);
+export const ACTIVE_CHANNELS = CHANNELS.filter((c) => !RETIRED_CHANNELS.has(c.key));
+
 export const CHANNEL_KEYS = CHANNELS.map((c) => c.key) as ChannelKey[];
 export const DEFAULT_CHANNEL: ChannelKey = "futurework";
 export const CHANNEL_COOKIE = "fb_channel";

@@ -256,7 +256,8 @@ def test_run_all_covers_every_channel(monkeypatch):
     monkeypatch.setattr(health, "present_secrets", lambda: set())
     report = health.run_all(FakeDB(), http, run)
     keys = set(report["channels"])
-    assert {"escapevelocity", "tentongues", "worldinnumbers", "filmreview"} <= keys
+    assert {"escapevelocity", "tentongues", "worldinnumbers", "islamheritage"} <= keys
+    assert not keys & health.RETIRED
     for ch in report["channels"].values():
         assert {"youtube", "instagram", "facebook", "secrets"} <= set(ch)
         for part in ("youtube", "instagram", "facebook", "secrets"):
