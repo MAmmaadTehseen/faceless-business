@@ -81,6 +81,12 @@ def main():
             log.info("sync %s took %.0fs", key, time.monotonic() - started)
         except Exception as e:
             log.error("sync %s failed: %s", key, e)
+    if not args.drain_only:
+        try:  # dashboard /monetization: followers, watch hours, Shorts views (one settings row)
+            from .monetization import update as monetization_update
+            monetization_update(db, [args.channel] if args.channel else Channel.keys())
+        except Exception as e:
+            log.warning("monetization snapshot skipped: %s", e)
 
 
 def _film_channel():

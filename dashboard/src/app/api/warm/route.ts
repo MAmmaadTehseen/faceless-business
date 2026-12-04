@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
   const origin = req.nextUrl.origin;
   const pages = [
     ...["all", ...ACTIVE_CHANNELS.map((c) => c.key)].map((channel) => `/?channel=${channel}&platform=all`),
-    ...["/content", "/analytics", "/queue", "/inbox", "/automation"].map((p) => `${p}?channel=all&platform=all`),
+    ...["/content", "/analytics", "/queue", "/inbox", "/automation", "/monetization"].map((p) => `${p}?channel=all&platform=all`),
     // Per-platform views (the owner checks Instagram often) reuse the content read but need their own analytics.
     ...["youtube", "instagram", "facebook"].flatMap((platform) => ["/", "/content", "/analytics"].map((p) => `${p}?channel=all&platform=${platform}`)),
   ];

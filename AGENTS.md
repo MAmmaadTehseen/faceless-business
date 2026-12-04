@@ -514,3 +514,15 @@ The old pipeline (produce/shorts/words) is paused (setting `pipeline_paused`). P
   `scripts/set_channel_secrets.sh <keys>`.
 - islamheritage rules: strict sources, no hadith (v1), Quran only via api.alquran.cloud with reference,
   no rulings/sects/politics, never depict prophets/companions; comment replies never auto-sent.
+
+## Monetization page (2026-12-04)
+- Dashboard `/monetization` (owner only): per channel tabs, per platform cards with progress bars, green when met,
+  and an ETA at the last 28 days' pace. Thresholds, Pakistan availability and official source URLs live in ONE file:
+  `dashboard/src/lib/monetization-rules.ts` (`RULES_CHECKED`); update it when YouTube/Meta change rules.
+  Checked 2026-12-04: open in Pakistan = YouTube YPP (1,000 subs + 4,000 long-video hours/12 mo or 10M Shorts
+  views/90 d; from 1 Feb 2027 new applicants need 8,000 h or 20M) and Facebook Stars (500 followers for 30 days).
+  Not in Pakistan: YouTube 500-sub fan-funding tier, Facebook Content Monetization/Subscriptions, Instagram Gifts/Subscriptions.
+- Data: `pipeline/monetization.py` runs at the end of every full sync (not `--drain-only`) and writes setting
+  `monetization_stats` ({updated_at, channels, history: 120 daily points}). YouTube channels.list (1 unit) +
+  Analytics split by creatorContentType; IG `/me followers_count`; FB Page `followers_count`. A failed platform
+  keeps its previous numbers with `error`. No migration. Manual: `python -m pipeline.monetization --print`.

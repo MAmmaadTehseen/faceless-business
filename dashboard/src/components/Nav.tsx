@@ -21,11 +21,12 @@ const icons = {
   logout: "M10 17l5-5-5-5M15 12H3M21 4v16",
   calendar: "M3 5h18v16H3zM3 10h18M8 3v4M16 3v4",
   accounts: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0",
+  money: "M3 17l6-6 4 4 8-8M15 7h6v6",
 };
 const main = [["/", "Today", icons.home], ["/content", "Content", icons.content], ["/analytics", "Analytics", icons.analytics], ["/inbox", "Inbox", icons.inbox]] as const;
 const extraBase = [["/queue", "Queue", icons.queue], ["/automation", "Automation", icons.automation], ["/costs", "Costs", icons.costs]] as const;
 /** Owner-only pages (the page itself also refuses reviewers). */
-const ownerExtra = [["/accounts", "Accounts", icons.accounts]] as const;
+const ownerExtra = [["/accounts", "Accounts", icons.accounts], ["/monetization", "Monetization", icons.money]] as const;
 const PLATFORM_LABEL: Record<string, string> = { all: "All platforms", youtube: "YouTube", instagram: "Instagram", facebook: "Facebook", hub: "Hub site" };
 const PUBLIC = new Set(["/login", "/privacy", "/terms"]);
 
