@@ -63,11 +63,10 @@ def main() -> None:
         raise SystemExit(f"{cid} already has a YouTube publication")
     db.upsert("content", row, on="id")
     privacy = "public"
-    if a.review_first:
-        done = [c for c in db.select("content", {"channel": ch.key, "kind": "short"}) if c.get("status") == "published"]
-        if len(done) < a.review_first:
-            privacy = "unlisted"
-            print(f"::notice::{cid}: review period ({len(done) + 1}/{a.review_first}), uploaded unlisted; owner approves before public")
+    if a.review_first and db.setting(f"review_ok_{ch.key}", False) is not True:
+        # Stays unlisted until the owner has watched the first ones and setting review_ok_<key> is true.
+        privacy = "unlisted"
+        print(f"::notice::{cid}: owner review period, uploaded unlisted (set review_ok_{ch.key}=true to go public)")
     results = publish_short(db, row, ch, privacy)
     mark_published_now(db, cid)
     print(json.dumps(results, indent=1))

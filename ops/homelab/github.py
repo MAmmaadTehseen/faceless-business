@@ -60,6 +60,12 @@ class GitHub:
     def dispatch(self, workflow: str, inputs: dict, ref: str = "main") -> None:
         self._call("POST", f"/actions/workflows/{workflow}/dispatches", {"ref": ref, "inputs": inputs})
 
+    def workflows(self) -> list[dict]:
+        return self._call("GET", "/actions/workflows", query={"per_page": 100})["workflows"]
+
+    def enable(self, workflow_id: int) -> None:
+        self._call("PUT", f"/actions/workflows/{workflow_id}/enable")
+
     def rerun_failed(self, run_id: int) -> None:
         self._call("POST", f"/actions/runs/{run_id}/rerun-failed-jobs", {})
 

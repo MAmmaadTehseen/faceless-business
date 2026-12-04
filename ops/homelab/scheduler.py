@@ -148,8 +148,22 @@ class Scheduler:
                 self.state["last_watch"] = iso(now)
             except GitHubError as e:
                 log(f"watchdog: GitHub read failed ({e})")
+        last_keep = self.state.get("last_keepalive")
+        if not last_keep or now - opslib.parse_time(last_keep) >= timedelta(days=1):
+            self.keepalive()
+            self.state["last_keepalive"] = iso(now)
         self._prune(now)
         self.save()
+
+    def keepalive(self) -> None:
+        """GitHub disables scheduled workflows after 60 days without repo activity; re-enable any that were."""
+        try:
+            for wf in self.gh.workflows():
+                if wf.get("state") == "disabled_inactivity":
+                    self._write(f"enable {wf['path']}", self.gh.enable, wf["id"])
+                    log(f"keepalive: re-enabled {wf['path']}")
+        except GitHubError as e:
+            log(f"keepalive: GitHub call failed ({e})")
 
     def _runs(self, workflow: str, since: datetime, cache: dict) -> list[dict]:
         if workflow not in cache:
@@ -291,6 +305,12 @@ class FakeGitHub:
         if self.fail_dispatches:
             self.fail_dispatches -= 1
             raise GitHubError(f"POST /actions/workflows/{workflow}/dispatches: HTTP 500")
+
+    def workflows(self):
+        return []
+
+    def enable(self, workflow_id):
+        pass
 
     def rerun_failed(self, run_id):
         self.calls.append(("rerun", run_id))

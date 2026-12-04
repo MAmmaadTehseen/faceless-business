@@ -37,6 +37,9 @@ JOBS = (
     Job("optimize", "optimize.yml", "30 9 * * *", 35),
     Job("review", "review.yml", "0 10 * * 0", 35),
     Job("recap", "recap.yml", "20 */6 * * *", 365),
+    Job("daily-shorts-am", "daily-shorts.yml", "30 7 * * *", 60),
+    Job("daily-shorts-pm", "daily-shorts.yml", "30 15 * * *", 60),
+    Job("daily-shorts-eve", "daily-shorts.yml", "30 21 * * *", 60),
 )
 # Watched for stuck runs only; bank keeps its own gated cron + chain, retry is owner-dispatched.
 WATCH_ONLY = {"bank.yml": 365, "retry.yml": 60}

@@ -6,8 +6,13 @@ on:
   schedule:
     - cron: "30 7 * * *"
     - cron: "30 15 * * *"
+    - cron: "30 21 * * *"   # bonus slot: runs only while spend is under the monthly-budget pace
   workflow_dispatch:
     inputs:
+      slot:
+        description: "Internal: homelab scheduler slot id (duplicate guard)"
+        required: false
+        default: ""
       channel:
         description: "Channel (all = every enabled channel)"
         type: choice
@@ -22,8 +27,38 @@ concurrency:
   cancel-in-progress: false
 permissions:
   contents: write
+  actions: read
 jobs:
+  guard:
+    # One run per scheduled slot: the homelab server and GitHub cron both trigger; the second exits here.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { actions: read, contents: read }
+    outputs:
+      proceed: ${{ steps.guard.outputs.proceed }}
+      schedule: ${{ steps.when.outputs.schedule }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: ops/homelab }
+      - id: guard
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WORKFLOW_FILE: daily-shorts.yml
+          SLOT_INPUT: ${{ inputs.slot }}
+          SCHEDULE: ${{ github.event.schedule }}
+        run: python3 ops/homelab/slot_guard.py
+      - id: when
+        # Which daily slot this is: from GitHub cron, or the homelab slot id (daily-shorts-pm@...).
+        env:
+          SCHEDULE: ${{ github.event.schedule }}
+          SLOT_INPUT: ${{ inputs.slot }}
+        run: |
+          if [ "$SCHEDULE" = "30 15 * * *" ] || [[ "$SLOT_INPUT" == daily-shorts-pm@* ]]; then echo "schedule=pm" >> "$GITHUB_OUTPUT"
+          elif [ "$SCHEDULE" = "30 21 * * *" ] || [[ "$SLOT_INPUT" == daily-shorts-eve@* ]]; then echo "schedule=eve" >> "$GITHUB_OUTPUT"
+          else echo "schedule=am" >> "$GITHUB_OUTPUT"; fi
   short:
+    needs: guard
+    if: needs.guard.outputs.proceed == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
@@ -31,12 +66,12 @@ jobs:
       max-parallel: 3
       matrix:
         include:
-          - { channel: tentongues, key: TENTONGUES, style: chant, twice: true, review: 0 }
-          - { channel: worldinnumbers, key: WORLDINNUMBERS, style: explain, twice: false, review: 0 }
-          - { channel: howitworksdrawn, key: HOWITWORKSDRAWN, style: explain, twice: false, review: 0 }
-          - { channel: hiddenpowers, key: HIDDENPOWERS, style: explain, twice: false, review: 0 }
-          - { channel: whereitallbegan, key: WHEREITALLBEGAN, style: explain, twice: false, review: 0 }
-          - { channel: islamheritage, key: ISLAMHERITAGE, style: explain, twice: false, review: 10 }
+          - { channel: tentongues, key: TENTONGUES, style: chant, review: 0 }
+          - { channel: worldinnumbers, key: WORLDINNUMBERS, style: explain, review: 0 }
+          - { channel: howitworksdrawn, key: HOWITWORKSDRAWN, style: explain, review: 0 }
+          - { channel: hiddenpowers, key: HIDDENPOWERS, style: explain, review: 0 }
+          - { channel: whereitallbegan, key: WHEREITALLBEGAN, style: explain, review: 0 }
+          - { channel: islamheritage, key: ISLAMHERITAGE, style: explain, review: 10 }
     env:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       LUNAROUTE_API_KEY: ${{ secrets.LUNAROUTE_API_KEY }}
@@ -57,10 +92,8 @@ jobs:
       HF_HOME: ${{ github.workspace }}/.hf
       PIPER_VOICES_DIR: ${{ github.workspace }}/.piper
     steps:
-      - if: github.event_name == 'workflow_dispatch' && inputs.channel != 'all' && inputs.channel != matrix.channel
+      - if: github.event_name == 'workflow_dispatch' && inputs.channel && inputs.channel != 'all' && inputs.channel != matrix.channel
         run: echo "SKIP_CHANNEL=1" >> "$GITHUB_ENV"
-      - if: github.event.schedule == '30 15 * * *' && !matrix.twice
-        run: echo "SKIP_CHANNEL=1" >> "$GITHUB_ENV"   # one Short a day for explain channels
       - uses: actions/checkout@v4
       - name: Lab code (styles live on branch shorts-test)
         uses: actions/checkout@v4
@@ -96,19 +129,13 @@ jobs:
         with: { python-version: "3.12", cache: pip }
       - uses: actions/setup-node@v4
         with: { node-version: "22", cache: npm, cache-dependency-path: lab-src/motion/package-lock.json }
-      - name: Paused?
+      - name: Budget and pause check
         if: env.SKIP_CHANNEL != '1'
+        env:
+          SLOT: ${{ needs.guard.outputs.schedule }}
         run: |
           pip install -q supabase
-          python - <<'EOF'
-          import os
-          from supabase import create_client
-          sb = create_client(os.environ["SUPABASE_URL"], os.environ["SUPABASE_SERVICE_KEY"])
-          r = sb.table("settings").select("value").eq("key", "lab_paused").execute().data
-          if r and str(r[0]["value"]).lower() == "true":
-              open(os.environ["GITHUB_ENV"], "a").write("SKIP_CHANNEL=1\n")
-              print("lab_paused is true: nothing is made or posted")
-          EOF
+          python scripts/lab_budget.py check --slot "$SLOT"
       - name: System packages (ffmpeg, espeak-ng, Noto fonts)
         if: env.SKIP_CHANNEL != '1'
         timeout-minutes: 25
@@ -155,6 +182,13 @@ jobs:
           else
             python lab/$STYLE/daily.py --channel "$CH" --id "$RID" --max-usd 0.60
           fi
+      - name: Record model costs (failed runs too)
+        if: always() && env.SKIP_CHANNEL != '1' && steps.make.outcome != 'skipped'
+        env:
+          CH: ${{ matrix.channel }}
+          RID: ${{ matrix.channel }}-${{ github.run_id }}
+          STYLE: ${{ matrix.style }}
+        run: python scripts/lab_budget.py log --channel "$CH" --costs "lab-src/lab/out/$STYLE-$RID/costs.json"
       - name: Post publicly
         if: env.SKIP_CHANNEL != '1' && steps.make.outcome == 'success' && !inputs.dry_run
         env:
