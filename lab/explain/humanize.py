@@ -49,8 +49,7 @@ def fix(text: str) -> str:
 def structure_errors(text: str) -> list[str]:
     out = []
     for st in _slop()["structures"]:
-        rx = st["regex"].replace("(?i)", "")
-        if re.search(rx, text or "", re.I):
+        if re.search(st["regex"], text or ""):   # each pattern carries its own flags; caps rules must stay case-sensitive
             out.append(f"stock AI phrasing {st['name']}: {st['fix']}")
     return out
 

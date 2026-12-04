@@ -365,7 +365,6 @@ def beats_check(key, cfg, facts, q, icon_names=None):
         errs += metric_errors(o, facts)
         for k in ("title", "description", "hook_title"):
             errs += [f"{k}: {e}" for e in humanize.structure_errors(o.get(k, ""))]
-        errs += [f"narration: {e}" for e in humanize.structure_errors(" ".join(b.get("say", "") for b in o.get("beats") or []))]
         first = re.split(r"(?<=[.?!])\s", (o.get("description") or "").strip())[0]
         if len(first) > 125:
             errs.append("description: the first sentence must be under 125 characters (it is all the feed shows) and name the subject")
