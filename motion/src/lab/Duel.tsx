@@ -85,7 +85,7 @@ const Meter: React.FC<{ p: DuelProps; k: "A" | "B"; f: number }> = ({ p, k, f })
 const Glass: React.FC<{ p: DuelProps; k: "A" | "B"; f: number }> = ({ p, k, f }) => {
   const ev = p.ev, o = p.options[k], g = p.glass[k], S = 8;
   if (f < ev.turn - 8 || p.mode === "thumb") return null;
-  const inn = easeOutBack(prog(f, ev.turn - 8, 12)), out = f >= ev.seam ? 1 - clamp01((f - ev.seam) / 10) : 1;
+  const inn = easeOutBack(prog(f, ev.turn - 8, 12)), out = f >= ev.seam ? 0 : 1;  // glasses leave at the seam, so old and reset numbers never show together
   const tStart = k === "A" ? ev.numA2 - 6 : ev.numB - 6;
   const fr = p.vals[k + ".front"] * clamp01((f - ev.turn) / 26), tp = p.vals[k + ".top"] * clamp01((f - tStart) / 18);
   const bottom = g.y + g.h - 16, hF = fr * S, hT = tp * S, pour = (f >= ev.turn && f < ev.turn + 26) || (f >= tStart && f < tStart + 18);

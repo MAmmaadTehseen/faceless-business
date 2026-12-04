@@ -33,6 +33,8 @@
     {"id": "turn", "speed": 0.84, "lead": 0.36, "text": "@turn Both fronts: {B.front} grams."},
     {"id": "verdict", "speed": 0.96, "lead": 0.36, "text": "So run: {A.total} grams, to {B.total}. You only save the rain on top."}
   ],
+  "takeaway": "Front water: the same. | Running only saves the top.",
+  "takeaway_cue": "You",
   "verdict": "RUN: 42 g vs 60 g. Front water is the same (32 g); running only saves the top.",
   "description": "Run or walk in the rain: which keeps you drier? A simple two-surface model over the same 100 m: walking at 1.4 m/s you collect 60 g of water, running at 4 m/s 42 g. The front of your body sweeps up the same 32 g either way; running only cuts the rain landing on your head and shoulders (28 g to 10 g).\nModel: no wind, vertical rain at 10 mm/h, drops falling at 6 m/s, top area 0.14 m2, front area 0.7 m2. Animation made in code. Narration is AI-generated.",
   "hashtags": ["#science", "#physics", "#rain"],
