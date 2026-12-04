@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { isOwner } from "@/lib/role";
 import { PageHeader } from "@/components/PageHeader";
 import { RelativeTime } from "@/components/RelativeTime";
-import { PlatformIcon } from "@/components/PlatformIcon";
+import { PlatformMark } from "@/components/PlatformMark";
 import { ACTIVE_CHANNELS, accentCss } from "@/lib/channels";
 import { getMonetization } from "@/lib/monetization-data";
 import { RULES_CHECKED, type Program } from "@/lib/monetization-rules";
@@ -102,7 +102,7 @@ export default async function MonetizationPage({ searchParams }: { searchParams:
         const ps = snap[pl.key];
         return <article key={pl.key} className="card space-y-3">
           <header className="flex flex-wrap items-center gap-2">
-            <PlatformIcon platform={pl.key} />
+            <PlatformMark platform={pl.key} size={22} />
             <h3 className="text-lg font-bold">{pl.label}</h3>
             <span className="flex-1" />
             <span className="mono text-sm">{pl.count(snap)}</span>

@@ -15,6 +15,7 @@ import { fmtDate } from "@/lib/format";
 import { getChannelFilter } from "@/lib/channel-filter";
 import { ChannelBadge } from "@/components/ChannelBadge";
 import { PageHeader } from "@/components/PageHeader";
+import { PlatformName } from "@/components/PlatformMark";
 
 export default async function QueuePage({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const sp = await scopedSearch(await searchParams);
@@ -56,7 +57,7 @@ export default async function QueuePage({ searchParams }: { searchParams: Promis
   return (
     <div className="space-y-5">
       <p className="text-xs text-muted">Topics apply to all platforms; scheduled publications follow the selected scope.</p>
-      <section><h2>Scheduled publications</h2>{scheduled.length ? <>{scheduled.slice(0, 40).map(p => <p key={p.id}>{p.title} · {p.platform} · {fmtDate(p.publish_at!)}</p>)}{scheduled.length > 40 && <p className="text-muted">+{scheduled.length - 40} more later (Content page lists them all)</p>}</> : <p className="text-muted">Nothing scheduled for this scope.</p>}</section>
+      <section><h2>Scheduled publications</h2>{scheduled.length ? <>{scheduled.slice(0, 40).map(p => <p key={p.id}>{p.title} · <PlatformName platform={p.platform} size={12} /> · {fmtDate(p.publish_at!)}</p>)}{scheduled.length > 40 && <p className="text-muted">+{scheduled.length - 40} more later (Content page lists them all)</p>}</> : <p className="text-muted">Nothing scheduled for this scope.</p>}</section>
       <PageHeader
         title="Topic queue"
         blurb="Topics the pipeline will turn into videos, highest priority first. +5 bumps a topic up; Kill drops it."

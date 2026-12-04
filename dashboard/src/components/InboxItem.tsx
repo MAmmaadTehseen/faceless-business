@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Comment } from "@/lib/types";
 import { fmtDate } from "@/lib/format";
+import { PlatformName } from "@/components/PlatformMark";
 
 export function InboxItem({
   comment,
@@ -97,7 +98,7 @@ export function InboxItem({
           {comment.author ?? "Viewer"}
         </span>
         <RelativeTime value={comment.posted_at} />
-        <span>{comment.platform}</span>
+        <PlatformName platform={comment.platform} />
         {contentId && <Link className="btn" href={`/content/${encodeURIComponent(contentId)}`}>View video →</Link>}
         {comment.flagged && (
           <details><summary className="status-chip badge-alert">needs review</summary><p>{comment.flag_reason || "Review this reply before sending."}</p></details>

@@ -8,6 +8,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { CHANNELS, ChannelFilter, accentCss, parseChannelFilter, ACTIVE_CHANNELS } from "@/lib/channels";
 import { RANGES, parseRange } from "@/lib/range";
+import { PlatformMark } from "@/components/PlatformMark";
 
 const icons = {
   home: "M3 11l9-7 9 7v9h-6v-6H9v6H3z",
@@ -119,7 +120,7 @@ export function Shell({ unread = 0, owner = false, banners, children }: { channe
           </button>)}
       </div>
       <div className="cr-chips plat" role="radiogroup" aria-label="Platform">
-        {PLATFORMS.map(p => <button key={p} type="button" role="radio" className="cr-chip" aria-checked={shownPlatform === p} onClick={() => go({ platform: p }, { platform: p })}>{PLATFORM_LABEL[p]}</button>)}
+        {PLATFORMS.map(p => <button key={p} type="button" role="radio" className="cr-chip" aria-checked={shownPlatform === p} onClick={() => go({ platform: p }, { platform: p })}><PlatformMark platform={p} />{PLATFORM_LABEL[p]}</button>)}
       </div>
       <main className={`cr-main${pending ? " loading" : ""}`} aria-busy={pending || undefined}>
         <div className="cr-banners">{banners}</div>

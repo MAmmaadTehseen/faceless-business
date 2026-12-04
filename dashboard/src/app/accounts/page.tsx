@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { PlatformName } from "@/components/PlatformMark";
 import { isOwner } from "@/lib/role";
 import { PageHeader } from "@/components/PageHeader";
 import { Section } from "@/components/Section";
@@ -22,13 +23,14 @@ function Chip({ status }: { status: Status }) {
   return <span className={`status-chip ${cls}`} style={{ minWidth: 64 }}>{label}</span>;
 }
 
-function CheckRow({ label, check }: { label: string; check?: Check }) {
-  if (!check) return <div className="flex gap-3 py-1 text-sm"><Chip status="amber" /><b className="w-36 shrink-0">{label}</b><span className="text-muted">Not checked yet.</span></div>;
+function CheckRow({ label, check, platform }: { label: string; check?: Check; platform?: string }) {
+  const name = platform ? <PlatformName platform={platform} label={label} /> : label;
+  if (!check) return <div className="flex gap-3 py-1 text-sm"><Chip status="amber" /><b className="w-36 shrink-0">{name}</b><span className="text-muted">Not checked yet.</span></div>;
   const stale = isStale(check.checked_at);
   const status: Status = stale && check.status === "green" ? "amber" : check.status;
   return <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-1 text-sm">
     <Chip status={status} />
-    <b className="w-36 shrink-0">{label}</b>
+    <b className="w-36 shrink-0">{name}</b>
     <span className="min-w-0 flex-1">
       {check.detail}
       {check.fix && check.status !== "green" && <span className="block text-muted">Fix: {check.fix}</span>}
@@ -90,22 +92,22 @@ export default async function AccountsPage() {
             <Chip status={status} />
           </header>
           <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
-            <a className="underline" href={youtubeUrl(ytHandle)} target="_blank" rel="noreferrer">YouTube @{ytHandle}</a>
-            <a className="underline" href={instagramUrl(ig?.username || ch.instagram)} target="_blank" rel="noreferrer">Instagram @{ig?.username || ch.instagram}</a>
-            {fbLink ? <a className="underline" href={fbLink} target="_blank" rel="noreferrer">Facebook: {fb?.name || ch.name}</a>
+            <a className="underline" href={youtubeUrl(ytHandle)} target="_blank" rel="noreferrer"><PlatformName platform="youtube" label={`YouTube @${ytHandle}`} /></a>
+            <a className="underline" href={instagramUrl(ig?.username || ch.instagram)} target="_blank" rel="noreferrer"><PlatformName platform="instagram" label={`Instagram @${ig?.username || ch.instagram}`} /></a>
+            {fbLink ? <a className="underline" href={fbLink} target="_blank" rel="noreferrer"><PlatformName platform="facebook" label={`Facebook: ${fb?.name || ch.name}`} /></a>
               : <span className="text-muted">Facebook Page: unknown</span>}
           </div>
           <div>
-            <CheckRow label="YouTube login" check={h?.youtube} />
-            <CheckRow label="Instagram token" check={h?.instagram} />
-            <CheckRow label="Facebook Page" check={h?.facebook} />
+            <CheckRow platform="youtube" label="YouTube login" check={h?.youtube} />
+            <CheckRow platform="instagram" label="Instagram token" check={h?.instagram} />
+            <CheckRow platform="facebook" label="Facebook Page" check={h?.facebook} />
             <CheckRow label="GitHub secrets" check={h?.secrets} />
           </div>
           <details>
             <summary className="cursor-pointer text-sm font-semibold">Login notes <span className="font-normal text-muted">({filled}/3 emails filled)</span></summary>
             <div className="mt-3 space-y-4">
               {PLATFORMS.map((p) => <div key={p} className="space-y-1">
-                <b className="text-sm">{p === "youtube" ? "YouTube / Google" : p === "instagram" ? "Instagram" : "Facebook"}</b>
+                <b className="text-sm"><PlatformName platform={p} label={p === "youtube" ? "YouTube / Google" : undefined} /></b>
                 <AccountNotesForm channel={ch.key} platform={p} initial={chNotes[p] ?? {}} />
               </div>)}
             </div>

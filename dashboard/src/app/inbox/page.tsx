@@ -15,6 +15,7 @@ import { Comment } from "@/lib/types";
 import { InboxItem } from "@/components/InboxItem";
 import { getChannelFilter } from "@/lib/channel-filter";
 import { PageHeader } from "@/components/PageHeader";
+import { PlatformName } from "@/components/PlatformMark";
 
 const PLATFORMS = ["youtube", "instagram", "facebook"];
 
@@ -165,7 +166,7 @@ async function IdeasView({ owner, channel, tabs }: { owner: boolean; channel: st
       {ideas.map((i) => <div key={`${i.source}-${i.ref}`} className="card space-y-1 text-sm" style={i.status === "new" ? undefined : { opacity: 0.6 }}>
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <b className="text-base">{i.topic}</b>
-          <span className="text-xs text-muted">{channelMeta(i.channel)?.short ?? i.channel}{i.platform ? ` · ${i.platform}` : ""}</span>
+          <span className="text-xs text-muted">{channelMeta(i.channel)?.short ?? i.channel}{i.platform ? <> · <PlatformName platform={i.platform} size={12} /></> : null}</span>
           <span className="text-xs text-muted"><RelativeTime value={i.at} /></span>
           <span className="flex-1" />
           {i.status !== "new" ? <span className="text-xs text-muted">{i.status}</span>
