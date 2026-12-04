@@ -232,3 +232,27 @@ def test_ig_and_fb_comments_flatten_replies(monkeypatch):
     monkeypatch.setattr(meta.requests, "get", lambda *a, **k: R(fb))
     got = meta.fb_comments("v")
     assert [(c["platform_comment_id"], c["is_own"]) for c in got] == [("a", False), ("a.b", True)]
+
+
+def test_owner_approved_reply_is_sent_even_on_islam_heritage(env):
+    db, sent = env
+    pub = _video(db, "islamheritage")
+    cid = _comment(db, pub, "root9.r1", "Jazakallah", reply_status="approved", draft_reply="Wa iyyakum. Thank you for watching.")
+    engage.engage_channel(db, Channel("islamheritage"), draft=False)
+    row = _row(db, cid)
+    assert sent == [("youtube", "root9", "Wa iyyakum. Thank you for watching.")] and FakeClaude.calls == []
+    assert row["reply_status"] == "sent" and row["reply_text"] == "Wa iyyakum. Thank you for watching."
+
+
+def test_approved_reply_retries_then_fails_and_is_never_redrafted(env, monkeypatch):
+    db, _ = env
+    pub = _video(db)
+    cid = _comment(db, pub, "c1", "Hi", reply_status="approved", draft_reply="Edited by owner.")
+    tries = []
+    monkeypatch.setattr(youtube, "reply", lambda pid, t: tries.append(t) or (_ for _ in ()).throw(RuntimeError("down")))
+    ch = Channel("escapevelocity")
+    engage.engage_channel(db, ch)
+    assert _row(db, cid)["reply_status"] == "approved" and FakeClaude.calls == []
+    engage.engage_channel(db, ch); engage.engage_channel(db, ch); engage.engage_channel(db, ch)
+    assert len(tries) == 3 and _row(db, cid)["reply_status"] == "failed"
+    assert _row(db, cid)["draft_reply"] == "Edited by owner." and FakeClaude.calls == []

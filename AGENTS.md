@@ -455,6 +455,9 @@ are absent. Review database ACLs/policies as well. The anon check does not test 
 - Drafts: 2-3 sentences with one concrete useful thought. Hardship (layoff, illness, money, grief; model `hold` flag
   plus `HARDSHIP` regex backstop) stays a flagged draft for the owner. Islam Heritage (`auto_reply: false`) never
   auto-sends and its drafts get `ISLAM_RULES` (no rulings, sects, politics; "ask a qualified local scholar").
+- Owner approvals: dashboard Inbox > Held sets reply_status='approved' (+ edited draft_reply, flagged=false); engage
+  posts every approved row under the thread root with its channel's account (no model call, no auto/daily gate,
+  even with the budget guard closed), keeping 'approved' on failure until 3 attempts, then 'failed'.
 - Topic ideas: `suggested_topic` -> lab/words channels append to setting `topic_suggestions_<key>`
   (list of {topic, comment_id, platform, comment, at, status:"new"}, last 50; the Short engine may read and mark them);
   long-video channels insert into `topic_queue` (added_by "comment", priority 5).

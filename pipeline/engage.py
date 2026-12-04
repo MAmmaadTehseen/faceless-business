@@ -59,11 +59,11 @@ ISLAM_RULES = (
 
 def main():
     db = DB()
-    if not CostGuard(db).check("engage", 0.3):
-        return
+    # Owner-approved replies and retries cost nothing, so they go out even when the budget guard stops drafting.
+    draft = CostGuard(db).check("engage", 0.3)
     for key in Channel.keys():
         try:
-            engage_channel(db, Channel(key))
+            engage_channel(db, Channel(key), draft=draft)
         except Exception as e:
             log.error("engage %s failed: %s", key, e)
 
@@ -134,7 +134,9 @@ def _may_send(channel, c, auto) -> bool:
     return bool(auto.get(c["platform"])) and channel.cfg.get("auto_reply") is not False and not c.get("flagged")
 
 
-def _try_send(db, channel, c, text, auto_like, attempts) -> bool:
+def _try_send(db, channel, c, text, auto_like, attempts, keep_status=None) -> bool:
+    """Post a reply. On failure the row becomes 'failed', or keeps `keep_status` (an owner-approved row stays
+    'approved' so the next run retries it) until MAX_SEND_ATTEMPTS failures."""
     key = str(c["id"])
     try:
         liked = _send(channel, c, text, auto_like)
@@ -142,7 +144,8 @@ def _try_send(db, channel, c, text, auto_like, attempts) -> bool:
         n = int(attempts.get(key, 0)) + 1
         attempts[key] = n
         log.warning("reply failed %s (attempt %d/%d): %s", c["id"], n, MAX_SEND_ATTEMPTS, e)
-        db.update("comments", {"id": c["id"]}, {"reply_status": "failed"})
+        status = keep_status if keep_status and n < MAX_SEND_ATTEMPTS else "failed"
+        db.update("comments", {"id": c["id"]}, {"reply_status": status})
         return False
     attempts.pop(key, None)
     fields = {"reply_status": "sent", "reply_text": text, "reply_sent_at": now_iso()}
@@ -191,7 +194,7 @@ def build_prompt(channel, tone, ctx) -> str:
     )
 
 
-def engage_channel(db, channel):
+def engage_channel(db, channel, draft=True):
     ids = {c["id"] for c in db.select("content", {"channel": channel.key})}
     pub_ids = {p["id"] for p in db.select("publications") if p["content_id"] in ids}
     if not pub_ids:
@@ -206,6 +209,14 @@ def engage_channel(db, channel):
     attempts = _attempts(db)
     start_attempts = dict(attempts)
 
+    # 0) Owner-approved replies (dashboard Inbox > Held): send the edited draft as-is, whatever the auto
+    #    settings or channel auto_reply say; no model call, no daily cap. Failures keep 'approved' for retry.
+    for c in db.select("comments", {"reply_status": "approved"}):
+        if c["publication_id"] not in pub_ids or not (c.get("draft_reply") or "").strip():
+            continue
+        if _try_send(db, channel, c, c["draft_reply"].strip(), auto_like, attempts, keep_status="approved"):
+            sent_today += 1
+
     # 1) Retry failed sends from the saved draft: no model call.
     for c in db.select("comments", {"reply_status": "failed"}):
         if c["publication_id"] not in pub_ids or not c.get("draft_reply"):
@@ -215,7 +226,10 @@ def engage_channel(db, channel):
         if _try_send(db, channel, c, c["draft_reply"], auto_like, attempts):
             sent_today += 1
 
-    # 2) Draft new comments.
+    # 2) Draft new comments (only rows still 'new': approved/sent rows are never redrafted or re-flagged).
+    if not draft:
+        _save_attempts(db, attempts, start_attempts)
+        return
     new = [c for c in db.select("comments", {"reply_status": "new"}, order="posted_at", desc=True, limit=500)
            if c["publication_id"] in pub_ids][:60]
     ctx, todo = [], []
