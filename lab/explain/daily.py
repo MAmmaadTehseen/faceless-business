@@ -244,7 +244,12 @@ def number_errors(d: dict, facts: list[dict], q: dict | None) -> list[str]:
     allowed |= {"1", "2", "3", "4", "5", "10"}   # counts like 'two people', 'one word'
 
     def ok(n):
-        return n in allowed or any(n == a.split(".")[0] for a in allowed)
+        if n in allowed or any(n == a.split(".")[0] for a in allowed):
+            return True
+        if "." in n:   # a fact number rounded to fewer decimals (42.195 -> 42.2), as the long-decimal rule asks
+            dp = len(n.split(".")[1])
+            return any("." in a and len(a.split(".")[1]) > dp and f"{float(a):.{dp}f}" == n for a in allowed)
+        return False
     bad = []
     for i, b in enumerate(d["beats"]):
         for n in _digits(b["say"]) | _digits(json.dumps(b["visual"], ensure_ascii=False)):
