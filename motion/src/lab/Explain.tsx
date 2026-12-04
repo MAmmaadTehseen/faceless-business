@@ -457,7 +457,9 @@ export const Explain: React.FC<ExplainProps> = (p) => {
           const a = easeOutCubic(prog(f, part.from, 9));
           const dy = part.from > 0 ? (1 - a) * 50 : 0;
           // slow push-in on pictures (their labels sit clear of a 4 % grow), so long beats never look frozen
-          const push = ["hook", "icon", "map", "people"].includes(part.type) ? 1 + 0.04 * prog(f, part.from, Math.max(1, part.to - part.from)) : 1;
+          const pu = prog(f, part.from, Math.max(1, part.to - part.from));
+          // a held picture (variant: second half of a split beat) slowly pulls back instead, so it never looks frozen
+          const push = ["hook", "icon", "map", "people"].includes(part.type) ? (part.variant ? 1.04 - 0.04 * pu : 1 + 0.04 * pu) : 1;
           const ox = p.stage.x + p.stage.w / 2 - 52, oy = p.stage.y + 330;
           return (
             <g key={`${part.from}-${i}`} opacity={part.from > 0 ? 0.6 + 0.4 * a : 1}

@@ -209,7 +209,7 @@ def data_errors(d: dict, strict: bool = False) -> list[str]:
             if not 3 <= len(pts) <= 5:
                 e.append(f"beat {n}: timeline needs 3-5 points (with 2 dates use compare or bignum instead)")
             ys = [p.get("year") for p in pts]
-            if any(not re.fullmatch(r"-?\d{1,4}( BCE| CE| AH)?", str(y or "")) for y in ys):
+            if any(not re.fullmatch(r"-?\d{1,4}( BCE| BC| CE| AD| AH)?", str(y or "")) for y in ys):
                 e.append(f"beat {n}: timeline years must be numbers like '1492' or '622 CE'")
         if t == "people":
             for k in ("left", "right"):
@@ -221,7 +221,8 @@ def data_errors(d: dict, strict: bool = False) -> list[str]:
             e.append(f"beat {n}: verdict.stamp must be MYTH or FACT")
         if t == "takeaway" and not v.get("text"):
             e.append(f"beat {n}: takeaway needs text")
-    icons_used = [b.get("visual", {}).get("icon") for b in beats if b.get("visual", {}).get("type") in ("hook", "icon")]
+    icons_used = [b.get("visual", {}).get("icon") for b in beats if b.get("visual", {}).get("type") in ("hook", "icon")
+                  and not b.get("visual", {}).get("variant")]   # a held picture (split beat) counts once
     for name in set(icons_used):
         if icons_used.count(name) > 2:
             e.append(f"icon {name!r} is shown in more than 2 beats; use a different visual (bignum, compare, scale, map, timeline)")
@@ -378,12 +379,79 @@ class Layout:
         return y + s * 0.3
 
 
+def shorten(text: str, width: float, lines: int, sizes) -> str:
+    """Make a label fit before any layout failure: smallest font and wrapping are tried by fit(); if it still does not
+    fit, drop a trailing date part ('…, 490 BC', '(1908)'), then parentheses, then words from the end (keeps >= 1)."""
+    t = (text or "").strip()
+    sizes = list(sizes)
+    if not t or fit(t, width, lines, sizes):
+        return t
+    for pat in (r",?\s*\(?\b(c\.\s*)?\d{1,4}\s*(BC|BCE|AD|CE|AH)?\)?\s*$", r"\s*\([^)]*\)", r",[^,]*$"):
+        u = re.sub(pat, "", t).strip(" ,;-")
+        if u and u != t:
+            t = u
+            if fit(t, width, lines, sizes):
+                return t
+    words = t.split()
+    while len(words) > 1 and not fit(" ".join(words), width, lines, sizes):
+        words.pop()
+    return " ".join(words).strip(" ,;-")
+
+
+def _split_say(say: str) -> tuple[str, str] | None:
+    """Two halves of a long narration line: at the sentence break nearest the middle, else at a clause break."""
+    sents = [x for x in re.split(r"(?<=[.?!])\s+", say.strip()) if x]
+    if len(sents) >= 2:
+        best = min(range(1, len(sents)), key=lambda k: abs(len(" ".join(sents[:k]).split()) - len(" ".join(sents[k:]).split())))
+        return " ".join(sents[:best]), " ".join(sents[best:])
+    w = say.split()
+    cuts = [i + 1 for i, x in enumerate(w[:-1]) if x.endswith((",", ";", ":"))] + \
+           [i for i, x in enumerate(w) if x.lower() in ("and", "but", "so", "while", "because", "which") and 3 <= i <= len(w) - 3]
+    if not cuts:
+        return None
+    k = min(cuts, key=lambda c: abs(c - len(w) / 2))
+    left = " ".join(w[:k]).rstrip(",;:")
+    right = " ".join(w[k:])
+    return left + ".", right[0].upper() + right[1:]
+
+
+def split_long_beats(d: dict) -> None:
+    """In place: a beat whose narration is over 20 words becomes two beats (the picture is held over the second half
+    with a gentle variation), instead of failing the 20-word rule. Max 10 beats."""
+    beats = d.get("beats") or []
+    i = 0
+    while i < len(beats):
+        b = beats[i]
+        hook_multi = i == 0 and (b.get("visual") or {}).get("type") == "hook" and \
+            len([x for x in re.split(r"(?<=[.?!])\s+", b.get("say", "").strip()) if x]) > 1
+        if (len(b.get("say", "").split()) > 20 or hook_multi) and len(beats) < 10:
+            if hook_multi:   # the hook is its first sentence only; the rest is held over the same picture
+                sents = [x for x in re.split(r"(?<=[.?!])\s+", b["say"].strip()) if x]
+                parts = (sents[0], " ".join(sents[1:]))
+            else:
+                parts = _split_say(b["say"])
+            if parts:
+                v = b.get("visual") or {}
+                if v.get("type") == "hook":
+                    first, second = v, {"type": "icon", "icon": v.get("icon"), "variant": 1}
+                elif v.get("type") == "takeaway":
+                    prev = beats[i - 1].get("visual") if i > 0 else None
+                    first = {**prev, "variant": 1} if prev and prev.get("type") not in ("hook", "takeaway") else \
+                        {"type": "icon", "icon": next(iter(d.get("icons") or {"": 0})), "variant": 1}
+                    second = v
+                else:
+                    first, second = v, {**v, "variant": 1}
+                beats[i:i + 1] = [{"say": parts[0], "visual": first}, {"say": parts[1], "visual": second}]
+                continue
+        i += 1
+
+
 def part_geometry(L: Layout, i: int, v: dict, d: dict, show: tuple[int, int], tail_to: int) -> dict:
     """Geometry for beat i's visual. Text goes into L; returns the drawing data for Explain.tsx."""
     S = STAGE
     cx = SCX
     t = v["type"]
-    g: dict = {"type": t}
+    g: dict = {"type": t, "variant": v.get("variant")}
     what = f"beat {i + 1} ({t})"
     if t in ("hook", "icon"):
         size = (600 if not v.get("label") else 540) if t == "hook" else 480
@@ -398,7 +466,7 @@ def part_geometry(L: Layout, i: int, v: dict, d: dict, show: tuple[int, int], ta
             L.text(f"b{i}badge", v["badge"], g["badge"]["x"] + bw / 2, g["badge"]["y"] + bs[0] * 0.95, bs[0], "ink", "middle", show=show)
             L.texts[-1]["own"] = True   # drawn on the tilted sticker by Explain.tsx
         if v.get("label"):
-            L.block(f"b{i}lab", v["label"], cx, top + size + 30, 800, 2, range(64, 39, -4), show=show, what=what + " label")
+            L.block(f"b{i}lab", v.__setitem__("label", shorten(v["label"], 800, 2, range(64, 39, -4))) or v["label"], cx, top + size + 30, 800, 2, range(64, 39, -4), show=show, what=what + " label")
     elif t == "bignum":
         val = str(v["value"]).strip()
         r = fit(val, 800, 1, range(230, 95, -10))
@@ -409,7 +477,7 @@ def part_geometry(L: Layout, i: int, v: dict, d: dict, show: tuple[int, int], ta
         g["value"], g["size"], g["y"] = val, s, S["y"] + 380
         L.texts.append({"id": f"b{i}val", "t": val, "x": cx, "y": S["y"] + 380, "size": s, "fill": "accent", "anchor": "middle",
                         "box": "stage", "from": show[0], "to": show[1], "ar": False, "dyn": True})
-        L.block(f"b{i}lab", v["label"], cx, S["y"] + 470, 800, 3, range(60, 37, -4), show=show, what=what + " label")
+        L.block(f"b{i}lab", v.__setitem__("label", shorten(v["label"], 800, 3, range(60, 37, -4))) or v["label"], cx, S["y"] + 470, 800, 3, range(60, 37, -4), show=show, what=what + " label")
     elif t in ("compare", "scale"):
         a, b = v["a"], v["b"]
         va, vb = _num(a["value"]), _num(b["value"])
@@ -440,13 +508,15 @@ def part_geometry(L: Layout, i: int, v: dict, d: dict, show: tuple[int, int], ta
         for x, y in g["anchors"]:
             if not (box["x"] + 20 <= x <= box["x"] + box["w"] - 20 and box["y"] + 20 <= y <= box["y"] + box["h"] - 20):
                 L.errors.append(f"{what}: the place marker falls outside the map view")
-        L.block(f"b{i}lab", v.get("label") or ", ".join(v["countries"]), cx, S["y"] + 650, 800, 2, range(58, 35, -4),
+        v["label"] = shorten(v.get("label") or ", ".join(v["countries"]), 800, 2, range(58, 35, -4))
+        L.block(f"b{i}lab", v["label"], cx, S["y"] + 650, 800, 2, range(58, 35, -4),
                 show=show, what=what + " label")
     elif t == "timeline":
         pts = v["points"]
         n = len(pts)
-        step = min(190.0, 660 / max(1, n - 1))          # compact: no long empty line between two far-apart dots
+        step = min(190.0, 600 / max(1, n - 1))          # compact: no long empty line between two far-apart dots
         y0 = S["y"] + 390 - step * (n - 1) / 2
+        y0 = max(S["y"] + 50, min(y0, S["y"] + S["h"] - 100 - step * (n - 1)))   # the last label (2nd line) stays inside
         lx = 200
         g["line"] = {"x": lx, "y0": y0, "y1": y0 + step * (n - 1)}
         g["dots"] = []
@@ -458,6 +528,7 @@ def part_geometry(L: Layout, i: int, v: dict, d: dict, show: tuple[int, int], ta
             yr = str(p["year"])
             L.text(f"b{i}y{j}", yr, lx + 50, y - 4 + 20, 58 if n <= 4 else 50, "accent", "start", show=(fr, show[1]))
             ywid = tw(yr, 58 if n <= 4 else 50)
+            p["label"] = shorten(p["label"], TEXT_X1 - (lx + 50) - 10, 1, range(40, 27, -2))
             sz = fit(p["label"], TEXT_X1 - (lx + 50 + ywid + 30) - 10, 1, range(44, 27, -2))
             if sz is None:
                 sz2 = fit(p["label"], TEXT_X1 - (lx + 50) - 10, 1, range(40, 27, -2))
@@ -471,7 +542,7 @@ def part_geometry(L: Layout, i: int, v: dict, d: dict, show: tuple[int, int], ta
         g["left"], g["right"] = v["left"], v["right"]
         g["ground"], g["h"], g["xl"], g["xr"] = S["y"] + 620, 500, SCX - 200, SCX + 200
         if v.get("label"):
-            L.block(f"b{i}lab", v["label"], cx, S["y"] + 665, 800, 2, range(58, 35, -4), show=show, what=what + " label")
+            L.block(f"b{i}lab", v.__setitem__("label", shorten(v["label"], 800, 2, range(58, 35, -4))) or v["label"], cx, S["y"] + 665, 800, 2, range(58, 35, -4), show=show, what=what + " label")
     elif t == "quote":
         y = S["y"] + 70
         q = d.get("quran") if v.get("quran") else None
@@ -614,6 +685,7 @@ def build_layout(d: dict, cfg: dict, beat_frames: list[tuple[int, int]], N: int)
 def layout_errors(d: dict, cfg: dict | None = None) -> list[str]:
     """Layout check without TTS (beats get nominal 90-frame windows). Used as the model's repair check."""
     cfg = cfg or channel_cfg(d["channel"])
+    split_long_beats(d)   # deterministic fixes first (in place), so a repair call is never spent on them
     e = data_errors(d, bool(cfg.get("strict_sources")))
     if e:
         return e
