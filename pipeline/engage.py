@@ -282,15 +282,17 @@ def engage_channel(db, channel, draft=True):
         log.info("engage[%s]: nothing new", channel.key)
         _save_attempts(db, attempts, start_attempts)
         return
+    # All comment drafting stays within engage_budget_usd (default 10, month-to-date engage spend; the owner's
+    # $100 = $90 Shorts + $10 comments). Facebook has priority (owner 2026-12-05): other platforms stop at
+    # engage_other_budget_usd (default 7), Facebook may use the whole budget.
     budget = float(db.setting("engage_budget_usd", 10) or 0)
+    other = min(float(db.setting("engage_other_budget_usd", 7) or 0), budget)
     spent = month_spend(db)
-    if spent >= budget:
-        # Owner 2026-12-05: every Facebook comment gets a reply, so Facebook keeps drafting past the comment
-        # budget up to its own ceiling (setting engage_fb_budget_usd, default 20, month-to-date engage spend).
-        fb_ceiling = float(db.setting("engage_fb_budget_usd", 20) or 0)
-        keep = [i for i, c in enumerate(todo) if c["platform"] == "facebook"] if spent < fb_ceiling else []
+    if spent >= other:
+        keep = [i for i, c in enumerate(todo) if c["platform"] == "facebook"] if spent < budget else []
         if not keep:
-            log.warning("engage[%s]: monthly comment budget reached (%.2f of %.2f USD); drafts wait", channel.key, spent, budget)
+            log.warning("engage[%s]: monthly comment budget reached (%.2f USD; other %.2f / facebook %.2f); drafts wait",
+                        channel.key, spent, other, budget)
             _save_attempts(db, attempts, start_attempts)
             return
         todo, ctx = [todo[i] for i in keep], [ctx[i] for i in keep]

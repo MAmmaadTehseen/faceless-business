@@ -271,8 +271,7 @@ def test_facebook_ignores_daily_cap_and_drafts_past_comment_budget(env):
     yt_pub = _video(db, n=1)
     fb_pub = _video(db, platform="facebook", n=2)
     db.set_setting("max_replies_per_day", 0)
-    db.set_setting("engage_budget_usd", 0.5)
-    db.insert("costs", {"step": "engage", "channel": "escapevelocity", "model": "x", "usd": 0.6})
+    db.insert("costs", {"step": "engage", "channel": "escapevelocity", "model": "x", "usd": 7.5})  # past the $7 mark
     y = _comment(db, yt_pub, "y1", "nice")
     f = _comment(db, fb_pub, "f1", "first!", platform="facebook")
     FakeClaude.answer = {f: {"reply": "Ha, welcome!"}}
@@ -283,11 +282,10 @@ def test_facebook_ignores_daily_cap_and_drafts_past_comment_budget(env):
     assert "reply to EVERY comment" in FakeClaude.calls[0]["prompt"]
 
 
-def test_facebook_has_its_own_ceiling(env):
+def test_facebook_stops_at_the_total_comment_budget(env):
     db, sent = env
     fb_pub = _video(db, platform="facebook", n=2)
-    db.set_setting("engage_budget_usd", 0.5)
-    db.insert("costs", {"step": "engage", "channel": "escapevelocity", "model": "x", "usd": 25})
+    db.insert("costs", {"step": "engage", "channel": "escapevelocity", "model": "x", "usd": 10})
     f = _comment(db, fb_pub, "f1", "hi", platform="facebook")
     engage.engage_channel(db, Channel("escapevelocity"))
     assert FakeClaude.calls == [] and _row(db, f)["reply_status"] == "new"
