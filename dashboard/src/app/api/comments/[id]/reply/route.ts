@@ -1,50 +1,27 @@
 import { refreshData } from "@/lib/cache";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/supabase";
-import { replyToComment } from "@/lib/platforms";
+import { isOwner } from "@/lib/role";
 
-export async function POST(
-  req: Request,
-  ctx: { params: Promise<{ id: string }> },
-) {
+/** Approve a reply. The dashboard does not post it: Vercel only holds one channel's tokens and replies
+ * must go under the thread root with the right channel's account. engage.py (every 6 h, or "Send approved
+ * now") posts every reply_status='approved' row from draft_reply and marks it sent. */
+export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
+  if (!(await isOwner())) return NextResponse.json({ error: "Owner only" }, { status: 403 });
   const { id } = await ctx.params;
+  if (!/^\d+$/.test(id)) return NextResponse.json({ error: "bad id" }, { status: 400 });
   const body = await req.json().catch(() => ({}));
   const text = typeof body.text === "string" ? body.text.trim() : "";
-  if (!text)
-    return NextResponse.json({ error: "text required" }, { status: 400 });
-
-  const { data: c, error } = await db()
+  if (!text) return NextResponse.json({ error: "text required" }, { status: 400 });
+  if (text.length > 2000) return NextResponse.json({ error: "reply too long" }, { status: 400 });
+  const { data, error } = await db()
     .from("comments")
-    .select("*,reply_text")
+    .update({ reply_status: "approved", draft_reply: text, flagged: false })
     .eq("id", id)
-    .single();
-  if (error || !c)
-    return NextResponse.json({ error: "comment not found" }, { status: 404 });
-
-  try {
-    await replyToComment(c.platform, c.platform_comment_id, text);
-  } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e);
-    await db()
-      .from("comments")
-      .update({ reply_status: "failed", draft_reply: text })
-      .eq("id", id);
-    return NextResponse.json({ error: msg }, { status: 502 });
-  }
-  const { error: saveError } = await db()
-    .from("comments")
-    .update({
-      reply_status: "sent",
-      reply_text: text,
-      reply_sent_at: new Date().toISOString(),
-      draft_reply: text,
-    })
-    .eq("id", id);
-  if (saveError)
-    return NextResponse.json(
-      { error: "Reply sent, but saving failed. Refresh before retrying." },
-      { status: 502 },
-    );
+    .in("reply_status", ["new", "drafted", "failed", "approved"])
+    .select("id");
+  if (error) return NextResponse.json({ error: "Database error" }, { status: 500 });
+  if (!data?.length) return NextResponse.json({ error: "Already sent or skipped" }, { status: 409 });
   refreshData();
   return NextResponse.json({ ok: true });
 }

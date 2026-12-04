@@ -2,7 +2,8 @@ import { Count } from "@/components/Count";
 import { scopedSearch } from "@/lib/server-scope";
 import { videoShorts } from "@/lib/video-detail";
 import { AutoFilters } from "@/components/AutoFilters";
-import { CHANNELS, parseChannelFilter, ACTIVE_CHANNELS } from "@/lib/channels";
+import { CHANNELS, parseChannelFilter, ACTIVE_CHANNELS, channelMeta } from "@/lib/channels";
+import { ActionButton } from "@/components/ActionButton";
 import { FilterSheet } from "@/components/FilterSheet";
 import { ReplaceLink as Link } from "@/components/ReplaceLink";
 import { db } from "@/lib/supabase";
@@ -29,6 +30,7 @@ export default async function InboxPage({
     .order("posted_at", { ascending: false, nullsFirst: false })
     .limit(channel === "all" ? 200 : 600);
   if (tab === "pending") q = q.in("reply_status", ["new", "drafted"]);
+  if (tab === "held") q = q.in("reply_status", ["drafted", "approved"]);
   if (tab === "replied") q = q.eq("reply_status", "sent");
   if (tab === "flagged") q = q.eq("flagged", true);
   if ([1, 7, 30].includes(Number(days))) q = q.gte("posted_at", new Date(Date.now() - Number(days) * 86400000).toISOString());
@@ -92,7 +94,7 @@ export default async function InboxPage({
         title="Inbox"
         action={
           <div className="flex flex-wrap gap-2">
-            {["pending", "replied", "flagged", "all"].map((t) => (
+            {["held", "pending", "replied", "flagged", "all"].map((t) => (
               <Link
                 className={`btn ${tab === t ? "bg-card-2 text-fg" : "text-muted"}`}
                 key={t}
@@ -105,7 +107,11 @@ export default async function InboxPage({
           </div>
         }
       />
-<div className="hero"><p className="hero-label">{tab === "pending" ? "Awaiting a reply" : "Conversations in this view"}</p><p className="hero-value">{<Count value={comments.length}/>}</p></div>
+<div className="hero"><p className="hero-label">{tab === "held" ? "Held replies: approve or skip" : tab === "pending" ? "Awaiting a reply" : "Conversations in this view"}</p><p className="hero-value">{<Count value={comments.length}/>}</p></div>
+      {tab === "held" && owner && <div className="card mb-4 flex flex-wrap items-center justify-between gap-3 text-sm">
+        <span>Drafts the engine held (hardship, Islam Heritage). Approve posts the reply from that channel&apos;s account on the next comments run (every 6 h).</span>
+        <ActionButton action="engage" label="Send approved now" configured={!!process.env.GITHUB_TOKEN} />
+      </div>}
       <FilterSheet count={[platform, sp.q, days !== "all", channel !== "all"].filter(Boolean).length}><AutoFilters key={JSON.stringify({ ...sp, q: undefined })} className="filter-bar mb-4">
         {sp.video && <><input type="hidden" name="video" value={sp.video}/><span className="text-xs text-muted">Filtered to this video and its Shorts</span></>}
         <select name="channel" aria-label="Channel" defaultValue={channel}><option value="all">All channels</option>{ACTIVE_CHANNELS.map(c => <option key={c.key} value={c.key}>{c.short}</option>)}</select>
@@ -128,6 +134,8 @@ export default async function InboxPage({
             contentId={videoIds.get(c.publication_id ?? 0)}
             channel={channels.get(c.publication_id ?? 0)}
             url={urls.get(c.publication_id ?? 0)}
+            held={tab === "held"}
+            channelName={channelMeta(channels.get(c.publication_id ?? 0))?.short ?? channels.get(c.publication_id ?? 0) ?? undefined}
             videoTitle={
               c.publication_id != null
                 ? (titles.get(c.publication_id) ?? "")
