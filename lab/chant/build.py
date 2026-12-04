@@ -494,6 +494,8 @@ def make_props(data, frames, bpm, beat_t, placed, mouth, speak, gest) -> dict:
                       "nameSize": fit(lg["name"].upper(), 440, 54, 30),
                       "rowNativeSize": fit(lg["native"], 430, 68, 30, sc),
                       "rowNameSize": fit(lg["name"].upper(), 300, 40, 24)})
+        ns = langs[-1]["nameSize"]   # the name pill is measured here (not guessed in the TSX) so the word label can avoid it
+        langs[-1]["chipW"] = round(min(480, text_w(lg["name"].upper(), ns) + 90), 1)
     hook = data["hook"]
     if hook.lower().startswith(data["word"].lower() + " "):
         ha, hb = hook[: len(data["word"])].upper(), hook[len(data["word"]) + 1:]
@@ -511,13 +513,19 @@ def make_props(data, frames, bpm, beat_t, placed, mouth, speak, gest) -> dict:
     thumb = bf[4 + 4 * 3 + 2] + 10  # Hindi card, native shown
     word = data["word"].upper()
     return {"frames": frames, "thumbFrame": thumb, "word": data["word"], "wordUpper": word,
-            "wordSize": fit(word, 250, 46, 26), "hookA": ha, "hookB": hb,
+            "wordSize": fit(word, word_room(langs), 46, 22), "hookA": ha, "hookB": hb,
             "hookSizeA": fit(ha, L["card"]["w"] - 120, 200, 80), "hookSizeB": fit(hb, L["card"]["w"] - 200, 72, 40),
             "chip": "1 WORD · 5 LANGUAGES", "langs": langs, "beats": bf, "beatLen": int(round(60 / bpm * FPS)),
             "cards": cards, "scenes": scenes, "hits": hits, "roundBeats": [bf[24 + i] for i in range(5)],
             "mouthA": mouth["A"], "mouthB": mouth["B"], "speakA": speak["A"], "speakB": speak["B"],
             "gestA": gest["A"], "gestB": gest["B"],
             "picture": data["picture"], "fastFrom": bf[24], "fastTo": bf[29] + 18, "L": L}
+
+
+def word_room(langs) -> float:
+    """Width for the small English word label at the card's top left: it ends 16 px before the widest name pill."""
+    pill_left = min(L["card"]["x"] + L["card"]["w"] / 2 - lg["chipW"] / 2 for lg in langs)
+    return min(250, pill_left - 16 - (L["card"]["x"] + 48))
 
 
 def overlaps(a, b, pad=0):
@@ -568,8 +576,8 @@ def layout_checks(props) -> dict:
             fits.append(lg["code"] + " guide")
         if text_w(lg["native"], lg["rowNativeSize"], sc) > 430 or text_w(lg["name"].upper(), lg["rowNameSize"]) > 300:
             fits.append(lg["code"] + " roundup row")
-    if text_w(props["wordUpper"], props["wordSize"]) > 250:
-        fits.append("word label")
+    if text_w(props["wordUpper"], props["wordSize"]) > word_room(props["langs"]):
+        fits.append("word label touches a language name pill")
     return {"overlaps": bad, "unsafe_text": unsafe, "scene_share": round(share, 3), "text_overflow": fits,
             "pass": not bad and not unsafe and not fits and 0.55 <= share <= 0.65}
 

@@ -14,7 +14,7 @@ type Shape = {
   d?: string; points?: string; anim?: string;
 };
 type Lang = { code: string; name: string; native: string; guide: string; color: string; font: string;
-  nativeSize: number; nativeBase: number; guideSize: number; nameSize: number; rowNativeSize: number; rowNameSize: number; scene: string };
+  nativeSize: number; nativeBase: number; guideSize: number; nameSize: number; rowNativeSize: number; rowNameSize: number; scene: string; chipW?: number };
 type Card = { f: number; kind: "intro" | "lang" | "round"; li: number; pop: boolean; showNative: number; echo: number };
 type Rect = { x: number; y: number; w: number; h: number };
 export type ChantProps = {
@@ -248,7 +248,7 @@ const CardView: React.FC<{ f: number; p: ChantProps }> = ({ f, p }) => {
           const show = f >= cur.showNative;
           const np = popAt(f, cur.showNative);
           const ep = cur.echo && f >= cur.echo ? Math.exp(-(f - cur.echo) / 5) : 0;
-          const chipW = Math.min(480, L.nameSize * (L.name.length * 0.68) + 90);
+          const chipW = L.chipW ?? Math.min(480, L.nameSize * (L.name.length * 0.68) + 90);
           const nb = card.y + L.nativeBase, nm = card.y + 242;
           return (
             <g>
