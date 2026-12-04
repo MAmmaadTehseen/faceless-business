@@ -28,6 +28,7 @@ from llm import BudgetExceeded, Client, StepFailed, validate  # noqa: E402
 
 sys.path.insert(0, str(HERE))
 import importlib.util  # noqa: E402
+import humanize  # noqa: E402  (lab/explain/humanize.py: caption/script hygiene)
 
 _spec = importlib.util.spec_from_file_location("explain_build", HERE / "build.py")
 EB = importlib.util.module_from_spec(_spec)
@@ -292,6 +293,9 @@ def write_beats(cli, key, cfg, text, topic, facts, q, strict) -> dict:
          "never write 'land area'); compare like with like (same year, same metric). Units written the same way everywhere (km/h, never kph). An icon may appear "
          "in at most 2 beats; prefer bignum/compare/scale/map/timeline for the middle. Build curiosity: the hook asks, the middle adds tension, the "
          "answer lands in the second half with the most surprising comparison. "
+         "Hook: build beat 1's sentence and hook_title from ONE of these proven hook formulas and set hook_formula to its "
+         "name (the facts must support it; never invent a person, cost or result): "
+         + "; ".join(f"{h['name']}: {h['template']}" for h in humanize.hook_formulas()) + ". "
          "hook_title: the question on screen, <= 34 characters, names the subject. title: YouTube title <= 90 chars, the "
          "searchable subject first, no clickbait, no emoji. description: 1-3 plain sentences. hashtags: #shorts plus 3-6 "
          "relevant ones. accent2: a hex colour for the second option that contrasts with the channel colour "
@@ -343,6 +347,7 @@ def metric_errors(o: dict, facts: list[dict]) -> list[str]:
 
 def beats_check(key, cfg, facts, q, icon_names=None):
     def check(o):
+        humanize.clean_data(o)   # free fixes first (em dashes, invisible characters, stock words)
         d = {**o, "id": "check", "channel": key, "quran": q}
         d["icons"] = {k: {"shapes": [{"t": "circle", "cx": 100, "cy": 100, "r": 80, "fill": "#FFFFFF"}]} for k in (o.get("icons") or {})}
         errs = EB.layout_errors(d, cfg)
@@ -358,6 +363,12 @@ def beats_check(key, cfg, facts, q, icon_names=None):
         if o.get("accent2") and not re.fullmatch(r"#[0-9A-Fa-f]{6}", o["accent2"]):
             errs.append("accent2 must be #RRGGBB")
         errs += metric_errors(o, facts)
+        for k in ("title", "description", "hook_title"):
+            errs += [f"{k}: {e}" for e in humanize.structure_errors(o.get(k, ""))]
+        errs += [f"narration: {e}" for e in humanize.structure_errors(" ".join(b.get("say", "") for b in o.get("beats") or []))]
+        first = re.split(r"(?<=[.?!])\s", (o.get("description") or "").strip())[0]
+        if len(first) > 125:
+            errs.append("description: the first sentence must be under 125 characters (it is all the feed shows) and name the subject")
         if icon_names is not None:
             errs += [f"icon {n!r} does not exist; use only {sorted(icon_names)}" for n in (o.get("icons") or {}) if n not in icon_names]
         return errs
@@ -508,6 +519,8 @@ def run(a) -> dict:
          "title": beats["title"][:90], "description": desc, "hashtags": beats["hashtags"][:7], "sources": sources,
          "hook_title": beats["hook_title"], "beats": beats["beats"], "icons": icons, "facts": facts, "quran": q,
          "accent2": beats.get("accent2") or "#F5F7FA"}
+    humanize.clean_data(d)
+    d["description"] = humanize.fix(d["description"])
     errs = EB.layout_errors(d, cfg)
     if errs:
         raise StepFailed(f"layout after icons: {errs[:4]}")
@@ -521,6 +534,7 @@ def run(a) -> dict:
         # Short is rebuilt, re-checked and re-judged once. A second failure skips the day (never published).
         res["first_try"] = {k: res[k] for k in ("judge", "checks_pass", "checks_failed")}
         fixed = repair(cli, key, cfg, text, d, facts, q, res)
+        humanize.clean_data(fixed)
         d.update({k: fixed[k] for k in ("hook_title", "beats") if k in fixed})
         d["title"] = fixed.get("title", d["title"])[:90]
         if fixed.get("description"):

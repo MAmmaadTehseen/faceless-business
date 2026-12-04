@@ -679,6 +679,11 @@ def build_layout(d: dict, cfg: dict, beat_frames: list[tuple[int, int]], N: int)
     for i, b in enumerate(d["beats"]):
         s0, s1 = beat_frames[i]
         parts.append({"from": s0, "to": s1, **part_geometry(L, i, b["visual"], d, (s0, s1), N)})
+    # stagger (motion rules): the texts a beat brings in land 4 frames apart, never all at once
+    for part in parts:
+        same = [t for t in L.texts if t["box"] == "stage" and not t.get("own") and t["from"] == part["from"] and part["from"] > 0]
+        for k, t in enumerate(same[2:5], start=1):   # the first two land together, so the first frame is never bare
+            t["from"] = part["from"] + 4 * k
     return L, parts, chip
 
 

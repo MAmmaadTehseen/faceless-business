@@ -5,7 +5,8 @@ import React, { useEffect, useState } from "react";
 import { AbsoluteFill, continueRender, delayRender, staticFile, useCurrentFrame } from "remotion";
 import { C, FONT, W, H, clamp01, easeOutBack, easeOutCubic, mix, prog, rgba, textW } from "./kit/core";
 import { CapEvent, useKitFont } from "./kit/text";
-import { Grain } from "./kit/world";
+import { Grain, Vignette } from "./kit/world";
+import { Drift } from "./vendor/remocn/drift";
 import { People, Pose } from "./explain/People";
 import { OrbitRing, Planet, SpaceSky } from "./kit/space";
 import { StarField, makeStars } from "./kit/world";
@@ -23,6 +24,9 @@ export type ExplainProps = {
   mode: string; arabic: boolean; theme?: Theme; progress?: { y: number; starts: number[] };
 };
 const th = (p: ExplainProps): Theme => p.theme ?? FLAT;
+
+/** easeOutExpo: entrances land fast and settle (claude-remotion-skill motion rules). */
+const outExpo = (t: number): number => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * clamp01(t)));
 
 const useArabicFont = (on: boolean): void => {
   const [handle] = useState(() => (on ? delayRender("arabic font") : null));
@@ -153,7 +157,7 @@ const PartView: React.FC<{ part: Part; p: ExplainProps; f: number }> = ({ part, 
         <g>
           <line x1={S.x + 60} y1={part.cols[0].base} x2={S.x + S.w - 60} y2={part.cols[0].base} stroke={rgba("#F5F7FA", 0.35)} strokeWidth={4} strokeLinecap="round" />
           {part.cols.map((c: any, i: number) => {
-            const u = easeOutCubic(prog(lf, 4 + i * 12, 22));
+            const u = outExpo(prog(lf, 4 + i * 12, 22));
             const h = c.h * u, col = i === 0 ? p.accent : p.accent2;
             if (part.type === "scale" && c.icon && p.icons[c.icon]) {
               const s = c.h * (0.25 + 0.75 * u);
@@ -200,12 +204,12 @@ const PartView: React.FC<{ part: Part; p: ExplainProps; f: number }> = ({ part, 
     }
     case "timeline": {
       const L = part.line;
-      const u = easeOutCubic(prog(lf, 0, 20));
+      const u = 0.35 + 0.65 * outExpo(prog(lf, 0, 20));   // the line is already a third drawn on the first frame
       return (
         <g>
           <line x1={L.x} y1={L.y0} x2={L.x} y2={L.y0 + (L.y1 - L.y0) * u} stroke={rgba("#F5F7FA", 0.5)} strokeWidth={8} strokeLinecap="round" />
           {part.dots.map((d: any, i: number) => {
-            const a = easeOutBack(prog(f, d.from, 8));
+            const a = f >= d.from ? Math.max(0.6, easeOutBack(prog(f, d.from, 8))) : 0;
             const ring = ((f - d.from) % 40) / 40;
             return (
               <g key={i}>
@@ -453,8 +457,13 @@ export const Explain: React.FC<ExplainProps> = (p) => {
         <rect x={p.chip.x} y={p.chip.y} width={8} height={p.chip.h} rx={4} fill={p.accent} />
         {/* head plate */}
         <Plate b={p.head} rim={rgba(p.accent, 0.8)} o={th(p).plateA + 0.1} r={30} t={th(p)} />
+        {p.texts.filter((t) => !t.own && t.box !== "stage" && f >= t.from && f < t.to).map((t, i) => <TextItem key={`${t.id}-${i}`} t={t} p={p} f={f} />)}
+      </svg>
+      {/* the stage (pictures and their text) drifts very slowly for the whole Short: vendored Remocn Drift */}
+      <Drift grow={0.02}>
+      <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
         {cur.map((part, i) => {
-          const a = easeOutCubic(prog(f, part.from, 9));
+          const a = outExpo(prog(f, part.from, 12));
           const dy = part.from > 0 ? (1 - a) * 50 : 0;
           // slow push-in on pictures (their labels sit clear of a 4 % grow), so long beats never look frozen
           const pu = prog(f, part.from, Math.max(1, part.to - part.from));
@@ -468,7 +477,10 @@ export const Explain: React.FC<ExplainProps> = (p) => {
             </g>
           );
         })}
-        {p.texts.filter((t) => !t.own && f >= t.from && f < t.to).map((t, i) => <TextItem key={`${t.id}-${i}`} t={t} p={p} f={f} />)}
+        {p.texts.filter((t) => !t.own && t.box === "stage" && f >= t.from && f < t.to).map((t, i) => <TextItem key={`${t.id}-${i}`} t={t} p={p} f={f} />)}
+      </svg>
+      </Drift>
+      <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{ position: "absolute", inset: 0 }}>
         <ExplainCaptions events={p.captions} frame={f} y={p.cap.y} size={p.cap.size} gap={p.cap.gap ?? 38} />
         {p.progress ? (() => {
           // beat progress: one segment per beat, the current one filling (keeps the lower frame alive)
@@ -489,6 +501,11 @@ export const Explain: React.FC<ExplainProps> = (p) => {
             </g>
           );
         })() : null}
+        {/* grade + vignette + grain on top of everything (motion rules: never a flat, ungraded frame) */}
+        <defs><linearGradient id="grade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={p.accent} stopOpacity={0.06} />
+          <stop offset="0.5" stopColor={p.accent} stopOpacity={0} /><stop offset="1" stopColor="#000" stopOpacity={0.12} /></linearGradient></defs>
+        <rect x={0} y={0} width={W} height={H} fill="url(#grade)" />
+        <Vignette strength={0.22} />
         <Grain frame={f} seed={p.seed} opacity={0.05} />
       </svg>
     </AbsoluteFill>
