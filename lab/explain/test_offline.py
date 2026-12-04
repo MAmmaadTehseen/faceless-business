@@ -175,3 +175,11 @@ with tempfile.TemporaryDirectory() as td:
     assert DY.checked_icon(None, "clock", "a clock", Path(td), res, "worldinnumbers") == {"shapes": [{"t": "circle"}]}
     assert res["icons_reused"] == ["clock"]
 print("cost-path tests ok")
+
+# caption hygiene + hook formulas (instagram-agent-skill data, MIT)
+import humanize  # noqa: E402
+t = humanize.fix("Let’s delve into why the Nile — Africa’s longest river​ — floods.")
+assert "—" not in t and "​" not in t and "delve" not in t.lower() and "’" not in t, t
+assert humanize.structure_errors("It's not just a river, it's a highway.")
+assert len(humanize.hook_formulas()) == 26 - len(humanize.PERSONAL)
+print("humanize tests ok")

@@ -263,6 +263,9 @@ def run(args) -> dict:
         {"type": "object", "required": ["title", "description", "hashtags"], "properties": {
             k: SCHEMA["properties"][k] for k in ("title", "description", "hashtags")}}, max_tokens=800)
 
+    sys.path.insert(0, str(HERE.parent / "explain"))
+    import humanize   # free caption hygiene (instagram-agent-skill, MIT): em dashes, invisible chars, stock words
+    meta["title"], meta["description"] = humanize.fix(meta["title"]), humanize.fix(meta["description"])
     if any(x["code"] == "ar" for x in langs):   # CC BY 4.0: the Arabic voice is credited in every description
         meta["description"] = meta["description"].rstrip() + "\n" + AR_CREDIT
     data = {"id": wid, "word": args.word.lower(), "bpm": args.bpm, "hook": hook["hook"], **meta,
