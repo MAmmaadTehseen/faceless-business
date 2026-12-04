@@ -33,13 +33,14 @@ def main() -> None:
     ap.add_argument("--data", required=True, type=Path)
     ap.add_argument("--result", required=True, type=Path)
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--review-first", type=int, default=0, help="first N Shorts of the channel go up unlisted for owner review")
     a = ap.parse_args()
     res = json.loads(a.result.read_text())
     if res.get("pass") is not True:
         raise SystemExit(f"refusing: {a.result} did not pass")
     d = json.loads(a.data.read_text())
     ch = Channel(a.channel)
-    slug = re.sub(r"[^a-z0-9]+", "-", (d.get("word") or d.get("id") or "short").lower()).strip("-")[:40]
+    slug = re.sub(r"[^a-z0-9]+", "-", (d.get("word") or d.get("topic") or d.get("id") or "short").lower()).strip("-")[:40]
     cid = f"{ch.key}-{datetime.now(timezone.utc):%Y-%m-%d}-lab-{slug}"
     out = Path("out") / cid
     out.mkdir(parents=True, exist_ok=True)
@@ -61,10 +62,16 @@ def main() -> None:
     if db.one("content", {"id": cid}) and db.one("publications", {"content_id": cid, "platform": "youtube"}):
         raise SystemExit(f"{cid} already has a YouTube publication")
     db.upsert("content", row, on="id")
-    results = publish_short(db, row, ch, "public")
+    privacy = "public"
+    if a.review_first:
+        done = [c for c in db.select("content", {"channel": ch.key, "kind": "short"}) if c.get("status") == "published"]
+        if len(done) < a.review_first:
+            privacy = "unlisted"
+            print(f"::notice::{cid}: review period ({len(done) + 1}/{a.review_first}), uploaded unlisted; owner approves before public")
+    results = publish_short(db, row, ch, privacy)
     mark_published_now(db, cid)
     print(json.dumps(results, indent=1))
-    missing = {"youtube", "instagram", "facebook"} - {r["platform"] for r in results}
+    missing = ({"youtube", "instagram", "facebook"} if privacy == "public" else {"youtube"}) - {r["platform"] for r in results}
     if "youtube" in missing:
         raise SystemExit(f"YouTube upload failed for {cid}; see the log above")
     for platform in sorted(missing):  # Instagram sometimes rejects one container; a later retry usually works

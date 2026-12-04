@@ -62,7 +62,8 @@ def engage_channel(db, channel):
             db.update("comments", {"id": c["id"]}, {"reply_status": "skipped"})
             continue
         db.update("comments", {"id": c["id"]}, {"draft_reply": d["reply"], "reply_status": "drafted"})
-        if c.get("flagged") or not auto.get(c["platform"]) or sent_today >= max_per_day:
+        # channel.json auto_reply false (Islam Heritage): replies stay drafts for the owner, never auto-sent
+        if c.get("flagged") or not auto.get(c["platform"]) or channel.cfg.get("auto_reply") is False or sent_today >= max_per_day:
             continue
         try:
             if c["platform"] == "youtube":

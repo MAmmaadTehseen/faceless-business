@@ -11,7 +11,7 @@ on:
       channel:
         description: "Channel (all = every enabled channel)"
         type: choice
-        options: [all, tentongues]
+        options: [all, tentongues, worldinnumbers, howitworksdrawn, hiddenpowers, whereitallbegan, islamheritage]
         default: all
       dry_run:
         description: "Make and check, but do not post"
@@ -28,9 +28,15 @@ jobs:
     timeout-minutes: 60
     strategy:
       fail-fast: false
+      max-parallel: 3
       matrix:
         include:
-          - { channel: tentongues, key: TENTONGUES, style: chant }
+          - { channel: tentongues, key: TENTONGUES, style: chant, twice: true, review: 0 }
+          - { channel: worldinnumbers, key: WORLDINNUMBERS, style: explain, twice: false, review: 0 }
+          - { channel: howitworksdrawn, key: HOWITWORKSDRAWN, style: explain, twice: false, review: 0 }
+          - { channel: hiddenpowers, key: HIDDENPOWERS, style: explain, twice: false, review: 0 }
+          - { channel: whereitallbegan, key: WHEREITALLBEGAN, style: explain, twice: false, review: 0 }
+          - { channel: islamheritage, key: ISLAMHERITAGE, style: explain, twice: false, review: 10 }
     env:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       LUNAROUTE_API_KEY: ${{ secrets.LUNAROUTE_API_KEY }}
@@ -52,6 +58,8 @@ jobs:
     steps:
       - if: github.event_name == 'workflow_dispatch' && inputs.channel != 'all' && inputs.channel != matrix.channel
         run: echo "SKIP_CHANNEL=1" >> "$GITHUB_ENV"
+      - if: github.event.schedule == '30 15 * * *' && !matrix.twice
+        run: echo "SKIP_CHANNEL=1" >> "$GITHUB_ENV"   # one Short a day for explain channels
       - uses: actions/checkout@v4
       - name: Lab code (styles live on branch shorts-test)
         uses: actions/checkout@v4
@@ -65,7 +73,7 @@ jobs:
           IT: ${{ secrets[format('IG_ACCESS_TOKEN_{0}', matrix.key)] }}
           KEY: ${{ matrix.key }}
         run: |
-          [ -n "$YT" ] || { echo "::error::YT_REFRESH_TOKEN_$KEY secret missing"; exit 1; }
+          if [ -z "$YT" ]; then echo "::notice::YT_REFRESH_TOKEN_$KEY not set yet: channel skipped"; echo "SKIP_CHANNEL=1" >> "$GITHUB_ENV"; exit 0; fi
           { echo "YT_REFRESH_TOKEN_$KEY=$YT"; echo "META_ACCESS_TOKEN_$KEY=$MT"; echo "META_PAGE_ID_$KEY=$PG"
             echo "META_IG_USER_ID_$KEY=$IU"; echo "IG_ACCESS_TOKEN_$KEY=$IT"; } >> "$GITHUB_ENV"
       - name: Join the tailnet (home-server media store)
@@ -118,7 +126,9 @@ jobs:
           pip install kokoro soundfile "misaki[zh]" fugashi jaconv mojimoji unidic-lite pyopenjtalk-plus fonttools
       - uses: actions/cache@v4
         if: env.SKIP_CHANNEL != '1'
-        with: { path: .hf, key: tts-lab-chant-v1 }
+        with:
+          path: .hf
+          key: tts-lab-${{ matrix.style }}-v1
       - name: Remotion
         if: env.SKIP_CHANNEL != '1'
         working-directory: lab-src/motion
@@ -132,30 +142,38 @@ jobs:
         working-directory: lab-src
         env:
           STYLE: ${{ matrix.style }}
+          CH: ${{ matrix.channel }}
           RID: ${{ matrix.channel }}-${{ github.run_id }}
         run: |
-          python lab/chant/test_offline.py
-          python lab/$STYLE/daily.py --id "$RID" --max-usd 0.60
+          if [ "$STYLE" = chant ]; then
+            python lab/chant/test_offline.py
+            python lab/chant/daily.py --id "$RID" --max-usd 0.60
+          else
+            python lab/$STYLE/daily.py --channel "$CH" --id "$RID" --max-usd 0.60
+          fi
       - name: Post publicly
         if: env.SKIP_CHANNEL != '1' && steps.make.outcome == 'success' && !inputs.dry_run
         env:
           CH: ${{ matrix.channel }}
           RID: ${{ matrix.channel }}-${{ github.run_id }}
           STYLE: ${{ matrix.style }}
+          REVIEW: ${{ matrix.review }}
         run: |
           D=lab-src/lab/out/$STYLE-$RID
           PYTHONPATH=. python scripts/publish_lab_short.py --channel "$CH" --video "$D/final.mp4" \
-            --data "lab-src/lab/$STYLE/$RID.json" --result "$D/result.json"
-      - name: Remember used words (no new run is started by this push)
-        if: env.SKIP_CHANNEL != '1' && steps.make.outcome == 'success' && matrix.style == 'chant'
+            --data "lab-src/lab/$STYLE/$RID.json" --result "$D/result.json" --review-first "$REVIEW"
+      - name: Remember used words/topics (no new run is started by this push)
+        if: env.SKIP_CHANNEL != '1' && steps.make.outcome == 'success'
         working-directory: lab-src
+        env:
+          UF: ${{ matrix.style == 'chant' && 'lab/chant/used.json' || format('lab/explain/used_{0}.json', matrix.channel) }}
         run: |
           git config user.name "lab-bot"; git config user.email "lab-bot@users.noreply.github.com"
+          cp "$UF" /tmp/used_new.json
           for i in 1 2 3 4 5; do
-            new=$(python -c "import json;print(' '.join(json.load(open('lab/chant/used.json'))))")
             git fetch -q origin shorts-test && git checkout -q -f -B shorts-test origin/shorts-test
-            python -c "import json,sys;f='lab/chant/used.json';u=json.load(open(f));[u.append(w) for w in sys.argv[1:] if w not in u];open(f,'w').write(json.dumps(u))" $new
-            git add lab/chant/used.json; git diff --cached --quiet && break
+            python -c "import json,os,sys;f=sys.argv[1];u=json.load(open(f)) if os.path.exists(f) else [];[u.append(w) for w in json.load(open('/tmp/used_new.json')) if w not in u];open(f,'w').write(json.dumps(u,ensure_ascii=False))" "$UF"
+            git add "$UF"; git diff --cached --quiet && break
             git commit -qm "used words [skip ci]" && git push -q origin shorts-test && break
             sleep $((RANDOM % 10 + 3))
           done
@@ -169,5 +187,6 @@ jobs:
             lab-src/lab/out/*/sheet.jpg
             lab-src/lab/out/*/*.json
             lab-src/lab/chant/*.json
+            lab-src/lab/explain/*.json
           retention-days: 3
           if-no-files-found: ignore
