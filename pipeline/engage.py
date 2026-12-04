@@ -1,18 +1,60 @@
-"""Draft replies for new comments in persona; auto-send where the dashboard toggle allows; like on Facebook."""
+"""Draft replies for new comments in persona; auto-send where the dashboard toggle allows; like on Facebook.
+
+- Threads: sync stores viewer replies inside threads we are part of with ids `<root>.<reply>`;
+  we continue a thread for at most MAX_TURNS of our own replies, always answering under the root.
+- Hold: personal hardship (layoff, illness, money trouble, grief) and sensitive comments stay drafts
+  (flagged) for the owner; channel.json `auto_reply: false` (Islam Heritage) never auto-sends.
+- Topic ideas from comments: lab/words channels -> setting `topic_suggestions_<key>`; long-video
+  channels -> topic_queue (added_by "comment", priority 5).
+- Failed sends are retried from the saved draft (no model call), at most MAX_SEND_ATTEMPTS in total.
+- Spend: the engage step is capped by setting `engage_budget_usd` (default 10) per calendar month.
+"""
 from __future__ import annotations
 
 import json
+import os
+import re
 from datetime import datetime, timezone
 
 from .common import Channel, Claude, CostGuard, log, now_iso
 from .db import DB
 from .publish import meta, youtube
 
+ENGAGE_MODEL = "claude-sonnet-5-5"   # replies are short; Sonnet is plenty and a fraction of Opus
+MAX_TURNS = 3
+MAX_SEND_ATTEMPTS = 3
+ATTEMPTS_KEY = "reply_attempts"
+SUGGESTION_CAP = 50
+SETTINGS_TOPIC_FORMATS = {"lab_shorts", "words"}
+
+# Deterministic backstop for the model's hold flag: never auto-send to someone in a hard moment.
+HARDSHIP = re.compile(
+    r"\b(laid off|layed off|lay ?off|got fired|lost my (job|house|home|mom|mother|dad|father|wife|husband|son|daughter|child)|"
+    r"unemployed|jobless|evict\w*|bankrupt\w*|can'?t (afford|pay)|in debt|my debt|broke and|"
+    r"cancer|chemo|terminal|diagnosed|hospital|depress\w*|anxiety|grief|grieving|passed away|funeral|"
+    r"suicid\w*|self[- ]harm|homeless)\b", re.I)
+
 REPLY_SCHEMA = {
     "type": "object", "additionalProperties": False, "required": ["replies"],
-    "properties": {"replies": {"type": "array", "items": {"type": "object", "additionalProperties": False, "required": ["id", "reply", "skip"],
-                                                            "properties": {"id": {"type": "integer"}, "reply": {"type": "string"}, "skip": {"type": "boolean", "description": "true for spam, one-word comments, or anything not worth answering"}}}}},
+    "properties": {"replies": {"type": "array", "items": {
+        "type": "object", "additionalProperties": False,
+        "required": ["id", "reply", "skip", "hold", "suggested_topic"],
+        "properties": {
+            "id": {"type": "integer"},
+            "reply": {"type": "string"},
+            "skip": {"type": "boolean", "description": "true for spam, pure insults, or a thread that has naturally ended"},
+            "hold": {"type": "boolean", "description": "true when the commenter shares personal hardship or asks something the owner must answer"},
+            "suggested_topic": {"type": "string", "description": "a video topic the comment asks for, as a short title; empty string if none"},
+        }}}},
 }
+
+ISLAM_RULES = (
+    "This is an Islamic HISTORY and heritage channel. Never give religious rulings (halal/haram, fiqh, fatwas, how to "
+    "pray or fast), never compare or judge sects or schools, never discuss politics, governments or current conflicts, "
+    "never quote Quran or hadith text from memory. If a comment asks for any of these, reply politely that this channel "
+    "shares history and heritage and that for religious guidance they should ask a qualified local scholar or imam. "
+    "Returning a greeting such as salam is fine. Stay respectful, humble and factual."
+)
 
 
 def main():
@@ -26,64 +68,215 @@ def main():
             log.error("engage %s failed: %s", key, e)
 
 
+def month_spend(db) -> float:
+    start = datetime.now(timezone.utc).strftime("%Y-%m-01")
+    return sum(float(r.get("usd") or 0) for r in db.select("costs", {"step": "engage"}, gte={"at": start}))
+
+
+def thread_root(pcid: str) -> str:
+    return pcid.split(".", 1)[0]
+
+
+def _thread_rows(db, c: dict) -> list[dict]:
+    """Stored rows of one thread (root + replies), oldest first."""
+    root = thread_root(c["platform_comment_id"])
+    rows = [r for r in db.select("comments", {"publication_id": c["publication_id"]})
+            if thread_root(r["platform_comment_id"]) == root]
+    return sorted(rows, key=lambda r: str(r.get("posted_at") or r.get("fetched_at") or ""))
+
+
+def _turns(rows) -> int:
+    return sum(1 for r in rows if r.get("reply_status") == "sent")
+
+
+def _history(rows, upto_id) -> list[dict]:
+    out = []
+    for r in rows:
+        if r["id"] == upto_id:
+            break
+        out.append({"viewer": r.get("text", "")[:400]})
+        mine = r.get("reply_text") or (r.get("draft_reply") if r.get("reply_status") == "sent" else None)
+        if mine:
+            out.append({"us": mine[:400]})
+    return out
+
+
+def _attempts(db) -> dict:
+    v = db.setting(ATTEMPTS_KEY, {})
+    return v if isinstance(v, dict) else {}
+
+
+def _set_setting(db, key, value):
+    db.set_setting(key, value)
+
+
+def _send(channel, c, text, auto_like):
+    """Post `text` as a reply under the thread root. Raises on any API failure."""
+    root = thread_root(c["platform_comment_id"])
+    if c["platform"] == "youtube":
+        youtube.reply(root, text)
+    elif c["platform"] == "instagram":
+        meta.ig_reply(root, text)
+    elif c["platform"] == "facebook":
+        meta.fb_reply(root, text)
+        if auto_like.get("facebook"):
+            try:
+                meta.fb_like(c["platform_comment_id"].split(".")[-1])
+                return True
+            except Exception:
+                pass
+    else:
+        raise RuntimeError(f"unknown platform {c['platform']}")
+    return False
+
+
+def _may_send(channel, c, auto) -> bool:
+    return bool(auto.get(c["platform"])) and channel.cfg.get("auto_reply") is not False and not c.get("flagged")
+
+
+def _try_send(db, channel, c, text, auto_like, attempts) -> bool:
+    key = str(c["id"])
+    try:
+        liked = _send(channel, c, text, auto_like)
+    except Exception as e:
+        n = int(attempts.get(key, 0)) + 1
+        attempts[key] = n
+        log.warning("reply failed %s (attempt %d/%d): %s", c["id"], n, MAX_SEND_ATTEMPTS, e)
+        db.update("comments", {"id": c["id"]}, {"reply_status": "failed"})
+        return False
+    attempts.pop(key, None)
+    fields = {"reply_status": "sent", "reply_text": text, "reply_sent_at": now_iso()}
+    if liked:
+        fields["liked"] = True
+    db.update("comments", {"id": c["id"]}, fields)
+    return True
+
+
+def save_suggestion(db, channel, topic: str, comment: dict) -> None:
+    topic = re.sub(r"\s+", " ", topic or "").strip()[:140]
+    if len(topic) < 3:
+        return
+    if channel.cfg.get("format") in SETTINGS_TOPIC_FORMATS:
+        key = f"topic_suggestions_{channel.key}"
+        items = db.setting(key, []) or []
+        if any(str(i.get("topic", "")).lower() == topic.lower() for i in items):
+            return
+        items.append({"topic": topic, "comment_id": comment["id"], "platform": comment["platform"],
+                      "comment": comment.get("text", "")[:300], "at": now_iso(), "status": "new"})
+        _set_setting(db, key, items[-SUGGESTION_CAP:])
+    else:
+        queued = db.select("topic_queue", {"channel": channel.key, "status": "queued"})
+        if any(str(q.get("topic", "")).lower() == topic.lower() for q in queued):
+            return
+        db.insert("topic_queue", {"channel": channel.key, "topic": topic, "priority": 5, "added_by": "comment",
+                                  "source_headline": comment.get("text", "")[:300]})
+    log.info("engage[%s]: topic suggestion saved: %s", channel.key, topic)
+
+
+def build_prompt(channel, tone, ctx) -> str:
+    return (
+        "Draft a reply to each comment below as the channel persona.\n"
+        "Rules: two or three sentences, plain words. Include one concrete useful thought tied to the video or the "
+        "comment (a fact, an example, a tip). Answer the actual point; you may end with one short question. Never argue, "
+        "never promise outcomes, never give medical, legal or financial advice. No emojis on YouTube, at most one on "
+        "Instagram/Facebook. Reply in the commenter's language when it is clear, otherwise English.\n"
+        "skip=true for spam, pure insults, or a thread that has naturally ended (e.g. a plain 'thanks').\n"
+        "hold=true (still write a kind draft) when the commenter shares personal hardship (layoff, illness, money "
+        "trouble, grief) or asks something only the channel owner should answer.\n"
+        "suggested_topic: when the comment asks for a video on a subject, give it as a short title and thank them in "
+        "the reply, saying it is on the ideas list (never promise a date); otherwise an empty string.\n"
+        "Items with a 'thread' are follow-ups to our earlier replies: read the thread and continue it naturally.\n"
+        f"Channel: {channel.name}.\nTone notes from the owner: {tone}\n\n"
+        f"Comments:\n{json.dumps(ctx, ensure_ascii=False, indent=1)}"
+    )
+
+
 def engage_channel(db, channel):
-    claude = Claude(db, channel=channel)
-    youtube.use_channel(channel); meta.use_channel(channel)
     ids = {c["id"] for c in db.select("content", {"channel": channel.key})}
     pub_ids = {p["id"] for p in db.select("publications") if p["content_id"] in ids}
-    auto = db.setting("auto_reply", {})
-    auto_like = db.setting("auto_like", {})
+    if not pub_ids:
+        return
+    youtube.use_channel(channel); meta.use_channel(channel)
+    auto = db.setting("auto_reply", {}) or {}
+    auto_like = db.setting("auto_like", {}) or {}
     max_per_day = int(db.setting("max_replies_per_day", 40))
     tone = db.setting("reply_tone_notes", "")
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     sent_today = len(db.select("comments", {"reply_status": "sent"}, gte={"reply_sent_at": today}))
+    attempts = _attempts(db)
+    start_attempts = dict(attempts)
 
-    new = [c for c in db.select("comments", {"reply_status": "new"}, order="posted_at", desc=True, limit=200) if c["publication_id"] in pub_ids][:60]
-    if not new:
-        log.info("engage[%s]: nothing new", channel.key)
-        return
-    # Draft in one batch, grouped with the video title for context.
-    ctx = []
+    # 1) Retry failed sends from the saved draft: no model call.
+    for c in db.select("comments", {"reply_status": "failed"}):
+        if c["publication_id"] not in pub_ids or not c.get("draft_reply"):
+            continue
+        if int(attempts.get(str(c["id"]), 1)) >= MAX_SEND_ATTEMPTS or sent_today >= max_per_day or not _may_send(channel, c, auto):
+            continue
+        if _try_send(db, channel, c, c["draft_reply"], auto_like, attempts):
+            sent_today += 1
+
+    # 2) Draft new comments.
+    new = [c for c in db.select("comments", {"reply_status": "new"}, order="posted_at", desc=True, limit=500)
+           if c["publication_id"] in pub_ids][:60]
+    ctx, todo = [], []
     for c in new:
+        item = {"id": c["id"], "platform": c["platform"], "author": c.get("author"), "comment": c["text"][:1500]}
+        if "." in c["platform_comment_id"]:
+            rows = _thread_rows(db, c)
+            if _turns(rows) >= MAX_TURNS:
+                db.update("comments", {"id": c["id"]}, {"reply_status": "skipped"})
+                continue
+            item["thread"] = _history(rows, c["id"])
         pub = db.one("publications", {"id": c["publication_id"]}) or {}
         content = db.one("content", {"id": pub.get("content_id")}) or {}
-        ctx.append({"id": c["id"], "platform": c["platform"], "video": content.get("title"), "author": c.get("author"), "comment": c["text"]})
-    prompt = (
-        "Draft a reply to each comment below as the channel persona. Rules: two sentences max, warm and direct, "
-        "answer the actual point, ask one follow-up question when natural, never argue, never promise outcomes, never give medical, legal, or financial advice, "
-        "no emojis on YouTube, at most one emoji on Instagram/Facebook. Skip spam, pure insults, or one-word comments. "
-        f"Tone notes from the owner: {tone}\n\nComments:\n{json.dumps(ctx, ensure_ascii=False, indent=1)}"
-    )
-    res, _ = claude.run("engage", prompt, schema=REPLY_SCHEMA, effort="low", max_tokens=6000)
+        item["video"] = content.get("title")
+        ctx.append(item); todo.append(c)
+    if not todo:
+        log.info("engage[%s]: nothing new", channel.key)
+        _save_attempts(db, attempts, start_attempts)
+        return
+    budget = float(db.setting("engage_budget_usd", 10) or 0)
+    spent = month_spend(db)
+    if spent >= budget:
+        log.warning("engage[%s]: monthly comment budget reached (%.2f of %.2f USD); drafts wait", channel.key, spent, budget)
+        _save_attempts(db, attempts, start_attempts)
+        return
+    claude = Claude(db, channel=channel)
+    if claude.provider == "anthropic" and not os.getenv("LLM_MODEL_REPLY") and not getattr(claude, "explicit_model", None):
+        claude.explicit_model = ENGAGE_MODEL  # this client only; LunaRoute keeps its own reply model
+    extra = ISLAM_RULES if channel.key == "islamheritage" else ""
+    res, _ = claude.run("engage", build_prompt(channel, tone, ctx), schema=REPLY_SCHEMA, effort="low",
+                        max_tokens=6000, system_extra=extra)
     drafts = {r["id"]: r for r in res["replies"]}
-    for c in new:
+    drafted = 0
+    for c in todo:
         d = drafts.get(c["id"])
-        if not d or d["skip"]:
+        if not d or d["skip"] or not d["reply"].strip():
             db.update("comments", {"id": c["id"]}, {"reply_status": "skipped"})
             continue
-        db.update("comments", {"id": c["id"]}, {"draft_reply": d["reply"], "reply_status": "drafted"})
-        # channel.json auto_reply false (Islam Heritage): replies stay drafts for the owner, never auto-sent
-        if c.get("flagged") or not auto.get(c["platform"]) or channel.cfg.get("auto_reply") is False or sent_today >= max_per_day:
+        if d.get("suggested_topic"):
+            try:
+                save_suggestion(db, channel, d["suggested_topic"], c)
+            except Exception as e:
+                log.warning("topic suggestion not saved for %s: %s", c["id"], e)
+        fields = {"draft_reply": d["reply"].strip(), "reply_status": "drafted"}
+        hard = HARDSHIP.search(c["text"] or "")
+        if d.get("hold") or hard:
+            fields.update(flagged=True, flag_reason="hold: " + (hard.group(0) if hard else "owner review"))
+        db.update("comments", {"id": c["id"]}, fields)
+        drafted += 1
+        c = {**c, **fields}
+        if not _may_send(channel, c, auto) or sent_today >= max_per_day:
             continue
-        try:
-            if c["platform"] == "youtube":
-                youtube.reply(c["platform_comment_id"], d["reply"])
-            elif c["platform"] == "instagram":
-                meta.ig_reply(c["platform_comment_id"], d["reply"])
-            elif c["platform"] == "facebook":
-                meta.fb_reply(c["platform_comment_id"], d["reply"])
-                if auto_like.get("facebook"):
-                    try:
-                        meta.fb_like(c["platform_comment_id"])
-                        db.update("comments", {"id": c["id"]}, {"liked": True})
-                    except Exception:
-                        pass
-            db.update("comments", {"id": c["id"]}, {"reply_status": "sent", "reply_sent_at": now_iso()})
+        if _try_send(db, channel, c, fields["draft_reply"], auto_like, attempts):
             sent_today += 1
-        except Exception as e:
-            log.warning("reply failed %s: %s", c["id"], e)
-            db.update("comments", {"id": c["id"]}, {"reply_status": "failed"})
-    log.info("engage: drafted %d, sent today %d", len(drafts), sent_today)
+    _save_attempts(db, attempts, start_attempts)
+    log.info("engage[%s]: drafted %d, sent today %d", channel.key, drafted, sent_today)
+
+
+def _save_attempts(db, attempts, before):
+    if attempts != before:
+        _set_setting(db, ATTEMPTS_KEY, attempts)
 
 
 if __name__ == "__main__":

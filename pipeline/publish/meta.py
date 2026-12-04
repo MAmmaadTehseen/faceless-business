@@ -281,24 +281,55 @@ def fb_insights(video_id: str) -> dict:
             "comments": r.get("comments", {}).get("summary", {}).get("total_count", 0)}
 
 
+def _is_own_ig(c: dict) -> bool:
+    me = str(_current.env("META_IG_USER_ID") or "")
+    handle = (_current.cfg.get("instagram_handle") or "").lstrip("@").lower()
+    who = c.get("from") or {}
+    return bool((me and str(who.get("id")) == me) or (handle and (c.get("username") or who.get("username") or "").lower() == handle))
+
+
 def ig_comments(media_id: str) -> list[dict]:
-    r = requests.get(f"{IG}/{media_id}/comments", params={"fields": "id,text,username,timestamp", "limit": 50, "access_token": _ig_tok()}, timeout=30).json()
-    return [{"platform_comment_id": c["id"], "author": c.get("username"), "text": c.get("text", ""), "posted_at": c.get("timestamp")} for c in r.get("data", [])]
+    """Top-level comments and their replies. Reply ids are `<top id>.<reply id>` (thread root first)."""
+    fields = "id,text,username,timestamp,from,replies{id,text,username,timestamp,from}"
+    r = requests.get(f"{IG}/{media_id}/comments", params={"fields": fields, "limit": 50, "access_token": _ig_tok()}, timeout=30).json()
+    out = []
+    for c in r.get("data", []):
+        out.append({"platform_comment_id": c["id"], "author": c.get("username"), "text": c.get("text", ""),
+                    "posted_at": c.get("timestamp"), "is_own": _is_own_ig(c)})
+        for x in (c.get("replies") or {}).get("data", []):
+            out.append({"platform_comment_id": f"{c['id']}.{x['id']}", "author": x.get("username"), "text": x.get("text", ""),
+                        "posted_at": x.get("timestamp"), "is_own": _is_own_ig(x)})
+    return out
 
 
 def fb_comments(video_id: str) -> list[dict]:
-    r = requests.get(f"{G}/{video_id}/comments", params={"fields": "id,message,from,created_time", "limit": 50, "access_token": _tok()}, timeout=30).json()
-    return [{"platform_comment_id": c["id"], "author": (c.get("from") or {}).get("name"), "text": c.get("message", ""), "posted_at": c.get("created_time")} for c in r.get("data", [])]
+    """Top-level comments and their replies. Reply ids are `<top id>.<reply id>` (thread root first)."""
+    fields = "id,message,from,created_time,comments{id,message,from,created_time}"
+    r = requests.get(f"{G}/{video_id}/comments", params={"fields": fields, "limit": 50, "access_token": _tok()}, timeout=30).json()
+    page = str(_current.env("META_PAGE_ID") or "")
+    own = lambda c: bool(page) and str((c.get("from") or {}).get("id")) == page
+    out = []
+    for c in r.get("data", []):
+        out.append({"platform_comment_id": c["id"], "author": (c.get("from") or {}).get("name"), "text": c.get("message", ""),
+                    "posted_at": c.get("created_time"), "is_own": own(c)})
+        for x in (c.get("comments") or {}).get("data", []):
+            out.append({"platform_comment_id": f"{c['id']}.{x['id']}", "author": (x.get("from") or {}).get("name"),
+                        "text": x.get("message", ""), "posted_at": x.get("created_time"), "is_own": own(x)})
+    return out
 
 
 def ig_reply(comment_id: str, text: str) -> str:
     r = requests.post(f"{IG}/{comment_id}/replies", data={"message": text[:2200], "access_token": _ig_tok()}, timeout=30).json()
-    return r.get("id", "")
+    if not r.get("id"):
+        raise RuntimeError(f"instagram reply failed: {r.get('error', r)}")
+    return r["id"]
 
 
 def fb_reply(comment_id: str, text: str) -> str:
     r = requests.post(f"{G}/{comment_id}/comments", data={"message": text[:8000], "access_token": _tok()}, timeout=30).json()
-    return r.get("id", "")
+    if not r.get("id"):
+        raise RuntimeError(f"facebook reply failed: {r.get('error', r)}")
+    return r["id"]
 
 
 def fb_like(comment_id: str) -> bool:

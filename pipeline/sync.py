@@ -126,10 +126,7 @@ def sync_channel(db, channel):
             if s["privacy"] != p.get("privacy"):
                 db.update("publications", {"id": p["id"]}, {"privacy": s["privacy"]})
             if comments_grew(db, p["id"], s["comments"]):
-                for c in youtube.comments(p["platform_id"]):
-                    if c.pop("is_own", False):
-                        continue
-                    _store_comment(db, p, "youtube", c)
+                store_comments(db, p, "youtube", youtube.comments(p["platform_id"]))
     if meta.configured():
         # Insights and comments are one slow Graph call each per Reel; fetch them in parallel,
         # then write to the database from this thread.
@@ -150,8 +147,7 @@ def sync_channel(db, channel):
                     log.warning("%s sync failed %s: %s", "ig" if p["platform"] == "instagram" else "fb", p["platform_id"], err)
                     continue
                 pending_metrics.append({"publication_id": p["id"], **m})
-                for c in comments:
-                    _store_comment(db, p, p["platform"], c)
+                store_comments(db, p, p["platform"], comments)
     db.insert_many("metrics", pending_metrics)
     try:
         follow_youtube_to_reels(db, channel)
@@ -177,6 +173,27 @@ def sync_channel(db, channel):
     except Exception as e:
         log.warning("schedule compression skipped for %s: %s", channel.key, e)
     log.info("sync[%s]: %d publications", channel.key, len(pubs))
+
+
+def store_comments(db, pub, platform, comments):
+    """Store viewer comments. Replies (`<root>.<reply>` ids) are kept only inside threads the channel
+    is part of: the root is our own comment (e.g. the Short link comment) or we already replied there.
+    Our own comments are never stored."""
+    own_roots = {c["platform_comment_id"].split(".", 1)[0] for c in comments if c.get("is_own")}
+    for c in comments:
+        if c.pop("is_own", False):
+            continue
+        pcid = c["platform_comment_id"]
+        if "." in pcid:
+            root = pcid.split(".", 1)[0]
+            if root not in own_roots and not _we_replied(db, root):
+                continue
+        _store_comment(db, pub, platform, c)
+
+
+def _we_replied(db, root):
+    row = db.one("comments", {"platform_comment_id": root})
+    return bool(row and row.get("reply_status") == "sent")
 
 
 def _store_comment(db, pub, platform, c):

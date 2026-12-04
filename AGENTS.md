@@ -118,13 +118,7 @@ Open, in order:
 - Growth (2026-11-16): Facebook Page tokens must carry `read_insights` (added to the app's Pages use case; regenerate the user token in Graph API Explorer with 11 permissions, exchange with `scripts/meta_token.py`, update `META_ACCESS_TOKEN_<KEY>` in `.env` + Actions secrets). Owner daily: reply to and pin comments, share each Reel to a Story, one Community post per long video. Re-measure with `scripts/growth_snapshot.py` on/after 2026-11-19.
 - LinkedIn: one automated daily post per channel from its own Company Page, official API only (organization posting needs LinkedIn app approval; owner creates Pages and app first).
 - Dashboard: live progress for runs in flight. Show each running produce/shorts job as a card with stage (ideate, script, voice, footage, render, QA, upload, article), percent done and an estimated time left based on median durations of past runs; progress bar on Content and home. Source: `runs` table rows (pipeline writes stage + timestamp per step) and/or GitHub Actions run status via /api/actions.
-- Comments: fetch reply threads (YouTube `commentThreads.list` part=snippet,replies; IG/FB replies) so viewer replies to our
-  replies are seen; continue a thread for at most 3 turns.
-- Replies: when a comment suggests a topic, add it to that channel's `topic_queue` (added_by "comment", priority +5)
-  and acknowledge it in the reply. Add `suggested_topic` (nullable) to REPLY_SCHEMA in pipeline/engage.py.
-- Reply quality: at least two sentences with one concrete useful thought; personal hardship (layoff, illness, money
-  trouble) is held for owner review instead of auto-sent.
-- Retry: failed YouTube uploads and failed replies get re-queued with an attempt counter, max 3 tries across syncs.
+- Retry: failed YouTube uploads get re-queued with an attempt counter, max 3 tries across syncs (failed replies: done 2026-12-04).
 - Hub: create the second Vercel project for hub.ammaad.online (root `hub`, include files outside root,
   SUPABASE_URL + SUPABASE_SERVICE_KEY) and the `hub` CNAME. Hub Facebook Page "Plainsight Media".
 - Hub SEO owner setup: apply migration 009, configure Search Console verification and submit /sitemap.xml
@@ -450,3 +444,22 @@ are absent. Review database ACLs/policies as well. The anon check does not test 
   space, Drive token. Writes setting `integration_health`; details are redacted, tokens never stored.
 - `.github/workflows/health.yml` runs it every 6 h (and "Check now" on the page). It maps every expected secret
   explicitly; a new channel key needs its five secret lines added there. Locally: `python -m pipeline.health --print`.
+
+## Comments engine (2026-12-04)
+- `pipeline/engage.py` (engage.yml, 6 h) + `pipeline/sync.py` (fetch). All nine channels' secrets are mapped in
+  engage.yml and sync.yml; a new channel key needs its five secret lines in BOTH files.
+- Threads: YouTube `commentThreads` part=snippet,replies (same 1 unit; `comments.list` only when a thread has >5
+  replies), IG `replies{...}`, FB `comments{...}`. Reply rows are stored as `<root id>.<reply id>`; only threads we are
+  in (root is ours, e.g. the Short link comment, or we already replied) are kept. We always answer under the root and
+  stop after 3 of our replies in one thread. No migration needed.
+- Drafts: 2-3 sentences with one concrete useful thought. Hardship (layoff, illness, money, grief; model `hold` flag
+  plus `HARDSHIP` regex backstop) stays a flagged draft for the owner. Islam Heritage (`auto_reply: false`) never
+  auto-sends and its drafts get `ISLAM_RULES` (no rulings, sects, politics; "ask a qualified local scholar").
+- Topic ideas: `suggested_topic` -> lab/words channels append to setting `topic_suggestions_<key>`
+  (list of {topic, comment_id, platform, comment, at, status:"new"}, last 50; the Short engine may read and mark them);
+  long-video channels insert into `topic_queue` (added_by "comment", priority 5).
+- Failed sends retry from the saved draft with no model call, max 3 attempts (setting `reply_attempts`). IG/FB reply
+  errors now raise (they used to be marked sent). Facebook comments are liked (`auto_like`); YouTube hearts/pins and
+  IG likes have no API.
+- Cost: model `claude-sonnet-5-5` on anthropic (`LLM_MODEL_REPLY` overrides), one batched call per channel per run,
+  hard cap setting `engage_budget_usd` (default 10) of month-to-date `engage` costs. Measured Oct-Dec 2026: $0.09 total.

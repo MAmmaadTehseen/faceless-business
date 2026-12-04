@@ -223,19 +223,42 @@ def analytics(video_ids: list[str], days: int = 28) -> dict[str, dict]:
 
 
 def comments(video_id: str, max_results: int = 50) -> list[dict]:
+    """Top-level comments plus the replies inside each thread (same 1-unit call).
+
+    Reply ids from YouTube are `<top id>.<reply id>`, so `thread_root(id)` recovers the top-level
+    comment a reply belongs to; engage answers follow-ups under that top-level comment.
+    """
     try:
-        res = yt().commentThreads().list(part="snippet", videoId=video_id, maxResults=max_results, order="time", textFormat="plainText").execute()
+        res = yt().commentThreads().list(part="snippet,replies", videoId=video_id, maxResults=max_results, order="time", textFormat="plainText").execute()
     except Exception as e:
         if not is_auth_failure(e):
             log.warning("comments fetch failed for %s: %s", video_id, e)
         return []
+    me = _my_channel_id()
     out = []
+
+    def row(c, parent=None):
+        s = c["snippet"]
+        return {"platform_comment_id": c["id"] if parent is None or "." in c["id"] else f"{parent}.{c['id']}",
+                "author": s.get("authorDisplayName"), "text": s.get("textDisplay", ""), "posted_at": s.get("publishedAt"),
+                "is_own": s.get("authorChannelId", {}).get("value") == me}
+
     for it in res.get("items", []):
         top = it["snippet"]["topLevelComment"]
-        s = top["snippet"]
-        out.append({"platform_comment_id": top["id"], "author": s.get("authorDisplayName"), "text": s.get("textDisplay", ""),
-                    "posted_at": s.get("publishedAt"), "is_own": s.get("authorChannelId", {}).get("value") == _my_channel_id()})
+        out.append(row(top))
+        replies = it.get("replies", {}).get("comments", [])
+        total = int(it["snippet"].get("totalReplyCount") or 0)
+        if total > len(replies):
+            try:  # commentThreads carries at most 5 replies; read the rest (1 unit) only for longer threads
+                replies = yt().comments().list(part="snippet", parentId=top["id"], maxResults=100, textFormat="plainText").execute().get("items", [])
+            except Exception as e:
+                log.warning("reply fetch failed for %s: %s", top["id"], e)
+        out.extend(row(r, top["id"]) for r in replies)
     return out
+
+
+def thread_root(comment_id: str) -> str:
+    return comment_id.split(".", 1)[0]
 
 
 _channel_cache: dict = {}

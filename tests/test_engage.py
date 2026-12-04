@@ -1,0 +1,234 @@
+"""Comment engine: threads, holds, topic suggestions, retries, budget, Islam Heritage drafts-only. All mocked."""
+import pytest
+
+from pipeline import engage, sync
+from pipeline.common import Channel
+from pipeline.db import DB
+from pipeline.publish import meta, youtube
+
+
+class FakeClaude:
+    provider = "anthropic"
+    calls = []
+    answer = {}
+
+    def __init__(self, db, channel=None):
+        self.db, self.channel = db, channel
+
+    def run(self, step, prompt, **kw):
+        FakeClaude.calls.append({"step": step, "prompt": prompt, **kw})
+        self.db.insert("costs", {"step": "engage", "channel": self.channel.key, "model": "x", "usd": 0.01})
+        return {"replies": [{"id": i, "skip": False, "hold": False, "suggested_topic": "", **v}
+                            for i, v in FakeClaude.answer.items()]}, 0.01
+
+
+@pytest.fixture
+def env(monkeypatch):
+    db = DB()
+    FakeClaude.calls, FakeClaude.answer = [], {}
+    sent = []
+    monkeypatch.setattr(engage, "Claude", FakeClaude)
+    monkeypatch.setattr(youtube, "use_channel", lambda ch: None)
+    monkeypatch.setattr(meta, "use_channel", lambda ch: None)
+    monkeypatch.setattr(youtube, "reply", lambda pid, t: sent.append(("youtube", pid, t)) or "r1")
+    monkeypatch.setattr(meta, "ig_reply", lambda pid, t: sent.append(("instagram", pid, t)) or "r2")
+    monkeypatch.setattr(meta, "fb_reply", lambda pid, t: sent.append(("facebook", pid, t)) or "r3")
+    monkeypatch.setattr(meta, "fb_like", lambda pid: True)
+    db.set_setting("auto_reply", {"youtube": True, "instagram": True, "facebook": True})
+    return db, sent
+
+
+def _video(db, channel="escapevelocity", platform="youtube", n=1):
+    db.insert("content", {"id": f"{channel}-v{n}", "channel": channel, "kind": "short", "topic": "mars", "title": "Why Mars is red", "status": "published"})
+    return db.insert("publications", {"content_id": f"{channel}-v{n}", "platform": platform, "platform_id": f"vid{n}", "status": "live"})["id"]
+
+
+def _comment(db, pub, pcid, text, platform="youtube", **kw):
+    return db.insert("comments", {"publication_id": pub, "platform": platform, "platform_comment_id": pcid, "text": text,
+                                  "posted_at": kw.pop("posted_at", "2026-12-04T10:00:00Z"), "reply_status": kw.pop("reply_status", "new"), **kw})["id"]
+
+
+def _row(db, cid):
+    return db.one("comments", {"id": cid})
+
+
+def test_reply_sent_and_prompt_requires_concrete_thought(env):
+    db, sent = env
+    pub = _video(db)
+    cid = _comment(db, pub, "c1", "Why is it red though?")
+    FakeClaude.answer = {cid: {"reply": "Iron oxide dust. It coats almost everything."}}
+    engage.engage_channel(db, Channel("escapevelocity"))
+    assert sent == [("youtube", "c1", "Iron oxide dust. It coats almost everything.")]
+    assert _row(db, cid)["reply_status"] == "sent"
+    p = FakeClaude.calls[0]["prompt"]
+    assert "two or three sentences" in p and "concrete useful thought" in p
+
+
+def test_hardship_is_held_for_owner_even_if_model_misses_it(env):
+    db, sent = env
+    pub = _video(db)
+    cid = _comment(db, pub, "c1", "I got laid off this week, scary video")
+    FakeClaude.answer = {cid: {"reply": "Sorry to hear that. Take care."}}
+    engage.engage_channel(db, Channel("escapevelocity"))
+    row = _row(db, cid)
+    assert sent == [] and row["reply_status"] == "drafted" and row["flagged"] and "hold" in row["flag_reason"]
+
+
+def test_model_hold_flag_keeps_draft(env):
+    db, sent = env
+    pub = _video(db)
+    cid = _comment(db, pub, "c1", "Can I email you privately?")
+    FakeClaude.answer = {cid: {"reply": "Draft.", "hold": True}}
+    engage.engage_channel(db, Channel("escapevelocity"))
+    assert sent == [] and _row(db, cid)["reply_status"] == "drafted"
+
+
+def test_islam_heritage_never_sends_and_gets_scholar_rules(env):
+    db, sent = env
+    pub = _video(db, "islamheritage")
+    cid = _comment(db, pub, "c1", "Is music haram?")
+    FakeClaude.answer = {cid: {"reply": "Please ask a qualified local scholar."}}
+    engage.engage_channel(db, Channel("islamheritage"))
+    assert sent == [] and _row(db, cid)["reply_status"] == "drafted"
+    extra = FakeClaude.calls[0]["system_extra"]
+    assert "local scholar" in extra and "sects" in extra and "politics" in extra
+
+
+def test_topic_suggestion_lab_channel_goes_to_setting(env):
+    db, _ = env
+    pub = _video(db, "worldinnumbers")
+    cid = _comment(db, pub, "c1", "Do one on how many trees are on Earth!")
+    FakeClaude.answer = {cid: {"reply": "Great idea, it is on our list. About three trillion, by one estimate.",
+                               "suggested_topic": "How many trees are on Earth"}}
+    engage.engage_channel(db, Channel("worldinnumbers"))
+    items = db.setting("topic_suggestions_worldinnumbers")
+    assert [i["topic"] for i in items] == ["How many trees are on Earth"] and items[0]["status"] == "new"
+
+
+def test_topic_suggestion_long_channel_goes_to_topic_queue(env):
+    db, _ = env
+    pub = _video(db)
+    cid = _comment(db, pub, "c1", "Please cover Europa's ocean")
+    FakeClaude.answer = {cid: {"reply": "Noted. Europa likely hides more water than Earth.", "suggested_topic": "Europa's hidden ocean"}}
+    engage.engage_channel(db, Channel("escapevelocity"))
+    q = db.select("topic_queue", {"channel": "escapevelocity"})
+    assert len(q) == 1 and q[0]["added_by"] == "comment" and q[0]["priority"] == 5
+
+
+def test_followup_answers_under_root_with_thread_context(env):
+    db, sent = env
+    pub = _video(db)
+    _comment(db, pub, "root1", "Suola.", reply_status="sent", reply_text="Suola is Finnish for salt. Learning it?",
+             posted_at="2026-12-01T00:00:00Z")
+    cid = _comment(db, pub, "root1.r2", "Opiskelen suomea!")
+    FakeClaude.answer = {cid: {"reply": "Hienoa! Finnish has 15 cases."}}
+    engage.engage_channel(db, Channel("escapevelocity"))
+    assert sent == [("youtube", "root1", "Hienoa! Finnish has 15 cases.")]
+    assert '"thread"' in FakeClaude.calls[0]["prompt"] and "Learning it?" in FakeClaude.calls[0]["prompt"]
+
+
+def test_thread_stops_after_three_of_our_replies(env):
+    db, sent = env
+    pub = _video(db)
+    _comment(db, pub, "root1", "a", reply_status="sent", reply_text="x")
+    _comment(db, pub, "root1.r1", "b", reply_status="sent", reply_text="y")
+    _comment(db, pub, "root1.r2", "c", reply_status="sent", reply_text="z")
+    cid = _comment(db, pub, "root1.r3", "d")
+    engage.engage_channel(db, Channel("escapevelocity"))
+    assert FakeClaude.calls == [] and sent == [] and _row(db, cid)["reply_status"] == "skipped"
+
+
+def test_failed_send_is_retried_at_most_three_times(env, monkeypatch):
+    db, _ = env
+    pub = _video(db)
+    cid = _comment(db, pub, "c1", "Nice")
+    FakeClaude.answer = {cid: {"reply": "Thanks. Mars dust is finer than flour."}}
+    tries = []
+    monkeypatch.setattr(youtube, "reply", lambda pid, t: tries.append(pid) or (_ for _ in ()).throw(RuntimeError("quota")))
+    ch = Channel("escapevelocity")
+    for _ in range(5):
+        engage.engage_channel(db, ch)
+    assert len(tries) == 3 and len(FakeClaude.calls) == 1  # retries reuse the draft, no new model call
+    assert _row(db, cid)["reply_status"] == "failed"
+    monkeypatch.setattr(youtube, "reply", lambda pid, t: "ok")
+    db.set_setting("reply_attempts", {})
+    engage.engage_channel(db, ch)
+    assert _row(db, cid)["reply_status"] == "sent"
+
+
+def test_monthly_budget_stops_drafting(env):
+    db, sent = env
+    pub = _video(db)
+    db.set_setting("engage_budget_usd", 0.5)
+    db.insert("costs", {"step": "engage", "channel": "escapevelocity", "model": "x", "usd": 0.6})
+    cid = _comment(db, pub, "c1", "Hello")
+    engage.engage_channel(db, Channel("escapevelocity"))
+    assert FakeClaude.calls == [] and _row(db, cid)["reply_status"] == "new"
+
+
+def test_sonnet_is_the_default_reply_model(env, monkeypatch):
+    db, _ = env
+    monkeypatch.delenv("LLM_MODEL_REPLY", raising=False)
+    monkeypatch.delenv("CLAUDE_MODEL", raising=False)
+    seen = []
+    orig = FakeClaude.run
+    def run(self, *a, **k):
+        seen.append(getattr(self, "explicit_model", None))
+        return orig(self, *a, **k)
+    monkeypatch.setattr(FakeClaude, "run", run)
+    pub = _video(db)
+    cid = _comment(db, pub, "c1", "Hi")
+    FakeClaude.answer = {cid: {"reply": "Hello. Mars has the tallest volcano."}}
+    engage.engage_channel(db, Channel("escapevelocity"))
+    assert seen == [engage.ENGAGE_MODEL]
+
+
+def test_sync_stores_followups_only_in_our_threads():
+    db = DB()
+    pub = {"id": 1}
+    comments = [
+        {"platform_comment_id": "own", "text": "Full video: ...", "is_own": True},
+        {"platform_comment_id": "own.v1", "text": "thanks for the link", "is_own": False},
+        {"platform_comment_id": "top", "text": "great", "is_own": False},
+        {"platform_comment_id": "top.v2", "text": "viewer to viewer", "is_own": False},
+        {"platform_comment_id": "top2", "text": "q", "is_own": False},
+        {"platform_comment_id": "top2.me", "text": "our answer", "is_own": True},
+        {"platform_comment_id": "top2.v3", "text": "follow-up", "is_own": False},
+    ]
+    sync.store_comments(db, pub, "youtube", comments)
+    stored = {r["platform_comment_id"] for r in db.select("comments")}
+    assert stored == {"own.v1", "top", "top2", "top2.v3"}
+
+
+def test_meta_reply_raises_on_api_error(monkeypatch):
+    class R:
+        def json(self):
+            return {"error": {"message": "bad token"}}
+    monkeypatch.setattr(meta.requests, "post", lambda *a, **k: R())
+    monkeypatch.setattr(meta, "_ig_tok", lambda: "t")
+    monkeypatch.setattr(meta, "_tok", lambda: "t")
+    with pytest.raises(RuntimeError):
+        meta.ig_reply("1", "x")
+    with pytest.raises(RuntimeError):
+        meta.fb_reply("1", "x")
+
+
+def test_ig_and_fb_comments_flatten_replies(monkeypatch):
+    monkeypatch.setattr(meta, "_current", Channel("escapevelocity"))
+    monkeypatch.setenv("META_IG_USER_ID_ESCAPEVELOCITY", "999")
+    monkeypatch.setenv("META_PAGE_ID_ESCAPEVELOCITY", "555")
+    monkeypatch.setattr(meta, "_ig_tok", lambda: "t")
+    monkeypatch.setattr(meta, "_tok", lambda: "t")
+
+    class R:
+        def __init__(self, d): self.d = d
+        def json(self): return self.d
+    ig = {"data": [{"id": "1", "text": "hi", "username": "v", "replies": {"data": [
+        {"id": "2", "text": "ours", "from": {"id": "999"}}, {"id": "3", "text": "more", "username": "v"}]}}]}
+    monkeypatch.setattr(meta.requests, "get", lambda *a, **k: R(ig))
+    got = meta.ig_comments("m")
+    assert [(c["platform_comment_id"], c["is_own"]) for c in got] == [("1", False), ("1.2", True), ("1.3", False)]
+    fb = {"data": [{"id": "a", "message": "hi", "from": {"id": "7"}, "comments": {"data": [{"id": "b", "message": "x", "from": {"id": "555"}}]}}]}
+    monkeypatch.setattr(meta.requests, "get", lambda *a, **k: R(fb))
+    got = meta.fb_comments("v")
+    assert [(c["platform_comment_id"], c["is_own"]) for c in got] == [("a", False), ("a.b", True)]
