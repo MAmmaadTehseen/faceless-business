@@ -1,0 +1,45 @@
+name: watchdog
+# Runs on GitHub only, so it still works when the home server is off. When something is wrong the
+# job FAILS, and GitHub emails the repo owner about the failed run (Actions notifications, free).
+on:
+  schedule:
+    - cron: "0 4 * * *"   # 09:00 Pakistan time
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+      JARVIS_WEBHOOK_URL: ${{ secrets.JARVIS_WEBHOOK_URL }}
+      JARVIS_WEBHOOK_SECRET: ${{ secrets.JARVIS_WEBHOOK_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Join the tailnet (to see whether the home server is up)
+        id: ts
+        continue-on-error: true
+        uses: tailscale/github-action@v3
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+      - name: Home server reachable?
+        id: home
+        run: |
+          if [ "${{ steps.ts.outcome }}" != success ]; then echo "home=unknown (could not join the tailnet)" >> "$GITHUB_OUTPUT"; exit 0; fi
+          for i in 1 2 3; do
+            if timeout 20 tailscale ping -c 1 100.117.61.18 >/dev/null 2>&1; then echo "home=up" >> "$GITHUB_OUTPUT"; exit 0; fi
+            sleep 10
+          done
+          echo "home=down" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Posts in the last 24 hours, and alert if needed
+        env:
+          HOME_STATE: ${{ steps.home.outputs.home }}
+        run: |
+          pip install -q supabase requests
+          python scripts/watchdog.py
