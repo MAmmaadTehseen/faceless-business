@@ -1,0 +1,321 @@
+// Explain.tsx: reusable "explain" Short. One beat = one PART on the stage (hook, icon, bignum, compare, map,
+// timeline, scale, people, quote, verdict, takeaway). Every text is measured and placed in lab/explain/build.py;
+// this file only draws. Every frame is a pure function of (frame, props).
+import React, { useEffect, useState } from "react";
+import { AbsoluteFill, continueRender, delayRender, staticFile, useCurrentFrame } from "remotion";
+import { C, FONT, W, H, clamp01, easeOutBack, easeOutCubic, mix, prog, rgba } from "./kit/core";
+import { Captions, CapEvent, useKitFont } from "./kit/text";
+import { Grain } from "./kit/world";
+import { People, Pose } from "./explain/People";
+
+const AR_FONT = "Noto Naskh Arabic Bold";
+type Box = { x: number; y: number; w: number; h: number };
+type Txt = { id: string; t: string; x: number; y: number; size: number; fill: string; anchor: "start" | "middle" | "end"; box: string; from: number; to: number; ar?: boolean; dyn?: boolean; own?: boolean };
+type Shape = { t: string; fill: string; stroke?: string; sw?: number; opacity?: number; cx?: number; cy?: number; r?: number; rx?: number; ry?: number; x?: number; y?: number; w?: number; h?: number; d?: string; points?: string; anim?: string };
+type Part = Record<string, any> & { type: string; from: number; to: number };
+type Theme = { name: string; outline: string | null; ow: number; lines: boolean; bg: string; plateA: number; blob: boolean; soft: boolean };
+const FLAT: Theme = { name: "flat", outline: null, ow: 0, lines: false, bg: "planes", plateA: 0.55, blob: false, soft: false };
+export type ExplainProps = {
+  frames: number; seed: string; accent: string; accent2: string; bg: string; chip: Box; head: Box; stage: Box;
+  texts: Txt[]; parts: Part[]; icons: Record<string, { shapes: Shape[] }>; captions: CapEvent[]; cap: { y: number; size: number };
+  mode: string; arabic: boolean; theme?: Theme;
+};
+const th = (p: ExplainProps): Theme => p.theme ?? FLAT;
+
+const useArabicFont = (on: boolean): void => {
+  const [handle] = useState(() => (on ? delayRender("arabic font") : null));
+  useEffect(() => {
+    if (handle === null) return;
+    const face = new FontFace(AR_FONT, `url('${staticFile("fonts/NotoNaskhArabic-Bold.ttf")}') format('truetype')`);
+    face.load().then((f) => { document.fonts.add(f); continueRender(handle); }).catch(() => continueRender(handle));
+  }, [handle]);
+};
+
+const fillOf = (c: string, p: ExplainProps) =>
+  c === "accent" ? p.accent : c === "accent2" ? p.accent2 : c === "muted" ? C.muted : c === "myth" ? "#FF5A4E" : c === "fact" ? "#3DDC84" : C.text;
+
+/** a number counting up to its final text (same characters, never wider than the final string) */
+const countText = (final: string, u: number): string => {
+  const m = final.match(/^([^0-9]*)([0-9][0-9,]*)(\.[0-9]+)?(.*)$/);
+  if (!m || u >= 1) return final;
+  const n = parseInt(m[2].replace(/,/g, ""), 10);
+  if (!isFinite(n) || n < 10) return final;
+  const v = Math.round(n * easeOutCubic(u));
+  const s = m[2].includes(",") ? v.toLocaleString("en-US") : String(v);
+  return `${m[1]}${s}${m[3] ? m[3].replace(/[0-9]/g, "0") : ""}${m[4]}`;
+};
+
+const TextItem: React.FC<{ t: Txt; p: ExplainProps; f: number }> = ({ t, p, f }) => {
+  const a = t.from > 0 ? easeOutBack(prog(f, t.from, 8)) : 1;
+  const sc = 0.7 + 0.3 * a;
+  const txt = t.dyn ? countText(t.t, prog(f, t.from + 2, 12)) : t.t;
+  return (
+    <text x={t.x} y={t.y} fontFamily={t.ar ? AR_FONT : FONT} fontWeight={800} fontSize={t.size} fill={fillOf(t.fill, p)} textAnchor={t.anchor}
+      direction={t.ar ? "rtl" : undefined} opacity={clamp01(a * 1.4)} stroke={C.ink} strokeWidth={t.size >= 60 ? 8 : 5}
+      strokeLinejoin="round" paintOrder="stroke"
+      transform={sc !== 1 ? `translate(${t.x} ${t.y}) scale(${sc}) translate(${-t.x} ${-t.y})` : undefined}>{txt}</text>
+  );
+};
+
+const Shapes: React.FC<{ shapes: Shape[]; f: number; t?: Theme; under?: boolean }> = ({ shapes, f, t = FLAT, under = false }) => (
+  <g>
+    {shapes.map((s, i) => {
+      let tr = "";
+      if (s.anim === "bob") tr = `translate(0 ${-5 * Math.sin(f / 9 + i)})`;
+      if (s.anim === "pulse") tr = `translate(${s.cx ?? 100} ${s.cy ?? 100}) scale(${1 + 0.05 * Math.sin(f / 7)}) translate(${-(s.cx ?? 100)} ${-(s.cy ?? 100)})`;
+      if (s.anim === "spin") tr = `rotate(${(f * 3) % 360} ${s.cx ?? 100} ${s.cy ?? 100})`;
+      if (s.anim === "drip") tr = `translate(0 ${((f % 40) / 40) * 30})`;
+      // under = the theme's outline pass: every shape drawn fat in the outline colour, painted first
+      const c = under
+        ? { fill: s.fill === "none" ? "none" : (t.outline as string), stroke: t.outline as string, strokeWidth: (s.sw ?? 0) + t.ow * 2 * (200 / 300), opacity: (s.opacity ?? 1) < 0.5 ? 0 : 1, strokeLinejoin: "round" as const }
+        : t.lines
+          ? { fill: s.fill, stroke: t.name === "storybook" && s.stroke ? (t.outline as string) : s.stroke, strokeWidth: s.sw, opacity: (s.opacity ?? 1) * (t.soft ? 0.9 : 1), strokeLinejoin: "round" as const }
+          : { fill: s.fill, stroke: s.fill === "none" ? s.stroke : undefined, strokeWidth: s.fill === "none" ? s.sw : undefined, opacity: s.opacity ?? 1, strokeLinejoin: "round" as const };
+      let el: React.ReactNode = null;
+      if (s.t === "circle") el = <circle cx={s.cx} cy={s.cy} r={s.r} {...c} />;
+      if (s.t === "ellipse") el = <ellipse cx={s.cx} cy={s.cy} rx={s.rx} ry={s.ry} {...c} />;
+      if (s.t === "rect") el = <rect x={s.x} y={s.y} width={s.w} height={s.h} rx={s.rx} {...c} />;
+      if (s.t === "path") el = <path d={s.d} {...c} />;
+      if (s.t === "polygon") el = <polygon points={s.points} {...c} />;
+      return <g key={i} transform={tr}>{el}</g>;
+    })}
+  </g>
+);
+
+const Icon: React.FC<{ p: ExplainProps; name: string; b: Box; f: number; glow?: boolean }> = ({ p, name, b, f, glow = true }) => {
+  const ic = p.icons[name];
+  if (!ic) return null;
+  const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+  const bob = 8 * Math.sin(f / 14);
+  return (
+    <g>
+      {glow && th(p).name === "flat" ? <ellipse cx={cx + b.w * 0.12} cy={cy + b.h * 0.46} rx={b.w * 0.42} ry={b.h * 0.07} fill={rgba("#000000", 0.25)} /> : null}
+      {glow && th(p).name !== "flat" && [0.62, 0.5, 0.4].map((k, i) => <circle key={i} cx={cx} cy={cy} r={b.w * k} fill={rgba(p.accent, 0.05 + 0.03 * i)} />)}
+      <g transform={`translate(${b.x} ${b.y + bob}) scale(${b.w / 200})`}>
+        {th(p).outline && th(p).ow >= 4 ? <Shapes shapes={ic.shapes} f={f} t={th(p)} under /> : null}
+        <Shapes shapes={ic.shapes} f={f} t={th(p)} />
+        {th(p).name === "blueprint" ? <rect x={6} y={6} width={188} height={188} fill="none" stroke={rgba("#DCEBFF", 0.35)} strokeWidth={1.5} strokeDasharray="6 6" /> : null}
+      </g>
+    </g>
+  );
+};
+
+const Plate: React.FC<{ b: Box; rim?: string; r?: number; o?: number; t?: Theme }> = ({ b, rim, r = 28, o = 0.72, t = FLAT }) => (
+  <g>
+    {t.name === "flat" || t.name === "geometric" ? <rect x={b.x + 12} y={b.y + 12} width={b.w} height={b.h} rx={r} fill={rgba("#000000", 0.3)} /> : null}
+    <rect x={b.x} y={b.y} width={b.w} height={b.h} rx={t.name === "cartoon" ? 36 : t.name === "blueprint" ? 6 : r}
+      fill={t.name === "storybook" ? rgba("#F3E3C3", 0.1) : rgba(C.ink, o)}
+      stroke={t.outline && t.name !== "blueprint" ? t.outline : rim} strokeWidth={t.name === "cartoon" ? 8 : rim || t.outline ? 4 : 0}
+      strokeDasharray={t.name === "blueprint" ? "14 8" : undefined} />
+    {t.name === "cartoon" && rim ? <rect x={b.x + 8} y={b.y + 8} width={b.w - 16} height={b.h - 16} rx={28} fill="none" stroke={rim} strokeWidth={4} /> : null}
+  </g>
+);
+
+const PartView: React.FC<{ part: Part; p: ExplainProps; f: number }> = ({ part, p, f }) => {
+  const lf = f - part.from;
+  const S = p.stage;
+  switch (part.type) {
+    case "hook":
+    case "icon":
+      return <Icon p={p} name={part.icon} b={part.box} f={f} />;
+    case "bignum": {
+      const u = easeOutCubic(prog(lf, 6, 18));
+      return <rect x={540 - 180 * u} y={part.y + 34} width={360 * u} height={12} rx={6} fill={p.accent} />;
+    }
+    case "compare":
+    case "scale": {
+      return (
+        <g>
+          <line x1={S.x + 60} y1={part.cols[0].base} x2={S.x + S.w - 60} y2={part.cols[0].base} stroke={rgba("#F5F7FA", 0.35)} strokeWidth={4} strokeLinecap="round" />
+          {part.cols.map((c: any, i: number) => {
+            const u = easeOutCubic(prog(lf, 4 + i * 12, 22));
+            const h = c.h * u, col = i === 0 ? p.accent : p.accent2;
+            if (part.type === "scale" && c.icon && p.icons[c.icon]) {
+              const s = c.h * (0.25 + 0.75 * u);
+              return <g key={i}><Icon p={p} name={c.icon} b={{ x: c.x - s / 2, y: c.base - s, w: s, h: s }} f={f} glow={false} /></g>;
+            }
+            return (
+              <g key={i}>
+                {th(p).name === "flat" ? <rect x={c.x - c.w / 2 + 14} y={c.base - h + 14} width={c.w} height={Math.max(0, h - 14)} fill={rgba("#000000", 0.28)} /> : null}
+                <rect x={c.x - c.w / 2} y={c.base - h} width={c.w} height={Math.max(0, h)} rx={th(p).name === "flat" || th(p).name === "blueprint" ? 0 : Math.min(18, c.w / 4)} fill={th(p).name === "blueprint" ? rgba(col, 0.35) : col}
+                  stroke={th(p).outline ?? undefined} strokeWidth={th(p).outline ? th(p).ow : 0} />
+                <rect x={c.x - c.w / 2 + 12} y={c.base - h + 10} width={Math.max(0, c.w * 0.18)} height={Math.max(0, h - 20)} rx={6} fill={rgba("#FFFFFF", 0.18)} />
+              </g>
+            );
+          })}
+        </g>
+      );
+    }
+    case "map": {
+      const z = 1.1 - 0.1 * easeOutCubic(prog(lf, 0, 24));
+      const b = part.clip;
+      const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+      const id = `clip${part.from}`;
+      return (
+        <g>
+          <defs><clipPath id={id}><rect x={b.x} y={b.y} width={b.w} height={b.h} rx={26} /></clipPath></defs>
+          <rect x={b.x} y={b.y} width={b.w} height={b.h} rx={26} fill={mix(p.bg, "#1B3A5C", 0.55)} />
+          <g clipPath={`url(#${id})`}>
+            <g transform={`translate(${cx} ${cy}) scale(${z}) translate(${-cx} ${-cy})`}>
+              {part.land.map((l: any, i: number) => <path key={i} d={l.d} fill="#3A4558" stroke={rgba(C.ink, 0.6)} strokeWidth={2} />)}
+              {part.high.map((l: any, i: number) => {
+                const u = prog(lf, 6 + l.i * 14, 14);
+                return <path key={`h${i}`} d={l.d} fill={mix("#3A4558", l.i % 2 === 0 ? p.accent : p.accent2, u)} stroke="#F5F7FA" strokeWidth={3 * u} />;
+              })}
+              {part.anchors.map((a: number[], i: number) => {
+                const u = prog(lf, 10 + i * 14, 10);
+                return <circle key={`a${i}`} cx={a[0]} cy={a[1]} r={(10 + 4 * Math.sin(lf / 5)) * u} fill="#F5F7FA" stroke={C.ink} strokeWidth={3} />;
+              })}
+            </g>
+          </g>
+          <rect x={b.x} y={b.y} width={b.w} height={b.h} rx={26} fill="none" stroke={rgba("#F5F7FA", 0.25)} strokeWidth={3} />
+        </g>
+      );
+    }
+    case "timeline": {
+      const L = part.line;
+      const u = easeOutCubic(prog(lf, 0, 20));
+      return (
+        <g>
+          <line x1={L.x} y1={L.y0} x2={L.x} y2={L.y0 + (L.y1 - L.y0) * u} stroke={rgba("#F5F7FA", 0.5)} strokeWidth={8} strokeLinecap="round" />
+          {part.dots.map((d: any, i: number) => {
+            const a = easeOutBack(prog(f, d.from, 8));
+            return <circle key={i} cx={L.x} cy={d.y} r={18 * a} fill={p.accent} stroke={C.ink} strokeWidth={5} />;
+          })}
+        </g>
+      );
+    }
+    case "people":
+      return <People left={part.left as Pose} right={part.right as Pose} xl={part.xl} xr={part.xr} ground={part.ground} h={part.h} lf={lf} accent={p.accent} />;
+    case "quote":
+      return (
+        <g>
+          <Plate b={part.plate} rim={rgba(p.accent, 0.7)} t={th(p)} />
+          <text x={part.plate.x + 40} y={part.plate.y + 120} fontFamily={FONT} fontWeight={800} fontSize={150} fill={rgba(p.accent, 0.22)}>“</text>
+        </g>
+      );
+    case "verdict": {
+      const b = part.stampBox;
+      const a = easeOutBack(prog(lf, 4, 10), 2.2);
+      const col = part.stamp === "MYTH" ? "#FF5A4E" : "#3DDC84";
+      const s = 1.15 - 0.15 * a;
+      return (
+        <g opacity={clamp01(a * 2)} transform={`translate(${b.x + b.w / 2} ${b.y + b.h / 2}) rotate(-5) scale(${s}) translate(${-(b.x + b.w / 2)} ${-(b.y + b.h / 2)})`}>
+          <rect x={b.x} y={b.y} width={b.w} height={b.h} rx={18} fill={rgba(C.ink, 0.75)} stroke={col} strokeWidth={10} />
+          <rect x={b.x + 16} y={b.y + 16} width={b.w - 32} height={b.h - 32} rx={10} fill="none" stroke={col} strokeWidth={3} />
+          <text x={b.x + b.w / 2} y={b.y + 158} fontFamily={FONT} fontWeight={800} fontSize={150} fill={col} textAnchor="middle" letterSpacing={6}>{part.stamp}</text>
+        </g>
+      );
+    }
+    case "takeaway":
+      return <Plate b={part.plate} rim={p.accent} o={0.8} t={th(p)} />;
+    default:
+      return null;
+  }
+};
+
+/** theme background: flat shadow planes, blueprint grid, cartoon dots, paper grain, geometric stars */
+const Backdrop: React.FC<{ p: ExplainProps; f: number }> = ({ p, f }) => {
+  const t = th(p);
+  const drift = (f * 0.4) % 120;
+  if (t.bg === "planes") {
+    return (
+      <g>
+        <polygon points={`0,${1200 + 30 * Math.sin(f / 60)} 1080,${700 + 30 * Math.sin(f / 70)} 1080,1920 0,1920`} fill={mix(p.bg, "#000000", 0.25)} />
+        <polygon points={`0,${1560 + 20 * Math.sin(f / 50)} 1080,${1260 + 20 * Math.sin(f / 80)} 1080,1920 0,1920`} fill={mix(p.bg, "#000000", 0.4)} />
+        <circle cx={880 + 20 * Math.sin(f / 90)} cy={300} r={260} fill={mix(p.bg, p.accent, 0.1)} />
+      </g>
+    );
+  }
+  if (t.bg === "grid") {
+    const lines = [];
+    for (let x = -120; x <= 1080 + 120; x += 60) lines.push(<line key={`x${x}`} x1={x + drift / 2} y1={0} x2={x + drift / 2} y2={H} stroke={rgba("#DCEBFF", x % 240 === 0 ? 0.13 : 0.06)} strokeWidth={x % 240 === 0 ? 2 : 1} />);
+    for (let y = -120; y <= 1920 + 120; y += 60) lines.push(<line key={`y${y}`} x1={0} y1={y + drift / 2} x2={W} y2={y + drift / 2} stroke={rgba("#DCEBFF", y % 240 === 0 ? 0.13 : 0.06)} strokeWidth={y % 240 === 0 ? 2 : 1} />);
+    return (
+      <g>
+        <rect x={0} y={0} width={W} height={H} fill={mix(p.bg, "#0B2A55", 0.55)} />
+        {lines}
+        <circle cx={860} cy={1580} r={220} fill="none" stroke={rgba("#DCEBFF", 0.12)} strokeWidth={2} strokeDasharray="10 8" transform={`rotate(${f * 0.3} 860 1580)`} />
+        <line x1={640} y1={1580} x2={1080} y2={1580} stroke={rgba("#DCEBFF", 0.1)} strokeWidth={2} />
+      </g>
+    );
+  }
+  if (t.bg === "dots") {
+    const d = [];
+    for (let y = 0; y < 26; y++) for (let x = 0; x < 15; x++) d.push(<circle key={`${x}-${y}`} cx={x * 76 + (y % 2) * 38} cy={y * 76 + drift * 0.3} r={7} fill={rgba(p.accent, 0.07)} />);
+    return <g><rect x={0} y={0} width={W} height={H} fill={mix(p.bg, p.accent, 0.08)} />{d}</g>;
+  }
+  if (t.bg === "paper") {
+    const g = [];
+    for (let i = 0; i < 260; i++) {
+      const x = (Math.sin(i * 12.9898) * 43758.5453) % 1, y = (Math.sin(i * 78.233) * 12345.6789) % 1;
+      g.push(<circle key={i} cx={Math.abs(x) * W} cy={Math.abs(y) * H} r={1 + (i % 3)} fill={rgba("#F3E3C3", 0.05 + (i % 4) * 0.015)} />);
+    }
+    return (
+      <g>
+        <rect x={0} y={0} width={W} height={H} fill={mix(p.bg, "#6B4A22", 0.35)} />
+        {g}
+        <rect x={18} y={18} width={W - 36} height={H - 36} rx={20} fill="none" stroke={rgba("#F3E3C3", 0.14)} strokeWidth={3} />
+      </g>
+    );
+  }
+  if (t.bg === "stars") {
+    const star = (cx: number, cy: number, r: number) => {
+      const pts: string[] = [];
+      for (let i = 0; i < 16; i++) { const a = (Math.PI * 2 * i) / 16 - Math.PI / 2; const rr = i % 2 === 0 ? r : r * 0.62; pts.push(`${cx + Math.cos(a) * rr},${cy + Math.sin(a) * rr}`); }
+      return pts.join(" ");
+    };
+    const st = [];
+    for (let y = 0; y < 13; y++) for (let x = 0; x < 8; x++) {
+      const cx = x * 160 + (y % 2) * 80, cy = y * 160 + (drift * 0.25) % 160 - 80;
+      st.push(<polygon key={`${x}-${y}`} points={star(cx, cy, 58)} fill="none" stroke={rgba(p.accent, 0.17)} strokeWidth={2.5} />);
+      st.push(<rect key={`r${x}-${y}`} x={cx - 26} y={cy - 26} width={52} height={52} fill="none" stroke={rgba(p.accent, 0.1)} strokeWidth={2} transform={`rotate(45 ${cx} ${cy})`} />);
+    }
+    return <g>{st}</g>;
+  }
+  return null;
+};
+
+export const Explain: React.FC<ExplainProps> = (p) => {
+  useKitFont();
+  useArabicFont(p.arabic);
+  const f = Math.min(useCurrentFrame(), p.frames - 1);
+  const cur = p.parts.filter((q) => f >= q.from && f < q.to);
+  const blobs = [0, 1, 2].map((i) => ({
+    x: 540 + 380 * Math.sin(f / (110 + 30 * i) + i * 2.1), y: 900 + 520 * Math.cos(f / (140 + 20 * i) + i), r: 520 - 80 * i,
+  }));
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.bg }}>
+      <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
+        <defs>
+          <radialGradient id="blob"><stop offset="0" stopColor={p.accent} stopOpacity={0.16} /><stop offset="1" stopColor={p.accent} stopOpacity={0} /></radialGradient>
+          <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#000" stopOpacity={0} /><stop offset="1" stopColor="#000" stopOpacity={0.35} /></linearGradient>
+        </defs>
+        <Backdrop p={p} f={f} />
+        {th(p).blob ? blobs.map((b, i) => <circle key={i} cx={b.x} cy={b.y} r={b.r} fill="url(#blob)" />) : null}
+        <rect x={0} y={0} width={W} height={H} fill="url(#shade)" />
+        {/* channel chip */}
+        <rect x={p.chip.x} y={p.chip.y} width={p.chip.w} height={p.chip.h} rx={14} fill={rgba(C.ink, 0.7)} />
+        <rect x={p.chip.x} y={p.chip.y} width={8} height={p.chip.h} rx={4} fill={p.accent} />
+        {/* head plate */}
+        <Plate b={p.head} rim={rgba(p.accent, 0.8)} o={th(p).plateA + 0.1} r={30} t={th(p)} />
+        {cur.map((part, i) => {
+          const a = easeOutCubic(prog(f, part.from, 9));
+          const dy = part.from > 0 ? (1 - a) * 50 : 0;
+          // slow push-in on pictures (their labels sit clear of a 4 % grow), so long beats never look frozen
+          const push = ["hook", "icon", "map", "people"].includes(part.type) ? 1 + 0.04 * prog(f, part.from, Math.max(1, part.to - part.from)) : 1;
+          const ox = p.stage.x + p.stage.w / 2 - 52, oy = p.stage.y + 330;
+          return (
+            <g key={`${part.from}-${i}`} opacity={part.from > 0 ? a : 1}
+              transform={`translate(0 ${dy}) translate(${ox} ${oy}) scale(${push}) translate(${-ox} ${-oy})`}>
+              <PartView part={part} p={p} f={f} />
+            </g>
+          );
+        })}
+        {p.texts.filter((t) => !t.own && f >= t.from && f < t.to).map((t, i) => <TextItem key={`${t.id}-${i}`} t={t} p={p} f={f} />)}
+        <Captions events={p.captions} frame={f} y={p.cap.y} size={p.cap.size} />
+        <Grain frame={f} seed={p.seed} opacity={0.05} />
+      </svg>
+    </AbsoluteFill>
+  );
+};

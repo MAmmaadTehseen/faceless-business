@@ -14,6 +14,7 @@ import { TestShort } from "./lab/TestShort";
 import { Planet, PlanetProps } from "./lab/Planet";
 import { Chant, ChantProps } from "./lab/Chant";
 import { Duel, DuelProps } from "./lab/Duel";
+import { Explain, ExplainProps } from "./lab/Explain";
 import { Brand, FPS } from "./lib";
 
 const BRAND_TW: Brand = { accent: [231, 196, 122], bg: [14, 18, 26] };
@@ -192,6 +193,16 @@ export const RemotionRoot: React.FC = () => {
         height={1920}
         durationInFrames={30}
         defaultProps={{ frames: 30 } as unknown as DuelProps}
+        calculateMetadata={({ props }) => ({ durationInFrames: Math.max(1, props.frames ?? 30) })}
+      />
+      <Composition
+        id="Explain"
+        component={Explain}
+        fps={FPS}
+        width={1080}
+        height={1920}
+        durationInFrames={30}
+        defaultProps={{ frames: 30 } as unknown as ExplainProps}
         calculateMetadata={({ props }) => ({ durationInFrames: Math.max(1, props.frames ?? 30) })}
       />
     </>

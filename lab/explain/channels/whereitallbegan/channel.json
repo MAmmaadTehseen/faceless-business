@@ -1,0 +1,58 @@
+{
+  "key": "whereitallbegan",
+  "name": "Where It All Began",
+  "handle": "whereitallbegandaily",
+  "instagram_handle": "whereitallbegan.daily",
+  "format": "lab_shorts",
+  "tagline": "The real origins of words, events and things everyone gets wrong.",
+  "niche_keywords": [
+    "history facts",
+    "word origins",
+    "etymology",
+    "myth or fact",
+    "history explained",
+    "origin story"
+  ],
+  "voice": {
+    "kokoro": "bm_fable",
+    "lang": "b"
+  },
+  "style": {
+    "accent": [
+      250,
+      204,
+      21
+    ],
+    "bg": [
+      26,
+      20,
+      8
+    ],
+    "fonts": {
+      "caption": "Poppins-ExtraBold.ttf",
+      "headline": "Poppins-ExtraBold.ttf"
+    }
+  },
+  "footage": {
+    "providers": []
+  },
+  "schedule": {
+    "days": [
+      "Mon",
+      "Tue",
+      "Wed",
+      "Thu",
+      "Fri",
+      "Sat",
+      "Sun"
+    ],
+    "utc_hour": 13
+  },
+  "daily_short_hour_utc": 13,
+  "max_youtube_per_day": 3,
+  "shorts_per_long": 0,
+  "synthetic_media": false,
+  "category_id": "27",
+  "youtube_url": "https://www.youtube.com/@whereitallbegandaily",
+  "description_footer": "The real origins of words, events and things everyone gets wrong. Narration is AI-generated; sources are listed in the description. New Short every day: subscribe."
+}

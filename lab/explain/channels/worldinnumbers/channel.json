@@ -1,0 +1,58 @@
+{
+  "key": "worldinnumbers",
+  "name": "World in Numbers",
+  "handle": "worldinnumbers",
+  "instagram_handle": "worldinnumbers",
+  "format": "lab_shorts",
+  "tagline": "Countries, prices and sizes compared in one minute, with real numbers.",
+  "niche_keywords": [
+    "country comparison",
+    "then vs now",
+    "size comparison",
+    "statistics",
+    "world data",
+    "prices over time"
+  ],
+  "voice": {
+    "kokoro": "am_eric",
+    "lang": "a"
+  },
+  "style": {
+    "accent": [
+      52,
+      211,
+      153
+    ],
+    "bg": [
+      10,
+      24,
+      22
+    ],
+    "fonts": {
+      "caption": "Poppins-ExtraBold.ttf",
+      "headline": "Poppins-ExtraBold.ttf"
+    }
+  },
+  "footage": {
+    "providers": []
+  },
+  "schedule": {
+    "days": [
+      "Mon",
+      "Tue",
+      "Wed",
+      "Thu",
+      "Fri",
+      "Sat",
+      "Sun"
+    ],
+    "utc_hour": 13
+  },
+  "daily_short_hour_utc": 13,
+  "max_youtube_per_day": 3,
+  "shorts_per_long": 0,
+  "synthetic_media": false,
+  "category_id": "27",
+  "youtube_url": "https://www.youtube.com/@worldinnumbers",
+  "description_footer": "Countries, prices and sizes compared in one minute, with real numbers. Narration is AI-generated; sources are listed in the description. New Short every day: subscribe."
+}
