@@ -376,6 +376,10 @@ def beats_check(key, cfg, facts, q, icon_names=None):
         if o.get("accent2") and not re.fullmatch(r"#[0-9A-Fa-f]{6}", o["accent2"]):
             errs.append("accent2 must be #RRGGBB")
         errs += metric_errors(o, facts)
+        if re.search(r"\b(disputed|contested|uncertain|unproven|legend|traditionally|may have|possibly|probably)\b",
+                     " ".join(f["claim"] for f in facts), re.I) and any((b.get("visual") or {}).get("type") == "verdict"
+                                                                         for b in o.get("beats") or []):
+            errs.append("the facts say this is disputed/uncertain: no MYTH/FACT stamp; say plainly that historians disagree")
         for k in ("title", "description", "hook_title"):
             errs += [f"{k}: {e}" for e in humanize.structure_errors(o.get(k, ""))]
         first = re.split(r"(?<=[.?!])\s", (o.get("description") or "").strip())[0]
