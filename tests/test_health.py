@@ -80,8 +80,12 @@ def test_youtube_red_on_invalid_grant_and_never_leaks_token(yt_env):
 
 
 def test_youtube_red_without_token(monkeypatch):
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
     r = health.check_youtube("hiddenpowers", "Hidden Powers", FakeHTTP({}))
-    assert r["status"] == "red" and "No YouTube refresh token" in r["detail"]
+    assert r["status"] == "red" and "No YouTube refresh token" in r["detail"] and "youtube_auth.py" in r["fix"]
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    r = health.check_youtube("hiddenpowers", "Hidden Powers", FakeHTTP({}))
+    assert "YT_REFRESH_TOKEN_HIDDENPOWERS" in r["fix"] and "gh secret set" in r["fix"]
 
 
 def test_futurework_uses_unsuffixed_token(monkeypatch):

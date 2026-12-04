@@ -104,6 +104,13 @@ def channel_env(key: str, base: str) -> str:
     return os.getenv(base, "") if key == DEFAULT_CHANNEL else ""
 
 
+def missing_fix(names: list[str], default: str) -> str:
+    """On GitHub a missing token usually means the secret was never added, not that the login broke."""
+    if os.getenv("GITHUB_ACTIONS") == "true":
+        return f"Add GitHub secret {' + '.join(names)} (value is in your .env): gh secret set NAME"
+    return default
+
+
 def _norm(s: str) -> str:
     return re.sub(r"[^a-z0-9]", "", s.lower())
 
@@ -111,7 +118,7 @@ def _norm(s: str) -> str:
 def check_youtube(key: str, name: str, http=requests) -> dict:
     token = channel_env(key, "YT_REFRESH_TOKEN")
     if not token:
-        return result("red", "No YouTube refresh token.", f"Run: python scripts/youtube_auth.py steps {key}")
+        return result("red", "No YouTube refresh token.", missing_fix([secret_names(key)[0]], f"Run: python scripts/youtube_auth.py steps {key}"))
     cid, secret = os.getenv("YT_CLIENT_ID"), os.getenv("YT_CLIENT_SECRET")
     if not (cid and secret):
         return result("red", "YouTube app client ID/secret missing.", "Add YT_CLIENT_ID and YT_CLIENT_SECRET secrets.")
@@ -154,7 +161,8 @@ def ig_token(db, key: str) -> tuple[str, str]:
 def check_instagram(db, key: str, handle: str, http=requests) -> dict:
     tok, _ = ig_token(db, key)
     if not tok:
-        return result("red", "No Instagram token.", "Create one in the Meta app (Instagram Login) and set IG_ACCESS_TOKEN_" + key.upper() + ".")
+        return result("red", "No Instagram token.", missing_fix([f"IG_ACCESS_TOKEN_{key.upper()}", f"META_IG_USER_ID_{key.upper()}"],
+                      "Create one in the Meta app (Instagram Login) and set IG_ACCESS_TOKEN_" + key.upper() + "."))
     try:
         r = http.get(f"{IG}/me", params={"fields": "user_id,username", "access_token": tok}, timeout=20)
         if r.status_code != 200:
@@ -193,8 +201,9 @@ def check_instagram(db, key: str, handle: str, http=requests) -> dict:
 def check_facebook(key: str, http=requests) -> dict:
     tok, page_id = channel_env(key, "META_ACCESS_TOKEN"), channel_env(key, "META_PAGE_ID")
     if not (tok and page_id):
-        return result("red", "No Facebook Page token or Page ID.",
-                      f"Run scripts/meta_page_env.py and set META_ACCESS_TOKEN_{key.upper()} + META_PAGE_ID_{key.upper()}.")
+        return result("red", "No Facebook Page token or Page ID.", missing_fix(
+            [f"META_ACCESS_TOKEN_{key.upper()}", f"META_PAGE_ID_{key.upper()}"],
+            f"Run scripts/meta_page_env.py and set META_ACCESS_TOKEN_{key.upper()} + META_PAGE_ID_{key.upper()}."))
     try:
         r = http.get(f"{GRAPH}/me", params={"fields": "id,name,link", "access_token": tok}, timeout=20)
         if r.status_code != 200:
