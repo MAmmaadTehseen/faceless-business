@@ -114,6 +114,7 @@ Open, in order:
 5. Phase 2: TikTok (funnel only, no payout in Pakistan). X skipped.
 
 ## TODO (owner-approved, not started; give to Codex)
+- Owner (checked 2026-12-04 via channels.list status.longUploadsStatus): phone-verify World in Numbers and Where It All Began at https://www.youtube.com/verify (switch to the channel first; custom thumbnails fail until verified). All other 8 channels already show `allowed`.
 - Owner (2026-11-19): verify Escape Velocity's phone at https://www.youtube.com/verify with the EV channel active (custom thumbnails are rejected until then; sync retries pending ones automatically). Then read Studio Reach (impressions, CTR, stayed-to-watch) for the other four channels via the channel switcher and log them in docs/growth-log.md.
 - Growth (2026-11-16): Facebook Page tokens must carry `read_insights` (added to the app's Pages use case; regenerate the user token in Graph API Explorer with 11 permissions, exchange with `scripts/meta_token.py`, update `META_ACCESS_TOKEN_<KEY>` in `.env` + Actions secrets). Owner daily: reply to and pin comments, share each Reel to a Story, one Community post per long video. Re-measure with `scripts/growth_snapshot.py` on/after 2026-11-19.
 - LinkedIn: one automated daily post per channel from its own Company Page, official API only (organization posting needs LinkedIn app approval; owner creates Pages and app first).
