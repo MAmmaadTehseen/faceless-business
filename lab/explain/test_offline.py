@@ -106,3 +106,22 @@ beat = lambda x: {"beats": [{"say": f"It is {x} km.", "visual": {"type": "icon"}
 assert DY.number_errors(beat("42.2"), mf, None) == [] and DY.number_errors(beat("42.195"), mf, None) == []
 assert DY.number_errors(beat("42.3"), mf, None)
 print("rounding tests ok")
+
+# source line regression (run 47365905078): names joined by the model and repeated names
+bad_src = {"sources": [{"name": "Britannica, Britannica / Wikipedia, Wikipedia", "url": "a"},
+                       {"name": "Encyclopaedia Britannica – Croissant", "url": "b"}, {"name": "Wikipedia: Kipferl", "url": "c"}]}
+assert EB.source_names(bad_src["sources"]) == ["Britannica", "Wikipedia"], EB.source_names(bad_src["sources"])
+t, size = EB.source_line(bad_src)
+assert t == "Sources: Britannica, Wikipedia", t
+long_src = {"sources": [{"name": n, "url": "x"} for n in (
+    "National Aeronautics and Space Administration (NASA) – Voyager mission overview",
+    "European Space Agency: Mission archive", "Smithsonian National Air and Space Museum",
+    "Jet Propulsion Laboratory, California Institute of Technology", "International Astronomical Union")]}
+t, size = EB.source_line(long_src)
+bb = EB.text_box(t, EB.SRC["x"] + EB.SRC["w"] / 2, EB.SRC["y"] + 32, size, "middle")
+assert EB._inside(bb, EB.SRC, 6) and t.startswith("Source"), (t, size)
+for case in (bad_src, long_src, d):
+    L = EB.Layout()
+    EB.head_layout(L, {**d, **{"sources": case.get("sources", [])}}, EB.channel_cfg("worldinnumbers"), 100)
+    assert EB.fit_errors(L.texts) == [], EB.fit_errors(L.texts)
+print("source line tests ok")

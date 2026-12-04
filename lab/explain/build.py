@@ -544,6 +544,44 @@ def rgbhex(c) -> str:
     return "#" + "".join(f"{int(x):02X}" for x in c)
 
 
+def source_names(sources: list[dict]) -> list[str]:
+    """Short, unique source names: 'Encyclopaedia Britannica – Nile River' -> 'Britannica'. Names the model joined
+    ('Britannica / Wikipedia', 'Britannica, Wikipedia') are split, and each source appears once."""
+    out, seen = [], set()
+    for x in sources or []:
+        for part in re.split(r"\s*[/,;|&]\s*|\s+and\s+", re.sub(r"\s*\(.*?\)", "", str(x.get("name", "")))):
+            n = re.split(r"\s+[–—-]\s+|:\s*", part.strip())[0].replace("Encyclopaedia ", "").replace("Encyclopedia ", "").strip()
+            if n and n.lower() not in seen:
+                seen.add(n.lower())
+                out.append(n)
+    return out
+
+
+def source_line(d: dict) -> tuple[str, int] | None:
+    """The on-screen source line that passes the layout check: all names if they fit, else drop names from the end
+    (keep at least one), else abbreviate the one that is left. None only when there are no sources."""
+    names = source_names(d.get("sources") or [])
+    if not names:
+        return None
+    box = SRC
+    x, y = SRC["x"] + SRC["w"] / 2, SRC["y"] + 32
+
+    def fits(t, size):
+        return _inside(text_box(t, x, y, size, "middle"), box, 6)
+    for k in range(len(names), 0, -1):
+        t = ("Source: " if k == 1 else "Sources: ") + ", ".join(names[:k])
+        for size in range(30, 21, -2):
+            if fits(t, size):
+                return t, size
+    n = names[0]
+    while len(n) > 4:
+        n = n[:-2].rstrip()
+        t = f"Source: {n}…"
+        if fits(t, 22):
+            return t, 22
+    return None
+
+
 def head_layout(L: Layout, d: dict, cfg: dict, N: int):
     """Hook title in the head plate (2 lines max) and the channel chip."""
     r = fit(d["hook_title"].upper(), HEAD["w"] - 80, 2, range(96, 55, -4))
@@ -555,18 +593,9 @@ def head_layout(L: Layout, d: dict, cfg: dict, N: int):
     top = HEAD["y"] + (HEAD["h"] - pitch * len(lines)) / 2
     for j, ln in enumerate(lines):
         L.text(f"head{j}", ln, 540, top + j * pitch + s * 0.86, s, "text" if j == 0 else "accent", "middle", "head", (0, N))
-    srcs = []
-    for x in d.get("sources") or []:
-        n = re.split(r"\s+[–—-]\s+|:\s", re.sub(r"\s*\(.*?\)", "", x["name"]).strip())[0].replace("Encyclopaedia ", "").strip()
-        if n and n not in srcs:
-            srcs.append(n)
-    if srcs:   # 'No source, no number': the named sources stay on screen under the stage
-        for k in range(len(srcs), 0, -1):
-            line = "Source: " + ", ".join(srcs[:k])
-            r = fit(line, SRC["w"] - 20, 1, range(30, 21, -2))
-            if r:
-                L.text("src", line, SRC["x"] + SRC["w"] / 2, SRC["y"] + 32, r[0], "muted", "middle", "src", (0, N))
-                break
+    line = source_line(d)
+    if line:   # 'No source, no number': the named sources stay on screen under the stage
+        L.text("src", line[0], SRC["x"] + SRC["w"] / 2, SRC["y"] + 32, line[1], "muted", "middle", "src", (0, N))
     chip = cfg["name"].upper()
     L.text("chip", chip, CHIP["x"] + 30, CHIP["y"] + 41, 32, "text", "start", "chip", (0, N))
     return {**CHIP, "w": round(tw(chip, 32) + 30 + 26, 1)}
