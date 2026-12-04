@@ -12,6 +12,7 @@ Each check returns {"status": green|amber|red, "detail": str, "fix": str, "check
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import logging
 import os
@@ -179,10 +180,22 @@ def check_instagram(db, key: str, handle: str, http=requests) -> dict:
         refreshed = db.setting(f"ig_token_refreshed_{key}") if db else None
     except Exception:
         pass
-    days_left = None
-    if refreshed:
+    days_left, basis = None, "refreshed"
+    start = refreshed
+    if not start and db is not None:
+        # No refresh recorded: count from the first time this exact token was seen (a short hash, never the token).
+        fp = hashlib.sha256(tok.encode()).hexdigest()[:16]
         try:
-            days_left = (datetime.fromisoformat(refreshed) + timedelta(days=IG_TOKEN_DAYS) - now()).days
+            seen = db.setting(f"ig_token_seen_{key}") or {}
+            if seen.get("fp") != fp:
+                seen = {"fp": fp, "at": now().isoformat(timespec="seconds")}
+                db.set_setting(f"ig_token_seen_{key}", seen)
+            start, basis = seen["at"], "first seen"
+        except Exception:
+            start = None
+    if start:
+        try:
+            days_left = (datetime.fromisoformat(start) + timedelta(days=IG_TOKEN_DAYS) - now()).days
         except ValueError:
             days_left = None
     if handle and ident["username"] and _norm(handle) != _norm(ident["username"]):
@@ -197,7 +210,8 @@ def check_instagram(db, key: str, handle: str, http=requests) -> dict:
     if days_left < 10:
         return result("amber", f"Works, but expires in {days_left} days and refresh is not working.",
                       "Check sync logs for 'instagram token refresh failed'.", identity=ident, days_left=days_left)
-    return result("green", f"Works (@{ident['username']}), {days_left} days left", identity=ident, days_left=days_left)
+    left = f"{days_left} days left" if basis == "refreshed" else f"about {days_left} days left (counted from first check)"
+    return result("green", f"Works (@{ident['username']}), {left}", identity=ident, days_left=days_left)
 
 
 def check_facebook(key: str, http=requests) -> dict:

@@ -42,6 +42,9 @@ class FakeDB:
     def setting(self, key, default=None):
         return self.settings.get(key, default)
 
+    def set_setting(self, key, value):
+        self.settings[key] = value
+
     def month_to_date_cost(self):
         return self.spent
 
@@ -263,3 +266,17 @@ def test_run_all_covers_every_channel(monkeypatch):
         for part in ("youtube", "instagram", "facebook", "secrets"):
             assert ch[part]["status"] in ("green", "amber", "red") and ch[part]["checked_at"]
     assert set(report["global"]) == {"supabase", "claude", "lunaroute", "github", "homelab", "drive"}
+
+
+def test_instagram_without_refresh_counts_from_first_seen_and_stores_no_token():
+    db = FakeDB({"ig_token_hiddenpowers": "fresh-token-dddddddd"})
+    r = health.check_instagram(db, "hiddenpowers", "hiddenpowersdaily", _ig_ok("hiddenpowersdaily"))
+    assert r["status"] == "green" and r["days_left"] in (59, 60) and "first check" in r["detail"]
+    seen = db.settings["ig_token_seen_hiddenpowers"]
+    assert "fresh-token" not in str(seen) and len(seen["fp"]) == 16
+    # A different (new) token restarts the count; the same token keeps the old date.
+    old = (datetime.now(timezone.utc) - timedelta(days=55)).isoformat()
+    db.settings["ig_token_seen_hiddenpowers"] = {"fp": seen["fp"], "at": old}
+    assert health.check_instagram(db, "hiddenpowers", "hiddenpowersdaily", _ig_ok("hiddenpowersdaily"))["status"] == "amber"
+    db.settings["ig_token_hiddenpowers"] = "another-token-eeeeeeee"
+    assert health.check_instagram(db, "hiddenpowers", "hiddenpowersdaily", _ig_ok("hiddenpowersdaily"))["status"] == "green"

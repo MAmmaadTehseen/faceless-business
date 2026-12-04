@@ -8,7 +8,7 @@ export type AccountChannel = {
 };
 
 export const ACCOUNT_CHANNELS: AccountChannel[] = [
-  { key: "escapevelocity", name: "Escape Velocity", youtube: "escapevelocitydaily", instagram: "escapevelocitydaily", facebook: "1332366579971138" },
+  { key: "escapevelocity", name: "Escape Velocity", youtube: "escapevelocitydaily", instagram: "escapevelocity.daily", facebook: "1332366579971138" },
   { key: "tentongues", name: "Ten Tongues", youtube: "tentongues", instagram: "ten.tongues", facebook: "" },
   { key: "worldinnumbers", name: "World in Numbers", youtube: "worldinnumbersexplained", instagram: "worldinnumbers.daily", facebook: "worldinnumbersexplained" },
   { key: "howitworksdrawn", name: "How It Works, Drawn", youtube: "howitworksdrawn", instagram: "howitworksdrawn", facebook: "61597044127613" },
