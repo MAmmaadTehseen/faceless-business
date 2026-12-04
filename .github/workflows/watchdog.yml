@@ -31,7 +31,7 @@ jobs:
         run: |
           if [ "${{ steps.ts.outcome }}" != success ]; then echo "home=unknown (could not join the tailnet)" >> "$GITHUB_OUTPUT"; exit 0; fi
           for i in 1 2 3; do
-            if timeout 20 tailscale ping -c 1 100.117.61.18 >/dev/null 2>&1; then echo "home=up" >> "$GITHUB_OUTPUT"; exit 0; fi
+            if timeout 15 bash -c '</dev/tcp/100.117.61.18/22' 2>/dev/null; then echo "home=up" >> "$GITHUB_OUTPUT"; exit 0; fi
             sleep 10
           done
           echo "home=down" >> "$GITHUB_OUTPUT"

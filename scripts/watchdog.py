@@ -3,7 +3,7 @@
 Problems -> printed, sent to Jarvis if reachable, and exit 1 so GitHub emails the owner.
   - home server down (HOME_STATE=down; 'unknown' is only a warning)
   - no live YouTube publication in the last 24 h across the daily-Shorts channels
-  - an active channel with no live YouTube publication for 48 h
+  - a channel that posted in the last 14 days but nothing in the last 48 h
 """
 from __future__ import annotations
 
@@ -53,6 +53,7 @@ def main() -> int:
     now = datetime.now(timezone.utc)
     day = live_since(sb, (now - timedelta(hours=24)).isoformat())
     two = live_since(sb, (now - timedelta(hours=48)).isoformat())
+    fortnight = live_since(sb, (now - timedelta(days=14)).isoformat())
     problems, notes = [], []
     home = os.getenv("HOME_STATE", "unknown")
     if home == "down":
@@ -61,7 +62,8 @@ def main() -> int:
         notes.append(f"Home server state: {home}.")
     if sum(day.values()) == 0:
         problems.append("No Short posted on YouTube in the last 24 hours on any channel.")
-    quiet = [k for k, n in two.items() if n == 0]
+    # Only channels that were posting and stopped; a channel that never posted yet is setup, not an outage.
+    quiet = [k for k, n in two.items() if n == 0 and fortnight[k] > 0]
     if quiet:
         problems.append("No Short for 48 hours on: " + ", ".join(quiet) + ".")
     print("posted last 24 h:", json.dumps(day))
