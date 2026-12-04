@@ -61,7 +61,7 @@ def test_reply_sent_and_prompt_requires_concrete_thought(env):
     assert sent == [("youtube", "c1", "Iron oxide dust. It coats almost everything.")]
     assert _row(db, cid)["reply_status"] == "sent"
     p = FakeClaude.calls[0]["prompt"]
-    assert "two or three sentences" in p and "concrete useful thought" in p
+    assert "Short. Usually one sentence" in p and "Great question" in p
 
 
 def test_hardship_is_held_for_owner_even_if_model_misses_it(env):
@@ -256,3 +256,11 @@ def test_approved_reply_retries_then_fails_and_is_never_redrafted(env, monkeypat
     engage.engage_channel(db, ch); engage.engage_channel(db, ch); engage.engage_channel(db, ch)
     assert len(tries) == 3 and _row(db, cid)["reply_status"] == "failed"
     assert _row(db, cid)["draft_reply"] == "Edited by owner." and FakeClaude.calls == []
+
+
+def test_humanize_strips_ai_tells():
+    h = engage.humanize
+    assert h("Great question! Mars is red because of rust \u2014 iron oxide dust.", "youtube") == "Mars is red because of rust, iron oxide dust."
+    assert h("Thanks for watching! One. Two. Three.", "instagram") == "One. Two."
+    assert h("Haha yes \U0001F604", "youtube") == "Haha yes"
+    assert h("Haha yes \U0001F604", "instagram") == "Haha yes \U0001F604"

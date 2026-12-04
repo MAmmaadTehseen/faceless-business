@@ -178,20 +178,46 @@ def save_suggestion(db, channel, topic: str, comment: dict) -> None:
 
 def build_prompt(channel, tone, ctx) -> str:
     return (
-        "Draft a reply to each comment below as the channel persona.\n"
-        "Rules: two or three sentences, plain words. Include one concrete useful thought tied to the video or the "
-        "comment (a fact, an example, a tip). Answer the actual point; you may end with one short question. Never argue, "
-        "never promise outcomes, never give medical, legal or financial advice. No emojis on YouTube, at most one on "
-        "Instagram/Facebook. Reply in the commenter's language when it is clear, otherwise English.\n"
+        "Write a reply to each comment below as the person who runs this channel, typing quickly on a phone.\n"
+        "Sound like a real human creator, not an assistant:\n"
+        "- Short. Usually one sentence, never more than two, ideally under 15 words. A tiny comment gets a tiny reply.\n"
+        "- Casual, everyday words. Contractions are good. No formal or polished phrasing.\n"
+        "- Never open with praise or filler like 'Great question', 'Thanks for watching', 'Absolutely', 'Love this', "
+        "'Fair point', 'You're right that'. Never restate the comment. No 'I hope this helps', no sign-offs.\n"
+        "- No em dashes, no semicolons, no lists, no hashtags. No emojis on YouTube; at most one on Instagram/Facebook.\n"
+        "- If you can add one small real fact that answers them, do it in a few words. Ask a question only now and then, "
+        "not by habit.\n"
+        "- Never argue, never promise outcomes, no medical, legal or financial advice.\n"
+        "- Reply in the commenter's language when it is clear, otherwise English.\n"
+        "Examples of the right feel: 'Haha yes, Russian cases are wild.' / 'Shio! And en in compounds like 食塩.' / "
+        "'Nice, good luck with the Finnish!' / 'On the list, thanks!'\n"
         "skip=true for spam, pure insults, or a thread that has naturally ended (e.g. a plain 'thanks').\n"
-        "hold=true (still write a kind draft) when the commenter shares personal hardship (layoff, illness, money "
+        "hold=true (still write a kind short draft) when the commenter shares personal hardship (layoff, illness, money "
         "trouble, grief) or asks something only the channel owner should answer.\n"
-        "suggested_topic: when the comment asks for a video on a subject, give it as a short title and thank them in "
-        "the reply, saying it is on the ideas list (never promise a date); otherwise an empty string.\n"
+        "suggested_topic: when the comment asks for a video on a subject, give it as a short title and say in the reply "
+        "it's on the list (never promise a date); otherwise an empty string.\n"
         "Items with a 'thread' are follow-ups to our earlier replies: read the thread and continue it naturally.\n"
-        f"Channel: {channel.name}.\nTone notes from the owner: {tone}\n\n"
+        f"Channel: {channel.name}.\nOwner notes: {tone}\n\n"
         f"Comments:\n{json.dumps(ctx, ensure_ascii=False, indent=1)}"
     )
+
+
+FILLER = re.compile(r"^(great|good|fair|interesting|excellent) (question|point|pushback|observation)[,.!]*\s*|"
+                    r"^(thanks|thank you) (so much )?for (watching|the comment|sharing|asking)[,.!]*\s*|"
+                    r"^(absolutely|totally|exactly|love this|you're right)[,.!]+\s*", re.I)
+EMOJI = re.compile("[\U0001F300-\U0001FAFF\u2600-\u27BF]")
+
+
+def humanize(text: str, platform: str) -> str:
+    """Code-side guard for the style rules: no filler opener, no em dashes, at most two sentences."""
+    t = re.sub(r"\s+", " ", text or "").strip()
+    t = FILLER.sub("", t).strip()
+    t = re.sub(r"\s*[\u2014\u2013]\s*", ", ", t).replace(";", ",")
+    if platform == "youtube":
+        t = EMOJI.sub("", t).strip()
+    parts = re.split(r"(?<=[.!?])\s+", t)
+    t = " ".join(parts[:2]).strip()
+    return (t[:1].upper() + t[1:]) if t else t
 
 
 def engage_channel(db, channel, draft=True):
@@ -273,7 +299,7 @@ def engage_channel(db, channel, draft=True):
                 save_suggestion(db, channel, d["suggested_topic"], c)
             except Exception as e:
                 log.warning("topic suggestion not saved for %s: %s", c["id"], e)
-        fields = {"draft_reply": d["reply"].strip(), "reply_status": "drafted"}
+        fields = {"draft_reply": humanize(d["reply"], c["platform"]) or d["reply"].strip(), "reply_status": "drafted"}
         hard = HARDSHIP.search(c["text"] or "")
         if d.get("hold") or hard:
             fields.update(flagged=True, flag_reason="hold: " + (hard.group(0) if hard else "owner review"))

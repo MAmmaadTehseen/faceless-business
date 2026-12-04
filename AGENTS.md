@@ -452,7 +452,9 @@ are absent. Review database ACLs/policies as well. The anon check does not test 
   replies), IG `replies{...}`, FB `comments{...}`. Reply rows are stored as `<root id>.<reply id>`; only threads we are
   in (root is ours, e.g. the Short link comment, or we already replied) are kept. We always answer under the root and
   stop after 3 of our replies in one thread. No migration needed.
-- Drafts: 2-3 sentences with one concrete useful thought. Hardship (layoff, illness, money, grief; model `hold` flag
+- Drafts (owner 2026-12-04: human and short): usually one sentence under ~15 words, casual, no filler openers or em
+  dashes, questions only now and then; `humanize()` enforces it in code (max 2 sentences). Setting reply_tone_notes
+  updated to match. Hardship (layoff, illness, money, grief; model `hold` flag
   plus `HARDSHIP` regex backstop) stays a flagged draft for the owner. Islam Heritage (`auto_reply: false`) never
   auto-sends and its drafts get `ISLAM_RULES` (no rulings, sects, politics; "ask a qualified local scholar").
 - Owner approvals: dashboard Inbox > Held sets reply_status='approved' (+ edited draft_reply, flagged=false); engage
