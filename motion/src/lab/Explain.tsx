@@ -3,8 +3,8 @@
 // this file only draws. Every frame is a pure function of (frame, props).
 import React, { useEffect, useState } from "react";
 import { AbsoluteFill, continueRender, delayRender, staticFile, useCurrentFrame } from "remotion";
-import { C, FONT, W, H, clamp01, easeOutBack, easeOutCubic, mix, prog, rgba } from "./kit/core";
-import { Captions, CapEvent, useKitFont } from "./kit/text";
+import { C, FONT, W, H, clamp01, easeOutBack, easeOutCubic, mix, prog, rgba, textW } from "./kit/core";
+import { CapEvent, useKitFont } from "./kit/text";
 import { Grain } from "./kit/world";
 import { People, Pose } from "./explain/People";
 import { OrbitRing, Planet, SpaceSky } from "./kit/space";
@@ -19,7 +19,7 @@ type Theme = { name: string; outline: string | null; ow: number; lines: boolean;
 const FLAT: Theme = { name: "flat", outline: null, ow: 0, lines: false, bg: "planes", plateA: 0.55, blob: false, soft: false };
 export type ExplainProps = {
   frames: number; seed: string; accent: string; accent2: string; bg: string; chip: Box; head: Box; stage: Box;
-  texts: Txt[]; parts: Part[]; icons: Record<string, { shapes: Shape[] }>; captions: CapEvent[]; cap: { y: number; size: number };
+  texts: Txt[]; parts: Part[]; icons: Record<string, { shapes: Shape[] }>; captions: CapEvent[]; cap: { y: number; size: number; gap?: number };
   mode: string; arabic: boolean; theme?: Theme; progress?: { y: number; starts: number[] };
 };
 const th = (p: ExplainProps): Theme => p.theme ?? FLAT;
@@ -119,10 +119,33 @@ const PartView: React.FC<{ part: Part; p: ExplainProps; f: number }> = ({ part, 
   switch (part.type) {
     case "hook":
     case "icon":
-      return <Icon p={p} name={part.icon} b={part.box} f={f} />;
+      return (
+        <g>
+          <Icon p={p} name={part.icon} b={part.box} f={f} />
+          {part.badge ? (() => {
+            const bd = part.badge, a = easeOutBack(prog(f, Math.max(part.from, 4), 10)), t = p.texts.find((x) => x.id.endsWith("badge") && x.from === part.from);
+            const bcx = bd.x + bd.w / 2, bcy = bd.y + bd.h / 2;
+            return (
+              <g transform={`translate(${bcx} ${bcy}) rotate(${-6 + 1.5 * Math.sin(f / 9)}) scale(${0.6 + 0.4 * a}) translate(${-bcx} ${-bcy})`} opacity={clamp01(0.6 + a)}>
+                <rect x={bd.x} y={bd.y} width={bd.w} height={bd.h} rx={bd.h / 2} fill={p.accent} stroke={C.ink} strokeWidth={6} />
+                {t ? <text x={t.x} y={t.y} fontFamily={FONT} fontWeight={800} fontSize={t.size} fill={C.ink} textAnchor="middle">{t.t}</text> : null}
+              </g>
+            );
+          })() : null}
+        </g>
+      );
     case "bignum": {
       const u = easeOutCubic(prog(lf, 6, 18));
-      return <rect x={540 - 180 * u} y={part.y + 34} width={360 * u} height={12} rx={6} fill={p.accent} />;
+      const cx = p.stage.x + (p.stage.w - 136) / 2 + 52;
+      const sweep = ((lf % 50) / 50) * 360 * u;   // a light runs along the underline: the card is never frozen
+      return (
+        <g>
+          {[0, 1, 2].map((k) => <circle key={k} cx={cx} cy={part.y - part.size * 0.35} r={part.size * (0.9 + 0.25 * k) + 6 * Math.sin(lf / 12 + k)}
+            fill="none" stroke={rgba(p.accent, 0.08 - 0.02 * k)} strokeWidth={10} />)}
+          <rect x={cx - 180 * u} y={part.y + 34} width={360 * u} height={12} rx={6} fill={p.accent} />
+          <rect x={cx - 180 + sweep} y={part.y + 34} width={36 * u} height={12} rx={6} fill={rgba("#FFFFFF", 0.55)} />
+        </g>
+      );
     }
     case "compare":
     case "scale": {
@@ -142,6 +165,7 @@ const PartView: React.FC<{ part: Part; p: ExplainProps; f: number }> = ({ part, 
                 <rect x={c.x - c.w / 2} y={c.base - h} width={c.w} height={Math.max(0, h)} rx={th(p).name === "flat" || th(p).name === "blueprint" ? 0 : Math.min(18, c.w / 4)} fill={th(p).name === "blueprint" ? rgba(col, 0.35) : col}
                   stroke={th(p).outline ?? undefined} strokeWidth={th(p).outline ? th(p).ow : 0} />
                 <rect x={c.x - c.w / 2 + 12} y={c.base - h + 10} width={Math.max(0, c.w * 0.18)} height={Math.max(0, h - 20)} rx={6} fill={rgba("#FFFFFF", 0.18)} />
+                {u >= 1 ? <rect x={c.x - c.w / 2} y={c.base - h + (h - 24) * (1 - ((lf + i * 25) % 60) / 60)} width={c.w} height={24} fill={rgba("#FFFFFF", 0.16)} /> : null}
               </g>
             );
           })}
@@ -182,8 +206,15 @@ const PartView: React.FC<{ part: Part; p: ExplainProps; f: number }> = ({ part, 
           <line x1={L.x} y1={L.y0} x2={L.x} y2={L.y0 + (L.y1 - L.y0) * u} stroke={rgba("#F5F7FA", 0.5)} strokeWidth={8} strokeLinecap="round" />
           {part.dots.map((d: any, i: number) => {
             const a = easeOutBack(prog(f, d.from, 8));
-            return <circle key={i} cx={L.x} cy={d.y} r={18 * a} fill={p.accent} stroke={C.ink} strokeWidth={5} />;
+            const ring = ((f - d.from) % 40) / 40;
+            return (
+              <g key={i}>
+                {f >= d.from ? <circle cx={L.x} cy={d.y} r={18 + 26 * ring} fill="none" stroke={rgba(p.accent, 0.5 * (1 - ring))} strokeWidth={4} /> : null}
+                <circle cx={L.x} cy={d.y} r={18 * a} fill={p.accent} stroke={C.ink} strokeWidth={5} />
+              </g>
+            );
           })}
+          <circle cx={L.x} cy={L.y0 + (L.y1 - L.y0) * u * (0.5 + 0.5 * Math.sin(lf / 18))} r={7} fill="#F5F7FA" opacity={0.8} />
         </g>
       );
     }
@@ -202,18 +233,126 @@ const PartView: React.FC<{ part: Part; p: ExplainProps; f: number }> = ({ part, 
       const col = part.stamp === "MYTH" ? "#FF5A4E" : "#3DDC84";
       const s = 1.15 - 0.15 * a;
       return (
-        <g opacity={clamp01(0.6 + a * 2)} transform={`translate(${b.x + b.w / 2} ${b.y + b.h / 2}) rotate(-5) scale(${s}) translate(${-(b.x + b.w / 2)} ${-(b.y + b.h / 2)})`}>
+        <g opacity={clamp01(0.6 + a * 2)} transform={`translate(${b.x + b.w / 2} ${b.y + b.h / 2}) rotate(${-5 + 1.2 * Math.sin(lf / 10)}) scale(${s}) translate(${-(b.x + b.w / 2)} ${-(b.y + b.h / 2)})`}>
           <rect x={b.x} y={b.y} width={b.w} height={b.h} rx={18} fill={rgba(C.ink, 0.75)} stroke={col} strokeWidth={10} />
           <rect x={b.x + 16} y={b.y + 16} width={b.w - 32} height={b.h - 32} rx={10} fill="none" stroke={col} strokeWidth={3} />
           <text x={b.x + b.w / 2} y={b.y + 158} fontFamily={FONT} fontWeight={800} fontSize={150} fill={col} textAnchor="middle" letterSpacing={6}>{part.stamp}</text>
         </g>
       );
     }
-    case "takeaway":
-      return <Plate b={part.plate} rim={p.accent} o={0.8} t={th(p)} />;
+    case "takeaway": {
+      const g = 0.35 + 0.3 * (0.5 + 0.5 * Math.sin(lf / 14));
+      const b = part.plate;
+      return (
+        <g>
+          <rect x={b.x - 8} y={b.y - 8} width={b.w + 16} height={b.h + 16} rx={34} fill="none" stroke={rgba(p.accent, g)} strokeWidth={6} />
+          <Plate b={b} rim={p.accent} o={0.8} t={th(p)} />
+        </g>
+      );
+    }
     default:
       return null;
   }
+};
+
+/** Captions with a real gap between words (the highlight box is padded 14 px each side; gap 38 keeps neighbours clear). */
+const ExplainCaptions: React.FC<{ events: CapEvent[]; frame: number; y: number; size: number; gap: number }> = ({ events, frame, y, size, gap }) => {
+  const t = frame / 30;
+  const ev = events.find((e) => t >= e.s && t < e.e);
+  if (!ev) return null;
+  const ws = ev.w.map((w) => textW(w.t, size));
+  const total = ws.reduce((a, b) => a + b, 0) + gap * (ev.w.length - 1);
+  const xs: number[] = [];
+  let acc = 495 - total / 2;
+  ws.forEach((w) => { xs.push(acc); acc += w + gap; });
+  let k = 0;
+  ev.w.forEach((w, i) => { if (t >= w.s - 0.02) k = i; });
+  const sc = 0.9 + 0.1 * easeOutBack(prog(frame, Math.round(ev.s * 30), 6));
+  return (
+    <g transform={`translate(495 ${y}) scale(${sc}) translate(-495 ${-y})`}>
+      <rect x={xs[k] - 14} y={y - size * 0.78} width={ws[k] + 28} height={size * 1.1} rx={12} fill={C.hi} />
+      {ev.w.map((w, i) => (
+        <text key={i} x={xs[i]} y={y} fontFamily={FONT} fontWeight={800} fontSize={size} fill={i === k ? C.bg : C.text}
+          stroke={i === k ? undefined : C.ink} strokeWidth={i === k ? undefined : 10} strokeLinejoin="round" paintOrder="stroke">{w.t}</text>
+      ))}
+    </g>
+  );
+};
+
+/** Lower third (under the captions, where the Shorts UI sits): a quiet animated scene per theme, never text. */
+const LowerScene: React.FC<{ p: ExplainProps; f: number }> = ({ p, f }) => {
+  const t = th(p), y0 = 1470, A = p.accent;
+  if (t.bg === "space") return null;   // the planet already fills it
+  if (t.bg === "planes") {   // a flat globe rising from the bottom, meridians turning
+    const cx = 540, cy = 2380, r = 900;
+    return (
+      <g>
+        <circle cx={cx} cy={cy} r={r} fill={mix(p.bg, A, 0.22)} />
+        <circle cx={cx + 40} cy={cy + 30} r={r} fill={rgba("#000000", 0.18)} />
+        {[0, 1, 2, 3, 4, 5].map((i) => {
+          const ph = ((f / 240 + i / 6) % 1) * Math.PI;
+          return <ellipse key={i} cx={cx} cy={cy} rx={Math.abs(Math.cos(ph)) * r} ry={r} fill="none" stroke={rgba(A, 0.25)} strokeWidth={3} />;
+        })}
+        {[0, 1].map((i) => <ellipse key={`c${i}`} cx={((f * (0.6 + 0.3 * i) + 300 * i) % 1300) - 110} cy={y0 + 120 + 90 * i} rx={90} ry={26} fill={rgba("#FFFFFF", 0.1)} />)}
+      </g>
+    );
+  }
+  if (t.bg === "grid") {   // two meshing gears and a ruler
+    const gear = (cx: number, cy: number, r: number, n: number, a: number) => {
+      const pts: string[] = [];
+      for (let i = 0; i < n * 2; i++) { const ang = a + (Math.PI * i) / n; const rr = i % 2 ? r : r * 1.16; pts.push(`${cx + Math.cos(ang) * rr},${cy + Math.sin(ang) * rr}`); }
+      return <g><polygon points={pts.join(" ")} fill="none" stroke={rgba("#DCEBFF", 0.35)} strokeWidth={3} /><circle cx={cx} cy={cy} r={r * 0.3} fill="none" stroke={rgba(A, 0.6)} strokeWidth={4} /></g>;
+    };
+    return (
+      <g>
+        {gear(250, 1720, 150, 12, f / 40)}
+        {gear(250 + 150 * 2.05, 1720 + 30, 150, 12, -f / 40 + Math.PI / 12)}
+        <line x1={60} y1={1540} x2={1020} y2={1540} stroke={rgba("#DCEBFF", 0.3)} strokeWidth={3} />
+        {Array.from({ length: 25 }, (_, i) => <line key={i} x1={60 + i * 40} y1={1540} x2={60 + i * 40} y2={1540 + (i % 5 ? 14 : 28)} stroke={rgba("#DCEBFF", 0.3)} strokeWidth={2} />)}
+      </g>
+    );
+  }
+  if (t.bg === "dots") {   // cartoon hills with bold outlines and a bouncing ball
+    const bx = ((f * 4) % 1300) - 110, by = 1640 - Math.abs(Math.sin(f / 9)) * 120;
+    return (
+      <g stroke="#0B0B10" strokeWidth={8} strokeLinejoin="round">
+        <path d={`M -20 1700 Q 270 ${1560 + 10 * Math.sin(f / 30)} 560 1690 T 1100 1660 V 1940 H -20 Z`} fill={mix(p.bg, A, 0.45)} />
+        <path d="M -20 1800 Q 360 1700 700 1800 T 1100 1780 V 1940 H -20 Z" fill={mix(p.bg, A, 0.25)} />
+        <circle cx={bx} cy={by} r={34} fill={A} />
+      </g>
+    );
+  }
+  if (t.bg === "paper") {   // storybook hills, sun and birds in ink
+    const ink = "#4A2E14";
+    return (
+      <g>
+        <circle cx={820} cy={1640} r={110} fill={rgba("#F2C46B", 0.35)} stroke={rgba(ink, 0.5)} strokeWidth={4} />
+        <path d="M -20 1720 Q 300 1600 620 1720 T 1100 1700 V 1940 H -20 Z" fill={rgba("#C9A56A", 0.35)} stroke={rgba(ink, 0.55)} strokeWidth={5} />
+        <path d="M -20 1820 Q 420 1730 760 1830 T 1100 1810 V 1940 H -20 Z" fill={rgba("#8E6B3A", 0.35)} stroke={rgba(ink, 0.55)} strokeWidth={5} />
+        {[0, 1, 2].map((i) => {
+          const x = ((f * (1.1 + 0.2 * i) + 340 * i) % 1300) - 110, y = 1560 + 40 * i + 8 * Math.sin(f / 8 + i);
+          return <path key={i} d={`M ${x - 22} ${y} q 11 -14 22 0 q 11 -14 22 0`} fill="none" stroke={rgba(ink, 0.7)} strokeWidth={4} strokeLinecap="round" />;
+        })}
+      </g>
+    );
+  }
+  if (t.bg === "stars") {   // an arcade of plain arches with a slow light passing through them
+    const n = 6, w = 1080 / n;
+    return (
+      <g>
+        {Array.from({ length: n }, (_, i) => {
+          const x = i * w, glow = 0.12 + 0.18 * Math.max(0, Math.cos((f / 50 - i * 0.6) % (2 * Math.PI)));
+          return (
+            <g key={i}>
+              <path d={`M ${x + 14} 1940 V 1660 Q ${x + w / 2} 1500 ${x + w - 14} 1660 V 1940`} fill={rgba(A, glow)} stroke={rgba(A, 0.55)} strokeWidth={4} />
+            </g>
+          );
+        })}
+        <line x1={0} y1={1640} x2={1080} y2={1640} stroke={rgba(A, 0.25)} strokeWidth={3} />
+      </g>
+    );
+  }
+  return null;
 };
 
 /** theme background: flat shadow planes, blueprint grid, cartoon dots, paper grain, geometric stars */
@@ -308,6 +447,7 @@ export const Explain: React.FC<ExplainProps> = (p) => {
         <Backdrop p={p} f={f} />
         {th(p).blob ? blobs.map((b, i) => <circle key={i} cx={b.x} cy={b.y} r={b.r} fill="url(#blob)" />) : null}
         <rect x={0} y={0} width={W} height={H} fill="url(#shade)" />
+        <LowerScene p={p} f={f} />
         {/* channel chip */}
         <rect x={p.chip.x} y={p.chip.y} width={p.chip.w} height={p.chip.h} rx={14} fill={rgba(C.ink, 0.7)} />
         <rect x={p.chip.x} y={p.chip.y} width={8} height={p.chip.h} rx={4} fill={p.accent} />
@@ -327,7 +467,7 @@ export const Explain: React.FC<ExplainProps> = (p) => {
           );
         })}
         {p.texts.filter((t) => !t.own && f >= t.from && f < t.to).map((t, i) => <TextItem key={`${t.id}-${i}`} t={t} p={p} f={f} />)}
-        <Captions events={p.captions} frame={f} y={p.cap.y} size={p.cap.size} />
+        <ExplainCaptions events={p.captions} frame={f} y={p.cap.y} size={p.cap.size} gap={p.cap.gap ?? 38} />
         {p.progress ? (() => {
           // beat progress: one segment per beat, the current one filling (keeps the lower frame alive)
           const st = p.progress.starts, n = st.length, gap = 12, x0 = 140, w = (700 - gap * (n - 1)) / n;

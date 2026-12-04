@@ -50,7 +50,7 @@ STAGE = {"x": 56, "y": 476, "w": 968, "h": 780}
 TEXT_X1 = 920                   # no stage text right of this (Shorts buttons)
 SCX = 488                       # stage text centre: middle of x 56..920 (captions use 495)
 SRC = {"x": 56, "y": 1262, "w": 864, "h": 46}
-CAP = {"y": 1392, "size": 76, "gap": 30, "pad": 14}
+CAP = {"y": 1392, "size": 76, "gap": 38, "pad": 14}   # gap > 2 x pad: the highlight box never touches a neighbour
 CAP_BOX = {"x": 70, "y": 1318, "w": 850, "h": 110}
 # Kokoro speed per voice so every channel lands near 170-180 wpm (af_nicole is a slow, breathy voice: ~108 wpm at 1.0)
 VOICE_SPEED = {"bf_emma": 1.15, "af_sarah": 1.1, "am_onyx": 1.05, "bm_fable": 1.16, "am_adam": 1.16, "af_aoede": 1.2, "af_heart": 1.2}
@@ -168,10 +168,12 @@ def data_errors(d: dict, strict: bool = False) -> list[str]:
             continue
         if not b.get("say", "").strip():
             e.append(f"beat {n}: empty say")
-        if len(b.get("say", "").split()) > 30:
-            e.append(f"beat {n}: say is longer than 30 words")
+        if len(b.get("say", "").split()) > 20:
+            e.append(f"beat {n}: say is longer than 20 words (a picture held over ~6 s looks static); split it into two beats")
         if t in ("hook", "icon") and v.get("icon") not in (d.get("icons") or {}):
             e.append(f"beat {n}: icon {v.get('icon')!r} is not in icons")
+        if t == "hook" and not (isinstance(v.get("badge"), str) and 1 <= len(v["badge"]) <= 12 and re.search(r"\d", v["badge"])):
+            e.append(f"beat {n}: hook.badge must be the most surprising number of the Short, <= 12 characters (e.g. '24 bn km')")
         if t == "bignum" and not (v.get("value") and v.get("label")):
             e.append(f"beat {n}: bignum needs value and label")
         if t in ("compare", "scale"):
@@ -202,8 +204,8 @@ def data_errors(d: dict, strict: bool = False) -> list[str]:
                     e.append(f"beat {n}: map.place {pl['name']!r} at lat {lat}, lon {lon} is not inside {pl['country']}; give its real coordinates")
         if t == "timeline":
             pts = v.get("points") or []
-            if not 2 <= len(pts) <= 5:
-                e.append(f"beat {n}: timeline needs 2-5 points")
+            if not 3 <= len(pts) <= 5:
+                e.append(f"beat {n}: timeline needs 3-5 points (with 2 dates use compare or bignum instead)")
             ys = [p.get("year") for p in pts]
             if any(not re.fullmatch(r"-?\d{1,4}( BCE| CE| AH)?", str(y or "")) for y in ys):
                 e.append(f"beat {n}: timeline years must be numbers like '1492' or '622 CE'")
@@ -386,6 +388,13 @@ def part_geometry(L: Layout, i: int, v: dict, d: dict, show: tuple[int, int], ta
         g["icon"] = v["icon"]
         top = S["y"] + (60 if v.get("label") else 110)
         g["box"] = {"x": cx - size / 2, "y": top, "w": size, "h": size}
+        if t == "hook" and v.get("badge"):   # frame 0 shows the most surprising number as a sticker on the picture
+            bs = fit(v["badge"], 360, 1, range(84, 47, -4)) or (48, [v["badge"]])
+            bw = tw(v["badge"], bs[0]) + 56
+            g["badge"] = {"x": round(min(TEXT_X1 - 20 - bw, cx + size * 0.12), 1), "y": round(top + size - 70, 1), "w": round(bw, 1),
+                          "h": round(bs[0] * 1.25, 1)}
+            L.text(f"b{i}badge", v["badge"], g["badge"]["x"] + bw / 2, g["badge"]["y"] + bs[0] * 0.95, bs[0], "ink", "middle", show=show)
+            L.texts[-1]["own"] = True   # drawn on the tilted sticker by Explain.tsx
         if v.get("label"):
             L.block(f"b{i}lab", v["label"], cx, top + size + 30, 800, 2, range(64, 39, -4), show=show, what=what + " label")
     elif t == "bignum":
@@ -434,8 +443,8 @@ def part_geometry(L: Layout, i: int, v: dict, d: dict, show: tuple[int, int], ta
     elif t == "timeline":
         pts = v["points"]
         n = len(pts)
-        y0, y1 = S["y"] + 60, S["y"] + 720
-        step = (y1 - y0) / max(1, n - 1) if n > 1 else 0
+        step = min(190.0, 660 / max(1, n - 1))          # compact: no long empty line between two far-apart dots
+        y0 = S["y"] + 390 - step * (n - 1) / 2
         lx = 200
         g["line"] = {"x": lx, "y0": y0, "y1": y0 + step * (n - 1)}
         g["dots"] = []
@@ -546,7 +555,7 @@ def head_layout(L: Layout, d: dict, cfg: dict, N: int):
         L.text(f"head{j}", ln, 540, top + j * pitch + s * 0.86, s, "text" if j == 0 else "accent", "middle", "head", (0, N))
     srcs = []
     for x in d.get("sources") or []:
-        n = re.sub(r"\s*\(.*?\)", "", x["name"]).strip()
+        n = re.split(r"\s+[–—-]\s+|:\s", re.sub(r"\s*\(.*?\)", "", x["name"]).strip())[0].replace("Encyclopaedia ", "").strip()
         if n and n not in srcs:
             srcs.append(n)
     if srcs:   # 'No source, no number': the named sources stay on screen under the stage
@@ -622,7 +631,7 @@ def schedule(sp, timings: list[dict]) -> dict:
     icons = {k: {"shapes": v["shapes"]} for k, v in (d.get("icons") or {}).items()}
     props = {"frames": N, "seed": d["id"], "accent": accent, "accent2": d.get("accent2") or "#F5F7FA", "bg": bg,
              "chip": chip, "head": HEAD, "stage": STAGE, "texts": L.texts, "parts": parts, "icons": icons,
-             "cap": {"y": CAP["y"], "size": CAP["size"]}, "mode": "video", "arabic": any(t["ar"] for t in L.texts),
+             "cap": {"y": CAP["y"], "size": CAP["size"], "gap": CAP["gap"]}, "mode": "video", "arabic": any(t["ar"] for t in L.texts),
              "theme": THEMES[CHANNEL_THEME.get(d["channel"], "flat")]}
     props["progress"] = {"y": 1500, "starts": [a for a, _ in beat_frames]}
     props["thumbFrame"] = min(N - 1, beat_frames[0][1] - 10)

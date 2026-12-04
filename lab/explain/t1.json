@@ -1,22 +1,160 @@
 {
- "id": "t1", "channel": "worldinnumbers", "topic": "test of every part", "title": "Test: every part",
- "description": "Test.", "hashtags": ["#shorts"], "sources": [],
+ "id": "t1",
+ "channel": "worldinnumbers",
+ "topic": "test of every part",
+ "title": "Test: every part",
+ "description": "Test.",
+ "hashtags": [
+  "#shorts"
+ ],
+ "sources": [],
  "hook_title": "Who works more hours: Japan or UK?",
- "icons": {"clock": {"shapes": [
-   {"t":"ellipse","cx":100,"cy":188,"rx":60,"ry":8,"fill":"#000000","opacity":0.3},
-   {"t":"circle","cx":100,"cy":100,"r":80,"fill":"#F5F7FA","stroke":"#1B2232","sw":6},
-   {"t":"circle","cx":100,"cy":100,"r":66,"fill":"#E8EEF7"},
-   {"t":"rect","x":96,"y":48,"w":8,"h":56,"rx":4,"fill":"#1B2232"},
-   {"t":"rect","x":98,"y":96,"w":44,"h":8,"rx":4,"fill":"#E69F00","anim":"none"},
-   {"t":"circle","cx":100,"cy":100,"r":8,"fill":"#1B2232"}]}},
+ "icons": {
+  "clock": {
+   "shapes": [
+    {
+     "t": "ellipse",
+     "cx": 100,
+     "cy": 188,
+     "rx": 60,
+     "ry": 8,
+     "fill": "#000000",
+     "opacity": 0.3
+    },
+    {
+     "t": "circle",
+     "cx": 100,
+     "cy": 100,
+     "r": 80,
+     "fill": "#F5F7FA",
+     "stroke": "#1B2232",
+     "sw": 6
+    },
+    {
+     "t": "circle",
+     "cx": 100,
+     "cy": 100,
+     "r": 66,
+     "fill": "#E8EEF7"
+    },
+    {
+     "t": "rect",
+     "x": 96,
+     "y": 48,
+     "w": 8,
+     "h": 56,
+     "rx": 4,
+     "fill": "#1B2232"
+    },
+    {
+     "t": "rect",
+     "x": 98,
+     "y": 96,
+     "w": 44,
+     "h": 8,
+     "rx": 4,
+     "fill": "#E69F00",
+     "anim": "none"
+    },
+    {
+     "t": "circle",
+     "cx": 100,
+     "cy": 100,
+     "r": 8,
+     "fill": "#1B2232"
+    }
+   ]
+  }
+ },
  "beats": [
-  {"say": "Who works longer hours, Japan or the UK?", "visual": {"type": "hook", "icon": "clock"}},
-  {"say": "Most people guess Japan, by a mile.", "visual": {"type": "map", "countries": ["Japan", "United Kingdom"], "label": "Japan vs United Kingdom"}},
-  {"say": "In 2023 the average Japanese worker put in 1,611 hours.", "visual": {"type": "bignum", "value": "1,611 h", "label": "hours worked per worker in Japan, 2023"}},
-  {"say": "The average British worker? 1,524 hours. Only a little less.", "visual": {"type": "compare", "unit": "hours per year", "year": "2023", "a": {"label": "Japan", "value": 1611, "display": "1,611"}, "b": {"label": "UK", "value": 1524, "display": "1,524"}}},
-  {"say": "Japan cut its hours a lot since 1990, when it was over 2,000.", "visual": {"type": "timeline", "points": [{"year": "1990", "label": "over 2,000 hours"}, {"year": "2010", "label": "about 1,730 hours"}, {"year": "2023", "label": "1,611 hours"}]}},
-  {"say": "So is Japan the overtime capital? Not any more.", "visual": {"type": "verdict", "stamp": "MYTH", "claim": "Japan works far more than the UK"}},
-  {"say": "When a coworker talks, listen first, then answer.", "visual": {"type": "people", "left": "talk", "right": "listen", "label": "Listen first"}},
-  {"say": "The gap is now only about one week of work a year. Follow for one world comparison every day.", "visual": {"type": "takeaway", "text": "Japan vs UK: just one work week apart"}}
+  {
+   "say": "Who works longer hours, Japan or the UK?",
+   "visual": {
+    "type": "hook",
+    "icon": "clock",
+    "badge": "1,611 h"
+   }
+  },
+  {
+   "say": "Most people guess Japan, by a mile.",
+   "visual": {
+    "type": "map",
+    "countries": [
+     "Japan",
+     "United Kingdom"
+    ],
+    "label": "Japan vs United Kingdom"
+   }
+  },
+  {
+   "say": "In 2023 the average Japanese worker put in 1,611 hours.",
+   "visual": {
+    "type": "bignum",
+    "value": "1,611 h",
+    "label": "hours worked per worker in Japan, 2023"
+   }
+  },
+  {
+   "say": "The average British worker? 1,524 hours. Only a little less.",
+   "visual": {
+    "type": "compare",
+    "unit": "hours per year",
+    "year": "2023",
+    "a": {
+     "label": "Japan",
+     "value": 1611,
+     "display": "1,611"
+    },
+    "b": {
+     "label": "UK",
+     "value": 1524,
+     "display": "1,524"
+    }
+   }
+  },
+  {
+   "say": "Japan cut its hours a lot since 1990, when it was over 2,000.",
+   "visual": {
+    "type": "timeline",
+    "points": [
+     {
+      "year": "1990",
+      "label": "over 2,000 hours"
+     },
+     {
+      "year": "2010",
+      "label": "about 1,730 hours"
+     },
+     {
+      "year": "2023",
+      "label": "1,611 hours"
+     }
+    ]
+   }
+  },
+  {
+   "say": "So is Japan the overtime capital? Not any more.",
+   "visual": {
+    "type": "verdict",
+    "stamp": "MYTH",
+    "claim": "Japan works far more than the UK"
+   }
+  },
+  {
+   "say": "When a coworker talks, listen first, then answer.",
+   "visual": {
+    "type": "people",
+    "left": "talk",
+    "right": "listen",
+    "label": "Listen first"
+   }
+  },
+  {
+   "say": "The gap is now only about one week of work a year. Follow for one world comparison every day.",
+   "visual": {
+    "type": "takeaway",
+    "text": "Japan vs UK: just one work week apart"
+   }
+  }
  ]
 }
