@@ -78,7 +78,7 @@ jobs:
           git config user.name "lab-bot"; git config user.email "lab-bot@users.noreply.github.com"
           for i in 1 2 3 4 5; do
             new=$(python -c "import json;print(' '.join(json.load(open('lab/chant/used.json'))))")
-            git fetch -q origin shorts-test && git checkout -q -B shorts-test origin/shorts-test
+            git fetch -q origin shorts-test && git checkout -q -f -B shorts-test origin/shorts-test
             python -c "import json,sys;f='lab/chant/used.json';u=json.load(open(f));[u.append(w) for w in sys.argv[1:] if w not in u];open(f,'w').write(json.dumps(u))" $new
             git add lab/chant/used.json; git diff --cached --quiet && break
             git commit -qm "used words [skip ci]" && git push -q origin shorts-test && break
