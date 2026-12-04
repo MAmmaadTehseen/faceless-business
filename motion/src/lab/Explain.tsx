@@ -35,7 +35,7 @@ const fillOf = (c: string, p: ExplainProps) =>
   c === "accent" ? p.accent : c === "accent2" ? p.accent2 : c === "muted" ? C.muted : c === "myth" ? "#FF5A4E" : c === "fact" ? "#3DDC84" : C.text;
 
 /** a number counting up to its final text (same characters, never wider than the final string) */
-const countText = (final: string, u: number): string => {
+export const countText = (final: string, u: number): string => {
   const m = final.match(/^([^0-9]*)([0-9][0-9,]*)(\.[0-9]+)?(.*)$/);
   if (!m || u >= 1) return final;
   const n = parseInt(m[2].replace(/,/g, ""), 10);
@@ -48,7 +48,7 @@ const countText = (final: string, u: number): string => {
 const TextItem: React.FC<{ t: Txt; p: ExplainProps; f: number }> = ({ t, p, f }) => {
   const a = t.from > 0 ? easeOutBack(prog(f, t.from, 8)) : 1;
   const sc = 0.7 + 0.3 * a;
-  const txt = t.dyn ? countText(t.t, prog(f, t.from + 2, 12)) : t.t;
+  const txt = t.t;   // no count-up: a sampled frame must never show a number different from the one said
   return (
     <text x={t.x} y={t.y} fontFamily={t.ar ? AR_FONT : FONT} fontWeight={800} fontSize={t.size} fill={fillOf(t.fill, p)} textAnchor={t.anchor}
       direction={t.ar ? "rtl" : undefined} opacity={clamp01(a * 1.4)} stroke={C.ink} strokeWidth={t.size >= 60 ? 8 : 5}
@@ -196,7 +196,7 @@ const PartView: React.FC<{ part: Part; p: ExplainProps; f: number }> = ({ part, 
       );
     case "verdict": {
       const b = part.stampBox;
-      const a = easeOutBack(prog(lf, 4, 10), 2.2);
+      const a = easeOutBack(prog(lf, 0, 7), 2.2);
       const col = part.stamp === "MYTH" ? "#FF5A4E" : "#3DDC84";
       const s = 1.15 - 0.15 * a;
       return (

@@ -53,7 +53,7 @@ SRC = {"x": 56, "y": 1262, "w": 864, "h": 46}
 CAP = {"y": 1392, "size": 76, "gap": 30, "pad": 14}
 CAP_BOX = {"x": 70, "y": 1318, "w": 850, "h": 110}
 # Kokoro speed per voice so every channel lands near 170-180 wpm (af_nicole is a slow, breathy voice: ~108 wpm at 1.0)
-VOICE_SPEED = {"bf_emma": 1.15, "af_sarah": 1.1, "am_onyx": 1.05}
+VOICE_SPEED = {"bf_emma": 1.15, "af_sarah": 1.1, "am_onyx": 1.05, "bm_fable": 1.16}
 PARTS = ("hook", "icon", "bignum", "compare", "map", "timeline", "scale", "people", "quote", "verdict", "takeaway")
 POSES = ("stand", "wave", "handshake", "talk", "listen", "give", "sit", "walk")
 
@@ -182,8 +182,9 @@ def data_errors(d: dict, strict: bool = False) -> list[str]:
                     e.append(f"beat {n}: {t}.{k}.value must be > 0")
             if t == "scale" and all(_num((v.get(k) or {}).get("value")) for k in "ab"):
                 a, b2 = _num(v["a"]["value"]), _num(v["b"]["value"])
-                if min(a, b2) / max(a, b2) < 0.04:
-                    e.append(f"beat {n}: scale ratio below 1:25 cannot be drawn; use compare or bignum")
+                lim = 0.15 if any((v.get(k) or {}).get("icon") for k in "ab") else 0.04
+                if min(a, b2) / max(a, b2) < lim:
+                    e.append(f"beat {n}: scale ratio below 1:{round(1 / lim)} is too small to see; use compare or bignum")
         if t == "map":
             cs = v.get("countries") or []
             if not 1 <= len(cs) <= 4:
@@ -208,6 +209,10 @@ def data_errors(d: dict, strict: bool = False) -> list[str]:
             e.append(f"beat {n}: verdict.stamp must be MYTH or FACT")
         if t == "takeaway" and not v.get("text"):
             e.append(f"beat {n}: takeaway needs text")
+    icons_used = [b.get("visual", {}).get("icon") for b in beats if b.get("visual", {}).get("type") in ("hook", "icon")]
+    for name in set(icons_used):
+        if icons_used.count(name) > 2:
+            e.append(f"icon {name!r} is shown in more than 2 beats; use a different visual (bignum, compare, scale, map, timeline)")
     if used.count("takeaway") != 1:
         e.append("exactly one takeaway beat (the last)")
     if used.count("hook") != 1:
