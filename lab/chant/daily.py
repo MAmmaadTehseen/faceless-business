@@ -25,7 +25,29 @@ sys.path[:0] = [str(HERE), str(HERE.parent / "kit")]
 import build as B  # noqa: E402
 from llm import BudgetExceeded, Client, StepFailed  # noqa: E402
 
-LANGS = [("es", "Spanish"), ("fr", "French"), ("it", "Italian"), ("hi", "Hindi"), ("ja", "Japanese")]
+# The pool: each Short chants 5 of these 10; pick_langs rotates them so every language appears about equally.
+POOL = [("es", "Spanish"), ("fr", "French"), ("it", "Italian"), ("hi", "Hindi"), ("ja", "Japanese"),
+        ("zh", "Mandarin"), ("de", "German"), ("pt", "Portuguese"), ("ru", "Russian")]
+# 10th slot: Korean, once a voice with a clearly commercial licence is approved (lab/chant/LANG_LICENCES.md).
+# Add ("ko", "Korean") here, its voice in build.VOICES, a words_check rule (Hangul only, tts == native) and "ko" in schema.json.
+LANGS = POOL[:5]   # set per run by pick_langs()
+COUNTS = HERE / "lang_counts.json"
+LATIN_SAME = ("es", "fr", "it", "de", "pt")   # tts_text must equal native
+
+
+def pick_langs(run_id: str, counts: dict | None = None) -> list[tuple[str, str]]:
+    """Least-used 5 languages first (lang_counts.json, updated only on pass); ties broken by a hash of the run id.
+    Returned in pool order, so the chant order stays stable for a given set."""
+    import hashlib
+    counts = counts if counts is not None else (json.loads(COUNTS.read_text()) if COUNTS.exists() else {})
+    key = lambda c: (counts.get(c, 0), hashlib.sha256(f"{run_id}:{c}".encode()).hexdigest())  # noqa: E731
+    chosen = sorted((c for c, _ in POOL), key=key)[:5]
+    return [x for x in POOL if x[0] in chosen]
+
+
+def names() -> str:
+    n = [x for _, x in LANGS]
+    return ", ".join(n[:-1]) + " and " + n[-1]
 SCHEMA = json.loads((HERE / "schema.json").read_text())
 LANG_ITEM = SCHEMA["properties"]["languages"]["items"]
 
@@ -36,14 +58,27 @@ def words_check(obj):
     if got != [c for c, _ in LANGS]:
         errs.append(f"languages must be exactly in order {[c for c, _ in LANGS]}, got {got}")
     for x in obj.get("languages", []):
-        if x.get("code") == "hi" and B.script_of(x.get("native", "")) != "deva":
+        c, nat, tts = x.get("code"), x.get("native", ""), x.get("tts_text", "")
+        if c == "hi" and B.script_of(nat) != "deva":
             errs.append("hi native must be Devanagari")
+        if c == "zh":
+            if B.script_of(nat) != "cjk" or re.search(r"[぀-ヿ]", nat) or not re.fullmatch(r"[一-鿿]+", nat):
+                errs.append("zh native must be simplified Chinese characters only (no kana, no pinyin)")
+            if tts != nat:
+                errs.append("zh tts_text must equal native")
+        if c == "ru":
+            if not re.fullmatch(r"[Ѐ-ӿ]+", nat):
+                errs.append("ru native must be one Cyrillic word, lowercase, no Latin letters")
+            if tts != nat:
+                errs.append("ru tts_text must equal native")
+        if c in ("de", "pt") and B.script_of(nat) != "latin":
+            errs.append(f"{c} native must be in Latin letters")
         if x.get("code") == "ja":
             if B.script_of(x.get("native", "")) != "cjk":
                 errs.append("ja native must be Japanese script")
             if not re.fullmatch(r"[぀-ゟ゠-ヿー]+", x.get("tts_text", "")):
                 errs.append("ja tts_text must be kana only (hiragana/katakana reading)")
-        if x.get("code") in ("es", "fr", "it") and x.get("tts_text") != x.get("native"):
+        if x.get("code") in LATIN_SAME and x.get("tts_text") != x.get("native"):
             errs.append(f"{x.get('code')} tts_text must equal native")
     for x in obj.get("languages", []):
         for syl in x.get("guide", "").replace(" ", "-").split("-"):
@@ -58,10 +93,13 @@ def wordprompt(word: str) -> str:
         f"Everyday English word: '{word}'. Give the single most common everyday translation a native speaker "
         f"would say for it in these languages, in this order: {wl}.\n"
         "For each: code; name (English name of the language); native (the word in its usual native script, "
-        "lowercase for Latin scripts, no article; Hindi in Devanagari; Japanese in its usual written form, kanji if "
+        "lowercase for Latin and Cyrillic scripts, no article (German: the noun alone, capitalised as German writes it); "
+        "Hindi in Devanagari; Mandarin in simplified Chinese characters; Russian in Cyrillic; "
+        "Japanese in its usual written form, kanji if "
         "that is usual); guide (an English-reader pronunciation guide, Latin letters and hyphens only, stressed "
         "syllable in CAPITALS, at most 18 characters); tts_text (exactly what a TTS voice for that language should "
-        "read: equal to native for es/fr/it, Devanagari for hi, kana-only reading for ja). Guides: every part between "
+        "read: equal to native for es/fr/it/de/pt/zh/ru, Devanagari for hi, kana-only reading for ja). Mandarin guide: "
+        "a pinyin-like English reading without tone marks. Guides: every part between "
         "hyphens needs a vowel; a one-syllable word has no hyphen (write 'doodh', not 'DOOD-h'). Exactly 5 entries.")
 
 
@@ -134,7 +172,8 @@ def pick_words(cli, args) -> list[str]:
         f"Pick 6 everyday English nouns for a language Short (theme: {args.theme}). Each must be one concrete thing that is "
         "easy to draw as an icon, known worldwide, with one obvious, short everyday word in Spanish, French, Italian, Hindi "
         "and Japanese (no food whose meaning changes by culture, such as bread). Order by how many people would search "
-        f"'how to say it in other languages'. Never use: {', '.join(used)}."),
+        f"'how to say it in other languages'. Never use: {', '.join(used)}.").replace(
+            "Spanish, French, Italian, Hindi and Japanese", names()),
         {"type": "object", "required": ["words"], "properties": {"words": {"type": "array", "items": {"type": "string"}}}}, max_tokens=600, check=ok)
     return [x.lower() for x in got["words"][:6]]
 
@@ -163,10 +202,13 @@ def checked_words(cli, word, result):
 
 
 def run(args) -> dict:
+    global LANGS
     wid = args.id
+    LANGS = pick_langs(wid)
     out = B.LAB / "out" / f"chant-{wid}"
     cli = Client(out, max_usd=args.max_usd)
-    result: dict = {"id": wid, "word": args.word, "started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+    result: dict = {"id": wid, "word": args.word, "started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                    "languages": [c for c, _ in LANGS]}
     t0 = time.time()
 
     # 1) choose a word and translate it; a doubtful or too long word is dropped and the next one is tried
@@ -200,8 +242,7 @@ def run(args) -> dict:
 
     # 4) hook + title/description/hashtags
     hook = cli.json_step("hook", (
-        f"Write the frame-0 hook for a Short that chants the English word '{args.word}' in Spanish, French, Italian, "
-        f"Hindi and Japanese. Format exactly: '{args.word.upper()} in 5 languages?' unless a shorter, sharper question "
+        f"Write the frame-0 hook for a Short that chants the English word '{args.word}' in {names()}. Format exactly: '{args.word.upper()} in 5 languages?' unless a shorter, sharper question "
         "starting with the word in capitals is clearly better. At most 34 characters."),
         {"type": "object", "required": ["hook"], "properties": {"hook": SCHEMA["properties"]["hook"]}}, max_tokens=300)
     meta = cli.json_step("title", (
@@ -288,6 +329,10 @@ def main():
         used = json.loads(uf.read_text()) if uf.exists() else []
         if res["word"].lower() not in used:
             uf.write_text(json.dumps(used + [res["word"].lower()]))
+        counts = json.loads(COUNTS.read_text()) if COUNTS.exists() else {}
+        for c in res.get("languages", []):   # rotation memory: only Shorts that passed count
+            counts[c] = counts.get(c, 0) + 1
+        COUNTS.write_text(json.dumps(counts, indent=0, sort_keys=True))
     res["seconds"] = round(time.time() - t0, 1)
     (out / "result.json").write_text(json.dumps(res, indent=1, ensure_ascii=False))
     print(json.dumps({k: v for k, v in res.items() if k != "trace"}, indent=1, ensure_ascii=False))

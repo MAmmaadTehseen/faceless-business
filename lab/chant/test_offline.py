@@ -52,3 +52,28 @@ with tempfile.TemporaryDirectory() as d:
     os.environ["LAB_STEP_WORDS"] = "anthropic:claude-haiku-5-5"
     assert c2.route("words") == ("anthropic", "claude-haiku-5-5")
 print("offline tests ok")
+
+# language pool: rotation + per-script word rules
+import build as B  # noqa: E402
+cnt = {c: 0 for c, _ in daily.POOL}
+seen = {c: 0 for c, _ in daily.POOL}
+for k in range(18):   # 18 passes x 5 languages over a 9-language pool: every language exactly 10 times
+    pick = daily.pick_langs(f"run{k}", cnt)
+    assert len(pick) == 5 and [c for c, _ in pick] == [c for c, _ in daily.POOL if c in dict(pick)]
+    for c, _ in pick:
+        cnt[c] += 1
+assert max(cnt.values()) - min(cnt.values()) <= 1, cnt
+assert daily.pick_langs("x", cnt) == daily.pick_langs("x", cnt)   # deterministic
+daily.LANGS = [("zh", "Mandarin"), ("de", "German"), ("pt", "Portuguese"), ("ru", "Russian"), ("hi", "Hindi")]
+ok = {"languages": [{"code": "zh", "name": "Mandarin", "native": "水", "guide": "SHWAY", "tts_text": "水"},
+                    {"code": "de", "name": "German", "native": "Wasser", "guide": "VAH-ser", "tts_text": "Wasser"},
+                    {"code": "pt", "name": "Portuguese", "native": "água", "guide": "AH-gwah", "tts_text": "água"},
+                    {"code": "ru", "name": "Russian", "native": "вода", "guide": "vah-DAH", "tts_text": "вода"},
+                    {"code": "hi", "name": "Hindi", "native": "पानी", "guide": "PAA-nee", "tts_text": "पानी"}]}
+assert daily.words_check(ok) == [], daily.words_check(ok)
+bad = json.loads(json.dumps(ok)); bad["languages"][0]["native"] = "みず"
+assert daily.words_check(bad)
+bad = json.loads(json.dumps(ok)); bad["languages"][3]["native"] = "voda"
+assert daily.words_check(bad)
+assert len(set(B.assign_scenes(["hi", "ru", "zh", "ja", "it"]).values())) == 5
+print("pool tests ok")
