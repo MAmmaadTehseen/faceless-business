@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        theme: [worldinnumbers, howitworksdrawn, hiddenpowers, whereitallbegan, islamheritage]
+        theme: [nature, animals, home]
     env:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       LUNAROUTE_API_KEY: ${{ secrets.LUNAROUTE_API_KEY }}
@@ -29,6 +29,7 @@ jobs:
       TTS_BACKEND: kokoro
       PYTHON_DOTENV_DISABLED: "1"
       HF_HOME: ${{ github.workspace }}/.hf
+      PIPER_VOICES_DIR: ${{ github.workspace }}/.piper
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -44,17 +45,19 @@ jobs:
             echo "apt retry $i"; sleep 30
           done
           command -v ffmpeg
-          fc-list | grep -ciE "NotoSansDevanagari|NotoSansCJK" || { echo "Noto fonts missing" >&2; exit 1; }
+          for f in NotoSansDevanagari-Bold NotoSansCJK-Bold NotoSans-Bold; do fc-list | grep -q "$f" || { echo "font $f missing" >&2; exit 1; }; done
       - name: Install dependencies (CPU torch, Kokoro with ja/zh extras)
         run: |
           pip install -r requirements.txt
           pip install torch --index-url https://download.pytorch.org/whl/cpu
-          pip install kokoro soundfile "misaki[zh]" fugashi jaconv mojimoji unidic-lite pyopenjtalk-plus fonttools
+          pip install kokoro soundfile "misaki[zh]" piper-tts fugashi jaconv mojimoji unidic-lite pyopenjtalk-plus fonttools
       - name: Cache Kokoro model
         uses: actions/cache@v4
         with:
-          path: .hf
-          key: tts-lab-chant-v1
+          path: |
+            .hf
+            .piper
+          key: tts-lab-chant-v2-piper
       - name: Required files and offline tests (before any paid call)
         run: |
           mkdir -p motion/public/fonts && cp assets/fonts/ofl/Poppins-ExtraBold.ttf motion/public/fonts/ && cp lab/assets/NotoNaskhArabic-Bold.ttf motion/public/fonts/
@@ -72,19 +75,28 @@ jobs:
           MAX_USD: ${{ inputs.max_usd || '0.60' }}
         run: |
           [[ "$MAX_USD" =~ ^[0-9]+(\.[0-9]+)?$ ]] || { echo "invalid max_usd" >&2; exit 1; }
-          python lab/explain/daily.py --channel "$THEME" --id "$THEME-${{ github.run_id }}" --max-usd "$MAX_USD"
-      - name: Remember used topics (no new run is started by this push)
+          cp lab/chant/lang_counts.json /tmp/lang_base.json
+          python lab/chant/daily.py --theme "$THEME" --id "auto-$THEME" --max-usd "$MAX_USD"
+      - name: Remember used words and language counts (no new run is started by this push)
         if: success()
-        env:
-          THEME: ${{ matrix.theme }}
         run: |
           git config user.name "lab-bot"; git config user.email "lab-bot@users.noreply.github.com"
-          f=lab/explain/used_$THEME.json; cp "$f" /tmp/used.json
+          cp lab/chant/used.json /tmp/used.json; cp lab/chant/lang_counts.json /tmp/lang_now.json
           for i in 1 2 3 4 5; do
             git fetch -q origin shorts-test && git checkout -q -f -B shorts-test origin/shorts-test
-            python -c "import json,sys,os;f=sys.argv[1];u=json.load(open(f)) if os.path.exists(f) else [];n=json.load(open('/tmp/used.json'));[u.append(w) for w in n if w.lower() not in [x.lower() for x in u]];open(f,'w').write(json.dumps(u,indent=0,ensure_ascii=False))" "$f"
-            git add "$f"; git diff --cached --quiet && break
-            git commit -qm "used topics [skip ci]" && git push -q origin shorts-test && break
+            python - <<'PY'
+          import json
+          u = json.load(open("lab/chant/used.json"))
+          u += [w for w in json.load(open("/tmp/used.json")) if w not in u]
+          open("lab/chant/used.json", "w").write(json.dumps(u))
+          base, now = json.load(open("/tmp/lang_base.json")), json.load(open("/tmp/lang_now.json"))
+          c = json.load(open("lab/chant/lang_counts.json"))
+          for k in now:   # add only this run's increments to whatever the other runs already pushed
+              c[k] = c.get(k, 0) + now[k] - base.get(k, 0)
+          open("lab/chant/lang_counts.json", "w").write(json.dumps(c, indent=0, sort_keys=True))
+          PY
+            git add lab/chant/used.json lab/chant/lang_counts.json; git diff --cached --quiet && break
+            git commit -qm "used words + language counts [skip ci]" && git push -q origin shorts-test && break
             sleep $((RANDOM % 10 + 3))
           done
       - name: Keep outputs for 3 days

@@ -1,61 +1,220 @@
 {
-  "$comment": "lab/chant/<id>.json: the only content source for a Chant Short. Validated by lab/kit/llm.py validate() (subset of JSON Schema).",
-  "type": "object",
-  "required": ["id", "word", "bpm", "hook", "title", "description", "hashtags", "languages", "picture"],
-  "properties": {
-    "id": {"type": "string", "pattern": "^[a-z0-9-]{2,40}$"},
-    "word": {"type": "string", "pattern": "^[A-Za-z][A-Za-z -]{0,18}$"},
-    "bpm": {"type": "number", "minimum": 76, "maximum": 110},
-    "hook": {"type": "string", "minLength": 6, "maxLength": 34},
-    "title": {"type": "string", "minLength": 10, "maxLength": 90},
-    "description": {"type": "string", "minLength": 20, "maxLength": 900},
-    "hashtags": {"type": "array", "minItems": 3, "maxItems": 8, "items": {"type": "string", "pattern": "^#[A-Za-z0-9]{2,30}$"}},
-    "languages": {
-      "type": "array", "minItems": 5, "maxItems": 5,
-      "items": {
-        "type": "object",
-        "required": ["code", "name", "native", "guide", "tts_text"],
-        "properties": {
-          "code": {"type": "string", "enum": ["es", "fr", "it", "hi", "ja"]},
-          "name": {"type": "string", "minLength": 3, "maxLength": 12},
-          "native": {"type": "string", "minLength": 1, "maxLength": 14},
-          "guide": {"type": "string", "pattern": "^[A-Za-z' -]{1,18}$"},
-          "tts_text": {"type": "string", "minLength": 1, "maxLength": 24}
-        }
-      }
-    },
-    "picture": {
-      "type": "object",
-      "required": ["shapes"],
-      "properties": {
-        "label": {"type": "string"},
-        "shapes": {
-          "type": "array", "minItems": 3, "maxItems": 40,
-          "items": {
-            "type": "object",
-            "required": ["t", "fill"],
-            "properties": {
-              "t": {"type": "string", "enum": ["circle", "ellipse", "rect", "path", "polygon"]},
-              "fill": {"type": "string", "pattern": "^(#[0-9A-Fa-f]{6}|none)$"},
-              "stroke": {"type": "string", "pattern": "^#[0-9A-Fa-f]{6}$"},
-              "sw": {"type": "number", "minimum": 0, "maximum": 20},
-              "opacity": {"type": "number", "minimum": 0, "maximum": 1},
-              "cx": {"type": "number", "minimum": -20, "maximum": 220},
-              "cy": {"type": "number", "minimum": -20, "maximum": 220},
-              "r": {"type": "number", "minimum": 0, "maximum": 120},
-              "rx": {"type": "number", "minimum": 0, "maximum": 120},
-              "ry": {"type": "number", "minimum": 0, "maximum": 120},
-              "x": {"type": "number", "minimum": -20, "maximum": 220},
-              "y": {"type": "number", "minimum": -20, "maximum": 220},
-              "w": {"type": "number", "minimum": 0, "maximum": 240},
-              "h": {"type": "number", "minimum": 0, "maximum": 240},
-              "d": {"type": "string", "pattern": "^[MmLlHhVvCcSsQqTtAaZz0-9 ,.\\-]{3,600}$"},
-              "points": {"type": "string", "pattern": "^[0-9 ,.\\-]{5,400}$"},
-              "anim": {"type": "string", "enum": ["none", "bob", "pulse", "drip", "spin"]}
-            }
-          }
-        }
-      }
+ "$comment": "lab/chant/<id>.json: the only content source for a Chant Short. Validated by lab/kit/llm.py validate() (subset of JSON Schema).",
+ "type": "object",
+ "required": [
+  "id",
+  "word",
+  "bpm",
+  "hook",
+  "title",
+  "description",
+  "hashtags",
+  "languages",
+  "picture"
+ ],
+ "properties": {
+  "id": {
+   "type": "string",
+   "pattern": "^[a-z0-9-]{2,40}$"
+  },
+  "word": {
+   "type": "string",
+   "pattern": "^[A-Za-z][A-Za-z -]{0,18}$"
+  },
+  "bpm": {
+   "type": "number",
+   "minimum": 76,
+   "maximum": 110
+  },
+  "hook": {
+   "type": "string",
+   "minLength": 6,
+   "maxLength": 34
+  },
+  "title": {
+   "type": "string",
+   "minLength": 10,
+   "maxLength": 90
+  },
+  "description": {
+   "type": "string",
+   "minLength": 20,
+   "maxLength": 900
+  },
+  "hashtags": {
+   "type": "array",
+   "minItems": 3,
+   "maxItems": 8,
+   "items": {
+    "type": "string",
+    "pattern": "^#[A-Za-z0-9]{2,30}$"
+   }
+  },
+  "languages": {
+   "type": "array",
+   "minItems": 5,
+   "maxItems": 5,
+   "items": {
+    "type": "object",
+    "required": [
+     "code",
+     "name",
+     "native",
+     "guide",
+     "tts_text"
+    ],
+    "properties": {
+     "code": {
+      "type": "string",
+      "enum": [
+       "es",
+       "fr",
+       "it",
+       "hi",
+       "ja",
+       "zh",
+       "de",
+       "pt",
+       "ru"
+      ]
+     },
+     "name": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 12
+     },
+     "native": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 14
+     },
+     "guide": {
+      "type": "string",
+      "pattern": "^[A-Za-z' -]{1,18}$"
+     },
+     "tts_text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 24
+     }
     }
+   }
+  },
+  "picture": {
+   "type": "object",
+   "required": [
+    "shapes"
+   ],
+   "properties": {
+    "label": {
+     "type": "string"
+    },
+    "shapes": {
+     "type": "array",
+     "minItems": 3,
+     "maxItems": 40,
+     "items": {
+      "type": "object",
+      "required": [
+       "t",
+       "fill"
+      ],
+      "properties": {
+       "t": {
+        "type": "string",
+        "enum": [
+         "circle",
+         "ellipse",
+         "rect",
+         "path",
+         "polygon"
+        ]
+       },
+       "fill": {
+        "type": "string",
+        "pattern": "^(#[0-9A-Fa-f]{6}|none)$"
+       },
+       "stroke": {
+        "type": "string",
+        "pattern": "^#[0-9A-Fa-f]{6}$"
+       },
+       "sw": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 20
+       },
+       "opacity": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+       },
+       "cx": {
+        "type": "number",
+        "minimum": -20,
+        "maximum": 220
+       },
+       "cy": {
+        "type": "number",
+        "minimum": -20,
+        "maximum": 220
+       },
+       "r": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 120
+       },
+       "rx": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 120
+       },
+       "ry": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 120
+       },
+       "x": {
+        "type": "number",
+        "minimum": -20,
+        "maximum": 220
+       },
+       "y": {
+        "type": "number",
+        "minimum": -20,
+        "maximum": 220
+       },
+       "w": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 240
+       },
+       "h": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 240
+       },
+       "d": {
+        "type": "string",
+        "pattern": "^[MmLlHhVvCcSsQqTtAaZz0-9 ,.\\-]{3,600}$"
+       },
+       "points": {
+        "type": "string",
+        "pattern": "^[0-9 ,.\\-]{5,400}$"
+       },
+       "anim": {
+        "type": "string",
+        "enum": [
+         "none",
+         "bob",
+         "pulse",
+         "drip",
+         "spin"
+        ]
+       }
+      }
+     }
+    }
+   }
   }
+ }
 }

@@ -45,6 +45,12 @@ VOICES = {  # brief: es ef_dora, fr ff_siwis, it if_sara, hi hf_alpha, ja jf_alp
     "it": {"backend": "kokoro", "lang": "i", "voice": "if_sara"},
     "hi": {"backend": "kokoro", "lang": "h", "voice": "hf_alpha"},
     "ja": {"backend": "kokoro", "lang": "j", "voice": "jf_alpha"},
+    # pool additions 2026-12-04 (licences: docs/language-channel.md; Piper voices are CC0 / MIT-compatible as listed there)
+    "zh": {"backend": "kokoro", "lang": "z", "voice": "zf_xiaoxiao"},
+    "pt": {"backend": "kokoro", "lang": "p", "voice": "pf_dora"},
+    "de": {"backend": "piper", "voice": "de_DE-thorsten-medium"},
+    "ru": {"backend": "piper", "voice": "ru_RU-denis-medium"},
+    # 10th slot reserved for Korean (owner decision pending: no clearly commercial-OK open voice; LANG_LICENCES.md)
 }
 # character B (hat) uses second voices; French has only one Kokoro voice, so both characters share it
 NARRATOR_B = {"backend": "kokoro", "lang": "a", "voice": "am_puck"}
@@ -52,16 +58,39 @@ VOICES_B = {**VOICES,
             "es": {"backend": "kokoro", "lang": "e", "voice": "em_alex"},
             "it": {"backend": "kokoro", "lang": "i", "voice": "im_nicola"},
             "hi": {"backend": "kokoro", "lang": "h", "voice": "hm_omega"},
-            "ja": {"backend": "kokoro", "lang": "j", "voice": "jm_kumo"}}
+            "ja": {"backend": "kokoro", "lang": "j", "voice": "jm_kumo"},
+            "zh": {"backend": "kokoro", "lang": "z", "voice": "zm_yunxi"},
+            "pt": {"backend": "kokoro", "lang": "p", "voice": "pm_alex"}}   # Piper languages have one voice: shared
 NATIVE_BOX = (128, 356)  # native word must stay inside these y offsets of the card (chip above, guide pill below)
 POP_MAX = 1.1            # echo pop scale
-SCENES = {"es": "hills", "fr": "coast", "it": "vineyard", "hi": "river", "ja": "mountain"}
-COLORS = {"es": "#FF8A3D", "fr": "#4DA3FF", "it": "#3DDC84", "hi": "#FF5FA2", "ja": "#B48CFF"}
+SCENES = {"es": "hills", "fr": "coast", "it": "vineyard", "hi": "river", "ja": "mountain",
+          "zh": "mountain", "pt": "coast", "de": "hills", "ru": "river", "ko": "vineyard"}
+def assign_scenes(codes: list[str]) -> dict[str, str]:
+    """Five different scenes for the five languages of one Short: each keeps its own scene when free,
+    a language whose scene is taken gets the first unused one (the pool has 10 languages, 5 scenes)."""
+    out, free = {}, [x for x in ("hills", "coast", "vineyard", "river", "mountain")]
+    for c in codes:
+        if SCENES[c] in free:
+            out[c] = SCENES[c]
+            free.remove(SCENES[c])
+    for c in codes:
+        if c not in out:
+            out[c] = free.pop(0)
+    return out
+
+
+COLORS = {"es": "#FF8A3D", "fr": "#4DA3FF", "it": "#3DDC84", "hi": "#FF5FA2", "ja": "#B48CFF",
+          "zh": "#FF4D4D", "pt": "#00C2A8", "de": "#FFD23F", "ru": "#A3E635", "ko": "#E879F9"}
 FONTS = {
     "latin": (REPO / "assets/fonts/ofl/Poppins-ExtraBold.ttf", 0, "'Poppins ExtraBold', sans-serif"),
     "deva": (Path("/usr/share/fonts/truetype/noto/NotoSansDevanagari-Bold.ttf"), 0, "'Noto Sans Devanagari', sans-serif"),
     "cjk": (Path("/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc"), 0, "'Noto Sans CJK JP', sans-serif"),
+    "cjksc": (Path("/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc"), 2, "'Noto Sans CJK SC', sans-serif"),
+    "cyrillic": (Path("/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf"), 0, "'Noto Sans', sans-serif"),
+    "cjkkr": (Path("/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc"), 1, "'Noto Sans CJK KR', sans-serif"),
 }
+# the font each language's native word is drawn in (Chinese takes the simplified-Chinese glyph forms)
+LANG_FONT = {"hi": "deva", "ja": "cjk", "zh": "cjksc", "ru": "cyrillic", "ko": "cjkkr"}
 MAX_STRETCH = 1.15
 ALIGN_MS = 40
 
@@ -109,11 +138,21 @@ def load(arg: str) -> tuple[dict, Path]:
 
 
 def script_of(s: str) -> str:
+    """The writing system actually used in s (checks the model's output, not the expected one)."""
     if any("ऀ" <= ch <= "ॿ" for ch in s):
         return "deva"
     if any("぀" <= ch <= "ヿ" or "一" <= ch <= "鿿" for ch in s):
         return "cjk"
+    if any("Ѐ" <= ch <= "ӿ" for ch in s):
+        return "cyrillic"
+    if any("؀" <= ch <= "ۿ" or "ݐ" <= ch <= "ݿ" for ch in s):
+        return "arabic"
     return "latin"
+
+
+def font_for(lg: dict) -> str:
+    """FONTS key for a language card's native word."""
+    return LANG_FONT.get(lg["code"], "latin")
 
 
 def glyph_report(data: dict) -> dict:
@@ -126,7 +165,7 @@ def glyph_report(data: dict) -> dict:
     texts = [data["hook"], data["word"], "1 WORD · 5 LANGUAGES", "?"]
     for lg in data["languages"]:
         texts += [lg["name"].upper(), lg["guide"], lg["code"].upper()]
-        sc = script_of(lg["native"])
+        sc = font_for(lg)
         for ch in lg["native"]:
             if ch.strip() and ord(ch) not in cmaps[sc]:
                 missing.append(f"{lg['code']} native {ch!r} not in {sc}")
@@ -141,7 +180,7 @@ def text_w(s: str, size: int, script: str = "latin") -> float:
     from PIL import ImageFont
     path, idx, _ = FONTS[script]
     font = ImageFont.truetype(str(path), size, index=idx, layout_engine=ImageFont.Layout.RAQM
-                              if script != "latin" else ImageFont.Layout.BASIC)
+                              if script not in ("latin", "cyrillic") else ImageFont.Layout.BASIC)
     return font.getlength(s)
 
 
@@ -157,7 +196,7 @@ def ink(s: str, size: int, script: str) -> tuple[int, int]:
     from PIL import ImageFont
     path, idx, _ = FONTS[script]
     font = ImageFont.truetype(str(path), size, index=idx, layout_engine=ImageFont.Layout.RAQM
-                              if script != "latin" else ImageFont.Layout.BASIC)
+                              if script not in ("latin", "cyrillic") else ImageFont.Layout.BASIC)
     b = font.getbbox(s, anchor="ls")
     return b[1], b[3]
 
@@ -443,11 +482,12 @@ def make_props(data, frames, bpm, beat_t, placed, mouth, speak, gest) -> dict:
     bf = [int(round(t * FPS)) for t in beat_t]
     langs = []
     inner = L["card"]["w"] - 140
+    scene_of = assign_scenes([lg["code"] for lg in data["languages"]])
     for i, lg in enumerate(data["languages"]):
-        sc = script_of(lg["native"])
-        start = 200 if sc == "latin" else 190
+        sc = font_for(lg)
+        start = 200 if sc in ("latin", "cyrillic") else 190
         langs.append({"code": lg["code"], "name": lg["name"], "native": lg["native"], "guide": lg["guide"],
-                      "color": COLORS[lg["code"]], "font": FONTS[sc][2], "scene": SCENES[lg["code"]],
+                      "color": COLORS[lg["code"]], "font": FONTS[sc][2], "scene": scene_of[lg["code"]],
                       "nativeSize": fit_native(lg["native"], inner / POP_MAX, start, sc)[0],
                       "nativeBase": fit_native(lg["native"], inner / POP_MAX, start, sc)[1],
                       "guideSize": fit(lg["guide"], inner - 60, 64, 36),
@@ -465,7 +505,7 @@ def make_props(data, frames, bpm, beat_t, placed, mouth, speak, gest) -> dict:
         cards.append({"f": bf[b], "kind": "lang", "li": i, "pop": True, "showNative": bf[b + 2], "echo": bf[b + 3]})
     cards.append({"f": bf[24], "kind": "round", "li": 0, "pop": True, "showNative": bf[24], "echo": 0})
     cards.append({"f": bf[30], "kind": "intro", "li": 0, "pop": True, "showNative": 0, "echo": 0})
-    scenes = [{"f": 0, "scene": "base"}] + [{"f": bf[4 + 4 * i] - 6, "scene": SCENES[lg["code"]]}
+    scenes = [{"f": 0, "scene": "base"}] + [{"f": bf[4 + 4 * i] - 6, "scene": scene_of[lg["code"]]}
                                              for i, lg in enumerate(data["languages"])] + [{"f": bf[24] - 6, "scene": "base"}]
     hits = [{"f": int(round(p["beat_s"] * FPS)), "li": p["li"]} for p in placed if p["kind"] in ("native", "echo", "fast")]
     thumb = bf[4 + 4 * 3 + 2] + 10  # Hindi card, native shown
@@ -517,7 +557,7 @@ def layout_checks(props) -> dict:
     share = (1920 - scene_top) / 1920
     fits = []
     for lg in props["langs"]:
-        sc = script_of(lg["native"])
+        sc = font_for(lg)
         if text_w(lg["native"], lg["nativeSize"], sc) > L["card"]["w"] - 140:
             fits.append(lg["code"] + " native")
         t, b = ink(lg["native"], lg["nativeSize"], sc)
