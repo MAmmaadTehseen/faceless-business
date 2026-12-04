@@ -33,6 +33,7 @@ def main() -> None:
     ap.add_argument("--data", required=True, type=Path)
     ap.add_argument("--result", required=True, type=Path)
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--schedule", help="ISO time: upload to YouTube now as private with publishAt (YouTube only, no Reels)")
     ap.add_argument("--review-first", type=int, default=0, help="first N Shorts of the channel go up unlisted for owner review")
     a = ap.parse_args()
     res = json.loads(a.result.read_text())
@@ -62,6 +63,14 @@ def main() -> None:
     if db.one("content", {"id": cid}) and db.one("publications", {"content_id": cid, "platform": "youtube"}):
         raise SystemExit(f"{cid} already has a YouTube publication")
     db.upsert("content", row, on="id")
+    if a.schedule:
+        from pipeline.publish import _youtube_publish
+        slot = datetime.fromisoformat(a.schedule.replace("Z", "+00:00"))
+        r = _youtube_publish(db, row, ch, "private", slot)
+        print(json.dumps(r, indent=1))
+        if not r or not r.get("id"):
+            raise SystemExit(f"YouTube scheduled upload failed for {cid}")
+        return
     privacy = "public"
     if a.review_first and db.setting(f"review_ok_{ch.key}", False) is not True:
         # Stays unlisted until the owner has watched the first ones and setting review_ok_<key> is true.
@@ -70,7 +79,10 @@ def main() -> None:
     results = publish_short(db, row, ch, privacy)
     mark_published_now(db, cid)
     print(json.dumps(results, indent=1))
-    missing = ({"youtube", "instagram", "facebook"} if privacy == "public" else {"youtube"}) - {r["platform"] for r in results}
+    from pipeline.publish import meta
+    wanted = {"youtube"} | ({p for p, ok in (("instagram", meta.ig_configured()), ("facebook", meta.fb_configured())) if ok}
+                            if privacy == "public" else set())
+    missing = wanted - {r["platform"] for r in results}
     if "youtube" in missing:
         raise SystemExit(f"YouTube upload failed for {cid}; see the log above")
     for platform in sorted(missing):  # Instagram sometimes rejects one container; a later retry usually works

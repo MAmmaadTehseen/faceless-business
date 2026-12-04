@@ -566,6 +566,10 @@ def reels_wait_for_youtube(db, s) -> bool:
         return False
 
 
+class _NotConnected(Exception):
+    """The channel has no account on this platform yet."""
+
+
 def publish_short(db, short_row, channel, privacy, long_url=None, *, slot=None, queue_youtube=False):
     youtube.use_channel(channel); meta.use_channel(channel)
     s = dict(short_row)
@@ -598,7 +602,8 @@ def publish_short(db, short_row, channel, privacy, long_url=None, *, slot=None, 
         fb = db.one("publications", {"content_id": s["id"], "platform": "facebook"})
         try:
             if not meta.ig_configured():
-                raise RuntimeError("instagram not configured for this channel")
+                # A platform the channel was never connected to is setup work, not a failed upload.
+                raise _NotConnected("instagram")
             if ig and ig.get("platform_id"):
                 r = {"id": ig["platform_id"], "url": ig.get("url")}
                 mention_metadata = ig.get("error")
@@ -609,12 +614,14 @@ def publish_short(db, short_row, channel, privacy, long_url=None, *, slot=None, 
                                        "status": "live", "published_at": (ig or {}).get("published_at") or now_iso(),
                                        "error": mention_metadata}, on="content_id,platform")
             results.append({"platform": "instagram", "content_id": s["id"], **r})
+        except _NotConnected:
+            log.info("instagram: %s has no Instagram connected; skipped", channel.key)
         except Exception as e:
             log.error("instagram failed: %s", e)
             record(db, {"content_id": s["id"], "platform": "instagram", "status": "failed", "error": str(e)[:500]}, on="content_id,platform")
         try:
             if not meta.fb_configured():
-                raise RuntimeError("facebook not configured for this channel")
+                raise _NotConnected("facebook")
             if fb and fb.get("platform_id"):
                 r = {"id": fb["platform_id"], "url": fb.get("url")}
             else:
@@ -622,6 +629,8 @@ def publish_short(db, short_row, channel, privacy, long_url=None, *, slot=None, 
             record(db, {"content_id": s["id"], "platform": "facebook", "platform_id": r["id"], "url": r.get("url"), "privacy": "public",
                                        "status": "live", "published_at": now_iso()}, on="content_id,platform")
             results.append({"platform": "facebook", "content_id": s["id"], **r})
+        except _NotConnected:
+            log.info("facebook: %s has no Facebook Page connected; skipped", channel.key)
         except Exception as e:
             log.error("facebook failed: %s", e)
             record(db, {"content_id": s["id"], "platform": "facebook", "status": "failed", "error": str(e)[:500]}, on="content_id,platform")
