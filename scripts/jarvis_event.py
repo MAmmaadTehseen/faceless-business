@@ -4,6 +4,7 @@ monthly) are built by Jarvis itself from the dashboard; this script only raises 
     python scripts/jarvis_event.py check            # run every check below, alert on problems
     python scripts/jarvis_event.py alert --key K --text "..." [--channel C] [--url U]
     python scripts/jarvis_event.py test             # one real test alert
+    python scripts/jarvis_event.py comments-report [--force]   # weekly comments report (Sundays from 12:00 UTC)
 
 Checks (each alert once, then a reminder every REMIND_DAYS while it stays broken):
   - a login/token check (settings.integration_health) that WAS working turns red, or says it expires;
@@ -147,6 +148,70 @@ def collect(db, now: datetime, state: dict) -> list[dict]:
     return problems
 
 
+def _channel_of(content_id: str) -> str:
+    return str(content_id or "").split("-")[0]
+
+
+def held(c: dict, channel: str) -> bool:
+    return c.get("reply_status") == "drafted" and (bool(c.get("flagged")) or channel == "islamheritage")
+
+
+def interesting(comments: list[dict], n: int = 3) -> list[dict]:
+    """No model call: real sentences from viewers, questions first, then the longer ones."""
+    pool = [c for c in comments if 20 <= len((c.get("text") or "").strip()) <= 280 and not c.get("flagged")]
+    pool.sort(key=lambda c: ("?" in c["text"], len(c["text"])), reverse=True)
+    return pool[:n]
+
+
+def comments_report(comments: list[dict], channel_of_pub: dict, ideas: list[tuple[str, str]],
+                    engage_usd: float, engage_budget: float) -> str:
+    rows: dict[tuple[str, str], dict] = {}
+    held_total = 0
+    for c in comments:
+        ch = channel_of_pub.get(c.get("publication_id"), "?")
+        r = rows.setdefault((ch, c.get("platform", "?")), {"n": 0, "sent": 0, "held": 0})
+        r["n"] += 1
+        r["sent"] += c.get("reply_status") == "sent"
+        if held(c, ch):
+            r["held"] += 1
+            held_total += 1
+    lines = [f"Comments this week: {len(comments)}"]
+    for (ch, platform), r in sorted(rows.items()):
+        lines.append(f"• {name(ch)} {PART_NAMES.get(platform, platform)}: {r['n']} in, {r['sent']} answered"
+                     + (f", {r['held']} held for you" if r["held"] else ""))
+    best = interesting(comments)
+    if best:
+        lines += ["", "Worth a look:"]
+        for c in best:
+            ch = channel_of_pub.get(c.get("publication_id"), "?")
+            text = " ".join(c["text"].split())
+            lines.append(f"• {name(ch)}: \"{text[:160]}{'…' if len(text) > 160 else ''}\"")
+    lines += ["", f"New video ideas from comments: {len(ideas)}"]
+    lines += [f"• {name(ch)}: {topic[:100]}" for ch, topic in ideas[:5]]
+    lines += ["", f"Reply cost this month: ${engage_usd:.2f} of ${engage_budget:.2f}",
+              f"{held_total} repl{'y' if held_total == 1 else 'ies'} waiting in Held"]
+    return "\n".join(lines)
+
+
+def collect_comments_report(db, now: datetime) -> str:
+    since = now - timedelta(days=7)
+    comments = [c for c in db.select("comments", gte={"fetched_at": since.isoformat()})
+                if str(c.get("posted_at") or c.get("fetched_at") or "") >= since.isoformat()[:19]]
+    pub_ids = sorted({c["publication_id"] for c in comments if c.get("publication_id")})
+    pubs = db.select("publications", in_={"id": pub_ids}) if pub_ids else []
+    channel_of_pub = {p["id"]: _channel_of(p.get("content_id")) for p in pubs}
+    ideas: list[tuple[str, str]] = []
+    for ch in sorted(p.name for p in (Path(__file__).resolve().parents[1] / "channels").iterdir() if p.is_dir()):
+        for item in db.setting(f"topic_suggestions_{ch}", None) or []:
+            if item.get("status") == "new" and str(item.get("at", "")) >= since.isoformat()[:19]:
+                ideas.append((ch, item.get("topic", "")))
+    for row in db.select("topic_queue", match={"added_by": "comment"}, gte={"created_at": since.isoformat()}):
+        ideas.append((row.get("channel", "?"), row.get("topic", "")))
+    month = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    engage = sum(float(r.get("usd") or 0) for r in db.select("costs", match={"step": "engage"}, gte={"at": month.isoformat()}))
+    return comments_report(comments, channel_of_pub, ideas, engage, float(db.setting("engage_budget_usd", 10)))
+
+
 def send_all(problems: list[dict], now: datetime, send=jarvis.alert) -> int:
     sent = 0
     for p in problems:
@@ -161,6 +226,8 @@ def main(argv=None) -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("check")
     sub.add_parser("test")
+    cr = sub.add_parser("comments-report")
+    cr.add_argument("--force", action="store_true", help="send now, not only on Sundays")
     al = sub.add_parser("alert")
     al.add_argument("--key", required=True)
     al.add_argument("--text", required=True)
@@ -177,6 +244,14 @@ def main(argv=None) -> int:
         return 0
     from pipeline.db import DB
     db = DB()
+    if a.cmd == "comments-report":
+        if not a.force and (now.weekday() != 6 or now.hour < 12):
+            print("comments report: only on Sundays from 12:00 UTC")
+            return 0
+        year, week, _ = now.isocalendar()
+        key = f"comments-week-{year}-W{week:02d}" + (f"-{now:%H%M%S}" if a.force else "")
+        print(f"comments report: {jarvis.report(key, 'Faceless comments · this week', collect_comments_report(db, now))}")
+        return 0
     state = db.setting(STATE_KEY, None) or {}
     problems = collect(db, now, state)
     print(f"{len(problems)} problem(s)")

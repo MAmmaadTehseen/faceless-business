@@ -87,3 +87,8 @@ def update(db, match, fields):
         except Exception:
             pass
     return result
+
+
+def report(key: str, title: str, text: str) -> int | None:
+    """A finished report Jarvis delivers as is (normal priority, waking hours). Deduped by key."""
+    return post({"type": "report", "key": key[:120], "title": title[:80], "text": text[:1500]}, timeout=(3, 10))

@@ -87,3 +87,6 @@ jobs:
       - name: Owner alerts to Jarvis (broken logins, silent channels, overspend, reviews waiting)
         if: always()
         run: python scripts/jarvis_event.py check
+      - name: Weekly comments report to Jarvis (Sundays; once per week)
+        if: always()
+        run: python scripts/jarvis_event.py comments-report

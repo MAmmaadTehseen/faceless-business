@@ -76,3 +76,33 @@ def test_alert_payload_is_signed_typed_and_bounded(monkeypatch):
     assert body["type"] == "alert" and len(body["key"]) == 120 and len(body["text"]) == 300
     monkeypatch.delenv("JARVIS_WEBHOOK_URL")
     assert jarvis.alert("k", "t") is None
+
+
+def test_comments_report_counts_held_ideas_and_cost():
+    comments = [
+        {"publication_id": 1, "platform": "youtube", "reply_status": "sent", "text": "How do you say thank you in Urdu?"},
+        {"publication_id": 1, "platform": "youtube", "reply_status": "drafted", "flagged": True, "text": "I lost my job, any advice"},
+        {"publication_id": 2, "platform": "instagram", "reply_status": "drafted", "flagged": False, "text": "Beautiful calligraphy, which mosque is this one?"},
+        {"publication_id": 2, "platform": "instagram", "reply_status": "skipped", "text": "nice"},
+    ]
+    text = j.comments_report(comments, {1: "tentongues", 2: "islamheritage"}, [("tentongues", "the word for snow")], 1.234, 10)
+    assert text.splitlines()[0] == "Comments this week: 4"
+    assert "• Ten Tongues YouTube: 2 in, 1 answered, 1 held for you" in text
+    assert "• Islam Heritage Daily Instagram: 2 in, 0 answered, 1 held for you" in text
+    assert "lost my job" not in text  # flagged hardship is counted, never quoted
+    assert 'Islam Heritage Daily: "Beautiful calligraphy, which mosque is this one?"' in text
+    assert "• Ten Tongues: the word for snow" in text
+    assert "Reply cost this month: $1.23 of $10.00" in text
+    assert text.endswith("2 replies waiting in Held")
+
+
+def test_report_payload(monkeypatch):
+    from pipeline.publish import jarvis
+    monkeypatch.setenv("JARVIS_WEBHOOK_URL", "https://fixture.invalid/hooks/faceless")
+    monkeypatch.setenv("JARVIS_WEBHOOK_SECRET", "fixture-secret")
+    with patch("pipeline.publish.jarvis.requests.post") as post:
+        post.return_value.status_code = 202
+        jarvis.report("comments-week-2026-W49", "t" * 99, "x" * 2000)
+    import json
+    body = json.loads(post.call_args.kwargs["data"])
+    assert body["type"] == "report" and len(body["title"]) == 80 and len(body["text"]) == 1500

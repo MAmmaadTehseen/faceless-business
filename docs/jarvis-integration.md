@@ -17,6 +17,10 @@ Status: LIVE. Owner setup done 2026-11-23 (secrets, SSM, deploy). Rework 2026-12
   stuck are alerts; first failures/retries are only logged (they fix themselves).
 - Reports from the dashboard query: hourly update (waking hours), 12-hour report at 10:00
   and 22:00, weekly Sunday 22:00, monthly on the 1st at 10:00. No model calls.
+- Weekly comments report (Sundays, first health run from 12:00 UTC, once per ISO week): comments per
+  channel/platform, answered, held for the owner, 2-3 worth a look (flagged ones never quoted), new topic
+  ideas from comments, engage spend vs `engage_budget_usd`, "X replies waiting in Held".
+  `python scripts/jarvis_event.py comments-report --force` sends one now.
 - Manual: `python scripts/jarvis_event.py test` (one test alert), `alert --key K --text T`.
   Homelab: `docker compose exec faceless-ops python scheduler.py jarvis-test`.
 - Jarvis code: `apps/api/src/connectors/faceless.ts` (webhook), `apps/api/src/faceless.ts`
