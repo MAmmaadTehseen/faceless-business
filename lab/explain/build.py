@@ -52,6 +52,8 @@ SCX = 488                       # stage text centre: middle of x 56..920 (captio
 SRC = {"x": 56, "y": 1262, "w": 864, "h": 46}
 CAP = {"y": 1392, "size": 76, "gap": 30, "pad": 14}
 CAP_BOX = {"x": 70, "y": 1318, "w": 850, "h": 110}
+# Kokoro speed per voice so every channel lands near 170-180 wpm (af_nicole is a slow, breathy voice: ~108 wpm at 1.0)
+VOICE_SPEED = {"bf_emma": 1.15, "af_sarah": 1.1, "am_onyx": 1.05}
 PARTS = ("hook", "icon", "bignum", "compare", "map", "timeline", "scale", "people", "quote", "verdict", "takeaway")
 POSES = ("stand", "wave", "handshake", "talk", "listen", "give", "sit", "walk")
 
@@ -148,9 +150,9 @@ def data_errors(d: dict, strict: bool = False) -> list[str]:
     if not 80 <= words <= 125:
         e.append(f"narration must be 80-125 words in total (30-45 s), got {words}")
     if beats:
-        first = re.split(r"(?<=[.?!])\s", beats[0].get("say", "").strip())[0]
-        if len(first.split()) > 12:
-            e.append(f"first sentence must be <= 12 words: {first!r}")
+        sents = [x for x in re.split(r"(?<=[.?!])\s+", beats[0].get("say", "").strip()) if x]
+        if len(sents) != 1 or len(sents[0].split()) > 12:
+            e.append(f"beat 1 must be exactly one sentence of at most 12 words (it is said in under 4 s): {beats[0].get('say')!r}")
         last = beats[-1].get("say", "")
         if not re.search(r"\bFollow for\b[^.?!]*[.?!]?\s*$", last):
             e.append("the last beat's narration must end with one sentence starting 'Follow for ...'")
@@ -342,7 +344,7 @@ def part_geometry(L: Layout, i: int, v: dict, d: dict, show: tuple[int, int], ta
     g: dict = {"type": t}
     what = f"beat {i + 1} ({t})"
     if t in ("hook", "icon"):
-        size = 540 if t == "hook" else 480
+        size = (600 if not v.get("label") else 540) if t == "hook" else 480
         g["icon"] = v["icon"]
         top = S["y"] + (60 if v.get("label") else 110)
         g["box"] = {"x": cx - size / 2, "y": top, "w": size, "h": size}
@@ -476,7 +478,7 @@ def make_spec(did: str) -> types.SimpleNamespace:
     sp.CAP = CAP
     sp.data, sp.cfg = d, cfg
     sp.eb = sys.modules[__name__]
-    paras = [{"id": f"b{i}", "text": b["say"].strip(), "speed": float(d.get("speed", 1.08))} for i, b in enumerate(d["beats"])]
+    paras = [{"id": f"b{i}", "text": b["say"].strip(), "speed": float(d.get("speed", VOICE_SPEED.get(cfg["voice"]["kokoro"], 1.08)))} for i, b in enumerate(d["beats"])]
     sp.paragraphs = lambda: paras
     sp.schedule = lambda timings: schedule(sp, timings)
     tags = [h.lstrip("#") for h in d.get("hashtags", [])]
@@ -581,6 +583,7 @@ def schedule(sp, timings: list[dict]) -> dict:
              "chip": chip, "head": HEAD, "stage": STAGE, "texts": L.texts, "parts": parts, "icons": icons,
              "cap": {"y": CAP["y"], "size": CAP["size"]}, "mode": "video", "arabic": any(t["ar"] for t in L.texts),
              "theme": THEMES[CHANNEL_THEME.get(d["channel"], "flat")]}
+    props["progress"] = {"y": 1500, "starts": [a for a, _ in beat_frames]}
     props["thumbFrame"] = min(N - 1, beat_frames[0][1] - 10)
     T = lambda x: x / FPS  # noqa: E731
     cues = [{"t": 0.0, "kind": "tick"}]
