@@ -189,3 +189,10 @@ for ok_text in ("Australia vs Pluto: Which Is Bigger by Surface Area?", "The Qar
     assert humanize.structure_errors(ok_text) == [], (ok_text, humanize.structure_errors(ok_text))
 assert humanize.structure_errors("THIS WAS HUGE NEWS")
 print("structure regression ok")
+# derived numbers and CTA on cards (run 47382362039)
+rf = [{"claim": "Australia covers 7.7 million km2."}, {"claim": "Greenland covers 2.2 million km2."}]
+assert DY.number_errors({"beats": [{"say": "Australia is 3.5 times bigger.", "visual": {"type": "icon"}}], "hook_title": "", "title": ""}, rf, None) == []
+z = json.loads(json.dumps(d))
+z["beats"][-1]["visual"]["text"] = "Australia is about three and a half times bigger. Follow for one world comparison every day."
+assert EB.layout_errors(z) == [] and "Follow" not in z["beats"][-1]["visual"]["text"]
+print("derived/cta tests ok")
