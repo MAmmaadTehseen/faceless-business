@@ -13,6 +13,9 @@ import json
 import os
 import re
 import shutil
+import subprocess
+import sys
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -64,8 +67,15 @@ def main() -> None:
     missing = {"youtube", "instagram", "facebook"} - {r["platform"] for r in results}
     if "youtube" in missing:
         raise SystemExit(f"YouTube upload failed for {cid}; see the log above")
-    if missing:
-        print(f"::warning::{cid} not posted on {sorted(missing)}")
+    for platform in sorted(missing):  # Instagram sometimes rejects one container; a later retry usually works
+        for attempt in (1, 2):
+            time.sleep(90 * attempt)
+            subprocess.run([sys.executable, "-m", "pipeline.retry", "--content-id", cid, "--platform", platform])
+            pub = db.one("publications", {"content_id": cid, "platform": platform})
+            if pub and pub.get("status") == "live":
+                break
+        else:
+            print(f"::warning::{cid} not posted on {platform} after retries")
 
 
 if __name__ == "__main__":
