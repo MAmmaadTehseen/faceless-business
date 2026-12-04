@@ -168,6 +168,8 @@ def data_errors(d: dict, strict: bool = False) -> list[str]:
             continue
         if not b.get("say", "").strip():
             e.append(f"beat {n}: empty say")
+        elif len(b["say"].split()) < 5 and i > 0:
+            e.append(f"beat {n}: say has under 5 words (on screen under ~1.6 s); merge it with a neighbouring beat")
         if re.search(r"\d\.\d{3,}", b.get("say", "") + json.dumps(b.get("visual") or {})):
             e.append(f"beat {n}: round long decimals (say 42.2 km, not 42.195 km); keep at most 2 decimals")
         if len(b.get("say", "").split()) > 20:
@@ -449,8 +451,14 @@ def split_long_beats(d: dict) -> None:
             if hook_multi:   # the hook is its first sentence only; the rest is held over the same picture
                 sents = [x for x in re.split(r"(?<=[.?!])\s+", b["say"].strip()) if x]
                 parts = (sents[0], " ".join(sents[1:]))
+                if len(parts[1].split()) < 6 and len(beats) > 1:   # too short to stand alone: it opens the next beat
+                    b["say"] = parts[0]
+                    beats[1]["say"] = parts[1] + " " + beats[1].get("say", "")
+                    continue
             else:
                 parts = _split_say(b["say"])
+                if parts and min(len(parts[0].split()), len(parts[1].split())) < 6:   # a half under ~1.6 s fails a check
+                    parts = None
             if parts:
                 v = b.get("visual") or {}
                 if v.get("type") == "hook":
@@ -512,7 +520,7 @@ def part_geometry(L: Layout, i: int, v: dict, d: dict, show: tuple[int, int], ta
         cols = []
         for k, o, val, x in (("a", a, va, SCX - 200), ("b", b, vb, SCX + 200)):
             h = max(10.0, hmax * val / m)
-            w = 230 if t == "compare" else (230 * h / hmax if o.get("icon") is None else h)
+            w = 230 if t == "compare" else 230 * h / hmax   # scale: an exact bar (its icon is drawn inside it)
             w = max(w, 24) if t == "scale" else w
             cols.append({"k": k, "x": x, "h": round(h, 1), "w": round(min(w, 330), 1), "base": base, "icon": o.get("icon")})
             L.block(f"b{i}{k}val", str(o["display"]), x, base - h - 92, 370, 1, range(64, 35, -4),
@@ -853,6 +861,10 @@ def main():
         st = kit.build_audio(sp, out)
         # free pre-render fix: a slow voice/script is re-voiced faster once (Kokoro is local), so the speech-rate,
         # length and hook-time checks pass without a paid repair; never above 1.35x
+        if st["hook_end_s"] > 3.9:   # only the hook is too slow: speed up that sentence alone (max 1.4x)
+            h0 = sp.paragraphs()[0]
+            h0["speed"] = round(min(1.4, h0["speed"] * st["hook_end_s"] / 3.6), 3)
+            st = kit.build_audio(sp, out)
         for _ in range(2):
             slow = st["wpm_all"] < 160 or st["seconds"] > 48 or st["hook_end_s"] > 4.0
             fast = st["wpm_all"] > 194   # production 47365574296: af_aoede at 1.2 spoke 202 wpm

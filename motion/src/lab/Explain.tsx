@@ -159,10 +159,8 @@ const PartView: React.FC<{ part: Part; p: ExplainProps; f: number }> = ({ part, 
           {part.cols.map((c: any, i: number) => {
             const u = outExpo(prog(lf, 4 + i * 12, 22));
             const h = c.h * u, col = i === 0 ? p.accent : p.accent2;
-            if (part.type === "scale" && c.icon && p.icons[c.icon]) {
-              const s = c.h * (0.25 + 0.75 * u);
-              return <g key={i}><Icon p={p} name={c.icon} b={{ x: c.x - s / 2, y: c.base - s, w: s, h: s }} f={f} glow={false} /></g>;
-            }
+            // scale keeps an exact bar (the judge caught an icon whose drawn size misstated the ratio); the icon rides on top
+            const ic = part.type === "scale" && c.icon && p.icons[c.icon] ? c.icon : null;
             return (
               <g key={i}>
                 {th(p).name === "flat" ? <rect x={c.x - c.w / 2 + 14} y={c.base - h + 14} width={c.w} height={Math.max(0, h - 14)} fill={rgba("#000000", 0.28)} /> : null}
@@ -170,6 +168,7 @@ const PartView: React.FC<{ part: Part; p: ExplainProps; f: number }> = ({ part, 
                   stroke={th(p).outline ?? undefined} strokeWidth={th(p).outline ? th(p).ow : 0} />
                 <rect x={c.x - c.w / 2 + 12} y={c.base - h + 10} width={Math.max(0, c.w * 0.18)} height={Math.max(0, h - 20)} rx={6} fill={rgba("#FFFFFF", 0.18)} />
                 {u >= 1 ? <rect x={c.x - c.w / 2} y={c.base - h + (h - 24) * (1 - ((lf + i * 25) % 60) / 60)} width={c.w} height={24} fill={rgba("#FFFFFF", 0.16)} /> : null}
+                {ic && Math.min(90, h - 20, c.w - 20) >= 40 ? (() => { const z = Math.min(90, h - 20, c.w - 20); return <Icon p={p} name={ic} b={{ x: c.x - z / 2, y: c.base - h + 10, w: z, h: z }} f={f} glow={false} />; })() : null}
               </g>
             );
           })}
