@@ -6,7 +6,8 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 ROOT = Path(__file__).resolve().parent.parent
-KEYS = ('futurework', 'tradewinds', 'escapevelocity', 'tentongues', 'filmreview')
+KEYS = ('futurework', 'tradewinds', 'escapevelocity', 'tentongues', 'filmreview',
+        'worldinnumbers', 'howitworksdrawn', 'hiddenpowers', 'whereitallbegan', 'islamheritage')
 SCOPES = ['https://www.googleapis.com/auth/youtube', 'https://www.googleapis.com/auth/youtube.force-ssl',
           'https://www.googleapis.com/auth/yt-analytics.readonly']
 REDIRECT = 'http://localhost:8765/'
