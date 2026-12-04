@@ -199,7 +199,11 @@ jobs:
           CH: ${{ matrix.channel }}
           RID: ${{ matrix.channel }}-${{ github.run_id }}
           STYLE: ${{ matrix.style }}
-        run: python scripts/lab_budget.py log --channel "$CH" --costs "lab-src/lab/out/$STYLE-$RID/costs.json"
+        run: |
+          python scripts/lab_budget.py log --channel "$CH" --costs "lab-src/lab/out/$STYLE-$RID/costs.json"
+          if [ "${{ steps.make.outputs.passed }}" != 1 ]; then
+            python scripts/lab_budget.py skip --channel "$CH" --result "lab-src/lab/out/$STYLE-$RID/result.json" --run "${{ github.run_id }}" || true
+          fi
       - name: Post publicly
         if: env.SKIP_CHANNEL != '1' && steps.make.outputs.passed == '1' && !inputs.dry_run
         env:

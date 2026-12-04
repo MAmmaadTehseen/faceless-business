@@ -89,6 +89,27 @@ def log_costs(channel: str, path: Path, content_id: str | None) -> int:
     return 0
 
 
+def log_skip(channel: str, result: Path, run_id: str | None) -> int:
+    """Keep the last 300 skipped/failed slots with their reason (setting lab_skips) so recurring
+    causes can be found and fixed later (owner request 2026-12-04)."""
+    if not result.exists():
+        reason = {"error": "no result.json (crashed before the engine started)"}
+    else:
+        r = json.loads(result.read_text())
+        if r.get("pass"):
+            return 0
+        judge = r.get("judge") or {}
+        reason = {k: v for k, v in {"error": str(r.get("error", ""))[:400], "score": judge.get("score"),
+                  "blocking": (judge.get("blocking") or [])[:3], "rejected": [str(x)[:200] for x in (r.get("rejected") or [])][:3],
+                  "checks_pass": r.get("checks_pass"), "topic": r.get("topic") or r.get("word")}.items() if v not in (None, "", [])}
+    sb = client()
+    rows = setting(sb, "lab_skips", []) or []
+    rows = (rows + [{"at": datetime.now(timezone.utc).isoformat(), "channel": channel, "run": run_id, **reason}])[-300:]
+    sb.table("settings").upsert({"key": "lab_skips", "value": rows}, on_conflict="key").execute()
+    print(f"skip recorded for {channel}: {json.dumps(reason)[:300]}")
+    return 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -98,7 +119,13 @@ def main() -> int:
     lg.add_argument("--channel", required=True)
     lg.add_argument("--costs", type=Path, required=True)
     lg.add_argument("--content-id")
+    sk = sub.add_parser("skip")
+    sk.add_argument("--channel", required=True)
+    sk.add_argument("--result", type=Path, required=True)
+    sk.add_argument("--run")
     a = ap.parse_args()
+    if a.cmd == "skip":
+        return log_skip(a.channel, a.result, a.run)
     return check(a.slot) if a.cmd == "check" else log_costs(a.channel, a.costs, a.content_id)
 
 
