@@ -482,3 +482,35 @@ are absent. Review database ACLs/policies as well. The anon check does not test 
   `question_comments_enabled` (default true) turns it off. Roughly 15 Shorts/day -> ~750 units/day when quota allows.
 - Cost: model `claude-sonnet-5-5` on anthropic (`LLM_MODEL_REPLY` overrides), one batched call per channel per run,
   hard cap setting `engage_budget_usd` (default 10) of month-to-date `engage` costs. Measured Oct-Dec 2026: $0.09 total.
+
+## Daily Shorts system (2026-12-04, current production path)
+The old pipeline (produce/shorts/words) is paused (setting `pipeline_paused`). Production is now:
+- `.github/workflows/daily-shorts.yml` (main): crons 07:30 / 15:30 / 21:30 UTC, also dispatched by the
+  homelab scheduler (jobs daily-shorts-am/pm/eve, slot guard). Matrix: tentongues (style chant) +
+  escapevelocity, worldinnumbers, howitworksdrawn, hiddenpowers, whereitallbegan, islamheritage (style explain).
+- Code for the styles lives on branch **shorts-test** (public; checked out into `lab-src/`): `lab/chant/`
+  (one word, 5 of 10 languages per Short, rotation `lab/chant/lang_counts.json`, used words `used.json`;
+  Arabic voice needs the CC BY credit line, added automatically; licences in `lab/chant/LANG_LICENCES.md`)
+  and `lab/explain/` (topic -> facts with sources -> two fact checks (GLM flash + Sonnet) -> beats ->
+  pre-render checks -> Remotion render -> automatic checks -> Opus judge >= 75, one automatic repair round;
+  per-channel look/voice in `lab/explain/channels/<key>/`). Dev copy: worktree ~/Documents/faceless-shorts-lab
+  (branch shorts-lab). Push lab code to shorts-test only after scanning for secrets/personal paths.
+- A Short that fails checks/judge is a skipped slot (job stays green); only crashes are red. Nothing
+  unchecked is ever posted. `scripts/publish_lab_short.py` posts YouTube public + IG/FB Reels
+  (Reel retries twice); `--schedule ISO` = YouTube-only scheduled upload; `--review-first N` keeps a
+  channel unlisted until setting `review_ok_<key>` is true (islamheritage: true since 2026-12-04).
+- Budget (owner rule): setting `shorts_budget_usd` (default 90/month) split EVENLY per UTC day
+  (`scripts/lab_budget.py`; ~0.33 USD per Short incl. repair, so ~8-9 Shorts/day). Every lab model call
+  is logged to `costs` with step `lab_*`. Comments have their own ~10 USD/month; development spend is separate.
+  Kill switch: setting `lab_paused` = true.
+- Viewer topic ideas: setting `topic_suggestions_<key>` (written by engage; statuses new/used/dismissed);
+  the engines try 'new' ones first, still fully fact-checked.
+- Outside watchdog: `.github/workflows/watchdog.yml` + `scripts/watchdog.py` daily 04:00 UTC: home server
+  SSH port over Tailscale, posts in 24 h, channels that stopped for 48 h; failure = GitHub email + Jarvis alert.
+- Homelab scheduler also re-enables workflows GitHub disabled for inactivity (daily keepalive).
+- New channel keys/handles: worldinnumbers (@worldinnumbersexplained, IG worldinnumbers.daily), howitworksdrawn,
+  hiddenpowers (@hiddenpowersdaily), whereitallbegan (@whereitallbegandaily), islamheritage (@islamheritagedaily,
+  no Instagram yet). EV Instagram moved to escapevelocity.daily. Secrets copied by owner with
+  `scripts/set_channel_secrets.sh <keys>`.
+- islamheritage rules: strict sources, no hadith (v1), Quran only via api.alquran.cloud with reference,
+  no rulings/sects/politics, never depict prophets/companions; comment replies never auto-sent.
