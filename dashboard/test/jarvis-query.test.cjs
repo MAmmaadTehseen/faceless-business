@@ -94,6 +94,16 @@ test('aggregation: filters, by=none, by=content and top limit', () => {
   assert.equal(aggregate(parse('from=2026-11-24T00:00:00Z&to=2026-11-24T04:00:00Z').query, rows(), NOW).audience.views, 0);
 });
 
+test('comments are viewer comments from the comments table, never platform counts (which include ours)', () => {
+  const c = (platform, channel, content_id) => ({ publication_id: 1, platform, channel, content_id });
+  const withComments = { ...rows(), comments: [c('youtube', 'futurework', 'c1'), c('youtube', 'futurework', 'c1'), c('instagram', 'tradewinds', 'c2')] };
+  const r = aggregate(parse('hours=6').query, withComments, NOW);
+  assert.equal(r.audience.comments, 3); assert.equal(r.audience.views, 140); // views/likes still from metrics
+  assert.deepEqual(r.audience.groups, [{ key: 'tradewinds', views: 80, likes: 6, comments: 1 }, { key: 'futurework', views: 60, likes: 3, comments: 2 }]);
+  assert.equal(aggregate(parse('hours=6&platform=instagram').query, withComments, NOW).audience.comments, 1);
+  assert.equal(aggregate(parse('hours=6').query, { ...rows(), comments: [] }, NOW).audience.comments, 0); // our own +6 is gone
+});
+
 test('loader filters in SQL and never pages the metrics table', async () => {
   const calls = [];
   const builder = (table, log) => new Proxy({}, { get: (_, op) => op === 'then'
@@ -114,6 +124,9 @@ test('loader filters in SQL and never pages the metrics table', async () => {
     assert.ok(c.ops.some(o => o[0] === 'eq' && o[1] === 'content.channel' && o[2] === 'futurework'));
     assert.ok(c.ops.some(o => o[0] === 'eq' && o[1] === 'platform' && o[2] === 'youtube'));
   }
+  const comments = calls.find(c => c.table === 'comments' && c.ops.some(o => o[0] === 'gte' && o[1] === 'fetched_at'));
+  assert.ok(comments && comments.ops.some(o => o[0] === 'eq' && o[1] === 'publications.content.channel'));
+  assert.deepEqual(out.comments, []);
   const costs = calls.find(c => c.table === 'costs' && c.ops.some(o => o[0] === 'lte'));
   assert.ok(costs.ops.some(o => o[0] === 'eq' && o[1] === 'channel'));
 });

@@ -85,6 +85,8 @@ export type QueryRows = {
   snapshots: SnapRow[];
   costs: { usd: number | null }[];
   snapshot: Snapshot;
+  /** Viewer comments fetched in the window (the comments table never holds our own comments). */
+  comments?: { publication_id: number | null; platform: string; channel: string; content_id: string }[];
 };
 
 const KEYS = ["views", "likes", "comments"] as const;
@@ -139,6 +141,9 @@ export function aggregate(q: JarvisQuery, rows: QueryRows, now = new Date()) {
     const start = atFrom.get(p.id);
     const gain = {} as Gain;
     for (const k of KEYS) gain[k] = Math.max(0, Number(end[k] ?? 0) - Number(start?.[k] ?? 0));
+    // Platform comment counts include our own link/question comments and replies, so viewer
+    // comments come from the comments table below instead.
+    if (rows.comments) gain.comments = 0;
     if (!gain.views && !gain.likes && !gain.comments) continue;
     for (const k of KEYS) total[k] += gain[k];
     perPub.push({ p, views: gain.views });
@@ -146,6 +151,19 @@ export function aggregate(q: JarvisQuery, rows: QueryRows, now = new Date()) {
     const g = audienceGroups.get(key(p)) ?? { key: key(p), views: 0, likes: 0, comments: 0 };
     for (const k of KEYS) g[k] += gain[k];
     audienceGroups.set(g.key, g);
+  }
+
+  if (rows.comments) {
+    const keyOf = (c: { platform: string; channel: string; content_id: string }) =>
+      q.by === "channel" ? c.channel : q.by === "platform" ? c.platform : c.content_id;
+    for (const c of rows.comments) {
+      if ((q.channel && c.channel !== q.channel) || (q.platform && c.platform !== q.platform)) continue;
+      total.comments++;
+      if (q.by === "none") continue;
+      const g = audienceGroups.get(keyOf(c)) ?? { key: keyOf(c), views: 0, likes: 0, comments: 0 };
+      g.comments++;
+      audienceGroups.set(g.key, g);
+    }
   }
 
   return {

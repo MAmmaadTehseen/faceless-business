@@ -81,7 +81,15 @@ export async function loadQueryRows(q: JarvisQuery, now = new Date()): Promise<Q
     if (q.platform) y = y.eq("platform", q.platform);
     return y;
   }).then((rows) => rows.map(({ content, ...p }) => ({ ...p, channel: content?.channel ?? "unknown", title: content?.title ?? null })));
-  const [live, failed, scheduled, costs, snap] = await Promise.all([
+  type CommentRow = { publication_id: number | null; platform: string; publications: { content_id: string; content: { channel: string } | null } | null };
+  const viewerComments = readAll<CommentRow>("comments", "id,publication_id,platform,publications!inner(content_id,content!inner(channel))", (x) => {
+    let y = x.gte("fetched_at", from).lte("fetched_at", to);
+    if (q.channel) y = y.eq("publications.content.channel", q.channel);
+    if (q.platform) y = y.eq("platform", q.platform);
+    return y;
+  }).then((rows) => rows.map((c) => ({ publication_id: c.publication_id, platform: c.platform,
+    channel: c.publications?.content?.channel ?? "unknown", content_id: c.publications?.content_id ?? "unknown" })));
+  const [live, failed, scheduled, costs, snap, comments] = await Promise.all([
     pubs((x) => x.eq("status", "live").lt("published_at", to)),
     pubs((x) => x.eq("status", "failed").gte("status_changed_at", from).lte("status_changed_at", to)),
     pubs((x) => x.gte("publish_at", from).lte("publish_at", to).not("status", "in", "(failed,killed)")),
@@ -90,9 +98,10 @@ export async function loadQueryRows(q: JarvisQuery, now = new Date()): Promise<Q
       return q.channel ? y.eq("channel", q.channel) : y;
     }),
     snapshot(now),
+    viewerComments,
   ]);
   const snapshots = live.length ? await snapshotsAt(live.map((p) => p.id), [from, to]) : [];
-  return { live, failed, scheduled, snapshots, costs, snapshot: snap };
+  return { live, failed, scheduled, snapshots, costs, snapshot: snap, comments };
 }
 
 /**
