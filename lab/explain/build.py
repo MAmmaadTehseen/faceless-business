@@ -267,26 +267,31 @@ def _rings(f) -> list[list[tuple[float, float]]]:
     return [ring for poly in polys for ring in poly[:1]]
 
 
+def _in_ring(lon: float, lat: float, ring) -> bool:
+    inside = False
+    for (x1, y1), (x2, y2) in zip(ring, list(ring[1:]) + list(ring[:1])):
+        if (y1 > lat) != (y2 > lat) and lon < x1 + (lat - y1) * (x2 - x1) / (y2 - y1):
+            inside = not inside
+    return inside
+
+
 def in_country(lon: float, lat: float, name: str) -> bool:
     """Point-in-polygon (ray casting) over every outer ring of the Natural Earth country."""
     f = country(name)
-    if f is None:
-        return False
-    for ring in _rings(f):
-        inside = False
-        for (x1, y1), (x2, y2) in zip(ring, ring[1:] + ring[:1]):
-            if (y1 > lat) != (y2 > lat) and lon < x1 + (lat - y1) * (x2 - x1) / (y2 - y1):
-                inside = not inside
-        if inside:
-            return True
-    return False
+    return f is not None and any(_in_ring(lon, lat, r) for r in _rings(f))
 
 
 def map_geometry(names: list[str], box: dict, place: dict | None = None) -> dict:
     """Equirectangular view framed on the named countries (largest polygon each), paths in screen px."""
     feats = [country(n) for n in names]
     pts = []
-    for f in feats:
+    pring = None
+    if place:   # frame on the island/region that holds the place (Hawaii, not the mainland US)
+        pf = country(place["country"])
+        pring = next((r for r in _rings(pf) if _in_ring(float(place["lon"]), float(place["lat"]), r)), None) if pf else None
+    if pring is not None and len(feats) == 1:
+        pts = list(pring)
+    for f in (feats if not pts else []):
         rings = sorted(_rings(f), key=len, reverse=True)
         main = rings[0]
         mx = sum(p[0] for p in main) / len(main)
@@ -298,8 +303,9 @@ def map_geometry(names: list[str], box: dict, place: dict | None = None) -> dict
     lat0, lat1 = min(p[1] for p in pts), max(p[1] for p in pts)
     k = math.cos(math.radians(max(-60, min(60, (lat0 + lat1) / 2))))
     cx, cy = (lon0 + lon1) / 2, (lat0 + lat1) / 2
-    span_x = max((lon1 - lon0) * k, 24) * 1.35
-    span_y = max(lat1 - lat0, 14) * 1.35
+    island = pring is not None and len(feats) == 1
+    span_x = max((lon1 - lon0) * k, 7 if island else 24) * 1.35   # an island frame zooms in close enough to see it
+    span_y = max(lat1 - lat0, 4 if island else 14) * 1.35
     scale = min(box["w"] / span_x, box["h"] / span_y)
 
     def P(lon, lat):
@@ -315,7 +321,7 @@ def map_geometry(names: list[str], box: dict, place: dict | None = None) -> dict
         if id(f) in hi:   # a highlighted country shows its mainland only (no overseas territories far away)
             main = max(rings, key=len)
             mx = sum(p[0] for p in main) / len(main)
-            rings = [r for r in rings if abs(sum(p[0] for p in r) / len(r) - mx) < 30]
+            rings = [r for r in rings if abs(sum(p[0] for p in r) / len(r) - mx) < 30 or r is pring]
         for r in rings:
             q = [P(*p) for p in r]
             if max(x for x, _ in q) < box["x"] - 50 or min(x for x, _ in q) > box["x"] + box["w"] + 50 or \

@@ -90,3 +90,12 @@ m["beats"][1]["visual"]["place"]["lat"], m["beats"][1]["visual"]["place"]["lon"]
 assert any("not inside" in e for e in EB.layout_errors(m))
 assert EB.map_geometry(["Japan"], {"x": 66, "y": 496, "w": 948, "h": 600})["anchors"] == []
 print("map place tests ok")
+
+# a place on an island far from the mainland frames that island and keeps it highlighted (judge: Hawaii shown as mainland US)
+hon = {"name": "Honolulu, Hawaii", "lat": 21.31, "lon": -157.86, "country": "United States"}
+box = {"x": 66, "y": 496, "w": 948, "h": 600}
+g = EB.map_geometry(["United States"], box, hon)
+ax, ay = g["anchors"][0]
+assert box["x"] < ax < box["x"] + box["w"] and box["y"] < ay < box["y"] + box["h"], g["anchors"]
+assert EB.in_country(-157.86, 21.31, "United States")
+print("island place tests ok")
