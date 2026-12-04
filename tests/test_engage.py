@@ -289,3 +289,63 @@ def test_facebook_stops_at_the_total_comment_budget(env):
     f = _comment(db, fb_pub, "f1", "hi", platform="facebook")
     engage.engage_channel(db, Channel("escapevelocity"))
     assert FakeClaude.calls == [] and _row(db, f)["reply_status"] == "new"
+
+
+# Hostile-but-harmless comebacks (owner 2026-12-05).
+GARBAGE = "The number of people who don't care about your AI garbage"
+
+
+def test_comeback_sent_once_and_marked(env):
+    db, sent = env
+    pub = _video(db)
+    cid = _comment(db, pub, "c1", GARBAGE, author="@sam")
+    FakeClaude.answer = {cid: {"reply": "Big number, yet here you are. Mars is still red, by the way.", "hostile": True}}
+    engage.engage_channel(db, Channel("escapevelocity"))
+    assert len(sent) == 1 and _row(db, cid)["flag_reason"] == "roast" and not _row(db, cid).get("flagged")
+    assert "Roast the take, never the person" in FakeClaude.calls[0]["prompt"]
+
+
+def test_second_comeback_to_same_person_on_same_video_is_skipped(env):
+    db, sent = env
+    pub = _video(db)
+    _comment(db, pub, "c1", "boring", author="@sam", reply_status="sent", reply_text="Tough crowd!", flag_reason="roast")
+    cid = _comment(db, pub, "c2", "still trash", author="@sam")
+    FakeClaude.answer = {cid: {"reply": "Twice in one day, you must love it.", "hostile": True}}
+    engage.engage_channel(db, Channel("escapevelocity"))
+    assert sent == [] and _row(db, cid)["reply_status"] == "skipped"
+
+
+def test_no_thread_continuation_after_a_comeback(env):
+    db, sent = env
+    pub = _video(db)
+    _comment(db, pub, "root1", "AI slop", reply_status="sent", reply_text="Slop that knows Mars rusts.", flag_reason="roast")
+    cid = _comment(db, pub, "root1.r1", "lol whatever")
+    engage.engage_channel(db, Channel("escapevelocity"))
+    assert sent == [] and FakeClaude.calls == [] and _row(db, cid)["reply_status"] == "skipped"
+
+
+@pytest.mark.parametrize("comment,reply", [
+    ("this is garbage, I hope you die", "Mars disagrees."),                 # threat in comment
+    ("AI garbage, I lost my job to this", "Mars is still red though."),       # hardship
+    ("trash video, check my channel instead", "Nice try."),                   # spam
+    ("nobody cares", "You're clueless, but Mars is still red."),              # personal jab in reply
+    ("nobody cares", "Damn, tough crowd."),                                   # profanity in reply
+])
+def test_comeback_guards_skip(env, comment, reply):
+    db, sent = env
+    pub = _video(db)
+    cid = _comment(db, pub, "c1", comment, author="@x")
+    FakeClaude.answer = {cid: {"reply": reply, "hostile": True}}
+    engage.engage_channel(db, Channel("escapevelocity"))
+    assert sent == [] and _row(db, cid)["reply_status"] == "skipped"
+
+
+def test_no_comebacks_on_islam_heritage(env):
+    db, sent = env
+    pub = _video(db, channel="islamheritage")
+    cid = _comment(db, pub, "c1", "boring history nobody cares about")
+    FakeClaude.answer = {cid: {"reply": "And yet you watched to the end!", "hostile": True}}
+    engage.engage_channel(db, Channel("islamheritage"))
+    p = FakeClaude.calls[0]["prompt"]
+    assert "Never sarcasm here" in p and "Roast the take" not in p
+    assert sent == [] and _row(db, cid)["reply_status"] == "skipped"

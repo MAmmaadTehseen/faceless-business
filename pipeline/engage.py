@@ -34,16 +34,48 @@ HARDSHIP = re.compile(
     r"cancer|chemo|terminal|diagnosed|hospital|depress\w*|anxiety|grief|grieving|passed away|funeral|"
     r"suicid\w*|self[- ]harm|homeless)\b", re.I)
 
+# Hostile-but-harmless comebacks (owner 2026-12-05): dismissive / AI-hate / "this is garbage" comments get ONE
+# short, good-humoured comeback. Code backstops on top of the model's judgement: never when the comment carries a
+# threat, sexual content, a hate marker or hardship; never a comeback that insults the person or swears; never on
+# Islam Heritage; never a second one to the same person on the same video, never inside a thread.
+ROAST = "roast"
+NO_ROAST = re.compile(
+    r"\b(kill|die|dead|shoot|stab|bomb|rape|hang yourself|kys|find you|address|dox\w*|"
+    r"sex\w*|nude\w*|porn\w*|dick|pussy|boobs?|"
+    r"go back to|your country|your people|your kind|terrorist\w*|nazi\w*|"
+    r"subscribe to me|check my channel|my channel|whatsapp|telegram|crypto|giveaway|http\S*|www\.)\b", re.I)
+PROFANITY = re.compile(r"\b(fuck\w*|shit\w*|bitch\w*|ass(hole)?|damn|crap|bastard\w*|wtf|stfu)\b", re.I)
+PERSONAL_JAB = re.compile(
+    r"\b(you('re| are)|ur|u r) (an? )?(stupid|dumb|idiot\w*|moron\w*|loser\w*|ugly|fat|clown|pathetic|braindead|"
+    r"illiterate|ignorant|clueless|sad|lonely|jealous)\b|\b(your (mom|mum|mother|face|english|accent|grammar|iq|brain))\b|"
+    r"\b(idiot|moron|loser|clown|braindead)\b", re.I)
+
+
+def roast_ok(channel, comment: dict, reply: str, rows: list[dict]) -> bool:
+    """True when a comeback may be drafted for this comment (see ROAST rules above)."""
+    text = comment.get("text") or ""
+    if channel.key == "islamheritage" or "." in comment["platform_comment_id"]:
+        return False
+    if NO_ROAST.search(text) or HARDSHIP.search(text):
+        return False
+    if PROFANITY.search(reply or "") or PERSONAL_JAB.search(reply or ""):
+        return False
+    author = (comment.get("author") or "").strip().lower()
+    return not any(r["id"] != comment["id"] and r.get("flag_reason") == ROAST
+                   and (not author or (r.get("author") or "").strip().lower() == author) for r in rows)
+
+
 REPLY_SCHEMA = {
     "type": "object", "additionalProperties": False, "required": ["replies"],
     "properties": {"replies": {"type": "array", "items": {
         "type": "object", "additionalProperties": False,
-        "required": ["id", "reply", "skip", "hold", "suggested_topic"],
+        "required": ["id", "reply", "skip", "hold", "hostile", "suggested_topic"],
         "properties": {
             "id": {"type": "integer"},
             "reply": {"type": "string"},
             "skip": {"type": "boolean", "description": "true for spam, pure insults, or a thread that has naturally ended"},
             "hold": {"type": "boolean", "description": "true when the commenter shares personal hardship or asks something the owner must answer"},
+            "hostile": {"type": "boolean", "description": "true when the reply is a comeback to a dismissive, hostile-but-harmless comment"},
             "suggested_topic": {"type": "string", "description": "a video topic the comment asks for, as a short title; empty string if none"},
         }}}},
 }
@@ -181,6 +213,19 @@ def save_suggestion(db, channel, topic: str, comment: dict) -> None:
     log.info("engage[%s]: topic suggestion saved: %s", channel.key, topic)
 
 
+COMEBACK_RULES = (
+    "Hostile but harmless comments (dismissive, 'AI garbage', 'nobody cares', 'this is trash', 'boring') get ONE "
+    "short witty comeback with hostile=true: light sarcasm, playful and confident, never defensive, ideally a fun "
+    "fact from the video. Roast the take, never the person: nothing about their intelligence, looks, identity, "
+    "religion, nationality, language or gender, no swearing, nothing that could read as bullying or harassment. "
+    "Examples: 'And yet here you are, three comments deep. Mars is still red, by the way.' / "
+    "'Garbage that knows Mars rusts. Tough crowd!' If the comment has a threat, hate speech, slurs, sexual content, "
+    "spam or mentions hardship, or you are unsure, skip=true instead. A comeback never continues a thread.\n"
+)
+POLITE_RULES = ("Rude or dismissive comments: skip=true, or at most one calm, polite line. Never sarcasm here, "
+                "hostile=false.\n")
+
+
 def build_prompt(channel, tone, ctx) -> str:
     return (
         "Write a reply to each comment below as the person who runs this channel, typing quickly on a phone.\n"
@@ -196,7 +241,9 @@ def build_prompt(channel, tone, ctx) -> str:
         "- Reply in the commenter's language when it is clear, otherwise English.\n"
         "Examples of the right feel: 'Haha yes, Russian cases are wild.' / 'Shio! And en in compounds like 食塩.' / "
         "'Nice, good luck with the Finnish!' / 'On the list, thanks!'\n"
-        "skip=true for spam, pure insults, or a thread that has naturally ended (e.g. a plain 'thanks'). "
+        + (POLITE_RULES if channel.key == "islamheritage" else COMEBACK_RULES) +
+        "skip=true for spam, threats, slurs, pure insults about the channel owner, or a thread that has naturally "
+        "ended (e.g. a plain 'thanks'). "
         "On facebook, reply to EVERY comment, even 'first!', 'nice' or an emoji (a few warm words is enough): "
         "skip there only clear spam, scams or abuse.\n"
         "hold=true (still write a kind short draft) when the commenter shares personal hardship (layoff, illness, money "
@@ -270,7 +317,7 @@ def engage_channel(db, channel, draft=True):
         item = {"id": c["id"], "platform": c["platform"], "author": c.get("author"), "comment": c["text"][:1500]}
         if "." in c["platform_comment_id"]:
             rows = _thread_rows(db, c)
-            if _turns(rows) >= MAX_TURNS:
+            if _turns(rows) >= MAX_TURNS or any(r.get("flag_reason") == ROAST for r in rows):
                 db.update("comments", {"id": c["id"]}, {"reply_status": "skipped"})
                 continue
             item["thread"] = _history(rows, c["id"])
@@ -309,12 +356,19 @@ def engage_channel(db, channel, draft=True):
         if not d or d["skip"] or not d["reply"].strip():
             db.update("comments", {"id": c["id"]}, {"reply_status": "skipped"})
             continue
-        if d.get("suggested_topic"):
+        roast = bool(d.get("hostile"))
+        if roast and not roast_ok(channel, c, d["reply"], db.select("comments", {"publication_id": c["publication_id"]})):
+            log.info("engage[%s]: comeback skipped for %s (guard)", channel.key, c["id"])
+            db.update("comments", {"id": c["id"]}, {"reply_status": "skipped"})
+            continue
+        if d.get("suggested_topic") and not roast:
             try:
                 save_suggestion(db, channel, d["suggested_topic"], c)
             except Exception as e:
                 log.warning("topic suggestion not saved for %s: %s", c["id"], e)
         fields = {"draft_reply": humanize(d["reply"], c["platform"]) or d["reply"].strip(), "reply_status": "drafted"}
+        if roast:
+            fields["flag_reason"] = ROAST  # marks the one comeback per person per video; not flagged for review
         hard = HARDSHIP.search(c["text"] or "")
         if d.get("hold") or hard:
             fields.update(flagged=True, flag_reason="hold: " + (hard.group(0) if hard else "owner review"))

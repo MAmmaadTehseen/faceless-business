@@ -458,6 +458,10 @@ are absent. Review database ACLs/policies as well. The anon check does not test 
   updated to match. Hardship (layoff, illness, money, grief; model `hold` flag
   plus `HARDSHIP` regex backstop) stays a flagged draft for the owner. Islam Heritage (`auto_reply: false`) never
   auto-sends and its drafts get `ISLAM_RULES` (no rulings, sects, politics; "ask a qualified local scholar").
+- Comebacks (owner 2026-12-05): hostile-but-harmless comments (dismissive, "AI garbage", "boring") get ONE short
+  witty comeback (model `hostile` flag; row `flag_reason='roast'`, not flagged). Code guards in `engage.roast_ok`: never
+  with threats/sexual/hate markers/spam (`NO_ROAST`) or hardship in the comment, never profanity or personal jabs in
+  the reply, never on Islam Heritage (polite only), one per person per video, and a roast thread is never continued.
 - Owner approvals: dashboard Inbox > Held sets reply_status='approved' (+ edited draft_reply, flagged=false); engage
   posts every approved row under the thread root with its channel's account (no model call, no auto/daily gate,
   even with the budget guard closed), keeping 'approved' on failure until 3 attempts, then 'failed'.
