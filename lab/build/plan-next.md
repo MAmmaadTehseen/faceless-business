@@ -12,3 +12,14 @@
 - Cost analysis: one-off build cost vs per-Short cost, GitHub minutes, storage, monthly total at 1 and 2 Shorts a day, against the $100 budget.
 - Owner OK 2026-12-03: push lab code to a separate branch of the public repo for a GitHub test (no refs, no secrets, no private notes).
 - LunaRoute and Claude API must be switchable per step in the daily path; test both on the same Short and record cost and judge score.
+
+## Runs without the owner (owner rule 2026-12-04)
+Must keep running while API credit lasts, with nobody watching. Open gaps found so far:
+1. Chant used-word memory: was local only (GitHub picked "sun" twice). Fixed: passing words are committed back to shorts-test.
+2. Duel (science) style: every new topic needs a new scene + model built by hand. Not autonomous yet.
+   Plan: a parts library (people, vehicles, cups, meters, glasses, streets) + AI writes the data file and a tested model,
+   checks refuse anything unverifiable; fallback = skip the day, never publish unchecked.
+3. Publishing from the lab path does not exist yet (lab only renders). Needs the production uploader + schedule.
+4. Expiring things: Instagram tokens (~2026-12-28), YouTube refresh tokens (Testing mode = 7 days), GitHub disables
+   scheduled workflows after 60 days without commits (homelab dispatcher avoids it; needs keepalive), homelab power.
+5. Alerts only when a human is truly needed (token dead, budget hit, 3 failed days in a row).
