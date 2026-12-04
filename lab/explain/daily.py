@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 import subprocess
 import sys
@@ -57,7 +58,7 @@ PART_DOC = """Visual PART types (one per beat; every text short):
 - bignum: {"type":"bignum","value":"<= 9 chars, e.g. '8,849 m' or '1,200'","label":"<= 45 chars"}
 - compare: {"type":"compare","unit":"<= 24 chars","year":"e.g. '2023' or ''","a":{"label":"<= 14 chars","value":NUMBER,"display":"<= 9 chars"},"b":{...}}
 - scale: {"type":"scale","unit":"...","a":{"label","value":NUMBER,"display","icon":NAME or null},"b":{...}} (ratio between 1:1 and 1:25)
-- map: {"type":"map","countries":["Common English country names", 1-4],"label":"<= 40 chars"}
+- map: {"type":"map","countries":["Common English country names", 1-4],"label":"<= 40 chars","place":null or {"name":"Town, Region","lat":42.08,"lon":-70.94,"country":"one of countries"}} (a label naming a town/city/site needs place with its real coordinates; otherwise only countries are highlighted)
 - timeline: {"type":"timeline","points":[{"year":"1492","label":"<= 20 chars"}, 2-5 points, real years only]}
 - people: {"type":"people","left":POSE,"right":POSE,"label":"<= 30 chars"} POSE one of stand, wave, handshake, talk, listen, give, sit, walk (two plain white-line figures; an everyday scene only)
 - quote: {"type":"quote","text":"<= 160 chars","ref":"named source, <= 40 chars"}
@@ -283,7 +284,7 @@ def write_beats(cli, key, cfg, text, topic, facts, q, strict) -> dict:
               "companion as a figure; people beats are only for everyday good manners. Say 'peace be upon him' after the "
               "Prophet's name if you mention him.")
 
-    return cli.json_step("beats", p, BEATS_SCHEMA, max_tokens=4000, check=beats_check(key, cfg, facts, q))
+    return cli.json_step("beats", p, BEATS_SCHEMA, max_tokens=7000, check=beats_check(key, cfg, facts, q))
 
 
 METRIC_WORDS = ("land", "total", "water", "surface", "nominal", "ppp", "per capita", "gdp", "population", "metro", "metropolitan",
@@ -419,7 +420,44 @@ def run(a) -> dict:
     return res
 
 
+def geocode(name: str, country_name: str) -> tuple[float, float] | None:
+    """OpenStreetMap Nominatim lookup (one request, generic client name). None when unreachable or not found."""
+    import urllib.parse
+    q = urllib.parse.urlencode({"q": f"{name}, {country_name}", "format": "json", "limit": 1})
+    try:
+        r = urllib.request.Request(f"https://nominatim.openstreetmap.org/search?{q}", headers={"User-Agent": "shorts-lab/1.0"})
+        with urllib.request.urlopen(r, timeout=15) as resp:
+            js = json.loads(resp.read())
+        return (float(js[0]["lat"]), float(js[0]["lon"])) if js else None
+    except Exception:
+        return None
+
+
+def verify_places(d: dict, res: dict) -> None:
+    """Every map marker is checked against OpenStreetMap: a model coordinate more than 100 km off is replaced by the
+    looked-up one; when the place cannot be looked up the marker is dropped (countries stay highlighted)."""
+    for b in d["beats"]:
+        v = b.get("visual") or {}
+        pl = v.get("place") if v.get("type") == "map" else None
+        if not pl:
+            continue
+        got = geocode(pl["name"], pl["country"])
+        log = {"place": pl["name"], "model": [pl.get("lat"), pl.get("lon")], "osm": got}
+        if got is None:
+            v["place"] = None
+            log["action"] = "dropped"
+        else:
+            dist = math.dist((float(pl["lat"]), float(pl["lon"]) * math.cos(math.radians(got[0]))),
+                             (got[0], got[1] * math.cos(math.radians(got[0])))) * 111
+            if dist > 100:
+                pl["lat"], pl["lon"] = round(got[0], 4), round(got[1], 4)
+                log["action"] = f"corrected ({dist:.0f} km off)"
+        res.setdefault("places", []).append(log)
+
+
 def build_and_judge(cli, out, d, facts, rules, res) -> None:
+    verify_places(d, res)
+    (HERE / f"{d['id']}.json").write_text(json.dumps(d, indent=1, ensure_ascii=False))
     t0 = time.time()
     p = subprocess.run([sys.executable, str(HERE / "build.py"), d["id"], "all"], capture_output=True, text=True)
     res["build_seconds"] = round(res.get("build_seconds", 0) + time.time() - t0, 1)
@@ -448,7 +486,7 @@ def repair(cli, key, cfg, text, d, facts, q, res) -> dict:
          f"\n\n{PART_DOC}\nOnly these icons exist (no new ones): {sorted(d['icons'])}.\nSame rules as before: 6-9 beats, beat 1 is "
          f"one sentence (<= 12 words) with visual hook, last beat takeaway ending with exactly '{CTA[key]}', 85-115 words.\n"
          "Current data:\n" + json.dumps(cur, ensure_ascii=False))
-    return cli.json_step("repair", p, BEATS_SCHEMA, max_tokens=4000, check=beats_check(key, cfg, facts, q, set(d["icons"])))
+    return cli.json_step("repair", p, BEATS_SCHEMA, max_tokens=7000, check=beats_check(key, cfg, facts, q, set(d["icons"])))
 
 
 def main():

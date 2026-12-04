@@ -193,6 +193,13 @@ def data_errors(d: dict, strict: bool = False) -> list[str]:
             for c in cs:
                 if country(c) is None:
                     e.append(f"beat {n}: unknown country {c!r} (use the common English name)")
+            pl = v.get("place")
+            if pl:   # a named town/city gets its own marker, which must lie inside its country
+                lat, lon = _num(pl.get("lat")), _num(pl.get("lon"))
+                if not pl.get("name") or lat is None or lon is None or pl.get("country") not in cs:
+                    e.append(f"beat {n}: map.place needs name, numeric lat and lon, and a country from map.countries")
+                elif country(pl["country"]) is not None and not in_country(lon, lat, pl["country"]):
+                    e.append(f"beat {n}: map.place {pl['name']!r} at lat {lat}, lon {lon} is not inside {pl['country']}; give its real coordinates")
         if t == "timeline":
             pts = v.get("points") or []
             if not 2 <= len(pts) <= 5:
@@ -260,7 +267,22 @@ def _rings(f) -> list[list[tuple[float, float]]]:
     return [ring for poly in polys for ring in poly[:1]]
 
 
-def map_geometry(names: list[str], box: dict) -> dict:
+def in_country(lon: float, lat: float, name: str) -> bool:
+    """Point-in-polygon (ray casting) over every outer ring of the Natural Earth country."""
+    f = country(name)
+    if f is None:
+        return False
+    for ring in _rings(f):
+        inside = False
+        for (x1, y1), (x2, y2) in zip(ring, ring[1:] + ring[:1]):
+            if (y1 > lat) != (y2 > lat) and lon < x1 + (lat - y1) * (x2 - x1) / (y2 - y1):
+                inside = not inside
+        if inside:
+            return True
+    return False
+
+
+def map_geometry(names: list[str], box: dict, place: dict | None = None) -> dict:
     """Equirectangular view framed on the named countries (largest polygon each), paths in screen px."""
     feats = [country(n) for n in names]
     pts = []
@@ -309,13 +331,12 @@ def map_geometry(names: list[str], box: dict) -> dict:
         else:
             land.append(item)
     uniq = [{"d": it["d"]} for it in land]
-    # label anchor: centroid of each highlighted country's main ring, clamped into the box
+    # a marker only for a named place with checked coordinates (production run 47326134747 put 'Whitman,
+    # Massachusetts' at the centre of the US: country centroids are never drawn as pins any more)
     anchors = []
-    for i, f in enumerate(feats):
-        r = sorted(_rings(f), key=len, reverse=True)[0]
-        x, y = P(sum(p[0] for p in r) / len(r), sum(p[1] for p in r) / len(r))
-        anchors.append([round(min(max(x, box["x"] + 40), box["x"] + box["w"] - 40), 1),
-                        round(min(max(y, box["y"] + 40), box["y"] + box["h"] - 40), 1)])
+    if place:
+        x, y = P(float(place["lon"]), float(place["lat"]))
+        anchors.append([round(x, 1), round(y, 1)])
     return {"land": uniq, "high": [{"d": h["d"], "i": h["hi"]} for h in sorted(high, key=lambda h: h["hi"])],
             "anchors": anchors, "clip": box}
 
@@ -398,7 +419,10 @@ def part_geometry(L: Layout, i: int, v: dict, d: dict, show: tuple[int, int], ta
                 L.errors.append(f"{what}: internal layout (bar too tall)")
     elif t == "map":
         box = {"x": S["x"] + 10, "y": S["y"] + 20, "w": S["w"] - 20, "h": 600}
-        g.update(map_geometry(v["countries"], box))
+        g.update(map_geometry(v["countries"], box, v.get("place")))
+        for x, y in g["anchors"]:
+            if not (box["x"] + 20 <= x <= box["x"] + box["w"] - 20 and box["y"] + 20 <= y <= box["y"] + box["h"] - 20):
+                L.errors.append(f"{what}: the place marker falls outside the map view")
         L.block(f"b{i}lab", v.get("label") or ", ".join(v["countries"]), cx, S["y"] + 650, 800, 2, range(58, 35, -4),
                 show=show, what=what + " label")
     elif t == "timeline":
