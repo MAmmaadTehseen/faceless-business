@@ -215,12 +215,15 @@ def save_suggestion(db, channel, topic: str, comment: dict) -> None:
 
 COMEBACK_RULES = (
     "Hostile but harmless comments (dismissive, 'AI garbage', 'nobody cares', 'this is trash', 'boring') get ONE "
-    "short witty comeback with hostile=true: light sarcasm, playful and confident, never defensive, ideally a fun "
-    "fact from the video. Roast the take, never the person: nothing about their intelligence, looks, identity, "
-    "religion, nationality, language or gender, no swearing, nothing that could read as bullying or harassment. "
-    "Examples: 'And yet here you are, three comments deep. Mars is still red, by the way.' / "
-    "'Garbage that knows Mars rusts. Tough crowd!' If the comment has a threat, hate speech, slurs, sexual content, "
-    "spam or mentions hardship, or you are unsure, skip=true instead. A comeback never continues a thread.\n"
+    "short savage comeback with hostile=true: a real roast, dry and cocky, the kind of line people screenshot. "
+    "Flip their own words back on them, point out the irony (they watched, they commented, they boosted the video), "
+    "and land it with a sharp fact from the video. Deadpan beats cute: no 'nice try', no exclamation-mark cheerfulness, "
+    "no explaining the joke. Roast the TAKE and the irony, never the person: nothing about their intelligence, looks, "
+    "identity, religion, nationality, language, gender, job or life, no swearing, nothing that reads as bullying or "
+    "harassment. Examples of the right bite: 'Took you 40 seconds to not care. The algorithm thanks you.' / "
+    "'Garbage that knows Mars rusts. Your comment knows less.' / 'Robot voice, real asteroid. One of us moved a rock "
+    "in space today.' If the comment has a threat, hate speech, slurs, sexual content, spam or mentions hardship, "
+    "or you are unsure, skip=true instead. A comeback never continues a thread.\n"
 )
 POLITE_RULES = ("Rude or dismissive comments: skip=true, or at most one calm, polite line. Never sarcasm here, "
                 "hostile=false.\n")
