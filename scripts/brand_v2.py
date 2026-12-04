@@ -1,7 +1,7 @@
 """Render brand assets for the 5 new channels via headless Chrome (HTML/SVG -> PNG)."""
 import subprocess, sys, pathlib
 
-FONTS = pathlib.Path('/home/ammaad/Documents/faceless-business/assets/fonts/ofl')
+FONTS = pathlib.Path(__file__).resolve().parent.parent / 'assets/fonts/ofl'
 OUT = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else 'out')
 OUT.mkdir(parents=True, exist_ok=True)
 
