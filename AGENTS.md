@@ -473,5 +473,10 @@ are absent. Review database ACLs/policies as well. The anon check does not test 
   in the last 7 days (max 5), booked in the quota ledger and skipped while < 3000 units remain (~340 units/day).
   Engage runs only for channels with new comments or approved replies. engage.yml shares concurrency group
   `comments` so the two never reply twice. A new channel key needs its secrets in comments.yml too.
+- Question first-comments (owner 2026-12-04): `pipeline/publish/first_comment.py`. Child Shorts' link comment starts
+  with a short question; standalone/lab Shorts get a question comment once public (comment poll YouTube turn, max 3
+  per run, 50 units each, skipped under 3000 units left, setting `yt_question_comment_<video id>` marks it). Fixed
+  per-channel QUESTIONS (no model); channel.json `first_comment_questions` overrides; setting
+  `question_comments_enabled` (default true) turns it off. Roughly 15 Shorts/day -> ~750 units/day when quota allows.
 - Cost: model `claude-sonnet-5-5` on anthropic (`LLM_MODEL_REPLY` overrides), one batched call per channel per run,
   hard cap setting `engage_budget_usd` (default 10) of month-to-date `engage` costs. Measured Oct-Dec 2026: $0.09 total.

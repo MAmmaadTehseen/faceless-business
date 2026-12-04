@@ -16,6 +16,7 @@ from datetime import datetime, timedelta, timezone
 
 from ..common import log
 from . import youtube
+from .first_comment import link_question
 from .quota import reserve
 
 COMMENT_COST = 50
@@ -61,7 +62,7 @@ def comment_long_links(db, channel) -> int:
         try:
             youtube.yt().commentThreads().insert(part="snippet", body={"snippet": {
                 "videoId": p["platform_id"],
-                "topLevelComment": {"snippet": {"textOriginal": comment_text(channel, parent.get("title") or "", url)}}}}).execute()
+                "topLevelComment": {"snippet": {"textOriginal": link_question(channel, p["platform_id"], comment_text(channel, parent.get("title") or "", url))}}}}).execute()
             done += 1
         except Exception as e:
             log.warning("short link comment failed for %s (%s); not retried", p["platform_id"], type(e).__name__)

@@ -139,7 +139,13 @@ def poll_youtube(db, channel, now):
             groups.append((vid, youtube.thread_replies(root)))
         except Exception as e:
             log.warning("comment poll[%s]: follow-up read failed for %s: %s", channel.key, root, e)
-    return _store(db, "youtube", groups)
+    found = _store(db, "youtube", groups)
+    try:
+        from .publish.first_comment import ask_questions
+        ask_questions(db, channel, now)
+    except Exception as e:
+        log.warning("comment poll[%s]: question comments skipped: %s", channel.key, e)
+    return found
 
 
 def poll_channel(db, channel, now=None):
