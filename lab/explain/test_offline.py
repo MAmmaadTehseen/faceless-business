@@ -146,3 +146,32 @@ h = json.loads(json.dumps(d))
 h["beats"][0]["say"] = "Who works longer hours, Japan or the UK? Most people guess wrong."
 assert EB.layout_errors(h) == [] and h["beats"][0]["say"] == "Who works longer hours, Japan or the UK?"
 print("auto-fix tests ok")
+
+# cheap-model-first with fallback, icon library (no network)
+import tempfile  # noqa: E402
+
+
+class FakeCli:
+    cfg = {"steps": {"beats": "lunaroute:glm-5.3", "beats_fb": "anthropic:claude-sonnet-5-5"}}
+
+    def __init__(self):
+        self.calls = []
+
+    def json_step(self, step, *a, **k):
+        self.calls.append(step)
+        if step == "beats":
+            raise DY.StepFailed("invalid after one repair")
+        return {"ok": step}
+
+
+fc = FakeCli()
+assert DY.step_fb(fc, "beats", "p", {}) == {"ok": "beats_fb"} and fc.calls == ["beats", "beats_fb"]
+with tempfile.TemporaryDirectory() as td:
+    DY.ICON_DIR = Path(td)
+    DY.save_icons("worldinnumbers", {"Clock": {"shapes": [{"t": "circle"}]}, "bad": {"shapes": []}},
+                  [{"icon": "Clock", "matches": True}, {"icon": "bad", "matches": False}])
+    assert list(DY.icon_library("worldinnumbers")) == ["clock"]
+    res = {}
+    assert DY.checked_icon(None, "clock", "a clock", Path(td), res, "worldinnumbers") == {"shapes": [{"t": "circle"}]}
+    assert res["icons_reused"] == ["clock"]
+print("cost-path tests ok")

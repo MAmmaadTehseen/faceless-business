@@ -788,6 +788,7 @@ def video(sp, out: Path, concurrency: int = 6) -> dict:
     kit.sh(["ffmpeg", "-y", "-v", "error", "-i", final, "-vf",
             f"fps=1,scale=270:-1,drawtext=fontfile={FONT}:text='%{{pts\\:hms}}':x=8:y=8:fontsize=22:fontcolor=white:box=1:boxcolor=black@0.6,"
             f"tile={cols}x{rows}", "-frames:v", "1", "-q:v", "3", out / "sheet.jpg"])
+    judge_images(out)
     stats = json.loads((out / "audio_stats.json").read_text())
     stats["render_seconds"] = round(render_s, 1)
     kit.write_meta(sp, out, stats)
@@ -795,6 +796,18 @@ def video(sp, out: Path, concurrency: int = 6) -> dict:
     res = check_explain.run(sp, out)
     print(json.dumps(res, indent=1, default=str))
     return res
+
+
+def judge_images(out: Path) -> None:
+    """Smaller copies for the AI judge (fewer image tokens, same content): the contact sheet at most 1400 px on its long
+    side, frame 0 at 540x960."""
+    from PIL import Image
+    sh = Image.open(out / "sheet.jpg").convert("RGB")
+    k = 1400 / max(sh.size)
+    if k < 1:
+        sh = sh.resize((round(sh.width * k), round(sh.height * k)), Image.LANCZOS)
+    sh.save(out / "sheet_judge.jpg", quality=85)
+    Image.open(out / "frame0.png").convert("RGB").resize((540, 960), Image.LANCZOS).save(out / "frame0_judge.jpg", quality=88)
 
 
 def main():
