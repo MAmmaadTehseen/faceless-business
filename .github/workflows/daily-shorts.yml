@@ -16,7 +16,7 @@ on:
       channel:
         description: "Channel (all = every enabled channel)"
         type: choice
-        options: [all, tentongues, worldinnumbers, howitworksdrawn, hiddenpowers, whereitallbegan, islamheritage]
+        options: [all, tentongues, escapevelocity, worldinnumbers, howitworksdrawn, hiddenpowers, whereitallbegan, islamheritage]
         default: all
       dry_run:
         description: "Make and check, but do not post"
@@ -67,6 +67,7 @@ jobs:
       matrix:
         include:
           - { channel: tentongues, key: TENTONGUES, style: chant, review: 0 }
+          - { channel: escapevelocity, key: ESCAPEVELOCITY, style: explain, review: 0 }
           - { channel: worldinnumbers, key: WORLDINNUMBERS, style: explain, review: 0 }
           - { channel: howitworksdrawn, key: HOWITWORKSDRAWN, style: explain, review: 0 }
           - { channel: hiddenpowers, key: HIDDENPOWERS, style: explain, review: 0 }
