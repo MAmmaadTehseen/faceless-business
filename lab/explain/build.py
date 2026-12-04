@@ -53,7 +53,7 @@ SRC = {"x": 56, "y": 1262, "w": 864, "h": 46}
 CAP = {"y": 1392, "size": 76, "gap": 30, "pad": 14}
 CAP_BOX = {"x": 70, "y": 1318, "w": 850, "h": 110}
 # Kokoro speed per voice so every channel lands near 170-180 wpm (af_nicole is a slow, breathy voice: ~108 wpm at 1.0)
-VOICE_SPEED = {"bf_emma": 1.15, "af_sarah": 1.1, "am_onyx": 1.05, "bm_fable": 1.16}
+VOICE_SPEED = {"bf_emma": 1.15, "af_sarah": 1.1, "am_onyx": 1.05, "bm_fable": 1.16, "am_adam": 1.16, "af_aoede": 1.2}
 PARTS = ("hook", "icon", "bignum", "compare", "map", "timeline", "scale", "people", "quote", "verdict", "takeaway")
 POSES = ("stand", "wave", "handshake", "talk", "listen", "give", "sit", "walk")
 
