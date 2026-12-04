@@ -4,6 +4,9 @@ import { videoShorts } from "@/lib/video-detail";
 import { AutoFilters } from "@/components/AutoFilters";
 import { CHANNELS, parseChannelFilter, ACTIVE_CHANNELS, channelMeta } from "@/lib/channels";
 import { ActionButton } from "@/components/ActionButton";
+import { getIdeas } from "@/lib/ideas";
+import { DismissIdea } from "@/components/IdeaRow";
+import { RelativeTime } from "@/components/RelativeTime";
 import { FilterSheet } from "@/components/FilterSheet";
 import { ReplaceLink as Link } from "@/components/ReplaceLink";
 import { db } from "@/lib/supabase";
@@ -22,6 +25,7 @@ export default async function InboxPage({
 }) {
   const sp = await scopedSearch(await searchParams);
   const { platform = "", tab = "pending", days = "all" } = sp;
+  if (tab === "ideas") return <IdeasView owner={await isOwner()} channel={parseChannelFilter(sp.channel)} tabs={tabLinks(sp, tab)} />;
   const channel = parseChannelFilter(sp.channel);
   // Channel lives on content, two joins away; over-fetch when filtering and trim in code.
   let q = db()
@@ -93,18 +97,7 @@ export default async function InboxPage({
       <PageHeader
         title="Inbox"
         action={
-          <div className="flex flex-wrap gap-2">
-            {["held", "pending", "replied", "flagged", "all"].map((t) => (
-              <Link
-                className={`btn ${tab === t ? "bg-card-2 text-fg" : "text-muted"}`}
-                key={t}
-                scroll={false}
-                href={`?${new URLSearchParams({ ...sp, tab: t })}`}
-              >
-                {t[0].toUpperCase() + t.slice(1)}
-              </Link>
-            ))}
-          </div>
+          tabLinks(sp, tab)
         }
       />
 <div className="hero"><p className="hero-label">{tab === "held" ? "Held replies: approve or skip" : tab === "pending" ? "Awaiting a reply" : "Conversations in this view"}</p><p className="hero-value">{<Count value={comments.length}/>}</p></div>
@@ -146,4 +139,40 @@ export default async function InboxPage({
       </div>
     </div>
   );
+}
+
+const TABS = ["held", "pending", "replied", "flagged", "all", "ideas"];
+function tabLinks(sp: Record<string, string>, tab: string) {
+  return <div className="flex flex-wrap gap-2">
+    {TABS.map((t) => (
+      <Link className={`btn ${tab === t ? "bg-card-2 text-fg" : "text-muted"}`} key={t} scroll={false}
+        href={`?${new URLSearchParams({ ...sp, tab: t })}`}>
+        {t[0].toUpperCase() + t.slice(1)}
+      </Link>
+    ))}
+  </div>;
+}
+
+/** Viewers' video ideas taken from comments by the comments engine. */
+async function IdeasView({ owner, channel, tabs }: { owner: boolean; channel: string; tabs: React.ReactNode }) {
+  const ideas = (await getIdeas().catch(() => [])).filter((i) => channel === "all" || i.channel === channel);
+  const open = ideas.filter((i) => i.status === "new");
+  return <div>
+    <PageHeader title="Inbox" action={tabs} />
+    <div className="hero"><p className="hero-label">Video ideas from viewers&apos; comments</p><p className="hero-value"><Count value={open.length} /></p></div>
+    {ideas.length === 0 && <div className="card text-sm text-muted">No ideas yet. The comments engine saves one when a viewer suggests a topic.</div>}
+    <div className="space-y-3">
+      {ideas.map((i) => <div key={`${i.source}-${i.ref}`} className="card space-y-1 text-sm" style={i.status === "new" ? undefined : { opacity: 0.6 }}>
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <b className="text-base">{i.topic}</b>
+          <span className="text-xs text-muted">{channelMeta(i.channel)?.short ?? i.channel}{i.platform ? ` · ${i.platform}` : ""}</span>
+          <span className="text-xs text-muted"><RelativeTime value={i.at} /></span>
+          <span className="flex-1" />
+          {i.status !== "new" ? <span className="text-xs text-muted">{i.status}</span>
+            : owner && <DismissIdea source={i.source} refId={i.ref} channel={i.channel} topic={i.topic} />}
+        </div>
+        {i.comment && <p className="text-muted">&ldquo;{i.comment}&rdquo;</p>}
+      </div>)}
+    </div>
+  </div>;
 }
