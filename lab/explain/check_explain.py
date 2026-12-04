@@ -82,6 +82,18 @@ def run(sp, out: Path) -> dict:
                 bad.append((p["type"], {k: round(v) for k, v in b.items()}))
     ok("parts_inside_stage", not bad, bad[:3] or "all parts inside the stage")
     n = props["frames"]
+    # picture zone never empty: on every frame the stage holds real ink (text, art, chart), not just background
+    w, h = 270, 480
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(final), "-vf", f"scale={w}:{h},format=gray", "-f", "rawvideo", "-"],
+                         capture_output=True).stdout
+    fr = np.frombuffer(raw, np.uint8).reshape(-1, h, w).astype(np.float32)
+    sx0, sx1 = S["x"] // 4, eb.TEXT_X1 // 4
+    sy0, sy1 = S["y"] // 4, (S["y"] + S["h"]) // 4
+    z = fr[:, sy0:sy1, sx0:sx1]
+    ink = ((np.abs(np.diff(z, axis=2))[:, :-1, :] + np.abs(np.diff(z, axis=1))[:, :, :-1]) > 40).mean(axis=(1, 2)) * 100
+    worst = int(np.argmin(ink))
+    ok("picture_zone_never_empty_>=1%", float(ink.min()) >= 1.0,
+       {"min_pct": round(float(ink.min()), 2), "at_frame": worst, "at_s": round(worst / 30, 2)})
     f0 = _frame(final, 0, out / "_f0.png")
     f3 = _frame(final, 3, out / "_f3.png")
     mv = float((np.abs(f0 - f3).max(axis=2) > 18).mean())
