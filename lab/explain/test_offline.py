@@ -35,3 +35,38 @@ assert any(p.exists() for p in EB.AR_FONTS), "Arabic font missing"
 assert EB.tw("بِسْمِ ٱللَّهِ", 60) > 100
 assert DY.reliable("https://www.britannica.com/animal/blue-whale") and not DY.reliable("https://example.com/x")
 print("explain offline tests: ok")
+
+# viewer suggestions (mocked settings row; no network)
+import os  # noqa: E402
+sys.path.insert(0, str(HERE.parent / "kit"))
+import suggest  # noqa: E402
+for k in ("SUPABASE_URL", "SUPABASE_SERVICE_KEY"):
+    os.environ.pop(k, None)
+assert suggest.new_topics("worldinnumbers") == [] and suggest.mark_used("worldinnumbers", "x") is False
+os.environ.update(SUPABASE_URL="https://example.invalid", SUPABASE_SERVICE_KEY="test")
+store = {"topic_suggestions_worldinnumbers": [
+    {"topic": "Nile vs Amazon length", "comment_id": "c1", "platform": "youtube", "comment": "do the Nile", "at": "t1", "status": "new"},
+    {"topic": "Old idea", "comment_id": "c0", "platform": "youtube", "comment": "", "at": "t0", "status": "used"},
+    {"topic": "Tallest volcano", "comment_id": "c2", "platform": "instagram", "comment": "", "at": "t2", "status": "new"}]}
+calls = []
+
+
+def fake(method, path, body=None, extra=None):
+    name = path.split("key=eq.")[1]
+    calls.append(method)
+    if method == "GET":
+        return [{"value": json.loads(json.dumps(store[name]))}] if name in store else []
+    store[name] = body["value"]
+
+
+suggest._req = fake
+assert suggest.new_topics("worldinnumbers") == ["Tallest volcano", "Nile vs Amazon length"]   # newest first, 'new' only
+assert suggest.new_topics("hiddenpowers") == []
+assert suggest.mark_used("worldinnumbers", "nile vs amazon length") is True and calls[-1] == "PATCH"
+assert [i["status"] for i in store["topic_suggestions_worldinnumbers"]] == ["used", "used", "new"]
+assert suggest.mark_used("worldinnumbers", "not there") is False
+suggest._req = lambda *a, **k: (_ for _ in ()).throw(OSError("down"))
+assert suggest.new_topics("worldinnumbers") == []   # a broken suggestion box never blocks the day
+for k in ("SUPABASE_URL", "SUPABASE_SERVICE_KEY"):
+    os.environ.pop(k, None)
+print("suggestion tests ok")

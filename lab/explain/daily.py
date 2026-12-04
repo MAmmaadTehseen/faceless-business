@@ -139,19 +139,27 @@ def quran_verse(ref: str) -> dict | None:
 
 
 # ------------------------------------------------------------------ steps
-def pick_topics(cli, key, text, used) -> list[dict]:
+def pick_topics(cli, key, text, used, suggestions=()) -> list[dict]:
     sch = {"type": "object", "required": ["topics"], "properties": {"topics": {"type": "array", "items": {
-        "type": "object", "required": ["topic", "format"], "properties": {"topic": {"type": "string"}, "format": {"type": "string"}}}}}}
+        "type": "object", "required": ["topic", "format"], "properties": {"topic": {"type": "string"}, "format": {"type": "string"},
+                                                                        "from_suggestion": {"type": "string"}}}}}}
+    sug = [x for x in suggestions if x.strip().lower() not in used]
 
     def ok(o):
         t = [x["topic"].strip().lower() for x in o["topics"]]
-        return [f"'{x}' was used before" for x in t if x in used] + (["give 5 different topics"] if len(set(t)) < 5 else [])
+        bad = [x.get("from_suggestion") for x in o["topics"] if x.get("from_suggestion") and x["from_suggestion"] not in sug]
+        return [f"'{x}' was used before" for x in t if x in used] + (["give 5 different topics"] if len(set(t)) < 5 else []) + \
+            [f"from_suggestion {x!r} must be copied exactly from the viewer list, or ''" for x in bad]
+    extra = ("\nViewers asked for these topics in comments: " + json.dumps(sug, ensure_ascii=False) + ". Put the ones that fit this "
+             "channel's brief and rules AND are well documented first (you may tighten the wording into a short noun phrase), and "
+             "set from_suggestion to the viewer text exactly as given; skip any that do not fit. Other topics: from_suggestion ''."
+             ) if sug else ""
     got = cli.json_step("topic", (
         f"{text}\n\nPick 5 topics for today's 35-second Short on this channel, best first. Each must be one specific, "
         "surprising, well-documented thing (a named place, object, animal, event, word or person) whose key facts are "
         "settled and easy to check in an encyclopaedia, with at least one concrete number or date. No current news, no "
         "politics, nothing disputed. Prefer what many people search for. Each topic: a short noun phrase (<= 60 chars) + its "
-        f"format. Never use: {', '.join(used[-200:]) or 'nothing yet'}."), sch, max_tokens=800, check=ok)
+        f"format. Never use: {', '.join(used[-200:]) or 'nothing yet'}." + extra), sch, max_tokens=900, check=ok)
     return got["topics"][:5]
 
 
@@ -327,7 +335,10 @@ def run(a) -> dict:
     res: dict = {"id": did, "channel": key, "started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "rejected": []}
     uf = HERE / f"used_{key}.json"
     used = [x.lower() for x in (json.loads(uf.read_text()) if uf.exists() else [])]
-    topics = [{"topic": a.topic, "format": "any"}] if a.topic else pick_topics(cli, key, text, used)
+    import suggest   # lab/kit/suggest.py: viewer ideas from comments (skipped quietly without Supabase env)
+    sug = [] if a.topic else suggest.new_topics(key)
+    res["suggestions_offered"] = len(sug)
+    topics = [{"topic": a.topic, "format": "any"}] if a.topic else pick_topics(cli, key, text, used, sug)
     for topic in topics[:3]:
         try:
             facts, q = facts_for(cli, key, text, topic, strict, res)
@@ -357,7 +368,8 @@ def run(a) -> dict:
     if errs:
         raise StepFailed(f"layout after icons: {errs[:4]}")
     (HERE / f"{did}.json").write_text(json.dumps(d, indent=1, ensure_ascii=False))
-    res.update({"topic": topic["topic"], "data_file": f"lab/explain/{did}.json", "facts": len(facts)})
+    res.update({"topic": topic["topic"], "data_file": f"lab/explain/{did}.json", "facts": len(facts),
+                "suggestion": topic.get("from_suggestion") or None})
     t0 = time.time()
     p = subprocess.run([sys.executable, str(HERE / "build.py"), did, "all"], capture_output=True, text=True)
     res["build_seconds"] = round(time.time() - t0, 1)
@@ -395,6 +407,10 @@ def main():
         used = json.loads(uf.read_text()) if uf.exists() else []
         if res["topic"].lower() not in [x.lower() for x in used]:
             uf.write_text(json.dumps(used + [res["topic"]], indent=0, ensure_ascii=False))
+        if res.get("suggestion"):   # a viewer's idea became a passing Short: close it in the suggestion box
+            sys.path.insert(0, str(LAB / "kit"))
+            import suggest
+            res["suggestion_marked"] = suggest.mark_used(a.channel, res["suggestion"])
     (out / "result.json").write_text(json.dumps(res, indent=1, ensure_ascii=False))
     print(json.dumps({k: v for k, v in res.items() if k != "trace"}, indent=1, ensure_ascii=False))
     sys.exit(0 if res.get("pass") else 1)
