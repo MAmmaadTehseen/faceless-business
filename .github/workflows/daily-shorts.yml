@@ -227,6 +227,7 @@ jobs:
         run: |
           git config user.name "lab-bot"; git config user.email "lab-bot@users.noreply.github.com"
           cp "$UF" /tmp/used_new.json
+          if [ -f "lab/explain/icons/${{ matrix.channel }}.json" ]; then cp "lab/explain/icons/${{ matrix.channel }}.json" /tmp/icons_new.json; fi
           LC=lab/chant/lang_counts.json
           if [ "${{ matrix.style }}" = chant ]; then cp $LC /tmp/lang_now.json; fi
           for i in 1 2 3 4 5; do
@@ -235,6 +236,11 @@ jobs:
             if [ -f /tmp/lang_now.json ]; then
               python -c "import json;b=json.load(open('/tmp/lang_base.json'));n=json.load(open('/tmp/lang_now.json'));f='$LC';c=json.load(open(f));[c.__setitem__(k,c.get(k,0)+n[k]-b.get(k,0)) for k in n];open(f,'w').write(json.dumps(c,indent=0,sort_keys=True))"
               git add $LC
+            fi
+            IF="lab/explain/icons/${{ matrix.channel }}.json"
+            if [ -f /tmp/icons_new.json ]; then
+              python -c "import json,os,sys;f=sys.argv[1];c=json.load(open(f)) if os.path.exists(f) else {};c.update(json.load(open('/tmp/icons_new.json')));os.makedirs(os.path.dirname(f),exist_ok=True);open(f,'w').write(json.dumps(c,ensure_ascii=False))" "$IF"
+              git add "$IF"
             fi
             git add "$UF"; git diff --cached --quiet && break
             git commit -qm "used words [skip ci]" && git push -q origin shorts-test && break

@@ -19,7 +19,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-RUN_USD = 0.33  # an average Short incl. the usual repair round (each run is still hard-capped by its own --max-usd 0.60)
+RUN_USD = 0.20  # measured average Short incl. repairs (explain ~0.16, Ten Tongues ~0.10), 2026-12-04 (each run is still hard-capped by its own --max-usd 0.60)
 
 
 def client():
