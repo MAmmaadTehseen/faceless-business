@@ -67,9 +67,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
             <Donut slices={[{ label: c.short, value: views, color: accentCss(c) }, { label: "Other channels", value: Math.max(0, analytics.total.views - views) || (views ? 0 : 1), color: "var(--border)" }]} size={52} label={`${c.short} share of views`} />
             <span style={{ minWidth: 0 }}>
               <Link href={`/?channel=${c.key}`} className="name">{c.short}</Link><br />
-              <span className="meta">{h?.queued ?? 0} topics queued</span><br />
+              <span className="meta">{c.lab ? c.schedule : `${h?.queued ?? 0} topics queued`}</span><br />
               <span className={`cr-pill ${h?.level === "alert" ? "bad" : h?.level === "warn" ? "warn" : "ok"}`}>{h?.level === "alert" ? "Last run failed" : h?.level === "warn" ? "Check" : "Healthy"}</span>
-              {owner && <span style={{ marginLeft: 8 }}><ActionSheet label="Run"><div className="grid gap-2"><ActionButton action="produce" label="Produce now" channel={c.key} configured={configured} /><ActionButton action="shorts" label="Daily Short now" channel={c.key} configured={configured} /></div></ActionSheet></span>}
+              {owner && <span style={{ marginLeft: 8 }}><ActionSheet label="Run"><div className="grid gap-2">{c.lab ? <ActionButton action="dailyshorts" label="Daily Short now" channel={c.key} configured={configured} /> : <><ActionButton action="produce" label="Produce now" channel={c.key} configured={configured} /><ActionButton action="shorts" label="Daily Short now" channel={c.key} configured={configured} /></>}</div></ActionSheet></span>}
             </span>
             <span className="v"><b>{fmtCount(views)}</b><span className={`cr-delta ${g === null ? "" : g >= 0 ? "cr-up" : "cr-down"}`}>{g === null ? "new" : `${g >= 0 ? "+" : ""}${g}%`}</span></span>
           </div>;

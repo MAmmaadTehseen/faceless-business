@@ -233,8 +233,10 @@ export async function getChannelHealth(): Promise<ChannelHealth[]> {
     const stale =
       !lastContentAt ||
       Date.now() - new Date(lastContentAt).getTime() > staleMs;
-    const level: ChannelHealth["level"] =
-      lastRun?.status === "failed"
+    // Lab channels (daily-shorts.yml) write no runs rows: judge them by a Short in the last 2 days.
+    const level: ChannelHealth["level"] = c.lab
+      ? !lastContentAt || Date.now() - new Date(lastContentAt).getTime() > 2 * 86400_000 ? "warn" : "ok"
+      : lastRun?.status === "failed"
         ? "alert"
         : !lastRun || stale
           ? "warn"

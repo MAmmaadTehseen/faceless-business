@@ -13,6 +13,7 @@ const workflows: Record<string, string> = {
   produce: "produce.yml",
   shorts: "shorts.yml",
   health: "health.yml",
+  dailyshorts: "daily-shorts.yml",
 };
 async function github(path: string, init: RequestInit = {}) {
   return fetch(
@@ -80,6 +81,11 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Invalid channel" }, { status: 400 });
     inputs.channel = b.channel;
     inputs.privacy = "private";
+  }
+  if (b.action === "dailyshorts") {
+    if (!isChannelKey(b.channel))
+      return NextResponse.json({ error: "Invalid channel" }, { status: 400 });
+    inputs.channel = b.channel;
   }
   if (b.action === "produce") {
     if (b.privacy !== "private")

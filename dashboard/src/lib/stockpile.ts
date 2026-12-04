@@ -44,7 +44,7 @@ async function loadStockpile(channel: ChannelFilter) {
   const rate = Math.max(0, Number(settings.banked_release_per_day) || 0);
   return { rate, checkedAt: settings.stockpile_drive_space?.checked_at as string | undefined,
     driveUsed: settings.stockpile_drive_space?.used as number | undefined,
-    channels: ACTIVE_CHANNELS.filter(c => channel === "all" || c.key === channel).map(c => {
+    channels: ACTIVE_CHANNELS.filter(c => !c.lab && (channel === "all" || c.key === channel)).map(c => {
       const banked = rows.filter(r => r.channel === c.key);
       const bundles = banked.filter(r => !r.parent_id).length;
       return { key: c.key, name: c.short, longs: banked.filter(r => r.kind === "long").length,

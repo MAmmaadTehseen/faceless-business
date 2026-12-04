@@ -1,7 +1,8 @@
 // Channel metadata, copied from channels/<key>/channel.json so the dashboard
 // needs no filesystem access at runtime. Keep in sync when a channel.json changes.
 
-export type ChannelKey = "futurework" | "tradewinds" | "escapevelocity" | "tentongues" | "filmreview";
+export type ChannelKey = "futurework" | "tradewinds" | "escapevelocity" | "tentongues" | "filmreview"
+  | "worldinnumbers" | "howitworksdrawn" | "hiddenpowers" | "whereitallbegan" | "islamheritage";
 export type ChannelFilter = "all" | ChannelKey;
 
 export type ChannelMeta = {
@@ -15,6 +16,8 @@ export type ChannelMeta = {
   /** Brand palette used for badges: background from style.bg, text from style.accent. */
   brand: { bg: string; fg: string };
   schedule: string;
+  /** Daily-Shorts lab channel (daily-shorts.yml): no long videos, no produce/shorts workflow buttons. */
+  lab?: boolean;
 };
 
 export const CHANNELS: ChannelMeta[] = [
@@ -37,6 +40,26 @@ export const CHANNELS: ChannelMeta[] = [
   {
     key: "filmreview", name: "Frame and Argument", short: "Frame & Argument", handle: "frameandargument",
     accent: [232, 93, 117], brand: { bg: "#0f172a", fg: "#e85d75" }, schedule: "Film recaps, as approved",
+  },
+  {
+    key: "worldinnumbers", name: "World in Numbers", short: "World in Numbers", handle: "worldinnumbersexplained",
+    accent: [52, 211, 153], brand: { bg: "#0a1816", fg: "#34d399" }, schedule: "Daily Short", lab: true,
+  },
+  {
+    key: "howitworksdrawn", name: "How It Works, Drawn", short: "How It Works", handle: "howitworksdrawn",
+    accent: [251, 146, 60], brand: { bg: "#1c120a", fg: "#fb923c" }, schedule: "Daily Short", lab: true,
+  },
+  {
+    key: "hiddenpowers", name: "Hidden Powers", short: "Hidden Powers", handle: "hiddenpowersdaily",
+    accent: [232, 121, 249], brand: { bg: "#180a1e", fg: "#e879f9" }, schedule: "Daily Short", lab: true,
+  },
+  {
+    key: "whereitallbegan", name: "Where It All Began", short: "Where It Began", handle: "whereitallbegandaily",
+    accent: [250, 204, 21], brand: { bg: "#1a1408", fg: "#facc15" }, schedule: "Daily Short", lab: true,
+  },
+  {
+    key: "islamheritage", name: "Islam Heritage Daily", short: "Islam Heritage", handle: "islamheritagedaily",
+    accent: [45, 212, 191], brand: { bg: "#081a1c", fg: "#2dd4bf" }, schedule: "Daily Short (review period)", lab: true,
   },
 ];
 

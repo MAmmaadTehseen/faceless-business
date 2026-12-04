@@ -27,9 +27,9 @@ export function SettingsForm({
     Record<string, string>
   >(() =>
     Object.fromEntries(
-      ACTIVE_CHANNELS.map((c) => [
+      ACTIVE_CHANNELS.filter((c) => !c.lab).map((c) => [
         c.key,
-        (initial[`niche_keywords_${c.key}`] ?? []).join("\n"),
+        ((initial as unknown as Record<string, string[] | undefined>)[`niche_keywords_${c.key}`] ?? []).join("\n"),
       ]),
     ),
   );
@@ -176,7 +176,7 @@ export function SettingsForm({
             channel.json.
           </p>
           <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-            {ACTIVE_CHANNELS.map((c) => (
+            {ACTIVE_CHANNELS.filter((c) => !c.lab).map((c) => (
               <Field
                 key={c.key}
                 label={
