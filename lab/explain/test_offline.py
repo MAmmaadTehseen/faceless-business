@@ -196,3 +196,8 @@ z = json.loads(json.dumps(d))
 z["beats"][-1]["visual"]["text"] = "Australia is about three and a half times bigger. Follow for one world comparison every day."
 assert EB.layout_errors(z) == [] and "Follow" not in z["beats"][-1]["visual"]["text"]
 print("derived/cta tests ok")
+yb = json.loads(json.dumps(d))
+yb["beats"][3]["visual"] = {"type": "compare", "unit": "inscribed", "year": "", "a": {"label": "Mosque", "value": 1984, "display": "1984"},
+                            "b": {"label": "Centre", "value": 1994, "display": "1994"}}
+assert any("years as heights" in e for e in EB.layout_errors(yb))
+print("year-bar test ok")
