@@ -481,6 +481,9 @@ are absent. Review database ACLs/policies as well. The anon check does not test 
   per run, 50 units each, skipped under 3000 units left, setting `yt_question_comment_<video id>` marks it). Fixed
   per-channel QUESTIONS (no model); channel.json `first_comment_questions` overrides; setting
   `question_comments_enabled` (default true) turns it off. Roughly 15 Shorts/day -> ~750 units/day when quota allows.
+- Facebook (owner 2026-12-05, reach plan): reply to EVERY viewer comment (skip only spam/scams/abuse), exempt from
+  max_replies_per_day, and past engage_budget_usd Facebook keeps drafting up to setting `engage_fb_budget_usd`
+  (default 20, month-to-date engage spend). Hardship holds and Islam Heritage drafts-only still apply.
 - Cost: model `claude-sonnet-5-5` on anthropic (`LLM_MODEL_REPLY` overrides), one batched call per channel per run,
   hard cap setting `engage_budget_usd` (default 10) of month-to-date `engage` costs. Measured Oct-Dec 2026: $0.09 total.
 

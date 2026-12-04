@@ -130,6 +130,11 @@ def _send(channel, c, text, auto_like):
     return False
 
 
+def _capped(c, sent_today, max_per_day) -> bool:
+    """Daily reply cap; Facebook is exempt (owner 2026-12-05: reply to every Facebook comment)."""
+    return c["platform"] != "facebook" and sent_today >= max_per_day
+
+
 def _may_send(channel, c, auto) -> bool:
     return bool(auto.get(c["platform"])) and channel.cfg.get("auto_reply") is not False and not c.get("flagged")
 
@@ -191,7 +196,9 @@ def build_prompt(channel, tone, ctx) -> str:
         "- Reply in the commenter's language when it is clear, otherwise English.\n"
         "Examples of the right feel: 'Haha yes, Russian cases are wild.' / 'Shio! And en in compounds like 食塩.' / "
         "'Nice, good luck with the Finnish!' / 'On the list, thanks!'\n"
-        "skip=true for spam, pure insults, or a thread that has naturally ended (e.g. a plain 'thanks').\n"
+        "skip=true for spam, pure insults, or a thread that has naturally ended (e.g. a plain 'thanks'). "
+        "On facebook, reply to EVERY comment, even 'first!', 'nice' or an emoji (a few warm words is enough): "
+        "skip there only clear spam, scams or abuse.\n"
         "hold=true (still write a kind short draft) when the commenter shares personal hardship (layoff, illness, money "
         "trouble, grief) or asks something only the channel owner should answer.\n"
         "suggested_topic: when the comment asks for a video on a subject, give it as a short title and say in the reply "
@@ -247,7 +254,7 @@ def engage_channel(db, channel, draft=True):
     for c in db.select("comments", {"reply_status": "failed"}):
         if c["publication_id"] not in pub_ids or not c.get("draft_reply"):
             continue
-        if int(attempts.get(str(c["id"]), 1)) >= MAX_SEND_ATTEMPTS or sent_today >= max_per_day or not _may_send(channel, c, auto):
+        if int(attempts.get(str(c["id"]), 1)) >= MAX_SEND_ATTEMPTS or _capped(c, sent_today, max_per_day) or not _may_send(channel, c, auto):
             continue
         if _try_send(db, channel, c, c["draft_reply"], auto_like, attempts):
             sent_today += 1
@@ -278,9 +285,15 @@ def engage_channel(db, channel, draft=True):
     budget = float(db.setting("engage_budget_usd", 10) or 0)
     spent = month_spend(db)
     if spent >= budget:
-        log.warning("engage[%s]: monthly comment budget reached (%.2f of %.2f USD); drafts wait", channel.key, spent, budget)
-        _save_attempts(db, attempts, start_attempts)
-        return
+        # Owner 2026-12-05: every Facebook comment gets a reply, so Facebook keeps drafting past the comment
+        # budget up to its own ceiling (setting engage_fb_budget_usd, default 20, month-to-date engage spend).
+        fb_ceiling = float(db.setting("engage_fb_budget_usd", 20) or 0)
+        keep = [i for i, c in enumerate(todo) if c["platform"] == "facebook"] if spent < fb_ceiling else []
+        if not keep:
+            log.warning("engage[%s]: monthly comment budget reached (%.2f of %.2f USD); drafts wait", channel.key, spent, budget)
+            _save_attempts(db, attempts, start_attempts)
+            return
+        todo, ctx = [todo[i] for i in keep], [ctx[i] for i in keep]
     claude = Claude(db, channel=channel)
     if claude.provider == "anthropic" and not os.getenv("LLM_MODEL_REPLY") and not getattr(claude, "explicit_model", None):
         claude.explicit_model = ENGAGE_MODEL  # this client only; LunaRoute keeps its own reply model
@@ -306,7 +319,7 @@ def engage_channel(db, channel, draft=True):
         db.update("comments", {"id": c["id"]}, fields)
         drafted += 1
         c = {**c, **fields}
-        if not _may_send(channel, c, auto) or sent_today >= max_per_day:
+        if not _may_send(channel, c, auto) or _capped(c, sent_today, max_per_day):
             continue
         if _try_send(db, channel, c, fields["draft_reply"], auto_like, attempts):
             sent_today += 1

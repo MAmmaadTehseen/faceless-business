@@ -79,7 +79,7 @@ def poll_instagram(db, channel):
     if not meta.ig_configured():
         return 0
     uid = channel.env("META_IG_USER_ID")
-    r = requests.get(f"{meta.IG}/{uid}/media", params={"fields": "id,comments_count", "limit": 50,
+    r = requests.get(f"{meta.IG}/{uid}/media", params={"fields": "id,comments_count", "limit": 100,
                                                        "access_token": meta._ig_tok()}, timeout=30).json()
     counts = {m["id"]: int(m.get("comments_count") or 0) for m in r.get("data", [])}
     grown = _grown(db, f"ig_comment_counts_{channel.key}", counts)
@@ -90,7 +90,7 @@ def poll_facebook(db, channel):
     if not meta.fb_configured():
         return 0
     page = channel.env("META_PAGE_ID")
-    r = requests.get(f"{meta.G}/{page}/video_reels", params={"fields": "id,comments.summary(true).limit(0)", "limit": 50,
+    r = requests.get(f"{meta.G}/{page}/video_reels", params={"fields": "id,comments.summary(true).limit(0)", "limit": 100,
                                                              "access_token": meta._tok()}, timeout=30).json()
     counts = {v["id"]: int(((v.get("comments") or {}).get("summary") or {}).get("total_count") or 0) for v in r.get("data", [])}
     grown = _grown(db, f"fb_comment_counts_{channel.key}", counts)
