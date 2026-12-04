@@ -15,7 +15,8 @@
   "beats": "anthropic:claude-sonnet-5-5",
   "icon": "anthropic:claude-sonnet-5-5",
   "repair": "anthropic:claude-sonnet-5-5",
-  "iconcheck": "lunaroute:glm-5.3-vision"
+  "iconcheck": "lunaroute:glm-5.3-vision",
+  "promise": "lunaroute:glm-5.3"
  },
  "thinking_disabled": [
   "words",
@@ -23,7 +24,8 @@
   "cover",
   "verify2",
   "topic",
-  "iconcheck"
+  "iconcheck",
+  "promise"
  ],
  "prices": {
   "claude-opus-5-5": [
