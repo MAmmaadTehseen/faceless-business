@@ -316,18 +316,19 @@ def schedule(sp, timings: list[dict]) -> dict:
     hb = HEAD
     # hook headline (two rows), shown until the verdict, and again during the seam
     rows = d["hook"]
+    ev_numA2 = num["A.total"][1] - 1   # the verdict line replaces the question when its number is spoken
     hs = 90
     for ri, row in enumerate(rows):
         widths = [_font(hs).getlength(w["t"]) for w in row]
         gap = _font(hs).getlength(" ")
         x = hb["x"] + hb["w"] / 2 - (sum(widths) + gap * (len(row) - 1)) / 2
         for wi, w in enumerate(row):
-            for span in ((0, fVer), (seam0, N)):
+            for span in ((0, ev_numA2), (seam0, N)):
                 add(f"head{ri}{wi}", w["t"], x, hb["y"] + 98 + ri * 104, hs, w.get("c", "text"), box="head", show=span)
             x += widths[wi] + gap
     # verdict headline: "RUN WINS" then "42 g vs 60 g", numbers when spoken
     oA, oB = d["options"]["A"], d["options"]["B"]
-    add("vw", f"{oA['name']} WINS", hb["x"] + hb["w"] / 2, hb["y"] + 98, 92, "A", "middle", "head", (fVer, seam0))
+    add("vw", f"{oA['name']} WINS", hb["x"] + hb["w"] / 2, hb["y"] + 98, 92, "A", "middle", "head", (ev_numA2, seam0))
     vs = 88
     a_txt, mid, b_txt = f"{vals['A.total']} g", " vs ", f"{vals['B.total']} g"
     wa, wm, wb = (_font(vs).getlength(s) for s in (a_txt, mid, b_txt))
@@ -339,8 +340,18 @@ def schedule(sp, timings: list[dict]) -> dict:
     ns = 30
     lines = wrap(d["note"], ns, NOTE["w"] - 36)
     assert len(lines) <= 2, ("note too long", lines)
+    vt = next(t for t in timings if t["id"] == "verdict")["words"]
+    vw = next(p for p in sp.paragraphs() if p["id"] == "verdict")["text"].split()
+    ti = next((i for i, w in enumerate(vw) if _norm(w) == _norm(d.get("takeaway_cue", "You"))), None)
+    fTake = f(vt[ti]["start"]) if ti is not None and d.get("takeaway") else seam0
     for i, ln in enumerate(lines):
-        add(f"note{i}", ln, NOTE["x"] + 18, NOTE["y"] + 43 + i * 46, ns, "muted", box="note")
+        for span in ((0, fTake), (seam0, N)):
+            add(f"note{i}", ln, NOTE["x"] + 18, NOTE["y"] + 43 + i * 46, ns, "muted", box="note", show=span)
+    if fTake < seam0:   # the takeaway replaces the model note when it is spoken, so it stays on screen as text
+        tl = [x.strip() for x in d["takeaway"].split("|")]
+        assert len(tl) <= 2, ("takeaway too long", tl)
+        for i, ln in enumerate(tl):
+            add(f"take{i}", ln, NOTE["x"] + 18, NOTE["y"] + 42 + i * 44, 32, "A", box="note", show=(fTake, seam0))
     # meter panels
     for k in ("A", "B"):
         mb = METER[k]

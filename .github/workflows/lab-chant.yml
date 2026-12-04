@@ -13,7 +13,7 @@ concurrency:
   group: lab-chant
   cancel-in-progress: false
 permissions:
-  contents: read
+  contents: write
 jobs:
   chant:
     runs-on: ubuntu-latest
@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        theme: [duel-rain]
+        theme: [nature, animals, home, duel-rain]
     env:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       LUNAROUTE_API_KEY: ${{ secrets.LUNAROUTE_API_KEY }}
@@ -72,6 +72,18 @@ jobs:
           [[ "$MAX_USD" =~ ^[0-9]+(\.[0-9]+)?$ ]] || { echo "invalid max_usd" >&2; exit 1; }
           if [ "$THEME" = duel-rain ]; then python lab/duel/daily.py --id rain --max-usd "$MAX_USD"; exit; fi
           python lab/chant/daily.py --theme "$THEME" --id "auto-$THEME" --max-usd "$MAX_USD"
+      - name: Remember used words (no new run is started by this push)
+        if: success() && matrix.theme != 'duel-rain'
+        run: |
+          git config user.name "lab-bot"; git config user.email "lab-bot@users.noreply.github.com"
+          for i in 1 2 3 4 5; do
+            new=$(python -c "import json;print(' '.join(json.load(open('lab/chant/used.json'))))")
+            git fetch -q origin shorts-test && git checkout -q -B shorts-test origin/shorts-test
+            python -c "import json,sys;f='lab/chant/used.json';u=json.load(open(f));[u.append(w) for w in sys.argv[1:] if w not in u];open(f,'w').write(json.dumps(u))" $new
+            git add lab/chant/used.json; git diff --cached --quiet && break
+            git commit -qm "used words [skip ci]" && git push -q origin shorts-test && break
+            sleep $((RANDOM % 10 + 3))
+          done
       - name: Keep outputs for 3 days
         if: always()
         uses: actions/upload-artifact@v4

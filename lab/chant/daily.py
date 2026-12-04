@@ -283,6 +283,11 @@ def main():
                "trace": traceback.format_exc()[-2000:]}
     costs = json.loads((out / "costs.json").read_text()) if (out / "costs.json").exists() else []
     res["usd"] = round(sum(c.get("usd", 0) for c in costs), 4)
+    if res.get("pass") and res.get("word"):   # remember the word, so the AI never picks it again
+        uf = HERE / "used.json"
+        used = json.loads(uf.read_text()) if uf.exists() else []
+        if res["word"].lower() not in used:
+            uf.write_text(json.dumps(used + [res["word"].lower()]))
     res["seconds"] = round(time.time() - t0, 1)
     (out / "result.json").write_text(json.dumps(res, indent=1, ensure_ascii=False))
     print(json.dumps({k: v for k, v in res.items() if k != "trace"}, indent=1, ensure_ascii=False))
