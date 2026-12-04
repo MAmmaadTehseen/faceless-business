@@ -1,5 +1,6 @@
 import { isOwner } from "@/lib/role";
 import { getSettings } from "@/lib/data";
+import { DEFAULT_SETTINGS, Settings } from "@/lib/types";
 import { db } from "@/lib/supabase";
 import { SettingsForm } from "@/components/SettingsForm";
 import { DonutCard } from "@/components/Donut";
@@ -33,6 +34,13 @@ export default async function AutomationPage() {
       </div>}
       <p className="text-xs text-muted" style={{ marginTop: 8 }}>Quota resets at midnight Pacific (08:00 UTC). 1,000 units are held back for sync and replies.</p>
     </section>
-    <section className="cr-sec"><SettingsForm initial={settings} readOnly={!(await isOwner())} /></section>
+    <section className="cr-sec"><SettingsForm initial={formSettings(settings)} readOnly={!(await isOwner())} /></section>
   </div>;
+}
+
+/** Only the keys the form edits: the settings table holds ~1,800 pipeline rows (~300 KB) the browser never needs. */
+function formSettings(all: Settings): Settings {
+  const s = all as unknown as Record<string, unknown>;
+  const keep = new Set([...Object.keys(DEFAULT_SETTINGS), "youtube_uploads_per_day"]);
+  return Object.fromEntries(Object.entries(s).filter(([k]) => keep.has(k) || k.startsWith("niche_keywords_"))) as Settings;
 }

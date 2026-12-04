@@ -25,6 +25,8 @@ export async function GET(req: NextRequest) {
   const pages = [
     ...["all", ...ACTIVE_CHANNELS.map((c) => c.key)].map((channel) => `/?channel=${channel}&platform=all`),
     ...["/content", "/analytics", "/queue", "/inbox", "/automation"].map((p) => `${p}?channel=all&platform=all`),
+    // Per-platform views (the owner checks Instagram often) reuse the content read but need their own analytics.
+    ...["youtube", "instagram", "facebook"].flatMap((platform) => ["/", "/content", "/analytics"].map((p) => `${p}?channel=all&platform=${platform}`)),
   ];
   const started = Date.now();
   // Home for "all" first: it loads the shared content, publications and metrics the rest reuse.

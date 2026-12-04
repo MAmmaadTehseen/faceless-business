@@ -3,6 +3,7 @@ import Link from "./ScopeLink";
 import { toast } from "./Toast";
 import { RelativeTime } from "./RelativeTime";
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Comment } from "@/lib/types";
 import { fmtDate } from "@/lib/format";
 
@@ -53,6 +54,7 @@ export function InboxItem({
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [done, setDone] = useState<string | null>(null);
+  const router = useRouter();
   const [liked, setLiked] = useState(comment.liked);
 
   async function call(action: "reply" | "skip" | "like") {
@@ -76,6 +78,7 @@ export function InboxItem({
       );
       if (action === "like") setLiked(true);
       else { setOpen(false); setDone(action === "reply" ? "approved" : "skipped"); }
+      router.refresh(); // drop pages kept in the browser so the change shows everywhere
     } catch {
       setError("Could not reach the server. Try again.");
       toast("Action failed. Try again.");
