@@ -183,3 +183,9 @@ assert "—" not in t and "​" not in t and "delve" not in t.lower() and "’" 
 assert humanize.structure_errors("It's not just a river, it's a highway.")
 assert len(humanize.hook_formulas()) == 26 - len(humanize.PERSONAL)
 print("humanize tests ok")
+# regression (run 47375156738): the 'shouted words' rule fired on every normal title when case was ignored
+for ok_text in ("Australia vs Pluto: Which Is Bigger by Surface Area?", "The Qarawiyyin Mosque and University, founded 859 CE",
+                "A honeybee dances the angle to food. Here is how precise it is."):
+    assert humanize.structure_errors(ok_text) == [], (ok_text, humanize.structure_errors(ok_text))
+assert humanize.structure_errors("THIS WAS HUGE NEWS")
+print("structure regression ok")
