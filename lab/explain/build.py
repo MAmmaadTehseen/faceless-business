@@ -50,7 +50,7 @@ STAGE = {"x": 56, "y": 476, "w": 968, "h": 780}
 TEXT_X1 = 920                   # no stage text right of this (Shorts buttons)
 SCX = 488                       # stage text centre: middle of x 56..920 (captions use 495)
 SRC = {"x": 56, "y": 1262, "w": 864, "h": 46}
-CAP = {"y": 1392, "size": 76, "gap": 38, "pad": 14}   # gap > 2 x pad: the highlight box never touches a neighbour
+CAP = {"y": 1392, "size": 72, "gap": 38, "pad": 14}   # gap > 2 x pad: the highlight box never touches a neighbour
 CAP_BOX = {"x": 70, "y": 1318, "w": 850, "h": 110}
 # Kokoro speed per voice so every channel lands near 170-180 wpm (af_nicole is a slow, breathy voice: ~108 wpm at 1.0)
 VOICE_SPEED = {"bf_emma": 1.15, "af_sarah": 1.1, "am_onyx": 1.05, "bm_fable": 1.2, "am_adam": 1.16, "af_aoede": 1.12, "af_heart": 1.2}
@@ -366,8 +366,16 @@ class Layout:
                            "anchor": anchor, "box": box, "from": show[0], "to": show[1], "ar": bool(arabic)})
 
     def block(self, tid, text, cx, top, width, max_lines, sizes, fill="text", show=(0, 10 ** 6), lead=1.18, what=""):
-        """Wrapped, centred text block starting at `top`; returns its bottom y."""
-        r = fit(text, width, max_lines, sizes)
+        """Wrapped, centred text block starting at `top`; returns its bottom y. The size is the largest that fits the
+        width AND keeps the block above the bottom of the stage (a 2-line label at the largest size ran off the stage)."""
+        bottom = STAGE["y"] + STAGE["h"] - 10
+        r = None
+        for sz in sizes:
+            ls = wrap(text, sz, width)
+            if len(ls) <= max_lines and all(tw(x, sz) <= width for x in ls) and \
+                    top + sz * 0.92 + (len(ls) - 1) * sz * lead + sz * 0.3 <= bottom:
+                r = (sz, ls)
+                break
         if r is None:
             self.errors.append(f"{what or tid}: text {text!r} is too long; shorten it")
             r = (sizes[-1], wrap(text, sizes[-1], width)[:max_lines])
