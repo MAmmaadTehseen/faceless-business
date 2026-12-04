@@ -24,7 +24,7 @@ bad["beats"][-1]["say"] = "The gap is small."
 assert any("Follow for" in e for e in EB.data_errors(bad))
 assert EB.country("UK") and EB.country("Japan") and EB.country("Saudi Arabia") and EB.country("Spain")
 g = EB.map_geometry(["Spain", "Morocco"], {"x": 66, "y": 496, "w": 948, "h": 600})
-assert g["high"] and len(g["anchors"]) == 2
+assert g["high"] and g["anchors"] == []   # no place given: highlight only, no pins
 facts = [{"claim": "In 2023 Japan worked 1,611 hours a year, the UK 1,524."}]
 assert DY.number_errors({"beats": [{"say": "Japan: 1,611 hours.", "visual": {"type": "bignum", "value": "1,611", "label": "x"}}],
                          "hook_title": "", "title": ""}, facts, None) == []
@@ -77,3 +77,16 @@ assert DY.metric_errors({"title": "India vs China Land Area", "beats": []}, fx)
 assert DY.metric_errors({"title": "India vs China: Total Area", "beats": []}, fx) == []
 assert DY.metric_errors({"title": "x", "beats": [{"say": "", "visual": {"type": "compare", "unit": "km² of land"}}]}, fx)
 print("metric tests ok")
+
+# map places: marker inside its country, no centroid pins (production: 'Whitman, Massachusetts' drawn mid-US)
+assert EB.in_country(-70.94, 42.08, "United States of America") and not EB.in_country(-70.94, 42.08, "Canada")
+m = json.loads(json.dumps(d))
+m["beats"][1]["visual"] = {"type": "map", "countries": ["United States"], "label": "Whitman, Massachusetts",
+                           "place": {"name": "Whitman, Massachusetts", "lat": 42.08, "lon": -70.94, "country": "United States"}}
+assert EB.layout_errors(m) == [], EB.layout_errors(m)
+g = EB.map_geometry(["United States"], {"x": 66, "y": 496, "w": 948, "h": 600}, m["beats"][1]["visual"]["place"])
+assert g["anchors"][0][0] > 66 + 948 * 0.75, g["anchors"]          # far north-east of the frame, not the centre
+m["beats"][1]["visual"]["place"]["lat"], m["beats"][1]["visual"]["place"]["lon"] = 52.0, 5.0   # in the Netherlands
+assert any("not inside" in e for e in EB.layout_errors(m))
+assert EB.map_geometry(["Japan"], {"x": 66, "y": 496, "w": 948, "h": 600})["anchors"] == []
+print("map place tests ok")
