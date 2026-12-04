@@ -53,7 +53,7 @@ SRC = {"x": 56, "y": 1262, "w": 864, "h": 46}
 CAP = {"y": 1392, "size": 76, "gap": 38, "pad": 14}   # gap > 2 x pad: the highlight box never touches a neighbour
 CAP_BOX = {"x": 70, "y": 1318, "w": 850, "h": 110}
 # Kokoro speed per voice so every channel lands near 170-180 wpm (af_nicole is a slow, breathy voice: ~108 wpm at 1.0)
-VOICE_SPEED = {"bf_emma": 1.15, "af_sarah": 1.1, "am_onyx": 1.05, "bm_fable": 1.16, "am_adam": 1.16, "af_aoede": 1.2, "af_heart": 1.2}
+VOICE_SPEED = {"bf_emma": 1.15, "af_sarah": 1.1, "am_onyx": 1.05, "bm_fable": 1.2, "am_adam": 1.16, "af_aoede": 1.12, "af_heart": 1.2}
 PARTS = ("hook", "icon", "bignum", "compare", "map", "timeline", "scale", "people", "quote", "verdict", "takeaway")
 POSES = ("stand", "wave", "handshake", "talk", "listen", "give", "sit", "walk")
 
@@ -778,7 +778,8 @@ def video(sp, out: Path, concurrency: int = 6) -> dict:
     render_s = time.time() - t0
     final = out / "final.mp4"
     kit.sh(["ffmpeg", "-y", "-v", "error", "-i", silent, "-i", out / "mix.wav", "-map", "0:v", "-map", "1:a",
-            "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-shortest", "-movflags", "+faststart", final])
+            "-c:v", "copy", "-af", "alimiter=limit=0.79:level=false:attack=1:release=50",   # -2 dB peak ceiling before AAC
+            "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-shortest", "-movflags", "+faststart", final])
     kit.sh([kit.NPX, "remotion", "still", "src/Root.tsx", sp.COMPOSITION, out / "frame0.png", f"--props={out / 'props.json'}",
             "--frame=0", "--log=error", "--overwrite"], cwd=kit.MOTION)
     import numpy as np
@@ -826,9 +827,11 @@ def main():
         # free pre-render fix: a slow voice/script is re-voiced faster once (Kokoro is local), so the speech-rate,
         # length and hook-time checks pass without a paid repair; never above 1.35x
         for _ in range(2):
-            if not (st["wpm_all"] < 160 or st["seconds"] > 48 or st["hook_end_s"] > 4.0) or sp.paragraphs()[0]["speed"] >= 1.35:
+            slow = st["wpm_all"] < 160 or st["seconds"] > 48 or st["hook_end_s"] > 4.0
+            fast = st["wpm_all"] > 194   # production 47365574296: af_aoede at 1.2 spoke 202 wpm
+            if not (slow or fast) or (slow and sp.paragraphs()[0]["speed"] >= 1.35):
                 break
-            k = max(178 / max(st["wpm_all"], 1), st["seconds"] / 45, st["hook_end_s"] / 3.7)
+            k = 178 / max(st["wpm_all"], 1) if fast else max(178 / max(st["wpm_all"], 1), st["seconds"] / 45, st["hook_end_s"] / 3.7)
             for p in sp.paragraphs():
                 p["speed"] = round(min(1.35, p["speed"] * k), 3)
             print(f"re-voicing at speed {sp.paragraphs()[0]['speed']} (wpm {st['wpm_all']}, {st['seconds']} s)", flush=True)
