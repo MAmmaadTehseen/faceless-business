@@ -188,7 +188,8 @@ def data_errors(d: dict, strict: bool = False) -> list[str]:
                 elif _num(o["value"]) <= 0:
                     e.append(f"beat {n}: {t}.{k}.value must be > 0")
             vals = [_num((v.get(k) or {}).get("value")) for k in "ab"]
-            if all(x is not None and 1000 <= x <= 2100 and float(x).is_integer() for x in vals):
+            disp = [str((v.get(k) or {}).get("display", "")).strip() for k in "ab"]
+            if all(x is not None and 1000 <= x <= 2100 for x in vals) and all(re.fullmatch(r"(1[0-9]|20)\d\d", y) for y in disp):
                 e.append(f"beat {n}: {t} bars would show years as heights (meaningless); use a timeline for dates")
             if t == "scale" and all(_num((v.get(k) or {}).get("value")) for k in "ab"):
                 a, b2 = _num(v["a"]["value"]), _num(v["b"]["value"])
