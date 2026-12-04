@@ -49,6 +49,7 @@ export default async function RootLayout({
   }
   const scope = await getScope();
   const channel = scope.channel;
+  const owner = (await headers()).get("x-dashboard-role") === "owner";
   const unread = await getPendingComments(channel, 200, scope.platform === "all" ? "" : scope.platform).then(rows=>rows.length).catch(()=>0);
   return (
     <html lang="en" suppressHydrationWarning>
@@ -56,7 +57,7 @@ export default async function RootLayout({
       <body className="min-h-screen">
         <ToastHost />
         <Pwa />
-        <Shell unread={unread} channel={channel} banners={<Banners />}>
+        <Shell unread={unread} owner={owner} channel={channel} banners={<Banners />}>
           {children}
         </Shell>
       </body>

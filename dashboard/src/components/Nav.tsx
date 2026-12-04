@@ -20,9 +20,12 @@ const icons = {
   more: "M4 12h16M4 6h16M4 18h16",
   logout: "M10 17l5-5-5-5M15 12H3M21 4v16",
   calendar: "M3 5h18v16H3zM3 10h18M8 3v4M16 3v4",
+  accounts: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0",
 };
 const main = [["/", "Today", icons.home], ["/content", "Content", icons.content], ["/analytics", "Analytics", icons.analytics], ["/inbox", "Inbox", icons.inbox]] as const;
-const extra = [["/queue", "Queue", icons.queue], ["/automation", "Automation", icons.automation], ["/costs", "Costs", icons.costs]] as const;
+const extraBase = [["/queue", "Queue", icons.queue], ["/automation", "Automation", icons.automation], ["/costs", "Costs", icons.costs]] as const;
+/** Owner-only pages (the page itself also refuses reviewers). */
+const ownerExtra = [["/accounts", "Accounts", icons.accounts]] as const;
 const PLATFORM_LABEL: Record<string, string> = { all: "All platforms", youtube: "YouTube", instagram: "Instagram", facebook: "Facebook", hub: "Hub site" };
 const PUBLIC = new Set(["/login", "/privacy", "/terms"]);
 
@@ -46,7 +49,8 @@ function ThemeToggle() {
 }
 
 /** App shell: header (date range, sync, theme), channel and platform rows, bottom nav on phones, left rail on desktop. */
-export function Shell({ unread = 0, banners, children }: { channel: ChannelFilter; unread?: number; banners: React.ReactNode; children: React.ReactNode }) {
+export function Shell({ unread = 0, owner = false, banners, children }: { channel: ChannelFilter; unread?: number; owner?: boolean; banners: React.ReactNode; children: React.ReactNode }) {
+  const extra = owner ? [...extraBase, ...ownerExtra] : extraBase;
   const path = usePathname();
   const params = useSearchParams();
   const router = useRouter();

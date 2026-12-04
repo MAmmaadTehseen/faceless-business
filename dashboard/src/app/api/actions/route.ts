@@ -12,6 +12,7 @@ const workflows: Record<string, string> = {
   engage: "engage.yml",
   produce: "produce.yml",
   shorts: "shorts.yml",
+  health: "health.yml",
 };
 async function github(path: string, init: RequestInit = {}) {
   return fetch(

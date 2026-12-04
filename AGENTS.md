@@ -438,3 +438,15 @@ are absent. Review database ACLs/policies as well. The anon check does not test 
 - `media_prune` now deletes a Short's homelab copy (settings unchanged: `media_prune_enabled`,
   `media_keep_days`, `media_prune_max_per_run`) once its YouTube is public past the keep window and no
   Reels are still queued/pending, then clears `content.media_url`.
+
+## Accounts page and integration health (2026-12-04)
+- Dashboard `/accounts` (owner only; reviewers get 404, nav link hidden): per channel YouTube/Instagram/Facebook
+  handles + links, live check results, and owner login notes (email, which login, phone, free text) saved in
+  setting `account_directory` via `PUT /api/accounts`. Never passwords, codes or tokens.
+- `pipeline/health.py` checks YouTube OAuth + channel title, Instagram token (+ days left from
+  `ig_token_refreshed_<key>`), Facebook Page token + scopes incl. read_insights (debug_token), per-channel GitHub
+  secrets (names only), Supabase reachability + one probe per migration (`MIGRATION_PROBES`; add one per new
+  migration), Claude key + month spend vs budget, LunaRoute, last daily-shorts/sync/engage runs, home-server free
+  space, Drive token. Writes setting `integration_health`; details are redacted, tokens never stored.
+- `.github/workflows/health.yml` runs it every 6 h (and "Check now" on the page). It maps every expected secret
+  explicitly; a new channel key needs its five secret lines added there. Locally: `python -m pipeline.health --print`.

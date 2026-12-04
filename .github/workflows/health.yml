@@ -1,0 +1,100 @@
+name: health
+# Integration health for the dashboard's Accounts page: checks every token/service and writes
+# settings.integration_health (pipeline/health.py). Read-only towards YouTube/Meta (1 quota unit per channel).
+# Secrets are mapped explicitly: a mapped secret that is empty counts as missing on the page.
+on:
+  schedule:
+    - cron: "45 */6 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency: { group: health, cancel-in-progress: false }
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      LUNAROUTE_BASE_URL: ${{ vars.LUNAROUTE_BASE_URL || 'https://gw.lunaroute.com' }}
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      LUNAROUTE_API_KEY: ${{ secrets.LUNAROUTE_API_KEY }}
+      YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+      YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+      GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+      HOMELAB_SSH_KEY: ${{ secrets.HOMELAB_SSH_KEY }}
+      TS_OAUTH_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+      TS_OAUTH_SECRET: ${{ secrets.TS_OAUTH_SECRET }}
+      META_APP_ID: ${{ secrets.META_APP_ID }}
+      META_APP_SECRET: ${{ secrets.META_APP_SECRET }}
+      YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+      YT_REFRESH_TOKEN_FUTUREWORK: ${{ secrets.YT_REFRESH_TOKEN_FUTUREWORK }}
+      META_ACCESS_TOKEN_FUTUREWORK: ${{ secrets.META_ACCESS_TOKEN_FUTUREWORK }}
+      META_PAGE_ID_FUTUREWORK: ${{ secrets.META_PAGE_ID_FUTUREWORK }}
+      META_IG_USER_ID_FUTUREWORK: ${{ secrets.META_IG_USER_ID_FUTUREWORK }}
+      IG_ACCESS_TOKEN_FUTUREWORK: ${{ secrets.IG_ACCESS_TOKEN_FUTUREWORK }}
+      YT_REFRESH_TOKEN_TRADEWINDS: ${{ secrets.YT_REFRESH_TOKEN_TRADEWINDS }}
+      META_ACCESS_TOKEN_TRADEWINDS: ${{ secrets.META_ACCESS_TOKEN_TRADEWINDS }}
+      META_PAGE_ID_TRADEWINDS: ${{ secrets.META_PAGE_ID_TRADEWINDS }}
+      META_IG_USER_ID_TRADEWINDS: ${{ secrets.META_IG_USER_ID_TRADEWINDS }}
+      IG_ACCESS_TOKEN_TRADEWINDS: ${{ secrets.IG_ACCESS_TOKEN_TRADEWINDS }}
+      YT_REFRESH_TOKEN_ESCAPEVELOCITY: ${{ secrets.YT_REFRESH_TOKEN_ESCAPEVELOCITY }}
+      META_ACCESS_TOKEN_ESCAPEVELOCITY: ${{ secrets.META_ACCESS_TOKEN_ESCAPEVELOCITY }}
+      META_PAGE_ID_ESCAPEVELOCITY: ${{ secrets.META_PAGE_ID_ESCAPEVELOCITY }}
+      META_IG_USER_ID_ESCAPEVELOCITY: ${{ secrets.META_IG_USER_ID_ESCAPEVELOCITY }}
+      IG_ACCESS_TOKEN_ESCAPEVELOCITY: ${{ secrets.IG_ACCESS_TOKEN_ESCAPEVELOCITY }}
+      YT_REFRESH_TOKEN_TENTONGUES: ${{ secrets.YT_REFRESH_TOKEN_TENTONGUES }}
+      META_ACCESS_TOKEN_TENTONGUES: ${{ secrets.META_ACCESS_TOKEN_TENTONGUES }}
+      META_PAGE_ID_TENTONGUES: ${{ secrets.META_PAGE_ID_TENTONGUES }}
+      META_IG_USER_ID_TENTONGUES: ${{ secrets.META_IG_USER_ID_TENTONGUES }}
+      IG_ACCESS_TOKEN_TENTONGUES: ${{ secrets.IG_ACCESS_TOKEN_TENTONGUES }}
+      YT_REFRESH_TOKEN_FILMREVIEW: ${{ secrets.YT_REFRESH_TOKEN_FILMREVIEW }}
+      META_ACCESS_TOKEN_FILMREVIEW: ${{ secrets.META_ACCESS_TOKEN_FILMREVIEW }}
+      META_PAGE_ID_FILMREVIEW: ${{ secrets.META_PAGE_ID_FILMREVIEW }}
+      META_IG_USER_ID_FILMREVIEW: ${{ secrets.META_IG_USER_ID_FILMREVIEW }}
+      IG_ACCESS_TOKEN_FILMREVIEW: ${{ secrets.IG_ACCESS_TOKEN_FILMREVIEW }}
+      YT_REFRESH_TOKEN_WORLDINNUMBERS: ${{ secrets.YT_REFRESH_TOKEN_WORLDINNUMBERS }}
+      META_ACCESS_TOKEN_WORLDINNUMBERS: ${{ secrets.META_ACCESS_TOKEN_WORLDINNUMBERS }}
+      META_PAGE_ID_WORLDINNUMBERS: ${{ secrets.META_PAGE_ID_WORLDINNUMBERS }}
+      META_IG_USER_ID_WORLDINNUMBERS: ${{ secrets.META_IG_USER_ID_WORLDINNUMBERS }}
+      IG_ACCESS_TOKEN_WORLDINNUMBERS: ${{ secrets.IG_ACCESS_TOKEN_WORLDINNUMBERS }}
+      YT_REFRESH_TOKEN_HOWITWORKSDRAWN: ${{ secrets.YT_REFRESH_TOKEN_HOWITWORKSDRAWN }}
+      META_ACCESS_TOKEN_HOWITWORKSDRAWN: ${{ secrets.META_ACCESS_TOKEN_HOWITWORKSDRAWN }}
+      META_PAGE_ID_HOWITWORKSDRAWN: ${{ secrets.META_PAGE_ID_HOWITWORKSDRAWN }}
+      META_IG_USER_ID_HOWITWORKSDRAWN: ${{ secrets.META_IG_USER_ID_HOWITWORKSDRAWN }}
+      IG_ACCESS_TOKEN_HOWITWORKSDRAWN: ${{ secrets.IG_ACCESS_TOKEN_HOWITWORKSDRAWN }}
+      YT_REFRESH_TOKEN_HIDDENPOWERS: ${{ secrets.YT_REFRESH_TOKEN_HIDDENPOWERS }}
+      META_ACCESS_TOKEN_HIDDENPOWERS: ${{ secrets.META_ACCESS_TOKEN_HIDDENPOWERS }}
+      META_PAGE_ID_HIDDENPOWERS: ${{ secrets.META_PAGE_ID_HIDDENPOWERS }}
+      META_IG_USER_ID_HIDDENPOWERS: ${{ secrets.META_IG_USER_ID_HIDDENPOWERS }}
+      IG_ACCESS_TOKEN_HIDDENPOWERS: ${{ secrets.IG_ACCESS_TOKEN_HIDDENPOWERS }}
+      YT_REFRESH_TOKEN_WHEREITALLBEGAN: ${{ secrets.YT_REFRESH_TOKEN_WHEREITALLBEGAN }}
+      META_ACCESS_TOKEN_WHEREITALLBEGAN: ${{ secrets.META_ACCESS_TOKEN_WHEREITALLBEGAN }}
+      META_PAGE_ID_WHEREITALLBEGAN: ${{ secrets.META_PAGE_ID_WHEREITALLBEGAN }}
+      META_IG_USER_ID_WHEREITALLBEGAN: ${{ secrets.META_IG_USER_ID_WHEREITALLBEGAN }}
+      IG_ACCESS_TOKEN_WHEREITALLBEGAN: ${{ secrets.IG_ACCESS_TOKEN_WHEREITALLBEGAN }}
+      YT_REFRESH_TOKEN_ISLAMHERITAGE: ${{ secrets.YT_REFRESH_TOKEN_ISLAMHERITAGE }}
+      META_ACCESS_TOKEN_ISLAMHERITAGE: ${{ secrets.META_ACCESS_TOKEN_ISLAMHERITAGE }}
+      META_PAGE_ID_ISLAMHERITAGE: ${{ secrets.META_PAGE_ID_ISLAMHERITAGE }}
+      META_IG_USER_ID_ISLAMHERITAGE: ${{ secrets.META_IG_USER_ID_ISLAMHERITAGE }}
+      IG_ACCESS_TOKEN_ISLAMHERITAGE: ${{ secrets.IG_ACCESS_TOKEN_ISLAMHERITAGE }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Join the tailnet (home-server store check)
+        if: vars.STOCKPILE_BACKEND == 'homelab'
+        uses: tailscale/github-action@v3
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+      - name: Home-server SSH key
+        if: vars.STOCKPILE_BACKEND == 'homelab'
+        run: |
+          mkdir -p ~/.ssh && printf '%s\n' "$HOMELAB_SSH_KEY" > ~/.ssh/homelab_ci && chmod 600 ~/.ssh/homelab_ci
+          echo "HOMELAB_SSH_KEY_FILE=$HOME/.ssh/homelab_ci" >> "$GITHUB_ENV"
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+      - run: python -m pipeline.health
