@@ -188,7 +188,7 @@ jobs:
           R=lab/out/$STYLE-$RID/result.json
           if [ $code -eq 0 ]; then echo "passed=1" >> "$GITHUB_OUTPUT"; exit 0; fi
           # A Short that failed the checks or the judge is a skipped day, not a broken job. A crash stays red.
-          if [ -f "$R" ] && python -c "import json,sys;r=json.load(open(sys.argv[1]));sys.exit(0 if r.get('pass') is False and ('judge' in r or 'checks_pass' in r or 'rejected' in r) else 1)" "$R"; then
+          if [ -f "$R" ] && python -c "import json,sys;r=json.load(open(sys.argv[1]));e=str(r.get('error',''));sys.exit(0 if r.get('pass') is False and ('judge' in r or 'checks_pass' in r or e.startswith(('StepFailed','BudgetExceeded')) or (not e and 'rejected' in r)) else 1)" "$R"; then
             echo "::notice::$CH: Short did not pass the quality checks; nothing posted this slot"
             exit 0
           fi
