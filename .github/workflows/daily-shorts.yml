@@ -176,13 +176,23 @@ jobs:
           CH: ${{ matrix.channel }}
           RID: ${{ matrix.channel }}-${{ github.run_id }}
         run: |
+          set +e
           if [ "$STYLE" = chant ]; then
             cp lab/chant/lang_counts.json /tmp/lang_base.json
-            python lab/chant/test_offline.py
+            python lab/chant/test_offline.py || exit 1
             python lab/chant/daily.py --id "$RID" --max-usd 0.60
           else
             python lab/$STYLE/daily.py --channel "$CH" --id "$RID" --max-usd 0.60
           fi
+          code=$?
+          R=lab/out/$STYLE-$RID/result.json
+          if [ $code -eq 0 ]; then echo "passed=1" >> "$GITHUB_OUTPUT"; exit 0; fi
+          # A Short that failed the checks or the judge is a skipped day, not a broken job. A crash stays red.
+          if [ -f "$R" ] && python -c "import json,sys;r=json.load(open(sys.argv[1]));sys.exit(0 if r.get('pass') is False and ('judge' in r or 'checks_pass' in r or 'rejected' in r) else 1)" "$R"; then
+            echo "::notice::$CH: Short did not pass the quality checks; nothing posted this slot"
+            exit 0
+          fi
+          exit $code
       - name: Record model costs (failed runs too)
         if: always() && env.SKIP_CHANNEL != '1' && steps.make.outcome != 'skipped'
         env:
@@ -191,7 +201,7 @@ jobs:
           STYLE: ${{ matrix.style }}
         run: python scripts/lab_budget.py log --channel "$CH" --costs "lab-src/lab/out/$STYLE-$RID/costs.json"
       - name: Post publicly
-        if: env.SKIP_CHANNEL != '1' && steps.make.outcome == 'success' && !inputs.dry_run
+        if: env.SKIP_CHANNEL != '1' && steps.make.outputs.passed == '1' && !inputs.dry_run
         env:
           CH: ${{ matrix.channel }}
           RID: ${{ matrix.channel }}-${{ github.run_id }}
@@ -202,7 +212,7 @@ jobs:
           PYTHONPATH=. python scripts/publish_lab_short.py --channel "$CH" --video "$D/final.mp4" \
             --data "lab-src/lab/$STYLE/$RID.json" --result "$D/result.json" --review-first "$REVIEW"
       - name: Remember used words/topics (no new run is started by this push)
-        if: env.SKIP_CHANNEL != '1' && steps.make.outcome == 'success'
+        if: env.SKIP_CHANNEL != '1' && steps.make.outputs.passed == '1'
         working-directory: lab-src
         env:
           UF: ${{ matrix.style == 'chant' && 'lab/chant/used.json' || format('lab/explain/used_{0}.json', matrix.channel) }}
