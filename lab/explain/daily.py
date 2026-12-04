@@ -59,7 +59,7 @@ PART_DOC = """Visual PART types (one per beat; every text short):
 - timeline: {"type":"timeline","points":[{"year":"1492","label":"<= 20 chars"}, 2-5 points, real years only]}
 - people: {"type":"people","left":POSE,"right":POSE,"label":"<= 30 chars"} POSE one of stand, wave, handshake, talk, listen, give, sit, walk (two plain white-line figures; an everyday scene only)
 - quote: {"type":"quote","text":"<= 160 chars","ref":"named source, <= 40 chars"}
-- verdict: {"type":"verdict","stamp":"MYTH" or "FACT","claim":"<= 60 chars, the belief being judged"}
+- verdict: {"type":"verdict","stamp":"MYTH" or "FACT","claim":"<= 60 chars: a popular belief stated plainly; MYTH = the belief is false, FACT = it is true"}
 - takeaway: {"type":"takeaway","text":"<= 60 chars"} (last beat only; stays on screen)
 Icons: every NAME used must appear in "icons" as {"NAME": {"what": "a plain description of one simple object to draw"}}; at most 2 icons."""
 
@@ -187,7 +187,7 @@ def check_facts(cli, topic, facts, rules, result) -> list[dict]:
             "For each numbered fact answer agree=true only if it is correct as stated, settled (no serious dispute) and "
             "fairly attributed to that kind of source (Wikipedia, Britannica and official statistics count as reliable); numbers must "
             "match the established figure (rounding is fine); a claim that mixes two definitions (land vs total area) is wrong. "
-            "If unsure, agree=false. Short note.\n" + "\n".join(lines)), VSCHEMA, max_tokens=5000 if step == "verify2" else 1500)["items"]
+            "If unsure, agree=false. Short note.\n" + "\n".join(lines)), VSCHEMA, max_tokens=5000 if step == "verify2" else 3000)["items"]
         if sorted(x["n"] for x in items) != list(range(1, len(facts) + 1)):
             raise StepFailed(f"{step} did not check every fact")
         doubts += [{"by": step, "fact": facts[x["n"] - 1]["claim"], "note": x["note"]} for x in items if not x["agree"]]
@@ -260,7 +260,8 @@ def write_beats(cli, key, cfg, text, topic, facts, q, strict) -> dict:
          f"The last beat: visual takeaway (one line that sums it up) and its say ends with exactly this sentence: '{CTA[key]}' "
          "Write like a top science communicator: every sentence adds a fact, a comparison a viewer can picture, or the "
          "payoff. No filler ('here is the number', 'let's see', 'we will use', 'in this video'). Two quantities = one "
-         "compare or scale beat, not two bignum beats. Build curiosity: the hook asks, the middle adds tension, the "
+         "compare or scale beat, not two bignum beats. Units written the same way everywhere (km/h, never kph). An icon may appear "
+         "in at most 2 beats; prefer bignum/compare/scale/map/timeline for the middle. Build curiosity: the hook asks, the middle adds tension, the "
          "answer lands in the second half with the most surprising comparison. "
          "hook_title: the question on screen, <= 34 characters, names the subject. title: YouTube title <= 90 chars, the "
          "searchable subject first, no clickbait, no emoji. description: 1-3 plain sentences. hashtags: #shorts plus 3-6 "
