@@ -3,7 +3,7 @@
     python scheduler.py run                 # forever (the Docker service)
     python scheduler.py dispatch <job> [--dry-run]
     python scheduler.py selftest            # forced-failure retry ladder with a fake GitHub
-    python scheduler.py jarvis-test         # one signed test alert
+    python scheduler.py jarvis-test         # one signed test alert + one heartbeat
     python scheduler.py status              # open slots from the state file
 
 Env (server env file, chmod 600): GITHUB_TOKEN, GITHUB_REPO, JARVIS_WEBHOOK_URL,
@@ -47,9 +47,13 @@ def slug(text: str) -> str:
 
 
 class Jarvis:
-    """Same signature as pipeline/publish/jarvis.py. Jarvis's webhook schema only takes
-    publication events, so the alert is packed into content_id (job, slot, attempt, reason,
-    run id); extra fields are ignored by today's Jarvis and kept for a future ops kind."""
+    """Same signature as pipeline/publish/jarvis.py. Every alert is recorded in `sent` and logged;
+    only the ones that need the owner (all retries used, a stuck run, the test) go to Jarvis as
+    typed "alert" events. `heartbeat()` tells Jarvis the server is alive; Jarvis alerts the owner
+    when heartbeats stop."""
+
+    PUSH_KINDS = ("exhausted", "stuck", "test")
+    LABELS = {"exhausted": "failed after every retry", "stuck": "was stuck and got cancelled", "test": "test alert"}
 
     def __init__(self, url: str | None, secret: str | None, repo: str, post=None):
         self.url, self._secret, self.repo = url, secret, repo
@@ -62,17 +66,29 @@ class Jarvis:
         stamp = slot.split("@")[1].lower() if slot else ""
         parts = ["ops", job.key if job else "watchdog", stamp, kind, f"a{attempt.replace('/', 'of')}",
                  slug(reason)[:60], f"r{run['id']}" if run else ""]
-        payload = {
-            "id": time.time_ns() // 1000, "content_id": "-".join(p for p in parts if p)[:180].strip("-"),
-            "channel": (job.inputs.get("channel") if job else None) or "futurework",
-            "platform": "youtube", "status": "failed",
-            "kind": "ops", "job": job.key if job else None, "slot": slot, "attempt": attempt,
+        record = {
+            "content_id": "-".join(p for p in parts if p)[:180].strip("-"),
+            "kind": kind, "job": job.key if job else None, "slot": slot, "attempt": attempt,
             "reason": reason[:300], "run_url": run_url,
         }
-        self.sent.append(payload)
-        log(f"ALERT {kind} job={payload['job']} slot={slot} attempt={attempt} reason={reason} run={run_url}")
-        if self.url and self._secret:
-            self.post(payload)
+        self.sent.append(record)
+        log(f"ALERT {kind} job={record['job']} slot={slot} attempt={attempt} reason={reason} run={run_url}")
+        if kind not in self.PUSH_KINDS or not (self.url and self._secret):
+            return
+        what = job.key if job else "scheduler"
+        payload = {"type": "alert", "key": "-".join(p for p in ("ops", what, kind, stamp, f"r{run['id']}" if run else "") if p)[:120],
+                   "text": f"Home server: {what} {self.LABELS.get(kind, kind)}. {reason}"[:300]}
+        channel = job.inputs.get("channel") if job else None
+        if channel:
+            payload["channel"] = channel
+        if run_url:
+            payload["url"] = run_url
+        self.post(payload)
+
+    def heartbeat(self) -> bool:
+        if not (self.url and self._secret):
+            return False
+        return self.post({"type": "heartbeat", "source": "homelab"})
 
     def _post(self, payload: dict) -> bool:
         import urllib.request
@@ -376,9 +392,10 @@ def main(argv: list[str]) -> int:
             return 2
         jarvis = Jarvis(url, secret, "")
         results = []
-        jarvis.post = lambda p: results.append(Jarvis._post(jarvis, p))
-        jarvis.alert(None, "test", "0/4", "homelab ops test alert")
-        return 0 if results and results[0] else 1
+        jarvis.post = lambda p: results.append(Jarvis._post(jarvis, p)) or results[-1]
+        jarvis.alert(None, "test", "0/4", "Nothing to do.")
+        jarvis.heartbeat()
+        return 0 if results and all(results) else 1
     s = build(dry)
     if cmd == "dispatch":
         job = next(j for j in opslib.JOBS if j.key == argv[1])
@@ -392,7 +409,11 @@ def main(argv: list[str]) -> int:
     if cmd == "run":
         tick = int(os.getenv("OPS_TICK_SECONDS") or 60)
         log(f"scheduler up: {len(opslib.JOBS)} jobs, dry_run={dry}, ladder_scale={s.scale}, tick={tick}s")
+        beat_every, last_beat = int(os.getenv("OPS_HEARTBEAT_SECONDS") or 600), 0.0
         while True:
+            if time.monotonic() - last_beat >= beat_every:
+                s.jarvis.heartbeat()  # never raises; Jarvis alerts the owner when these stop
+                last_beat = time.monotonic()
             try:
                 s.tick()
             except Exception as e:  # keep the service alive; details stay in the log

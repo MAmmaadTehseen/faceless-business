@@ -84,3 +84,18 @@ def test_scheduler_failed_dispatch_sets_one_hour_retry(tmp_path):
     assert len(jarvis.sent) == 1
     assert rec["next_retry"] == scheduler.iso(failed_at + timedelta(hours=1))
     assert (tmp_path / "state.json").exists()
+
+
+def test_jarvis_pushes_only_alerts_that_need_the_owner_and_heartbeats():
+    posted = []
+    jarvis = scheduler.Jarvis("https://fixture.invalid/hooks/faceless", "s", "r", post=lambda p: posted.append(p) or True)
+    job = next(j for j in opslib.JOBS if j.key == "sync")
+    run = {"id": 9, "html_url": "https://github.com/x/y/actions/runs/9"}
+    for kind in ("failed", "retry", "exhausted", "stuck"):
+        jarvis.alert(job, kind, "4/4", "boom", run, "sync@2026-11-24T06:15Z")
+    assert [s["kind"] for s in jarvis.sent] == ["failed", "retry", "exhausted", "stuck"]
+    assert [p["type"] for p in posted] == ["alert", "alert"]
+    assert posted[0]["text"].startswith("Home server: sync failed after every retry.")
+    assert posted[0]["url"] == run["html_url"] and len(posted[0]["key"]) <= 120
+    assert jarvis.heartbeat() is True and posted[-1] == {"type": "heartbeat", "source": "homelab"}
+    assert scheduler.Jarvis(None, None, "r").heartbeat() is False

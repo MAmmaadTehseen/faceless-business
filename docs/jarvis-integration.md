@@ -1,6 +1,26 @@
 # Jarvis integration plan
 
-Status: implemented locally 2026-11-03; owner setup pending. Implementation brief for Codex. Owner wants upload alerts, an hourly update and a daily summary in Jarvis (`/home/ammaad/Documents/jarvis`).
+Status: LIVE. Owner setup done 2026-11-23 (secrets, SSM, deploy). Rework 2026-12-04, see the next section. Implementation brief for Codex. Owner wants upload alerts, an hourly update and a daily summary in Jarvis (`/home/ammaad/Documents/jarvis`).
+
+## What Jarvis sends the owner (2026-12-04)
+- Upload pings: batched every 5 min in waking hours (08:00-00:59 owner time), every channel.
+- "Faceless needs you" alerts, at once: upload failures (publisher), and from
+  `scripts/jarvis_event.py check` (run after `pipeline.health` in health.yml every 6 h):
+  a login/token that used to work turns red or says it expires, an active daily-Shorts channel
+  (matrix in daily-shorts.yml) silent for 48 h, daily-Shorts spend over today's share or month
+  spend at 90% of `monthly_budget_usd`, Shorts uploaded unlisted waiting for review
+  (`review_ok_<channel>`). One alert per problem, a reminder every 3 days while it lasts
+  (the period is in the alert key; Jarvis dedupes keys for 30 days). Never-connected
+  channels are setup work, not alerts. State: setting `jarvis_alert_state`.
+- Home server: the homelab scheduler sends a heartbeat every 10 min; Jarvis alerts after
+  30 min of silence and says when it is back. Scheduler jobs that used every retry or got
+  stuck are alerts; first failures/retries are only logged (they fix themselves).
+- Reports from the dashboard query: hourly update (waking hours), 12-hour report at 10:00
+  and 22:00, weekly Sunday 22:00, monthly on the 1st at 10:00. No model calls.
+- Manual: `python scripts/jarvis_event.py test` (one test alert), `alert --key K --text T`.
+  Homelab: `docker compose exec faceless-ops python scheduler.py jarvis-test`.
+- Jarvis code: `apps/api/src/connectors/faceless.ts` (webhook), `apps/api/src/faceless.ts`
+  (alerts/heartbeat/reports), `packages/core/src/faceless.ts` (schedule + templates).
 
 ## Decision: direct connector, not MCP
 Jarvis integrations are `Connector`s (`apps/api/src/connectors/`), running on Lambda with Web Push via `pushToAll`, and jobs via EventBridge. A native connector fits that design and adds no always-on server. An MCP server needs hosting, adds latency to a cold Lambda, and offers nothing until a second client needs it. Keep the summary function reusable so an MCP wrapper can be added later.

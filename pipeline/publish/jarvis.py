@@ -7,22 +7,44 @@ import time
 import requests
 
 
-def notify(publication, channel):
+def post(payload: dict, timeout=(1, 2)) -> int | None:
+    """Sign and send one event; returns the HTTP status, or None when unset/unreachable. Never raises."""
     url = os.getenv("JARVIS_WEBHOOK_URL")
     secret = os.getenv("JARVIS_WEBHOOK_SECRET")
-    if not url or not secret or publication.get("status") not in ("live", "failed"):
-        return
+    if not url or not secret:
+        return None
     try:
-        payload = {k: publication[k] for k in ("id", "content_id", "platform", "status")}
-        payload["channel"] = channel
         body = json.dumps(payload, separators=(",", ":")).encode()
         timestamp = str(int(time.time()))
         signature = hmac.new(secret.encode(), timestamp.encode() + b"." + body, hashlib.sha256).hexdigest()
-        requests.post(url, data=body, headers={"Content-Type": "application/json",
-            "X-Faceless-Timestamp": timestamp, "X-Faceless-Signature": signature}, timeout=(1, 2))
+        resp = requests.post(url, data=body, headers={"Content-Type": "application/json",
+            "X-Faceless-Timestamp": timestamp, "X-Faceless-Signature": signature}, timeout=timeout)
+        return resp.status_code
     except Exception:
         # No response/error logging: third-party errors can include credentials.
-        pass
+        return None
+
+
+def notify(publication, channel):
+    if publication.get("status") not in ("live", "failed"):
+        return
+    try:
+        payload = {k: publication[k] for k in ("id", "content_id", "platform", "status")}
+    except Exception:
+        return
+    payload["channel"] = channel
+    post(payload)
+
+
+def alert(key: str, text: str, channel: str | None = None, url: str | None = None) -> int | None:
+    """A 'the owner needs to act' alert. Jarvis keeps one per key for 30 days, so put the
+    period in the key (e.g. the date) to allow a later reminder. Text is plain, no secrets."""
+    payload = {"type": "alert", "key": key[:120], "text": text[:300]}
+    if channel:
+        payload["channel"] = channel
+    if url:
+        payload["url"] = url
+    return post(payload, timeout=(3, 10))
 
 
 def record(db, row, on="content_id,platform"):
