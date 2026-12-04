@@ -471,6 +471,8 @@ are absent. Review database ACLs/policies as well. The anon check does not test 
   `ig_comment_counts_<key>`); FB: one `/{page}/video_reels` call (`fb_comment_counts_<key>`); YouTube at most every
   30 min per channel: one 1-unit `commentThreads.list(allThreadsRelatedToChannelId)` + 1 unit per thread we replied to
   in the last 7 days (max 5), booked in the quota ledger and skipped while < 3000 units remain (~340 units/day).
+  Triggered by the homelab scheduler as a LIGHT job (opslib.LIGHT_JOBS: dispatch only, no slot/retry/alert; GitHub
+  cron */10 is the fallback but rarely fires on its own).
   Engage runs only for channels with new comments or approved replies. engage.yml shares concurrency group
   `comments` so the two never reply twice. A new channel key needs its secrets in comments.yml too.
 - Question first-comments (owner 2026-12-04): `pipeline/publish/first_comment.py`. Child Shorts' link comment starts

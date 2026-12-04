@@ -31,6 +31,7 @@ GRACE = timedelta(minutes=20)          # a slot first seen later than this was m
 APPEAR = timedelta(minutes=10)         # a dispatched run must show up within this
 WATCH_EVERY = timedelta(minutes=15)
 MAX_CATCHUP = timedelta(hours=48)
+LIGHT_LATE = timedelta(minutes=5)  # light jobs never catch up on old fires
 CLOSE_AFTER = timedelta(days=4)
 
 
@@ -148,6 +149,13 @@ class Scheduler:
                 self.state["slots"].setdefault(sid, {
                     "job": job.key, "retries": 0, "failures": [], "next_retry": None,
                     "dispatched_at": None, "retried_at": None, "missed": now - fire > GRACE})
+        for job in opslib.LIGHT_JOBS:
+            fires = [f for f in opslib.fires_between(job.cron, start, now) if now - f <= LIGHT_LATE]
+            if fires:
+                try:
+                    self._write(f"dispatch {job.workflow} (light)", self.gh.dispatch, job.workflow, dict(job.inputs))
+                except GitHubError as e:
+                    log(f"{job.key}: light dispatch failed ({e}); next fire will try again")
         self.state["last_tick"] = iso(now)
         runs_cache: dict[str, list[dict]] = {}
         for sid, rec in sorted(self.state["slots"].items()):

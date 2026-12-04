@@ -99,3 +99,22 @@ def test_jarvis_pushes_only_alerts_that_need_the_owner_and_heartbeats():
     assert posted[0]["url"] == run["html_url"] and len(posted[0]["key"]) <= 120
     assert jarvis.heartbeat() is True and posted[-1] == {"type": "heartbeat", "source": "homelab"}
     assert scheduler.Jarvis(None, None, "r").heartbeat() is False
+
+
+def test_light_jobs_match_workflow_cron_and_fire_without_slots(tmp_path):
+    for job in opslib.LIGHT_JOBS:
+        assert job.cron in (ROOT / ".github" / "workflows" / job.workflow).read_text()
+    now = [datetime(2026, 12, 4, 14, 20, 3, tzinfo=UTC)]
+    gh = scheduler.FakeGitHub(fail_dispatches=1)
+    s = scheduler.Scheduler(gh, scheduler.Jarvis(None, None, "r"), tmp_path / "state.json", clock=lambda: now[0])
+    s.state["last_watch"] = scheduler.iso(now[0] + timedelta(days=1))
+    s.state["last_keepalive"] = scheduler.iso(now[0])
+    s.tick()  # 14:20 fire: dispatch fails -> only logged, no slot, no retry
+    assert ("dispatch", "comments.yml", {}) in gh.calls
+    assert not any(r["job"] == "comments" for r in s.state["slots"].values())
+    now[0] += timedelta(minutes=10)
+    s.tick()
+    assert sum(1 for c in gh.calls if c[1] == "comments.yml") == 2
+    now[0] += timedelta(hours=3)  # server was offline: old fires are not replayed
+    s.tick()
+    assert sum(1 for c in gh.calls if c[1] == "comments.yml") == 3

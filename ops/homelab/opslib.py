@@ -41,13 +41,18 @@ JOBS = (
     Job("daily-shorts-pm", "daily-shorts.yml", "30 15 * * *", 60),
     Job("daily-shorts-eve", "daily-shorts.yml", "30 21 * * *", 60),
 )
+# Fire-and-forget: dispatched on each fire with no slot id, retries or alerts (a missed one is
+# simply the next one). The workflow keeps its own GitHub cron as the fallback.
+LIGHT_JOBS = (
+    Job("comments", "comments.yml", "*/10 * * * *", 9),
+)
 # Watched for stuck runs only; bank keeps its own gated cron + chain, retry is owner-dispatched.
 WATCH_ONLY = {"bank.yml": 365, "retry.yml": 60}
 
 
 def watch_limits() -> dict[str, int]:
     limits = dict(WATCH_ONLY)
-    for job in JOBS:
+    for job in JOBS + LIGHT_JOBS:
         limits[job.workflow] = max(limits.get(job.workflow, 0), job.limit_min)
     return limits
 
