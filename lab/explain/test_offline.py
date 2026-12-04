@@ -99,3 +99,10 @@ ax, ay = g["anchors"][0]
 assert box["x"] < ax < box["x"] + box["w"] and box["y"] < ay < box["y"] + box["h"], g["anchors"]
 assert EB.in_country(-157.86, 21.31, "United States")
 print("island place tests ok")
+
+# a rounded fact number is allowed (marathon 42.195 km said as 42.2 km), an invented one is not
+mf = [{"claim": "The marathon distance is 42.195 km."}]
+beat = lambda x: {"beats": [{"say": f"It is {x} km.", "visual": {"type": "icon"}}], "hook_title": "", "title": ""}  # noqa: E731
+assert DY.number_errors(beat("42.2"), mf, None) == [] and DY.number_errors(beat("42.195"), mf, None) == []
+assert DY.number_errors(beat("42.3"), mf, None)
+print("rounding tests ok")
