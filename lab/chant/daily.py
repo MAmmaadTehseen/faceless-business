@@ -170,6 +170,9 @@ VSCHEMA = {"type": "object", "required": ["items"], "properties": {"items": {"ty
 
 def pick_words(cli, args) -> list[str]:
     used = json.loads((HERE / "used.json").read_text()) if (HERE / "used.json").exists() else []
+    import suggest   # lab/kit/suggest.py: viewer ideas from comments (skipped quietly without Supabase env)
+    sug = [x.lower() for x in suggest.new_topics("tentongues") if re.fullmatch(r"[A-Za-z]{3,9}", x) and x.lower() not in used]
+    args.suggested = sug
     def ok(o):
         w = [x.lower() for x in o["words"]]
         errs = [f"'{x}' was used before" for x in w if x in used] + [f"'{x}' is not one plain word" for x in w if not re.fullmatch(r"[a-z]{3,9}", x)]
@@ -178,7 +181,8 @@ def pick_words(cli, args) -> list[str]:
         f"Pick 6 everyday English nouns for a language Short (theme: {args.theme}). Each must be one concrete thing that is "
         "easy to draw as an icon, known worldwide, with one obvious, short everyday word in Spanish, French, Italian, Hindi "
         "and Japanese (no food whose meaning changes by culture, such as bread). Order by how many people would search "
-        f"'how to say it in other languages'. Never use: {', '.join(used)}.").replace(
+        f"'how to say it in other languages'. Never use: {', '.join(used)}." + (
+            f" Viewers asked for these words: {', '.join(sug)}. Put any that fit every rule above first, spelled exactly." if sug else "")).replace(
             "Spanish, French, Italian, Hindi and Japanese", names()),
         {"type": "object", "required": ["words"], "properties": {"words": {"type": "array", "items": {"type": "string"}}}}, max_tokens=600, check=ok)
     return [x.lower() for x in got["words"][:6]]
@@ -337,6 +341,8 @@ def main():
         used = json.loads(uf.read_text()) if uf.exists() else []
         if res["word"].lower() not in used:
             uf.write_text(json.dumps(used + [res["word"].lower()]))
+        import suggest   # close the viewer's request when their word became a passing Short
+        res["suggestion_marked"] = suggest.mark_used("tentongues", res["word"])
         counts = json.loads(COUNTS.read_text()) if COUNTS.exists() else {}
         for c in res.get("languages", []):   # rotation memory: only Shorts that passed count
             counts[c] = counts.get(c, 0) + 1
