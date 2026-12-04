@@ -50,7 +50,8 @@ VOICES = {  # brief: es ef_dora, fr ff_siwis, it if_sara, hi hf_alpha, ja jf_alp
     "pt": {"backend": "kokoro", "lang": "p", "voice": "pf_dora"},
     "de": {"backend": "piper", "voice": "de_DE-thorsten-medium"},
     "ru": {"backend": "piper", "voice": "ru_RU-denis-medium"},
-    # 10th slot reserved for Korean (owner decision pending: no clearly commercial-OK open voice; LANG_LICENCES.md)
+    # Arabic (owner decision 2026-12-04): ClArTTS, CC BY 4.0 -> credit line in every description (LANG_LICENCES.md)
+    "ar": {"backend": "piper", "voice": "ar_JO-clartts-medium"},
 }
 # character B (hat) uses second voices; French has only one Kokoro voice, so both characters share it
 NARRATOR_B = {"backend": "kokoro", "lang": "a", "voice": "am_puck"}
@@ -64,7 +65,7 @@ VOICES_B = {**VOICES,
 NATIVE_BOX = (128, 356)  # native word must stay inside these y offsets of the card (chip above, guide pill below)
 POP_MAX = 1.1            # echo pop scale
 SCENES = {"es": "hills", "fr": "coast", "it": "vineyard", "hi": "river", "ja": "mountain",
-          "zh": "mountain", "pt": "coast", "de": "hills", "ru": "river", "ko": "vineyard"}
+          "zh": "mountain", "pt": "coast", "de": "hills", "ru": "river", "ar": "vineyard"}
 def assign_scenes(codes: list[str]) -> dict[str, str]:
     """Five different scenes for the five languages of one Short: each keeps its own scene when free,
     a language whose scene is taken gets the first unused one (the pool has 10 languages, 5 scenes)."""
@@ -80,17 +81,17 @@ def assign_scenes(codes: list[str]) -> dict[str, str]:
 
 
 COLORS = {"es": "#FF8A3D", "fr": "#4DA3FF", "it": "#3DDC84", "hi": "#FF5FA2", "ja": "#B48CFF",
-          "zh": "#FF4D4D", "pt": "#00C2A8", "de": "#FFD23F", "ru": "#A3E635", "ko": "#E879F9"}
+          "zh": "#FF4D4D", "pt": "#00C2A8", "de": "#FFD23F", "ru": "#A3E635", "ar": "#E879F9"}
 FONTS = {
     "latin": (REPO / "assets/fonts/ofl/Poppins-ExtraBold.ttf", 0, "'Poppins ExtraBold', sans-serif"),
     "deva": (Path("/usr/share/fonts/truetype/noto/NotoSansDevanagari-Bold.ttf"), 0, "'Noto Sans Devanagari', sans-serif"),
     "cjk": (Path("/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc"), 0, "'Noto Sans CJK JP', sans-serif"),
     "cjksc": (Path("/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc"), 2, "'Noto Sans CJK SC', sans-serif"),
     "cyrillic": (Path("/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf"), 0, "'Noto Sans', sans-serif"),
-    "cjkkr": (Path("/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc"), 1, "'Noto Sans CJK KR', sans-serif"),
+    "arabic": (Path("/usr/share/fonts/truetype/noto/NotoSansArabic-Bold.ttf"), 0, "'Noto Sans Arabic', sans-serif"),
 }
 # the font each language's native word is drawn in (Chinese takes the simplified-Chinese glyph forms)
-LANG_FONT = {"hi": "deva", "ja": "cjk", "zh": "cjksc", "ru": "cyrillic", "ko": "cjkkr"}
+LANG_FONT = {"hi": "deva", "ja": "cjk", "zh": "cjksc", "ru": "cyrillic", "ar": "arabic"}
 MAX_STRETCH = 1.15
 ALIGN_MS = 40
 
