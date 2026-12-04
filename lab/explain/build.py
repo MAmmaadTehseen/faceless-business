@@ -269,7 +269,7 @@ def map_geometry(names: list[str], box: dict) -> dict:
         mx = sum(p[0] for p in main) / len(main)
         for r in rings:  # far-away islands (e.g. Alaska for the US is fine, overseas territories are not)
             cx = sum(p[0] for p in r) / len(r)
-            if abs(cx - mx) < 60:
+            if abs(cx - mx) < 30:
                 pts += r
     lon0, lon1 = min(p[0] for p in pts), max(p[0] for p in pts)
     lat0, lat1 = min(p[1] for p in pts), max(p[1] for p in pts)
@@ -288,7 +288,12 @@ def map_geometry(names: list[str], box: dict) -> dict:
             continue
         seen.add(id(f))
         d = []
-        for r in _rings(f):
+        rings = _rings(f)
+        if id(f) in hi:   # a highlighted country shows its mainland only (no overseas territories far away)
+            main = max(rings, key=len)
+            mx = sum(p[0] for p in main) / len(main)
+            rings = [r for r in rings if abs(sum(p[0] for p in r) / len(r) - mx) < 30]
+        for r in rings:
             q = [P(*p) for p in r]
             if max(x for x, _ in q) < box["x"] - 50 or min(x for x, _ in q) > box["x"] + box["w"] + 50 or \
                max(y for _, y in q) < box["y"] - 50 or min(y for _, y in q) > box["y"] + box["h"] + 50:
