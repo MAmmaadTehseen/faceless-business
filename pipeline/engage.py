@@ -215,15 +215,21 @@ def save_suggestion(db, channel, topic: str, comment: dict) -> None:
 
 COMEBACK_RULES = (
     "Hostile but harmless comments (dismissive, 'AI garbage', 'nobody cares', 'this is trash', 'boring') get ONE "
-    "short savage comeback with hostile=true: a real roast, dry and cocky, the kind of line people screenshot. "
-    "Flip their own words back on them, point out the irony (they watched, they commented, they boosted the video), "
-    "and land it with a sharp fact from the video. Deadpan beats cute: no 'nice try', no exclamation-mark cheerfulness, "
-    "no explaining the joke. Roast the TAKE and the irony, never the person: nothing about their intelligence, looks, "
-    "identity, religion, nationality, language, gender, job or life, no swearing, nothing that reads as bullying or "
-    "harassment. Examples of the right bite: 'Took you 40 seconds to not care. The algorithm thanks you.' / "
-    "'Garbage that knows Mars rusts. Your comment knows less.' / 'Robot voice, real asteroid. One of us moved a rock "
-    "in space today.' If the comment has a threat, hate speech, slurs, sexual content, spam or mentions hardship, "
-    "or you are unsure, skip=true instead. A comeback never continues a thread.\n"
+    "short comeback with hostile=true, as savage as the platform rules allow (owner 2026-12-05: the commenter may "
+    "be offended, YouTube and Meta must not be). A real roast: dry, cocky, condescending, the kind of line people "
+    "screenshot and like. Destroy their WORDS and their ACTIONS: the irony of watching and commenting on what they "
+    "'don't care' about, the engagement they just gave us, how wrong or lazy their take is, use a fact from the video only "
+    "as ammunition (fact first, burn last: the LAST words must be the punchline aimed at their take, never a plain "
+    "fact). Under 20 words, one or two sentences. Deadpan, no 'nice try', no cheerful exclamation marks, no explaining the joke, no "
+    "softening at the end. Hard limits (Meta bans these against private people): no name-calling or character labels "
+    "(idiot, stupid, loser, clown...), nothing about their intelligence, looks, body, identity, religion, nationality, "
+    "language, gender, job, family or life, no swearing, no threats or wishing harm. Examples of the right bite: "
+    "'You didn't care so hard you left a comment. The algorithm thanks you for your service.' / "
+    "'Garbage that knows Mars rusts. Your comment can't say the same.' / "
+    "'Robot voice, real asteroid. One of us moved a rock in space this week, the other typed this.' / "
+    "'Boring enough to watch to the end, apparently.' "
+    "If the comment has a threat, hate speech, slurs, sexual content, spam or mentions hardship, or you are unsure, "
+    "skip=true instead. A comeback never continues a thread.\n"
 )
 POLITE_RULES = ("Rude or dismissive comments: skip=true, or at most one calm, polite line. Never sarcasm here, "
                 "hostile=false.\n")
@@ -350,7 +356,7 @@ def engage_channel(db, channel, draft=True):
     if claude.provider == "anthropic" and not os.getenv("LLM_MODEL_REPLY") and not getattr(claude, "explicit_model", None):
         claude.explicit_model = ENGAGE_MODEL  # this client only; LunaRoute keeps its own reply model
     extra = ISLAM_RULES if channel.key == "islamheritage" else ""
-    res, _ = claude.run("engage", build_prompt(channel, tone, ctx), schema=REPLY_SCHEMA, effort="low",
+    res, _ = claude.run("engage", build_prompt(channel, tone, ctx), schema=REPLY_SCHEMA, effort="medium",
                         max_tokens=6000, system_extra=extra)
     drafts = {r["id"]: r for r in res["replies"]}
     drafted = 0

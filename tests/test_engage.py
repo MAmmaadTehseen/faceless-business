@@ -302,7 +302,7 @@ def test_comeback_sent_once_and_marked(env):
     FakeClaude.answer = {cid: {"reply": "Big number, yet here you are. Mars is still red, by the way.", "hostile": True}}
     engage.engage_channel(db, Channel("escapevelocity"))
     assert len(sent) == 1 and _row(db, cid)["flag_reason"] == "roast" and not _row(db, cid).get("flagged")
-    assert "Roast the TAKE and the irony, never the person" in FakeClaude.calls[0]["prompt"]
+    assert "Destroy their WORDS and their ACTIONS" in FakeClaude.calls[0]["prompt"]
 
 
 def test_second_comeback_to_same_person_on_same_video_is_skipped(env):
@@ -347,5 +347,5 @@ def test_no_comebacks_on_islam_heritage(env):
     FakeClaude.answer = {cid: {"reply": "And yet you watched to the end!", "hostile": True}}
     engage.engage_channel(db, Channel("islamheritage"))
     p = FakeClaude.calls[0]["prompt"]
-    assert "Never sarcasm here" in p and "Roast the TAKE" not in p
+    assert "Never sarcasm here" in p and "Destroy their WORDS" not in p
     assert sent == [] and _row(db, cid)["reply_status"] == "skipped"
