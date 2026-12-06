@@ -14,7 +14,7 @@ export const ACCOUNT_CHANNELS: AccountChannel[] = [
   { key: "howitworksdrawn", name: "How It Works, Drawn", youtube: "howitworksdrawn", instagram: "howitworksdrawn", facebook: "61597044127613" },
   { key: "hiddenpowers", name: "Hidden Powers", youtube: "hiddenpowersdaily", instagram: "hiddenpowersdaily", facebook: "61597162022151" },
   { key: "whereitallbegan", name: "Where It All Began", youtube: "whereitallbegandaily", instagram: "whereitallbegandaily", facebook: "61597186171346" },
-  { key: "islamheritage", name: "Islam Heritage Daily", youtube: "islamheritagedaily", instagram: "islamheritagedaily", facebook: "61596903763569" },
+  { key: "islamheritage", name: "Islam Heritage Daily", youtube: "islamheritagedaily", instagram: "islamheritage.daily", facebook: "61596903763569" },
 ];
 
 export const PLATFORMS = ["youtube", "instagram", "facebook"] as const;
