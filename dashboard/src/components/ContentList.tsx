@@ -1,4 +1,5 @@
 "use client";
+import { isLiveNow, isScheduled, platformHint } from "@/lib/pub-status";
 import { useState } from "react";
 import { RebuildButton } from "./RebuildButton";
 import { recoveryAction } from "@/lib/recovery";
@@ -39,8 +40,9 @@ export function ContentList({
     if (!scoped && c.status === "killed") return "killed";
     if ((!scoped && (c.status === "failed" || c.qa_status === "failed")) || c.publications.some(p => p.status === "failed")) return "failed";
     if (c.publications.some(p => p.status === "queued")) return "queued";
-    if (c.publications.some(p => p.status === "scheduled" || p.privacy === "scheduled" || (p.publish_at && Date.parse(p.publish_at) > Date.now()))) return "scheduled";
-    if (c.publications.some(p => ["published","live"].includes(p.status) && p.privacy === "public")) return "live";
+    // Live as soon as any platform is public now; a Facebook Reel waiting for its peak slot shows in the hint.
+    if (c.publications.some(p => isLiveNow(p))) return "live";
+    if (c.publications.some(p => isScheduled(p))) return "scheduled";
     if (c.publications.some(p => p.privacy === "private")) return "private";
     return scoped ? c.publications[0]?.status ?? "No publication" : c.status;
   }
@@ -73,6 +75,7 @@ export function ContentList({
         actions: owner ? <span className="flex gap-2">{recoveryAction(c, c.publications) !== "retry" ? <RebuildButton id={c.id}/> : c.publications.filter(p => ["failed", "queued"].includes(p.status)).map(p => <RetryButton key={p.id} publications={[p]} label={`Retry ${p.platform}`}/>)}</span> : undefined,
         title: c.title,
         status: status(c),
+        statusHint: platformHint(c.publications) || undefined,
         subtitle: `${channelMeta(c.channel)?.short ?? c.channel} · ${fmtDate(c.created_at)} · ${category(c)} · QA ${c.qa_status}`,
         links: (allItems?.find(item => item.id === c.id) ?? c).publications
           .filter((p) => p.url)
@@ -98,6 +101,6 @@ export function ContentList({
       }))}
     />);
   return (
-    <><div className={`mobile-content-list ${analyticsReport ? "mobile-content-hidden" : ""}`}>{!shown.length && <div className="py-6"><p className="text-muted">No videos match this view.</p><a className="btn mt-3" href="/content">Clear filters</a></div>}{shown.slice(0,visible).map(c=><a key={c.id} className="mobile-content-row" href={contentHref(c,params.toString())}>{/^https?:\/\//.test(c.thumbnail_path ?? "") ? <img src={c.thumbnail_path!} alt=""/> : <span className="content-thumbnail-empty" aria-hidden>▶</span>}<span className="mobile-content-copy"><strong>{c.title}</strong><span><span className="status-chip">{status(c)}</span><span title={String(views(c))}>{fmtCount(views(c))} views</span></span></span></a>)}{shown.length>visible && <button className="btn w-full" onClick={()=>setVisible(n=>n+20)}>Load more</button>}</div><div className={`desktop-content-list ${analyticsReport ? "analytics-report" : ""}`}>{report}</div>{!analyticsReport && <details className="mobile-content-tools"><summary>Trends and export</summary>{report}</details>}</>
+    <><div className={`mobile-content-list ${analyticsReport ? "mobile-content-hidden" : ""}`}>{!shown.length && <div className="py-6"><p className="text-muted">No videos match this view.</p><a className="btn mt-3" href="/content">Clear filters</a></div>}{shown.slice(0,visible).map(c=><a key={c.id} className="mobile-content-row" href={contentHref(c,params.toString())}>{/^https?:\/\//.test(c.thumbnail_path ?? "") ? <img src={c.thumbnail_path!} alt=""/> : <span className="content-thumbnail-empty" aria-hidden>▶</span>}<span className="mobile-content-copy"><strong>{c.title}</strong><span><span className="status-chip">{status(c)}</span>{platformHint(c.publications) && <span className="text-xs text-muted">{platformHint(c.publications)}</span>}<span title={String(views(c))}>{fmtCount(views(c))} views</span></span></span></a>)}{shown.length>visible && <button className="btn w-full" onClick={()=>setVisible(n=>n+20)}>Load more</button>}</div><div className={`desktop-content-list ${analyticsReport ? "analytics-report" : ""}`}>{report}</div>{!analyticsReport && <details className="mobile-content-tools"><summary>Trends and export</summary>{report}</details>}</>
   );
 }

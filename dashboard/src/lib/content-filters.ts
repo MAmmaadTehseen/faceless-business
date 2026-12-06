@@ -1,3 +1,4 @@
+import { isLiveNow, isScheduled } from "./pub-status";
 import { filterPublications } from "./scope";
 import type { ContentItem } from "./content-data";
 import { category } from "./categories";
@@ -50,19 +51,9 @@ export function filterContent(
         !status ||
         status === "all" ||
         (status === "scheduled"
-          ? pubs.some(
-              (p) =>
-                p.status === "scheduled" ||
-                p.privacy === "scheduled" ||
-                (!!p.publish_at && Date.parse(p.publish_at) > Date.now()),
-            )
+          ? !pubs.some((p) => isLiveNow(p)) && pubs.some((p) => isScheduled(p))
           : status === "live"
-            ? pubs.some(
-                (p) =>
-                  ["live", "published"].includes(p.status) &&
-                  p.privacy === "public" &&
-                  (!p.publish_at || Date.parse(p.publish_at) <= Date.now()),
-              )
+            ? pubs.some((p) => isLiveNow(p))
             : ["private", "public"].includes(status)
               ? pubs.some((p) => p.privacy === status)
               : (!sp.platform && c.status === status) || pubs.some((p) => p.status === status));

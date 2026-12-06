@@ -14,6 +14,8 @@ export type ReportRow = {
   id: string;
   title: string;
   status?: string;
+  /** Small per-platform note beside the status chip, e.g. "YT ✓ · FB 7 Dec 01:00 UTC". */
+  statusHint?: string;
   subtitle?: string;
   actions?: React.ReactNode;
   links?: { label: string; href: string; title?: string }[];
@@ -409,6 +411,7 @@ export function SeriesReport({
                           {r.status === "published" ? "live" : r.status}
                         </span>
                       )}
+                      {r.statusHint && <span className="text-xs text-muted ml-2">{r.statusHint}</span>}
                       {r.actions}
                       {<details className="row-details"><summary>Details</summary>                      {r.subtitle && (
                         <p className="text-xs text-muted mt-1">{r.subtitle}</p>
