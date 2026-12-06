@@ -189,6 +189,10 @@ def beat_rule_errors(o: dict, facts: list[dict] | None = None) -> list[str]:
             errs.append(f"beat {i}: visual type {t!r} is not used on this channel; use one of {sorted(ALLOWED_PARTS)}")
         if SPECULATION.search(b.get("say", "")):
             errs.append(f"beat {i}: no speculation or hype words")
+    bs = o.get("beats") or []
+    if len(bs) > 1 and (bs[1].get("visual") or {}).get("type") == "icon":
+        errs.append("beat 2: use a quote, bignum or compare card, not an icon card (its label lands where the hook badge is "
+                    "still fading out)")
     for name, spec in (o.get("icons") or {}).items():
         txt = json.dumps(spec).lower()
         if re.search(r"\blogo|brand|app icon|screenshot|interface|\bui\b|mascot", txt):
@@ -437,11 +441,34 @@ def run(a) -> dict:
         raise StepFailed(f"layout after icons: {errs[:4]}")
     (EXPLAIN / f"{did}.json").write_text(json.dumps(d, indent=1, ensure_ascii=False))
     res.update({"topic": pk["topic"], "keyword": pk["keyword"], "slug": pk["slug"], "item": item["url"], "data_file": f"lab/explain/{did}.json"})
+    return finish(cli, out, d, cfg, text, res, a, used, item, pk)
+
+
+def resume(a) -> dict:
+    """Re-render a saved Short (lab/explain/<id>.json) after a crash: no topic/facts/script spend, judge (+repair) only."""
+    install_channel_rules()
+    cfg, text = DX.brief(KEY)
+    d = json.loads((EXPLAIN / f"{a.id}.json").read_text())
+    out = LAB / "out" / f"explain-{a.id}"
+    cli = Client(out, max_usd=a.max_usd)
+    s = d["aishift"]
+    res = {"id": a.id, "channel": KEY, "resumed": True, "topic": d["topic"], "keyword": s["keyword"], "slug": s["slug"],
+           "item": s["item_url"], "data_file": f"lab/explain/{a.id}.json"}
+    pk = {"topic": d["topic"], "keyword": s["keyword"], "slug": s["slug"]}
+    return finish(cli, out, d, cfg, text, res, a, used_state(), {"url": s["item_url"], "evergreen": s.get("evergreen")}, pk)
+
+
+def finish(cli, out, d, cfg, text, res, a, used, item, pk) -> dict:
+    did = d["id"]
+    s = d["aishift"]
+    desc_tail = description_tail(d["sources"][0]["publisher"].split(",")[0], s["source_date"], d["sources"][0]["url"],
+                                 human_date(s["as_of"]), s["hub_url"])
     rules = "Channel rules:\n" + (EXPLAIN / "channels" / KEY / "beliefs.md").read_text() + \
         ("\nAlso blocking: a logo or brand mark of an AI company or AI product (OpenAI, Anthropic, Claude, ChatGPT, Google, "
                  "Gemini...), an app screen or menu drawn as if real, words in quotation marks that are not the source's own "
                  "words, or a claim not in the checked facts. NOT blocking: the end card's small YouTube, Instagram and "
-                 "Facebook marks next to this channel's own handles (standard on every channel).")
+                 "Facebook marks next to this channel's own handles, and the end card's comment question shown in quotation "
+                 "marks (it is the channel's own question to viewers; standard on every channel).")
     DX.build_and_judge(cli, out, d, d["facts"], rules, res)
     if not res["pass"]:
         res["first_try"] = {k: res[k] for k in ("judge", "checks_pass", "checks_failed")}
@@ -518,12 +545,13 @@ def main():
     ap.add_argument("--no-poll", action="store_true")
     ap.add_argument("--evergreen", action="store_true")
     ap.add_argument("--no-ig", action="store_true")
+    ap.add_argument("--resume", action="store_true", help="re-render the saved lab/explain/<id>.json (no new script)")
     a = ap.parse_args()
     out = LAB / "out" / f"explain-{a.id}"
     out.mkdir(parents=True, exist_ok=True)
     t0 = time.time()
     try:
-        res = run(a)
+        res = resume(a) if a.resume else run(a)
     except (BudgetExceeded, StepFailed, Exception) as e:
         res = {"id": a.id, "channel": KEY, "pass": False, "error": f"{type(e).__name__}: {e}", "trace": traceback.format_exc()[-2000:]}
     costs = json.loads((out / "costs.json").read_text()) if (out / "costs.json").exists() else []

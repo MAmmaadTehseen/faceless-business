@@ -145,12 +145,12 @@ def beats_fixture():
             "sources": [{"name": "Anthropic: watch", "url": URL, "publisher": "Anthropic, 1 Dec 2026"}],
             "icons": {"watch": {"shapes": [{"t": "circle", "cx": 100, "cy": 100, "r": 80, "fill": "#FFFFFF"}]}},
             "beats": [{"say": "Claude now works on your Apple Watch.", "visual": {"type": "hook", "icon": "watch", "badge": "BETA"}},
-                      {"say": "You ask a question from your wrist and get a short answer back.",
-                       "visual": {"type": "icon", "icon": "watch", "label": "Ask from your wrist"}},
-                      {"say": "Anthropic's own page says the watch app is rolling out to Pro and Max plans.",
-                       "visual": {"type": "quote", "text": "The watch app is rolling out to Pro and Max plans", "ref": "Anthropic changelog"}},
                       {"say": "It supports 12 languages, so you can ask in the one you speak at home.",
                        "visual": {"type": "bignum", "value": "12", "label": "languages supported"}},
+                      {"say": "Anthropic's own page says the watch app is rolling out to Pro and Max plans.",
+                       "visual": {"type": "quote", "text": "The watch app is rolling out to Pro and Max plans", "ref": "Anthropic changelog"}},
+                      {"say": "You ask a question from your wrist and get a short answer back.",
+                       "visual": {"type": "icon", "icon": "watch", "label": "Ask from your wrist"}},
                       {"say": "Open the Claude app on your watch to try it. Follow for AI updates you can actually use.",
                        "visual": {"type": "takeaway", "text": "Ask Claude from your wrist"}}]}
 
@@ -170,11 +170,12 @@ def test_layout_word_badge_and_ig_variant():
 
 def test_beat_rules():
     d = beats_fixture()
+    d["beats"][1]["visual"] = {"type": "icon", "icon": "watch", "label": "x"}
     d["beats"][2]["visual"] = {"type": "map", "countries": ["Japan"], "label": "x", "place": None}
     d["icons"] = {"logo": {"what": "the Claude logo"}}
     d["title"] = "This game-changer will replace phones"
     e = " | ".join(AD.beat_rule_errors(d))
-    assert "'map'" in e and "no logos" in e and "speculation" in e
+    assert "'map'" in e and "no logos" in e and "speculation" in e and "beat 2: use a quote" in e
 
 
 def test_evergreen_urls_are_official():
