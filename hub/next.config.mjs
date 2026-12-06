@@ -3,7 +3,8 @@ const nextConfig = {
   trailingSlash: false,
   devIndicators: false,
   compress: true,
-  images: {remotePatterns: [{protocol: 'https', hostname: 'i.ytimg.com', pathname: '/vi/**'}, {protocol:'https',hostname:'*.supabase.co',pathname:'/storage/v1/object/public/media/**'}]},
+  // unoptimized: YouTube/Supabase already serve compressed JPEGs; Vercel's free plan caps image transformations at 5,000/month.
+  images: {unoptimized: true, remotePatterns: [{protocol: 'https', hostname: 'i.ytimg.com', pathname: '/vi/**'}, {protocol:'https',hostname:'*.supabase.co',pathname:'/storage/v1/object/public/media/**'}]},
   async headers() { return [
     {source: '/:path*', headers: [
       {key: 'X-Content-Type-Options', value: 'nosniff'},
