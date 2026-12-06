@@ -53,7 +53,8 @@ SRC = {"x": 56, "y": 1262, "w": 864, "h": 46}
 CAP = {"y": 1392, "size": 72, "gap": 38, "pad": 14}   # gap > 2 x pad: the highlight box never touches a neighbour
 CAP_BOX = {"x": 70, "y": 1318, "w": 850, "h": 110}
 # Kokoro speed per voice so every channel lands near 170-180 wpm (af_nicole is a slow, breathy voice: ~108 wpm at 1.0)
-VOICE_SPEED = {"bf_emma": 1.15, "af_sarah": 1.1, "am_onyx": 1.05, "bm_fable": 1.2, "am_adam": 1.16, "af_aoede": 1.12, "af_heart": 1.2}
+VOICE_SPEED = {"bf_emma": 1.15, "af_sarah": 1.1, "am_onyx": 1.05, "bm_fable": 1.2, "am_adam": 1.16, "af_aoede": 1.12, "af_heart": 1.2, "am_puck": 0.9}
+WORD_BADGE = {"aishift"}         # channels whose hook badge may be a word ('BETA') instead of a number
 PARTS = ("hook", "icon", "bignum", "compare", "map", "timeline", "scale", "people", "quote", "verdict", "takeaway")
 POSES = ("stand", "wave", "handshake", "talk", "listen", "give", "sit", "walk")
 
@@ -68,9 +69,11 @@ THEMES = {
     "storybook": {"name": "storybook", "outline": "#4A2E14", "ow": 5, "lines": True, "bg": "paper", "plateA": 0.6, "blob": True, "soft": True},
     "space": {"name": "space", "outline": None, "ow": 0, "lines": False, "bg": "space", "plateA": 0.6, "blob": False, "soft": False},
     "geometric": {"name": "geometric", "outline": None, "ow": 0, "lines": False, "bg": "stars", "plateA": 0.6, "blob": False, "soft": False},
+    "circuit": {"name": "circuit", "outline": None, "ow": 0, "lines": False, "bg": "circuit", "plateA": 0.7, "blob": False, "soft": False},
 }
 CHANNEL_THEME = {"worldinnumbers": "flat", "howitworksdrawn": "blueprint", "hiddenpowers": "cartoon",
-                 "whereitallbegan": "storybook", "islamheritage": "geometric", "escapevelocity": "space"}
+                 "whereitallbegan": "storybook", "islamheritage": "geometric", "escapevelocity": "space",
+                 "aishift": "circuit"}
 
 
 def channel_cfg(key: str) -> dict:
@@ -155,9 +158,12 @@ def data_errors(d: dict, strict: bool = False) -> list[str]:
         if len(sents) != 1 or len(sents[0].split()) > 12:
             e.append(f"beat 1 must be exactly one sentence of at most 12 words (it is said in under 4 s): {beats[0].get('say')!r}")
         last = beats[-1].get("say", "")
-        if not re.search(r"\bFollow for\b[^.?!]*[.?!]?\s*$", last):
+        if d.get("ig_keyword_line"):   # Instagram copy (aishift): ends on 'Comment KEYWORD for the link.' instead
+            if not last.strip().endswith(d["ig_keyword_line"]):
+                e.append(f"the last beat's narration must end with exactly: {d['ig_keyword_line']}")
+        elif not re.search(r"\bFollow for\b[^.?!]*[.?!]?\s*$", last):
             e.append("the last beat's narration must end with one sentence starting 'Follow for ...'")
-        if sum(len(re.findall(r"\bFollow\b", b.get("say", ""))) for b in beats) != 1:
+        if not d.get("ig_keyword_line") and sum(len(re.findall(r"\bFollow\b", b.get("say", ""))) for b in beats) != 1:
             e.append("say 'Follow for ...' exactly once, at the very end")
     used = [b.get("visual", {}).get("type") for b in beats]
     for i, b in enumerate(beats):
@@ -176,7 +182,10 @@ def data_errors(d: dict, strict: bool = False) -> list[str]:
             e.append(f"beat {n}: say is longer than 20 words (a picture held over ~6 s looks static); split it into two beats")
         if t in ("hook", "icon") and not v.get("namecard") and v.get("icon") not in (d.get("icons") or {}):
             e.append(f"beat {n}: icon {v.get('icon')!r} is not in icons")
-        if t == "hook" and not (isinstance(v.get("badge"), str) and 1 <= len(v["badge"]) <= 12 and re.search(r"\d", v["badge"])):
+        if t == "hook" and d.get("channel") in WORD_BADGE:   # product news rarely has a number: a short word is fine
+            if not (isinstance(v.get("badge"), str) and 1 <= len(v["badge"]) <= 12):
+                e.append(f"beat {n}: hook.badge must be a short sticker, <= 12 characters (a number from the facts, or e.g. 'BETA')")
+        elif t == "hook" and not (isinstance(v.get("badge"), str) and 1 <= len(v["badge"]) <= 12 and re.search(r"\d", v["badge"])):
             e.append(f"beat {n}: hook.badge must be the most surprising number of the Short, <= 12 characters (e.g. '24 bn km')")
         if t == "bignum" and not (v.get("value") and v.get("label")):
             e.append(f"beat {n}: bignum needs value and label")
