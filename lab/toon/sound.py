@@ -395,7 +395,7 @@ def grunt(expr: str, v: dict, rig: str, rng, dur: float = 1.0) -> np.ndarray:
         "angry": lambda: seg(0.7, 0.85, 0.72, [(0, "m"), (0.3, "a"), (1, "m")], vib=0.05, vibf=30),
         "shocked": lambda: seg(0.3, 1.2, 2.4, [(0, "i"), (1, "i")]),
         "smug": lambda: cat(seg(0.13, 1.1, 1.05, [(0, "m"), (1, "m")]), seg(0.16, 1.05, 0.92, [(0, "m"), (1, "m")]), gap=0.07),
-        "sleepy": lambda: seg(1.0, 1.25, 0.62, [(0, "a"), (0.6, "o"), (1, "u")]),
+        "sleepy": lambda: seg(1.0, 1.15, 0.6, [(0, "m"), (1, "m")], vib=0.015, vibf=3),
         "scared": lambda: seg(0.7, 1.5, 1.6, [(0, "i"), (1, "i")], vib=0.06, vibf=10),
         "determined": lambda: cat(seg(0.12, 1.0, 1.1, [(0, "m"), (1, "m")]), seg(0.16, 1.1, 1.0, [(0, "m"), (1, "m")]), gap=0.04),
         "sad": lambda: seg(0.85, 1.05, 0.7, [(0, "m"), (1, "m")], vib=0.02, vibf=5),
