@@ -48,7 +48,8 @@ export default async function InboxPage({
   const owner = await isOwner();
   const urls = new Map<number, string>();
   if (platform) q = q.eq("platform", platform);
-  const { data, error } = await q;
+  const [{ data, error }, translationsRes] = await Promise.all([q, db().from("settings").select("value").eq("key", "comment_translations").maybeSingle()]);
+  const translations = (translationsRes.data?.value ?? {}) as Record<string, { comment_en?: string | null; reply_en?: string | null }>;
   if (error) return <p className="text-alert-fg">DB error: {error.message}</p>;
   let comments = (data ?? []) as Comment[];
 
@@ -130,6 +131,7 @@ export default async function InboxPage({
             url={urls.get(c.publication_id ?? 0)}
             held={tab === "held"}
             channelName={channelMeta(channels.get(c.publication_id ?? 0))?.short ?? channels.get(c.publication_id ?? 0) ?? undefined}
+            translation={translations[String(c.id)]}
             videoTitle={
               c.publication_id != null
                 ? (titles.get(c.publication_id) ?? "")

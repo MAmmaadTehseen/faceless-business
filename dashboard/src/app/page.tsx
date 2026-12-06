@@ -8,6 +8,7 @@ import { getOverview } from "@/lib/data";
 import { getPlatformContent } from "@/lib/content-data";
 import { getChannelFilter } from "@/lib/channel-filter";
 import { isOwner } from "@/lib/role";
+import { showOld } from "@/lib/old-style";
 import { CHANNELS, accentCss, parseChannelFilter, ACTIVE_CHANNELS } from "@/lib/channels";
 import { fmtUsd, fmtDate, fmtCount } from "@/lib/format";
 import { ContentList } from "@/components/ContentList";
@@ -22,7 +23,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
   const sp = await scopedSearch(await searchParams);
   const channel = sp.channel ? parseChannelFilter(sp.channel) : await getChannelFilter();
   const range = parseRange(sp);
-  const [ov, items, owner, analytics] = await Promise.all([getOverview(channel, sp.platform), getPlatformContent(channel, undefined, sp.platform), isOwner(), getAnalytics(channel, range.days, range.allTime, sp.platform, range.end)]);
+  const [ov, items, owner, analytics, old] = await Promise.all([getOverview(channel, sp.platform), getPlatformContent(channel, undefined, sp.platform), isOwner(), getAnalytics(channel, range.days, range.allTime, sp.platform, range.end), showOld()]);
   if (sp.platform === "hub") return <div><h1 className="cr-h1">Hub site</h1><HubAnalytics data={await getHubAnalytics(channel, Math.max(1, Math.round(range.days)))} /></div>;
   const configured = !!process.env.GITHUB_TOKEN;
   const next = items.flatMap(c => c.publications).filter(p => p.publish_at && Date.parse(p.publish_at) > Date.now()).sort((a, b) => Date.parse(a.publish_at!) - Date.parse(b.publish_at!))[0];
@@ -67,7 +68,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
             <Donut slices={[{ label: c.short, value: views, color: accentCss(c) }, { label: "Other channels", value: Math.max(0, analytics.total.views - views) || (views ? 0 : 1), color: "var(--border)" }]} size={52} label={`${c.short} share of views`} />
             <span style={{ minWidth: 0 }}>
               <Link href={`/?channel=${c.key}`} className="name">{c.short}</Link><br />
-              <span className="meta">{c.lab ? c.schedule : `${h?.queued ?? 0} topics queued`}</span><br />
+              <span className="meta">{c.lab ? c.schedule : old ? `${h?.queued ?? 0} topics queued` : "Daily Shorts"}</span><br />
               <span className={`cr-pill ${h?.level === "alert" ? "bad" : h?.level === "warn" ? "warn" : "ok"}`}>{h?.level === "alert" ? "Last run failed" : h?.level === "warn" ? "Check" : "Healthy"}</span>
               {owner && <span style={{ marginLeft: 8 }}><ActionSheet label="Run"><div className="grid gap-2">{c.lab ? <ActionButton action="dailyshorts" label="Daily Short now" channel={c.key} configured={configured} /> : <><ActionButton action="produce" label="Produce now" channel={c.key} configured={configured} /><ActionButton action="shorts" label="Daily Short now" channel={c.key} configured={configured} /></>}</div></ActionSheet></span>}
             </span>

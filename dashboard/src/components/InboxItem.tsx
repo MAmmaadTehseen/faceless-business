@@ -17,6 +17,7 @@ export function InboxItem({
   contentId,
   held = false,
   channelName,
+  translation,
 }: {
   comment: Comment;
   videoTitle: string;
@@ -27,6 +28,8 @@ export function InboxItem({
   /** Held-replies view: show the draft inline with one-tap Approve/Skip. */
   held?: boolean;
   channelName?: string;
+  /** English translations from setting comment_translations (null/absent = already English). */
+  translation?: { comment_en?: string | null; reply_en?: string | null };
 }) {
   const [open, setOpen] = useState(false);
   const drawer = useRef<HTMLElement>(null);
@@ -52,6 +55,7 @@ export function InboxItem({
     return () => {viewport?.removeEventListener("resize",resize);viewport?.removeEventListener("scroll",resize);document.body.style.overflow = previous; document.removeEventListener("keydown",keyboard); opener.current?.focus();};
   }, [open]);
   const [text, setText] = useState(comment.draft_reply ?? "");
+  const replyEn = translation?.reply_en ?? null;
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [done, setDone] = useState<string | null>(null);
@@ -121,10 +125,12 @@ export function InboxItem({
       <p className="text-sm conversation-preview">
         {comment.text}
       </p>
+      {translation?.comment_en && <p className="text-xs text-muted">Translation: {translation.comment_en}</p>}
       {owner && held && comment.reply_status === "drafted" ? (
         <div className="space-y-2">
           <p className="text-xs text-muted">{[channelName, videoTitle].filter(Boolean).join(" · ")}</p>
           <textarea className="w-full text-sm" rows={3} value={text} onChange={(e) => setText(e.target.value)} aria-label="Draft reply" />
+          {replyEn && text === (comment.draft_reply ?? "") && <p className="text-xs text-muted">Translation: {replyEn}</p>}
           {error && <p className="text-xs text-alert-fg">{error}</p>}
           <div className="flex flex-wrap gap-2">
             <button className="btn btn-primary" disabled={!!busy || !text.trim()} onClick={() => call("reply")}>{busy === "reply" ? "Approving..." : "Approve"}</button>
@@ -134,11 +140,13 @@ export function InboxItem({
       ) : comment.reply_status === "approved" ? (
         <div className="border-l border-border pl-3 text-sm">
           <p>{comment.draft_reply}</p>
+          {replyEn && <p className="text-xs text-muted">Translation: {replyEn}</p>}
           <span className="text-xs text-muted">approved · posts on the next comments run</span>
         </div>
       ) : comment.reply_status === "sent" ? (
         <div className="border-l border-border pl-3 text-sm">
           <p>{comment.reply_text || comment.draft_reply || "replied automatically"}</p>
+          {replyEn && <p className="text-xs text-muted">Translation: {replyEn}</p>}
           <span className="text-xs text-muted">
             replied {fmtDate(comment.reply_sent_at ?? null)} ·{" "}
             {comment.reply_text ? "owner" : "auto"}
