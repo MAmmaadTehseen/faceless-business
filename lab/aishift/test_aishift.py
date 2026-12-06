@@ -218,3 +218,13 @@ def test_quote_card_paraphrase_is_replaced_by_the_real_words():
     o = {"beats": [{"say": "s", "visual": {"type": "quote", "text": "Start voice conversations or approve actions", "ref": "Anthropic"}}]}
     AD.fix_quote_cards(o, facts)
     assert o["beats"][0]["visual"]["text"] == "Start a new voice conversation or approve actions"
+
+
+def test_candidates_rotate_companies(tmp_path, monkeypatch):
+    monkeypatch.setattr(S, "STATE", tmp_path)
+    seen = {"a": {"id": "a", "org": "Anthropic", "title": "Claude app gets new feature", "weight": 1.3, "published": "2026-12-05", "used": "x"},
+            "b": {"id": "b", "org": "Anthropic", "title": "Claude adds memory", "weight": 1.3, "published": "2026-12-05"},
+            "c": {"id": "c", "org": "OpenAI", "title": "ChatGPT adds memory", "weight": 1.0, "published": "2026-12-05"}}
+    (tmp_path / "seen.json").write_text(json.dumps(seen))
+    assert [x["id"] for x in S.candidates(5, "2026-12-06")] == ["b", "c"]
+    assert [x["id"] for x in S.candidates(5, "2026-12-06", recent=["a"])] == ["c", "b"]

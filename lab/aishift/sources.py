@@ -382,9 +382,11 @@ def score(it: dict, today: str | None = None) -> float:
     return round(max(0.0, s), 3)
 
 
-def candidates(n: int = 10, today: str | None = None) -> list[dict]:
+def candidates(n: int = 10, today: str | None = None, recent: list[str] | None = None) -> list[dict]:
+    """recent: item ids of the last Shorts (newest last); their companies score x0.6 so the channel rotates."""
     seen = _load("seen.json", {})
-    live = [dict(v, score=score(v, today)) for v in seen.values() if not v.get("used")]
+    orgs = [seen[i]["org"] for i in (recent or [])[-2:] if i in seen]
+    live = [dict(v, score=round(score(v, today) * (0.6 if v.get("org") in orgs else 1), 3)) for v in seen.values() if not v.get("used")]
     return sorted([x for x in live if x["score"] > 0], key=lambda x: -x["score"])[:n]
 
 

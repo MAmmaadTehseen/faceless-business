@@ -384,7 +384,7 @@ def run(a) -> dict:
     else:
         if not a.no_poll:
             res["new_items"] = len(sources.poll())
-        items = [] if a.evergreen else [x for x in sources.candidates(10) if x["id"] not in used["items"]]
+        items = [] if a.evergreen else [x for x in sources.candidates(10, recent=used["items"]) if x["id"] not in used["items"]]
         if len(items) < 2:
             items += sources.evergreen(used["topics"])[:6]
             res["evergreen_fallback"] = True
