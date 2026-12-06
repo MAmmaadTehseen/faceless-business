@@ -362,3 +362,20 @@ def test_comment_uses_first_comment_helper_when_present(monkeypatch):
     monkeypatch.setattr(first_comment, "add_read_more", lambda db, ch, vid, url: calls.append((ch.key, vid, url)) or "edited", raising=False)
     assert la.add_youtube_comment(db, "c-lab-1") == "edited"
     assert calls == [("hiddenpowers", "vid", "https://hub.ammaad.online/a/my-story")]
+
+
+def test_run_posts_articles_to_facebook_pages(monkeypatch):
+    from pipeline.publish import hub_share
+    db = FakeDB()
+    monkeypatch.setattr(la, "candidates", lambda db: [{"id": "a-lab-1", "channel": "hiddenpowers"},
+                                                       {"id": "b-lab-1", "channel": "worldinnumbers"}])
+    monkeypatch.setattr(la, "write_one", lambda db, r, dry_run=False: "no_input")
+    monkeypatch.setattr(la, "fetch_artifact_data", lambda folder: 0)
+    calls = []
+    monkeypatch.setattr(hub_share, "backfill_articles", lambda db, ch, max_per_day: calls.append((ch.key, max_per_day)) or 1)
+    stats = la.run(db)
+    assert sorted(calls) == [("hiddenpowers", 2), ("worldinnumbers", 2)] and stats["fb_article_posts"] == 2
+    db.settings["lab_fb_article_posts_per_day"] = 0
+    calls.clear()
+    la.run(db)
+    assert calls == []

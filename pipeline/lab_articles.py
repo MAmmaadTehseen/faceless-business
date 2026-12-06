@@ -17,6 +17,8 @@ matched by title; older Ten Tongues Shorts fall back to the translations in thei
 After saving: "Read more: <url>" at the top of the YouTube description (quota reserved first), in the
 YouTube question comment (publish.first_comment.add_read_more, when available) and appended to the
 Facebook Reel text (one attempt). Setting lab_article_links_enabled (default true) gates all three.
+Each run also posts the newest unshared articles to the channel's Facebook Page as link posts, at most
+lab_fb_article_posts_per_day (default 2) per Page per day (publish.hub_share; fb_article_posts_enabled).
 Kill switch for writing: setting lab_articles_enabled = false.
 """
 from __future__ import annotations
@@ -737,7 +739,28 @@ def run(db: DB, limit: int = 6, content_id: str | None = None, dry_run: bool = F
             db.set_setting("lab_article_attempts", attempts)
         if result == "saved" and not live:
             promote(db, row["id"], stats)
+    if not dry_run and not content_id:
+        share_on_facebook(db, {r["channel"] for r in rows if r}, stats)
     return stats
+
+
+def share_on_facebook(db: DB, channel_keys: set[str], stats: dict) -> None:
+    """Link post for the newest unshared articles on each Page, at most lab_fb_article_posts_per_day (default 2)
+    per Page per UTC day, sharing hub_share's day counter (sync adds its own 1/day only under that cap)."""
+    try:
+        per_day = int(db.setting("lab_fb_article_posts_per_day", 2) or 0)
+    except (TypeError, ValueError):
+        per_day = 2
+    if per_day <= 0:
+        return
+    from .publish.hub_share import backfill_articles
+    for key in sorted(channel_keys):
+        try:
+            n = backfill_articles(db, Channel(key), max_per_day=per_day)
+            if n:
+                stats["fb_article_posts"] = stats.get("fb_article_posts", 0) + n
+        except Exception as exc:
+            log.warning("facebook article post skipped for %s (%s)", key, type(exc).__name__)
 
 
 def backfill_inputs(db: DB, folder: Path) -> dict:
