@@ -87,9 +87,14 @@ def sheet_step(out: Path, beats: list[dict], frames: int, events: list | None = 
     kd = out / "keys"
     shutil.rmtree(kd, ignore_errors=True)
     kd.mkdir(exist_ok=True)
+    dur = float(sh(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", out / "final.mp4"]).strip())
     for f, _ in ks:
-        sh(["ffmpeg", "-y", "-v", "error", "-ss", f"{f / engine.FPS:.3f}", "-i", out / "final.mp4", "-frames:v", "1",
-            "-vf", "scale=360:640", kd / f"{f:04d}.png"])
+        for back in (0, 6, 15, 30):   # a seek right at the end can return nothing: step back a little
+            at = max(0.0, min(f / engine.FPS, dur - 0.1) - back / engine.FPS)
+            sh(["ffmpeg", "-y", "-v", "error", "-ss", f"{at:.3f}", "-i", out / "final.mp4", "-frames:v", "1",
+                "-vf", "scale=360:640", kd / f"{f:04d}.png"])
+            if (kd / f"{f:04d}.png").exists():
+                break
     cols = 4
     rows = math.ceil(len(ks) / cols)
     W, H = 360, 640
