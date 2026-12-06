@@ -165,18 +165,22 @@ export const Gull: React.FC<RigProps> = ({ col, pose, expr, ph, blink, look, fra
   const open = ({ shocked: 0.9, happy: 0.55, angry: 0.7, scared: 0.35, sleepy: 0.12, dizzy: 0.3 } as Record<string, number>)[expr] ?? 0;
   const wa = grip ? 75 + 65 * Math.sin(frame * 0.9) : wingAngle(pose, ph, frame);   // straining, fast big flaps
   const by = -195 + crouch;
+  const tilt = flying ? (grip ? 14 : 30) : 0;   // a flying bird leans into the flight; it does not stand in the air
   return (
-    <g transform={`rotate(${wob}, 0, -150)`}>
+    <g transform={`rotate(${wob + tilt}, 0, -170)`}>
       {flying && <Wing x={-10} y={by - 50} a={wa - 18} col={col} ink={ink} far />}
       {/* legs */}
       {[-30, 30].map((lx, i) => {
-        const fy = grip ? 50 : flying ? -60 : -lift(i), fx = lx + (grip ? 0 : flying ? -30 : swing(i));
+        const fy = grip ? 78 : flying ? -60 : -lift(i), fx = lx + (grip ? -6 : flying ? -30 : swing(i));
         return (
           <g key={i}>
             <path d={`M ${lx} ${by + 100} L ${fx} ${fy}`} stroke={ink} strokeWidth={10 + OL * 2} strokeLinecap="round" />
             <path d={`M ${lx} ${by + 100} L ${fx} ${fy}`} stroke={col.leg} strokeWidth={10} strokeLinecap="round" />
-            <path d={`M ${fx - 14} ${fy} L ${fx + 40} ${fy - 6} L ${fx + 34} ${fy + 8} Z`} fill={col.leg} stroke={ink} strokeWidth={OL * 0.8} strokeLinejoin="round"
-              transform={grip ? `rotate(90 ${fx} ${fy})` : flying ? `rotate(60 ${fx} ${fy})` : undefined} />
+            {grip
+              ? <path d={`M ${fx - 16} ${fy - 8} q -6 22 10 26 M ${fx} ${fy - 6} q 0 24 14 24 M ${fx + 16} ${fy - 8} q 8 22 22 18`} fill="none"
+                  stroke={ink} strokeWidth={9} strokeLinecap="round" />
+              : <path d={`M ${fx - 14} ${fy} L ${fx + 40} ${fy - 6} L ${fx + 34} ${fy + 8} Z`} fill={col.leg} stroke={ink} strokeWidth={OL * 0.8} strokeLinejoin="round"
+                  transform={flying ? `rotate(60 ${fx} ${fy})` : undefined} />}
           </g>
         );
       })}

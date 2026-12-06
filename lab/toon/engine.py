@@ -1641,7 +1641,7 @@ def compile_episode(ep: dict, S: dict) -> dict:
         if Pd["size"] == "big":   # stays on the ground until the carrier is high enough, then hangs under its feet
             dx0, gy = (anc[2], anc[3]) if len(anc) >= 4 else (fc * c["reach"], tr["y"][f])
             lift = clamp01((gy - tr["y"][f]) / Pd["h"])
-            return tr["x"][f] + dx0 * (1 - lift), min(gy, tr["y"][f] + Pd["h"] + 50)   # hangs from the stretched legs
+            return tr["x"][f] + dx0 * (1 - lift), min(gy, tr["y"][f] + Pd["h"] + 88)   # hangs from the clutching feet
         if Pd["h"] > 0.8 * c["h"]:   # tall prop (umbrella, sign, scarecrow): gripped low, its bottom in the hand
             hx, hy = c["hand"]
             return tr["x"][f] + fc * hx * tr["sx"][f], tr["y"][f] + hy * tr["sy"][f] + 40
