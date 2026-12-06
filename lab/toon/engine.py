@@ -1640,8 +1640,10 @@ def compile_episode(ep: dict, S: dict) -> dict:
         Pd = S["props"][p]
         if Pd["size"] == "big":   # stays on the ground until the carrier is high enough, then hangs under its feet
             dx0, gy = (anc[2], anc[3]) if len(anc) >= 4 else (fc * c["reach"], tr["y"][f])
-            lift = clamp01((gy - tr["y"][f]) / Pd["h"])
-            return tr["x"][f] + dx0 * (1 - lift), min(gy, tr["y"][f] + Pd["h"] + 88)   # hangs from the clutching feet
+            cpx, cpy = c.get("carry", [0, 88])   # where the load hangs from: the gull's beak
+            hang = tr["y"][f] + cpy + Pd["h"]
+            lift = clamp01((gy - hang) / 60) if hang < gy else 0.0
+            return tr["x"][f] + dx0 * (1 - lift) + fc * cpx * lift, min(gy, hang)
         if Pd["h"] > 0.8 * c["h"]:   # tall prop (umbrella, sign, scarecrow): gripped low, its bottom in the hand
             hx, hy = c["hand"]
             return tr["x"][f] + fc * hx * tr["sx"][f], tr["y"][f] + hy * tr["sy"][f] + 40
@@ -1753,6 +1755,11 @@ def compile_episode(ep: dict, S: dict) -> dict:
             if c["t"] <= t + 1e-9:
                 cur = c
         tg = cur["target"]
+        carried = [q for q in P if S["props"][q]["size"] == "big" and sim.anchor_at(q, t)[0] == "held"]
+
+        def prop_box(q):
+            pd = S["props"][q]
+            return (P[q]["x"][f] - pd["w"] * 0.55, P[q]["x"][f] + pd["w"] * 0.55, P[q]["y"][f] - pd["h"] - 10, P[q]["y"][f] + 10)
         if tg == "wide":   # the auto director: during a key action, frame just who/what is involved
             fo = [fw for fw in sim.focus if fw[0] - 0.15 <= t <= fw[1] + 0.5]
             if fo:
@@ -1760,6 +1767,7 @@ def compile_episode(ep: dict, S: dict) -> dict:
                 if not tg:
                     tg = "wide"
         if isinstance(tg, list):   # group framing
+            tg = tg + [q for q in carried if q not in tg and any(sim.anchor_at(q, t)[1] == b for b in tg)]
             xs, ys = [], []
             for b in tg:
                 if b in A:
@@ -1780,6 +1788,11 @@ def compile_episode(ep: dict, S: dict) -> dict:
                     hb = sim.cast(b)["h"]
                     xs += [bx - hb * 0.7, bx + hb * 0.7]
                     ys += [by_ - hb * 1.25, by_ + 30]
+            for q in carried:
+                x0_, x1_, y0_, y1_ = prop_box(q)
+                if -60 <= P[q]["x"][f] <= W + 60:
+                    xs += [x0_, x1_]
+                    ys += [y0_, y1_]
             if xs:
                 dz = max(1.0, min(1.32 if len(xs) > 2 else 1.5, W * 0.92 / max(1, max(xs) - min(xs) + 120), H * 0.8 / max(1, max(ys) - min(ys) + 200)))
                 dx = (min(xs) + max(xs)) / 2
@@ -1810,13 +1823,13 @@ def compile_episode(ep: dict, S: dict) -> dict:
             hw, hh2 = W / 2 / dz, H / 2 / dz
             vx0, vx1, vy0, vy1 = dx - hw, dx + hw, dy - hh2, dy + hh2
             grow = []
-            for b in A:
-                hb = sim.cast(b)["h"]
-                bx0, bx1 = A[b]["x"][f] - hb * 0.55, A[b]["x"][f] + hb * 0.55
-                by0, by1 = A[b]["y"][f] - hb * 1.1, A[b]["y"][f] + 10
+            boxes = [(A[b]["x"][f] - sim.cast(b)["h"] * 0.55, A[b]["x"][f] + sim.cast(b)["h"] * 0.55,
+                      A[b]["y"][f] - sim.cast(b)["h"] * 1.1, A[b]["y"][f] + 10, A[b]["x"][f]) for b in A]
+            boxes += [(*prop_box(q), P[q]["x"][f]) for q in carried]
+            for bx0, bx1, by0, by1, bxc in boxes:
                 inside = bx0 >= vx0 and bx1 <= vx1 and by0 >= vy0 and by1 <= vy1
                 touching = bx1 > vx0 and bx0 < vx1 and by1 > vy0 and by0 < vy1
-                if touching and not inside and -100 <= A[b]["x"][f] <= W + 100:
+                if touching and not inside and -100 <= bxc <= W + 100:
                     grow.append((bx0, bx1, by0, by1))
             if not grow:
                 break
