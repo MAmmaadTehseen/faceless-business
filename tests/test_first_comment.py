@@ -51,3 +51,92 @@ def test_link_comment_starts_with_a_question():
     q, rest = t.split("\n\n", 1)
     assert q in fc.QUESTIONS["tentongues"] and rest.startswith("Hear the word")
     assert fc.link_question(Channel("futurework"), "abc", "link") == "link"
+
+
+class FakeYT2:
+    """commentThreads.insert/list + comments.update, recording every call."""
+    def __init__(self, calls, existing=None): self.calls, self.existing, self._op = calls, existing or [], None
+    def commentThreads(self): self._kind = "threads"; return self
+    def comments(self): self._kind = "comments"; return self
+    def insert(self, part, body): self._op = ("insert", body["snippet"]); return self
+    def update(self, part, body): self._op = ("update", body); return self
+    def list(self, **kw): self._op = ("list", kw); return self
+    def execute(self):
+        self.calls.append(self._op)
+        if self._op[0] == "insert":
+            return {"id": "t1", "snippet": {"topLevelComment": {"id": "c1"}}}
+        if self._op[0] == "list":
+            return {"items": [{"snippet": {"topLevelComment": {"id": "old1", "snippet": {"textOriginal": t}}}} for t in self.existing]}
+        return {}
+
+
+def _article(db, cid, slug):
+    db.insert("articles", {"id": cid, "content_id": cid, "channel": "worldinnumbers", "slug": slug, "title": "A"})
+
+
+def test_question_carries_read_more_when_article_exists_and_saves_comment_id(monkeypatch):
+    db = DB()
+    now = datetime.now(timezone.utc)
+    _short(db, "worldinnumbers", 1, now - timedelta(hours=2))
+    _article(db, "worldinnumbers-1", "big-number")
+    calls = []
+    monkeypatch.setattr(youtube, "yt", lambda: FakeYT2(calls))
+    assert fc.ask_questions(db, Channel("worldinnumbers"), now) == 1
+    text = calls[0][1]["topLevelComment"]["snippet"]["textOriginal"]
+    q, more = text.split("\n\n")
+    assert q in fc.QUESTIONS["worldinnumbers"] and more == "Read more: https://hub.ammaad.online/a/big-number"
+    assert db.setting(fc.DONE + "v1")["comment_id"] == "c1"
+    assert fc.add_read_more(db, Channel("worldinnumbers"), "v1", "https://hub.ammaad.online/a/big-number") == "done"
+    assert len(calls) == 1
+
+
+def test_add_read_more_edits_the_existing_question_once(monkeypatch):
+    db = DB()
+    now = datetime.now(timezone.utc)
+    _short(db, "worldinnumbers", 1, now - timedelta(hours=2))
+    calls = []
+    monkeypatch.setattr(youtube, "yt", lambda: FakeYT2(calls))
+    fc.ask_questions(db, Channel("worldinnumbers"), now)
+    q = db.setting(fc.DONE + "v1")["question"]
+    url = "https://hub.ammaad.online/a/x"
+    assert fc.add_read_more(db, Channel("worldinnumbers"), "v1", url, now) == "updated"
+    assert fc.add_read_more(db, Channel("worldinnumbers"), "v1", url, now) == "done"
+    ups = [c for c in calls if c[0] == "update"]
+    assert len(ups) == 1 and ups[0][1] == {"id": "c1", "snippet": {"textOriginal": f"{q}\n\nRead more: {url}"}}
+
+
+def test_add_read_more_finds_a_legacy_question_without_saved_id(monkeypatch):
+    db = DB()
+    now = datetime.now(timezone.utc)
+    _short(db, "worldinnumbers", 1, now - timedelta(hours=2))
+    db.set_setting(fc.DONE + "v1", {"attempted_at": now.isoformat(), "question": "Did that number surprise you?"})
+    calls = []
+    monkeypatch.setattr(youtube, "yt", lambda: FakeYT2(calls, existing=["nice", "Did that number surprise you?"]))
+    assert fc.add_read_more(db, Channel("worldinnumbers"), "v1", "https://hub.ammaad.online/a/x", now) == "updated"
+    assert [c[0] for c in calls] == ["list", "update"] and calls[1][1]["id"] == "old1"
+
+
+def test_add_read_more_posts_combined_when_no_question_yet_and_waits_if_not_public(monkeypatch):
+    db = DB()
+    now = datetime.now(timezone.utc)
+    _short(db, "worldinnumbers", 1, now - timedelta(hours=1))
+    _short(db, "worldinnumbers", 2, now + timedelta(hours=3))
+    calls = []
+    monkeypatch.setattr(youtube, "yt", lambda: FakeYT2(calls))
+    ch = Channel("worldinnumbers")
+    assert fc.add_read_more(db, ch, "v2", "https://hub.ammaad.online/a/y", now) == "pending"
+    assert fc.add_read_more(db, ch, "v1", "https://hub.ammaad.online/a/x", now) == "posted"
+    assert len(calls) == 1 and calls[0][1]["topLevelComment"]["snippet"]["textOriginal"].endswith("Read more: https://hub.ammaad.online/a/x")
+    assert db.setting(fc.DONE + "v1")["comment_id"] == "c1"
+    assert fc.ask_questions(db, ch, now) == 0      # never a second comment
+
+
+def test_add_read_more_waits_when_quota_is_tight(monkeypatch):
+    db = DB()
+    now = datetime.now(timezone.utc)
+    _short(db, "worldinnumbers", 1, now - timedelta(hours=1))
+    db.set_setting(fc.DONE + "v1", {"question": "Q?", "comment_id": "c9"})
+    db.set_setting("youtube_quota_units_per_day", 3000)
+    monkeypatch.setattr(youtube, "yt", lambda: (_ for _ in ()).throw(AssertionError("no call")))
+    assert fc.add_read_more(db, Channel("worldinnumbers"), "v1", "https://hub.ammaad.online/a/x", now) == "quota"
+    assert not db.setting(fc.READ_MORE + "v1")

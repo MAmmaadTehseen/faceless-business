@@ -7,6 +7,11 @@
   under the quota ledger and skipped while fewer than KEEP_UNITS remain. Setting `question_comments_enabled`
   (JSON boolean, default true) turns it off. No model calls: questions are fixed per channel and picked by
   video id, so neighbours vary. channel.json `first_comment_questions` overrides the list.
+- Read more (owner 2026-12-06): when the Short's hub article exists the question comment carries
+  "Read more: <url>" too (one comment, never two). The posted comment id is kept in the question setting.
+  Articles usually arrive later (lab_articles, 6-hourly sync), so `add_read_more()` edits our question
+  comment with comments.update (50 units) or posts the combined comment when none exists yet; setting
+  `yt_read_more_comment_<video id>` makes it idempotent. `ask_questions()` also catches up missed ones.
 """
 from __future__ import annotations
 
@@ -22,6 +27,8 @@ KEEP_UNITS = 3000
 RECENT_DAYS = 3
 MAX_PER_RUN = 3
 DONE = "yt_question_comment_"
+READ_MORE = "yt_read_more_comment_"
+SITE = "https://hub.ammaad.online"
 
 QUESTIONS = {
     "tentongues": ["Which language surprised you most?", "How do you say it in your language?",
@@ -52,6 +59,101 @@ def link_question(channel, video_id: str, text: str) -> str:
     return f"{q}\n\n{text}" if q else text
 
 
+def with_read_more(question: str | None, url: str | None) -> str:
+    parts = [t for t in (question, f"Read more: {url}" if url else None) if t]
+    return "\n\n".join(parts)
+
+
+def article_url(db, content_id: str) -> str | None:
+    art = db.one("articles", {"id": content_id}) or db.one("articles", {"content_id": content_id}) or {}
+    return f"{SITE}/a/{art['slug']}" if art.get("slug") else None
+
+
+def _comment_id(resp) -> str | None:
+    resp = resp or {}
+    return ((resp.get("snippet") or {}).get("topLevelComment") or {}).get("id") or resp.get("id")
+
+
+def _insert(vid: str, text: str) -> str | None:
+    return _comment_id(youtube.yt().commentThreads().insert(part="snippet", body={"snippet": {
+        "videoId": vid, "topLevelComment": {"snippet": {"textOriginal": text}}}}).execute())
+
+
+def _find_ours(vid: str, text: str) -> str | None:
+    """Comment id of an earlier question posted before ids were saved (1 unit, caller reserved it)."""
+    items = youtube.yt().commentThreads().list(part="snippet", videoId=vid, maxResults=100,
+                                               textFormat="plainText").execute().get("items") or []
+    for it in items:
+        top = (it.get("snippet") or {}).get("topLevelComment") or {}
+        if ((top.get("snippet") or {}).get("textOriginal") or "").strip() == (text or "").strip():
+            return top.get("id")
+    return None
+
+
+def _is_public(db, vid: str, now) -> bool:
+    pub = db.one("publications", {"platform": "youtube", "platform_id": vid}) or {}
+    when = str(pub.get("publish_at") or pub.get("published_at") or "")
+    if pub.get("status") != "live" or not when:
+        return False
+    try:
+        t = datetime.fromisoformat(when.replace("Z", "+00:00"))
+    except ValueError:
+        return False
+    return (t if t.tzinfo else t.replace(tzinfo=timezone.utc)) <= now
+
+
+def add_read_more(db, channel, video_id: str, url: str, now=None) -> str:
+    """Put "Read more: <url>" on our question comment. Returns what happened:
+    done (already there), updated, posted, pending (Short not public yet; ask_questions will include it),
+    disabled, quota (try again later), failed."""
+    now = now or datetime.now(timezone.utc)
+    if not video_id or not url:
+        return "failed"
+    if db.setting(READ_MORE + video_id):
+        return "done"
+    if db.setting("question_comments_enabled", True) is not True:
+        return "disabled"
+    youtube.use_channel(channel)
+    q = db.setting(DONE + video_id)
+    question = (q or {}).get("question") if isinstance(q, dict) else None
+    text = with_read_more(question if q else question_for(channel, video_id), url)
+    try:
+        if q:
+            cid = q.get("comment_id") if isinstance(q, dict) else None
+            if not cid:
+                if not reserve(db, 1, keep_reserve=KEEP_UNITS):
+                    return "quota"
+                cid = _find_ours(video_id, question)
+            if not reserve(db, COST, keep_reserve=KEEP_UNITS):
+                return "quota"
+            if cid:
+                youtube.yt().comments().update(part="snippet", body={
+                    "id": cid, "snippet": {"textOriginal": text}}).execute()
+                result = "updated"
+            else:   # the earlier question never landed: post the combined comment
+                cid = _insert(video_id, text)
+                result = "posted"
+            db.set_setting(DONE + video_id, {**(q if isinstance(q, dict) else {}), "comment_id": cid, "read_more": url})
+        else:
+            if not _is_public(db, video_id, now):
+                return "pending"
+            if not reserve(db, COST, keep_reserve=KEEP_UNITS):
+                return "quota"
+            question = question_for(channel, video_id)
+            text = with_read_more(question, url)
+            db.set_setting(DONE + video_id, {"attempted_at": now.isoformat(), "question": question, "read_more": url})
+            cid = _insert(video_id, text)
+            db.set_setting(DONE + video_id, {"attempted_at": now.isoformat(), "question": question,
+                                             "comment_id": cid, "read_more": url})
+            result = "posted"
+    except Exception as e:
+        log.warning("read-more comment failed for %s (%s)", video_id, type(e).__name__)
+        return "failed"
+    db.set_setting(READ_MORE + video_id, {"at": now.isoformat(), "url": url, "how": result})
+    log.info("read-more comment %s on %s", result, video_id)
+    return result
+
+
 def ask_questions(db, channel, now=None) -> int:
     if db.setting("question_comments_enabled", True) is not True or not QUESTIONS.get(channel.key) and not channel.cfg.get("first_comment_questions"):
         return 0
@@ -74,16 +176,25 @@ def ask_questions(db, channel, now=None) -> int:
             continue
         if t.tzinfo is None:
             t = t.replace(tzinfo=timezone.utc)
-        if not (since <= t <= now) or db.setting(DONE + vid):
+        if not (since <= t <= now):
+            continue
+        url = article_url(db, p["content_id"])
+        if db.setting(DONE + vid):
+            # catch up a read-more line the article step could not add (quota, error)
+            if url and not db.setting(READ_MORE + vid) and add_read_more(db, channel, vid, url, now) in ("updated", "posted"):
+                done += 1
             continue
         q = question_for(channel, vid)
         if not reserve(db, COST, keep_reserve=KEEP_UNITS):
             log.info("question comments[%s]: quota tight, stopping", channel.key)
             break
-        db.set_setting(DONE + vid, {"attempted_at": now.isoformat(), "question": q})
+        mark = {"attempted_at": now.isoformat(), "question": q, **({"read_more": url} if url else {})}
+        db.set_setting(DONE + vid, mark)
         try:
-            youtube.yt().commentThreads().insert(part="snippet", body={"snippet": {
-                "videoId": vid, "topLevelComment": {"snippet": {"textOriginal": q}}}}).execute()
+            cid = _insert(vid, with_read_more(q, url))
+            db.set_setting(DONE + vid, {**mark, "comment_id": cid})
+            if url:
+                db.set_setting(READ_MORE + vid, {"at": now.isoformat(), "url": url, "how": "posted"})
             done += 1
         except Exception as e:
             log.warning("question comment failed for %s (%s); not retried", vid, type(e).__name__)

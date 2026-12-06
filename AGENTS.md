@@ -494,6 +494,9 @@ are absent. Review database ACLs/policies as well. The anon check does not test 
   per run, 50 units each, skipped under 3000 units left, setting `yt_question_comment_<video id>` marks it). Fixed
   per-channel QUESTIONS (no model); channel.json `first_comment_questions` overrides; setting
   `question_comments_enabled` (default true) turns it off. Roughly 15 Shorts/day -> ~750 units/day when quota allows.
+  Read more (2026-12-06): when the Short's hub article exists the same comment ends with "Read more: <url>"; articles
+  usually come later, so lab_articles calls `first_comment.add_read_more` (comments.update, 50 units; posts the combined
+  comment if no question yet). Comment id saved in `yt_question_comment_<vid>`, marker `yt_read_more_comment_<vid>`.
 - Facebook (owner 2026-12-05, reach plan): reply to EVERY viewer comment (skip only spam/scams/abuse), exempt from
   max_replies_per_day. Budget: ALL comment drafting stays within `engage_budget_usd` (0/month total; owner's 00 =
   0 Shorts + 0 comments); other platforms stop at `engage_other_budget_usd` (), Facebook may use the full 0.
