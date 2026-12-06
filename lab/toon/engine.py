@@ -258,7 +258,7 @@ class Sim:
             if b == a or st.get("gone"):
                 continue
             hb = self.cast(b)["h"]
-            gap = min(ha * 0.45 + hb * 0.45, 290)
+            gap = min(self.cast(a).get("half_w", ha * 0.45) + self.cast(b).get("half_w", hb * 0.45) + 10, 330)
             # bodies overlap on screen (same spot, or one standing right in front of the other one higher up)
             if abs(st["x"] - x) < gap * 0.8 and (y - ha) < st["y"] and (st["y"] - hb) < y:
                 return b
@@ -278,7 +278,7 @@ class Sim:
         for b, st in self.actors.items():
             if b == a or st.get("gone") or abs(st["y"] - ty) > 400:
                 continue
-            gap = min(ha * 0.45 + self.cast(b)["h"] * 0.45, 290)
+            gap = min(self.cast(a).get("half_w", ha * 0.45) + self.cast(b).get("half_w", self.cast(b)["h"] * 0.45) + 10, 330)
             cands += [st["x"] + side * gap, st["x"] - side * gap]
         for x in cands:
             if lo - 1e-6 <= x <= hi + 1e-6 and not self._overlaps(a, x, ty):
@@ -717,7 +717,7 @@ class Sim:
                           and not m.startswith("off_") and not self.surface_ok(m)), default=H - 200)
             land = (st["x"], ground)
         else:
-            land = (st["x"] + st["facing"] * -70, st["y"])
+            land = (st["x"] + (70 if st["x"] < W / 2 else -70), st["y"])   # falls towards the middle of the frame
         self.anchors[p].append((t0, ("fly", t0, t0 + 0.35, None, land, 30)))
         self.anchors[p].append((t0 + 0.35, ("at", land[0], land[1])))
         self.props[p].update(holder=None, mark=None)
@@ -854,6 +854,7 @@ class Sim:
         self.seg(n, k="throw", t0=t0, t1=t0 + d, fr=(st["x"], st["y"]), to=(st["x"], st["y"]), facing=facing)
         st["facing"] = facing
         rel = t0 + 0.45
+        self.events.append((t0 + 0.4, f"{n} throws {p}"))
         dist = math.hypot(tx - st["x"], ty - st["y"])
         fl = min(0.9, max(0.35, dist / 1500))
         hit_y = ty - (self.cast(ta)["h"] * 0.6 if ta else 0)
@@ -1631,6 +1632,9 @@ def compile_episode(ep: dict, S: dict) -> dict:
             dx0, gy = (anc[2], anc[3]) if len(anc) >= 4 else (fc * c["reach"], tr["y"][f])
             lift = clamp01((gy - tr["y"][f]) / Pd["h"])
             return tr["x"][f] + dx0 * (1 - lift), min(gy, tr["y"][f] + Pd["h"] + 50)   # hangs from the stretched legs
+        if Pd["h"] > 0.8 * c["h"]:   # tall prop (umbrella, sign, scarecrow): gripped low, its bottom in the hand
+            hx, hy = c["hand"]
+            return tr["x"][f] + fc * hx * tr["sx"][f], tr["y"][f] + hy * tr["sy"][f] + 40
         hx, hy = c["overhead"] if pose in ("hold", "celebrate", "jump") else c["hand"]
         return tr["x"][f] + fc * hx * tr["sx"][f], tr["y"][f] + hy * tr["sy"][f] + Pd["h"] / 2
 
