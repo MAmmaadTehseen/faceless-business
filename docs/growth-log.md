@@ -2026,3 +2026,12 @@ Changes (sprint 1):
 2. Five more Ten Tongues-only slots (01:30, 05:30, 09:30, 13:30, 19:30 UTC) in daily-shorts.yml + homelab scheduler.
 3. Asked the engine session: retire words that fail the speech check; explain Shorts to 20-25 s (55-70 words).
 Judge: 2026-12-07 20:00 UTC (Ten Tongues Shorts/day, median views at 10 h, IG avg watch).
+
+### Sprint 1 check (2026-12-06 19:47 UTC)
+- Ten Tongues posted only 2 Shorts today (cloud 2,490 combined views, elephant 126 IG at 1.8 h). The cap of 8 did not bind: 12 runs today
+  (8 of them manual engine-test dispatches) spent 3.89 USD against the 2.90 share, so the 19:31 TT slot hit "today's share used".
+  Explain channels spent 3.38 of the 3.89 USD, and posted 3.
+- The "eye" ASR loop cost the first 3 TT slots (02:43, 03:38, 04:49); the failed-word list (90ec005) is now live to stop that.
+- The homelab was offline from about 17:00 UTC and 2 YouTube uploads failed. The parent fixed this (the home-server copy is best-effort) and re-uploaded them.
+- No settings change: the budget rule held. Lesson: manual test dispatches come out of the same daily share; on test days, run them after the
+  TT slots or accept fewer TT Shorts. The R&D check of the new engine (20-25 s, end card) runs at 22:17 UTC.
