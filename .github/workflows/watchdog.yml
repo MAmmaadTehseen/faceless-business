@@ -30,9 +30,11 @@ jobs:
         id: home
         run: |
           if [ "${{ steps.ts.outcome }}" != success ]; then echo "home=unknown (could not join the tailnet)" >> "$GITHUB_OUTPUT"; exit 0; fi
-          for i in 1 2 3; do
+          # A fresh tailnet node can take a minute or two to get a direct/DERP path; only report down after ~3 min.
+          for i in 1 2 3 4 5 6 7 8; do
+            timeout 10 tailscale ping -c 1 100.117.61.18 >/dev/null 2>&1 || true
             if timeout 15 bash -c '</dev/tcp/100.117.61.18/22' 2>/dev/null; then echo "home=up" >> "$GITHUB_OUTPUT"; exit 0; fi
-            sleep 10
+            sleep 15
           done
           echo "home=down" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-python@v5
