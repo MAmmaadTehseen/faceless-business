@@ -816,7 +816,7 @@ def schedule(sp, timings: list[dict]) -> dict:
     e0 = f(lastw[fi]["start"]) - 3 if fi is not None else N - 60
     e0 = max(beat_frames[-1][0] + 15, min(e0, N - int(endcard.SECONDS * FPS)))
     q = endcard.clean_question(d.get("end_question", "")) or endcard.default_question(d["channel"])
-    props["endcard"] = endcard.layout(d["channel"], q, e0, N)
+    props["endcard"] = endcard.layout(d["channel"], q, e0, N, line=d.get("endcard_line", ""))
     props["thumbFrame"] = min(N - 1, beat_frames[0][1] - 10)
     T = lambda x: x / FPS  # noqa: E731
     cues = [{"t": 0.0, "kind": "tick"}]

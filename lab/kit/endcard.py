@@ -63,8 +63,10 @@ def question_ok(q: str) -> bool:
 CHANT_BOX = {"x": 70, "y": 808, "w": 820, "h": 700}   # chant: under the roundup list (judge: the card hid 'chuva'/'مطر')
 
 
-def layout(key: str, question: str, start: int, end: int, box: dict | None = None) -> dict:
-    """Props for the end card shown on frames [start, end). Raises ValueError when something cannot fit."""
+def layout(key: str, question: str, start: int, end: int, box: dict | None = None, line: str = "") -> dict:
+    """Props for the end card shown on frames [start, end). Raises ValueError when something cannot fit.
+    line: a plain call-to-action shown instead of the question, without quote marks (aishift Instagram copy:
+    'Comment WATCH for the link')."""
     c = json.loads(CFG.read_text())[key]
     BOX = box or globals()["BOX"]
     cx = BOX["x"] + BOX["w"] / 2
@@ -79,7 +81,14 @@ def layout(key: str, question: str, start: int, end: int, box: dict | None = Non
         raise ValueError("end card headline does not fit")
     add("ec_head", head, cx, BOX["y"] + 270, hs, "text", delay=2)
     q = (question or "").strip()
-    if question_ok(q):
+    if line.strip():
+        r = _wrap2(line.strip(), BOX["w"] - 100, range(50, 33, -2))
+        if r is None:
+            raise ValueError(f"end card line {line!r} does not fit")
+        qs, lines = r
+        for i, ln in enumerate(lines):
+            add(f"ec_q{i}", ln, cx, BOX["y"] + 345 + i * qs * 1.15, qs, "accent", delay=5)
+    elif question_ok(q):
         r = _wrap2(f"“{q}”", BOX["w"] - 100, range(50, 33, -2))
         if r is None:
             raise ValueError(f"end card question {q!r} does not fit")

@@ -161,7 +161,11 @@ def test_layout_word_badge_and_ig_variant():
     assert AD.beat_rule_errors(d) == []
     ig = AD.ig_variant(d, "WRIST")
     assert ig["id"] == "aishift-test-ig" and ig["beats"][-1]["say"].endswith("Comment Wrist for the link.")
-    assert "Follow" not in ig["beats"][-1]["say"] and ig["beats"][-1]["visual"]["text"] == "Comment WRIST for the link"
+    assert "Follow" not in ig["beats"][-1]["say"] and ig["beats"][-1]["visual"] == d["beats"][-1]["visual"]
+    assert ig["endcard_line"] == "Comment WRIST for the link"
+    import endcard
+    ec = endcard.layout("aishift", "", 600, 700, line=ig["endcard_line"])
+    assert " ".join(t["t"] for t in ec["texts"] if t["id"].startswith("ec_q")) == "Comment WRIST for the link"
     assert AD.EB.layout_errors(json.loads(json.dumps(ig))) == []
     other = json.loads(json.dumps(d))
     other["channel"] = "worldinnumbers"

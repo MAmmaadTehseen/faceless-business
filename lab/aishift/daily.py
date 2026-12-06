@@ -336,8 +336,9 @@ def description_tail(pub: str, day: str, src_url: str, as_of: str, hub: str) -> 
 
 # ------------------------------------------------------------------ Instagram copy
 def ig_variant(d: dict, keyword: str) -> dict:
-    """Same Short; the last line says 'Comment KEYWORD for the link.' instead of the follow line and the takeaway card
-    shows it. Instagram only (YouTube has no DMs)."""
+    """Same Short; the last line says 'Comment KEYWORD for the link.' instead of the follow line (spoken + captioned)
+    and the end card shows 'Comment KEYWORD for the link' where the comment question usually is. The takeaway card
+    keeps its how-to text. Instagram only (YouTube has no DMs)."""
     ig = json.loads(json.dumps(d))
     ig["id"] = d["id"] + "-ig"
     last = ig["beats"][-1]
@@ -345,8 +346,8 @@ def ig_variant(d: dict, keyword: str) -> dict:
     say = last["say"].strip()
     say = say[: -len(CTA_YT)].rstrip() if say.endswith(CTA_YT) else say
     last["say"] = (say + " " + line).strip()
-    last["visual"] = {"type": "takeaway", "text": f"Comment {keyword} for the link"}
     ig["end_question"] = ""
+    ig["endcard_line"] = f"Comment {keyword} for the link"
     ig["ig_keyword_line"] = line
     return ig
 
