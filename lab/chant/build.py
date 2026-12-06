@@ -529,7 +529,11 @@ def make_props(data, frames, bpm, beat_t, placed, mouth, speak, gest) -> dict:
     hits = [{"f": int(round(p["beat_s"] * FPS)), "li": p["li"]} for p in placed if p["kind"] in ("native", "echo", "fast")]
     thumb = bf[4 + 4 * 3 + 2] + 10  # Hindi card, native shown
     word = data["word"].upper()
-    return {"frames": frames, "thumbFrame": thumb, "word": data["word"], "wordUpper": word,
+    import endcard   # lab/kit/endcard.py: ~1.9 s after the last roundup word, gone before the loop frames
+    endcard.install_assets()
+    ec = endcard.layout("tentongues", endcard.clean_question(data.get("end_question", "")) or endcard.default_question("tentongues"),
+                        bf[28] + 10, bf[31])
+    return {"endcard": ec, "frames": frames, "thumbFrame": thumb, "word": data["word"], "wordUpper": word,
             "wordSize": fit(word, word_room(langs), 46, 22), "hookA": ha, "hookB": hb,
             "hookSizeA": fit(ha, L["card"]["w"] - 120, 200, 80), "hookSizeB": fit(hb, L["card"]["w"] - 200, 72, 40),
             "chip": "1 WORD · 5 LANGUAGES", "langs": langs, "beats": bf, "beatLen": int(round(60 / bpm * FPS)),

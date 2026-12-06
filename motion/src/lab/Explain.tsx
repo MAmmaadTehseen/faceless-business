@@ -7,6 +7,7 @@ import { C, FONT, W, H, clamp01, easeOutBack, easeOutCubic, mix, prog, rgba, tex
 import { CapEvent, useKitFont } from "./kit/text";
 import { Grain, Vignette } from "./kit/world";
 import { Drift } from "./vendor/remocn/drift";
+import { EndCard, EndCardProps } from "./kit/endcard";
 import { People, Pose } from "./explain/People";
 import { OrbitRing, Planet, SpaceSky } from "./kit/space";
 import { StarField, makeStars } from "./kit/world";
@@ -21,7 +22,7 @@ const FLAT: Theme = { name: "flat", outline: null, ow: 0, lines: false, bg: "pla
 export type ExplainProps = {
   frames: number; seed: string; accent: string; accent2: string; bg: string; chip: Box; head: Box; stage: Box;
   texts: Txt[]; parts: Part[]; icons: Record<string, { shapes: Shape[] }>; captions: CapEvent[]; cap: { y: number; size: number; gap?: number };
-  mode: string; arabic: boolean; theme?: Theme; progress?: { y: number; starts: number[] };
+  mode: string; arabic: boolean; theme?: Theme; endcard?: EndCardProps; progress?: { y: number; starts: number[] };
 };
 const th = (p: ExplainProps): Theme => p.theme ?? FLAT;
 
@@ -487,6 +488,7 @@ export const Explain: React.FC<ExplainProps> = (p) => {
       </svg>
       </Drift>
       <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{ position: "absolute", inset: 0 }}>
+        {p.endcard ? <EndCard e={p.endcard} f={f} fillOf={(c) => fillOf(c, p)} /> : null}
         <ExplainCaptions events={p.captions} frame={f} y={p.cap.y} size={p.cap.size} gap={p.cap.gap ?? 38} />
         {p.progress ? (() => {
           // beat progress: one segment per beat, the current one filling (keeps the lower frame alive)

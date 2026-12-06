@@ -79,7 +79,7 @@ BEATS_SCHEMA = {"type": "object", "required": ["hook_title", "title", "descripti
     "hashtags": {"type": "array", "items": {"type": "string"}},
     "beats": {"type": "array", "items": {"type": "object", "required": ["say", "visual"], "properties": {
         "say": {"type": "string"}, "visual": {"type": "object"}}}},
-    "icons": {"type": "object"}, "accent2": {"type": "string"}}}
+    "icons": {"type": "object"}, "accent2": {"type": "string"}, "end_question": {"type": "string"}}}
 JUDGE = {"type": "object", "required": ["score", "blocking", "notes"], "properties": {
     "score": {"type": "number", "minimum": 0, "maximum": 100},
     "blocking": {"type": "array", "items": {"type": "string"}}, "notes": {"type": "string"}}}
@@ -316,10 +316,10 @@ def write_beats(cli, key, cfg, text, topic, facts, q, strict) -> dict:
     p = (f"{text}\n\nWrite today's Short about: {topic['topic']} ({topic['format']}).\nChecked facts (use ONLY these facts "
          f"and numbers; nothing else):\n{fl}{qtxt}\n\n{PART_DOC}\nIcons already drawn for this channel (free to reuse by exactly this name): "
          f"{', '.join(sorted(icon_library(key))) or 'none yet'}.\n\n"
-         "Rules: 6-9 beats; each beat = one or two spoken sentences of at most 20 words (a picture held longer looks static) ('say', plain spoken English, numbers as digits) + one "
+         "Rules: 4-6 beats; each beat = one or two spoken sentences of at most 20 words (a picture held longer looks static) ('say', plain spoken English, numbers as digits) + one "
          "visual that shows exactly what is said; every label reads as a complete phrase (e.g. '600 times heavier than a human "
          "heart', never a clipped fragment). Count-up numbers: put the number in a bignum beat that lasts at least 2 sentences "
-         "only if the number is the point. Total 90-105 words (count them; about 35 seconds). Beat 1 is the hook: its first "
+         "only if the number is the point. Total 55-70 words (count them; 20-25 seconds); the first 2 seconds carry the whole hook. Beat 1 is the hook: its first "
          "is ONE sentence only: a question or surprising claim of at most 12 words that names the real subject; visual type hook. "
          "Keep the payoff for the second half. Vary the visuals (no type more than twice, except people on manners topics). "
          f"The last beat: visual takeaway (one line that sums it up) and its say ends with exactly this sentence: '{CTA[key]}' "
@@ -332,6 +332,8 @@ def write_beats(cli, key, cfg, text, topic, facts, q, strict) -> dict:
          "Hook: build beat 1's sentence and hook_title from ONE of these proven hook formulas and set hook_formula to its "
          "name (the facts must support it; never invent a person, cost or result): "
          + "; ".join(f"{h['name']}: {h['template']}" for h in humanize.hook_formulas()) + ". "
+         "end_question: one short question (<= 8 words, ending with '?') that invites a comment about THIS Short, shown "
+         "on the end card (e.g. 'Which number surprised you most?'). "
          "hook_title: the question on screen, <= 34 characters, names the subject. title: YouTube title <= 90 chars, the "
          "searchable subject first, no clickbait, no emoji. description: 1-3 plain sentences. hashtags: #shorts plus 3-6 "
          "relevant ones. accent2: a hex colour for the second option that contrasts with the channel colour "
@@ -590,7 +592,7 @@ def run(a) -> dict:
     d = {"id": did, "channel": key, "channel_name": cfg["name"], "topic": topic["topic"], "format": topic["format"],
          "title": beats["title"][:90], "description": desc, "hashtags": beats["hashtags"][:7], "sources": sources,
          "hook_title": beats["hook_title"], "beats": beats["beats"], "icons": icons, "facts": facts, "quran": q,
-         "accent2": beats.get("accent2") or "#F5F7FA"}
+         "accent2": beats.get("accent2") or "#F5F7FA", "end_question": humanize.fix(beats.get("end_question") or "")}
     humanize.clean_data(d)
     d["description"] = humanize.fix(d["description"])
     errs = EB.layout_errors(d, cfg)
@@ -683,8 +685,8 @@ def repair(cli, key, cfg, text, d, facts, q, res) -> dict:
     p = (f"{text}\n\nThis Short was rejected before publishing. Fix every problem below by changing the data: retitle, "
          "rewrite or re-order beats, swap a visual for a better PART, shorten text. Keep what works. Use ONLY the checked facts "
          f"and their exact metrics.\nChecked facts:\n{fl}\n\nProblems:\n- " + "\n- ".join(probs) +
-         f"\n\n{PART_DOC}\nOnly these icons exist (no new ones): {sorted(d['icons'])}.\nSame rules as before: 6-9 beats, beat 1 is "
-         f"one sentence (<= 12 words) with visual hook, last beat takeaway ending with exactly '{CTA[key]}', 85-115 words.\n"
+         f"\n\n{PART_DOC}\nOnly these icons exist (no new ones): {sorted(d['icons'])}.\nSame rules as before: 4-6 beats, beat 1 is "
+         f"one sentence (<= 12 words) with visual hook, last beat takeaway ending with exactly '{CTA[key]}', 55-70 words.\n"
          "Current data:\n" + json.dumps(cur, ensure_ascii=False))
     return cli.json_step("repair", p, BEATS_SCHEMA, max_tokens=7000, check=beats_check(key, cfg, facts, q, set(d["icons"])))
 

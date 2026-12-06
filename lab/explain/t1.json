@@ -113,40 +113,11 @@
    }
   },
   {
-   "say": "Japan cut its hours a lot since 1990, when it was over 2,000.",
-   "visual": {
-    "type": "timeline",
-    "points": [
-     {
-      "year": "1990",
-      "label": "over 2,000 hours"
-     },
-     {
-      "year": "2010",
-      "label": "about 1,730 hours"
-     },
-     {
-      "year": "2023",
-      "label": "1,611 hours"
-     }
-    ]
-   }
-  },
-  {
    "say": "So is Japan the overtime capital? Not any more.",
    "visual": {
     "type": "verdict",
     "stamp": "MYTH",
     "claim": "Japan works far more than the UK"
-   }
-  },
-  {
-   "say": "When a coworker talks, listen first, then answer.",
-   "visual": {
-    "type": "people",
-    "left": "talk",
-    "right": "listen",
-    "label": "Listen first"
    }
   },
   {
@@ -156,5 +127,6 @@
     "text": "Japan vs UK: just one work week apart"
    }
   }
- ]
+ ],
+ "end_question": "Which country surprised you more?"
 }

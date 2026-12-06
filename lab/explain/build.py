@@ -141,15 +141,15 @@ def data_errors(d: dict, strict: bool = False) -> list[str]:
     """Structure + content rules (no layout). Returned as plain-language errors for the model repair."""
     e = []
     beats = d.get("beats") or []
-    if not 6 <= len(beats) <= 10:
-        e.append(f"need 6-10 beats, got {len(beats)}")
+    if not 4 <= len(beats) <= 8:   # 20-25 s Shorts (2026-12-06: viewers leave around 6 s whatever the length)
+        e.append(f"need 4-8 beats, got {len(beats)}")
     if beats and beats[0].get("visual", {}).get("type") != "hook":
         e.append("beat 1 visual must be type 'hook'")
     if beats and beats[-1].get("visual", {}).get("type") != "takeaway":
         e.append("the last beat visual must be type 'takeaway'")
     words = sum(len(b.get("say", "").split()) for b in beats)
-    if not 80 <= words <= 125:
-        e.append(f"narration must be 80-125 words in total (30-45 s), got {words}")
+    if not 50 <= words <= 75:
+        e.append(f"narration must be 50-75 words in total (20-25 s), got {words}")
     if beats:
         sents = [x for x in re.split(r"(?<=[.?!])\s+", beats[0].get("say", "").strip()) if x]
         if len(sents) != 1 or len(sents[0].split()) > 12:
@@ -462,7 +462,7 @@ def split_long_beats(d: dict) -> None:
         b = beats[i]
         hook_multi = i == 0 and (b.get("visual") or {}).get("type") == "hook" and \
             len([x for x in re.split(r"(?<=[.?!])\s+", b.get("say", "").strip()) if x]) > 1
-        if (len(b.get("say", "").split()) > 20 or hook_multi) and len(beats) < 10:
+        if (len(b.get("say", "").split()) > 20 or hook_multi) and len(beats) < 8:
             if hook_multi:   # the hook is its first sentence only; the rest is held over the same picture
                 sents = [x for x in re.split(r"(?<=[.?!])\s+", b["say"].strip()) if x]
                 parts = (sents[0], " ".join(sents[1:]))
@@ -800,6 +800,13 @@ def schedule(sp, timings: list[dict]) -> dict:
              "cap": {"y": CAP["y"], "size": CAP["size"], "gap": CAP["gap"]}, "mode": "video", "arabic": any(t["ar"] for t in L.texts),
              "theme": THEMES[CHANNEL_THEME.get(d["channel"], "flat")]}
     props["progress"] = {"y": 1500, "starts": [a for a, _ in beat_frames]}
+    import endcard   # lab/kit/endcard.py: logo, follow/subscribe/comment, question, handles, hub link
+    lastw = timings[-1]["words"]
+    fi = next((i for i, w in enumerate(lastw) if _norm(w["text"]) == "follow"), None)
+    e0 = f(lastw[fi]["start"]) - 3 if fi is not None else N - 60
+    e0 = max(beat_frames[-1][0] + 15, min(e0, N - int(endcard.SECONDS * FPS)))
+    q = endcard.clean_question(d.get("end_question", "")) or endcard.default_question(d["channel"])
+    props["endcard"] = endcard.layout(d["channel"], q, e0, N)
     props["thumbFrame"] = min(N - 1, beat_frames[0][1] - 10)
     T = lambda x: x / FPS  # noqa: E731
     cues = [{"t": 0.0, "kind": "tick"}]
@@ -827,6 +834,8 @@ def assets() -> None:
     if ar:
         shutil.copyfile(ar, pub / "fonts/NotoNaskhArabic-Bold.ttf")
     shutil.copyfile(LAB / "assets/grain.png", pub / "grain.png")
+    import endcard
+    endcard.install_assets()
 
 
 def video(sp, out: Path, concurrency: int = 6) -> dict:

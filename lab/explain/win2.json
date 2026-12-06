@@ -1,0 +1,258 @@
+{
+ "id": "win2",
+ "channel": "worldinnumbers",
+ "channel_name": "World in Numbers",
+ "topic": "Blue whale heart vs small car",
+ "format": "Size Matters",
+ "title": "Blue Whale Heart Weight vs a Human Heart: 180 kg vs 300 g",
+ "description": "A blue whale's heart weighs about 180 kilograms, the largest known in any animal. An adult human heart weighs roughly 250 to 350 grams. Sources: Wikipedia (Blue whale; Heart).\n\nSources:\n- Wikipedia: Blue whale: https://en.wikipedia.org/wiki/Blue_whale\n- Wikipedia: Heart: https://en.wikipedia.org/wiki/Heart",
+ "hashtags": [
+  "#shorts",
+  "#bluewhale",
+  "#sizematters",
+  "#animals",
+  "#numbers",
+  "#science"
+ ],
+ "sources": [
+  {
+   "name": "Wikipedia: Blue whale",
+   "url": "https://en.wikipedia.org/wiki/Blue_whale"
+  },
+  {
+   "name": "Wikipedia: Heart",
+   "url": "https://en.wikipedia.org/wiki/Heart"
+  }
+ ],
+ "hook_title": "How heavy is a blue whale's heart?",
+ "beats": [
+  {
+   "say": "How heavy is a blue whale's heart? It is the largest heart known in any animal.",
+   "visual": {
+    "type": "hook",
+    "icon": "heart"
+   }
+  },
+  {
+   "say": "Here is the number. It weighs about 180 kilograms.",
+   "visual": {
+    "type": "bignum",
+    "value": "180 kg",
+    "label": "Blue whale heart, the largest known"
+   }
+  },
+  {
+   "say": "The blue whale is the largest animal known to have lived. It reaches up to about 30 metres long.",
+   "visual": {
+    "type": "icon",
+    "icon": "whale",
+    "label": "Up to about 30 m long"
+   }
+  },
+  {
+   "say": "Now a human heart. An adult heart weighs roughly 250 to 350 grams. We will use 300 grams.",
+   "visual": {
+    "type": "bignum",
+    "value": "300 g",
+    "label": "Adult human heart, roughly 250 to 350 g"
+   }
+  },
+  {
+   "say": "So how many times heavier is the whale's heart? About 600 times, comparing 180 kilograms with 300 grams.",
+   "visual": {
+    "type": "verdict",
+    "stamp": "FACT",
+    "claim": "A blue whale heart is about 600 times a human heart"
+   }
+  },
+  {
+   "say": "Same organ. A very different size. Follow for numbers.",
+   "visual": {
+    "type": "takeaway",
+    "text": "A whale's heart is about 600 times a human heart."
+   }
+  }
+ ],
+ "icons": {
+  "heart": {
+   "label": "anatomical heart",
+   "shapes": [
+    {
+     "t": "ellipse",
+     "fill": "#000000",
+     "cx": 100,
+     "cy": 188,
+     "rx": 52,
+     "ry": 6,
+     "opacity": 0.35
+    },
+    {
+     "t": "path",
+     "fill": "#4D8BFF",
+     "stroke": "#1B2A6B",
+     "sw": 4,
+     "d": "M48 84 C 38 52 46 26 68 18 L 86 30 C 74 40 72 56 80 74 Z"
+    },
+    {
+     "t": "path",
+     "fill": "#FF5A5F",
+     "stroke": "#7A1020",
+     "sw": 4,
+     "d": "M92 70 C 86 32 108 12 134 20 C 154 28 156 48 150 70 L 130 66 C 134 52 130 42 120 40 C 110 40 112 54 116 72 Z"
+    },
+    {
+     "t": "path",
+     "fill": "#4D8BFF",
+     "stroke": "#1B2A6B",
+     "sw": 4,
+     "d": "M140 76 C 148 56 170 50 182 58 L 178 78 C 166 72 156 78 150 90 Z"
+    },
+    {
+     "t": "path",
+     "fill": "#E8344E",
+     "stroke": "#6B0F1F",
+     "sw": 5,
+     "d": "M100 62 C 70 42 32 60 38 105 C 44 140 78 160 92 184 C 125 166 166 140 166 100 C 166 72 134 46 100 62 Z"
+    },
+    {
+     "t": "path",
+     "fill": "#B01E3A",
+     "opacity": 0.8,
+     "d": "M164 104 C 166 74 140 50 112 60 C 136 78 142 124 98 178 C 130 164 162 140 164 104 Z"
+    },
+    {
+     "t": "path",
+     "fill": "none",
+     "stroke": "#8C1428",
+     "sw": 4,
+     "d": "M106 70 C 92 108 100 146 92 176"
+    },
+    {
+     "t": "path",
+     "fill": "#FF9AA8",
+     "d": "M52 90 C 50 76 60 66 74 64 C 66 76 64 90 66 102 C 58 102 53 98 52 90 Z"
+    },
+    {
+     "t": "circle",
+     "fill": "#FFC2CB",
+     "cx": 60,
+     "cy": 116,
+     "r": 4
+    }
+   ]
+  },
+  "whale": {
+   "label": "blue whale side view",
+   "shapes": [
+    {
+     "t": "ellipse",
+     "fill": "#0A1020",
+     "cx": 100,
+     "cy": 176,
+     "rx": 72,
+     "ry": 8,
+     "opacity": 0.6
+    },
+    {
+     "t": "path",
+     "fill": "#2E7BD6",
+     "stroke": "#12315C",
+     "sw": 5,
+     "d": "M172 97 C 166 84 164 70 152 58 C 164 56 172 64 174 76 C 178 64 186 58 196 60 C 188 72 184 86 178 100 Z"
+    },
+    {
+     "t": "path",
+     "fill": "#2E7BD6",
+     "stroke": "#12315C",
+     "sw": 5,
+     "d": "M14 120 C 16 92 55 80 95 84 C 125 86 145 96 172 94 L 178 100 C 150 108 140 128 105 140 C 70 152 18 148 14 120 Z"
+    },
+    {
+     "t": "path",
+     "fill": "#1D4E96",
+     "opacity": 0.85,
+     "d": "M20 130 C 40 148 80 150 105 140 C 130 130 148 112 172 100 C 150 116 120 128 100 132 C 70 138 40 138 20 130 Z"
+    },
+    {
+     "t": "path",
+     "fill": "#9ED8F2",
+     "opacity": 0.75,
+     "d": "M18 124 C 40 136 75 136 98 128 C 75 142 40 142 20 130 Z"
+    },
+    {
+     "t": "path",
+     "fill": "#8CC4F5",
+     "opacity": 0.8,
+     "d": "M36 100 C 55 88 85 86 108 90 C 80 92 55 95 38 106 Z"
+    },
+    {
+     "t": "path",
+     "fill": "#2368B8",
+     "stroke": "#12315C",
+     "sw": 4,
+     "d": "M72 126 C 78 142 92 154 106 158 C 104 144 96 132 90 124 Z"
+    },
+    {
+     "t": "path",
+     "fill": "none",
+     "stroke": "#12315C",
+     "sw": 3,
+     "d": "M16 122 C 30 130 48 130 62 126"
+    },
+    {
+     "t": "circle",
+     "fill": "#FFFFFF",
+     "cx": 38,
+     "cy": 114,
+     "r": 5
+    },
+    {
+     "t": "circle",
+     "fill": "#0B1530",
+     "cx": 39,
+     "cy": 115,
+     "r": 2.5
+    },
+    {
+     "t": "path",
+     "fill": "#BDEBFF",
+     "d": "M52 84 C 42 72 46 62 52 50 C 56 62 62 72 52 84 Z",
+     "anim": "pulse"
+    },
+    {
+     "t": "circle",
+     "fill": "#BDEBFF",
+     "cx": 40,
+     "cy": 58,
+     "r": 3.5
+    },
+    {
+     "t": "circle",
+     "fill": "#BDEBFF",
+     "cx": 64,
+     "cy": 60,
+     "r": 3.5
+    }
+   ]
+  }
+ },
+ "facts": [
+  {
+   "claim": "A blue whale's heart weighs about 180 kilograms, the largest heart known in any animal.",
+   "source_name": "Wikipedia: Blue whale",
+   "source_url": "https://en.wikipedia.org/wiki/Blue_whale"
+  },
+  {
+   "claim": "The blue whale is the largest animal known to have lived, reaching up to about 30 metres in length.",
+   "source_name": "Wikipedia: Blue whale",
+   "source_url": "https://en.wikipedia.org/wiki/Blue_whale"
+  },
+  {
+   "claim": "An adult human heart weighs roughly 250 to 350 grams, so a 180 kilogram blue whale heart is about 600 times heavier than a heart of 300 grams.",
+   "source_name": "Wikipedia: Heart",
+   "source_url": "https://en.wikipedia.org/wiki/Heart"
+  }
+ ],
+ "quran": null,
+ "accent2": "#F59E0B"
+}

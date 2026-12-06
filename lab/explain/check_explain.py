@@ -53,7 +53,7 @@ def run(sp, out: Path) -> dict:
     ok("speech_start_<=0.25s", stats["speech_start"] <= 0.25, stats["speech_start"])
     ok("wpm_150-200", 150 <= stats["wpm_all"] <= 200, stats["wpm_all"])
     ok("max_pause_<=0.6s", stats["max_pause_excl_verdict_gap"] <= 0.6, stats["max_pause_excl_verdict_gap"])
-    ok("length_28-50s", 28 <= stats["seconds"] <= 50, stats["seconds"])
+    ok("length_18-30s", 18 <= stats["seconds"] <= 30, stats["seconds"])   # 20-25 s target since 2026-12-06
     ok("hook_said_<=4s", stats["hook_end_s"] <= 4.0, stats["hook_end_s"])
     ok("every_beat_>=1.6s", min(stats["beat_seconds"]) >= 1.6, stats["beat_seconds"])
     ok("layout_no_errors", not stats["layout_errors"], stats["layout_errors"][:4])

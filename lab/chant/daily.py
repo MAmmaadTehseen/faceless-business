@@ -170,6 +170,9 @@ VSCHEMA = {"type": "object", "required": ["items"], "properties": {"items": {"ty
 
 def pick_words(cli, args) -> list[str]:
     used = json.loads((HERE / "used.json").read_text()) if (HERE / "used.json").exists() else []
+    # words that already made a Short fail its checks (e.g. 'eye': the ASR check hears 'ojo' as '¡No jod!') never return
+    used = used + [w for w in (json.loads((HERE / "failed.json").read_text()) if (HERE / "failed.json").exists() else [])
+                   if w not in used]
     import suggest   # lab/kit/suggest.py: viewer ideas from comments (skipped quietly without Supabase env)
     sug = [x.lower() for x in suggest.new_topics("tentongues") if re.fullmatch(r"[A-Za-z]{3,9}", x) and x.lower() not in used]
     args.suggested = sug
@@ -183,7 +186,8 @@ def pick_words(cli, args) -> list[str]:
         "and Japanese. Prefer simple, iconic, visual nouns: nature and sky (moon, star, sun, rain, tree), animals (bird, cat, "
         "fish), the body (hand, eye), food staples that mean the same everywhere (rice, egg, apple), home objects (door, cup); "
         "avoid vehicles, abstract ideas and words whose meaning changes by culture (our Shorts: moon, star and bird drew "
-        "5-7x the views of car; no food whose meaning changes by culture, such as bread). Order by how many people would search "
+        "5-7x the views of car; no food whose meaning changes by culture, such as bread). Prefer words that are 2 or more "
+        "syllables in most of the languages (one-syllable words like 'eye' are hard to hear and fail the listening check). Order by how many people would search "
         f"'how to say it in other languages'. Never use: {', '.join(used)}." + (
             f" Viewers asked for these words: {', '.join(sug)}. Put any that fit every rule above first, spelled exactly." if sug else "")).replace(
             "Spanish, French, Italian, Hindi and Japanese", names()),
@@ -342,6 +346,11 @@ def main():
                "trace": traceback.format_exc()[-2000:]}
     costs = json.loads((out / "costs.json").read_text()) if (out / "costs.json").exists() else []
     res["usd"] = round(sum(c.get("usd", 0) for c in costs), 4)
+    if not res.get("pass") and res.get("word") and (res.get("checks_pass") is False or res.get("judge")):
+        ff = HERE / "failed.json"   # a word that was made and still failed: never picked again
+        failed = json.loads(ff.read_text()) if ff.exists() else []
+        if res["word"].lower() not in failed:
+            ff.write_text(json.dumps(failed + [res["word"].lower()]))
     if res.get("pass") and res.get("word"):   # remember the word, so the AI never picks it again
         uf = HERE / "used.json"
         used = json.loads(uf.read_text()) if uf.exists() else []
