@@ -1992,3 +1992,37 @@ cohort's (Shorts median ~20).
 - Moon-in-Japanese: watch it pass 924 within hours; if its day-3 views/day stays >4x the
   channel's per-language median, the JA/RU-first release plan holds.
 - Pause integrity: parked 176 / real-future 259 must not drift; earliest slot Dec 24 22:00.
+
+## Growth sprint 1 (2026-12-06 ~20:00 UTC): new-style Shorts, target 10k views in 10 h
+
+Measured with `scripts/shorts_scoreboard.py` (new, read-only), 30 lab Shorts since 2026-12-04.
+
+| channel | Shorts | median views now (YT+IG) | median IG avg watch | length |
+|---|---|---|---|---|
+| tentongues | 14 | 1,273 | 10.9 s of 25 s (44%) | 25 s |
+| worldinnumbers | 3 | 422 | 11.4 s | 35-39 s |
+| howitworksdrawn | 2 | 302 | 5.7 s | 38-39 s |
+| whereitallbegan | 3 | 212 | 8.2 s | 36-43 s |
+| hiddenpowers | 3 | 181 | 6.8 s | 33-38 s |
+| escapevelocity | 4 | 130 | 8.0 s | 36-44 s |
+| islamheritage | 1 | 55 | 1.3 s | 39 s |
+
+Best so far: Fish 3.1K, Cloud 2.3K in 9 h, Hand 2.8K, Apple 1.7K (IG only). Facebook 0 everywhere.
+- Views stop growing after ~10 h: platforms test each Short with a small batch (~100-150 on IG) and
+  only push further when watch time is high. Every Ten Tongues Reel with IG avg watch >= 11.4 s
+  (~45%) broke out to 1.4-1.8K; every one at <= 10.4 s stalled at 180-420.
+- Explain Shorts lose most viewers in ~5-8 s at 33-44 s long (15-25% watched): they never pass the test batch.
+- Budget starvation: explain Shorts cost ~$0.35 per posted Short (repairs + failures), Ten Tongues ~$0.05.
+  The 07:30 explain round used $2.74 of the $2.90 daily share, so later Ten Tongues slots skipped.
+- Ten Tongues also lost 4 of 5 slots on 2026-12-06 to one word ("eye"): ASR hears "ojo" as "No jod",
+  "œil" as "Oui", the word is never retired, so it is picked again (reported to the engine session).
+- 10k views in 10 h on every video within 3 days is not reachable honestly: best ever is 2.3K in 10 h.
+  Realistic 3-day goal: every Ten Tongues Short past 1.5K and one past 5K; explain channels past 500.
+
+Changes (sprint 1):
+1. `scripts/lab_budget.py check --channel`: explain channels 1 Short/day each, Ten Tongues up to 8/day,
+   $0.60 of the daily share reserved for Ten Tongues (settings `lab_channel_daily_max`, `lab_tt_reserve_usd`).
+   Hypothesis: +5-6 Ten Tongues Shorts/day at the same budget -> 3-4x total daily views.
+2. Five more Ten Tongues-only slots (01:30, 05:30, 09:30, 13:30, 19:30 UTC) in daily-shorts.yml + homelab scheduler.
+3. Asked the engine session: retire words that fail the speech check; explain Shorts to 20-25 s (55-70 words).
+Judge: 2026-12-07 20:00 UTC (Ten Tongues Shorts/day, median views at 10 h, IG avg watch).

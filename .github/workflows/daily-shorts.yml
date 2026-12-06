@@ -9,6 +9,11 @@ on:
     - cron: "30 21 * * *"   # third slot; every slot also respects the even daily budget share
     - cron: "30 3 * * *"    # Ten Tongues-only slots (best views per dollar, 2026-12-04 insight check)
     - cron: "30 11 * * *"
+    - cron: "30 1 * * *"    # growth sprint 1: Ten Tongues-only slots (tt3-tt7)
+    - cron: "30 5 * * *"
+    - cron: "30 9 * * *"
+    - cron: "30 13 * * *"
+    - cron: "30 19 * * *"
   workflow_dispatch:
     inputs:
       slot:
@@ -61,7 +66,7 @@ jobs:
         run: |
           if [ "$SCHEDULE" = "30 15 * * *" ] || [[ "$SLOT_INPUT" == daily-shorts-pm@* ]]; then echo "schedule=pm" >> "$GITHUB_OUTPUT"
           elif [ "$SCHEDULE" = "30 21 * * *" ] || [[ "$SLOT_INPUT" == daily-shorts-eve@* ]]; then echo "schedule=eve" >> "$GITHUB_OUTPUT"
-          elif [ "$SCHEDULE" = "30 3 * * *" ] || [ "$SCHEDULE" = "30 11 * * *" ] || [[ "$SLOT_INPUT" == daily-shorts-tt* ]]; then echo "schedule=tt" >> "$GITHUB_OUTPUT"
+          elif [ "$SCHEDULE" = "30 3 * * *" ] || [ "$SCHEDULE" = "30 11 * * *" ] || [ "$SCHEDULE" = "30 1 * * *" ] || [ "$SCHEDULE" = "30 5 * * *" ] || [ "$SCHEDULE" = "30 9 * * *" ] || [ "$SCHEDULE" = "30 13 * * *" ] || [ "$SCHEDULE" = "30 19 * * *" ] || [[ "$SLOT_INPUT" == daily-shorts-tt* ]]; then echo "schedule=tt" >> "$GITHUB_OUTPUT"
           else echo "schedule=am" >> "$GITHUB_OUTPUT"; fi
   short:
     needs: guard
@@ -145,7 +150,7 @@ jobs:
           SLOT: ${{ needs.guard.outputs.schedule }}
         run: |
           pip install -q supabase
-          python scripts/lab_budget.py check --slot "$([ "$SLOT" = tt ] && echo eve || echo "$SLOT")" ${{ inputs.ignore_budget && '--ignore-budget' || '' }}
+          python scripts/lab_budget.py check --channel "${{ matrix.channel }}" --slot "$([ "$SLOT" = tt ] && echo eve || echo "$SLOT")" ${{ inputs.ignore_budget && '--ignore-budget' || '' }}
       - name: System packages (ffmpeg, espeak-ng, Noto fonts)
         if: env.SKIP_CHANNEL != '1'
         timeout-minutes: 25

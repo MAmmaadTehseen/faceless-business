@@ -19,6 +19,14 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+# Growth sprint 1 (2026-12-06): per-channel daily caps + a Ten Tongues reserve. Explain Shorts cost
+# ~0.35 USD per posted Short and reach ~150 views; Ten Tongues costs ~0.05 and breaks out to ~1.5K,
+# but the 07:30 explain round was using ~95% of the day's share, so later Ten Tongues slots skipped.
+# Override per channel with setting lab_channel_daily_max ({"tentongues": 8, ...}) and the reserve
+# with lab_tt_reserve_usd. A channel's "runs today" = distinct content ids it spent money on today.
+DEFAULT_DAILY_MAX = {"tentongues": 8}
+DEFAULT_EXPLAIN_MAX = 1
+TT_RUN_USD = 0.08
 RUN_USD = 0.20  # measured average Short incl. repairs (explain ~0.16, Ten Tongues ~0.10), 2026-12-04 (each run is still hard-capped by its own --max-usd 0.60)
 
 
@@ -50,20 +58,40 @@ def day_spend(sb, now) -> float:
         offset += 1000
 
 
+def channel_runs_today(sb, channel: str, now) -> int:
+    """Distinct lab content ids (posted or failed) this channel spent money on today, plus failed runs."""
+    start = now.replace(hour=0, minute=0, second=0, microsecond=0).isoformat()
+    rows = (sb.table("costs").select("content_id,at").gte("at", start).eq("channel", channel)
+            .like("step", "lab\\_%").limit(5000).execute().data)
+    # Costs of one run are logged in one insert with one timestamp; count distinct timestamps (minute).
+    return len({str(r.get("at"))[:16] for r in rows})
+
+
 def daily_share(budget: float, now: datetime) -> float:
     return budget / calendar.monthrange(now.year, now.month)[1]
 
 
-def decide(spent_today: float, budget: float, slot: str, now: datetime) -> tuple[bool, str]:
+def decide(spent_today: float, budget: float, slot: str, now: datetime, run_usd: float = RUN_USD) -> tuple[bool, str]:
     share = daily_share(budget, now)
-    if spent_today + RUN_USD > share:
+    if spent_today + run_usd > share:
         return False, f"{slot}: today's share used ({spent_today:.2f} of {share:.2f} USD)"
     return True, f"{slot}: ok ({spent_today:.2f} of today's {share:.2f} USD)"
 
 
-def check(slot: str, ignore_budget: bool = False) -> int:
+def check(slot: str, ignore_budget: bool = False, channel: str | None = None) -> int:
     sb, now = client(), datetime.now(timezone.utc)
-    ok, why = decide(day_spend(sb, now), float(setting(sb, "shorts_budget_usd", 90)), slot, now)
+    spent, budget = day_spend(sb, now), float(setting(sb, "shorts_budget_usd", 90))
+    ok, why = decide(spent, budget, slot, now, TT_RUN_USD if channel == "tentongues" else RUN_USD)
+    if ok and channel:
+        caps = {**DEFAULT_DAILY_MAX, **(setting(sb, "lab_channel_daily_max", {}) or {})}
+        cap = int(caps.get(channel, DEFAULT_EXPLAIN_MAX))
+        runs = channel_runs_today(sb, channel, now)
+        if runs >= cap:
+            ok, why = False, f"{slot}: {channel} already ran {runs} of its {cap} Shorts today"
+        elif channel != "tentongues":
+            reserve = float(setting(sb, "lab_tt_reserve_usd", 0.6))
+            if spent + RUN_USD > daily_share(budget, now) - reserve:
+                ok, why = False, f"{slot}: rest of today's share is reserved for Ten Tongues ({spent:.2f} spent)"
     if ignore_budget and not ok:
         ok, why = True, f"owner retry, budget check skipped ({why})"
     if setting(sb, "lab_paused", False) is True:
@@ -117,6 +145,7 @@ def main() -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     c = sub.add_parser("check")
     c.add_argument("--slot", choices=["am", "pm", "eve"], required=True)
+    c.add_argument("--channel", help="apply per-channel daily caps and the Ten Tongues reserve")
     c.add_argument("--ignore-budget", action="store_true", help="owner-requested retry; lab_paused still applies")
     lg = sub.add_parser("log")
     lg.add_argument("--channel", required=True)
@@ -129,7 +158,7 @@ def main() -> int:
     a = ap.parse_args()
     if a.cmd == "skip":
         return log_skip(a.channel, a.result, a.run)
-    return check(a.slot, a.ignore_budget) if a.cmd == "check" else log_costs(a.channel, a.costs, a.content_id)
+    return check(a.slot, a.ignore_budget, a.channel) if a.cmd == "check" else log_costs(a.channel, a.costs, a.content_id)
 
 
 if __name__ == "__main__":
