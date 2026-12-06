@@ -569,6 +569,8 @@ The old pipeline (produce/shorts/words) is paused (setting `pipeline_paused`). P
   `publish.first_comment.add_read_more` (comments session); Facebook Reel text (one attempt, marker
   `fb_article_link_<id>`). Instagram captions of lab Shorts end with "Full story: link in bio"
   (`cross_promotion.with_bio_link`); the bio link itself is set by the owner in the Instagram app.
+  Each run also posts the newest unshared articles to the channel's Facebook Page as link posts, max
+  `lab_fb_article_posts_per_day` (default 2) per Page per day, sharing hub_share's day counter.
 - Hub: nine channels (daily Shorts channels first) with logos (`hub/public/channels/<key>.webp`), YouTube/Instagram/
   Facebook links (channel.json `facebook_url`), RSS and sitemap; vertical Short embed after the intro; "Read more"
   related cards; /contact, /editorial; /ads.txt only when Vercel env `ADSENSE_PUBLISHER_ID` is set. Owner AdSense
