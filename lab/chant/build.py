@@ -253,6 +253,21 @@ def trim(a: np.ndarray, off_rel: float = 0.04) -> np.ndarray:
     return b
 
 
+VOICE_RMS = 0.15   # every spoken clip (all 10 languages and the English narrator) is matched to this active level
+
+
+def level(a: np.ndarray) -> np.ndarray:
+    """Match a clip's speech level (RMS of its active part) to VOICE_RMS, so no quieter voice (Piper, a soft Kokoro
+    voice, a short English word) lets the beat sit close to it; boost at most 12 dB, peaks never above 0.95."""
+    e = rms_env(a)
+    act = e[e > 0.1 * e.max()] if e.max() > 0 else e
+    r = float(np.sqrt((act ** 2).mean())) if len(act) else 0.0
+    if r <= 1e-6:
+        return a
+    g = min(VOICE_RMS / r, 4.0, 0.95 / (float(np.abs(a).max()) + 1e-9))
+    return (a * g).astype(np.float32)
+
+
 def stretch(a: np.ndarray, factor: float, cache: Path) -> np.ndarray:
     src, dst = cache / "_st_in.wav", cache / "_st_out.wav"
     sf.write(src, a, SR)
@@ -311,6 +326,7 @@ def build_audio(data: dict, out: Path) -> dict:
             if factor > MAX_STRETCH:
                 raise SystemExit(f"'{e['text']}' is {dur:.2f}s for a {slot:.2f}s slot (needs {factor:.2f}x > {MAX_STRETCH})")
             clip = stretch(clip, factor, cache)
+        clip = level(clip)
         on = onset_s(clip)
         start = int(round((beat_t[e["beat"]] - on) * SR))
         end = min(n, start + len(clip))
