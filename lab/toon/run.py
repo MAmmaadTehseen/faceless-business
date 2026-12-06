@@ -143,6 +143,10 @@ VISUAL GAG PLAYBOOK (reads well in this engine):
 4. Reversal: the trap or fix catches its own maker.
 5. Reveal: a close-up, then camera_zoom wide shows how absurd the situation is.
 Keep cause and effect in the same shot (both characters close together on screen); the payoff object must be on screen.
+ONLY WHAT THE ENGINE DRAWS EXISTS: the viewer sees characters, the listed props, the verbs above, expressions and the
+automatic effects. Never build a joke on anything else (no spitting out a nail, no smells, no thoughts, no writing, no
+hidden swaps, no off-screen events): if the payoff is not one of the verbs acting on a listed prop or character, nobody
+will see it. A swap the viewer must understand has to happen in plain view, in a close-up (camera_zoom).
 TITLE: plain English, <= 60 characters, says the situation without spoiling the twist, at most one emoji, no hashtags.
 DESCRIPTION: 1-2 short plain sentences. HASHTAGS: 3-5, e.g. #cartoon #animation #comedy and one about the situation.
 GAGS: 2-4 short names of this episode's gags (used to avoid repeating them in later episodes)."""
@@ -209,13 +213,12 @@ def write_story(cli: Client, S: dict, seed: dict, used: list[dict], res: dict) -
 
 def judge(cli: Client, S: dict, ep: dict, out: Path) -> dict:
     cast = "; ".join(f"{k}: {c['personality']}" for k, c in S["cast"].items() if k in ep["start"])
-    story = " | ".join(f"{i + 1}. {b['what']}" for i, b in enumerate(ep["beats"]))
     return cli.json_step("toon_judge", (
         "You are a strict comedy editor judging a WORDLESS cartoon Short (no dialogue, no on-screen text; music, sound "
         "effects and grunts only) for YouTube Shorts. The first image is the keyframe contact sheet (time and label at the "
         "top-left of each panel: the first panel is 0.5 s in, then the key moments in time order, then the last frame). The second "
         f"image is the frame at 0.5 s, full size.\nSeries: {S['name']} ({S['logline']}). Cast: {cast}.\n"
-        f"Title: {ep['title']}\nThe writer's intended beats (the viewer never reads these): {story}\n\n"
+        f"Title: {ep['title']}\n(You get no script: like a viewer, judge only what the pictures show.)\n\n"
         "Judge only what a scrolling viewer would SEE. Be honest and strict: most model-written gags are not funny.\n"
         "- what_you_see: the story you can follow from the pictures alone (max 60 words).\n"
         "- first_second_clear: at 0.5 s, can a viewer see who wants what / what the conflict is, with no words?\n"
