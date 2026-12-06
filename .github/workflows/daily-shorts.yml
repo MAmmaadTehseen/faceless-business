@@ -214,7 +214,7 @@ jobs:
           RID: ${{ matrix.channel }}-${{ github.run_id }}
           STYLE: ${{ matrix.style }}
         run: |
-          python scripts/lab_budget.py log --channel "$CH" --costs "lab-src/lab/out/$STYLE-$RID/costs.json"
+          python scripts/lab_budget.py log --channel "$CH" --costs "lab-src/lab/out/$STYLE-$RID/costs.json" ${{ inputs.ignore_budget && '--dev' || '' }}
           if [ "${{ steps.make.outputs.passed }}" != 1 ]; then
             python scripts/lab_budget.py skip --channel "$CH" --result "lab-src/lab/out/$STYLE-$RID/result.json" --run "${{ github.run_id }}" || true
           fi

@@ -103,13 +103,16 @@ def check(slot: str, ignore_budget: bool = False, channel: str | None = None) ->
     return 0
 
 
-def log_costs(channel: str, path: Path, content_id: str | None) -> int:
+def log_costs(channel: str, path: Path, content_id: str | None, dev: bool = False) -> int:
     if not path.exists():
         print(f"no costs file at {path}")
         return 0
     rows = json.loads(path.read_text())
     now = datetime.now(timezone.utc).isoformat()
-    out = [{"at": now, "step": f"lab_{r.get('step', '?')}", "channel": channel, "content_id": content_id,
+    # Owner-requested test runs (ignore_budget) are development spend: step "devlab_*" so the
+    # daily Shorts share (which counts "lab_*" only) is never used up by tests.
+    prefix = "devlab_" if dev else "lab_"
+    out = [{"at": now, "step": f"{prefix}{r.get('step', '?')}", "channel": channel, "content_id": content_id,
             "model": f"{r.get('provider', '')}/{r.get('model', '')}" if r.get("provider") == "lunaroute" else r.get("model"),
             "input_tokens": int(r.get("in") or 0), "cache_read_tokens": 0, "output_tokens": int(r.get("out") or 0),
             "usd": float(r.get("usd") or 0)} for r in rows]
@@ -151,6 +154,7 @@ def main() -> int:
     lg.add_argument("--channel", required=True)
     lg.add_argument("--costs", type=Path, required=True)
     lg.add_argument("--content-id")
+    lg.add_argument("--dev", action="store_true", help="development/test run: not counted in the daily Shorts share")
     sk = sub.add_parser("skip")
     sk.add_argument("--channel", required=True)
     sk.add_argument("--result", type=Path, required=True)
@@ -158,7 +162,7 @@ def main() -> int:
     a = ap.parse_args()
     if a.cmd == "skip":
         return log_skip(a.channel, a.result, a.run)
-    return check(a.slot, a.ignore_budget, a.channel) if a.cmd == "check" else log_costs(a.channel, a.costs, a.content_id)
+    return check(a.slot, a.ignore_budget, a.channel) if a.cmd == "check" else log_costs(a.channel, a.costs, a.content_id, a.dev)
 
 
 if __name__ == "__main__":
