@@ -201,3 +201,19 @@ def test_beats_cannot_overstate_facts():
     d["beats"][2]["visual"]["text"] = "Available on every Claude plan"
     e = " | ".join(AD.beat_rule_errors(d, facts))
     assert "'everyone'" in e and "copy words from one fact's quote" in e
+
+
+def test_description_tail_survives_repair_split():
+    t = AD.description_tail("Anthropic", "2026-12-01", URL, "6 Dec 2026", "https://hub.ammaad.online/go/x")
+    assert t.startswith("\n\nSources:") and "utm_source=yt_desc" in t and AD.NOT_AFFILIATED in t
+    assert ("Body." + t).split("\n\nSources:")[0] == "Body."
+
+
+def test_quote_card_paraphrase_is_replaced_by_the_real_words():
+    facts = [{"claim": "x", "quote": "Start a new voice conversation or approve actions, like asking what to make for dinner while you walk."}]
+    assert AD.verbatim_quote("approve actions, like asking", facts) == "approve actions, like asking"
+    assert AD.verbatim_quote("You can start a voice conversation or approve actions", facts) == "Start a new voice conversation or approve actions"
+    assert AD.verbatim_quote("It costs nothing on any plan", facts) is None
+    o = {"beats": [{"say": "s", "visual": {"type": "quote", "text": "Start voice conversations or approve actions", "ref": "Anthropic"}}]}
+    AD.fix_quote_cards(o, facts)
+    assert o["beats"][0]["visual"]["text"] == "Start a new voice conversation or approve actions"

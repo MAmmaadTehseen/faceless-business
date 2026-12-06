@@ -138,19 +138,50 @@ def pick_errors(o: dict, n_items: int, used: dict) -> list[str]:
     return errs
 
 
+def _words(t: str) -> list[str]:
+    return re.findall(r"[a-z0-9]+", norm(t))
+
+
+def verbatim_quote(text: str, facts: list[dict]) -> str | None:
+    """The card text itself when it is a verbatim piece of a checked quote; else the clause of a checked quote it
+    paraphrases (>= 60% of its words), which then replaces it; None when it matches no quote at all."""
+    t = norm(text).strip(" .\"'")
+    if t and any(t in norm(f.get("quote", "")) for f in facts):
+        return text
+    want = set(_words(text))
+    best, score = None, 0.0
+    for f in facts:
+        q = f.get("quote", "").strip()
+        for part in [q] + [x.strip() for x in re.split(r"(?<=[.;:!?])\s+|,\s+(?=[a-z])", q) if len(x.split()) >= 4]:
+            if not part or len(part) > 160:
+                continue
+            got = set(_words(part))
+            sc = len(want & got) / max(1, len(want | got) ** 0.5 * len(want) ** 0.5)
+            if sc > score:
+                best, score = part, sc
+    return best if best and score >= 0.6 else None
+
+
+def fix_quote_cards(o: dict, facts: list[dict]) -> None:
+    for b in o.get("beats") or []:
+        v = b.get("visual") or {}
+        if v.get("type") == "quote":
+            q = verbatim_quote(v.get("text", ""), facts)
+            if q:
+                v["text"] = q
+
+
 def beat_rule_errors(o: dict, facts: list[dict] | None = None) -> list[str]:
     errs = []
     if facts is not None:   # what is shown or said may not claim more than the checked facts (judge: 'every Claude plan')
         ft = norm(" ".join(f["claim"] + " " + f.get("quote", "") for f in facts))
-        quotes = [norm(f.get("quote", "")) for f in facts]
         for i, b in enumerate(o.get("beats") or [], 1):
             v = b.get("visual") or {}
             shown = norm(b.get("say", "") + " " + " ".join(str(x) for k, x in v.items() if k not in ("type", "icon")))
             for what, rx in GUARDED:
                 if re.search(rx, shown) and not re.search(rx, ft):
                     errs.append(f"beat {i}: states {what}, which the checked facts do not; remove it")
-            qt = norm(v.get("text", "")).strip(" .\"'")
-            if v.get("type") == "quote" and not (qt and any(qt in q for q in quotes)):
+            if v.get("type") == "quote" and verbatim_quote(v.get("text", ""), facts) is None:
                 errs.append(f"beat {i}: a quote card must copy words from one fact's quote exactly (no paraphrase in quotation marks)")
     for i, b in enumerate(o.get("beats") or [], 1):
         t = (b.get("visual") or {}).get("type")
@@ -293,6 +324,12 @@ def check_facts(cli, topic, facts, rules, res) -> list[dict]:
     return doubts
 
 
+def description_tail(pub: str, day: str, src_url: str, as_of: str, hub: str) -> str:
+    """Starts with '\n\nSources:' so lab/explain's repair step strips it before rewriting the description."""
+    return (f"\n\nSources:\n- {pub} ({human_date(day)}): {src_url}\n\nAs of {as_of}. Official links and the full summary: "
+            f"{hub}?utm_source=yt_desc\n\n{NOT_AFFILIATED} Narration is AI-generated.")
+
+
 # ------------------------------------------------------------------ Instagram copy
 def ig_variant(d: dict, keyword: str) -> dict:
     """Same Short; the last line says 'Comment KEYWORD for the link.' instead of the follow line and the takeaway card
@@ -355,7 +392,10 @@ def run(a) -> dict:
             topic = {"topic": pk["topic"], "format": pk["angle"]}
             beats = DX.write_beats(cli, KEY, cfg, text + f"\nOfficial page date: {item.get('published') or 'not stated'}. "
                                    f"How to try it (from the page): {extra.get('how_to_try') or 'not stated'}. Who gets it: "
-                                   f"{extra.get('who') or 'not stated'}.", topic, facts, None, False)
+                                   f"{extra.get('who') or 'not stated'}.\nA quote card's text must be copied exactly from one of "
+                                   "these official quotes (a whole quote or a piece of it, word for word): "
+                                   + json.dumps([f["quote"] for f in facts], ensure_ascii=False), topic, facts, None, False)
+            fix_quote_cards(beats, facts)
             break
         except StepFailed as e:
             res["rejected"].append({"topic": pk["topic"], "why": str(e)[:400]})
@@ -381,8 +421,7 @@ def run(a) -> dict:
     sources_l = [{"name": f"{pub}: {item.get('title') or pk['topic']}"[:120], "url": src_url, "publisher": f"{pub}, {human_date(day)}"}]
     as_of = human_date(time.strftime("%Y-%m-%d", time.gmtime()))
     hub = HUB + pk["slug"]
-    desc_tail = (f"\n\nAs of {as_of}, from {pub}'s own page ({human_date(day)}): {src_url}\nOfficial links and the full "
-                 f"summary: {hub}?src=yt_desc\n\n{NOT_AFFILIATED} Narration is AI-generated.")
+    desc_tail = description_tail(pub, day, src_url, as_of, hub)
     d = {"id": did, "channel": KEY, "channel_name": cfg["name"], "topic": pk["topic"], "format": pk["angle"],
          "title": beats["title"][:90], "description": beats["description"].strip() + desc_tail, "hashtags": beats["hashtags"][:7],
          "sources": sources_l, "hook_title": beats["hook_title"], "beats": beats["beats"], "icons": icons,
@@ -407,11 +446,12 @@ def run(a) -> dict:
     if not res["pass"]:
         res["first_try"] = {k: res[k] for k in ("judge", "checks_pass", "checks_failed")}
         fixed = DX.repair(cli, KEY, cfg, text, d, d["facts"], None, res)
+        fix_quote_cards(fixed, d["facts"])
         humanize.clean_data(fixed)
         d.update({k: fixed[k] for k in ("hook_title", "beats") if k in fixed})
         d["title"] = fixed.get("title", d["title"])[:90]
         if fixed.get("description"):
-            d["description"] = fixed["description"].strip() + desc_tail
+            d["description"] = fixed["description"].split("\n\nSources:")[0].strip() + desc_tail
         errs = EB.layout_errors(d, cfg)
         if errs:
             raise StepFailed(f"layout after repair: {errs[:4]}")
