@@ -230,19 +230,30 @@ jobs:
           PYTHONPATH=. python scripts/publish_lab_short.py --channel "$CH" --video "$D/final.mp4" \
             --data "lab-src/lab/$STYLE/$RID.json" --result "$D/result.json" --review-first "$REVIEW"
       - name: Remember used words/topics (no new run is started by this push)
-        if: env.SKIP_CHANNEL != '1' && steps.make.outputs.passed == '1'
+        # Chant also runs on failure so lab/chant/failed.json (words that failed checks) is kept and never re-picked.
+        if: always() && env.SKIP_CHANNEL != '1' && steps.make.outcome != 'skipped' && (steps.make.outputs.passed == '1' || matrix.style == 'chant')
         working-directory: lab-src
         env:
+          PASSED: ${{ steps.make.outputs.passed }}
           UF: ${{ matrix.style == 'chant' && 'lab/chant/used.json' || format('lab/explain/used_{0}.json', matrix.channel) }}
         run: |
           git config user.name "lab-bot"; git config user.email "lab-bot@users.noreply.github.com"
-          cp "$UF" /tmp/used_new.json
+          FF=lab/chant/failed.json
+          if [ "${{ matrix.style }}" = chant ] && [ -f $FF ]; then cp $FF /tmp/failed_new.json; fi
+          cp "$UF" /tmp/used_new.json 2>/dev/null || echo '[]' > /tmp/used_new.json
           if [ -f "lab/explain/icons/${{ matrix.channel }}.json" ]; then cp "lab/explain/icons/${{ matrix.channel }}.json" /tmp/icons_new.json; fi
           LC=lab/chant/lang_counts.json
           if [ "${{ matrix.style }}" = chant ]; then cp $LC /tmp/lang_now.json; fi
+          if [ "$PASSED" != 1 ]; then rm -f /tmp/icons_new.json /tmp/lang_now.json; fi   # failed run: only failed.json
           for i in 1 2 3 4 5; do
             git fetch -q origin shorts-test && git checkout -q -f -B shorts-test origin/shorts-test
+            if [ -f /tmp/failed_new.json ]; then
+              python -c "import json,os,sys;f=sys.argv[1];u=json.load(open(f)) if os.path.exists(f) else [];[u.append(w) for w in json.load(open('/tmp/failed_new.json')) if w not in u];open(f,'w').write(json.dumps(u,ensure_ascii=False))" "$FF"
+              git add $FF
+            fi
+            if [ "$PASSED" = 1 ]; then
             python -c "import json,os,sys;f=sys.argv[1];u=json.load(open(f)) if os.path.exists(f) else [];[u.append(w) for w in json.load(open('/tmp/used_new.json')) if w not in u];open(f,'w').write(json.dumps(u,ensure_ascii=False))" "$UF"
+            fi
             if [ -f /tmp/lang_now.json ]; then
               python -c "import json;b=json.load(open('/tmp/lang_base.json'));n=json.load(open('/tmp/lang_now.json'));f='$LC';c=json.load(open(f));[c.__setitem__(k,c.get(k,0)+n[k]-b.get(k,0)) for k in n];open(f,'w').write(json.dumps(c,indent=0,sort_keys=True))"
               git add $LC
@@ -252,7 +263,8 @@ jobs:
               python -c "import json,os,sys;f=sys.argv[1];c=json.load(open(f)) if os.path.exists(f) else {};c.update(json.load(open('/tmp/icons_new.json')));os.makedirs(os.path.dirname(f),exist_ok=True);open(f,'w').write(json.dumps(c,ensure_ascii=False))" "$IF"
               git add "$IF"
             fi
-            git add "$UF"; git diff --cached --quiet && break
+            if [ "$PASSED" = 1 ]; then git add "$UF"; fi
+            git diff --cached --quiet && break
             git commit -qm "used words [skip ci]" && git push -q origin shorts-test && break
             sleep $((RANDOM % 10 + 3))
           done
