@@ -39,7 +39,8 @@ def facebook_caption(d: dict, style: str) -> str:
     tags = [h for h in d.get("hashtags", []) if h.lower() not in ("#shorts", "#short")][:5]
     if len(tags) < 3:
         tags += [t for t in ("#reels", "#facts", "#learn") if t not in tags][:3 - len(tags)]
-    return f"{hook}\n\n{FB_QUESTION.get(style, FB_QUESTION['explain'])}\n\n{' '.join(tags)}"
+    follow = "Follow this Page for a new one every day. We're on YouTube and Instagram too."
+    return f"{hook}\n\n{FB_QUESTION.get(style, FB_QUESTION['explain'])}\n\n{follow}\n\n{' '.join(tags)}"
 
 
 def facebook_slot(db, channel_key: str, now: datetime) -> datetime | None:
@@ -107,7 +108,9 @@ def main() -> None:
     video = out / f"{cid}.mp4"
     shutil.copyfile(a.video, video)
     tags = [h.lstrip("#") for h in d.get("hashtags", [])]
-    desc = "\n\n".join(x for x in (d.get("description", ""), " ".join(d.get("hashtags", [])),
+    follow = (f"Subscribe for a new one every day. Follow us on Instagram (@{ch.cfg['instagram_handle']}) "
+              f"and Facebook ({ch.name}).") if ch.cfg.get("instagram_handle") else "Subscribe for a new one every day."
+    desc = "\n\n".join(x for x in (d.get("description", ""), follow, " ".join(d.get("hashtags", [])),
                                    ch.cfg.get("description_footer", "")) if x)
     row = {"id": cid, "channel": ch.key, "kind": "short", "parent_id": None, "topic": d.get("word") or d.get("title"),
            "title": d["title"][:100], "description": desc, "tags": tags, "script": d.get("script") or d.get("word") or "",

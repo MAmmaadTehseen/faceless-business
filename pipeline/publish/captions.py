@@ -69,7 +69,8 @@ def reels_caption(row: dict, channel) -> str:
         parts.append(payoff)
     parts.append(comment_question(row, channel))
     name = channel.cfg.get("name") or channel.name
-    parts.append(f"Full story on our YouTube channel: {name}." if row.get("parent_id") else f"More every day from {name}.")
+    parts.append(f"Full story on our YouTube channel: {name}." if row.get("parent_id")
+                 else f"Follow for a new one every day, and find us on YouTube and Facebook as {name}.")
     tags = hashtags(channel)
     if tags:
         parts.append(" ".join(f"#{t}" for t in tags))
