@@ -86,6 +86,21 @@ def post_facebook(db, ch, row, d, res, style, video) -> None:
         print(f"::warning::facebook failed for {row['id']}: {type(e).__name__}: {str(e)[:200]}")
 
 
+def article_input(d: dict, data_path: Path) -> dict | None:
+    """Checked facts, sources and narration for the blog article (pipeline.lab_articles); never blocks posting."""
+    try:
+        from pipeline.lab_articles import input_from_data
+        style = "chant" if "/chant/" in str(data_path) or d.get("languages") else "explain"
+        inp = input_from_data(d, style)
+        if len(json.dumps(inp, ensure_ascii=False)) > 20000:
+            inp["narration"] = []
+            inp["facts"] = [{**f, "claim": f["claim"][:600]} for f in inp["facts"][:12]]
+        return inp if inp.get("facts") else None
+    except Exception as e:  # noqa: BLE001 - the article is optional, the post is not
+        print(f"::warning::article input not saved: {type(e).__name__}: {str(e)[:200]}")
+        return None
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--channel", required=True)
@@ -115,7 +130,9 @@ def main() -> None:
     row = {"id": cid, "channel": ch.key, "kind": "short", "parent_id": None, "topic": d.get("word") or d.get("title"),
            "title": d["title"][:100], "description": desc, "tags": tags, "script": d.get("script") or d.get("word") or "",
            "file_path": str(video), "status": "rendered", "placeholder": False, "qa_status": "passed",
-           "qa_notes": json.dumps({"lab": {"judge": res.get("judge"), "usd": res.get("usd")}})}
+           "qa_notes": json.dumps({"lab": {"judge": res.get("judge"), "usd": res.get("usd"),
+                                            **({"article_input": inp} if (inp := article_input(d, a.data)) else {})}},
+                                  ensure_ascii=False)}
     print(json.dumps({k: row[k] for k in ("id", "title", "tags")}, ensure_ascii=False))
     if a.dry_run:
         return

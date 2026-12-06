@@ -224,3 +224,15 @@ def test_chant_fallback_without_guides():
     claims = [f["claim"] for f in la.chant_input_from_description(row)["facts"]]
     assert claims[0] == "Spanish: perro" and claims[3].startswith("Hindi: कुत्ता (pronounced roughly kutta")
     assert claims[4].startswith("Japanese: 犬")
+
+
+def test_publish_script_saves_article_input(tmp_path, monkeypatch):
+    import importlib.util
+    monkeypatch.setenv("PUBLISH_NOW", "")   # the script sets PUBLISH_NOW=1 on import; monkeypatch restores it
+    spec = importlib.util.spec_from_file_location("pls", "scripts/publish_lab_short.py")
+    pls = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(pls)
+    d = {"title": "T", "facts": FACTS, "beats": [{"say": "Hi.", "visual": {"type": "hook"}}], "icons": {"x": {"shapes": [1] * 5000}}}
+    got = pls.article_input(d, tmp_path / "explain" / "x.json")
+    assert got["facts"] == FACTS and got["narration"] == ["Hi."] and "icons" not in got
+    assert pls.article_input({"languages": "bad"}, tmp_path / "chant" / "x.json") is None
