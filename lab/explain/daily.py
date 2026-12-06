@@ -195,7 +195,7 @@ def pick_topics(cli, key, text, used, suggestions=()) -> list[dict]:
         "surprising, well-documented thing (a named place, object, animal, event, word or person) whose key facts are "
         "settled and easy to check in an encyclopaedia, with at least one concrete number or date. No current news, no "
         "politics, nothing disputed. Prefer what many people search for. Each topic: a short noun phrase (<= 60 chars) + its "
-        f"format. Never use: {', '.join(used[-200:]) or 'nothing yet'}." + extra), sch, max_tokens=900, check=ok)
+        f"format. Never use: {', '.join(used[-200:]) or 'nothing yet'}." + extra), sch, max_tokens=2500, check=ok)
     return got["topics"][:5]
 
 
