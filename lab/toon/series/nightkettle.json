@@ -179,7 +179,7 @@
   },
   "moth": {
    "rig": "moth",
-   "h": 130,
+   "h": 175,
    "personality": "a small fluffy moth, loves every light, follows it everywhere, totally innocent",
    "can_fly": true,
    "flier_only": true,
@@ -190,16 +190,16 @@
     "fly": 380
    },
    "hand": [
-    40,
-    -40
+    54,
+    -54
    ],
    "overhead": [
     0,
-    -110
+    -148
    ],
    "head": [
-    20,
-    -80
+    27,
+    -108
    ],
    "colors": {
     "body": "#EADFC8",

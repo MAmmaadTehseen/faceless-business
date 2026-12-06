@@ -1771,6 +1771,25 @@ def compile_episode(ep: dict, S: dict) -> dict:
                     ys += [by_ - hb * 1.1, by_ + 20]
             dx, dy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
             dz = max(1.0, min(cur["zoom"], W * 0.94 / max(1, max(xs) - min(xs)), H * 0.9 / max(1, max(ys) - min(ys))))
+        # no half-cut characters: anyone partly inside the planned view is brought fully into it (zooming out)
+        for _ in range(2):
+            hw, hh2 = W / 2 / dz, H / 2 / dz
+            vx0, vx1, vy0, vy1 = dx - hw, dx + hw, dy - hh2, dy + hh2
+            grow = []
+            for b in A:
+                hb = sim.cast(b)["h"]
+                bx0, bx1 = A[b]["x"][f] - hb * 0.55, A[b]["x"][f] + hb * 0.55
+                by0, by1 = A[b]["y"][f] - hb * 1.1, A[b]["y"][f] + 10
+                inside = bx0 >= vx0 and bx1 <= vx1 and by0 >= vy0 and by1 <= vy1
+                touching = bx1 > vx0 and bx0 < vx1 and by1 > vy0 and by0 < vy1
+                if touching and not inside and -100 <= A[b]["x"][f] <= W + 100:
+                    grow.append((bx0, bx1, by0, by1))
+            if not grow:
+                break
+            xs = [vx0 + 40, vx1 - 40] + [g[0] - 30 for g in grow] + [g[1] + 30 for g in grow]
+            ys = [vy0 + 60, vy1 - 60] + [g[2] - 30 for g in grow] + [g[3] + 30 for g in grow]
+            dx, dy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
+            dz = max(1.0, min(dz, W / max(1, max(xs) - min(xs)), H / max(1, max(ys) - min(ys))))
         since = t - cur["t"]
         k = 1.0 if first else (0.2 if tg != "wide" and since < 0.5 else 0.08 if tg == "wide" else 0.12)
         first = False

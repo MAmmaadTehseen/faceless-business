@@ -170,7 +170,8 @@ def story_prompt(S: dict, seed: dict, used: list[dict]) -> str:
             f"animation engine will act out exactly.\n\n{bible(S)}\n\n{GRAMMAR}\n\n{COMEDY}\n\n"
             f"ALREADY USED GAGS (never repeat them):\n{u}\n\n{example_for(S['key'])}\n\n"
             f"THIS EPISODE'S PREMISE: {seed['seed']}\nUse set '{seed.get('set')}' and weather '{seed.get('weather')}'.\n"
-            f"Write 7-9 beats totalling 24-34 seconds. Put every character and prop the episode uses in start.")
+            f"Write 6-8 beats totalling 22-30 seconds. Use at most 3 characters and at most 3 props (clutter hides the "
+            f"joke on a phone). Put every character and prop the episode uses in start.")
 
 
 def _sheet_loop(cli: Client, steps: list[tuple[str, int]], prompt: str, S: dict, used: list[dict], res: dict, key: str) -> dict:
