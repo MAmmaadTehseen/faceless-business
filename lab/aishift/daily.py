@@ -458,6 +458,12 @@ def resume(a) -> dict:
     return finish(cli, out, d, cfg, text, res, a, used_state(), {"url": s["item_url"], "evergreen": s.get("evergreen")}, pk)
 
 
+def judge_facts(facts: list[dict]) -> list[dict]:
+    """The judge sees each claim WITH the official page's exact words, so a verbatim quote card is not mistaken for a
+    paraphrase (it only saw the claims before and blocked real quotes)."""
+    return [{**f, "claim": f"{f['claim']} [official page wording, checked by code: \"{f['quote']}\"]"} for f in facts]
+
+
 def finish(cli, out, d, cfg, text, res, a, used, item, pk) -> dict:
     did = d["id"]
     s = d["aishift"]
@@ -469,7 +475,7 @@ def finish(cli, out, d, cfg, text, res, a, used, item, pk) -> dict:
                  "words, or a claim not in the checked facts. NOT blocking: the end card's small YouTube, Instagram and "
                  "Facebook marks next to this channel's own handles, and the end card's comment question shown in quotation "
                  "marks (it is the channel's own question to viewers; standard on every channel).")
-    DX.build_and_judge(cli, out, d, d["facts"], rules, res)
+    DX.build_and_judge(cli, out, d, judge_facts(d["facts"]), rules, res)
     if not res["pass"]:
         res["first_try"] = {k: res[k] for k in ("judge", "checks_pass", "checks_failed")}
         fixed = DX.repair(cli, KEY, cfg, text, d, d["facts"], None, res)
@@ -484,7 +490,7 @@ def finish(cli, out, d, cfg, text, res, a, used, item, pk) -> dict:
             raise StepFailed(f"layout after repair: {errs[:4]}")
         (EXPLAIN / f"{did}.json").write_text(json.dumps(d, indent=1, ensure_ascii=False))
         res["repaired"] = True
-        DX.build_and_judge(cli, out, d, d["facts"], rules, res)
+        DX.build_and_judge(cli, out, d, judge_facts(d["facts"]), rules, res)
     if res["pass"] and not a.no_ig:
         ig = ig_variant(d, pk["keyword"])
         errs = EB.layout_errors(ig, cfg)
