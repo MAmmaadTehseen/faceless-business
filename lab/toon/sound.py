@@ -79,6 +79,14 @@ def noise(dur: float, rng) -> np.ndarray:
     return rng.standard_normal(int(dur * RATE))
 
 
+def add_at(x: np.ndarray, s: int, y: np.ndarray) -> None:
+    """mix y into x starting at sample s, clipped to x (never fails at the edges)"""
+    if s >= len(x) or s + len(y) <= 0:
+        return
+    a, b = max(0, s), min(len(x), s + len(y))
+    x[a:b] += y[a - s:b - s]
+
+
 def norm(x: np.ndarray, peak: float = 1.0) -> np.ndarray:
     m = np.max(np.abs(x)) if len(x) else 0
     return x * (peak / m) if m > 0 else x
@@ -141,7 +149,7 @@ def smash(rng) -> np.ndarray:
     for _ in range(14):
         s = int(rng.uniform(0, 0.4) * RATE)
         p = np.sin(2 * np.pi * rng.uniform(2500, 6500) * _t(0.12)) * env(int(0.12 * RATE), 0.0005, 40) * rng.uniform(0.2, 0.5)
-        x[s:s + len(p)] += p[: len(x) - s]
+        add_at(x, s, p)
     return x
 
 
@@ -152,7 +160,7 @@ def splash(rng) -> np.ndarray:
     for _ in range(6):
         s = int(rng.uniform(0.05, 0.5) * RATE)
         b = osc(np.linspace(600, 1600, int(0.05 * RATE))) * env(int(0.05 * RATE), 0.001, 50) * 0.3
-        x[s:s + len(b)] += b[: len(x) - s]
+        add_at(x, s, b)
     return x
 
 
@@ -210,7 +218,7 @@ def rattle(rng) -> np.ndarray:
     for i in range(12):
         s = int(i * 0.04 * RATE)
         c = click()
-        x[s:s + len(c)] += c * rng.uniform(0.5, 1)
+        add_at(x, s, c * rng.uniform(0.5, 1))
     return x
 
 
@@ -247,7 +255,7 @@ def dun_dun() -> np.ndarray:
     x = np.zeros(int(1.4 * RATE))
     for i, (m, s, d) in enumerate([(43, 0, 0.25), (42, 0.3, 0.25), (38, 0.6, 0.8)]):
         n = brass(mtof(m), d)
-        x[int(s * RATE):int(s * RATE) + len(n)] += n
+        add_at(x, int(s * RATE), n)
     return x
 
 
@@ -256,9 +264,9 @@ def rimshot(rng) -> np.ndarray:
     for s, f in ((0.0, 160), (0.14, 110)):
         t = _t(0.2)
         tom = osc(f * (1 + 0.5 * np.exp(-t * 30))) * env(len(t), 0.001, 14)
-        x[int(s * RATE):int(s * RATE) + len(tom)] += tom
+        add_at(x, int(s * RATE), tom)
     cym = band(noise(0.7, rng), 5000, 14000) * env(int(0.7 * RATE), 0.001, 4) * 0.6
-    x[int(0.3 * RATE):int(0.3 * RATE) + len(cym)] += cym
+    add_at(x, int(0.3 * RATE), cym)
     return x
 
 
@@ -283,7 +291,7 @@ def twinkle() -> np.ndarray:
     for i, m in enumerate((96, 100, 103, 108)):
         b = bell(mtof(m), 0.4, 9) * 0.5
         s = int(i * 0.08 * RATE)
-        x[s:s + len(b)] += b[: len(x) - s]
+        add_at(x, s, b)
     return x
 
 
@@ -297,7 +305,7 @@ def step(rig: str, gait: str, rng) -> np.ndarray:
         x = np.zeros(int(0.06 * RATE))
         for s in (0, 0.03):
             c = click() * 0.5
-            x[int(s * RATE):int(s * RATE) + len(c)] += c[: len(x) - int(s * RATE)]
+            add_at(x, int(s * RATE), c)
         return x
     if rig == "gull":
         t = _t(0.06)
@@ -320,7 +328,7 @@ def chase_sting() -> np.ndarray:
     for i, m in enumerate((72, 74, 76, 77, 79, 81, 83, 84)):
         n = marimba(mtof(m), 0.2) * 0.6
         s = int(i * 0.05 * RATE)
-        x[s:s + len(n)] += n[: len(x) - s]
+        add_at(x, s, n)
     return x
 
 
@@ -476,7 +484,7 @@ def motif(spec: dict) -> np.ndarray:
         last = i == len(notes) - 1
         n = inst(mtof(m), beat * (2.5 if last else 1.4))
         s = int(i * beat * RATE)
-        x[s:s + len(n)] += n[: len(x) - s]
+        add_at(x, s, n)
     return x
 
 
@@ -495,7 +503,7 @@ def underscore(music: dict, total: float, stops: list[float]) -> np.ndarray:
             if beat in (0, 2):
                 n = bass(mtof(root + (7 if beat == 2 else 0)), q * 1.8) * 0.9
                 s = int(tb * RATE)
-                x[s:s + len(n)] += n[: len(x) - s]
+                add_at(x, s, n)
             if music["inst"] == "pluck":   # strum on 1, 2&, 3, 4& (island-ish, light)
                 hits = {0: [0.0], 1: [0.5], 2: [0.0], 3: [0.5]}[beat]
             else:   # celesta: slow arpeggio
@@ -504,7 +512,7 @@ def underscore(music: dict, total: float, stops: list[float]) -> np.ndarray:
                 for j, iv in enumerate(chord if music["inst"] == "pluck" else [chord[(bar + beat) % 3]]):
                     n = inst(mtof(key + iv + 12), q * (1.2 if music["inst"] == "pluck" else 2.5)) * (0.35 if music["inst"] == "pluck" else 0.6)
                     s = int((tb + h * q + j * 0.012) * RATE)
-                    x[s:s + len(n)] += n[: len(x) - s]
+                    add_at(x, s, n)
         t += 4 * q
         bar += 1
     x = x[: int(total * RATE)]
@@ -533,7 +541,7 @@ def ambience(kind: str, weather: str, total: float, rng) -> np.ndarray:
     tk = tick() * 0.6
     for s in np.arange(0.3, total, 1.0):
         i = int(s * RATE)
-        x[i:i + len(tk)] += tk[: n - i] * 3
+        add_at(x, i, tk * 3)
     return x
 
 

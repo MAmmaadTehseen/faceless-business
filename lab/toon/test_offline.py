@@ -170,6 +170,13 @@ def test_sound_is_synthesised_and_wordless():
             assert len(sound.motif(c["motif"])) > sound.RATE * 0.5
 
 
+def test_underscore_any_length():
+    for S in (CW, NK):
+        for tot in (20.0, 23.7, 29.95, 31.3, 39.9):
+            y = sound.underscore(S["music"], tot, [tot - 0.5])
+            assert len(y) == int(tot * sound.RATE) and np.isfinite(y).all()
+
+
 def test_mix_loudness():
     r = engine.compile_episode(LID, CW)
     with tempfile.TemporaryDirectory() as d:
