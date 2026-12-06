@@ -134,8 +134,8 @@ jobs:
       - name: Blog articles for newly posted Shorts (free LunaRoute model) + YouTube article links
         if: always()
         continue-on-error: true
-        timeout-minutes: 40
-        run: python -m pipeline.lab_articles --limit 8
+        timeout-minutes: 55
+        run: python -m pipeline.lab_articles --limit 6
       - name: Warm the dashboard cache with the new data
         if: always()
         run: curl -fsS --max-time 90 https://faceless.ammaad.online/api/warm || true

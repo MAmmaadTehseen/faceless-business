@@ -19,6 +19,19 @@ def metadata(publication):
         return {}
 
 
+BIO_LINK = "Full story: link in bio"
+
+
+def with_bio_link(caption):
+    """Daily Shorts have a hub article; Instagram captions cannot hold links, the bio points to the channel page."""
+    if BIO_LINK in caption:
+        return caption
+    lines = caption.rstrip().split("\n")
+    if lines and lines[-1].lstrip().startswith("#"):   # keep hashtags last
+        return "\n".join(lines[:-1]).rstrip() + "\n\n" + BIO_LINK + "\n\n" + lines[-1]
+    return caption.rstrip() + "\n\n" + BIO_LINK
+
+
 def instagram_caption(db, row, channel, caption):
     """Return caption and success metadata for the existing publications.error field.
 
@@ -26,6 +39,8 @@ def instagram_caption(db, row, channel, caption):
     startup. Restrict history to this account through content.channel, not IDs.
     Missing/broken history fails closed while ordinary publishing continues.
     """
+    if "-lab-" in str(row.get("id", "")):
+        caption = with_bio_link(caption)
     base = caption[:2200]
     try:
         if db.setting("cross_mentions_enabled", False) is not True or re.search(r"@\w", caption):

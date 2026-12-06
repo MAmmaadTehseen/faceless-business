@@ -81,6 +81,6 @@ export default async function ArticlePage({params}: {params: Promise<{slug:strin
     </div>
     <aside className="quiet-card"><p className="eyebrow">KEEP EXPLORING</p><h2>More perspectives from {c?.name}</h2><Link href={`/c/${a.channel}`}>Read the channel →</Link></aside>
     <nav className="article-pagination" aria-label="Previous and next articles">{previous && <Link rel="prev" href={`/a/${previous.slug}`}><span className="eyebrow">← PREVIOUS</span>{previous.title}</Link>}{next && <Link rel="next" href={`/a/${next.slug}`}><span className="eyebrow">NEXT →</span>{next.title}</Link>}</nav>
-    {related.length > 0 && <section className="related" aria-labelledby="related"><h2 id="related">Related stories</h2><Articles items={relatedImages}/></section>}
+    {related.length > 0 && <section className="related" aria-labelledby="related"><h2 id="related">Read more</h2><Articles items={relatedImages}/></section>}
   </article>;
 }

@@ -551,15 +551,25 @@ The old pipeline (produce/shorts/words) is paused (setting `pipeline_paused`). P
   keeps its previous numbers with `error`. No migration. Manual: `python -m pipeline.monetization --print`.
 
 ## Blog for the daily Shorts (2026-12-06)
-- `pipeline/lab_articles.py` (sync.yml step, every 6 h, `--limit 8`): one 300-500 word Plainsight article per public
-  lab Short (ids with `-lab-`), from that Short's checked facts only, on the FREE LunaRoute GLM model (it forces
-  `LLM_PROVIDER=lunaroute` for its own process; never Claude) with local validation (word count, numbers and links
-  must come from the facts, no dashes, Islam Heritage banned-terms check) and one repair. Code adds the vertical
-  Short embed, a Sources list and channel links. Facts come from each run's daily-* artifact (JSON entries read by
-  HTTP range requests, matched by title, 3-day retention) into `content.qa_notes.lab.article_input`; old Ten Tongues
-  Shorts parse their description. Settings: `lab_articles_enabled` (default true), `lab_article_links_enabled`
-  (default true: appends "Read the article: <url>" to the Short's YouTube description, 51 quota units, marker
-  `yt_article_link_<video id>`), `lab_article_attempts` (max 3 failures per Short). No migration.
-- Hub shows all nine channels (daily Shorts channels first) with logos (`hub/public/channels/<key>.webp`), YouTube/
-  Instagram/Facebook links (channel.json `facebook_url`), RSS and sitemap; new pages /contact and /editorial; /ads.txt
-  serves only when Vercel env `ADSENSE_PUBLISHER_ID` is set. Owner AdSense/Search Console steps: `docs/adsense-checklist.md`.
+- `pipeline/lab_articles.py` (sync.yml step, every 6 h, `--limit 6`): one 800-1,100 word Plainsight article per
+  public lab Short (ids with `-lab-`) that goes beyond the Short (background, how/why, numbers, what people get
+  wrong, 3-5 FAQs, sources and further reading). FREE LunaRoute GLM only (forces `LLM_PROVIDER=lunaroute`,
+  thinking off; never Claude). Facts may come only from SUPPLIED text: the Short's checked facts + fetched text of
+  its source URLs + up to 2 English Wikipedia pages (Ten Tongues: the word's page + each language's page).
+  Write -> one structural repair -> code drops sentences with numbers not in the supplied text, links, stock
+  phrases and (Islam Heritage) rulings/sects/politics/hadith/unreferenced Quran -> a separate free-model check
+  (`lab_article_check`) lists unsupported sentences, which are dropped -> saved only with >= 650 words left.
+  First-version (300-500 word) articles are rewritten once, slug and date kept. ~4 min per article.
+- Inputs: `content.qa_notes.lab.article_input`, saved by `scripts/publish_lab_short.py` at post time; fallback from
+  the run's daily-* artifact (JSON entries via HTTP range requests, matched by title) or, for old Ten Tongues
+  Shorts, the description. Settings: `lab_articles_enabled`, `lab_article_links_enabled` (both default true),
+  `lab_article_attempts` (max 3 per Short; rewrite keys start `v2:`).
+- Read-more links after saving: top line `Read more: <url>` of the YouTube description (51 units, marker
+  `yt_article_link_<vid>`, retried each sync while quota is short); the YouTube question comment via
+  `publish.first_comment.add_read_more` (comments session); Facebook Reel text (one attempt, marker
+  `fb_article_link_<id>`). Instagram captions of lab Shorts end with "Full story: link in bio"
+  (`cross_promotion.with_bio_link`); the bio link itself is set by the owner in the Instagram app.
+- Hub: nine channels (daily Shorts channels first) with logos (`hub/public/channels/<key>.webp`), YouTube/Instagram/
+  Facebook links (channel.json `facebook_url`), RSS and sitemap; vertical Short embed after the intro; "Read more"
+  related cards; /contact, /editorial; /ads.txt only when Vercel env `ADSENSE_PUBLISHER_ID` is set. Owner AdSense
+  and Search Console steps: `docs/adsense-checklist.md`.
