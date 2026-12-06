@@ -4,11 +4,15 @@ They show in the Jarvis app (Inbox, with a Done button) and under every 30-minut
 summary until he taps Done or replies "done <n>" on WhatsApp. Any session or workflow may add one.
 
     python scripts/owner_todo.py add --key verify-worldinnumbers --text "Phone-verify World in Numbers" \
-        [--channel worldinnumbers] [--url https://www.youtube.com/verify]
+        [--channel worldinnumbers] [--url https://www.youtube.com/verify] [--repeat daily|weekly]
     python scripts/owner_todo.py done --key verify-worldinnumbers     # the Faceless side saw it fixed
     python scripts/owner_todo.py reopen --key verify-worldinnumbers   # it broke again
     python scripts/owner_todo.py list                                 # what was sent from here (local record)
-    python scripts/owner_todo.py seed                                 # the open items known on 2026-12-07
+    python scripts/owner_todo.py seed                                 # the items known on 2026-12-07
+
+--repeat daily|weekly makes a chore: after he ticks it off it comes back at his midnight (Karachi) or
+on Monday. Stop a chore for good with `done` from here is NOT enough (it comes back): re-add it without
+--repeat and then send `done`.
 
 Use the same --key for the same job: sending it again only updates the text, so nothing is duplicated,
 and a done item stays done. Keys: letters, digits and . _ : - (max 120). Text: one short plain sentence.
@@ -32,6 +36,12 @@ RECORD_KEY = "owner_todos"
 KEY = re.compile(r"^[A-Za-z0-9._:-]{1,120}$")
 
 SEED = [
+    {"key": "daily-pin-comments", "repeat": "daily",
+     "text": "Pin and heart one good comment on each channel's newest Short (YouTube app)."},
+    {"key": "daily-reel-story", "repeat": "daily",
+     "text": "Share today's best Reel to your Instagram and Facebook Story."},
+    {"key": "weekly-studio-reach", "repeat": "weekly",
+     "text": "Read YouTube Studio Reach (impressions, click rate) for each channel and send the numbers to Claude."},
     {"key": "verify-worldinnumbers", "channel": "worldinnumbers", "url": "https://www.youtube.com/verify",
      "text": "Phone-verify World in Numbers on YouTube (switch to the channel first)."},
     {"key": "verify-whereitallbegan", "channel": "whereitallbegan", "url": "https://www.youtube.com/verify",
@@ -47,7 +57,8 @@ def _db():
         return None
 
 
-def record(db, key: str, status: str, text: str | None = None, now: datetime | None = None) -> None:
+def record(db, key: str, status: str, text: str | None = None, now: datetime | None = None,
+           repeat: str | None = None) -> None:
     """Best effort: what this side sent, so other sessions can see it. Never blocks the send."""
     if db is None:
         return
@@ -57,6 +68,8 @@ def record(db, key: str, status: str, text: str | None = None, now: datetime | N
         if text:
             item["text"] = text
         item["status"] = status
+        if repeat:
+            item["repeat"] = repeat
         item.setdefault("added_at", (now or datetime.now(timezone.utc)).isoformat(timespec="seconds"))
         item["updated_at"] = (now or datetime.now(timezone.utc)).isoformat(timespec="seconds")
         items[key] = item
@@ -66,16 +79,18 @@ def record(db, key: str, status: str, text: str | None = None, now: datetime | N
 
 
 def send(action: str, key: str, text: str | None = None, channel: str | None = None, url: str | None = None,
-         db=None, post=jarvis.todo) -> int | None:
+         db=None, post=jarvis.todo, repeat: str | None = None) -> int | None:
     if not KEY.match(key):
         raise SystemExit(f"bad key {key!r}: use letters, digits and . _ : - (max 120)")
     if action == "add" and not text:
         raise SystemExit("add needs --text")
     if url and not url.startswith("https://"):
         raise SystemExit("--url must be https")
-    status = post(key, text, action, channel, url)
+    if repeat not in (None, "daily", "weekly"):
+        raise SystemExit("--repeat must be daily or weekly")
+    status = post(key, text, action, channel, url, repeat)
     if status == 202:
-        record(db, key, {"add": "open", "done": "done", "reopen": "open"}[action], text)
+        record(db, key, {"add": "open", "done": "done", "reopen": "open"}[action], text, repeat=repeat)
     return status
 
 
@@ -89,6 +104,7 @@ def main(argv=None, post=jarvis.todo, db_factory=_db) -> int:
             p.add_argument("--text", required=True)
             p.add_argument("--channel")
             p.add_argument("--url")
+            p.add_argument("--repeat", choices=["daily", "weekly"])
     sub.add_parser("list")
     sub.add_parser("seed")
     a = ap.parse_args(argv)
@@ -98,16 +114,19 @@ def main(argv=None, post=jarvis.todo, db_factory=_db) -> int:
         if not items:
             print("nothing recorded (or no Supabase env)")
         for key, item in sorted(items.items(), key=lambda kv: kv[1].get("added_at", "")):
-            print(f"{item.get('status', '?'):5} {key}: {item.get('text', '')}")
+            every = f" ({item['repeat']})" if item.get("repeat") else ""
+            print(f"{item.get('status', '?'):5} {key}: {item.get('text', '')}{every}")
         return 0
     if a.cmd == "seed":
         bad = 0
         for item in SEED:
-            status = send("add", item["key"], item["text"], item.get("channel"), item.get("url"), db=db, post=post)
+            status = send("add", item["key"], item["text"], item.get("channel"), item.get("url"), db=db, post=post,
+                          repeat=item.get("repeat"))
             print(f"{item['key']}: {status}")
             bad += status != 202
         return 1 if bad else 0
-    status = send(a.cmd, a.key, getattr(a, "text", None), getattr(a, "channel", None), getattr(a, "url", None), db=db, post=post)
+    status = send(a.cmd, a.key, getattr(a, "text", None), getattr(a, "channel", None), getattr(a, "url", None), db=db, post=post,
+                  repeat=getattr(a, "repeat", None))
     print(f"{a.cmd} {a.key}: {status}")
     return 0 if status == 202 else 1
 

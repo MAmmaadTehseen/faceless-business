@@ -36,7 +36,9 @@ def test_todo_payload_is_signed_and_trimmed(monkeypatch):
     assert sent["channel"] == "worldinnumbers" and len(sent["sig"]) == 64
     sent.clear()
     jarvis.todo("verify-x", action="done")
-    assert "text" not in sent and sent["action"] == "done"
+    assert "text" not in sent and sent["action"] == "done" and "repeat" not in sent
+    jarvis.todo("pin", "Pin a comment", repeat="daily")
+    assert sent["repeat"] == "daily"
 
 
 def test_unset_webhook_never_raises(monkeypatch):
@@ -67,5 +69,15 @@ def test_seed_sends_the_phone_verifications(capsys):
     sent = []
     code = owner_todo.main(["seed"], post=lambda *a: sent.append(a) or 202, db_factory=lambda: None)
     assert code == 0
-    assert [s[0] for s in sent] == ["verify-worldinnumbers", "verify-whereitallbegan"]
-    assert all(s[4] == "https://www.youtube.com/verify" for s in sent)
+    assert [s[0] for s in sent] == ["daily-pin-comments", "daily-reel-story", "weekly-studio-reach",
+                                    "verify-worldinnumbers", "verify-whereitallbegan"]
+    assert [s[5] for s in sent] == ["daily", "daily", "weekly", None, None]
+    assert all(s[4] == "https://www.youtube.com/verify" for s in sent[3:])
+
+
+def test_repeat_is_validated_and_recorded():
+    db = FakeDB()
+    with pytest.raises(SystemExit):
+        owner_todo.send("add", "k", "t", db=db, post=lambda *a: 202, repeat="hourly")
+    owner_todo.send("add", "k", "t", db=db, post=lambda *a: 202, repeat="weekly")
+    assert db.settings["owner_todos"]["k"]["repeat"] == "weekly"

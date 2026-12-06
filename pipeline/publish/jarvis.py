@@ -95,10 +95,11 @@ def report(key: str, title: str, text: str) -> int | None:
 
 
 def todo(key: str, text: str | None = None, action: str = "add", channel: str | None = None,
-         url: str | None = None) -> int | None:
+         url: str | None = None, repeat: str | None = None) -> int | None:
     """An owner to-do in the Jarvis app: listed under every 30-minute update until he marks it done.
     One item per stable key (re-adding updates the text, never reopens a done one). Key: letters,
-    digits and . _ : - only. action: add | done | reopen. Plain text, no secrets."""
+    digits and . _ : - only. action: add | done | reopen. repeat: daily | weekly (comes back after the
+    owner's midnight / Monday once ticked off). Plain text, no secrets."""
     payload: dict = {"type": "todo", "action": action, "key": key[:120]}
     if text:
         payload["text"] = text[:200]
@@ -106,4 +107,6 @@ def todo(key: str, text: str | None = None, action: str = "add", channel: str | 
         payload["channel"] = channel
     if url:
         payload["url"] = url
+    if repeat:
+        payload["repeat"] = repeat
     return post(payload, timeout=(3, 10))
