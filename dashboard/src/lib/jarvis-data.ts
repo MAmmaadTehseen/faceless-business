@@ -1,4 +1,5 @@
 import "server-only";
+import { NEW_STYLE_LIKE, showOld } from "./old-style";
 import { db } from "./supabase";
 import { latestMetrics } from "./content-data";
 import type { JarvisQuery, PubRow, QueryRows, SnapRow, Snapshot } from "./jarvis-query";
@@ -75,8 +76,10 @@ const PUB_COLS = "id,content_id,platform,status,published_at,publish_at,status_c
 
 export async function loadQueryRows(q: JarvisQuery, now = new Date()): Promise<QueryRows> {
   const from = q.from.toISOString(), to = q.to.toISOString();
+  const old = await showOld();
   const pubs = (filter: (x: Q) => Q) => readAll<Embedded>("publications", PUB_COLS, (x) => {
     let y = filter(x);
+    if (!old) y = y.like("content_id", NEW_STYLE_LIKE);
     if (q.channel) y = y.eq("content.channel", q.channel);
     if (q.platform) y = y.eq("platform", q.platform);
     return y;
@@ -84,6 +87,7 @@ export async function loadQueryRows(q: JarvisQuery, now = new Date()): Promise<Q
   type CommentRow = { publication_id: number | null; platform: string; publications: { content_id: string; content: { channel: string } | null } | null };
   const viewerComments = readAll<CommentRow>("comments", "id,publication_id,platform,publications!inner(content_id,content!inner(channel))", (x) => {
     let y = x.gte("fetched_at", from).lte("fetched_at", to);
+    if (!old) y = y.like("publications.content_id", NEW_STYLE_LIKE);
     if (q.channel) y = y.eq("publications.content.channel", q.channel);
     if (q.platform) y = y.eq("platform", q.platform);
     return y;
@@ -110,9 +114,10 @@ export async function loadQueryRows(q: JarvisQuery, now = new Date()): Promise<Q
  */
 export async function loadSummaryRows(window: "1h" | "24h", now = new Date()) {
   const since = new Date(now.getTime() - (window === "1h" ? 1 : 24) * 3600000);
+  const old = await showOld();
   const [content, publications, costs, budget, comments, runs] = await Promise.all([
-    readAll<Record<string, unknown>>("content", "id,channel"),
-    readAll<Record<string, unknown> & { id: number }>("publications", "id,content_id,platform,status,published_at,publish_at,status_changed_at"),
+    readAll<Record<string, unknown>>("content", "id,channel", (q) => old ? q : q.like("id", NEW_STYLE_LIKE)),
+    readAll<Record<string, unknown> & { id: number }>("publications", "id,content_id,platform,status,published_at,publish_at,status_changed_at", (q) => old ? q : q.like("content_id", NEW_STYLE_LIKE)),
     readAll<Record<string, unknown>>("costs", "id,at,usd", (q) => q.gte("at", monthStart(now))),
     budgetUsd(),
     readAll<Record<string, unknown>>("comments", "id", (q) => q.in("reply_status", ["new", "drafted"])),

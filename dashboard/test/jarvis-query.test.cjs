@@ -113,7 +113,7 @@ test('loader filters in SQL and never pages the metrics table', async () => {
     from: (table) => { const log = { table, ops: [] }; calls.push(log); return builder(table, log); },
     rpc: (name, args) => { calls.push({ table: `rpc:${name}`, ops: [args] }); return Promise.resolve({ data: [], error: null }); },
   });
-  const { loadQueryRows } = compile('src/lib/jarvis-data.ts', { 'server-only': {}, './supabase': { db }, './content-data': { latestMetrics: async () => [] } });
+  const { loadQueryRows } = compile('src/lib/jarvis-data.ts', { 'server-only': {}, './supabase': { db }, './content-data': { latestMetrics: async () => [] }, './old-style': { NEW_STYLE_LIKE: '%-lab-%', showOld: async () => false } });
   const q = parse('hours=2&channel=futurework&platform=youtube').query;
   const out = await loadQueryRows(q, NOW);
   assert.equal(out.live.length, 1); assert.equal(out.live[0].channel, 'futurework');
@@ -123,6 +123,8 @@ test('loader filters in SQL and never pages the metrics table', async () => {
   for (const c of calls.filter(c => c.table === 'publications' && !c.head)) {
     assert.ok(c.ops.some(o => o[0] === 'eq' && o[1] === 'content.channel' && o[2] === 'futurework'));
     assert.ok(c.ops.some(o => o[0] === 'eq' && o[1] === 'platform' && o[2] === 'youtube'));
+    // Old-style videos are hidden unless dashboard_show_old is on.
+    assert.ok(c.ops.some(o => o[0] === 'like' && o[1] === 'content_id' && o[2] === '%-lab-%'));
   }
   const comments = calls.find(c => c.table === 'comments' && c.ops.some(o => o[0] === 'gte' && o[1] === 'fetched_at'));
   assert.ok(comments && comments.ops.some(o => o[0] === 'eq' && o[1] === 'publications.content.channel'));

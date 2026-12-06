@@ -529,6 +529,8 @@ The old pipeline (produce/shorts/words) is paused (setting `pipeline_paused`). P
 - islamheritage rules: strict sources, no hadith (v1), Quran only via api.alquran.cloud with reference,
   no rulings/sects/politics, never depict prophets/companions; comment replies never auto-sent.
 
+- Old-style videos hidden (owner 2026-12-05, "hide, don't delete"): dashboard totals/charts/lists/Queue and the Jarvis API count only content ids containing `-lab-` (`dashboard/src/lib/old-style.ts`); setting `dashboard_show_old` (toggle on Analytics) brings the rest back. Monetization keeps YouTube's real totals.
+
 ## Monetization page (2026-12-04)
 - Dashboard `/monetization` (owner only): per channel tabs, per platform cards with progress bars, green when met,
   and an ETA at the last 28 days' pace. Thresholds, Pakistan availability and official source URLs live in ONE file:

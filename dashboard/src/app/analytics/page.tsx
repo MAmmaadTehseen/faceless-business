@@ -14,6 +14,9 @@ import { filterContent } from "@/lib/content-filters";
 import { ContentFilters } from "@/components/ContentFilters";
 import { ContentList } from "@/components/ContentList";
 import { PageHeader } from "@/components/PageHeader";
+import { OldToggle } from "@/components/OldToggle";
+import { showOld } from "@/lib/old-style";
+import { isOwner } from "@/lib/role";
 import { Section } from "@/components/Section";
 const names: Record<string, string> = {
   long: "Long",
@@ -120,7 +123,8 @@ export default async function Analytics({
     (tab === "hub" || tab === "channels") && (!sp.platform || sp.platform === "hub")
       ? await getHubAnalytics(channel, Math.max(1, Math.round(days)), range.allTime)
       : null;
-  const a = await getAnalytics(channel, days, range.allTime, sp.platform, range.end);
+  const [old, owner] = await Promise.all([showOld(), isOwner()]);
+  const a = await getAnalytics(channel, days, range.allTime, sp.platform, range.end, old);
   const periodItems = a.videos.map((c) => ({
     ...c,
     publications: c.publications.map((p, i) => ({
@@ -162,7 +166,7 @@ export default async function Analytics({
   };
   return (
     <div className="space-y-6">
-      <div><h1 className="cr-h1">Analytics</h1><p className="cr-sub">{range.label} · {channel === "all" ? "all channels" : channelMeta(channel)?.short} · {sp.platform ? sp.platform : "all platforms"}</p></div>
+      <div className="flex flex-wrap items-end justify-between gap-3"><div><h1 className="cr-h1">Analytics</h1><p className="cr-sub">{range.label} · {channel === "all" ? "all channels" : channelMeta(channel)?.short} · {sp.platform ? sp.platform : "all platforms"}</p></div><OldToggle on={old} owner={owner} /></div>
       {tab !== "hub" && <div className="cr-two">
         <DonutCard label="Views by channel" size={136} center={fmtCount(a.total.views)} sub="views" slices={ACTIVE_CHANNELS.filter(c => channel === "all" || c.key === channel).map(c => ({ label: c.short, value: a.channels.find(x => x.name === c.key)?.views ?? 0, color: accentCss(c) }))} />
         <div className="grid gap-4">

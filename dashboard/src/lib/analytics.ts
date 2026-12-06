@@ -65,7 +65,10 @@ async function loadAnalytics(
   allTime = false,
   platform = "",
   endAt?: number,
+  // Only part of the cache key: getContent applies the dashboard_show_old filter itself.
+  _old = false,
 ) {
+  void _old;
   platform = platform === "all" ? "" : platform;
   const items = (await getContent(channel, false)).map(c => ({ ...c, publications: filterPublications(c.publications, platform) })).filter(c => !platform || c.publications.length > 0);
   const pubs = items.flatMap((c) =>

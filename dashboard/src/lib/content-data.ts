@@ -4,6 +4,7 @@ import { db } from "./supabase";
 import { Content, Publication, Metric } from "./types";
 import { ChannelFilter } from "./channels";
 import { cached } from "./cache";
+import { NEW_STYLE_LIKE, showOld } from "./old-style";
 
 const CONTENT_COLS = "id,channel,kind,parent_id,thumbnail_path,tags,topic,title,qa_status,status,claude_cost_usd,created_at";
 const PUB_COLS = "id,content_id,platform,platform_id,url,privacy,status,publish_at,published_at,error";
@@ -11,13 +12,18 @@ const METRIC_COLS = "id,publication_id,captured_at,views,likes,comments,shares,c
 export type ContentItem = Content & {
   publications: (Publication & { metric: Metric | null })[];
 };
-export const getContent = cached("content", loadContent);
+const getContentCached = cached("content", loadContent);
+/** Hides old-style videos unless the owner turned dashboard_show_old on (see old-style.ts). */
+export async function getContent(channel: ChannelFilter, includeMetrics = true, days?: string): Promise<ContentItem[]> {
+  return getContentCached(channel, includeMetrics, days, await showOld());
+}
 async function loadContent(
   channel: ChannelFilter,
   includeMetrics = true,
   days?: string,
+  old = false,
 ): Promise<ContentItem[]> {
-  const items = await getContentBase(channel, days);
+  const items = await getContentBase(channel, days, old);
   if (!includeMetrics) return items;
   const latest = new Map<number, Metric>();
   for (const m of await latestMetrics(items.flatMap((c) => c.publications.map((p) => p.id)))) latest.set(m.publication_id, m);
@@ -26,19 +32,20 @@ async function loadContent(
 
 /** Content with its publications but no metrics; shared by the list (which adds latest metrics) and analytics. */
 const getContentBase = cached("content-base", loadContentBase);
-async function loadContentBase(channel: ChannelFilter, days?: string): Promise<ContentItem[]> {
+async function loadContentBase(channel: ChannelFilter, days?: string, old = false): Promise<ContentItem[]> {
   let q = db()
     .from("content")
     .select(CONTENT_COLS)
     .order("created_at", { ascending: false });
   if (channel !== "all") q = q.eq("channel", channel);
+  if (!old) q = q.like("id", NEW_STYLE_LIKE);
   if ([1, 7, 28, 30, 90].includes(Number(days)))
     q = q.gte(
       "created_at",
       new Date(Date.now() - Number(days) * 86400000).toISOString(),
     );
   // Unfiltered lists cover nearly every publication, so read that table in pages, alongside content.
-  const everyPublication = channel === "all" && !days ? allPublications() : null;
+  const everyPublication = channel === "all" && !days ? allPublications(old) : null;
   const rows: Content[] = [];
   for (let offset = 0; ; offset += 1000) {
     const { data, error } = await q.range(offset, offset + 999);
@@ -62,10 +69,12 @@ async function loadContentBase(channel: ChannelFilter, days?: string): Promise<C
   return rows.map((c) => ({ ...c, publications: byContent.get(c.id) ?? [] }));
 }
 
-async function allPublications(): Promise<Publication[]> {
+async function allPublications(old: boolean): Promise<Publication[]> {
   const out: Publication[] = [];
   for (let offset = 0; ; offset += 1000) {
-    const { data, error } = await db().from("publications").select(PUB_COLS).order("id").range(offset, offset + 999);
+    let q = db().from("publications").select(PUB_COLS);
+    if (!old) q = q.like("content_id", NEW_STYLE_LIKE);
+    const { data, error } = await q.order("id").range(offset, offset + 999);
     if (error) throw error;
     out.push(...((data ?? []) as Publication[]));
     if ((data ?? []).length < 1000) return out;

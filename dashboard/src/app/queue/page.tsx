@@ -16,6 +16,7 @@ import { getChannelFilter } from "@/lib/channel-filter";
 import { ChannelBadge } from "@/components/ChannelBadge";
 import { PageHeader } from "@/components/PageHeader";
 import { PlatformName } from "@/components/PlatformMark";
+import { showOld } from "@/lib/old-style";
 
 export default async function QueuePage({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const sp = await scopedSearch(await searchParams);
@@ -30,7 +31,9 @@ export default async function QueuePage({ searchParams }: { searchParams: Promis
     .order("id", { ascending: true });
   if (channel !== "all") q = q.eq("channel", channel);
   const allRows: TopicQueueRow[] = [];
-  for (let offset = 0; ; offset += 500) {
+  // topic_queue feeds only the paused old-style pipeline: hidden with the old videos.
+  const old = await showOld();
+  for (let offset = 0; old; offset += 500) {
     const { data, error } = await q.range(offset, offset + 499);
     if (error) return <p className="text-alert-fg">DB error: {error.message}</p>;
     allRows.push(...((data ?? []) as TopicQueueRow[]));

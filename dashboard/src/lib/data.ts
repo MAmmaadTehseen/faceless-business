@@ -2,6 +2,7 @@ import "server-only";
 import { db } from "./supabase";
 import { ACTIVE_CHANNELS, ChannelFilter, ChannelKey } from "./channels";
 import { cached } from "./cache";
+import { NEW_STYLE_LIKE, showOld } from "./old-style";
 import {
   Comment,
   Content,
@@ -129,6 +130,7 @@ export async function getPublishedCount(
     .select("id,content!inner(channel)", { count: "exact", head: true })
     .in("status", LIVE)
     .gte("published_at", since);
+  if (!(await showOld())) q = q.like("content_id", NEW_STYLE_LIKE);
   if (channel !== "all") q = q.eq("content.channel", channel);
   if (platform) q = q.eq("platform", platform);
   const { count, error } = await q;
@@ -140,6 +142,8 @@ export async function getQueue(
   channel: ChannelFilter,
   limit = 5,
 ): Promise<{ count: number; top: TopicQueueRow[] }> {
+  // topic_queue feeds only the paused old-style pipeline; daily Shorts pick their own topics.
+  if (!(await showOld())) return { count: 0, top: [] };
   let q = db()
     .from("topic_queue")
     .select("*", { count: "exact" })
@@ -201,6 +205,7 @@ export type ChannelHealth = {
 };
 
 export async function getChannelHealth(): Promise<ChannelHealth[]> {
+  const old = await showOld();
   const [runsRes, contentRes, queueRes] = await Promise.all([
     db()
       .from("runs")
@@ -210,6 +215,7 @@ export async function getChannelHealth(): Promise<ChannelHealth[]> {
     db()
       .from("content")
       .select("channel,created_at")
+      .like("id", old ? "%" : NEW_STYLE_LIKE)
       .order("created_at", { ascending: false })
       .limit(90),
     db()
@@ -263,6 +269,7 @@ async function getPublicationsByStatus(
     .eq("status", status)
     .order("id", { ascending: false })
     .limit(limit);
+  if (!(await showOld())) q = q.like("content_id", NEW_STYLE_LIKE);
   if (channel !== "all") q = q.eq("content.channel", channel);
   if (platform) q = q.eq("platform", platform);
   const { data, error } = await q;
@@ -302,6 +309,7 @@ export async function getFailedContent(
     .neq("status", "killed")
     .order("created_at", { ascending: false })
     .limit(limit);
+  if (!(await showOld())) q = q.like("id", NEW_STYLE_LIKE);
   if (channel !== "all") q = q.eq("channel", channel);
   const { data, error } = await q;
   if (error) throw error;

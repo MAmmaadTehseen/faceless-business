@@ -14,7 +14,7 @@ const SIX_HOURS = 6 * 3600;
 // stored gzipped (~10x smaller); small ones as they are.
 const ZIP_OVER = 256 * 1024;
 // The data cache outlives deploys: bump when a cached loader's output changes so new code never reads old shapes.
-const CACHE_VERSION = "2";
+const CACHE_VERSION = "3";
 type Stored = { v: unknown } | { z: string };
 export function cached<A extends unknown[], R>(name: string, fn: (...args: A) => Promise<R>) {
   return cache(async (...args: A): Promise<R> => {
