@@ -510,7 +510,8 @@ def part_geometry(L: Layout, i: int, v: dict, d: dict, show: tuple[int, int], ta
         if t == "hook" and v.get("badge"):   # frame 0 shows the most surprising number as a sticker on the picture
             bs = fit(v["badge"], 360, 1, range(84, 47, -4)) or (48, [v["badge"]])
             bw = tw(v["badge"], bs[0]) + 56
-            g["badge"] = {"x": round(min(TEXT_X1 - 20 - bw, cx + size * 0.12), 1), "y": round(top + size - 70, 1), "w": round(bw, 1),
+            g["badge"] = {"x": round(min(TEXT_X1 - 20 - bw, cx + size * 0.12), 1),
+                          "y": round(top + size - (150 if v.get("label") else 70), 1), "w": round(bw, 1),   # clear of a label below
                           "h": round(bs[0] * 1.25, 1)}
             L.text(f"b{i}badge", v["badge"], g["badge"]["x"] + bw / 2, g["badge"]["y"] + bs[0] * 0.95, bs[0], "ink", "middle", show=show)
             L.texts[-1]["own"] = True   # drawn on the tilted sticker by Explain.tsx
