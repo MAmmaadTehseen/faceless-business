@@ -73,6 +73,7 @@ def test_seed_sends_the_phone_verifications(capsys):
                                     "verify-worldinnumbers", "verify-whereitallbegan"]
     assert [s[5] for s in sent] == ["daily", "daily", "weekly", None, None]
     assert all(s[4] == "https://www.youtube.com/verify" for s in sent[3:])
+    assert all(s[4] and s[4].startswith("https://") for s in sent)
 
 
 def test_repeat_is_validated_and_recorded():

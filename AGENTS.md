@@ -442,7 +442,7 @@ are absent. Review database ACLs/policies as well. The anon check does not test 
   `done --key` / `reopen --key` when this side sees it fixed or broken again; `list` shows what was sent from here
   (setting `owner_todos`); `seed` sends the known items. `--repeat daily|weekly` makes a chore that comes back
   after the owner's midnight (Karachi) / Monday once ticked off; seeded chores: pin a comment per channel and
-  share a Reel to Story (daily), read Studio Reach (weekly).
+  share a Reel to Story (daily), read Studio Reach (weekly). Always pass `--url` to the page he must act on.
 - Jarvis lists open ones (oldest first, max 5) under every 30-minute update and 2-hour summary; the owner ticks them
   off with the Done button in the Jarvis Inbox or WhatsApp `done <n>`. A new one is pushed once in waking hours.
 

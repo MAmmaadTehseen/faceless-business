@@ -16,6 +16,8 @@ on Monday. Stop a chore for good with `done` from here is NOT enough (it comes b
 
 Use the same --key for the same job: sending it again only updates the text, so nothing is duplicated,
 and a done item stays done. Keys: letters, digits and . _ : - (max 120). Text: one short plain sentence.
+Always pass --url when there is a page to act on (the samples, the settings page): the owner taps it
+straight from WhatsApp or the Jarvis app.
 Jarvis holds the done/open truth; `list` shows this side's record (setting owner_todos), which only
 knows about done marks sent from here. Needs JARVIS_WEBHOOK_URL/SECRET; the record needs the Supabase env
 and is skipped without it.
@@ -36,11 +38,11 @@ RECORD_KEY = "owner_todos"
 KEY = re.compile(r"^[A-Za-z0-9._:-]{1,120}$")
 
 SEED = [
-    {"key": "daily-pin-comments", "repeat": "daily",
+    {"key": "daily-pin-comments", "repeat": "daily", "url": "https://studio.youtube.com/",
      "text": "Pin and heart one good comment on each channel's newest Short (YouTube app)."},
-    {"key": "daily-reel-story", "repeat": "daily",
+    {"key": "daily-reel-story", "repeat": "daily", "url": "https://www.instagram.com/",
      "text": "Share today's best Reel to your Instagram and Facebook Story."},
-    {"key": "weekly-studio-reach", "repeat": "weekly",
+    {"key": "weekly-studio-reach", "repeat": "weekly", "url": "https://studio.youtube.com/",
      "text": "Read YouTube Studio Reach (impressions, click rate) for each channel and send the numbers to Claude."},
     {"key": "verify-worldinnumbers", "channel": "worldinnumbers", "url": "https://www.youtube.com/verify",
      "text": "Phone-verify World in Numbers on YouTube (switch to the channel first)."},
