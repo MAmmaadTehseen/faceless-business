@@ -216,3 +216,11 @@ def test_run_fetches_missing_inputs_then_writes(monkeypatch):
     monkeypatch.setattr(la, "write_one", lambda db, r, dry_run=False: "saved" if la.article_input(r) else "no_input")
     monkeypatch.setattr(la, "add_youtube_link", lambda db, cid: "linked")
     assert la.run(db) == {"saved": 1, "link_linked": 1} and fetched
+
+
+def test_chant_fallback_without_guides():
+    row = {"topic": "dog", "title": "Dog", "description": "Say dog. Spanish: perro, French: chien, Italian: cane, "
+           "Hindi: कुत्ता (kutta), and Japanese: 犬 (inu)."}
+    claims = [f["claim"] for f in la.chant_input_from_description(row)["facts"]]
+    assert claims[0] == "Spanish: perro" and claims[3].startswith("Hindi: कुत्ता (pronounced roughly kutta")
+    assert claims[4].startswith("Japanese: 犬")

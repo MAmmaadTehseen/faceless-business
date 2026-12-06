@@ -96,11 +96,11 @@ LANGS = ("Spanish|French|Italian|Hindi|Japanese|German|Arabic|Mandarin|Chinese|R
 def chant_input_from_description(row: dict) -> dict | None:
     """Ten Tongues fallback when the data file is gone: 'Spanish luna (LOO-na)' or 'Spanish: sol (SOHL)'."""
     first = (row.get("description") or "").split("\n")[0]
-    pairs = re.findall(rf"\b({LANGS}):?\s+([^\s,(]+(?:\s[^\s,(]+)?)\s*\(([^)]+)\)", first)
+    pairs = re.findall(rf"\b({LANGS}):?\s+([^\s,(]+?)[.,]?(?:\s*\(([^)]+)\))?(?=[\s,.]|$)", first)
     word = (row.get("topic") or row.get("script") or "").strip()
     if len(pairs) < 3 or not word:
         return None
-    langs = [{"name": n, "native": w.strip(), "guide": g.strip()} for n, w, g in pairs]
+    langs = [{"name": n, "native": w.strip(), "guide": g.strip()} for n, w, g in pairs if w.lower() != "and"]
     inp = input_from_data({"word": word, "title": row.get("title", ""), "description": first, "languages": langs}, "chant")
     return inp
 
