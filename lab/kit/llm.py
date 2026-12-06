@@ -138,6 +138,9 @@ class Client:
         except urllib.error.HTTPError as e:
             detail = e.read()[:400].decode("utf-8", "replace")
             raise StepFailed(f"{prov} HTTP {e.code} on step {step!r}: {detail}") from None
+        except (TimeoutError, urllib.error.URLError, ConnectionError, OSError) as e:
+            # a slow or dropped gateway is a failed step (the caller falls back / tries the next topic), not a crash
+            raise StepFailed(f"{prov} {type(e).__name__} on step {step!r}: {str(e)[:200]}") from None
 
     def call(self, step: str, prompt: str, images: list[Path] | None = None, max_tokens: int = 2000,
              attempt: str = "main") -> str:
