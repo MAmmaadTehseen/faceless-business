@@ -81,11 +81,12 @@ jobs:
           else
             python lab/chant/daily.py --theme "$THEME" --id "auto-$THEME" --max-usd "$MAX_USD"
           fi
-      - name: Remember used words and language counts (no new run is started by this push)
-        if: success()
+      - name: Remember used words, failed words and language counts (no new run is started by this push)
+        if: always()
         run: |
           git config user.name "lab-bot"; git config user.email "lab-bot@users.noreply.github.com"
           cp lab/chant/used.json /tmp/used.json; cp lab/chant/lang_counts.json /tmp/lang_now.json
+          [ -f lab/chant/failed.json ] && cp lab/chant/failed.json /tmp/failed.json || echo "[]" > /tmp/failed.json
           export UT="lab/explain/used_${{ matrix.theme }}.json"; [ -f "$UT" ] && cp "$UT" /tmp/used_topics.json || echo "[]" > /tmp/used_topics.json
           export IC="lab/explain/icons/${{ matrix.theme }}.json"; [ -f "$IC" ] && cp "$IC" /tmp/icons.json || echo "{}" > /tmp/icons.json
           for i in 1 2 3 4 5; do
@@ -95,6 +96,10 @@ jobs:
           u = json.load(open("lab/chant/used.json"))
           u += [w for w in json.load(open("/tmp/used.json")) if w not in u]
           open("lab/chant/used.json", "w").write(json.dumps(u))
+          import os
+          fl = json.load(open("lab/chant/failed.json")) if os.path.exists("lab/chant/failed.json") else []
+          fl += [w for w in json.load(open("/tmp/failed.json")) if w not in fl]
+          open("lab/chant/failed.json", "w").write(json.dumps(fl))
           base, now = json.load(open("/tmp/lang_base.json")), json.load(open("/tmp/lang_now.json"))
           c = json.load(open("lab/chant/lang_counts.json"))
           for k in now:   # add only this run's increments to whatever the other runs already pushed
@@ -113,7 +118,7 @@ jobs:
               lib.update({k: v for k, v in newi.items() if k not in lib})
               open(ic, "w").write(json.dumps(lib, separators=(",", ":")))
           PY
-            git add lab/chant/used.json lab/chant/lang_counts.json lab/explain/used_*.json lab/explain/icons 2>/dev/null; git diff --cached --quiet && break
+            git add lab/chant/used.json lab/chant/failed.json lab/chant/lang_counts.json lab/explain/used_*.json lab/explain/icons 2>/dev/null; git diff --cached --quiet && break
             git commit -qm "used words + language counts [skip ci]" && git push -q origin shorts-test && break
             sleep $((RANDOM % 10 + 3))
           done

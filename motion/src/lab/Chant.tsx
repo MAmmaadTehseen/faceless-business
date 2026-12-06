@@ -1,6 +1,7 @@
 // Chant.tsx: "one word, five languages, one beat" Short. lab/chant/build.py computes every number
 // (beat frames, card switches, mouth openings, text sizes, layout rects); this file only draws.
 // Every frame is a pure function of (frame, props). Loops: the last frame returns to frame 0's state.
+import { EndCard, EndCardProps } from "./kit/endcard";
 import React from "react";
 import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { useKitFont } from "./kit/text";
@@ -17,7 +18,7 @@ type Lang = { code: string; name: string; native: string; guide: string; color: 
   nativeSize: number; nativeBase: number; guideSize: number; nameSize: number; rowNativeSize: number; rowNameSize: number; scene: string; chipW?: number };
 type Card = { f: number; kind: "intro" | "lang" | "round"; li: number; pop: boolean; showNative: number; echo: number };
 type Rect = { x: number; y: number; w: number; h: number };
-export type ChantProps = {
+export type ChantProps = { endcard?: EndCardProps;
   frames: number; thumbFrame: number; mode?: string; word: string; hookA: string; hookB: string;
   hookSizeA: number; hookSizeB: number; chip: string; langs: Lang[]; beats: number[]; beatLen: number;
   cards: Card[]; scenes: Scene[]; hits: Hit[]; roundBeats: number[]; gestA: number[]; gestB: number[];
@@ -343,6 +344,7 @@ export const Chant: React.FC<ChantProps> = (p) => {
         <text x={p.L.chip.x + p.L.chip.w / 2} y={p.L.chip.y + p.L.chip.h / 2 + 14} fontFamily={SANS} fontWeight={800} fontSize={40} fill="#FFFFFF" textAnchor="middle">{p.chip}</text>
         <CardView f={f} p={p} />
         <Pips f={f} p={p} />
+        {p.endcard ? <EndCard e={p.endcard} f={f} fillOf={(c) => (c === "accent" ? p.endcard!.accent : c === "muted" ? "#AAB4C6" : "#FFFFFF")} /> : null}
         <Grain frame={f % N} seed="chant" opacity={0.05} />
       </svg>
     </AbsoluteFill>

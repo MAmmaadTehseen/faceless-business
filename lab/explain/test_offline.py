@@ -130,6 +130,7 @@ print("source line tests ok")
 x = json.loads(json.dumps(d))
 x["beats"][2]["say"] = ("In 2023 the average Japanese worker put in 1,611 hours, and that number has been falling slowly "
                         "for more than three decades now.")   # 25 words
+x["beats"][3]["say"] = "The UK figure is 1,524 hours."
 n0 = len(x["beats"])
 assert EB.layout_errors(x) == [], EB.layout_errors(x)
 assert len(x["beats"]) == n0 + 1 and all(len(b["say"].split()) <= 20 for b in x["beats"])
