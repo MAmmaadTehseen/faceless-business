@@ -23,6 +23,15 @@ most-viewed channel on YouTube in 2025 is a wordless slapstick Shorts channel), 
 animation engine and a careful audience decision, and a weak first version would teach the algorithm
 the wrong thing. A pilot answers "is it funny enough?" for very little money.
 
+## Owner decisions (2026-12-06)
+1. Build both channels at the same time (not B first).
+2. Cartoon audience: general audience (family-friendly comedy), YouTube "not made for kids".
+3. Cartoon test: two series, **Crab Watch** and **Night Kettle**; keep the one that performs better.
+4. Money: Shorts budget $90 -> **$95/month**; Ten Tongues cap 8 -> **5 per day**; cartoon and tech
+   channels post **every 2 days** to start (~$5-6/month together). Explain channels unchanged.
+5. Tech channel name: **AI Shift Daily** (handle availability still to check).
+Still open: the cartoon channel name (after the two-series test).
+
 ---
 
 ## A. Wordless cartoon series (music + sound effects only)
