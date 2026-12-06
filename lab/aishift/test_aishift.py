@@ -191,3 +191,13 @@ def test_go_row():
     g = AD.go_row(d)
     assert g["slug"] == "claude-on-apple-watch" and g["summary"] == ["c1"] * 3 and g["official_links"][0]["url"] == URL
     assert len(g["official_links"]) == 1 and g["sources"][0]["quote"] == "q1" and "not affiliated" in g["not_affiliated"]
+
+
+def test_beats_cannot_overstate_facts():
+    d = beats_fixture()
+    facts = [{"claim": "The watch app is rolling out to Pro and Max plans.", "quote": "The watch app is rolling out to Pro and Max plans"},
+             {"claim": "It supports 12 languages.", "quote": "It supports 12 languages"}]
+    assert AD.beat_rule_errors(d, facts) == []
+    d["beats"][2]["visual"]["text"] = "Available on every Claude plan"
+    e = " | ".join(AD.beat_rule_errors(d, facts))
+    assert "'everyone'" in e and "copy words from one fact's quote" in e

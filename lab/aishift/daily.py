@@ -62,7 +62,7 @@ GUARDED = [
     ("a date", r"\b(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+\d{1,2}\b|\b(today|tomorrow|next week|this week)\b"),
     ("a country or region", r"\b(us|u\.s\.|usa|united states|uk|eu|europe\w*|india|canada|australia|japan|worldwide|global(ly)?|"
                             r"countries|regions?)\b"),
-    ("'everyone'", r"\b(everyone|all users|every user|anyone)\b"),
+    ("'everyone'", r"\b(everyone|all users|every user|anyone|every (claude |chatgpt |gemini )?plan|all (paid )?plans)\b"),
 ]
 STAGE_WORDS = ("beta", "preview", "research preview", "rolling out", "gradually", "experimental", "early access", "waitlist")
 SPECULATION = re.compile(r"\b(soon|will replace|leak\w*|rumou?r\w*|insiders?|reportedly|could replace|game.?changer|"
@@ -138,8 +138,20 @@ def pick_errors(o: dict, n_items: int, used: dict) -> list[str]:
     return errs
 
 
-def beat_rule_errors(o: dict) -> list[str]:
+def beat_rule_errors(o: dict, facts: list[dict] | None = None) -> list[str]:
     errs = []
+    if facts is not None:   # what is shown or said may not claim more than the checked facts (judge: 'every Claude plan')
+        ft = norm(" ".join(f["claim"] + " " + f.get("quote", "") for f in facts))
+        quotes = [norm(f.get("quote", "")) for f in facts]
+        for i, b in enumerate(o.get("beats") or [], 1):
+            v = b.get("visual") or {}
+            shown = norm(b.get("say", "") + " " + " ".join(str(x) for k, x in v.items() if k not in ("type", "icon")))
+            for what, rx in GUARDED:
+                if re.search(rx, shown) and not re.search(rx, ft):
+                    errs.append(f"beat {i}: states {what}, which the checked facts do not; remove it")
+            qt = norm(v.get("text", "")).strip(" .\"'")
+            if v.get("type") == "quote" and not (qt and any(qt in q for q in quotes)):
+                errs.append(f"beat {i}: a quote card must copy words from one fact's quote exactly (no paraphrase in quotation marks)")
     for i, b in enumerate(o.get("beats") or [], 1):
         t = (b.get("visual") or {}).get("type")
         if t not in ALLOWED_PARTS:
@@ -168,7 +180,7 @@ def install_channel_rules() -> None:
         inner = base(key, cfg, facts, q, icon_names)
 
         def check(o):
-            return inner(o) + (beat_rule_errors(o) if key == KEY else [])
+            return inner(o) + (beat_rule_errors(o, facts) if key == KEY else [])
         return check
     beats_check._aishift = True
     DX.beats_check = beats_check
@@ -250,7 +262,8 @@ def facts_for(cli, item: dict, topic: str, res: dict) -> tuple[list[dict], dict,
     for attempt in (1, 2):
         doubts = check_facts(cli, topic, got["facts"], rules, res)
         if not doubts:
-            return got["facts"], got, page
+            pub = sources.official(url) or item.get("org") or "Official page"
+            return [{**f, "source_name": pub} for f in got["facts"]], got, page
         if attempt == 1:
             got = cli.json_step("facts", p + "\n\nFact checkers objected to your last facts:\n" + json.dumps(doubts, ensure_ascii=False)
                                 + "\nRemove or correct every doubted fact.", FACTS, max_tokens=3000,
@@ -386,7 +399,10 @@ def run(a) -> dict:
     (EXPLAIN / f"{did}.json").write_text(json.dumps(d, indent=1, ensure_ascii=False))
     res.update({"topic": pk["topic"], "keyword": pk["keyword"], "slug": pk["slug"], "item": item["url"], "data_file": f"lab/explain/{did}.json"})
     rules = "Channel rules:\n" + (EXPLAIN / "channels" / KEY / "beliefs.md").read_text() + \
-        "\nAlso blocking: any company logo, an app screen or menu drawn as if real, or a claim not in the checked facts."
+        ("\nAlso blocking: a logo or brand mark of an AI company or AI product (OpenAI, Anthropic, Claude, ChatGPT, Google, "
+                 "Gemini...), an app screen or menu drawn as if real, words in quotation marks that are not the source's own "
+                 "words, or a claim not in the checked facts. NOT blocking: the end card's small YouTube, Instagram and "
+                 "Facebook marks next to this channel's own handles (standard on every channel).")
     DX.build_and_judge(cli, out, d, d["facts"], rules, res)
     if not res["pass"]:
         res["first_try"] = {k: res[k] for k in ("judge", "checks_pass", "checks_failed")}
