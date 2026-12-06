@@ -1824,7 +1824,9 @@ def compile_episode(ep: dict, S: dict) -> dict:
             dx, dy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
             dz = max(1.0, min(dz, W / max(1, max(xs) - min(xs)), H / max(1, max(ys) - min(ys))))
         since = t - cur["t"]
-        k = 1.0 if first else (0.2 if isinstance(tg, str) and tg != "wide" and since < 0.5 else 0.1 if isinstance(tg, list) else 0.08 if tg == "wide" else 0.12)
+        k = 1.0 if first else (0.2 if isinstance(tg, str) and tg != "wide" and since < 0.5 else 0.16 if isinstance(tg, list) else 0.08 if tg == "wide" else 0.12)
+        if not first and dz < cz - 0.02:
+            k = max(k, 0.3)   # widening to keep someone whole: do it fast, a half-cut character reads as a mistake
         first = False
         cz += (dz - cz) * k
         cx += (dx - cx) * k

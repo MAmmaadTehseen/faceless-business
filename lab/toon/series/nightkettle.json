@@ -24,28 +24,28 @@
  "cast": {
   "kettle": {
    "rig": "kettle",
-   "h": 300,
+   "h": 339,
    "personality": "old, dented, grumpy; only wants silence; its fixes are always louder than the noise",
    "can_fly": false,
    "lift": "small",
    "jump_h": 160,
-   "reach": 200,
+   "reach": 226,
    "speed": {
     "walk": 170,
     "run": 380,
     "sneak": 100
    },
    "hand": [
-    125,
-    -120
+    141,
+    -136
    ],
    "overhead": [
     0,
-    -330
+    -373
    ],
    "head": [
     0,
-    -200
+    -226
    ],
    "colors": {
     "body": "#B9C7CF",
@@ -73,22 +73,22 @@
     ],
     "beat": 0.24
    },
-   "half_w": 130
+   "half_w": 147
   },
   "tap": {
    "rig": "tap",
-   "h": 260,
+   "h": 294,
    "personality": "a dripping wall tap; cheerful, cannot stop dripping, has no idea it is the problem",
    "fixed": true,
    "home": "tap",
    "plug": [
-    94,
-    40
+    106,
+    45
    ],
    "can_fly": false,
    "lift": "none",
    "jump_h": 0,
-   "reach": 120,
+   "reach": 136,
    "speed": {},
    "hand": [
     0,
@@ -100,7 +100,7 @@
    ],
    "head": [
     0,
-    -150
+    -169
    ],
    "colors": {
     "body": "#D5DEE4",
@@ -126,32 +126,32 @@
     ],
     "beat": 0.14
    },
-   "half_w": 80
+   "half_w": 90
   },
   "toaster": {
    "rig": "toaster",
-   "h": 230,
+   "h": 260,
    "personality": "jumpy, over-caffeinated, pops toast at random, means well",
    "can_fly": false,
    "lift": "small",
    "jump_h": 460,
-   "reach": 190,
+   "reach": 215,
    "speed": {
     "walk": 260,
     "run": 560,
     "sneak": 140
    },
    "hand": [
-    125,
-    -100
+    141,
+    -113
    ],
    "overhead": [
     0,
-    -300
+    -339
    ],
    "head": [
     0,
-    -140
+    -158
    ],
    "colors": {
     "body": "#D9483B",
@@ -178,7 +178,7 @@
     ],
     "beat": 0.09
    },
-   "half_w": 125
+   "half_w": 141
   },
   "moth": {
    "rig": "moth",
@@ -288,8 +288,8 @@
   },
   "cork": {
    "size": "small",
-   "h": 40,
-   "w": 40,
+   "h": 60,
+   "w": 56,
    "what": "a wine cork (could plug a tap)"
   }
  },

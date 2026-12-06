@@ -258,8 +258,9 @@ const Slipper: React.FC<PP> = ({ ink }) => (
 
 const Cork: React.FC<PP> = ({ ink }) => (
   <g>
-    <path d="M -18 0 L -22 -40 L 22 -40 L 18 0 Z" fill="#C99A62" stroke={ink} strokeWidth={OL * 0.7} strokeLinejoin="round" />
-    {[-8, 6].map((x) => <circle key={x} cx={x} cy={-20} r={3} fill="#8A6236" />)}
+    <path d="M -26 0 L -30 -58 L 30 -58 L 26 0 Z" fill="#E2B57A" stroke={ink} strokeWidth={OL} strokeLinejoin="round" />
+    <ellipse cx={0} cy={-58} rx={30} ry={8} fill="#F0CD98" stroke={ink} strokeWidth={4} />
+    {[[-12, -30], [10, -18], [6, -42]].map(([x, y]) => <circle key={`${x}${y}`} cx={x} cy={y} r={4} fill="#A9744A" />)}
   </g>
 );
 
