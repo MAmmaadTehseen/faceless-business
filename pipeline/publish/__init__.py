@@ -269,7 +269,13 @@ def _youtube_publish(db, row, channel, privacy, slot, draining=False, force_queu
                               parent_slot=datetime.fromisoformat(parent["publish_at"].replace("Z", "+00:00")) if parent and parent.get("publish_at") else None)
         # Claim the unique publication before videos.insert. Concurrent runners must
         # not both upload; a crashed claim requires explicit owner reconciliation.
-        media_fields = _queue_media(db, row, existing) if db.sb else {}
+        # The home-server copy is only a crash-recovery checkpoint: if the store is unreachable,
+        # upload from the runner's file anyway instead of losing the slot (2026-12-06 outage).
+        try:
+            media_fields = _queue_media(db, row, existing) if db.sb else {}
+        except Exception as exc:
+            log.warning("media checkpoint skipped for %s (%s); uploading without it", row["id"], type(exc).__name__)
+            media_fields = {}
         import uuid
         claim = json.dumps({"upload_attempt": uuid.uuid4().hex, "upload_uncertain": True, "attempted_at": now_iso()})
         if existing:

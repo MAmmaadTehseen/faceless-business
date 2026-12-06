@@ -77,7 +77,21 @@ def test_storage_failure_never_creates_queued_row(tmp_path, monkeypatch, cause):
     except OSError:
         pass
     assert not db.select('publications', {'status': 'queued'})
-    upload.assert_not_called()
+    if cause != 'daily_cap':
+        upload.assert_not_called()
+    # daily_cap: since 2026-12-06 an unreachable media store no longer blocks the upload attempt itself
+    # (the checkpoint is best-effort); the attempt hits the cap and still never creates a queued row.
+
+
+def test_media_store_down_still_uploads(tmp_path, monkeypatch):
+    db, row, upload = setup(tmp_path, monkeypatch)
+    db.sb = Mock()
+    monkeypatch.setattr(publish, '_persist_queue', Mock(side_effect=OSError('storage down')))
+    try:
+        run(db, row)
+    except Exception:
+        pass
+    upload.assert_called_once()
 
 
 def test_reconcile_missing_media_preserves_uncertainty(tmp_path, monkeypatch):
