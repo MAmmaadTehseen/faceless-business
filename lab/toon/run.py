@@ -1,0 +1,311 @@
+"""lab/toon/run.py: one wordless cartoon Short, with nobody watching.
+
+  python lab/toon/run.py --series crabwatch --episode lid [--id <id>] [--max-usd 0.40] [--seed-text "..."]
+
+episode seed -> beat sheet (free GLM first; Sonnet once if GLM cannot produce a valid sheet) -> code validator
+(physics, grammar, length, structure, repeats; its errors go back for exactly one repair) -> deterministic render
+(Remotion, synthesised sound) -> automatic checks -> keyframe contact sheet -> Opus vision judge
+("joke clear with no words in the first second? funny?") -> one repair round from the judge's notes -> else skip.
+
+Every model call is logged to lab/out/toon-<id>/costs.json (same format the daily workflow already writes to the
+`costs` table with `scripts/lab_budget.py log`). Nothing is published from here. Keys come from the environment only.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import shutil
+import sys
+import time
+import traceback
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+LAB = HERE.parent
+REPO = LAB.parent
+sys.path[:0] = [str(LAB / "kit"), str(HERE)]
+from llm import BudgetExceeded, Client, StepFailed  # noqa: E402
+import engine  # noqa: E402
+import importlib.util  # noqa: E402
+
+_spec = importlib.util.spec_from_file_location("toon_build", HERE / "build.py")   # lab/kit has its own build.py
+TB = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(TB)
+
+PASS_SCORE = 70
+PASS_FUNNY = 6
+
+STORY_SCHEMA = {
+    "type": "object",
+    "required": ["title", "hook", "gags", "set", "weather", "start", "beats", "description", "hashtags"],
+    "properties": {
+        "title": {"type": "string", "maxLength": 70},
+        "hook": {"type": "string"},
+        "gags": {"type": "array", "items": {"type": "string"}},
+        "set": {"type": "string"},
+        "weather": {"type": "string"},
+        "start": {"type": "object"},
+        "beats": {"type": "array", "items": {"type": "object", "required": ["what", "actions"],
+                                              "properties": {"what": {"type": "string"},
+                                                             "actions": {"type": "array", "items": {"type": "object", "required": ["verb"]}}}}},
+        "description": {"type": "string"},
+        "hashtags": {"type": "array", "items": {"type": "string"}},
+    },
+}
+
+JUDGE_SCHEMA = {
+    "type": "object",
+    "required": ["what_you_see", "first_second_clear", "joke_clear", "funny", "look", "score", "blocking", "fixes", "notes"],
+    "properties": {
+        "what_you_see": {"type": "string"},
+        "first_second_clear": {"type": "boolean"},
+        "joke_clear": {"type": "boolean"},
+        "funny": {"type": "number", "minimum": 1, "maximum": 10},
+        "look": {"type": "number", "minimum": 1, "maximum": 10},
+        "score": {"type": "number", "minimum": 0, "maximum": 100},
+        "blocking": {"type": "array", "items": {"type": "string"}},
+        "fixes": {"type": "array", "items": {"type": "string"}},
+        "notes": {"type": "string"},
+    },
+}
+
+DUR_HINT = ("Typical durations: walk_to 1-2.5 s (distance/speed + 0.3), run about half, fly_to 1-2 s, jump 1 s, slip 1.8 s, "
+            "grab 0.65 s, throw 0.95 s, place 0.75 s, eat 1.5 s, chase 1.5-3 s, hide 1-2 s, react 0.8-1.8 s (dur 0.6-3.5), "
+            "prop_break 0.95 s, toggle 0.55 s, sfx 0.35 s, camera_zoom 0.3 s, pause 0.8 s (dur 0.3-2.5). "
+            "Actions run one after another inside a beat; \"together\": true starts an action at the same time as the "
+            "previous one (different characters only). The episode ends with a 0.9 s hold.")
+
+
+def bible(S: dict) -> str:
+    """everything the writer may use, in plain text"""
+    L = [f"SERIES: {S['name']}. {S['logline']}", f"TONE: {S['tone']}", "", "CHARACTERS (hero first):"]
+    for k, c in S["cast"].items():
+        caps = []
+        if c.get("fixed"):
+            caps.append(f"fixed to the wall at mark '{c['home']}', cannot move, can only react")
+        if c.get("flier_only"):
+            caps.append("only flies (use fly_to; never walk_to/jump)")
+        elif c.get("can_fly"):
+            caps.append("can walk and fly")
+        if not c.get("fixed"):
+            caps.append(f"jumps up at most {c['jump_h']} px")
+            caps.append({"big": "can lift big things", "small": "can carry small things", "none": "cannot carry"}[c.get("lift", "small")])
+        L.append(f"- {k}{' (hero)' if k == S['hero'] else ''}: {c['personality']}. {'; '.join(caps)}.")
+    L += ["", "PROPS (name: what; flags):"]
+    for k, p in S["props"].items():
+        fl = [p["size"]] + [f for f in ("edible", "breakable", "switch", "cover") if p.get(f)]
+        L.append(f"- {k}: {p['what']} [{', '.join(fl)}]")
+    L += ["", "SETS and MARKS (x, y in a 1080x1920 frame; y grows downwards; marks on the same 'surface' connect by walking):"]
+    for k, st in S["sets"].items():
+        L.append(f"- set '{k}': {st['what']}")
+        for m, (x, y, sf) in st["marks"].items():
+            extra = ""
+            if sf in st.get("surfaces", {}):
+                extra = f" (on top of the {st['surfaces'][sf]['prop']}; exists only while the {st['surfaces'][sf]['prop']} stands at its place)"
+            elif m.startswith("off_"):
+                extra = " (off screen: for entering/leaving)"
+            L.append(f"    {m}: ({x}, {y}) surface={sf}{extra}")
+    L += ["", f"WEATHER: one of {S['weathers']}"]
+    return "\n".join(L)
+
+
+GRAMMAR = """BEAT SHEET GRAMMAR (strict; only these verbs; extra fields are errors):
+""" + "\n".join(f"- {v}: needs {req}{' optional ' + str(opt) if opt else ''}: {doc}" for v, (req, opt, doc) in engine.VERBS.items()) + f"""
+Every action may also have: "expr" (sets the character's expression as it starts), "together": true, "dur" (react/pause/slip/eat only).
+Expressions: {engine.EXPRS}. React poses: {engine.REACT_POSES}. Sound names for sfx: {engine.SFX}.
+PHYSICS (the code checks all of this and rejects violations):
+- walk_to only between marks on the same surface; to change surface use jump (up at most the jump height; down any height) or fly_to.
+- To grab/eat/toggle/break a prop the character must stand at the prop's mark (or right next to it at body height).
+- One held prop at a time; throw/place need the prop in hand; eaten props are gone; broken props stay broken.
+- Two characters never stand on the same spot: the newcomer stops beside the other one.
+- The hero and one rival start on screen (not at off_ marks); the first action is a visible action by a character.
+AUTOMATIC BEHAVIOUR (you get it for free, write around it):
+- A dripping tap drips by itself every 1.7 s unless something covers it (a tea_towel thrown or placed on it) or plugs it (a cork placed at mark 'tap').
+- The toaster's toast flies up whenever the toaster jumps or is shocked. A lamp glows when switched on.
+- A lid placed on food covers it. Whatever stands on a carried prop goes with it. A prop thrown at a character dazes it (stars).
+- Footsteps, flaps, whooshes, boings, thuds, munches and each character's grunts and music theme are added automatically.
+""" + DUR_HINT
+
+COMEDY = """COMEDY RULES (a wordless Short, no dialogue, no text on screen, nothing to read):
+- Second one: the conflict is visible at once (who wants what, who is in the way). Begin mid-situation, never with an empty set.
+- Structure: setup -> 2-3 escalations (rule of three: each attempt bigger) -> a twist the viewer did not expect but that is
+  logical -> a final 'button' reaction (the last beat ends on a react, slip, eat or prop_break). Loop-friendly last image.
+- Timing is everything: after every gag give the victim a reaction ('take', shocked/sad/angry) and a beat of pause; deadpan
+  holds are funnier than rushing. Never more than ~2 s without something changing on screen.
+- The hero's plans are careful and logical; they fail in a surprising way. The rival never tries hard and still wins
+  (or for once loses). Clear cause and effect: every gag must be understandable from the pictures alone.
+- General-audience family comedy aimed at teens and adults: relatable adult situations, irony, deadpan. No nursery rhymes,
+  no counting, no baby talk, no 'kids' wording. Original characters only; never imitate an existing cartoon.
+TITLE: plain English, <= 60 characters, says the situation without spoiling the twist, at most one emoji, no hashtags.
+DESCRIPTION: 1-2 short plain sentences. HASHTAGS: 3-5, e.g. #cartoon #animation #comedy and one about the situation.
+GAGS: 2-4 short names of this episode's gags (used to avoid repeating them in later episodes)."""
+
+
+def example_for(series_key: str) -> str:
+    other = "kettle_drip" if series_key == "crabwatch" else "crab_lid"
+    ex = json.loads((HERE / "fixtures" / f"{other}.json").read_text())
+    return ("EXAMPLE of the JSON format only (from the OTHER series; different world, do NOT copy its jokes):\n" +
+            json.dumps(ex, ensure_ascii=False))
+
+
+def used_path(series_key: str) -> Path:
+    return HERE / f"used_{series_key}.json"
+
+
+def load_used(series_key: str) -> list[dict]:
+    p = used_path(series_key)
+    return json.loads(p.read_text()) if p.exists() else []
+
+
+def story_prompt(S: dict, seed: dict, used: list[dict]) -> str:
+    u = "\n".join(f"- {x['title']}: gags {x.get('gags')}" for x in used[-30:]) or "- (none yet)"
+    return (f"You write one episode of a wordless cartoon Short (20-40 seconds, vertical 9:16) as a beat sheet that a code "
+            f"animation engine will act out exactly.\n\n{bible(S)}\n\n{GRAMMAR}\n\n{COMEDY}\n\n"
+            f"ALREADY USED GAGS (never repeat them):\n{u}\n\n{example_for(S['key'])}\n\n"
+            f"THIS EPISODE'S PREMISE: {seed['seed']}\nUse set '{seed.get('set')}' and weather '{seed.get('weather')}'.\n"
+            f"Write 7-9 beats totalling 24-34 seconds. Put every character and prop the episode uses in start.")
+
+
+def write_story(cli: Client, S: dict, seed: dict, used: list[dict], res: dict) -> dict:
+    check = lambda ep: engine.validate(ep, S, used)   # noqa: E731
+    p = story_prompt(S, seed, used)
+    for step in ("toon_story", "toon_story_fb"):
+        try:
+            ep = cli.json_step(step, p, STORY_SCHEMA, max_tokens=7000, check=check)
+            res["story_step"] = step
+            return ep
+        except StepFailed as e:
+            res.setdefault("story_failures", []).append({"step": step, "why": str(e)[:1500]})
+            print("story failed:", step, str(e)[:300], flush=True)
+    raise StepFailed(f"no valid beat sheet: {res['story_failures']}")
+
+
+def judge(cli: Client, S: dict, ep: dict, out: Path) -> dict:
+    cast = "; ".join(f"{k}: {c['personality']}" for k, c in S["cast"].items() if k in ep["start"])
+    story = " | ".join(f"{i + 1}. {b['what']}" for i, b in enumerate(ep["beats"]))
+    return cli.json_step("toon_judge", (
+        "You are a strict comedy editor judging a WORDLESS cartoon Short (no dialogue, no on-screen text; music, sound "
+        "effects and grunts only) for YouTube Shorts. The first image is the keyframe contact sheet (time and label at the "
+        "top-left of each panel: the first panel is 0.5 s in, then the middle of each beat, then the last frame). The second "
+        f"image is the frame at 0.5 s, full size.\nSeries: {S['name']} ({S['logline']}). Cast: {cast}.\n"
+        f"Title: {ep['title']}\nThe writer's intended beats (the viewer never reads these): {story}\n\n"
+        "Judge only what a scrolling viewer would SEE. Be honest and strict: most model-written gags are not funny.\n"
+        "- what_you_see: the story you can follow from the pictures alone (max 60 words).\n"
+        "- first_second_clear: at 0.5 s, can a viewer see who wants what / what the conflict is, with no words?\n"
+        "- joke_clear: can a viewer get the joke and its payoff with no words?\n"
+        "- funny: 1-10 (4 = flat, 5 = mildly amusing, 6 = a real smile, 7 = would rewatch, 8+ = would share).\n"
+        "- look: 1-10 (drawing, framing, readability on a phone).\n"
+        f"- score: 0-100 overall publishability; {PASS_SCORE} = good enough to publish.\n"
+        "- blocking: defects that must stop release: characters hidden or overlapping so an action cannot be read; props "
+        "floating or in impossible places; broken, empty or cut-off frames; anything aimed at small children (baby-ish, "
+        "nursery); anything that resembles an existing cartoon's characters; anything offensive or unsafe. Empty if none. "
+        "Do not list taste here.\n"
+        "- fixes: up to 4 concrete changes to the beat sheet that would make the joke land or read better (in terms of "
+        "actions: move, react, pause, reorder, a different twist).\n- notes: at most 60 words."),
+        JUDGE_SCHEMA, images=[out / "sheet_judge.jpg", out / "first_second_judge.jpg"], max_tokens=1500)
+
+
+def passes(j: dict, checks_ok: bool) -> bool:
+    return bool(checks_ok and j["score"] >= PASS_SCORE and j["first_second_clear"] and j["joke_clear"]
+                and j["funny"] >= PASS_FUNNY and not j["blocking"])
+
+
+def repair_story(cli: Client, S: dict, seed: dict, used: list[dict], ep: dict, j: dict, checks: dict, res: dict) -> dict:
+    probs = list(j.get("blocking") or []) + list(j.get("fixes") or [])
+    if j["score"] < PASS_SCORE or j["funny"] < PASS_FUNNY:
+        probs.append(f"judge: score {j['score']}, funny {j['funny']}/10; it saw: {j.get('what_you_see', '')[:300]}; notes: {j.get('notes', '')[:300]}")
+    if not j["first_second_clear"]:
+        probs.append("the conflict is not clear at 0.5 s: open on both characters and the object of desire, already in tension")
+    if not j["joke_clear"]:
+        probs.append("the joke does not read without words: make cause and effect visible and give the payoff a clear reaction")
+    probs += [f"automatic check failed: {k} = {v['value']}" for k, v in checks.items() if not k.startswith("_") and not v["ok"]]
+    p = (story_prompt(S, seed, used) + "\n\nYour previous beat sheet was rendered and REJECTED by the editor. Rewrite it to fix "
+         "every problem below (you may change the twist and the gags; keep what works):\n- " + "\n- ".join(probs) +
+         "\n\nPrevious beat sheet:\n" + json.dumps(ep, ensure_ascii=False))
+    check = lambda e: engine.validate(e, S, used)   # noqa: E731
+    for step in ("toon_repair", "toon_repair_fb"):
+        try:
+            return cli.json_step(step, p, STORY_SCHEMA, max_tokens=7000, check=check)
+        except StepFailed as e:
+            res.setdefault("repair_failures", []).append({"step": step, "why": str(e)[:600]})
+    raise StepFailed("repair produced no valid beat sheet")
+
+
+def build_and_judge(cli: Client, S: dict, ep: dict, out: Path, res: dict, tag: str) -> tuple[dict, dict]:
+    from PIL import Image
+    info = TB.build(S["key"], ep, out)
+    res.setdefault("render_seconds", 0)
+    res["render_seconds"] += info.get("render_seconds", 0)
+    Image.open(out / "first_second.png").convert("RGB").save(out / "first_second_judge.jpg", quality=88)
+    j = judge(cli, S, ep, out)
+    res[f"judge_{tag}"] = j
+    res[f"checks_{tag}"] = {k: v["value"] for k, v in info["checks"].items() if not k.startswith("_") and not v["ok"]}
+    shutil.copyfile(out / "final.mp4", out / f"final_{tag}.mp4")
+    shutil.copyfile(out / "sheet_judge.jpg", out / f"sheet_{tag}.jpg")
+    return j, info["checks"]
+
+
+def run(a, res: dict) -> dict:
+    S = engine.load_series(a.series)
+    seed = next((e for e in S["episodes"] if e["id"] == a.episode), None)
+    if a.seed_text:
+        seed = {"id": a.episode, "seed": a.seed_text, "set": a.set or list(S["sets"])[0], "weather": a.weather or S["weathers"][0]}
+    if not seed:
+        raise SystemExit(f"unknown episode {a.episode}; known: {[e['id'] for e in S['episodes']]}")
+    out = LAB / "out" / f"toon-{a.id}"
+    cli = Client(out, max_usd=a.max_usd)
+    used = load_used(a.series)
+    res.update({"id": a.id, "series": a.series, "episode": seed["id"], "seed": seed["seed"],
+                "started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())})
+    ep = write_story(cli, S, seed, used, res)
+    res["title"] = ep["title"]
+    j, checks = build_and_judge(cli, S, ep, out, res, "first")
+    res["pass"] = passes(j, checks["_all_ok"])
+    if not res["pass"]:
+        ep2 = repair_story(cli, S, seed, used, ep, j, checks, res)
+        res["repaired"] = True
+        res["title"] = ep2["title"]
+        j, checks = build_and_judge(cli, S, ep2, out, res, "repair")
+        res["pass"] = passes(j, checks["_all_ok"])
+        ep = ep2
+    res["judge"] = j
+    res["episode_json"] = ep
+    return res
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--series", required=True)
+    ap.add_argument("--episode", required=True)
+    ap.add_argument("--id", default="")
+    ap.add_argument("--max-usd", type=float, default=0.40)
+    ap.add_argument("--seed-text", default="")
+    ap.add_argument("--set", default="")
+    ap.add_argument("--weather", default="")
+    a = ap.parse_args()
+    a.id = a.id or f"{a.series}-{a.episode}-{time.strftime('%Y%m%d%H%M')}"
+    out = LAB / "out" / f"toon-{a.id}"
+    out.mkdir(parents=True, exist_ok=True)
+    t0 = time.time()
+    res: dict = {}
+    try:
+        run(a, res)
+    except (BudgetExceeded, StepFailed, Exception) as e:   # keep what was learned so far, never crash silently
+        res.update({"id": a.id, "series": a.series, "episode": a.episode, "pass": False, "error": f"{type(e).__name__}: {e}",
+                    "trace": traceback.format_exc()[-2000:]})
+    costs = json.loads((out / "costs.json").read_text()) if (out / "costs.json").exists() else []
+    res["usd"] = round(sum(c.get("usd", 0) for c in costs), 4)
+    res["calls"] = [{k: c.get(k) for k in ("step", "attempt", "model", "in", "out", "usd", "seconds", "error")} for c in costs]
+    res["seconds"] = round(time.time() - t0, 1)
+    if res.get("pass"):   # remember the gags so the series never repeats them (YouTube repetitive-content rule)
+        ep = res["episode_json"]
+        used = load_used(a.series)
+        used.append({"id": a.id, "title": ep["title"], "gags": ep.get("gags", []), "signature": engine.signature(ep)})
+        used_path(a.series).write_text(json.dumps(used, indent=1, ensure_ascii=False))
+    (out / "result.json").write_text(json.dumps(res, indent=1, ensure_ascii=False))
+    print(json.dumps({k: v for k, v in res.items() if k not in ("trace", "episode_json", "calls")}, indent=1, ensure_ascii=False))
+    sys.exit(0 if res.get("pass") else 1)
+
+
+if __name__ == "__main__":
+    main()

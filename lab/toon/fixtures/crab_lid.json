@@ -1,0 +1,15 @@
+{"title": "He built a gull-proof lid", "hook": "The gull lands on the kiosk roof and stares at the fries; the crab glares back.",
+ "gags": ["gull-proof lid", "takes the whole kiosk"], "set": "kiosk", "weather": "sun",
+ "start": {"kiosk": "kiosk", "fries": "counter", "lid": "left", "crab": "counter", "gull": "right"},
+ "beats": [
+  {"what": "Standoff", "actions": [{"verb": "react", "actor": "gull", "expr": "smug", "dur": 1.0}, {"verb": "react", "actor": "crab", "expr": "suspicious", "together": true, "dur": 1.2}]},
+  {"what": "Crab fetches the lid", "actions": [{"verb": "jump", "actor": "crab", "to": "left"}, {"verb": "grab", "actor": "crab", "prop": "lid"}, {"verb": "jump", "actor": "crab", "to": "counter"}]},
+  {"what": "Lid on, proud", "actions": [{"verb": "place", "actor": "crab", "prop": "lid", "to": "counter"}, {"verb": "sfx", "name": "ding"}, {"verb": "react", "actor": "crab", "expr": "smug", "pose": "celebrate", "dur": 1.4}]},
+  {"what": "Gull tries the lid", "actions": [{"verb": "walk_to", "actor": "gull", "to": "kiosk"}, {"verb": "grab", "actor": "gull", "prop": "lid"}]},
+  {"what": "Crab snatches it back", "actions": [{"verb": "react", "actor": "crab", "expr": "angry", "dur": 1.0}, {"verb": "grab", "actor": "crab", "prop": "lid"}, {"verb": "place", "actor": "crab", "prop": "lid", "to": "counter"}, {"verb": "react", "actor": "crab", "expr": "determined", "dur": 1.0}]},
+  {"what": "Gull thinks", "actions": [{"verb": "camera_zoom", "target": "gull", "amount": 1.6}, {"verb": "react", "actor": "gull", "expr": "suspicious", "dur": 1.4}, {"verb": "pause", "dur": 0.6}, {"verb": "react", "actor": "gull", "expr": "happy", "dur": 0.9}]},
+  {"what": "Crab hops down to gloat", "actions": [{"verb": "camera_zoom", "target": "wide"}, {"verb": "jump", "actor": "crab", "to": "left"}, {"verb": "react", "actor": "crab", "expr": "smug", "dur": 1.0}]},
+  {"what": "Gull takes the whole kiosk", "actions": [{"verb": "grab", "actor": "gull", "prop": "kiosk"}, {"verb": "fly_to", "actor": "gull", "to": "sky"}, {"verb": "react", "actor": "crab", "expr": "shocked", "together": true, "dur": 1.4}]},
+  {"what": "Gone", "actions": [{"verb": "fly_to", "actor": "gull", "to": "off_sky"}, {"verb": "camera_zoom", "target": "crab", "amount": 1.8, "together": true}, {"verb": "pause", "dur": 0.8}, {"verb": "react", "actor": "crab", "expr": "sad", "pose": "sit", "dur": 2.0}]}
+ ],
+ "description": "A gull-proof lid. Technically it worked.", "hashtags": ["#cartoon", "#animation", "#funny"]}

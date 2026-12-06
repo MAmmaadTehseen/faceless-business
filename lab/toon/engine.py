@@ -1,0 +1,1692 @@
+"""lab/toon/engine.py: the wordless-cartoon story grammar, validator and frame compiler.
+
+One simulation does both jobs:
+- validate(ep, series) -> list of plain-language errors (empty = the beat sheet is physically possible)
+- compile_episode(ep, series) -> props for the Remotion `Toon` composition (every number per frame),
+  plus sound cues for lab/toon/sound.py.
+
+Python owns all motion (easing, squash-and-stretch, anticipation, overshoot, camera); Remotion only draws.
+Every frame is a pure function of the episode JSON (no randomness except seeded noise).
+
+Episode JSON (what the story model writes):
+{"title", "hook", "gags": [..], "set", "weather", "start": {actor_or_prop: mark},
+ "beats": [{"what": "...", "actions": [{"verb": ..., ...args, "expr"?, "together"?, "dur"?}]}],
+ "description", "hashtags": [..]}
+"""
+from __future__ import annotations
+
+import json
+import math
+import re
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+FPS = 30
+W, H = 1080, 1920
+
+POSES = ["idle", "walk", "run", "jump", "fall", "push", "pull", "hold", "point", "sneak", "sit", "celebrate", "fly", "lie"]
+EXPRS = ["neutral", "happy", "angry", "shocked", "smug", "sleepy", "scared", "determined", "sad", "suspicious", "dizzy"]
+REACT_POSES = ["idle", "point", "celebrate", "sit", "push", "pull", "hold", "sneak", "lie", "jump"]
+SFX = ["boing", "slide_up", "slide_down", "pop", "crash", "smash", "thud", "splash", "drip", "whoosh", "ding", "squeak",
+       "hiss", "click", "clank", "tick", "gulp", "munch", "rattle", "kettle_whistle", "alarm", "record_scratch", "dun_dun",
+       "rimshot", "snore", "spring", "toast_pop", "squawk"]
+
+# verb -> (required args, optional args, one-line doc for the prompt)
+VERBS = {
+    "walk_to": (["actor", "to"], ["gait"], "move along the same surface to a mark; gait walk|run|sneak"),
+    "fly_to": (["actor", "to"], [], "fly to any mark (only characters that can fly)"),
+    "jump": (["actor"], ["to"], "jump in place, or onto/off a mark (up at most the actor's jump height; down any height)"),
+    "slip": (["actor"], [], "slip and fall on the back, lie dazed, get up dizzy"),
+    "grab": (["actor", "prop"], [], "take a prop within reach (or snatch it from someone within reach)"),
+    "throw": (["actor", "prop", "at"], [], "throw a held prop at a character or a mark (a hit leaves the target dazed)"),
+    "place": (["actor", "prop", "to"], [], "put a held prop down on a nearby mark"),
+    "eat": (["actor", "prop"], [], "eat an edible prop within reach (it is gone afterwards)"),
+    "chase": (["actor", "target", "to"], [], "actor chases target; both run to the mark (target arrives first)"),
+    "hide": (["actor", "behind"], [], "go behind a prop on the same surface and crouch (hidden until it moves again)"),
+    "react": (["actor", "expr"], ["pose"], "a held reaction: expression (+ optional pose); the comic 'take'"),
+    "prop_break": (["prop"], ["by"], "a prop breaks (optionally by a character within reach)"),
+    "toggle": (["actor", "prop"], [], "switch a switchable prop on/off (within reach)"),
+    "sfx": (["name"], [], "a sound effect at this moment"),
+    "camera_zoom": (["target"], ["amount"], "camera eases onto a character/prop (amount 1.0-2.2) or 'wide'"),
+    "pause": ([], [], "a comic pause (dur 0.3-2.5 s)"),
+}
+COMMON = ["verb", "expr", "together", "dur", "what"]
+VISIBLE = {"walk_to", "fly_to", "jump", "slip", "grab", "throw", "place", "eat", "chase", "hide", "react", "prop_break", "toggle"}
+
+MIN_BEATS, MAX_BEATS = 6, 10
+MIN_S, MAX_S = 20.0, 40.0
+END_HOLD = 0.9
+
+
+def load_series(key: str) -> dict:
+    return json.loads((HERE / "series" / f"{key}.json").read_text())
+
+
+def _norm(s: str) -> str:
+    return re.sub(r"[^a-z0-9 ]", "", str(s).lower()).strip()
+
+
+# ------------------------------------------------------------------ easing
+def clamp01(u: float) -> float:
+    return 0.0 if u < 0 else 1.0 if u > 1 else u
+
+
+def ease_io(u: float) -> float:
+    u = clamp01(u)
+    return 0.5 - 0.5 * math.cos(math.pi * u)
+
+
+def ease_out(u: float) -> float:
+    u = clamp01(u)
+    return 1 - (1 - u) ** 3
+
+
+def back_out(u: float, c: float = 1.7) -> float:
+    """overshoot: goes past 1 and settles"""
+    u = clamp01(u)
+    return 1 + (c + 1) * (u - 1) ** 3 + c * (u - 1) ** 2
+
+
+def spring(u: float, cycles: float = 2.0, damp: float = 5.0) -> float:
+    """damped oscillation 1 -> 0 (for squash recovery / wobble)"""
+    u = clamp01(u)
+    return math.exp(-damp * u) * math.cos(2 * math.pi * cycles * u)
+
+
+def noise(seed: int, f: int) -> float:
+    x = math.sin(seed * 12.9898 + f * 78.233) * 43758.5453
+    return (x - math.floor(x)) * 2 - 1
+
+
+# ------------------------------------------------------------------ simulation
+class Sim:
+    """Runs the beat sheet against the series' world. Collects errors instead of raising, so the story model
+    gets every problem in one repair message."""
+
+    def __init__(self, ep: dict, S: dict):
+        self.ep, self.S = ep, S
+        self.errs: list[str] = []
+        self.set = S["sets"].get(ep.get("set"))
+        if not self.set:
+            self.errs.append(f"set {ep.get('set')!r} does not exist; use one of {sorted(S['sets'])}")
+            return
+        self.marks = {k: {"x": v[0], "y": v[1], "surf": v[2]} for k, v in self.set["marks"].items()}
+        self.surfaces = self.set.get("surfaces", {})
+        self.actors: dict[str, dict] = {}
+        self.props: dict[str, dict] = {}
+        self.segs: dict[str, list[dict]] = {}
+        self.exprs: dict[str, list[tuple[float, str]]] = {}
+        self.anchors: dict[str, list[tuple[float, tuple]]] = {}
+        self.pstate: dict[str, list[tuple[float, int]]] = {}
+        self.hits: list[dict] = []
+        self.cues: list[dict] = []
+        self.fx: list[dict] = []
+        self.cam: list[dict] = [{"t": 0.0, "target": "wide", "zoom": 1.0}]
+        self.shakes: list[dict] = []
+        self.beats: list[dict] = []
+        self.t = 0.0
+        self._start()
+
+    # ---------- helpers ----------
+    def err(self, where: str, msg: str) -> None:
+        self.errs.append(f"{where}: {msg}")
+
+    def cast(self, a: str) -> dict:
+        return self.S["cast"][a]
+
+    def is_actor(self, x) -> bool:
+        return isinstance(x, str) and x in self.S["cast"]
+
+    def is_prop(self, x) -> bool:
+        return isinstance(x, str) and x in self.S["props"]
+
+    def onscreen(self, x: float, y: float) -> bool:
+        return -40 <= x <= W + 40 and 0 <= y <= H
+
+    def mark_pos(self, m: str, at: float | None = None) -> tuple[float, float]:
+        mk = self.marks[m]
+        sf = self.surfaces.get(mk["surf"])
+        if sf:   # a surface on top of a prop moves with that prop
+            px, py = self.prop_pos(sf["prop"], self.t if at is None else at)
+            hx, hy = self.marks[sf["home"]]["x"], self.marks[sf["home"]]["y"]
+            return mk["x"] + px - hx, mk["y"] + py - hy
+        return float(mk["x"]), float(mk["y"])
+
+    def surface_ok(self, m: str) -> str | None:
+        sf = self.surfaces.get(self.marks[m]["surf"])
+        if not sf:
+            return None
+        p = self.props.get(sf["prop"])
+        if not p:
+            return f"mark {m} is on the {sf['prop']}, which is not in this episode (add it to start)"
+        if p["broken"]:
+            return f"mark {m} is gone: the {sf['prop']} is broken"
+        if p["holder"]:
+            return f"mark {m} is gone: the {sf['prop']} is being carried"
+        return None
+
+    def prop_pos(self, p: str, t: float) -> tuple[float, float]:
+        anc = self.anchor_at(p, t)
+        return self.resolve(anc, p, t)
+
+    def anchor_at(self, p: str, t: float) -> tuple:
+        cur = self.anchors[p][0][1]
+        for tt, a in self.anchors[p]:
+            if tt <= t + 1e-9:
+                cur = a
+        return cur
+
+    def resolve(self, anc: tuple, p: str, t: float, depth: int = 0) -> tuple[float, float]:
+        if anc[0] == "at":
+            return anc[1], anc[2]
+        if anc[0] == "on" and depth < 4:
+            px, py = self.resolve(self.anchor_at(anc[1], t), anc[1], t, depth + 1)
+            return px + anc[2], py + anc[3]
+        if anc[0] == "held":   # simulation-time approximation: the holder's position
+            a = self.actors[anc[1]]
+            return a["x"], a["y"]
+        if anc[0] == "fly":
+            return anc[4][0], anc[4][1]
+        return 0.0, 0.0
+
+    def busy(self, a: str, t0: float, t1: float, where: str) -> bool:
+        for s in self.segs.get(a, []):
+            if s["t0"] < t1 - 1e-6 and t0 < s["t1"] - 1e-6:
+                self.err(where, f"{a} is already busy then ({s['k']}); actions marked together need different characters")
+                return True
+        return False
+
+    def body(self, a: str) -> tuple[float, float, float]:
+        st = self.actors[a]
+        return st["x"], st["y"], self.cast(a)["h"]
+
+    def can_reach(self, a: str, px: float, py: float, ph: float, pw: float, prop: str | None = None) -> bool:
+        if prop and self.props.get(prop, {}).get("mark") and self.props[prop]["mark"] == self.actors[a].get("mark") \
+                and self.props[prop]["holder"] is None:
+            return True
+        x, y, h = self.body(a)
+        reach = self.cast(a)["reach"]
+        cy = py - ph / 2
+        dx = abs(x - px) - pw / 2
+        dy = max(0.0, (y - h) - cy, cy - (y + 30))
+        return dx <= reach and dy <= 70
+
+    def nearest_mark(self, x: float, y: float, a: str | None = None) -> str:
+        best, bd = "", 1e18
+        for m, mk in self.marks.items():
+            if m.startswith("off_"):
+                continue
+            if a and mk["surf"] == "air" and not self.cast(a).get("can_fly"):
+                continue
+            try:
+                mx, my = self.mark_pos(m)
+            except Exception:
+                continue
+            d = math.hypot(mx - x, my - y)
+            if d < bd:
+                best, bd = m, d
+        return best
+
+    def set_expr(self, a: str, t: float, e: str) -> None:
+        self.exprs[a].append((t, e))
+
+    def seg(self, a: str, **kw) -> dict:
+        s = dict(kw)
+        self.segs[a].append(s)
+        return s
+
+    def cue(self, t: float, kind: str, **kw) -> None:
+        self.cues.append({"t": round(t, 3), "kind": kind, **kw})
+
+    def add_fx(self, k: str, t0: float, t1: float, x: float = 0, y: float = 0, actor: str | None = None) -> None:
+        self.fx.append({"k": k, "f0": int(t0 * FPS), "f1": int(t1 * FPS), "x": round(x, 1), "y": round(y, 1), "a": actor})
+
+    def arrive_x(self, a: str, tx: float, ty: float, from_x: float, side_hint: int = 0) -> float:
+        """Two characters never stand on exactly the same spot: the newcomer stops beside the other one."""
+        ha = self.cast(a)["h"]
+        for b, st in self.actors.items():
+            if b == a or st.get("gone"):
+                continue
+            hb = self.cast(b)["h"]
+            gap = min(ha * 0.45 + hb * 0.45, 290)
+            # bodies overlap on screen (same spot, or one standing right in front of the other one higher up)
+            if abs(st["x"] - tx) < gap * 0.8 and (ty - ha) < st["y"] and (st["y"] - hb) < ty:
+                side = side_hint or (-1 if from_x < tx else 1)
+                if from_x == tx and not side_hint:
+                    side = 1 if tx < W / 2 else -1
+                nx = st["x"] + side * gap
+                if not 30 <= nx <= W - 30:
+                    nx = st["x"] - side * gap
+                return nx
+        for q, pr in self.props.items():
+            if pr["holder"] or pr["eaten"] or self.S["props"][q]["size"] == "big":
+                continue
+            qx, qy = self.prop_pos(q, self.t)
+            if abs(qx - tx) < 60 and abs(qy - ty) < 40:
+                side = -1 if from_x < tx else 1
+                return tx + side * (self.S["props"][q]["w"] / 2 + self.cast(a)["h"] * 0.3)
+        return tx
+
+    # ---------- start ----------
+    def _start(self) -> None:
+        ep, S = self.ep, self.S
+        start = ep.get("start") or {}
+        if not isinstance(start, dict):
+            self.errs.append("start must be an object {name: mark}")
+            return
+        hero = S["hero"]
+        if hero not in start:
+            self.err("start", f"the hero {hero} must be in the episode")
+        if not any(r in start for r in S["rivals"]):
+            self.err("start", f"at least one of {S['rivals']} must be in the episode")
+        # props first (actors may stand on prop surfaces)
+        for name, m in start.items():
+            if self.is_prop(name):
+                if m not in self.marks:
+                    self.err("start", f"{name} starts at unknown mark {m!r}; marks: {sorted(self.marks)}")
+                    continue
+                if self.marks[m]["surf"] == "air":
+                    self.err("start", f"prop {name} cannot start in the air ({m})")
+                    continue
+                self.props[name] = {"holder": None, "broken": False, "eaten": False, "on": False, "home": m, "mark": m}
+                self.pstate[name] = [(0.0, 0)]
+        for name, m in start.items():
+            if self.is_prop(name) and name in self.props:
+                mk = self.marks[m]
+                sf = self.surfaces.get(mk["surf"])
+                if sf and sf["prop"] in self.props and sf["prop"] != name:
+                    hx, hy = self.marks[sf["home"]]["x"], self.marks[sf["home"]]["y"]
+                    self.anchors[name] = [(0.0, ("on", sf["prop"], mk["x"] - hx, mk["y"] - hy))]
+                elif sf:
+                    self.err("start", f"{name} starts on the {sf['prop']}, which is not in the episode")
+                    self.anchors[name] = [(0.0, ("at", float(mk["x"]), float(mk["y"])))]
+                else:
+                    self.anchors[name] = [(0.0, ("at", float(mk["x"]), float(mk["y"])))]
+        # props that share a mark are spread a little so they do not overlap
+        seen: dict[str, int] = {}
+        for name in list(self.props):
+            m = self.props[name]["home"]
+            i = seen.get(m, 0)
+            seen[m] = i + 1
+            if i:
+                a = self.anchors[name][0][1]
+                off = 90 * ((i + 1) // 2) * (1 if i % 2 else -1)
+                self.anchors[name][0] = (0.0, (a[0], a[1] + off, *a[2:]) if a[0] == "at" else (a[0], a[1], a[2] + off, a[3]))
+        for name, m in start.items():
+            if self.is_prop(name):
+                continue
+            if not self.is_actor(name):
+                self.err("start", f"{name!r} is not a character or prop of this series")
+                continue
+            if m not in self.marks:
+                self.err("start", f"{name} starts at unknown mark {m!r}; marks: {sorted(self.marks)}")
+                continue
+            c = self.cast(name)
+            if c.get("fixed") and m != c.get("home"):
+                self.err("start", f"{name} is fixed to the wall and can only be at mark {c.get('home')!r}")
+                continue
+            if self.marks[m]["surf"] == "air" and not c.get("can_fly"):
+                self.err("start", f"{name} cannot fly, so it cannot start at {m}")
+                continue
+            if c.get("fixed") is None and self.marks[m]["surf"] == "wall":
+                self.err("start", f"only fixed characters live on mark {m}")
+                continue
+            msg = self.surface_ok(m)
+            if msg:
+                self.err("start", msg)
+                continue
+            x, y = self.mark_pos(m)
+            x = self.arrive_x(name, x, y, x - 1)
+            self.actors[name] = {"mark": m, "x": x, "y": y, "surf": self.marks[m]["surf"], "facing": 1 if x < W / 2 else -1,
+                                 "held": None, "hidden": False, "gone": False, "rest": "fly" if self.marks[m]["surf"] == "air" else "idle"}
+            self.segs[name] = []
+            self.exprs[name] = [(0.0, "smug" if name in S["rivals"] and name != "tap" else "neutral")]
+        for lead in [hero] + [r for r in S["rivals"] if r in self.actors][:1]:
+            st = self.actors.get(lead)
+            if st and not self.onscreen(st["x"], st["y"] - 10):
+                self.err("start", f"{lead} must be on screen in the first second (not at an off_ mark)")
+        # face each other at the start
+        names = list(self.actors)
+        for a in names:
+            others = [b for b in names if b != a]
+            if others:
+                o = self.actors[others[0]]
+                self.actors[a]["facing"] = 1 if o["x"] >= self.actors[a]["x"] else -1
+        self.start_facing = {a: st["facing"] for a, st in self.actors.items()}
+        self.start_pos = {a: (st["x"], st["y"]) for a, st in self.actors.items()}
+
+    # ---------- run ----------
+    def run(self) -> None:
+        if not self.set:
+            return
+        beats = self.ep.get("beats")
+        if not isinstance(beats, list):
+            self.errs.append("beats must be a list")
+            return
+        if not MIN_BEATS <= len(beats) <= MAX_BEATS:
+            self.errs.append(f"need {MIN_BEATS}-{MAX_BEATS} beats, got {len(beats)}")
+        for bi, b in enumerate(beats):
+            acts = b.get("actions") if isinstance(b, dict) else None
+            if not isinstance(acts, list) or not acts:
+                self.err(f"beat {bi + 1}", "needs a non-empty actions list")
+                continue
+            if len(acts) > 8:
+                self.err(f"beat {bi + 1}", f"at most 8 actions per beat, got {len(acts)}")
+            b0 = self.t
+            prev_start = self.t
+            end = self.t
+            for ai, a in enumerate(acts):
+                where = f"beat {bi + 1} action {ai + 1}"
+                if not isinstance(a, dict) or a.get("verb") not in VERBS:
+                    self.err(where, f"unknown verb {a.get('verb') if isinstance(a, dict) else a!r}; verbs: {sorted(VERBS)}")
+                    continue
+                if bi == 0 and ai == 0 and a["verb"] not in VISIBLE:
+                    self.err(where, "the first action must be a visible action by a character (the conflict in second one), "
+                                    "not a pause/sfx/camera move")
+                t0 = prev_start if (a.get("together") and ai > 0) else end if ai else self.t
+                if a.get("together") and ai == 0 and bi > 0:
+                    t0 = self.beats[-1]["t0"] if self.beats else self.t
+                self.t = t0
+                d = self.act(a, where, t0)
+                prev_start = t0
+                end = max(end, t0 + d)
+                self.t = end
+            self.beats.append({"t0": round(b0, 3), "t1": round(end, 3), "what": str(b.get("what", ""))[:120]})
+            if end - b0 > 9:
+                self.err(f"beat {bi + 1}", f"too long ({end - b0:.1f} s); keep each beat under 9 s")
+        total = self.t + END_HOLD
+        if not MIN_S <= total <= MAX_S:
+            self.errs.append(f"episode runs {total:.1f} s; it must be {MIN_S:.0f}-{MAX_S:.0f} s "
+                             "(use dur on react/pause beats or add/remove actions)")
+        if beats and isinstance(beats[-1], dict):
+            last = [a for a in beats[-1].get("actions", []) if isinstance(a, dict)]
+            if not any(a.get("verb") in ("react", "eat", "slip", "prop_break") for a in last):
+                self.errs.append("the last beat must end on a visible button gag (a react, slip, eat or prop_break)")
+        self.total = total
+
+    # ---------- verbs ----------
+    def _actor(self, a: dict, key: str, where: str, movable: bool = False) -> str | None:
+        n = a.get(key)
+        if not self.is_actor(n):
+            self.err(where, f"{key} {n!r} is not a character; cast: {sorted(self.S['cast'])}")
+            return None
+        if n not in self.actors:
+            self.err(where, f"{n} is not in this episode (add it to start)")
+            return None
+        if movable and self.cast(n).get("fixed"):
+            self.err(where, f"{n} is fixed to the wall and cannot move; it can only react")
+            return None
+        return n
+
+    def _prop(self, a: dict, key: str, where: str) -> str | None:
+        n = a.get(key)
+        if not self.is_prop(n):
+            self.err(where, f"{key} {n!r} is not a prop; props: {sorted(self.S['props'])}")
+            return None
+        if n not in self.props:
+            self.err(where, f"prop {n} is not in this episode (add it to start)")
+            return None
+        if self.props[n]["eaten"]:
+            self.err(where, f"{n} was already eaten")
+            return None
+        return n
+
+    def _dur(self, a: dict, default: float, lo: float, hi: float) -> float:
+        d = a.get("dur")
+        if isinstance(d, (int, float)) and not isinstance(d, bool):
+            return float(min(hi, max(lo, d)))
+        return default
+
+    def _expr_opt(self, a: dict, actor: str | None, where: str, t: float) -> None:
+        e = a.get("expr")
+        if e is None or actor is None:
+            return
+        if e not in EXPRS:
+            self.err(where, f"expression {e!r} not in {EXPRS}")
+            return
+        self.set_expr(actor, t, e)
+
+    def act(self, a: dict, where: str, t0: float) -> float:
+        v = a["verb"]
+        req, opt, _ = VERBS[v]
+        for k in req:
+            if k not in a:
+                self.err(where, f"{v} needs {k}")
+                return 0.3
+        for k in a:
+            if k not in req + opt + COMMON:
+                self.err(where, f"{v} has unknown field {k!r} (allowed: {req + opt + COMMON})")
+        d = getattr(self, "v_" + v)(a, where, t0)
+        for n, st in self.actors.items():   # the pose each character rests in after its latest segment
+            if self.segs[n] and "rest" not in self.segs[n][-1]:
+                self.segs[n][-1]["rest"] = "fly" if self.cast(n).get("flier_only") else st["rest"]
+        return d
+
+    def _move(self, n: str, to: str, where: str, t0: float, gait: str, fly: bool = False) -> float | None:
+        st, c = self.actors[n], self.cast(n)
+        if to not in self.marks:
+            self.err(where, f"unknown mark {to!r}; marks: {sorted(self.marks)}")
+            return None
+        msg = self.surface_ok(to)
+        if msg:
+            self.err(where, msg)
+            return None
+        mk = self.marks[to]
+        if not fly:
+            if mk["surf"] == "air":
+                self.err(where, f"{n} cannot walk into the air ({to}); use fly_to (fliers) or jump")
+                return None
+            if mk["surf"] != st["surf"]:
+                tx, ty = self.mark_pos(to)
+                if mk["surf"] != "wall" and st["surf"] != "air" and st["y"] - ty <= c["jump_h"] and abs(tx - st["x"]) <= 620:
+                    return self.v_jump({"verb": "jump", "actor": n, "to": to}, where, t0)   # a hop up/down, automatically
+                self.err(where, f"{to} is on a different surface ({mk['surf']}) than {n} ({st['surf']}) and too high to jump"
+                                + ("; use fly_to" if c.get("can_fly") else ""))
+                return None
+        tx, ty = self.mark_pos(to)
+        tx = self.arrive_x(n, tx, ty, st["x"])
+        dist = math.hypot(tx - st["x"], ty - st["y"])
+        if fly:
+            sp = c["speed"].get("fly", 500)
+        else:
+            if gait not in ("walk", "run", "sneak"):
+                self.err(where, f"gait must be walk, run or sneak, not {gait!r}")
+                gait = "walk"
+            sp = c["speed"].get(gait, 200)
+        d = max(0.5, dist / sp) + 0.3
+        if self.busy(n, t0, t0 + d, where):
+            return None
+        fx_, fy_ = st["x"], st["y"]
+        facing = st["facing"] if abs(tx - fx_) < 2 else (1 if tx > fx_ else -1)
+        self.seg(n, k="fly" if fly else "move", gait="fly" if fly else gait, t0=t0, t1=t0 + d, fr=(fx_, fy_), to=(tx, ty), facing=facing)
+        st.update(mark=to, x=tx, y=ty, surf=mk["surf"], facing=facing, hidden=False, gone=not self.onscreen(tx, ty - 10),
+                  rest="fly" if mk["surf"] == "air" else "idle")
+        return d
+
+    def v_walk_to(self, a, where, t0):
+        n = self._actor(a, "actor", where, movable=True)
+        if not n:
+            return 0.3
+        if self.cast(n).get("flier_only"):
+            self.err(where, f"{n} only flies; use fly_to")
+            return 0.3
+        if self.actors[n]["surf"] == "air":
+            self.err(where, f"{n} is in the air; use fly_to to land")
+            return 0.3
+        self._expr_opt(a, n, where, t0)
+        d = self._move(n, a["to"], where, t0, a.get("gait", "walk"))
+        if d and a.get("gait") == "run":
+            self.add_fx("lines", t0 + 0.15, t0 + d - 0.2, actor=n)
+        return d or 0.3
+
+    def v_fly_to(self, a, where, t0):
+        n = self._actor(a, "actor", where, movable=True)
+        if not n:
+            return 0.3
+        if not self.cast(n).get("can_fly"):
+            self.err(where, f"{n} cannot fly; use walk_to or jump")
+            return 0.3
+        self._expr_opt(a, n, where, t0)
+        d = self._move(n, a["to"], where, t0, "fly", fly=True)
+        if d:
+            self.cue(t0 + 0.05, "whoosh", dur=0.3)
+        return d or 0.3
+
+    def v_jump(self, a, where, t0):
+        n = self._actor(a, "actor", where, movable=True)
+        if not n:
+            return 0.3
+        st, c = self.actors[n], self.cast(n)
+        if c.get("flier_only") or st["surf"] == "air":
+            self.err(where, f"{n} is flying; use fly_to")
+            return 0.3
+        self._expr_opt(a, n, where, t0)
+        to = a.get("to")
+        if to is None:
+            d = 0.85
+            if self.busy(n, t0, t0 + d, where):
+                return 0.3
+            self.seg(n, k="jump", t0=t0, t1=t0 + d, fr=(st["x"], st["y"]), to=(st["x"], st["y"]), facing=st["facing"], apex=150)
+        else:
+            if to not in self.marks:
+                self.err(where, f"unknown mark {to!r}")
+                return 0.3
+            msg = self.surface_ok(to)
+            if msg:
+                self.err(where, msg)
+                return 0.3
+            if self.marks[to]["surf"] in ("air", "wall"):
+                self.err(where, f"{n} cannot jump into {to} ({self.marks[to]['surf']})")
+                return 0.3
+            tx, ty = self.mark_pos(to)
+            tx = self.arrive_x(n, tx, ty, st["x"])
+            up = st["y"] - ty
+            if up > c["jump_h"]:
+                self.err(where, f"{to} is {up:.0f} px up; {n} can jump at most {c['jump_h']} px")
+                return 0.3
+            if abs(tx - st["x"]) > 620:
+                self.err(where, f"{to} is too far to jump from where {n} is; walk closer first")
+                return 0.3
+            d = 0.95 + abs(tx - st["x"]) / 1400
+            if self.busy(n, t0, t0 + d, where):
+                return 0.3
+            facing = st["facing"] if abs(tx - st["x"]) < 2 else (1 if tx > st["x"] else -1)
+            self.seg(n, k="jump", t0=t0, t1=t0 + d, fr=(st["x"], st["y"]), to=(tx, ty), facing=facing, apex=max(0, up) + 140)
+            st.update(mark=to, x=tx, y=ty, surf=self.marks[to]["surf"], facing=facing, hidden=False, rest="idle")
+        self.cue(t0 + 0.16, "boing", actor=n)
+        self.cue(t0 + d - 0.18, "thud", actor=n, soft=True)
+        self.add_fx("dust", t0 + d - 0.18, t0 + d + 0.35, st["x"], st["y"])
+        return d
+
+    def v_slip(self, a, where, t0):
+        n = self._actor(a, "actor", where, movable=True)
+        if not n:
+            return 0.3
+        st = self.actors[n]
+        if st["surf"] == "air" or self.cast(n).get("flier_only"):
+            self.err(where, f"{n} is flying and cannot slip")
+            return 0.3
+        d = self._dur(a, 1.8, 1.4, 3.0)
+        if self.busy(n, t0, t0 + d, where):
+            return 0.3
+        self.seg(n, k="slip", t0=t0, t1=t0 + d, fr=(st["x"], st["y"]), to=(st["x"], st["y"]), facing=st["facing"])
+        self.set_expr(n, t0, "shocked")
+        self.set_expr(n, t0 + 0.4 * d, "dizzy")
+        if a.get("expr") in EXPRS:
+            self.set_expr(n, t0 + d - 0.05, a["expr"])
+        self.cue(t0, "slide_up")
+        self.cue(t0 + 0.3, "thud", actor=n)
+        self.cue(t0 + 0.4, "twinkle")
+        self.add_fx("stars", t0 + 0.35, t0 + d, actor=n)
+        self.add_fx("dust", t0 + 0.28, t0 + 0.7, st["x"], st["y"])
+        self.shakes.append({"t": t0 + 0.3, "amp": 10, "dur": 0.3})
+        if st["held"]:   # a held prop goes flying
+            p = st["held"]
+            px, py = st["x"] + st["facing"] * 160, st["y"]
+            self.anchors[p].append((t0 + 0.1, ("fly", t0 + 0.1, t0 + 0.6, (st["x"], st["y"] - 200), (px, py), 220)))
+            self.anchors[p].append((t0 + 0.6, ("at", px, py)))
+            self.props[p]["holder"] = None
+            st["held"] = None
+        return d
+
+    # ---------- automatic approach / drop (cartoon common sense the writer does not have to spell out) ----------
+    def _surface_at(self, x: float, y: float, prop: str | None = None) -> str | None:
+        if prop and self.props.get(prop, {}).get("mark"):
+            return self.marks[self.props[prop]["mark"]]["surf"]
+        best = None
+        for m, mk in self.marks.items():
+            if mk["surf"] in ("air",) or self.surface_ok(m):
+                continue
+            mx, my = self.mark_pos(m)
+            if abs(my - y) < 25 and (best is None or abs(mx - x) < best[0]):
+                best = (abs(mx - x), mk["surf"])
+        return best[1] if best else None
+
+    def _approach(self, n: str, ox: float, oy: float, ow: float, where: str, t0: float, prop: str | None = None) -> float | None:
+        """walk, hop or fly next to a thing standing at (ox, oy). Returns the seconds it took, None if impossible."""
+        st, c = self.actors[n], self.cast(n)
+        if c.get("fixed"):
+            return None
+        surf = self._surface_at(ox, oy, prop)
+        side = -1 if st["x"] < ox else 1
+        gx = None
+        for sd in (side, -side):   # the near side first; if someone stands there, the far side
+            g = min(max(ox + sd * (ow / 2 + c["h"] * 0.3), 40), W - 40)
+            g2 = self.arrive_x(n, g, oy, st["x"], side_hint=sd)
+            if abs(g2 - ox) - ow / 2 <= c["reach"]:
+                gx = g2
+                break
+        if gx is None:
+            return None
+        dist = math.hypot(gx - st["x"], oy - st["y"])
+        if surf and surf == st["surf"] and surf not in ("air", "wall") and not c.get("flier_only"):
+            k, d = "move", max(0.5, abs(gx - st["x"]) / c["speed"].get("walk", 200)) + 0.3
+        elif (surf and surf not in ("air", "wall") and not c.get("flier_only") and st["surf"] != "air"
+              and st["y"] - oy <= c["jump_h"] and abs(gx - st["x"]) <= 620):
+            k, d = "jump", 0.95 + abs(gx - st["x"]) / 1400
+        elif c.get("can_fly"):
+            k, d = "fly", max(0.5, dist / c["speed"].get("fly", 500)) + 0.3
+        else:
+            return None
+        if self.busy(n, t0, t0 + d, where):
+            return None
+        facing = st["facing"] if abs(gx - st["x"]) < 2 else (1 if gx > st["x"] else -1)
+        if k == "jump":
+            self.seg(n, k="jump", t0=t0, t1=t0 + d, fr=(st["x"], st["y"]), to=(gx, oy), facing=facing, apex=max(0, st["y"] - oy) + 140)
+            self.cue(t0 + 0.16, "boing", actor=n)
+            self.cue(t0 + d - 0.18, "thud", actor=n, soft=True)
+        else:
+            self.seg(n, k=k, gait="fly" if k == "fly" else "walk", t0=t0, t1=t0 + d, fr=(st["x"], st["y"]), to=(gx, oy), facing=facing)
+        landed_air = k == "fly" and (not surf or surf == "air")
+        st.update(x=gx, y=oy, surf=surf if surf else st["surf"], facing=facing, hidden=False,
+                  mark=self.props[prop]["mark"] if prop and self.props.get(prop) else None,
+                  rest="fly" if landed_air or c.get("flier_only") else "idle")
+        self.segs[n][-1]["rest"] = st["rest"]
+        return d
+
+    def _drop(self, n: str, t0: float) -> None:
+        """a character that needs its hands lets go of what it holds (it falls next to it)"""
+        st = self.actors[n]
+        p = st["held"]
+        if not p:
+            return
+        if st["surf"] == "air":
+            ground = max((self.mark_pos(m)[1] for m, mk in self.marks.items() if mk["surf"] not in ("air", "wall")
+                          and not m.startswith("off_") and not self.surface_ok(m)), default=H - 200)
+            land = (st["x"], ground)
+        else:
+            land = (st["x"] + st["facing"] * -70, st["y"])
+        self.anchors[p].append((t0, ("fly", t0, t0 + 0.35, None, land, 30)))
+        self.anchors[p].append((t0 + 0.35, ("at", land[0], land[1])))
+        self.props[p].update(holder=None, mark=None)
+        st["held"] = None
+        self.cue(t0 + 0.35, "thud", soft=True)
+
+    def _reach_or_approach(self, n: str, p: str, where: str, t0: float) -> float | None:
+        P = self.S["props"][p]
+        px, py = self.prop_pos(p, t0)
+        if self.can_reach(n, px, py, P["h"], P["w"], p):
+            return 0.0
+        d = self._approach(n, px, py, P["w"], where, t0, p)
+        if d is None or not self.can_reach(n, px, py, P["h"], P["w"], p):
+            self.err(where, f"{n} cannot get to {p} (it is out of reach and {n} cannot walk, jump or fly there); "
+                            f"move {n} first (nearest mark to {p}: {self.nearest_mark(px, py, n)})")
+            return None
+        return d
+
+    def v_grab(self, a, where, t0):
+        n = self._actor(a, "actor", where, movable=False)
+        p = self._prop(a, "prop", where)
+        if not n or not p:
+            return 0.3
+        st, c, P = self.actors[n], self.cast(n), self.S["props"][p]
+        if c.get("lift") in (None, "none"):
+            self.err(where, f"{n} has no hands and cannot grab")
+            return 0.3
+        if P["size"] == "big" and c.get("lift") != "big":
+            self.err(where, f"{p} is too big for {n} to lift")
+            return 0.3
+        holder = self.props[p]["holder"]
+        if holder == n:
+            self.err(where, f"{n} already holds {p}")
+            return 0.3
+        for b, sb in self.actors.items():
+            if b != n and sb["surf"] in self.surfaces and self.surfaces[sb["surf"]]["prop"] == p:
+                self.err(where, f"{b} is standing on the {p}; it cannot be carried off now")
+                return 0.3
+        t_start = t0
+        if st["held"]:
+            self._drop(n, t0)
+        if holder:
+            ho = self.actors[holder]
+            if math.hypot(ho["x"] - st["x"], ho["y"] - st["y"]) > c["reach"] + 0.6 * self.cast(holder)["h"] + 60:
+                d0 = self._approach(n, ho["x"], ho["y"], self.cast(holder)["h"] * 0.6, where, t0)
+                if d0 is None:
+                    self.err(where, f"{holder} holds {p} and {n} cannot get to {holder}")
+                    return 0.3
+                t0 += d0
+        else:
+            d0 = self._reach_or_approach(n, p, where, t0)
+            if d0 is None:
+                return 0.3
+            t0 += d0
+        d = 0.65
+        if self.busy(n, t0, t0 + d, where):
+            return 0.3
+        px, _ = self.prop_pos(p, t0) if not holder else (self.actors[holder]["x"], 0)
+        facing = st["facing"] if abs(px - st["x"]) < 20 else (1 if px > st["x"] else -1)
+        self._expr_opt(a, n, where, t0)
+        self.seg(n, k="grab", t0=t0, t1=t0 + d, fr=(st["x"], st["y"]), to=(st["x"], st["y"]), facing=facing)
+        st["facing"] = facing
+        if holder:
+            self.actors[holder]["held"] = None
+            self.set_expr(holder, t0 + 0.3, "shocked")
+        if P["size"] == "big" and not holder:
+            px, py = self.prop_pos(p, t0)
+            self.anchors[p].append((t0 + 0.3, ("held", n, px - st["x"], st["y"])))
+            self.props[p]["mark"] = None
+        else:
+            self.anchors[p].append((t0 + 0.3, ("held", n)))
+        self.props[p]["holder"] = n
+        self.props[p]["mark"] = None
+        st["held"] = p
+        self.cue(t0 + 0.3, "pop")
+        return d + (t0 - t_start)
+
+    def _target_xy(self, at, where) -> tuple[float, float, str | None] | None:
+        if self.is_actor(at) and at in self.actors:
+            st = self.actors[at]
+            return st["x"], st["y"], at
+        if isinstance(at, str) and at in self.marks:
+            if self.marks[at]["surf"] in ("air",):
+                self.err(where, f"cannot throw at {at}: nothing to land on in the air")
+                return None
+            msg = self.surface_ok(at)
+            if msg:
+                self.err(where, msg)
+                return None
+            x, y = self.mark_pos(at)
+            return x, y, None
+        if self.is_prop(at) and at in self.props and not self.props[at]["eaten"]:
+            if self.props[at]["holder"]:
+                h = self.actors[self.props[at]["holder"]]
+                return h["x"], h["y"], self.props[at]["holder"]
+            x, y = self.prop_pos(at, self.t)
+            return x, y, "prop:" + at
+        self.err(where, f"target {at!r} is not a character, prop or mark in the episode")
+        return None
+
+    def v_throw(self, a, where, t0):
+        n = self._actor(a, "actor", where)
+        p = self._prop(a, "prop", where)
+        if not n or not p:
+            return 0.3
+        st = self.actors[n]
+        if self.props[p]["holder"] != n:
+            self.err(where, f"{n} must grab {p} before throwing it")
+            return 0.3
+        tg = self._target_xy(a.get("at"), where)
+        if not tg:
+            return 0.3
+        tx, ty, ta = tg
+        if ta == n:
+            self.err(where, f"{n} cannot throw at itself")
+            return 0.3
+        tprop = ta[5:] if ta and ta.startswith("prop:") else None
+        if tprop:
+            ta = None
+            if tprop == p:
+                self.err(where, f"cannot throw {p} at itself")
+                return 0.3
+        d = 0.95
+        if self.busy(n, t0, t0 + d, where):
+            return 0.3
+        facing = st["facing"] if abs(tx - st["x"]) < 20 else (1 if tx > st["x"] else -1)
+        self._expr_opt(a, n, where, t0)
+        self.seg(n, k="throw", t0=t0, t1=t0 + d, fr=(st["x"], st["y"]), to=(st["x"], st["y"]), facing=facing)
+        st["facing"] = facing
+        rel = t0 + 0.45
+        dist = math.hypot(tx - st["x"], ty - st["y"])
+        fl = min(0.9, max(0.35, dist / 1500))
+        hit_y = ty - (self.cast(ta)["h"] * 0.6 if ta else 0)
+        land = (tx + (facing * 70 if ta else 0), ty)
+        if ta and self.cast(ta).get("fixed"):   # things thrown at a wall fixture stick on it (a towel drapes over the tap)
+            hit_y = ty - self.cast(ta)["h"] * 0.35
+            land = (tx, ty + 10)
+        self.anchors[p].append((rel, ("fly", rel, rel + fl, None, (tx, hit_y), 160 + dist * 0.15)))
+        self.anchors[p].append((rel + fl, ("at", land[0], land[1])))
+        self.props[p]["holder"] = None
+        self.props[p]["mark"] = None if ta else a.get("at")
+        st["held"] = None
+        self.cue(rel - 0.05, "whoosh", dur=fl)
+        if ta:
+            self.hits.append({"actor": ta, "t": rel + fl, "dir": facing})
+            self.set_expr(ta, rel + fl, "dizzy")
+            self.cue(rel + fl, "bonk")
+            self.add_fx("bang", rel + fl, rel + fl + 0.3, tx, hit_y)
+            self.add_fx("stars", rel + fl + 0.1, rel + fl + 1.3, actor=ta)
+            self.shakes.append({"t": rel + fl, "amp": 12, "dur": 0.3})
+        elif tprop:   # a hit prop rocks; a breakable one breaks
+            hp = self.S["props"][tprop]
+            self.add_fx("bang", rel + fl, rel + fl + 0.3, tx, ty - hp["h"] * 0.5)
+            if hp.get("breakable") and not self.props[tprop]["broken"]:
+                self.props[tprop]["broken"] = True
+                self.pstate[tprop].append((rel + fl, 1))
+                self.cue(rel + fl, "smash" if hp["size"] != "big" else "crash")
+                self.add_fx("debris", rel + fl, rel + fl + 0.8, tx, ty - hp["h"] * 0.5)
+                self.shakes.append({"t": rel + fl, "amp": 10, "dur": 0.3})
+            else:
+                self.cue(rel + fl, "bonk")
+        else:
+            self.cue(rel + fl, "thud", soft=True)
+        return d
+
+    def v_place(self, a, where, t0):
+        n = self._actor(a, "actor", where)
+        p = self._prop(a, "prop", where)
+        if not n or not p:
+            return 0.3
+        st = self.actors[n]
+        if self.props[p]["holder"] != n:
+            self.err(where, f"{n} must be holding {p} to place it")
+            return 0.3
+        to = a.get("to")
+        if to not in self.marks:
+            self.err(where, f"unknown mark {to!r}")
+            return 0.3
+        mk = self.marks[to]
+        if mk["surf"] == "air":
+            self.err(where, f"cannot place {p} in the air")
+            return 0.3
+        msg = self.surface_ok(to)
+        if msg:
+            self.err(where, msg)
+            return 0.3
+        tx, ty = self.mark_pos(to)
+        plug = None
+        if mk["surf"] == "wall":   # plugging the tap etc.: the prop goes into the fixture's spout
+            for b, sb in self.actors.items():
+                if self.cast(b).get("fixed") and sb.get("mark") == to and self.cast(b).get("plug"):
+                    plug = (tx + self.cast(b)["plug"][0], ty + self.cast(b)["plug"][1] + self.S["props"][p]["h"])
+        P = self.S["props"][p]
+        if not self.can_reach(n, tx, ty, P["h"], P["w"]) and abs(tx - st["x"]) > self.cast(n)["reach"] + 160:
+            self.err(where, f"{to} is out of {n}'s reach; move next to it first")
+            return 0.3
+        sf = self.surfaces.get(mk["surf"])
+        if sf and sf["prop"] == p:
+            self.err(where, f"cannot place {p} on itself")
+            return 0.3
+        d = 0.75
+        if self.busy(n, t0, t0 + d, where):
+            return 0.3
+        facing = st["facing"] if abs(tx - st["x"]) < 20 else (1 if tx > st["x"] else -1)
+        self._expr_opt(a, n, where, t0)
+        self.seg(n, k="place", t0=t0, t1=t0 + d, fr=(st["x"], st["y"]), to=(st["x"], st["y"]), facing=facing)
+        st["facing"] = facing
+        if sf:
+            hx, hy = self.marks[sf["home"]]["x"], self.marks[sf["home"]]["y"]
+            anc = ("on", sf["prop"], mk["x"] - hx, mk["y"] - hy)
+        else:
+            anc = ("at", *(plug or (tx, ty if mk["surf"] != "wall" else ty + 10)))
+        self.anchors[p].append((t0 + 0.2, ("fly", t0 + 0.2, t0 + 0.55, None, (tx, ty - P["h"] / 2), 50)))
+        self.anchors[p].append((t0 + 0.55, anc))
+        self.props[p]["holder"] = None
+        self.props[p]["mark"] = to
+        st["held"] = None
+        self.cue(t0 + 0.55, "clank" if p in ("lid", "kiosk", "alarm_clock") else "pop")
+        return d
+
+    def v_eat(self, a, where, t0):
+        n = self._actor(a, "actor", where)
+        p = self._prop(a, "prop", where)
+        if not n or not p:
+            return 0.3
+        if not self.S["props"][p].get("edible"):
+            self.err(where, f"{p} is not edible")
+            return 0.3
+        if self.cast(n).get("lift") in (None, "none"):
+            self.err(where, f"{n} cannot eat")
+            return 0.3
+        st = self.actors[n]
+        holder = self.props[p]["holder"]
+        if holder not in (None, n):
+            self.err(where, f"{holder} is holding {p}; grab it first")
+            return 0.3
+        t_start = t0
+        if holder is None:
+            if st["held"]:
+                self._drop(n, t0)
+            d0 = self._reach_or_approach(n, p, where, t0)
+            if d0 is None:
+                return 0.3
+            t0 += d0
+        d = self._dur(a, 1.5, 1.0, 2.5)
+        if self.busy(n, t0, t0 + d, where):
+            return 0.3
+        self.seg(n, k="eat", t0=t0, t1=t0 + d, fr=(st["x"], st["y"]), to=(st["x"], st["y"]), facing=st["facing"])
+        if holder is None:
+            self.anchors[p].append((t0 + 0.15, ("held", n)))
+        self.props[p].update(eaten=True, holder=None)
+        st["held"] = None
+        self.pstate[p].append((t0 + 0.15, 3))      # 3 = being eaten (shrinks)
+        self.pstate[p].append((t0 + d - 0.2, 9))   # 9 = gone
+        self.set_expr(n, t0, a.get("expr") if a.get("expr") in EXPRS else "happy")
+        for i in range(3):
+            self.cue(t0 + 0.25 + i * (d - 0.6) / 3, "munch")
+        self.cue(t0 + d - 0.25, "gulp")
+        self.add_fx("crumbs", t0 + 0.2, t0 + d, actor=n)
+        return d + (t0 - t_start)
+
+    def v_chase(self, a, where, t0):
+        n = self._actor(a, "actor", where, movable=True)
+        tg = self._actor(a, "target", where, movable=True)
+        if not n or not tg:
+            return 0.3
+        if n == tg:
+            self.err(where, "cannot chase itself")
+            return 0.3
+        to = a.get("to")
+        if to not in self.marks:
+            self.err(where, f"unknown mark {to!r}")
+            return 0.3
+        A, B = self.actors[n], self.actors[tg]
+        airy = self.marks[to]["surf"] == "air"
+        for who, st in ((n, A), (tg, B)):
+            c = self.cast(who)
+            if airy and not c.get("can_fly"):
+                self.err(where, f"{who} cannot fly to {to}")
+                return 0.3
+            if not airy and c.get("flier_only"):
+                pass
+            elif not airy and st["surf"] != self.marks[to]["surf"] and not c.get("can_fly"):
+                self.err(where, f"{who} is on {st['surf']}, not on the same surface as {to}; use jump first")
+                return 0.3
+        msg = self.surface_ok(to)
+        if msg:
+            self.err(where, msg)
+            return 0.3
+        tx, ty = self.mark_pos(to)
+        cb, ca = self.cast(tg), self.cast(n)
+        fly_b = airy or cb.get("flier_only") or B["surf"] == "air"
+        fly_a = airy or ca.get("flier_only") or A["surf"] == "air"
+        dist_b = math.hypot(tx - B["x"], ty - B["y"])
+        spb = cb["speed"].get("fly" if fly_b else "run", 400)
+        db = max(0.6, dist_b / spb) + 0.3
+        d = db + 0.4
+        if self.busy(n, t0, t0 + d, where) or self.busy(tg, t0, t0 + d, where):
+            return 0.3
+        dirn = 1 if tx >= B["x"] else -1
+        if abs(tx - B["x"]) < 2:
+            dirn = 1 if tx >= A["x"] else -1
+        ax = tx - dirn * (ca["h"] * 0.45 + cb["h"] * 0.45 + 30)
+        if not self.onscreen(tx, ty - 10):
+            ax = tx - dirn * 60
+        self.seg(tg, k="fly" if fly_b else "move", gait="fly" if fly_b else "run", t0=t0, t1=t0 + db, fr=(B["x"], B["y"]), to=(tx, ty), facing=dirn)
+        self.seg(n, k="fly" if fly_a else "move", gait="fly" if fly_a else "run", t0=t0 + 0.3, t1=t0 + d, fr=(A["x"], A["y"]), to=(ax, ty), facing=dirn)
+        B.update(mark=to, x=tx, y=ty, surf=self.marks[to]["surf"], facing=dirn, hidden=False, gone=not self.onscreen(tx, ty - 10), rest="fly" if fly_b and airy else "idle")
+        A.update(mark=to, x=ax, y=ty, surf=self.marks[to]["surf"], facing=dirn, hidden=False, gone=not self.onscreen(ax, ty - 10), rest="fly" if fly_a and airy else "idle")
+        self.set_expr(tg, t0, "scared")
+        self.set_expr(n, t0, a.get("expr") if a.get("expr") in EXPRS else "angry")
+        self.add_fx("lines", t0 + 0.1, t0 + db, actor=tg)
+        self.add_fx("lines", t0 + 0.4, t0 + d, actor=n)
+        self.cue(t0, "whoosh", dur=0.35)
+        self.cue(t0 + 0.05, "chase_sting")
+        return d
+
+    def v_hide(self, a, where, t0):
+        n = self._actor(a, "actor", where, movable=True)
+        p = self._prop(a, "behind", where)
+        if not n or not p:
+            return 0.3
+        st, c = self.actors[n], self.cast(n)
+        if self.props[p]["holder"]:
+            self.err(where, f"{p} is being carried; cannot hide behind it")
+            return 0.3
+        px, py = self.prop_pos(p, t0)
+        if abs(py - st["y"]) > 40:
+            self.err(where, f"{p} is not on the same surface as {n}")
+            return 0.3
+        if self.S["props"][p]["h"] < c["h"] * 0.45:
+            self.err(where, f"{p} is too small to hide {n}")
+            return 0.3
+        dist = abs(px - st["x"])
+        d = max(0.4, dist / c["speed"].get("sneak", 150)) * 0.6 + 0.6
+        if self.busy(n, t0, t0 + d, where):
+            return 0.3
+        facing = st["facing"] if abs(px - st["x"]) < 2 else (1 if px > st["x"] else -1)
+        self.seg(n, k="hide", gait="sneak", t0=t0, t1=t0 + d, fr=(st["x"], st["y"]), to=(px, py), facing=facing)
+        st.update(mark=self.props[p].get("mark"), x=px, y=py, facing=facing, hidden=True, rest="sneak")
+        self._expr_opt(a, n, where, t0)
+        self.cue(t0 + 0.1, "whoosh", dur=0.2)
+        return d
+
+    def v_react(self, a, where, t0):
+        n = self._actor(a, "actor", where)
+        if not n:
+            return 0.3
+        e = a.get("expr")
+        if e not in EXPRS:
+            self.err(where, f"expression {e!r} not in {EXPRS}")
+            return 0.3
+        pose = a.get("pose")
+        if pose is not None and pose not in REACT_POSES:
+            self.err(where, f"react pose {pose!r} not in {REACT_POSES}")
+            pose = None
+        st = self.actors[n]
+        if self.cast(n).get("fixed") and pose not in (None, "idle"):
+            pose = None
+        default = {"shocked": 1.0, "sleepy": 1.8, "smug": 1.3, "angry": 1.3, "happy": 1.2, "sad": 1.4,
+                   "scared": 1.2, "dizzy": 1.4, "suspicious": 1.3, "determined": 1.0, "neutral": 0.8}[e]
+        d = self._dur(a, default, 0.6, 3.5)
+        if self.busy(n, t0, t0 + d, where):
+            return 0.3
+        if st["surf"] == "air" and pose in ("sit", "lie"):
+            pose = None
+        # look at the nearest other character
+        others = [(abs(o["x"] - st["x"]), b) for b, o in self.actors.items() if b != n and not o.get("gone")]
+        facing = st["facing"]
+        if others:
+            o = self.actors[min(others)[1]]
+            if abs(o["x"] - st["x"]) > 40 and not self.cast(n).get("fixed"):
+                facing = 1 if o["x"] > st["x"] else -1
+        self.seg(n, k="react", expr=e, pose=pose, t0=t0, t1=t0 + d, fr=(st["x"], st["y"]), to=(st["x"], st["y"]), facing=facing)
+        st["facing"] = facing
+        st["rest"] = "fly" if st["surf"] == "air" else (pose if pose in ("sit", "lie", "sneak") else ("sit" if e == "sleepy" else "idle"))
+        self.set_expr(n, t0, e)
+        self.cue(t0 + 0.05, "grunt", actor=n, expr=e, dur=min(d, 1.4))
+        if e in ("shocked",):
+            self.cue(t0, "stab")
+            self.add_fx("excl", t0, t0 + 0.9, actor=n)
+        elif e == "suspicious":
+            self.add_fx("quest", t0 + 0.1, t0 + d, actor=n)
+        elif e == "angry":
+            self.add_fx("steam" if self.cast(n)["rig"] == "kettle" else "anger", t0, t0 + d, actor=n)
+            if self.cast(n)["rig"] == "kettle":
+                self.cue(t0 + 0.1, "kettle_whistle", dur=min(d, 1.3))
+        elif e == "sleepy":
+            self.add_fx("zzz", t0 + 0.3, t0 + d, actor=n)
+        elif e == "scared":
+            self.add_fx("sweat", t0, t0 + d, actor=n)
+        elif e == "dizzy":
+            self.add_fx("stars", t0, t0 + d, actor=n)
+        elif e == "happy" and pose == "celebrate":
+            self.add_fx("sparkle", t0, t0 + d, actor=n)
+        if e in ("happy", "smug", "determined") and d >= 1.0:
+            self.cue(t0 + 0.1, "motif", actor=n)
+        return d
+
+    def v_prop_break(self, a, where, t0):
+        p = self._prop(a, "prop", where)
+        if not p:
+            return 0.3
+        if not self.S["props"][p].get("breakable"):
+            self.err(where, f"{p} cannot break")
+            return 0.3
+        if self.props[p]["broken"]:
+            self.err(where, f"{p} is already broken")
+            return 0.3
+        by = a.get("by")
+        d = 0.95
+        extra = 0.0
+        if by is not None:
+            n = self._actor({"actor": by}, "actor", where)
+            if not n:
+                return 0.3
+            st = self.actors[n]
+            P = self.S["props"][p]
+            if self.props[p]["holder"] not in (None, n):
+                self.err(where, f"{self.props[p]['holder']} is holding {p}")
+                return 0.3
+            if self.props[p]["holder"] is None:
+                d0 = self._reach_or_approach(n, p, where, t0)
+                if d0 is None:
+                    return 0.3
+                t0 += d0
+                extra = d0
+            if self.busy(n, t0, t0 + d, where):
+                return 0.3
+            px, _ = self.prop_pos(p, t0)
+            facing = st["facing"] if abs(px - st["x"]) < 20 else (1 if px > st["x"] else -1)
+            self.seg(n, k="break", t0=t0, t1=t0 + d, fr=(st["x"], st["y"]), to=(st["x"], st["y"]), facing=facing)
+            st["facing"] = facing
+            self._expr_opt(a, n, where, t0)
+        for b, sb in self.actors.items():
+            if sb["surf"] in self.surfaces and self.surfaces[sb["surf"]]["prop"] == p:
+                self.err(where, f"{b} is standing on the {p}; it cannot break now")
+                return 0.3
+        self.props[p]["broken"] = True
+        self.pstate[p].append((t0 + 0.45, 1))
+        # things standing on a broken prop drop to the ground below it
+        px, py = self.prop_pos(p, t0)
+        for q in self.props:
+            anc = self.anchor_at(q, t0)
+            if anc[0] == "on" and anc[1] == p:
+                qx = px + anc[2]
+                self.anchors[q].append((t0 + 0.45, ("fly", t0 + 0.45, t0 + 0.85, None, (qx, py), 40)))
+                self.anchors[q].append((t0 + 0.85, ("at", qx, py)))
+        big = self.S["props"][p]["size"] == "big" or p in ("lid", "mug", "alarm_clock", "lamp")
+        self.cue(t0 + 0.45, "crash" if big else "smash")
+        self.add_fx("debris", t0 + 0.45, t0 + 1.2, px, py - self.S["props"][p]["h"] * 0.5)
+        self.shakes.append({"t": t0 + 0.45, "amp": 18 if big else 9, "dur": 0.4})
+        return d + extra
+
+    def v_toggle(self, a, where, t0):
+        n = self._actor(a, "actor", where)
+        p = self._prop(a, "prop", where)
+        if not n or not p:
+            return 0.3
+        if not self.S["props"][p].get("switch"):
+            self.err(where, f"{p} has no switch")
+            return 0.3
+        if self.props[p]["broken"]:
+            self.err(where, f"{p} is broken")
+            return 0.3
+        st, P = self.actors[n], self.S["props"][p]
+        if self.props[p]["holder"] not in (None, n):
+            self.err(where, f"{self.props[p]['holder']} is holding {p}")
+            return 0.3
+        t_start = t0
+        if self.props[p]["holder"] is None:
+            d0 = self._reach_or_approach(n, p, where, t0)
+            if d0 is None:
+                return 0.3
+            t0 += d0
+        d = 0.55
+        if self.busy(n, t0, t0 + d, where):
+            return 0.3
+        px, _ = self.prop_pos(p, t0)
+        facing = st["facing"] if abs(px - st["x"]) < 20 else (1 if px > st["x"] else -1)
+        self.seg(n, k="toggle", t0=t0, t1=t0 + d, fr=(st["x"], st["y"]), to=(st["x"], st["y"]), facing=facing)
+        st["facing"] = facing
+        self._expr_opt(a, n, where, t0)
+        self.props[p]["on"] = not self.props[p]["on"]
+        self.pstate[p].append((t0 + 0.25, 2 if self.props[p]["on"] else 0))
+        self.cue(t0 + 0.25, "click")
+        return d + (t0 - t_start)
+
+    def v_sfx(self, a, where, t0):
+        if a.get("name") not in SFX:
+            self.err(where, f"sound {a.get('name')!r} not in {SFX}")
+            return 0.0
+        self.cue(t0, a["name"])
+        if a["name"] in ("crash", "smash", "thud"):
+            self.shakes.append({"t": t0, "amp": 8, "dur": 0.3})
+        return self._dur(a, 0.35, 0.0, 1.5)
+
+    def v_camera_zoom(self, a, where, t0):
+        tg = a.get("target")
+        amt = a.get("amount", 1.6)
+        if not isinstance(amt, (int, float)) or isinstance(amt, bool) or not 1.0 <= amt <= 2.2:
+            self.err(where, "camera_zoom amount must be a number 1.0-2.2")
+            amt = 1.6
+        if tg != "wide" and not (tg in self.actors or tg in self.props):
+            self.err(where, f"camera target {tg!r} must be 'wide' or a character/prop in the episode")
+            return 0.2
+        self.cam.append({"t": t0, "target": tg, "zoom": 1.0 if tg == "wide" else float(amt)})
+        if tg != "wide" and amt >= 1.5:
+            self.cue(t0, "zoom_hit")
+        return self._dur(a, 0.3, 0.0, 1.0)
+
+    def v_pause(self, a, where, t0):
+        return self._dur(a, 0.8, 0.3, 2.5)
+
+
+def validate(ep: dict, S: dict, used: list[dict] | None = None) -> list[str]:
+    """All problems with a beat sheet (physics, grammar, length, structure, repeats). Empty = OK."""
+    errs: list[str] = []
+    for k in ("title", "hook", "gags", "set", "start", "beats"):
+        if k not in ep:
+            errs.append(f"missing {k}")
+    if errs:
+        return errs
+    if ep.get("weather") and ep["weather"] not in S.get("weathers", []):
+        errs.append(f"weather must be one of {S.get('weathers')}")
+    sim = Sim(ep, S)
+    sim.run()
+    errs += sim.errs
+    t = str(ep.get("title", ""))
+    if not 8 <= len(t) <= 70:
+        errs.append("title must be 8-70 characters")
+    if re.search(r"\b(kids?|toddlers?|children|nursery|baby|abc)\b", t + " " + " ".join(map(str, ep.get("hashtags", []))), re.I):
+        errs.append("no kids/baby/nursery wording in title or hashtags (general-audience channel)")
+    if used:
+        errs += repeat_errors(ep, used)
+    return errs
+
+
+def signature(ep: dict) -> list[str]:
+    """verb-sequence fingerprint (verb + main object), used to reject near-identical episodes (template rule)"""
+    out = []
+    for b in ep.get("beats", []):
+        for a in b.get("actions", []) if isinstance(b, dict) else []:
+            if isinstance(a, dict) and a.get("verb") in VISIBLE:
+                out.append(f"{a.get('verb')}:{a.get('prop') or a.get('expr') or a.get('to') or a.get('target') or ''}")
+    return out
+
+
+def _bigrams(seq: list[str]) -> set:
+    return {(a, b) for a, b in zip(seq, seq[1:])}
+
+
+def repeat_errors(ep: dict, used: list[dict]) -> list[str]:
+    errs = []
+    mine = {_norm(g) for g in ep.get("gags", []) if _norm(g)}
+    sig = _bigrams(signature(ep))
+    for u in used:
+        same = mine & {_norm(g) for g in u.get("gags", [])}
+        if same:
+            errs.append(f"gag(s) {sorted(same)} were already used in '{u.get('title')}'; invent new ones")
+        other = _bigrams(u.get("signature", []))
+        if sig and other:
+            j = len(sig & other) / len(sig | other)
+            if j > 0.6:
+                errs.append(f"the action sequence is {j:.0%} the same as '{u.get('title')}'; make the situation and gags new")
+    return errs
+
+
+# ------------------------------------------------------------------ frame compiler
+POSE_I = {p: i for i, p in enumerate(POSES)}
+EXPR_I = {e: i for i, e in enumerate(EXPRS)}
+
+
+def _expr_at(track: list[tuple[float, str]], t: float) -> str:
+    cur = track[0][1]
+    for tt, e in track:
+        if tt <= t + 1e-9:
+            cur = e
+    return cur
+
+
+def _sample_actor(sim: Sim, a: str, t: float, f: int, rest: dict) -> dict:
+    """x, y, rotation (deg), squash/stretch, pose, phase, facing at time t."""
+    c = sim.cast(a)
+    h = c["h"]
+    seed = sum(map(ord, a))
+    seg = None
+    for s in sim.segs[a]:
+        if s["t0"] <= t < s["t1"]:
+            seg = s
+            break
+    if seg is None:   # resting: position/facing/pose from the last finished segment
+        last = None
+        for s in sim.segs[a]:
+            if s["t1"] <= t + 1e-9:
+                last = s
+        if last is None:
+            x, y = sim.start_pos[a]
+            fc, pose = sim.start_facing[a], ("fly" if c.get("flier_only") or sim.marks_surf_air(a, x, y) else "idle")
+            kind_rest = pose
+        else:
+            x, y = last["to"]
+            fc = last["facing"]
+            kind_rest = last.get("rest") or "idle"
+            if c.get("flier_only"):
+                kind_rest = "fly"
+        o = {"x": x, "y": y, "r": 0.0, "sx": 1.0, "sy": 1.0, "pose": kind_rest, "ph": t * (6 if kind_rest == "fly" else 1), "fc": fc}
+        if kind_rest == "fly":
+            o["y"] += 12 * math.sin(2 * math.pi * 1.1 * t + seed)
+        else:
+            b = 0.018 * math.sin(2 * math.pi * t / 2.3 + seed)
+            o["sy"], o["sx"] = 1 + b, 1 - b * 0.6
+        if kind_rest == "sneak":
+            o["sy"] *= 0.86
+        return o
+    u = (t - seg["t0"]) / max(1e-6, seg["t1"] - seg["t0"])
+    dur = seg["t1"] - seg["t0"]
+    (x0, y0), (x1, y1) = seg["fr"], seg["to"]
+    fc = seg["facing"]
+    o = {"x": x0, "y": y0, "r": 0.0, "sx": 1.0, "sy": 1.0, "pose": "idle", "ph": 0.0, "fc": fc}
+    k = seg["k"]
+    if k in ("move", "hide", "fly"):
+        gait = seg.get("gait", "walk")
+        ant, st_ = min(0.14, dur * 0.2), min(0.22, dur * 0.25)
+        tt = t - seg["t0"]
+        dist = math.hypot(x1 - x0, y1 - y0)
+        if tt < ant:   # anticipation: lean back, crouch
+            e = math.sin(math.pi * tt / ant)
+            o.update(r=-fc * 7 * e, sx=1 + 0.08 * e, sy=1 - 0.08 * e, pose="idle")
+        elif tt > dur - st_:   # overshoot + settle
+            us = (tt - (dur - st_)) / st_
+            o.update(x=x1 + fc * min(18, dist * 0.05) * math.sin(math.pi * us) * (1 - us), y=y1,
+                     r=fc * 8 * spring(us, 1.2, 3.5) if gait != "fly" else 0, pose="idle" if gait != "fly" else "fly")
+            o["sy"] = 1 - 0.07 * spring(us, 1.5, 4)
+            o["sx"] = 1 + 0.07 * spring(us, 1.5, 4)
+            if gait == "fly":
+                o["ph"] = t * 7
+                if sim.marks_surf_air(a, x1, y1):
+                    o["y"] = y1
+                else:
+                    o["pose"] = "idle"
+        else:
+            p = (tt - ant) / max(1e-6, dur - ant - st_)
+            pe = p if gait in ("run",) else ease_io(p) * 0.35 + p * 0.65
+            o["x"] = x0 + (x1 - x0) * pe
+            o["y"] = y0 + (y1 - y0) * pe
+            stride = {"walk": 0.55, "run": 0.75, "sneak": 0.35, "fly": 1.0}.get(gait, 0.55) * h
+            o["ph"] = (dist * pe) / stride * 2 * math.pi
+            if gait == "run":
+                o.update(pose="run", r=fc * 9, sx=1.1, sy=0.93)
+            elif gait == "sneak":
+                o.update(pose="sneak", sy=0.86)
+            elif gait == "fly":
+                lift = min(170, dist * 0.22)
+                o["y"] -= math.sin(math.pi * pe) * lift
+                o.update(pose="fly", ph=t * 7 * 2 * math.pi / 6, r=fc * 6)
+            else:
+                o["pose"] = "walk"
+                o["y"] -= abs(math.sin(o["ph"])) * 0.03 * h
+        if k == "hide" and u > 0.75:
+            o.update(pose="sneak", sy=0.82, sx=1.06)
+    elif k == "jump":
+        apex = seg.get("apex", 150)
+        if u < 0.2:   # crouch
+            e = ease_out(u / 0.2)
+            o.update(sy=1 - 0.25 * e, sx=1 + 0.2 * e, pose="sit")
+        elif u < 0.82:
+            p = (u - 0.2) / 0.62
+            o["x"] = x0 + (x1 - x0) * p
+            o["y"] = y0 + (y1 - y0) * p - 4 * apex * p * (1 - p)
+            st = 1.18 - 0.36 * p if p < 0.5 else 1.0 + 0.2 * (p - 0.5)
+            o.update(sy=st, sx=1 / st, pose="jump", r=fc * (10 * (1 - 2 * p)))
+        else:
+            us = (u - 0.82) / 0.18
+            o.update(x=x1, y=y1, pose="idle")
+            o["sy"] = 1 - 0.3 * spring(us, 1.2, 3)
+            o["sx"] = 1 + 0.25 * spring(us, 1.2, 3)
+    elif k == "slip":
+        if u < 0.12:
+            e = ease_out(u / 0.12)
+            o.update(r=-fc * 80 * e, y=y0 - 80 * e, pose="fall")
+        elif u < 0.2:
+            e = (u - 0.12) / 0.08
+            o.update(r=-fc * (80 + 10 * e), y=y0 - 80 * (1 - e * e), pose="fall")
+        elif u < 0.72:
+            us = (u - 0.2) / 0.52
+            o.update(r=-fc * 90, y=y0, pose="lie", sy=1 - 0.2 * spring(us, 2, 6))
+        else:
+            us = (u - 0.72) / 0.28
+            o.update(r=-fc * 90 * (1 - back_out(us, 2.2)), y=y0, pose="idle")
+        ang = abs(o["r"]) / 90
+        o["y"] += 0.0 * ang   # pivot at the feet: TSX rotates about the body centre and lifts by h/2*sin
+    elif k == "grab":
+        e = math.sin(math.pi * clamp01(u / 0.6)) if u < 0.6 else 0
+        o.update(pose="push" if u < 0.45 else "hold", r=fc * 10 * e, sx=1 + 0.08 * e, sy=1 - 0.04 * e)
+    elif k == "throw":
+        if u < 0.42:
+            e = ease_out(u / 0.42)
+            o.update(pose="hold", r=-fc * 14 * e, sy=1 - 0.1 * e, sx=1 + 0.06 * e)
+        elif u < 0.6:
+            e = (u - 0.42) / 0.18
+            o.update(pose="point", r=fc * (-14 + 32 * ease_out(e)), sx=1.12, sy=0.94)
+        else:
+            us = (u - 0.6) / 0.4
+            o.update(pose="point" if us < 0.5 else "idle", r=fc * 18 * spring(us, 1, 3.5))
+    elif k == "place":
+        e = math.sin(math.pi * u)
+        o.update(pose="push", r=fc * 12 * e, sy=1 - 0.08 * e)
+    elif k == "eat":
+        chew = math.sin(2 * math.pi * 3 * u)
+        o.update(pose="hold", sy=1 + 0.06 * chew, sx=1 - 0.04 * chew)
+    elif k == "break":
+        if u < 0.4:
+            e = ease_out(u / 0.4)
+            o.update(pose="jump", y=y0 - 60 * e, sy=1.1, sx=0.92)
+        elif u < 0.5:
+            e = (u - 0.4) / 0.1
+            o.update(pose="push", y=y0 - 60 * (1 - e), sy=0.8, sx=1.2)
+        else:
+            us = (u - 0.5) / 0.5
+            o.update(pose="push" if us < 0.4 else "idle", sy=1 - 0.2 * spring(us, 1.5, 4), sx=1 + 0.15 * spring(us, 1.5, 4))
+    elif k == "toggle":
+        e = math.sin(math.pi * u)
+        o.update(pose="point", r=fc * 8 * e)
+    elif k == "react":
+        e, pose = seg["expr"], seg.get("pose")
+        tt = t - seg["t0"]
+        if e == "shocked":   # the classic 'take': squash, spring up, wobble down
+            if u < 0.12:
+                q = ease_out(u / 0.12)
+                o.update(sy=1 - 0.22 * q, sx=1 + 0.18 * q)
+            elif u < 0.4:
+                q = (u - 0.12) / 0.28
+                o.update(y=y0 - 70 * math.sin(math.pi * q), sy=1.25 - 0.25 * q, sx=0.85 + 0.15 * q)
+            else:
+                q = (u - 0.4) / 0.6
+                o.update(sy=1 - 0.12 * spring(q, 2, 4), sx=1 + 0.1 * spring(q, 2, 4))
+            o["pose"] = pose or "jump"
+        elif e == "angry":
+            o.update(x=x0 + 6 * math.sin(2 * math.pi * 18 * tt), sy=1.06, sx=1.04, pose=pose or "point")
+        elif e == "happy":
+            o.update(y=y0 - 28 * abs(math.sin(2 * math.pi * 1.6 * tt)), pose=pose or "celebrate")
+        elif e == "smug":
+            o.update(r=-fc * 6 * ease_io(min(1, u * 2)), pose=pose or "idle")
+        elif e == "sleepy":
+            o.update(sy=0.92 + 0.02 * math.sin(2 * math.pi * 0.5 * tt), pose=pose or "sit")
+        elif e == "scared":
+            o.update(x=x0 + 3.5 * math.sin(2 * math.pi * 24 * tt), sy=0.9, pose=pose or "sneak")
+        elif e == "determined":
+            q = math.sin(math.pi * min(1, u * 3))
+            o.update(sy=1 + 0.08 * q, sx=1 - 0.05 * q, pose=pose or "point")
+        elif e == "sad":
+            o.update(sy=0.92, r=fc * 4, pose=pose or "idle")
+        elif e == "suspicious":
+            o.update(r=fc * 9 * ease_io(min(1, u * 2.5)), pose=pose or "idle")
+        elif e == "dizzy":
+            o.update(r=10 * math.sin(2 * math.pi * 1.5 * tt), pose=pose or "idle")
+        else:
+            o["pose"] = pose or "idle"
+        if sim.cast(a).get("flier_only") or sim.marks_surf_air(a, x0, y0):
+            if o["pose"] in ("idle", "sit", "lie", "sneak", "jump"):
+                o["pose"] = "fly"
+            o["y"] += 12 * math.sin(2 * math.pi * 1.1 * t + seed)
+            o["ph"] = t * 7
+    if o["pose"] == "fly" and not o["ph"]:
+        o["ph"] = t * 7
+    if c.get("fixed"):
+        o.update(x=x0, y=y0, r=o["r"] * 0.3)
+        if o["pose"] not in ("idle",):
+            o["pose"] = "idle"
+    return o
+
+
+def _marks_surf_air(self, a: str, x: float, y: float) -> bool:
+    for m, mk in self.marks.items():
+        if mk["surf"] == "air" and abs(mk["x"] - x) < 3 and abs(mk["y"] - y) < 3:
+            return True
+    return False
+
+
+Sim.marks_surf_air = _marks_surf_air
+
+
+def _ground(sim: Sim, a: str, t: float, o: dict) -> float:
+    """y of the ground under the character for its shadow (-1 = flying, no shadow)"""
+    if o["pose"] == "fly" or sim.cast(a).get("flier_only"):
+        return -1
+    for s in sim.segs[a]:
+        if s["t0"] <= t < s["t1"]:
+            if s["k"] in ("fly",):
+                return -1
+            u = (t - s["t0"]) / max(1e-6, s["t1"] - s["t0"])
+            if s["k"] == "jump":
+                q = clamp01((u - 0.2) / 0.62)
+                return s["fr"][1] if q < 0.5 else s["to"][1]
+            if s["k"] in ("move", "hide"):
+                return min(s["fr"][1], s["to"][1]) if abs(s["fr"][1] - s["to"][1]) > 1 else s["to"][1]
+            return s["fr"][1]
+    return o["y"]
+
+
+def compile_episode(ep: dict, S: dict) -> dict:
+    sim = Sim(ep, S)
+    sim.run()
+    if sim.errs:
+        raise ValueError("episode does not validate: " + "; ".join(sim.errs[:8]))
+    N = int(math.ceil(sim.total * FPS))
+    A: dict[str, dict[str, list]] = {}
+    cues = list(sim.cues)
+    for a in sim.actors:
+        c = sim.cast(a)
+        tr = {k: [] for k in ("x", "y", "r", "sx", "sy", "pose", "expr", "fc", "ph", "blink", "lx", "ly", "z", "gy")}
+        prev_ph, prev_pose = 0.0, "idle"
+        seed = sum(map(ord, a))
+        for f in range(N):
+            t = f / FPS
+            o = _sample_actor(sim, a, t, f, {})
+            # hits from thrown props: a sharp squash and recoil on top of whatever the actor is doing
+            for hit in sim.hits:
+                if hit["actor"] == a and hit["t"] <= t < hit["t"] + 0.6:
+                    q = (t - hit["t"]) / 0.6
+                    o["sy"] *= 1 - 0.25 * spring(q, 1.5, 4)
+                    o["sx"] *= 1 + 0.2 * spring(q, 1.5, 4)
+                    o["r"] += hit["dir"] * 14 * spring(q, 1.2, 3)
+            # footsteps / wing flaps as sound cues
+            if o["pose"] in ("walk", "run", "sneak") and prev_pose == o["pose"]:
+                if math.floor(o["ph"] / math.pi) != math.floor(prev_ph / math.pi):
+                    cues.append({"t": round(t, 3), "kind": "step", "actor": a, "gait": o["pose"]})
+            if o["pose"] == "fly" and c["rig"] != "moth" and prev_pose == "fly":
+                if math.floor(o["ph"] / (2 * math.pi)) != math.floor(prev_ph / (2 * math.pi)):
+                    cues.append({"t": round(t, 3), "kind": "flap", "actor": a})
+            prev_ph, prev_pose = o["ph"], o["pose"]
+            e = _expr_at(sim.exprs[a], t)
+            blink = 1 if (e not in ("sleepy", "dizzy") and ((f + seed * 7) % (int(2.6 * FPS) + seed % 23)) < 4) else 0
+            # eyes look at the nearest other character
+            lx = ly = 0.0
+            best = None
+            for b in sim.actors:
+                if b == a:
+                    continue
+                bx = A[b]["x"][f] if b in A else sim.start_pos[b][0]
+                by = A[b]["y"][f] if b in A else sim.start_pos[b][1]
+                d = abs(bx - o["x"])
+                if best is None or d < best[0]:
+                    best = (d, bx, by - sim.cast(b)["h"] * 0.6)
+            if best:
+                lx = max(-1.0, min(1.0, (best[1] - o["x"]) / 250)) * o["fc"]
+                ly = max(-1.0, min(1.0, (best[2] - (o["y"] - c["h"] * 0.7)) / 300))
+            hidden = any(s["k"] == "hide" and s["t1"] - 0.25 <= t and not any(
+                s2["t0"] >= s["t1"] - 1e-6 and s2["t0"] <= t for s2 in sim.segs[a] if s2 is not s) for s in sim.segs[a])
+            tr["x"].append(round(o["x"], 1))
+            tr["y"].append(round(o["y"], 1))
+            tr["r"].append(round(o["r"], 2))
+            tr["sx"].append(round(o["sx"], 3))
+            tr["sy"].append(round(o["sy"], 3))
+            tr["pose"].append(POSE_I[o["pose"]])
+            tr["expr"].append(EXPR_I[e])
+            tr["fc"].append(o["fc"])
+            tr["ph"].append(round(o["ph"], 3))
+            tr["blink"].append(blink)
+            tr["lx"].append(round(lx, 2))
+            tr["ly"].append(round(ly, 2))
+            tr["z"].append(-1 if hidden else 0)
+            tr["gy"].append(round(_ground(sim, a, t, o), 1))
+        A[a] = tr
+    # props
+    P: dict[str, dict[str, list]] = {}
+    order = sorted(sim.props, key=lambda p: 1 if sim.anchors[p][0][1][0] == "on" else 0)
+
+    def hand_point(a: str, f: int, p: str, anc: tuple) -> tuple[float, float]:
+        c = sim.cast(a)
+        tr = A[a]
+        pose = POSES[tr["pose"][f]]
+        fc = tr["fc"][f]
+        Pd = S["props"][p]
+        if Pd["size"] == "big":   # stays on the ground until the carrier is high enough, then hangs under its feet
+            dx0, gy = (anc[2], anc[3]) if len(anc) >= 4 else (fc * c["reach"], tr["y"][f])
+            lift = clamp01((gy - tr["y"][f]) / Pd["h"])
+            return tr["x"][f] + dx0 * (1 - lift), min(gy, tr["y"][f] + Pd["h"] - 30)
+        hx, hy = c["overhead"] if pose in ("hold", "celebrate", "jump") else c["hand"]
+        return tr["x"][f] + fc * hx * tr["sx"][f], tr["y"][f] + hy * tr["sy"][f] + Pd["h"] / 2
+
+    for p in order:
+        tr = {k: [] for k in ("x", "y", "r", "s", "st", "front")}
+        Pd = S["props"][p]
+        for f in range(N):
+            t = f / FPS
+            anc = sim.anchor_at(p, t)
+            r, s, front = 0.0, 1.0, 0
+            if anc[0] == "held":
+                x, y = hand_point(anc[1], f, p, anc)
+                r = A[anc[1]]["r"][f] * 0.5
+                front = 1 if Pd["size"] != "big" else 0
+            elif anc[0] == "fly":
+                _, ta, tb, fr, to, arc = anc
+                if fr is None:   # starts where it was the frame before
+                    fr = (tr["x"][-1], tr["y"][-1]) if tr["x"] else to
+                    anc_l = list(anc)
+                    anc_l[3] = fr
+                    for i, (tt, aa) in enumerate(sim.anchors[p]):
+                        if aa is anc:
+                            sim.anchors[p][i] = (tt, tuple(anc_l))
+                q = clamp01((t - ta) / max(1e-6, tb - ta))
+                x = fr[0] + (to[0] - fr[0]) * q
+                y = fr[1] + (to[1] - fr[1]) * q - 4 * arc * q * (1 - q) + Pd["h"] / 2 * q * 0
+                r = 540 * q * (1 if to[0] >= fr[0] else -1) if arc > 100 else 0
+                front = 1
+            elif anc[0] == "on":
+                pi = P.get(anc[1])
+                if pi:
+                    x, y = pi["x"][f] + anc[2], pi["y"][f] + anc[3]
+                else:
+                    x, y = sim.resolve(anc, p, t)
+            else:
+                x, y = anc[1], anc[2]
+            stv = 0
+            for tt, v in sim.pstate[p]:
+                if tt <= t + 1e-9:
+                    stv = v
+            if stv == 3:   # being eaten: shrink in three bites
+                t3 = next(tt for tt, v in sim.pstate[p] if v == 3)
+                t9 = next(tt for tt, v in sim.pstate[p] if v == 9)
+                q = clamp01((t - t3) / max(1e-6, t9 - t3))
+                s = max(0.05, 1 - math.floor(q * 3) / 3)
+            # shake just before a break
+            for tt, v in sim.pstate[p]:
+                if v == 1 and tt - 0.3 <= t < tt:
+                    x += 7 * math.sin(2 * math.pi * 22 * t)
+            tr["x"].append(round(x, 1))
+            tr["y"].append(round(y, 1))
+            tr["r"].append(round(r, 1))
+            tr["s"].append(round(s, 3))
+            tr["st"].append(stv)
+            tr["front"].append(front)
+        P[p] = tr
+    # tap drips: the running gag of Night Kettle (stops while something plugs the spout)
+    fx = list(sim.fx)
+    for a in sim.actors:
+        if sim.cast(a)["rig"] == "tap":
+            x0, y0 = sim.start_pos[a]
+            sx, sy = x0 + 95, y0 + 40
+            sink_y = sim.marks.get("sink", {"y": y0 + 250})["y"] - 20
+            period = 1.7
+            t = 0.4
+            while t < sim.total - 0.5:
+                fi = min(int(t * FPS), N - 1)
+                plugged = any(P[p]["st"][fi] != 9 and (math.hypot(P[p]["x"][fi] - sx, P[p]["y"][fi] - S["props"][p]["h"] / 2 - sy) < 60
+                                                     or (S["props"][p].get("cover") and math.hypot(P[p]["x"][fi] - x0, P[p]["y"][fi] - y0) < 90))
+                              for p in P)
+                if not plugged:
+                    fx.append({"k": "drip", "f0": int(t * FPS), "f1": int((t + 0.55) * FPS), "x": sx, "y": sy, "a": None, "y2": sink_y})
+                    cues.append({"t": round(t + 0.45, 3), "kind": "drip"})
+                t += period
+    # camera: eases to each target, then follows it softly; shakes on impacts
+    cam = {k: [] for k in ("x", "y", "z")}
+    cx, cy, cz = W / 2, H / 2, 1.0
+    ev = sorted(sim.cam, key=lambda c: c["t"])
+    first = True
+    for f in range(N):
+        t = f / FPS
+        cur = ev[0]
+        for c in ev:
+            if c["t"] <= t + 1e-9:
+                cur = c
+        tg = cur["target"]
+        if tg == "wide":   # auto framing: fit every on-screen character (and carried props) with a margin
+            xs, ys = [], []
+            for b in A:
+                bx, by_ = A[b]["x"][f], A[b]["y"][f]
+                if -60 <= bx <= W + 60 and 0 <= by_ <= H + 40:
+                    hb = sim.cast(b)["h"]
+                    xs += [bx - hb * 0.7, bx + hb * 0.7]
+                    ys += [by_ - hb * 1.25, by_ + 30]
+            if xs:
+                dz = max(1.0, min(1.32, W * 0.92 / max(1, max(xs) - min(xs) + 120), H * 0.8 / max(1, max(ys) - min(ys) + 200)))
+                dx = (min(xs) + max(xs)) / 2
+                dy = (min(ys) + max(ys)) / 2 - 40
+            else:
+                dx, dy, dz = W / 2, H / 2, 1.0
+        elif tg in A:
+            dx, dy = A[tg]["x"][f], A[tg]["y"][f] - sim.cast(tg)["h"] * 0.55
+            dz = cur["zoom"]
+        else:
+            dx, dy = P[tg]["x"][f], P[tg]["y"][f] - S["props"][tg]["h"] * 0.5
+            dz = cur["zoom"]
+        since = t - cur["t"]
+        k = 1.0 if first else (0.2 if tg != "wide" and since < 0.5 else 0.08 if tg == "wide" else 0.12)
+        first = False
+        cz += (dz - cz) * k
+        cx += (dx - cx) * k
+        cy += (dy - cy) * k
+        hw, hh = W / 2 / cz, H / 2 / cz
+        cx = min(max(cx, hw), W - hw)
+        cy = min(max(cy, hh), H - hh)
+        sx = sy = 0.0
+        for sh in sim.shakes:
+            if sh["t"] <= t < sh["t"] + sh["dur"]:
+                q = 1 - (t - sh["t"]) / sh["dur"]
+                sx += sh["amp"] * q * noise(1, f)
+                sy += sh["amp"] * q * noise(2, f)
+        cam["x"].append(round(cx + sx, 1))
+        cam["y"].append(round(cy + sy, 1))
+        cam["z"].append(round(cz, 4))
+    cast = [{"id": a, "rig": sim.cast(a)["rig"], "h": sim.cast(a)["h"], "colors": sim.cast(a)["colors"],
+             "head": sim.cast(a)["head"]} for a in sim.actors]
+    props_meta = [{"id": p, "kind": p, "h": S["props"][p]["h"], "w": S["props"][p]["w"]} for p in P]
+    cues.sort(key=lambda c: c["t"])
+    return {
+        "props": {"series": S["key"], "set": ep["set"], "weather": ep.get("weather") or S["weathers"][0],
+                  "palette": S["palette"], "frames": N, "seconds": round(N / FPS, 3), "width": W, "height": H,
+                  "cast": cast, "propList": props_meta, "A": A, "P": P, "cam": cam, "fx": fx,
+                  "poses": POSES, "exprs": EXPRS, "seed": sum(map(ord, ep.get("title", "")))},
+        "cues": cues, "beats": sim.beats, "total": sim.total,
+    }

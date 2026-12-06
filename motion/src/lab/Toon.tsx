@@ -1,0 +1,102 @@
+// Toon: wordless cartoon Shorts (lab/toon). Python (lab/toon/engine.py) owns every number per frame: positions,
+// squash/stretch, rotation, pose, expression, eye direction, props, camera and effects. This file only draws.
+import React from "react";
+import { AbsoluteFill, useCurrentFrame } from "remotion";
+import { Expr } from "./toon/face";
+import { Fx, FxItem, ActorAt } from "./toon/fx";
+import { PROPS } from "./toon/props";
+import { RIGS } from "./toon/rigs";
+import { SetBack, SetFront, Weather } from "./toon/sets";
+
+type Track = Record<string, number[]>;
+type CastItem = { id: string; rig: string; h: number; colors: Record<string, string>; head: [number, number] };
+export type ToonProps = {
+  series: string; set: string; weather: string; palette: Record<string, string>; frames: number; seconds: number;
+  width: number; height: number; cast: CastItem[]; propList: { id: string; kind: string; h: number; w: number }[];
+  A: Record<string, Track>; P: Record<string, Track>; cam: Track; fx: FxItem[]; poses: string[]; exprs: string[];
+  seed: number;
+};
+
+export const TOON_DEFAULT: ToonProps = {
+  series: "crabwatch", set: "kiosk", weather: "sun",
+  palette: { ink: "#2B1B17", sky_top: "#7CC8EE", sky_bottom: "#DDF3F7", sea: "#2E8FB8", sea_deep: "#1F6E93", sand: "#F2D49B", sand_dark: "#DDB574", foam: "#F4FBFF", accent: "#E5533D", wood: "#A9744A", wood_dark: "#7C5233" },
+  frames: 30, seconds: 1, width: 1080, height: 1920, cast: [], propList: [], A: {}, P: {},
+  cam: { x: [540], y: [960], z: [1] }, fx: [], poses: ["idle"], exprs: ["neutral"], seed: 0,
+};
+
+export const Toon: React.FC<ToonProps> = (p) => {
+  const frame = useCurrentFrame();
+  const f = Math.max(0, Math.min(frame, p.frames - 1));
+  const pal = p.palette;
+  const ink = pal.ink;
+  const castBy: Record<string, CastItem> = {};
+  p.cast.forEach((c) => (castBy[c.id] = c));
+  const at: ActorAt = (id, ff) => {
+    const t = p.A[id], c = castBy[id];
+    const k = Math.max(0, Math.min(ff, (t?.x.length ?? 1) - 1));
+    const fc = t.fc[k];
+    return { x: t.x[k], y: t.y[k], hx: t.x[k] + fc * c.head[0] * t.sx[k], hy: t.y[k] + c.head[1] * t.sy[k], fc, h: c.h, rig: c.rig };
+  };
+  const cx = p.cam.x[Math.min(f, p.cam.x.length - 1)], cy = p.cam.y[Math.min(f, p.cam.y.length - 1)], cz = p.cam.z[Math.min(f, p.cam.z.length - 1)];
+
+  const actor = (c: CastItem) => {
+    const t = p.A[c.id];
+    const Rig = RIGS[c.rig];
+    if (!t || !Rig) return null;
+    const r = t.r[f];
+    const drop = Math.abs(Math.sin((r * Math.PI) / 180)) * c.h * 0.22;
+    return (
+      <g key={c.id} transform={`translate(${t.x[f]},${t.y[f] + drop}) rotate(${r}, 0, ${-c.h / 2}) scale(${t.fc[f] * t.sx[f]}, ${t.sy[f]})`}>
+        <Rig col={c.colors} pose={p.poses[t.pose[f]]} expr={p.exprs[t.expr[f]] as Expr} ph={t.ph[f]} blink={t.blink[f] === 1}
+          look={[t.lx[f], t.ly[f]]} frame={frame} ink={ink} h={c.h} />
+      </g>
+    );
+  };
+  const shadow = (c: CastItem) => {
+    const t = p.A[c.id];
+    if (!t || c.rig === "tap" || !t.gy || t.gy[f] < 0) return null;
+    const lift = Math.max(0, t.gy[f] - t.y[f]);
+    const k = Math.max(0.35, 1 - lift / 500);
+    return <ellipse key={`s${c.id}`} cx={t.x[f]} cy={t.gy[f] + 2} rx={c.h * 0.42 * k} ry={c.h * 0.07 * k} fill="#000000" opacity={0.18 * k} />;
+  };
+  const prop = (pp: { id: string; kind: string; h: number; w: number }) => {
+    const t = p.P[pp.id];
+    const Comp = PROPS[pp.kind];
+    if (!t || !Comp || t.st[f] === 9) return null;
+    return (
+      <g key={pp.id} transform={`translate(${t.x[f]},${t.y[f]}) rotate(${t.r[f]}, 0, ${-pp.h / 2}) scale(${t.s[f]})`}>
+        <Comp st={t.st[f]} ink={ink} frame={frame} pal={pal} />
+      </g>
+    );
+  };
+  const hidden = p.cast.filter((c) => p.A[c.id]?.z[f] === -1);
+  const shown = p.cast.filter((c) => p.A[c.id] && p.A[c.id].z[f] !== -1)
+    .sort((a, b) => (a.rig === "tap" ? -1 : b.rig === "tap" ? 1 : p.A[a.id].y[f] - p.A[b.id].y[f]));
+  const COVERS = ["lid", "tea_towel"];
+  const back = p.propList.filter((pp) => !p.P[pp.id]?.front[f]).sort((a, b) => (COVERS.includes(a.kind) ? 1 : 0) - (COVERS.includes(b.kind) ? 1 : 0));
+  const front = p.propList.filter((pp) => p.P[pp.id]?.front[f]);
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.series === "crabwatch" ? "#DDF3F7" : "#1B2340" }}>
+      <svg width={p.width} height={p.height} viewBox={`0 0 ${p.width} ${p.height}`}>
+        <g transform={`translate(${p.width / 2} ${p.height / 2}) scale(${cz}) translate(${-cx} ${-cy})`}>
+          <SetBack series={p.series} set={p.set} weather={p.weather} frame={frame} pal={pal} />
+          {p.cast.map(shadow)}
+          {hidden.map(actor)}
+          {back.map(prop)}
+          {shown.map(actor)}
+          {front.map(prop)}
+          {p.fx.map((fx, i) => <Fx key={i} fx={fx} f={f} at={at} ink={ink} />)}
+          <SetFront series={p.series} set={p.set} weather={p.weather} frame={frame} pal={pal} />
+          <Weather series={p.series} set={p.set} weather={p.weather} frame={frame} pal={pal} />
+        </g>
+        <defs>
+          <radialGradient id="tvig" cx="50%" cy="50%" r="75%">
+            <stop offset="0.6" stopColor="#000000" stopOpacity={0} />
+            <stop offset="1" stopColor="#000000" stopOpacity={p.series === "crabwatch" ? 0.22 : 0.45} />
+          </radialGradient>
+        </defs>
+        <rect x={0} y={0} width={p.width} height={p.height} fill="url(#tvig)" />
+      </svg>
+    </AbsoluteFill>
+  );
+};

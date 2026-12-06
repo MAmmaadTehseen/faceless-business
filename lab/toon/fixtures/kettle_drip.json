@@ -1,0 +1,14 @@
+{"title": "He just wanted one quiet night", "hook": "The kettle is asleep; a drip lands; one eye snaps open.",
+ "gags": ["fix louder than the drip", "towel over the tap"], "set": "counter", "weather": "night",
+ "start": {"kettle": "stove", "tap": "tap", "toaster": "toaster_spot", "tea_towel": "stove", "cork": "toaster_spot"},
+ "beats": [
+  {"what": "Asleep, the drip", "actions": [{"verb": "react", "actor": "kettle", "expr": "sleepy", "dur": 1.6}, {"verb": "react", "actor": "kettle", "expr": "angry", "dur": 1.0}]},
+  {"what": "Stomp to the tap", "actions": [{"verb": "walk_to", "actor": "kettle", "to": "sink", "expr": "determined"}, {"verb": "react", "actor": "tap", "expr": "happy", "dur": 1.0}]},
+  {"what": "Towel", "actions": [{"verb": "walk_to", "actor": "kettle", "to": "stove"}, {"verb": "grab", "actor": "kettle", "prop": "tea_towel"}, {"verb": "walk_to", "actor": "kettle", "to": "sink"}, {"verb": "throw", "actor": "kettle", "prop": "tea_towel", "at": "tap"}]},
+  {"what": "Silence... then drip", "actions": [{"verb": "react", "actor": "kettle", "expr": "smug", "dur": 1.2}, {"verb": "react", "actor": "kettle", "expr": "shocked", "dur": 1.0}]},
+  {"what": "Cork it", "actions": [{"verb": "walk_to", "actor": "kettle", "to": "toaster_spot", "gait": "run"}, {"verb": "grab", "actor": "kettle", "prop": "cork"}, {"verb": "walk_to", "actor": "kettle", "to": "sink", "gait": "run"}, {"verb": "place", "actor": "kettle", "prop": "cork", "to": "tap"}]},
+  {"what": "Pride", "actions": [{"verb": "react", "actor": "kettle", "expr": "happy", "pose": "celebrate", "dur": 1.2}, {"verb": "react", "actor": "tap", "expr": "sad", "together": true, "dur": 1.2}]},
+  {"what": "Toaster pops", "actions": [{"verb": "jump", "actor": "toaster"}, {"verb": "sfx", "name": "toast_pop"}, {"verb": "react", "actor": "kettle", "expr": "shocked", "dur": 0.9}, {"verb": "slip", "actor": "kettle"}]},
+  {"what": "Button", "actions": [{"verb": "camera_zoom", "target": "kettle", "amount": 1.8}, {"verb": "react", "actor": "kettle", "expr": "angry", "dur": 1.6}, {"verb": "react", "actor": "toaster", "expr": "happy", "together": true, "dur": 1.6}]}
+ ],
+ "description": "3 a.m. One drip. One very tired kettle.", "hashtags": ["#cartoon", "#animation", "#cantsleep"]}

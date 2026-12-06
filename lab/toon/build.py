@@ -1,0 +1,180 @@
+"""lab/toon/build.py: episode JSON -> finished wordless Short (1080x1920 MP4) + keyframe sheet + checks.
+
+Usage:
+  .venv/bin/python lab/toon/build.py <series> <episode.json> <out_dir> [all|props|audio|video|sheet]
+
+Outputs in out_dir: props.json, cues.json, mix.wav, silent.mp4, final.mp4, frame0.png, keys/*.png,
+sheet_judge.jpg (keyframe contact sheet for the vision judge), checks.json.
+"""
+from __future__ import annotations
+
+import json
+import math
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[1]
+MOTION = REPO / "motion"
+sys.path.insert(0, str(HERE))
+import engine  # noqa: E402
+import sound  # noqa: E402
+
+NPX = shutil.which("npx") or "npx"
+FONT = REPO / "assets/fonts/ofl/Poppins-ExtraBold.ttf"
+
+
+def sh(cmd, cwd=None, timeout=3600) -> str:
+    p = subprocess.run([str(c) for c in cmd], cwd=cwd, capture_output=True, text=True, timeout=timeout)
+    if p.returncode:
+        raise RuntimeError(f"failed: {' '.join(map(str, cmd))[:300]}\n{(p.stderr or p.stdout)[-3000:]}")
+    return p.stdout
+
+
+def key_frames(beats: list[dict], frames: int) -> list[tuple[int, str]]:
+    """frame 0.5 s (the first second), then the middle + end of every beat, max 12."""
+    ks = [(15, "first second")]
+    for i, b in enumerate(beats):
+        mid = int((b["t0"] + b["t1"]) / 2 * engine.FPS)
+        endf = int(b["t1"] * engine.FPS) - 3
+        ks.append((mid, f"beat {i + 1}"))
+        if len(beats) <= 6:
+            ks.append((endf, f"beat {i + 1} end"))
+    ks.append((frames - 4, "last frame"))
+    seen, out = set(), []
+    for f, lab in ks:
+        f = max(0, min(frames - 1, f))
+        if f not in seen:
+            seen.add(f)
+            out.append((f, lab))
+    if len(out) > 12:   # keep first, last, and evenly spaced middles
+        mid = out[1:-1]
+        step = len(mid) / 10
+        out = [out[0]] + [mid[int(i * step)] for i in range(10)] + [out[-1]]
+    return out
+
+
+def props_step(series: dict, ep: dict, out: Path) -> dict:
+    res = engine.compile_episode(ep, series)
+    (out / "props.json").write_text(json.dumps(res["props"], separators=(",", ":")))
+    (out / "cues.json").write_text(json.dumps(res["cues"], indent=0))
+    (out / "beats.json").write_text(json.dumps(res["beats"], indent=1))
+    return res
+
+
+def audio_step(series: dict, ep: dict, out: Path, res: dict) -> dict:
+    seed = sum(map(ord, ep.get("title", "")))
+    st = sound.build(res["cues"], series, ep.get("weather") or series["weathers"][0], res["props"]["seconds"], out / "mix.wav", seed)
+    (out / "audio_stats.json").write_text(json.dumps(st, indent=1))
+    return st
+
+
+def video_step(out: Path, frames: int, concurrency: int = 6) -> float:
+    t0 = time.time()
+    sh([NPX, "remotion", "render", "src/Root.tsx", "Toon", out / "silent.mp4", f"--props={out / 'props.json'}",
+        f"--frames=0-{frames - 1}", f"--concurrency={concurrency}", "--codec=h264", "--crf=18", "--pixel-format=yuv420p",
+        "--log=error", "--overwrite"], cwd=MOTION)
+    secs = time.time() - t0
+    sh(["ffmpeg", "-y", "-v", "error", "-i", out / "silent.mp4", "-i", out / "mix.wav", "-map", "0:v", "-map", "1:a",
+        "-c:v", "copy", "-af", "alimiter=limit=0.79:level=false:attack=1:release=50", "-c:a", "aac", "-b:a", "192k",
+        "-ar", "48000", "-shortest", "-movflags", "+faststart", out / "final.mp4"])
+    return round(secs, 1)
+
+
+def sheet_step(out: Path, beats: list[dict], frames: int) -> list[tuple[int, str]]:
+    """keyframe contact sheet from the final video (what viewers see), 4 columns, labels with time."""
+    from PIL import Image, ImageDraw, ImageFont
+    ks = key_frames(beats, frames)
+    kd = out / "keys"
+    kd.mkdir(exist_ok=True)
+    for f, _ in ks:
+        sh(["ffmpeg", "-y", "-v", "error", "-ss", f"{f / engine.FPS:.3f}", "-i", out / "final.mp4", "-frames:v", "1",
+            "-vf", "scale=360:640", kd / f"{f:04d}.png"])
+    cols = 4
+    rows = math.ceil(len(ks) / cols)
+    W, H = 360, 640
+    sheet = Image.new("RGB", (cols * W, rows * H), "white")
+    font = ImageFont.truetype(str(FONT), 22) if FONT.exists() else ImageFont.load_default()
+    for i, (f, lab) in enumerate(ks):
+        im = Image.open(kd / f"{f:04d}.png").convert("RGB")
+        d = ImageDraw.Draw(im)
+        txt = f"{f / engine.FPS:.1f}s {lab}"
+        d.rectangle([0, 0, 12 + d.textlength(txt, font=font), 34], fill=(0, 0, 0))
+        d.text((6, 4), txt, fill=(255, 255, 255), font=font)
+        sheet.paste(im, ((i % cols) * W, (i // cols) * H))
+    k = 1500 / max(sheet.size)
+    if k < 1:
+        sheet = sheet.resize((round(sheet.width * k), round(sheet.height * k)), Image.LANCZOS)
+    sheet.save(out / "sheet_judge.jpg", quality=86)
+    shutil.copyfile(kd / f"{ks[0][0]:04d}.png", out / "first_second.png")
+    return ks
+
+
+def checks_step(out: Path, res: dict, st: dict) -> dict:
+    """automatic gates (format, length, loudness, motion, no frozen stretch)"""
+    import numpy as np
+    from PIL import Image
+    pr = json.loads(sh(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,width,height,r_frame_rate:format=duration",
+                        "-of", "json", out / "final.mp4"]))
+    v = next(s for s in pr["streams"] if s["codec_type"] == "video")
+    dur = float(pr["format"]["duration"])
+    c = {}
+
+    def put(k, ok, val):
+        c[k] = {"ok": bool(ok), "value": val}
+
+    put("format_1080x1920", v["width"] == 1080 and v["height"] == 1920, f"{v['width']}x{v['height']}")
+    put("length_20_40s", 20 <= dur <= 41, round(dur, 2))
+    put("has_audio", any(s["codec_type"] == "audio" for s in pr["streams"]), True)
+    put("loudness_-14", abs(st["lufs"] + 14) <= 1.5, st["lufs"])
+    put("true_peak", st["true_peak"] <= -1.0, st["true_peak"])
+    # motion: no stretch of 3 s or more where the picture does not change (a frozen-looking Short)
+    p = res["props"]
+    still = 0
+    worst = 0
+    prev = None
+    for f in range(0, p["frames"], 3):
+        sig = tuple(round(p["A"][a][k][f], 0) for a in p["A"] for k in ("x", "y", "pose", "expr")) + \
+            tuple(round(p["cam"][k][f], 1) for k in ("x", "y", "z"))
+        still = still + 3 if sig == prev else 0
+        worst = max(worst, still)
+        prev = sig
+    put("no_frozen_3s", worst < 90, round(worst / engine.FPS, 2))
+    # first frame not blank
+    im = np.asarray(Image.open(out / "first_second.png").convert("L"), dtype=float)
+    put("first_frame_not_blank", im.std() > 12, round(float(im.std()), 1))
+    c["_all_ok"] = all(x["ok"] for k, x in c.items() if not k.startswith("_"))
+    (out / "checks.json").write_text(json.dumps(c, indent=1))
+    return c
+
+
+def build(series_key: str, ep: dict, out: Path, steps: str = "all", concurrency: int = 6) -> dict:
+    out = Path(out).resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    S = engine.load_series(series_key)
+    errs = engine.validate(ep, S)
+    if errs:
+        raise ValueError("episode invalid: " + "; ".join(errs[:6]))
+    (out / "episode.json").write_text(json.dumps(ep, indent=1, ensure_ascii=False))
+    t0 = time.time()
+    res = props_step(S, ep, out)
+    info = {"frames": res["props"]["frames"], "seconds": res["props"]["seconds"]}
+    if steps in ("all", "audio"):
+        info["audio"] = audio_step(S, ep, out, res)
+    if steps in ("all", "video"):
+        info["render_seconds"] = video_step(out, res["props"]["frames"], concurrency)
+        ks = sheet_step(out, res["beats"], res["props"]["frames"])
+        info["keyframes"] = ks
+        st = info.get("audio") or json.loads((out / "audio_stats.json").read_text())
+        info["checks"] = checks_step(out, res, st)
+    info["build_seconds"] = round(time.time() - t0, 1)
+    (out / "build.json").write_text(json.dumps(info, indent=1, default=str))
+    return info
+
+
+if __name__ == "__main__":
+    s, epf, o, *rest = sys.argv[1:]
+    print(json.dumps(build(s, json.loads(Path(epf).read_text()), Path(o), rest[0] if rest else "all"), indent=1, default=str))

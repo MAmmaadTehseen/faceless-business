@@ -1,0 +1,179 @@
+// toon/fx.tsx: cartoon effects (dust, stars, speed lines, impact burst, sweat, steam, anger mark, Zs, !, ?, sparkles,
+// crumbs, debris, drips). Symbols only, never words.
+import React from "react";
+
+export type FxItem = { k: string; f0: number; f1: number; x: number; y: number; a: string | null; y2?: number };
+export type ActorAt = (id: string, f: number) => { x: number; y: number; hx: number; hy: number; fc: number; h: number; rig: string };
+
+const star = (cx: number, cy: number, r: number, n = 5, inner = 0.45): string => {
+  let d = "";
+  for (let i = 0; i < n * 2; i++) {
+    const a = (i / (n * 2)) * Math.PI * 2 - Math.PI / 2;
+    const rr = i % 2 ? r * inner : r;
+    d += `${i ? "L" : "M"} ${(cx + Math.cos(a) * rr).toFixed(1)} ${(cy + Math.sin(a) * rr).toFixed(1)} `;
+  }
+  return d + "Z";
+};
+
+export const Fx: React.FC<{ fx: FxItem; f: number; at: ActorAt; ink: string }> = ({ fx, f, at, ink }) => {
+  if (f < fx.f0 || f > fx.f1) return null;
+  const n = Math.max(1, fx.f1 - fx.f0);
+  const u = (f - fx.f0) / n;
+  const A = fx.a ? at(fx.a, f) : null;
+  const fade = Math.min(1, (1 - u) * 4, u * 8 + 0.2);
+  switch (fx.k) {
+    case "dust": {
+      return (
+        <g opacity={(1 - u) * 0.9}>
+          {[-1, 1].map((s) => [0, 1, 2].map((i) => (
+            <circle key={`${s}${i}`} cx={fx.x + s * (30 + 120 * u * (1 + i * 0.4))} cy={fx.y - 14 - i * 10 - 30 * u} r={18 + 26 * u - i * 4} fill="#EFE6D6" />
+          )))}
+        </g>
+      );
+    }
+    case "stars": {
+      if (!A) return null;
+      return (
+        <g>
+          {[0, 1, 2].map((i) => {
+            const a = f * 0.22 + (i * Math.PI * 2) / 3;
+            const x = A.hx + Math.cos(a) * A.h * 0.32, y = A.hy - A.h * 0.18 + Math.sin(a) * A.h * 0.08;
+            return <path key={i} d={star(x, y, 22)} fill="#FFD84A" stroke={ink} strokeWidth={4} strokeLinejoin="round" opacity={fade} />;
+          })}
+        </g>
+      );
+    }
+    case "lines": {
+      if (!A) return null;
+      return (
+        <g opacity={0.75 * fade}>
+          {[0, 1, 2, 3].map((i) => {
+            const y = A.y - A.h * (0.2 + i * 0.2);
+            const x = A.x - A.fc * (A.h * 0.55 + ((f * 9 + i * 37) % 60));
+            return <line key={i} x1={x} y1={y} x2={x - A.fc * (90 + i * 20)} y2={y} stroke="#FFFFFF" strokeWidth={8} strokeLinecap="round" />;
+          })}
+        </g>
+      );
+    }
+    case "bang": {
+      const s = 0.4 + 1.1 * Math.sin(Math.min(1, u * 1.6) * Math.PI / 2);
+      return (
+        <g opacity={1 - u * u}>
+          <path d={star(fx.x, fx.y, 90 * s, 10, 0.5)} fill="#FFFFFF" stroke={ink} strokeWidth={6} strokeLinejoin="round" />
+          <path d={star(fx.x, fx.y, 55 * s, 10, 0.5)} fill="#FFD84A" />
+        </g>
+      );
+    }
+    case "sweat": {
+      if (!A) return null;
+      const x = A.hx - A.fc * A.h * 0.25, y = A.hy - A.h * 0.05 + ((f - fx.f0) % 24) * 2;
+      return <path d={`M ${x} ${y - 26} Q ${x + 16} ${y} ${x} ${y + 10} Q ${x - 16} ${y} ${x} ${y - 26} Z`} fill="#8FD3F4" stroke={ink} strokeWidth={4} opacity={fade} />;
+    }
+    case "steam": {
+      if (!A) return null;
+      const sx = A.rig === "kettle" ? A.x + A.fc * 186 : A.hx, sy = A.rig === "kettle" ? A.y - 190 : A.hy - A.h * 0.3;
+      return (
+        <g>
+          {[0, 1, 2, 3].map((i) => {
+            const k = ((f - fx.f0) * 0.04 + i * 0.25) % 1;
+            return <circle key={i} cx={sx + A.fc * 40 * k + 12 * Math.sin(k * 9 + i)} cy={sy - 140 * k} r={18 + 40 * k} fill="#FFFFFF" opacity={(1 - k) * 0.75 * fade} />;
+          })}
+        </g>
+      );
+    }
+    case "anger": {
+      if (!A) return null;
+      const s = 1 + 0.15 * Math.sin(f * 0.9);
+      const x = A.hx + A.fc * A.h * 0.18, y = A.hy - A.h * 0.22;
+      return (
+        <g transform={`translate(${x},${y}) scale(${s})`} opacity={fade}>
+          {[0, 90, 180, 270].map((r) => <path key={r} d="M 6 -6 Q 22 -6 22 -22" fill="none" stroke="#E53935" strokeWidth={9} strokeLinecap="round" transform={`rotate(${r})`} />)}
+        </g>
+      );
+    }
+    case "zzz": {
+      if (!A) return null;
+      return (
+        <g>
+          {[0, 1, 2].map((i) => {
+            const k = ((f - fx.f0) * 0.02 + i / 3) % 1;
+            const s = 14 + 14 * k;
+            const x = A.hx + A.fc * (30 + 50 * k), y = A.hy - A.h * 0.2 - 120 * k;
+            return <path key={i} d={`M ${x - s} ${y - s} L ${x + s} ${y - s} L ${x - s} ${y + s} L ${x + s} ${y + s}`} fill="none" stroke="#DCE6FF" strokeWidth={7} strokeLinejoin="round" strokeLinecap="round" opacity={(1 - k) * fade} />;
+          })}
+        </g>
+      );
+    }
+    case "excl": {
+      if (!A) return null;
+      const pop = Math.min(1, u * 6);
+      const x = A.hx + A.fc * A.h * 0.1, y = A.hy - A.h * 0.42;
+      return (
+        <g transform={`translate(${x},${y}) scale(${0.5 + 0.5 * pop + 0.15 * Math.sin(pop * Math.PI)})`} opacity={fade}>
+          <path d="M -12 -70 L 12 -70 L 7 0 L -7 0 Z" fill="#FFD84A" stroke={ink} strokeWidth={6} strokeLinejoin="round" />
+          <circle cx={0} cy={22} r={11} fill="#FFD84A" stroke={ink} strokeWidth={6} />
+        </g>
+      );
+    }
+    case "quest": {
+      if (!A) return null;
+      const x = A.hx + A.fc * A.h * 0.12, y = A.hy - A.h * 0.42 + 4 * Math.sin(f * 0.2);
+      return (
+        <g transform={`translate(${x},${y})`} opacity={fade}>
+          <path d="M -20 -40 Q -20 -70 4 -70 Q 26 -70 26 -48 Q 26 -30 6 -22 L 4 -2" fill="none" stroke={ink} strokeWidth={20} strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M -20 -40 Q -20 -70 4 -70 Q 26 -70 26 -48 Q 26 -30 6 -22 L 4 -2" fill="none" stroke="#FFFFFF" strokeWidth={10} strokeLinecap="round" strokeLinejoin="round" />
+          <circle cx={4} cy={22} r={10} fill="#FFFFFF" stroke={ink} strokeWidth={5} />
+        </g>
+      );
+    }
+    case "sparkle": {
+      if (!A) return null;
+      return (
+        <g>
+          {[0, 1, 2, 3].map((i) => {
+            const a = i * 1.7 + f * 0.05;
+            const tw = Math.abs(Math.sin(f * 0.25 + i));
+            return <path key={i} d={star(A.x + Math.cos(a) * A.h * 0.6, A.y - A.h * 0.6 + Math.sin(a) * A.h * 0.5, 16 * tw + 4, 4, 0.3)} fill="#FFF3C4" opacity={fade} />;
+          })}
+        </g>
+      );
+    }
+    case "crumbs": {
+      if (!A) return null;
+      return (
+        <g>
+          {[0, 1, 2, 3, 4].map((i) => {
+            const k = ((f - fx.f0) * 0.05 + i * 0.2) % 1;
+            return <rect key={i} x={A.hx + A.fc * (20 + i * 9) + (i - 2) * 10 * k} y={A.hy + 20 + 160 * k * k} width={10} height={8} fill="#D9A05B" opacity={1 - k} />;
+          })}
+        </g>
+      );
+    }
+    case "debris": {
+      return (
+        <g>
+          {[0, 1, 2, 3, 4, 5, 6].map((i) => {
+            const vx = (i - 3) * 90, vy = -260 - (i % 3) * 90;
+            const t = u * 1.2;
+            return <rect key={i} x={fx.x + vx * t} y={fx.y + vy * t + 900 * t * t} width={22} height={14} fill={i % 2 ? "#BFC8D0" : "#E5533D"} stroke={ink} strokeWidth={3}
+              transform={`rotate(${i * 50 + f * 15} ${fx.x + vx * t} ${fx.y + vy * t + 900 * t * t})`} opacity={1 - u} />;
+          })}
+        </g>
+      );
+    }
+    case "drip": {
+      const y2 = fx.y2 ?? fx.y + 200;
+      const fall = Math.max(0, (u - 0.45) / 0.45);
+      if (u < 0.9) {
+        const grow = Math.min(1, u / 0.45);
+        const y = fx.y + (y2 - fx.y) * fall * fall;
+        const r = 6 + 6 * grow;
+        return <path d={`M ${fx.x} ${y - r * 2} Q ${fx.x + r} ${y} ${fx.x} ${y + r} Q ${fx.x - r} ${y} ${fx.x} ${y - r * 2} Z`} fill="#8FD3F4" stroke={ink} strokeWidth={3} />;
+      }
+      const k = (u - 0.9) / 0.1;
+      return <ellipse cx={fx.x} cy={y2} rx={10 + 30 * k} ry={4 + 6 * k} fill="none" stroke="#8FD3F4" strokeWidth={4} opacity={1 - k} />;
+    }
+    default:
+      return null;
+  }
+};
