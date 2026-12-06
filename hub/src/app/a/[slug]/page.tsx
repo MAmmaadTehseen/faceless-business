@@ -63,8 +63,9 @@ export default async function ArticlePage({params}: {params: Promise<{slug:strin
   let body = a.faqs?.length ? a.body_md.split(/## Frequently asked questions/i)[0] : a.body_md;
   if (a.quick_answer) body = body.replace(/## Quick Answer[^\n]*\n[\s\S]*?(?=\n## |$)/i, '');
   if (a.takeaways?.length) body = body.replace(/## Key Takeaways[^\n]*\n[\s\S]*?(?=\n## |$)/i, '');
-  const intro = body.split('## ')[0].trim();
-  body = body.slice(intro.length).trimStart();
+  // The intro ends at the first heading or at the video slot, whichever comes first (Short articles embed right after the intro).
+  const intro = body.split('## ')[0].split('{{YOUTUBE}}')[0].trim();
+  body = body.slice(body.indexOf(intro) + intro.length).trimStart();
   const headingId = (text:string) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   const headings = [...body.matchAll(/^## (.+)$/gm)].map(m => ({text:m[1], id:headingId(m[1])}));
   return <article className="reading article-page" style={{'--channel-accent':c?.color} as React.CSSProperties} data-hub="" data-slug={a.slug} data-channel={a.channel}><ReadingProgress/><script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify(structuredData).replace(/</g, '\\u003c')}}/>
