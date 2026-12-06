@@ -23,28 +23,28 @@
  "cast": {
   "crab": {
    "rig": "crab",
-   "h": 230,
+   "h": 275,
    "personality": "serious, tidy, a planner; takes the kiosk very seriously; wears a small green visor",
    "can_fly": false,
    "lift": "small",
    "jump_h": 300,
-   "reach": 190,
+   "reach": 210,
    "speed": {
     "walk": 300,
     "run": 600,
     "sneak": 150
    },
    "hand": [
-    118,
-    -70
+    141,
+    -84
    ],
    "overhead": [
-    20,
-    -270
+    24,
+    -323
    ],
    "head": [
-    40,
-    -215
+    48,
+    -257
    ],
    "colors": {
     "body": "#E5533D",
@@ -150,7 +150,7 @@
    "h": 90,
    "w": 60,
    "edible": true,
-   "what": "a cone of fake fries carved from wood (bait)"
+   "what": "a cone of fake fries carved from brown wood (bait; clearly wooden, with a nail in the cone)"
   },
   "fish": {
    "size": "small",

@@ -374,4 +374,5 @@ export const Moth: React.FC<RigProps> = ({ col, expr, ph, blink, look, frame, in
   );
 };
 
+export const RIG_BASE: Record<string, number> = { crab: 230, gull: 400, kettle: 300, toaster: 230, tap: 260, moth: 130 };
 export const RIGS: Record<string, React.FC<RigProps>> = { crab: Crab, gull: Gull, kettle: Kettle, toaster: Toaster, tap: Tap, moth: Moth };

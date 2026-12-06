@@ -136,6 +136,13 @@ COMEDY = """COMEDY RULES (a wordless Short, no dialogue, no text on screen, noth
   (or for once loses). Clear cause and effect: every gag must be understandable from the pictures alone.
 - General-audience family comedy aimed at teens and adults: relatable adult situations, irony, deadpan. No nursery rhymes,
   no counting, no baby talk, no 'kids' wording. Original characters only; never imitate an existing cartoon.
+VISUAL GAG PLAYBOOK (reads well in this engine):
+1. Slow realisation: react suspicious -> pause -> react shocked with camera_zoom on the face, then camera_zoom wide.
+2. Deadpan button: in the last beat the winner reacts smug while the loser reacts sad or angry (together), both in frame.
+3. Rule of three: the same attempt three times, each bigger; the third backfires on the one trying.
+4. Reversal: the trap or fix catches its own maker.
+5. Reveal: a close-up, then camera_zoom wide shows how absurd the situation is.
+Keep cause and effect in the same shot (both characters close together on screen); the payoff object must be on screen.
 TITLE: plain English, <= 60 characters, says the situation without spoiling the twist, at most one emoji, no hashtags.
 DESCRIPTION: 1-2 short plain sentences. HASHTAGS: 3-5, e.g. #cartoon #animation #comedy and one about the situation.
 GAGS: 2-4 short names of this episode's gags (used to avoid repeating them in later episodes)."""
@@ -205,7 +212,7 @@ def judge(cli: Client, S: dict, ep: dict, out: Path) -> dict:
     return cli.json_step("toon_judge", (
         "You are a strict comedy editor judging a WORDLESS cartoon Short (no dialogue, no on-screen text; music, sound "
         "effects and grunts only) for YouTube Shorts. The first image is the keyframe contact sheet (time and label at the "
-        "top-left of each panel: the first panel is 0.5 s in, then the middle of each beat, then the last frame). The second "
+        "top-left of each panel: the first panel is 0.5 s in, then the key moments in time order, then the last frame). The second "
         f"image is the frame at 0.5 s, full size.\nSeries: {S['name']} ({S['logline']}). Cast: {cast}.\n"
         f"Title: {ep['title']}\nThe writer's intended beats (the viewer never reads these): {story}\n\n"
         "Judge only what a scrolling viewer would SEE. Be honest and strict: most model-written gags are not funny.\n"
@@ -241,7 +248,7 @@ def repair_story(cli: Client, S: dict, seed: dict, used: list[dict], ep: dict, j
     p = (story_prompt(S, seed, used) + "\n\nYour previous beat sheet was rendered and REJECTED by the editor. Rewrite it to fix "
          "every problem below (you may change the twist and the gags; keep what works):\n- " + "\n- ".join(probs) +
          "\n\nPrevious beat sheet:\n" + json.dumps(ep, ensure_ascii=False))
-    return _sheet_loop(cli, [("toon_repair", 4), ("toon_repair_fb", 2)], p, S, used, res, "repair_failures")
+    return _sheet_loop(cli, [("toon_repair", 3)], p, S, used, res, "repair_failures")
 
 
 def build_and_judge(cli: Client, S: dict, ep: dict, out: Path, res: dict, tag: str) -> tuple[dict, dict]:

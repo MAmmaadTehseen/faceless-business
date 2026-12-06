@@ -23,8 +23,7 @@
   "toon_story": "lunaroute:glm-5.3",
   "toon_story_fb": "anthropic:claude-sonnet-5-5",
   "toon_judge": "anthropic:claude-opus-5-5",
-  "toon_repair": "lunaroute:glm-5.3",
-  "toon_repair_fb": "anthropic:claude-sonnet-5-5"
+  "toon_repair": "anthropic:claude-sonnet-5-5"
  },
  "thinking_disabled": [
   "words",
@@ -36,8 +35,7 @@
   "promise",
   "beats",
   "icon",
-  "toon_story",
-  "toon_repair"
+  "toon_story"
  ],
  "prices": {
   "claude-opus-5-5": [

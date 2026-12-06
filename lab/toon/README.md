@@ -11,7 +11,8 @@ General-audience family comedy (YouTube "not made for kids"): humour for teens/a
 ## Pipeline (`run.py`, one Short, nobody watching)
 episode seed -> beat sheet (free GLM `toon_story`; Sonnet `toon_story_fb` only if GLM cannot produce a valid sheet after
 its one repair) -> **code validator** -> deterministic render -> automatic checks -> keyframe contact sheet ->
-**Opus vision judge** (`toon_judge`) -> one repair round from the judge's notes (`toon_repair`, GLM first) -> else skip.
+**Opus vision judge** (`toon_judge`) -> one repair round from the judge's notes (`toon_repair`, Sonnet: GLM's repairs did not improve the jokes) -> else skip.
+GLM gets up to 4 free validator rounds before Sonnet (`toon_story_fb`) is tried.
 Nothing is published from here. Every model call lands in `lab/out/toon-<id>/costs.json` (the format
 `scripts/lab_budget.py log` already writes to the `costs` table).
 

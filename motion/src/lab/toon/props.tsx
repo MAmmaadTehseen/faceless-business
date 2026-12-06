@@ -46,17 +46,24 @@ const Kiosk: React.FC<PP> = ({ st, ink, frame, pal }) => {
 };
 
 const Fries: React.FC<PP & { fake?: boolean }> = ({ ink, fake, pal, frame }) => {
-  const stick = fake ? (pal.wood ?? "#A9744A") : "#F6C445";
+  const stick = fake ? "#8A5A2E" : "#F6C445";
+  const cone = fake ? "#B9875A" : (pal.accent ?? "#E5533D");
   return (
     <g>
       {[-22, -10, 2, 14, 24].map((x, i) => (
-        <g key={i}>
-          <rect x={x - 5} y={-92 - (i % 2) * 10} width={12} height={60} rx={3} fill={stick} stroke={ink} strokeWidth={4} transform={`rotate(${(x / 4)} ${x} -40)`} />
-          {fake && <line x1={x + 1} y1={-82 - (i % 2) * 10} x2={x + 1} y2={-50} stroke={pal.wood_dark ?? "#7C5233"} strokeWidth={2} transform={`rotate(${(x / 4)} ${x} -40)`} />}
+        <g key={i} transform={`rotate(${x / 4} ${x} -40)`}>
+          <rect x={x - 6} y={-96 - (i % 2) * 10} width={fake ? 14 : 12} height={64} rx={fake ? 1 : 3} fill={stick} stroke={ink} strokeWidth={4} />
+          {fake && <>
+            <path d={`M ${x - 2} ${-88 - (i % 2) * 10} q 4 12 0 24 q -3 10 2 22`} fill="none" stroke="#5A3A1C" strokeWidth={2.5} />
+            <circle cx={x + 2} cy={-70 - (i % 2) * 10} r={2.6} fill="#5A3A1C" />
+            <path d={`M ${x - 6} ${-96 - (i % 2) * 10} l 7 -7 l 7 7`} fill={stick} stroke={ink} strokeWidth={3} />
+          </>}
         </g>
       ))}
-      <path d="M -34 -56 L 34 -56 L 22 0 L -22 0 Z" fill={pal.accent ?? "#E5533D"} stroke={ink} strokeWidth={OL} strokeLinejoin="round" />
-      <path d="M -28 -40 L 28 -40" stroke="#FFFFFF" strokeWidth={5} opacity={0.8} />
+      <path d="M -34 -56 L 34 -56 L 22 0 L -22 0 Z" fill={cone} stroke={ink} strokeWidth={OL} strokeLinejoin="round" />
+      {fake
+        ? <><path d="M -26 -46 L 26 -46 M -22 -30 L 22 -30 M -18 -14 L 18 -14" stroke="#7C5233" strokeWidth={3} /><circle cx={0} cy={-24} r={5} fill="#9AA8B3" stroke={ink} strokeWidth={2} /></>
+        : <path d="M -28 -40 L 28 -40" stroke="#FFFFFF" strokeWidth={5} opacity={0.8} />}
       {!fake && [0, 1].map((i) => (
         <path key={i} d={`M ${-12 + i * 22} -110 q 8 -12 0 -24 q -8 -12 0 -24`} fill="none" stroke="#FFFFFF" strokeWidth={4} strokeLinecap="round"
           opacity={0.5 + 0.3 * Math.sin(frame * 0.15 + i)} transform={`translate(0 ${-((frame * 0.8 + i * 10) % 16)})`} />

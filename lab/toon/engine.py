@@ -987,7 +987,9 @@ class Sim:
         for i in range(3):
             self.cue(t0 + 0.25 + i * (d - 0.6) / 3, "munch")
         self.cue(t0 + d - 0.25, "gulp")
-        self.add_fx("crumbs", t0 + 0.2, t0 + d, actor=n)
+        self.add_fx("splinters" if "fake" in p else "crumbs", t0 + 0.2, t0 + d, actor=n)
+        if "fake" in p:
+            self.cue(t0 + 0.3, "crash")
         return d + (t0 - t_start)
 
     def v_chase(self, a, where, t0):

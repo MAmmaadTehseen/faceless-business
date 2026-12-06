@@ -98,7 +98,7 @@ def sheet_step(out: Path, beats: list[dict], frames: int, events: list | None = 
     for i, (f, lab) in enumerate(ks):
         im = Image.open(kd / f"{f:04d}.png").convert("RGB")
         d = ImageDraw.Draw(im)
-        txt = f"{f / engine.FPS:.1f}s {lab}"
+        txt = f"{f / engine.FPS:.1f}s"   # time only: the viewer gets no labels, so neither does the judge
         d.rectangle([0, 0, 12 + d.textlength(txt, font=font), 34], fill=(0, 0, 0))
         d.text((6, 4), txt, fill=(255, 255, 255), font=font)
         sheet.paste(im, ((i % cols) * W, (i // cols) * H))

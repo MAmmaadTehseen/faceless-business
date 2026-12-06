@@ -5,7 +5,7 @@ import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { Expr } from "./toon/face";
 import { Fx, FxItem, ActorAt } from "./toon/fx";
 import { PROPS } from "./toon/props";
-import { RIGS } from "./toon/rigs";
+import { RIGS, RIG_BASE } from "./toon/rigs";
 import { SetBack, SetFront, Weather } from "./toon/sets";
 
 type Track = Record<string, number[]>;
@@ -43,10 +43,11 @@ export const Toon: React.FC<ToonProps> = (p) => {
     const t = p.A[c.id];
     const Rig = RIGS[c.rig];
     if (!t || !Rig) return null;
+    const k = c.h / (RIG_BASE[c.rig] ?? c.h);   // rigs are drawn at a base height; the series sets the real size
     const r = t.r[f];
     const drop = Math.abs(Math.sin((r * Math.PI) / 180)) * c.h * 0.22;
     return (
-      <g key={c.id} transform={`translate(${t.x[f]},${t.y[f] + drop}) rotate(${r}, 0, ${-c.h / 2}) scale(${t.fc[f] * t.sx[f]}, ${t.sy[f]})`}>
+      <g key={c.id} transform={`translate(${t.x[f]},${t.y[f] + drop}) rotate(${r}, 0, ${-c.h / 2}) scale(${t.fc[f] * t.sx[f] * k}, ${t.sy[f] * k})`}>
         <Rig col={c.colors} pose={p.poses[t.pose[f]]} expr={p.exprs[t.expr[f]] as Expr} ph={t.ph[f]} blink={t.blink[f] === 1}
           look={[t.lx[f], t.ly[f]]} frame={frame} ink={ink} h={c.h} carry={t.carry?.[f] === 1} />
       </g>

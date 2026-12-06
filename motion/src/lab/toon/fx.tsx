@@ -138,6 +138,18 @@ export const Fx: React.FC<{ fx: FxItem; f: number; at: ActorAt; ink: string; pro
         </g>
       );
     }
+    case "splinters": {
+      if (!A) return null;
+      return (
+        <g>
+          {[0, 1, 2, 3, 4, 5].map((i) => {
+            const k = ((f - fx.f0) * 0.05 + i / 6) % 1;
+            const x = A.hx + A.fc * 60 + (i - 2.5) * 40 * k, y = A.hy + 10 - 80 * k + 260 * k * k;
+            return <rect key={i} x={x} y={y} width={26} height={7} rx={2} fill="#8A5A2E" stroke={ink} strokeWidth={2} transform={`rotate(${i * 60 + f * 20} ${x} ${y})`} opacity={1 - k * 0.5} />;
+          })}
+        </g>
+      );
+    }
     case "crumbs": {
       if (!A) return null;
       return (
