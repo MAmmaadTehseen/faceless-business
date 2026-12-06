@@ -192,11 +192,16 @@ export const Fx: React.FC<{ fx: FxItem; f: number; at: ActorAt; ink: string; pro
       if (u < 0.9) {
         const grow = Math.min(1, u / 0.45);
         const y = fx.y + (y2 - fx.y) * fall * fall;
-        const r = 6 + 6 * grow;
+        const r = 11 + 9 * grow;
         return <path d={`M ${fx.x} ${y - r * 2} Q ${fx.x + r} ${y} ${fx.x} ${y + r} Q ${fx.x - r} ${y} ${fx.x} ${y - r * 2} Z`} fill="#8FD3F4" stroke={ink} strokeWidth={3} />;
       }
       const k = (u - 0.9) / 0.1;
-      return <ellipse cx={fx.x} cy={y2} rx={10 + 30 * k} ry={4 + 6 * k} fill="none" stroke="#8FD3F4" strokeWidth={4} opacity={1 - k} />;
+      return (
+        <g opacity={1 - k}>
+          <ellipse cx={fx.x} cy={y2} rx={18 + 50 * k} ry={6 + 10 * k} fill="none" stroke="#8FD3F4" strokeWidth={6} />
+          {[-1, 1].map((sd) => <circle key={sd} cx={fx.x + sd * 30 * k} cy={y2 - 40 * Math.sin(k * Math.PI)} r={6} fill="#8FD3F4" />)}
+        </g>
+      );
     }
     default:
       return null;

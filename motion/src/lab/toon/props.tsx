@@ -175,9 +175,10 @@ const Mug: React.FC<PP> = ({ st, ink }) =>
   );
 
 const Spoon: React.FC<PP> = ({ ink }) => (
-  <g transform="rotate(-20)">
-    <rect x={-5} y={-80} width={10} height={80} rx={5} fill="#C9D3DB" stroke={ink} strokeWidth={4} />
-    <ellipse cx={0} cy={-96} rx={16} ry={22} fill="#C9D3DB" stroke={ink} strokeWidth={4} />
+  <g transform="rotate(-12)">
+    <rect x={-7} y={-70} width={14} height={70} rx={7} fill="#C9D3DB" stroke={ink} strokeWidth={4} />
+    <ellipse cx={0} cy={-98} rx={30} ry={36} fill="#C9D3DB" stroke={ink} strokeWidth={5} />
+    <ellipse cx={-6} cy={-104} rx={14} ry={18} fill="#FFFFFF" opacity={0.6} />
   </g>
 );
 
