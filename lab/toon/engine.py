@@ -125,6 +125,7 @@ class Sim:
         self.shakes: list[dict] = []
         self.beats: list[dict] = []
         self.events: list[tuple[float, str]] = []   # the big visible moments, for the judge's keyframe sheet
+        self.focus: list[tuple[float, float, list[str]]] = []   # (t0, t1, who/what): the auto director frames these
         self.t = 0.0
         self._start()
 
@@ -377,6 +378,9 @@ class Sim:
             st = self.actors.get(lead)
             if st and not self.onscreen(st["x"], st["y"] - 10):
                 self.err("start", f"{lead} must be on screen in the first second (not at an off_ mark)")
+        lead2 = next((r for r in S["rivals"] if r in self.actors), None)
+        if hero in self.actors and lead2 and abs(self.actors[hero]["x"] - self.actors[lead2]["x"]) > 700:
+            self.err("start", f"{hero} and {lead2} start too far apart to read as a conflict in the first second; start them closer")
         # face each other at the start
         names = list(self.actors)
         for a in names:
@@ -631,6 +635,7 @@ class Sim:
         if self.busy(n, t0, t0 + d, where):
             return 0.3
         self.events.append((t0 + 0.5, f"{n} slips"))
+        self.focus.append((t0, t0 + d, [n]))
         self.seg(n, k="slip", t0=t0, t1=t0 + d, fr=(st["x"], st["y"]), to=(st["x"], st["y"]), facing=st["facing"])
         self.set_expr(n, t0, "shocked")
         self.set_expr(n, t0 + 0.4 * d, "dizzy")
@@ -799,6 +804,7 @@ class Sim:
         self.props[p]["mark"] = None
         st["held"] = p
         self.cue(t0 + 0.3, "pop")
+        self.focus.append((t0, t0 + d, [n, p] + ([holder] if holder else [])))
         return d + (t0 - t_start)
 
     def _target_xy(self, at, where) -> tuple[float, float, str | None] | None:
@@ -855,6 +861,7 @@ class Sim:
         st["facing"] = facing
         rel = t0 + 0.45
         self.events.append((t0 + 0.4, f"{n} throws {p}"))
+        self.focus.append((t0, t0 + 0.45 + 0.9, [n] + ([ta] if ta and not ta.startswith("prop:") else []) + ([ta[5:]] if ta and ta.startswith("prop:") else [])))
         dist = math.hypot(tx - st["x"], ty - st["y"])
         fl = min(0.9, max(0.35, dist / 1500))
         hit_y = ty - (self.cast(ta)["h"] * 0.6 if ta else 0)
@@ -977,6 +984,7 @@ class Sim:
         if self.busy(n, t0, t0 + d, where):
             return 0.3
         self.events.append((t0 + d * 0.5, f"{n} eats {p}"))
+        self.focus.append((t0, t0 + d, [n, p]))
         self.seg(n, k="eat", t0=t0, t1=t0 + d, fr=(st["x"], st["y"]), to=(st["x"], st["y"]), facing=st["facing"])
         if holder is None:
             self.anchors[p].append((t0 + 0.15, ("held", n)))
@@ -1044,6 +1052,7 @@ class Sim:
         self.set_expr(tg, t0, "scared")
         self.set_expr(n, t0, a.get("expr") if a.get("expr") in EXPRS else "angry")
         self.events.append((t0 + d * 0.55, f"{n} chases {tg}"))
+        self.focus.append((t0, t0 + d, [n, tg]))
         self.add_fx("lines", t0 + 0.1, t0 + db, actor=tg)
         self.add_fx("lines", t0 + 0.4, t0 + d, actor=n)
         self.cue(t0, "whoosh", dur=0.35)
@@ -1175,6 +1184,7 @@ class Sim:
         self.props[p]["broken"] = True
         self.pstate[p].append((t0 + 0.45, 1))
         self.events.append((t0 + 0.6, f"{p} breaks"))
+        self.focus.append((t0, t0 + 1.0, [p] + ([by] if by else [])))
         # things standing on a broken prop drop to the ground below it
         px, py = self.prop_pos(p, t0)
         for q in self.props:
@@ -1742,7 +1752,26 @@ def compile_episode(ep: dict, S: dict) -> dict:
             if c["t"] <= t + 1e-9:
                 cur = c
         tg = cur["target"]
-        if tg == "wide":   # auto framing: fit every on-screen character (and carried props) with a margin
+        if tg == "wide":   # the auto director: during a key action, frame just who/what is involved
+            fo = [fw for fw in sim.focus if fw[0] - 0.15 <= t <= fw[1] + 0.5]
+            if fo:
+                tg = [x for x in fo[-1][2] if x in A or x in P]
+                if not tg:
+                    tg = "wide"
+        if isinstance(tg, list):   # group framing
+            xs, ys = [], []
+            for b in tg:
+                if b in A:
+                    hb = sim.cast(b)["h"]
+                    xs += [A[b]["x"][f] - hb * 0.6, A[b]["x"][f] + hb * 0.6]
+                    ys += [A[b]["y"][f] - hb * 1.2, A[b]["y"][f] + 30]
+                else:
+                    pd = S["props"][b]
+                    xs += [P[b]["x"][f] - pd["w"] * 0.6, P[b]["x"][f] + pd["w"] * 0.6]
+                    ys += [P[b]["y"][f] - pd["h"] - 20, P[b]["y"][f] + 20]
+            dz = max(1.0, min(1.5, W * 0.9 / max(1, max(xs) - min(xs) + 80), H * 0.75 / max(1, max(ys) - min(ys) + 160)))
+            dx, dy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2 - 30
+        elif tg == "wide":   # auto framing: fit every on-screen character (and carried props) with a margin
             xs, ys = [], []
             for b in A:
                 bx, by_ = A[b]["x"][f], A[b]["y"][f]
@@ -1795,7 +1824,7 @@ def compile_episode(ep: dict, S: dict) -> dict:
             dx, dy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
             dz = max(1.0, min(dz, W / max(1, max(xs) - min(xs)), H / max(1, max(ys) - min(ys))))
         since = t - cur["t"]
-        k = 1.0 if first else (0.2 if tg != "wide" and since < 0.5 else 0.08 if tg == "wide" else 0.12)
+        k = 1.0 if first else (0.2 if isinstance(tg, str) and tg != "wide" and since < 0.5 else 0.1 if isinstance(tg, list) else 0.08 if tg == "wide" else 0.12)
         first = False
         cz += (dz - cz) * k
         cx += (dx - cx) * k

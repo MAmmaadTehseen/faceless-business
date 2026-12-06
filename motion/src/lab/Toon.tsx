@@ -74,7 +74,8 @@ export const Toon: React.FC<ToonProps> = (p) => {
   const shown = p.cast.filter((c) => p.A[c.id] && p.A[c.id].z[f] !== -1)
     .sort((a, b) => (a.rig === "tap" ? -1 : b.rig === "tap" ? 1 : p.A[a.id].y[f] - p.A[b.id].y[f]));
   const COVERS = ["lid", "tea_towel"];
-  const back = p.propList.filter((pp) => !p.P[pp.id]?.front[f]).sort((a, b) => (COVERS.includes(a.kind) ? 1 : 0) - (COVERS.includes(b.kind) ? 1 : 0));
+  const rank = (pp: { kind: string; h: number }) => (COVERS.includes(pp.kind) ? 2 : pp.h >= 400 ? 0 : 1);   // big set pieces first, covers last
+  const back = p.propList.filter((pp) => !p.P[pp.id]?.front[f]).sort((a, b) => rank(a) - rank(b));
   const front = p.propList.filter((pp) => p.P[pp.id]?.front[f]);
   return (
     <AbsoluteFill style={{ backgroundColor: p.series === "crabwatch" ? "#DDF3F7" : "#1B2340" }}>
