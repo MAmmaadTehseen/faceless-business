@@ -467,6 +467,10 @@ are absent. Review database ACLs/policies as well. The anon check does not test 
   (`NO_ROAST`) or hardship in the comment, never profanity or name-calling in the reply (Meta bullying rules), never on
   Islam Heritage (polite only). YouTube replies book 50 units in the quota ledger (keep 3000); when full they wait as
   reply_status `queued` and go out after the quota day resets, no model call.
+- Translations (owner 2026-12-06): the same batched reply call returns `comment_en`/`reply_en`; stored (no migration)
+  in setting `comment_translations` = {comments.id: {comment_en, reply_en}} (null when already English; newest 1000);
+  the dashboard Inbox/Held shows them as "Translation:" lines. Owner-edited approved drafts keep the old reply_en.
+  Backfill (free LunaRoute): `scripts/backfill_comment_translations.py [--dry-run]`.
 - Owner approvals: dashboard Inbox > Held sets reply_status='approved' (+ edited draft_reply, flagged=false); engage
   posts every approved row under the thread root with its channel's account (no model call, no auto/daily gate,
   even with the budget guard closed), keeping 'approved' on failure until 3 attempts, then 'failed'.

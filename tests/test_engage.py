@@ -392,3 +392,28 @@ def test_no_comebacks_on_islam_heritage(env):
     p = FakeClaude.calls[0]["prompt"]
     assert "Never sarcasm here" in p and "Destroy their WORDS" not in p
     assert sent == [] and _row(db, cid)["reply_status"] == "skipped"
+
+
+def test_translations_saved_for_non_english_comment_and_reply(env):
+    db, sent = env
+    pub = _video(db)
+    es = _comment(db, pub, "c1", "¿Cuarentena significa cuarenta? ¡Increíble!")
+    en = _comment(db, pub, "c2", "Nice one")
+    FakeClaude.answer = {
+        es: {"reply": "Sí, viene de cuarenta días.", "comment_en": "Quarantine means forty? Amazing!",
+             "reply_en": "Yes, it comes from forty days."},
+        en: {"reply": "Thanks!", "comment_en": "", "reply_en": ""},
+    }
+    engage.engage_channel(db, Channel("escapevelocity"))
+    t = db.setting(engage.TRANSLATIONS_KEY)
+    assert t == {str(es): {"comment_en": "Quarantine means forty? Amazing!", "reply_en": "Yes, it comes from forty days."}}
+    assert "comment_en / reply_en" in FakeClaude.calls[0]["prompt"]
+
+
+def test_translations_keep_newest(env, monkeypatch):
+    db, _ = env
+    monkeypatch.setattr(engage, "TRANSLATIONS_KEEP", 2)
+    engage.save_translations(db, {1: {"comment_en": "a"}, 2: {"comment_en": "b"}})
+    engage.save_translations(db, {3: {"comment_en": "c", "reply_en": ""}})
+    assert db.setting(engage.TRANSLATIONS_KEY) == {"2": {"comment_en": "b", "reply_en": None},
+                                                    "3": {"comment_en": "c", "reply_en": None}}

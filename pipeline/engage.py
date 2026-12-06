@@ -44,6 +44,10 @@ HARDSHIP = re.compile(
 ROAST = "roast"
 ROAST_THREAD_DAILY = 10
 QUEUED = "queued"
+# Inbox translations (owner 2026-12-06): {comments.id (str): {"comment_en": str|None, "reply_en": str|None}} in one
+# setting, newest TRANSLATIONS_KEEP rows kept. No migration: the dashboard shows them as "Translation:" lines.
+TRANSLATIONS_KEY = "comment_translations"
+TRANSLATIONS_KEEP = 1000
 YT_REPLY_UNITS = 50
 YT_REPLY_KEEP = 3000
 NO_ROAST = re.compile(
@@ -86,13 +90,15 @@ REPLY_SCHEMA = {
     "type": "object", "additionalProperties": False, "required": ["replies"],
     "properties": {"replies": {"type": "array", "items": {
         "type": "object", "additionalProperties": False,
-        "required": ["id", "reply", "skip", "hold", "hostile", "suggested_topic"],
+        "required": ["id", "reply", "skip", "hold", "hostile", "suggested_topic", "comment_en", "reply_en"],
         "properties": {
             "id": {"type": "integer"},
             "reply": {"type": "string"},
             "skip": {"type": "boolean", "description": "true for spam, pure insults, or a thread that has naturally ended"},
             "hold": {"type": "boolean", "description": "true when the commenter shares personal hardship or asks something the owner must answer"},
             "hostile": {"type": "boolean", "description": "true when the reply is a comeback to a dismissive, hostile-but-harmless comment"},
+            "comment_en": {"type": "string", "description": "English translation of the comment; empty string if it is already English"},
+            "reply_en": {"type": "string", "description": "English translation of the reply; empty string if the reply is English or empty"},
             "suggested_topic": {"type": "string", "description": "a video topic the comment asks for, as a short title; empty string if none"},
         }}}},
 }
@@ -289,6 +295,8 @@ def build_prompt(channel, tone, ctx) -> str:
         "trouble, grief) or asks something only the channel owner should answer.\n"
         "suggested_topic: when the comment asks for a video on a subject, give it as a short title and say in the reply "
         "it's on the list (never promise a date); otherwise an empty string.\n"
+        "comment_en / reply_en: English translations of the comment and of your reply for the owner's inbox; empty "
+        "string when that text is already English.\n"
         "Items with a 'thread' are follow-ups to our earlier replies: read the thread and continue it naturally.\n"
         f"Channel: {channel.name}.\nOwner notes: {tone}\n\n"
         f"Comments:\n{json.dumps(ctx, ensure_ascii=False, indent=1)}"
@@ -403,6 +411,15 @@ def engage_channel(db, channel, draft=True):
     res, _ = claude.run("engage", build_prompt(channel, tone, ctx), schema=REPLY_SCHEMA, effort="medium",
                         max_tokens=6000, system_extra=extra)
     drafts = {r["id"]: r for r in res["replies"]}
+    try:
+        save_translations(db, {c["id"]: {"comment_en": (drafts.get(c["id"]) or {}).get("comment_en"),
+                                         "reply_en": (drafts.get(c["id"]) or {}).get("reply_en")
+                                         if not (drafts.get(c["id"]) or {}).get("skip") else None} for c in todo},
+                          {c["id"]: {"comment_en": c.get("text"),
+                                     "reply_en": humanize((drafts.get(c["id"]) or {}).get("reply") or "", c["platform"])}
+                           for c in todo})
+    except Exception as e:
+        log.warning("engage[%s]: translations not saved: %s", channel.key, e)
     drafted = 0
     for c in todo:
         d = drafts.get(c["id"])
@@ -436,6 +453,30 @@ def engage_channel(db, channel, draft=True):
             sent_today += 1
     _save_attempts(db, attempts, start_attempts)
     log.info("engage[%s]: drafted %d, sent today %d", channel.key, drafted, sent_today)
+
+
+def _norm(t) -> str:
+    return re.sub(r"[\W_]+", " ", (t or "").lower()).strip()
+
+
+def save_translations(db, entries: dict, originals: dict | None = None) -> None:
+    """entries: {comment row id: {"comment_en": .., "reply_en": ..}}; empty strings become None, all-None skipped.
+    originals: {id: {"comment_en": original comment, "reply_en": original reply}}; a "translation" equal to its
+    original (the text was English already) is dropped."""
+    clean = {}
+    for cid, t in entries.items():
+        o = (originals or {}).get(cid) or {}
+        t = {k: (None if _norm(t.get(k)) in ("", _norm(o.get(k))) else (t.get(k) or "").strip())
+             for k in ("comment_en", "reply_en")}
+        if any(t.values()):
+            clean[str(cid)] = t
+    if not clean:
+        return
+    cur = db.setting(TRANSLATIONS_KEY, {}) or {}
+    cur = {**(cur if isinstance(cur, dict) else {}), **clean}
+    if len(cur) > TRANSLATIONS_KEEP:
+        cur = dict(sorted(cur.items(), key=lambda kv: int(kv[0]) if kv[0].isdigit() else 0)[-TRANSLATIONS_KEEP:])
+    db.set_setting(TRANSLATIONS_KEY, cur)
 
 
 def _row_status(db, cid):
