@@ -868,7 +868,10 @@ class Sim:
         st["held"] = None
         self.cue(rel - 0.05, "whoosh", dur=fl)
         self.events.append((rel + fl + 0.05, f"{p} hits {ta or tprop or 'the ground'}"))
-        if ta:
+        if ta and self.cast(ta).get("fixed") and self.S["props"][p].get("cover"):
+            self.cue(rel + fl, "pop")   # draped over it: covered, not hurt
+            self.set_expr(ta, rel + fl, "shocked")
+        elif ta:
             self.hits.append({"actor": ta, "t": rel + fl, "dir": facing})
             self.set_expr(ta, rel + fl, "dizzy")
             self.cue(rel + fl, "bonk")
@@ -1221,9 +1224,27 @@ class Sim:
         if a.get("name") not in SFX:
             self.err(where, f"sound {a.get('name')!r} not in {SFX}")
             return 0.0
-        self.cue(t0, a["name"])
-        if a["name"] in ("crash", "smash", "thud"):
+        name = a["name"]
+        self.cue(t0, name, dur=1.2)
+        if name in ("crash", "smash", "thud"):
             self.shakes.append({"t": t0, "amp": 8, "dur": 0.3})
+        # sounds with an obvious source also show it (a whistle you cannot see reads as nothing happening)
+        for n in self.actors:
+            rig = self.cast(n)["rig"]
+            if name == "kettle_whistle" and rig == "kettle":
+                self.add_fx("steam", t0, t0 + 1.3, actor=n)
+                self.events.append((t0 + 0.5, f"{n} whistles"))
+            if name == "toast_pop" and rig == "toaster":
+                self.set_expr(n, t0, "shocked")
+                self.set_expr(n, t0 + 0.7, _expr_at(self.exprs[n], t0 - 0.01))
+                self.add_fx("excl", t0, t0 + 0.7, actor=n)
+            if name == "snore" and _expr_at(self.exprs[n], t0) == "sleepy":
+                self.add_fx("zzz", t0, t0 + 1.4, actor=n)
+        if name == "alarm":
+            for p in self.props:
+                if p == "alarm_clock" and not self.props[p]["broken"]:
+                    self.pstate[p].append((t0, 2))
+                    self.pstate[p].append((t0 + 1.3, 0))
         return self._dur(a, 0.35, 0.0, 1.5)
 
     def v_camera_zoom(self, a, where, t0):
@@ -1671,6 +1692,12 @@ def compile_episode(ep: dict, S: dict) -> dict:
             tr["r"].append(round(r, 1))
             tr["s"].append(round(s, 3))
             tr["st"].append(stv)
+            if not front and anc[0] == "at":
+                for b in sim.actors:
+                    if sim.cast(b).get("fixed"):
+                        bx, by_ = sim.start_pos[b]
+                        if math.hypot(x - bx, y - by_) < 150:
+                            front = 1
             tr["front"].append(front)
         P[p] = tr
     fx = list(sim.fx)
@@ -1723,12 +1750,25 @@ def compile_episode(ep: dict, S: dict) -> dict:
                 dy = (min(ys) + max(ys)) / 2 - 40
             else:
                 dx, dy, dz = W / 2, H / 2, 1.0
-        elif tg in A:
-            dx, dy = A[tg]["x"][f], A[tg]["y"][f] - sim.cast(tg)["h"] * 0.55
-            dz = cur["zoom"]
         else:
-            dx, dy = P[tg]["x"][f], P[tg]["y"][f] - S["props"][tg]["h"] * 0.5
-            dz = cur["zoom"]
+            if tg in A:
+                dx, dy = A[tg]["x"][f], A[tg]["y"][f] - sim.cast(tg)["h"] * 0.55
+                hh = sim.cast(tg)["h"]
+            else:
+                dx, dy = P[tg]["x"][f], P[tg]["y"][f] - S["props"][tg]["h"] * 0.5
+                hh = S["props"][tg]["h"]
+            # never crop a character standing right next to the target: widen to include it
+            xs, ys = [dx - hh * 0.6, dx + hh * 0.6], [dy - hh * 0.6, dy + hh * 0.6]
+            for b in A:
+                if b == tg:
+                    continue
+                bx, by_ = A[b]["x"][f], A[b]["y"][f]
+                if abs(bx - dx) < 420 and abs(by_ - (dy + hh * 0.55)) < 500 and -60 <= bx <= W + 60:
+                    hb = sim.cast(b)["h"]
+                    xs += [bx - hb * 0.6, bx + hb * 0.6]
+                    ys += [by_ - hb * 1.1, by_ + 20]
+            dx, dy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
+            dz = max(1.0, min(cur["zoom"], W * 0.94 / max(1, max(xs) - min(xs)), H * 0.9 / max(1, max(ys) - min(ys))))
         since = t - cur["t"]
         k = 1.0 if first else (0.2 if tg != "wide" and since < 0.5 else 0.08 if tg == "wide" else 0.12)
         first = False
