@@ -38,7 +38,7 @@ PICTURE = json.loads((LAB / "chant" / "schema.json").read_text())["properties"][
 UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
 
 FORMATS = {
-    "worldinnumbers": "Map Battles (country vs country, use map + compare), Then vs Now (a price or thing across time, use timeline + compare), Size Matters (scale comparisons, use scale + bignum)",
+    "worldinnumbers": "Every compared figure carries its year (say the year and show it: compare.year); facts must give the year of each figure. Map Battles (country vs country, use map + compare), Then vs Now (a price or thing across time, use timeline + compare), Size Matters (scale comparisons, use scale + bignum)",
     "howitworksdrawn": "At least 60% of the narration explains HOW it works (the mechanism, step by step); history or trivia at most one beat. Kitchen Physics (the science of one everyday food or cooking moment) and How Stuff Works (one machine or object); use icon, bignum, timeline (steps as years is wrong: only real years), compare, verdict for myths",
     "hiddenpowers": "Animal Superpowers (one ability with a measured number and a human comparison: bignum, compare, scale) and Brain Glitch (one well-established perception effect the viewer can try: icon, people, verdict)",
     "whereitallbegan": "One Minute History (one real moment: map + timeline), Word Roots (one English word's documented journey: timeline + map), Myth or Fact (one popular belief: verdict)",
@@ -65,7 +65,7 @@ PART_DOC = """Visual PART types (one per beat; every text short):
 - quote: {"type":"quote","text":"<= 160 chars","ref":"named source, <= 40 chars"}
 - verdict: {"type":"verdict","stamp":"MYTH" or "FACT","claim":"<= 60 chars: a popular belief stated plainly; MYTH = the belief is false, FACT = it is true"}
 - takeaway: {"type":"takeaway","text":"<= 60 chars"} (last beat only; stays on screen)
-Icons: every NAME used must appear in "icons" as {"NAME": {"what": "a plain description of one simple object to draw"}}; at most 2 icons."""
+Icons: every NAME used must appear in "icons" as {"NAME": {"what": "the object to draw", "looks": "its REAL appearance in one line, from the facts (e.g. Sputnik 1: a 58 cm polished metal sphere with four long antennas; the Kaaba: a black cube draped in black cloth with a gold band; Pluto: a beige-grey dwarf planet with a pale heart-shaped plain)", "label": "its short name, <= 18 chars"}}; at most 2 icons. A specific named object/place/body must be drawn as it really looks, never a generic stand-in."""
 
 FACTS_SCHEMA = {"type": "object", "required": ["facts"], "properties": {
     "facts": {"type": "array", "items": {"type": "object", "required": ["claim", "source_name", "source_url"], "properties": {
@@ -117,6 +117,29 @@ RELIABLE = re.compile(r"^https?://([a-z0-9-]+\.)*(wikipedia\.org|britannica\.com
                       r"esa\.int|jaxa\.jp|iau\.org|eso\.org|jpl\.nasa\.gov|nationalgeographic\.com|si\.edu|nhm\.ac\.uk|amnh\.org|metmuseum\.org|britishmuseum\.org|"
                       r"etymonline\.com|oed\.com|merriam-webster\.com|quran\.com|sunnah\.com|ons\.gov\.uk|stats\.oecd\.org|"
                       r"ourworldindata\.org|iucnredlist\.org|royalsociety\.org|nature\.com|science\.org)(/|$)", re.I)
+
+
+PUBLISHERS = {"wikipedia.org": "Wikipedia", "britannica.com": "Britannica", "nasa.gov": "NASA", "esa.int": "ESA",
+              "jaxa.jp": "JAXA", "iau.org": "IAU", "eso.org": "ESO", "noaa.gov": "NOAA", "nih.gov": "NIH", "who.int": "WHO",
+              "un.org": "United Nations", "worldbank.org": "World Bank", "oecd.org": "OECD", "imf.org": "IMF",
+              "unesco.org": "UNESCO", "nationalgeographic.com": "National Geographic", "si.edu": "Smithsonian",
+              "nhm.ac.uk": "Natural History Museum", "amnh.org": "AMNH", "metmuseum.org": "The Met",
+              "britishmuseum.org": "British Museum", "etymonline.com": "Etymonline", "oed.com": "Oxford English Dictionary",
+              "merriam-webster.com": "Merriam-Webster", "quran.com": "Quran.com", "ourworldindata.org": "Our World in Data",
+              "iucnredlist.org": "IUCN Red List", "royalsociety.org": "Royal Society", "nature.com": "Nature",
+              "science.org": "Science", "ons.gov.uk": "ONS", "census.gov": "US Census Bureau", "usgs.gov": "USGS",
+              "cia.gov": "CIA World Factbook", "nps.gov": "US National Park Service", "jpl.nasa.gov": "NASA JPL",
+              "loc.gov": "Library of Congress", "smithsonianmag.com": "Smithsonian", "history.com": "History.com"}
+
+
+def publisher(url: str) -> str | None:
+    """The real publisher behind a source URL, from an allow-list (domain -> name); None for anything else, so an
+    invented source name ('Balancing') can never reach the screen."""
+    host = (re.match(r"^https?://([^/]+)", url or "") or [None, ""])[1].lower().split(":")[0]
+    for dom in sorted(PUBLISHERS, key=len, reverse=True):
+        if host == dom or host.endswith("." + dom):
+            return PUBLISHERS[dom]
+    return None
 
 
 def reliable(url: str) -> bool:
@@ -194,7 +217,7 @@ def get_facts(cli, key, text, topic, strict, objections=None, prev=None) -> dict
         if key != "islamheritage" and len(measured) < 2:   # the judge blocked a Short whose only number was a year
             e.append("at least 2 facts must give a measured quantity (size, speed, count, distance, %), not only a year")
         return e
-    return cli.json_step("facts", p, FACTS_SCHEMA, max_tokens=2000, check=fcheck)
+    return cli.json_step("facts", p, FACTS_SCHEMA, max_tokens=3000, check=fcheck)
 
 
 def check_facts(cli, topic, facts, rules, result) -> list[dict]:
@@ -318,7 +341,7 @@ def write_beats(cli, key, cfg, text, topic, facts, q, strict) -> dict:
               "companion as a figure; people beats are only for everyday good manners. Say 'peace be upon him' after the "
               "Prophet's name if you mention him.")
 
-    beats = step_fb(cli, "beats", p, BEATS_SCHEMA, max_tokens=7000, check=beats_check(key, cfg, facts, q))
+    beats = step_fb(cli, "beats", p, BEATS_SCHEMA, max_tokens=9000, check=beats_check(key, cfg, facts, q))
     # free pre-render check: the on-screen question must be answered by the narration (the judge blocked a Hubble Short
     # whose headline asked 'why' and never said); one rewrite with the reason when it is not
     sch = {"type": "object", "required": ["delivers", "why"], "properties": {"delivers": {"type": "boolean"}, "why": {"type": "string"}}}
@@ -376,6 +399,13 @@ def beats_check(key, cfg, facts, q, icon_names=None):
         if o.get("accent2") and not re.fullmatch(r"#[0-9A-Fa-f]{6}", o["accent2"]):
             errs.append("accent2 must be #RRGGBB")
         errs += metric_errors(o, facts)
+        if key == "worldinnumbers":
+            for i, b in enumerate(o.get("beats") or []):
+                v = b.get("visual") or {}
+                if v.get("type") in ("compare", "scale") and not re.search(r"\b(1[5-9]|20)\d\d\b", str(v.get("year", "")) + str(v.get("unit", ""))):
+                    errs.append(f"beat {i + 1}: a compared figure needs its year on screen (compare.year) and in the narration")
+            if not re.search(r"\b(1[5-9]|20)\d\d\b", " ".join(b.get("say", "") for b in o.get("beats") or [])):
+                errs.append("say the year of the figures in the narration")
         if re.search(r"\b(disputed|contested|uncertain|unproven|legend|traditionally|may have|possibly|probably)\b",
                      " ".join(f["claim"] for f in facts), re.I) and any((b.get("visual") or {}).get("type") == "verdict"
                                                                          for b in o.get("beats") or []):
@@ -459,28 +489,44 @@ def save_icons(key: str, icons: dict, checks: list[dict]) -> None:
         (ICON_DIR / f"{key}.json").write_text(json.dumps(dict(list(lib.items())[-80:]), separators=(",", ":")))
 
 
-def checked_icon(cli, name, what, out: Path, res: dict, key: str = "") -> dict:
-    """Library icon if this channel already has a confirmed one; else draw, a free vision model says what it sees, and
-    one redraw with that feedback when it does not read as `what`."""
+def icon_matches(cli, name, what, looks, pic, out: Path, res: dict) -> bool | None:
+    """Free vision check against the REAL look (judge blocks: Pluto drawn as Earth, a domed mosque for the Kaaba,
+    Sputnik 1 as a rocket). None when it cannot be checked."""
+    png = icon_png(pic["shapes"], out, name)
+    if png is None:
+        return None
+    sch = {"type": "object", "required": ["looks_like", "matches"], "properties": {"looks_like": {"type": "string"}, "matches": {"type": "boolean"}}}
+    try:
+        v = cli.json_step("iconcheck", (
+            f"What does this simple icon show, in 2-6 words? It is meant to be '{what}', which really looks like: {looks or what}. "
+            "matches=true only if a viewer would instantly read it as that specific thing AND its shape and colours fit that "
+            "real look (a generic planet for a specific planet, a rocket for a satellite, any other building for a named "
+            "building = false)."), sch, images=[png], max_tokens=400)
+    except StepFailed:
+        return None
+    res.setdefault("icon_checks", []).append({"icon": name, "what": what, **v})
+    return bool(v["matches"]), v["looks_like"]
+
+
+def checked_icon(cli, name, what, out: Path, res: dict, key: str = "", looks: str = "") -> dict | None:
+    """Library icon if this channel already has a confirmed one; else draw + vision check, one redraw with the feedback;
+    None when it still does not look like the real thing (the beat then shows a name card instead of a wrong picture)."""
     lib = icon_library(key) if key else {}
     if icon_key(name) in lib:
         res.setdefault("icons_reused", []).append(name)
         return lib[icon_key(name)]
-    pic = draw_icon(cli, name, what)
-    png = icon_png(pic["shapes"], out, name)
-    if png is None:
+    want = f"{what}, which really looks like: {looks}" if looks else what
+    pic = draw_icon(cli, name, want)
+    m = icon_matches(cli, name, what, looks, pic, out, res)
+    if m is None or m[0]:
         return pic
-    sch = {"type": "object", "required": ["looks_like", "matches"], "properties": {"looks_like": {"type": "string"}, "matches": {"type": "boolean"}}}
-    try:
-        v = cli.json_step("iconcheck", (f"What does this simple icon show, in 2-5 words? Would a viewer instantly read it as '{what}'? "
-                                        "matches=true only if yes."), sch, images=[png], max_tokens=400)
-    except StepFailed:
+    pic = draw_icon(cli, name, f"{want} (a previous drawing looked like '{m[1]}' instead; make the defining features of the "
+                               "real thing obvious: silhouette, proportions, colours, the one detail everyone recognises)")
+    m = icon_matches(cli, name, what, looks, pic, out, res)
+    if m is None or m[0]:
         return pic
-    res.setdefault("icon_checks", []).append({"icon": name, "what": what, **v})
-    if v["matches"]:
-        return pic
-    return draw_icon(cli, name, f"{what} (a previous drawing looked like '{v['looks_like']}' instead; make the defining features "
-                                "of the real thing obvious: silhouette, proportions, the one detail everyone recognises)")
+    res.setdefault("icons_replaced_by_namecard", []).append(name)
+    return None
 
 
 def judge(cli, out, d, facts, rules) -> dict:
@@ -523,11 +569,21 @@ def run(a) -> dict:
     icons = {}
     for name, spec in list((beats.get("icons") or {}).items())[:2]:
         what = spec.get("what") if isinstance(spec, dict) else str(spec)
-        icons[name] = checked_icon(cli, name, what or name, out, res, key)
+        looks = spec.get("looks", "") if isinstance(spec, dict) else ""
+        pic = checked_icon(cli, name, what or name, out, res, key, looks)
+        if pic is not None:
+            icons[name] = pic
+            continue
+        label = (spec.get("label") if isinstance(spec, dict) else "") or (what or name)
+        for b in beats["beats"]:   # no wrong picture: those beats show the name as a card
+            v = b.get("visual") or {}
+            if v.get("icon") == name:
+                v["namecard"] = label[:24]
     sources = []
     for f in sorted(facts, key=lambda f: "wikipedia" in f["source_url"]):   # named institutions first
+        f = {**f, "publisher": publisher(f["source_url"])}
         if f["source_url"] not in [s["url"] for s in sources]:
-            sources.append({"name": f["source_name"], "url": f["source_url"]})
+            sources.append({"name": f["source_name"], "url": f["source_url"], "publisher": f["publisher"]})
     if q:
         sources.append({"name": q["ref"], "url": "https://quran.com/" + q["ref"].split()[1].replace(":", "/")})
     desc = beats["description"].strip() + "\n\nSources:\n" + "\n".join(f"- {s['name']}: {s['url']}" for s in sources)

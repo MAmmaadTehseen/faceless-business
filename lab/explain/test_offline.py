@@ -201,3 +201,25 @@ yb["beats"][3]["visual"] = {"type": "compare", "unit": "inscribed", "year": "", 
                             "b": {"label": "Centre", "value": 1994, "display": "1994"}}
 assert any("years as heights" in e for e in EB.layout_errors(yb))
 print("year-bar test ok")
+
+# judge blocks from lab_skips (2026-12-05/06): fake source names, wrong named-object icons, icon reuse, missing years
+assert DY.publisher("https://en.wikipedia.org/wiki/Pluto") == "Wikipedia" and DY.publisher("https://solarsystem.nasa.gov/x") == "NASA"
+assert DY.publisher("https://example.com/balancing") is None
+assert EB.source_names([{"name": "Balancing", "url": "https://example.com", "publisher": None},
+                        {"name": "Britannica: Kaaba", "url": "https://www.britannica.com/x", "publisher": "Britannica"}]) == ["Britannica"]
+nc = json.loads(json.dumps(d))
+nc["beats"][0]["visual"] = {"type": "hook", "icon": "pluto", "badge": "1,611 h", "namecard": "Pluto"}
+assert EB.layout_errors(nc) == [], EB.layout_errors(nc)
+L, parts, _ = EB.build_layout(nc, EB.channel_cfg("worldinnumbers"), [(i * 90, (i + 1) * 90) for i in range(len(nc["beats"]))], 900)
+assert parts[0].get("namecard") and any(t["t"] == "PLUTO" for t in L.texts)
+ru = json.loads(json.dumps(d))
+for k in (1, 2, 4):
+    ru["beats"][k]["visual"] = {"type": "icon", "icon": "clock", "label": "Clock"}
+EB.cap_icon_reuse(ru)
+assert [b["visual"].get("namecard") for b in ru["beats"] if b["visual"].get("icon") == "clock"].count(None) == 2
+yrs = {"title": "Japan vs UK hours", "hook_title": "x", "description": "x.", "hashtags": ["#shorts"], "icons": {},
+       "beats": [{"say": "Japan works more hours than the UK.", "visual": {"type": "compare", "unit": "hours", "year": "",
+                  "a": {"label": "Japan", "value": 1611, "display": "1,611"}, "b": {"label": "UK", "value": 1524, "display": "1,524"}}}]}
+errs = DY.beats_check("worldinnumbers", EB.channel_cfg("worldinnumbers"), [{"claim": "Japan 1,611 and UK 1,524 hours."}], None)(yrs)
+assert any("year on screen" in e for e in errs) and any("say the year" in e for e in errs)
+print("judge-block fixes ok")

@@ -174,7 +174,7 @@ def data_errors(d: dict, strict: bool = False) -> list[str]:
             e.append(f"beat {n}: round long decimals (say 42.2 km, not 42.195 km); keep at most 2 decimals")
         if len(b.get("say", "").split()) > 20:
             e.append(f"beat {n}: say is longer than 20 words (a picture held over ~6 s looks static); split it into two beats")
-        if t in ("hook", "icon") and v.get("icon") not in (d.get("icons") or {}):
+        if t in ("hook", "icon") and not v.get("namecard") and v.get("icon") not in (d.get("icons") or {}):
             e.append(f"beat {n}: icon {v.get('icon')!r} is not in icons")
         if t == "hook" and not (isinstance(v.get("badge"), str) and 1 <= len(v["badge"]) <= 12 and re.search(r"\d", v["badge"])):
             e.append(f"beat {n}: hook.badge must be the most surprising number of the Short, <= 12 characters (e.g. '24 bn km')")
@@ -228,7 +228,7 @@ def data_errors(d: dict, strict: bool = False) -> list[str]:
         if t == "takeaway" and not v.get("text"):
             e.append(f"beat {n}: takeaway needs text")
     icons_used = [b.get("visual", {}).get("icon") for b in beats if b.get("visual", {}).get("type") in ("hook", "icon")
-                  and not b.get("visual", {}).get("variant")]   # a held picture (split beat) counts once
+                  and not b.get("visual", {}).get("variant") and not b.get("visual", {}).get("namecard")]
     for name in set(icons_used):
         if icons_used.count(name) > 2:
             e.append(f"icon {name!r} is shown in more than 2 beats; use a different visual (bignum, compare, scale, map, timeline)")
@@ -442,6 +442,17 @@ def tidy_visual_texts(d: dict) -> None:
                 v["text"] = first
 
 
+def cap_icon_reuse(d: dict) -> None:
+    """In place: an icon shown in more than 2 beats (held halves count once) turns its later uses into name cards."""
+    seen: dict = {}
+    for b in d.get("beats") or []:
+        v = b.get("visual") or {}
+        if v.get("type") in ("hook", "icon") and v.get("icon") and not v.get("variant") and not v.get("namecard"):
+            seen[v["icon"]] = seen.get(v["icon"], 0) + 1
+            if seen[v["icon"]] > 2:
+                v["namecard"] = (v.get("label") or str(v["icon"]).replace("_", " "))[:24]
+
+
 def split_long_beats(d: dict) -> None:
     """In place: a beat whose narration is over 20 words becomes two beats (the picture is held over the second half
     with a gentle variation), instead of failing the 20-word rule. Max 10 beats."""
@@ -488,9 +499,14 @@ def part_geometry(L: Layout, i: int, v: dict, d: dict, show: tuple[int, int], ta
     what = f"beat {i + 1} ({t})"
     if t in ("hook", "icon"):
         size = (600 if not v.get("label") else 540) if t == "hook" else 480
-        g["icon"] = v["icon"]
+        g["icon"] = v.get("icon")
         top = S["y"] + (60 if v.get("label") else 110)
         g["box"] = {"x": cx - size / 2, "y": top, "w": size, "h": size}
+        if v.get("namecard"):   # no picture that could be wrong: the name itself, big, on a plate
+            g["namecard"] = True
+            nb = L.block(f"b{i}nc", v["namecard"].upper(), cx, top + size * 0.32, 720, 2, range(120, 59, -6), fill="accent",
+                         show=show, what=what + " name card")
+            g["box"] = {"x": cx - 380, "y": top + size * 0.32 - 60, "w": 760, "h": round(nb - (top + size * 0.32) + 120, 1)}
         if t == "hook" and v.get("badge"):   # frame 0 shows the most surprising number as a sticker on the picture
             bs = fit(v["badge"], 360, 1, range(84, 47, -4)) or (48, [v["badge"]])
             bw = tw(v["badge"], bs[0]) + 56
@@ -652,6 +668,13 @@ def source_names(sources: list[dict]) -> list[str]:
     """Short, unique source names: 'Encyclopaedia Britannica – Nile River' -> 'Britannica'. Names the model joined
     ('Britannica / Wikipedia', 'Britannica, Wikipedia') are split, and each source appears once."""
     out, seen = [], set()
+    if any("publisher" in x for x in sources or []):   # new data: only allow-listed publishers from the URLs
+        for x in sources:
+            n = x.get("publisher") if "publisher" in x else x.get("name")
+            if n and n.lower() not in seen:
+                seen.add(n.lower())
+                out.append(n)
+        return out
     for x in sources or []:
         for part in re.split(r"\s*[/,;|&]\s*|\s+and\s+", re.sub(r"\s*\(.*?\)", "", str(x.get("name", "")))):
             n = re.split(r"\s+[–—-]\s+|:\s*", part.strip())[0].replace("Encyclopaedia ", "").replace("Encyclopedia ", "").strip()
@@ -725,6 +748,7 @@ def layout_errors(d: dict, cfg: dict | None = None) -> list[str]:
     cfg = cfg or channel_cfg(d["channel"])
     split_long_beats(d)   # deterministic fixes first (in place), so a repair call is never spent on them
     tidy_visual_texts(d)
+    cap_icon_reuse(d)
     e = data_errors(d, bool(cfg.get("strict_sources")))
     if e:
         return e
