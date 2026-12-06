@@ -435,6 +435,15 @@ are absent. Review database ACLs/policies as well. The anon check does not test 
   `media_keep_days`, `media_prune_max_per_run`) once its YouTube is public past the keep window and no
   Reels are still queued/pending, then clears `content.media_url`.
 
+## Owner to-dos in Jarvis (2026-12-07)
+- Things only the owner can do go to Jarvis as to-dos, never as prose in a report:
+  `python scripts/owner_todo.py add --key <stable-key> --text "<one short sentence>" [--channel <key>] [--url https://...]`
+  (helper `pipeline.publish.jarvis.todo`). Same key = same item (text updated, never duplicated, a done item stays done);
+  `done --key` / `reopen --key` when this side sees it fixed or broken again; `list` shows what was sent from here
+  (setting `owner_todos`); `seed` sends the phone verifications.
+- Jarvis lists open ones (oldest first, max 5) under every 30-minute update and 2-hour summary; the owner ticks them
+  off with the Done button in the Jarvis Inbox or WhatsApp `done <n>`. A new one is pushed once in waking hours.
+
 ## Accounts page and integration health (2026-12-04)
 - Dashboard `/accounts` (owner only; reviewers get 404, nav link hidden): per channel YouTube/Instagram/Facebook
   handles + links, live check results, and owner login notes (email, which login, phone, free text) saved in

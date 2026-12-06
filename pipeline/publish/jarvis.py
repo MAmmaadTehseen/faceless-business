@@ -92,3 +92,18 @@ def update(db, match, fields):
 def report(key: str, title: str, text: str) -> int | None:
     """A finished report Jarvis delivers as is (normal priority, waking hours). Deduped by key."""
     return post({"type": "report", "key": key[:120], "title": title[:80], "text": text[:1500]}, timeout=(3, 10))
+
+
+def todo(key: str, text: str | None = None, action: str = "add", channel: str | None = None,
+         url: str | None = None) -> int | None:
+    """An owner to-do in the Jarvis app: listed under every 30-minute update until he marks it done.
+    One item per stable key (re-adding updates the text, never reopens a done one). Key: letters,
+    digits and . _ : - only. action: add | done | reopen. Plain text, no secrets."""
+    payload: dict = {"type": "todo", "action": action, "key": key[:120]}
+    if text:
+        payload["text"] = text[:200]
+    if channel:
+        payload["channel"] = channel
+    if url:
+        payload["url"] = url
+    return post(payload, timeout=(3, 10))
