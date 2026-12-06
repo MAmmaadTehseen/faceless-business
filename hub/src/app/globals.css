@@ -353,3 +353,7 @@ main{min-height:100svh}
 @media(max-height:500px) and (max-width:1023px){body>header{position:static}.reading-bottom-bar{padding-top:0;padding-bottom:0}}
 .byline-mobile{display:none}
 @media(max-width:1023px){.byline-mobile{display:inline}}
+.channel-ident{display:flex;align-items:center;gap:16px}.channel-ident .eyebrow{margin:0}
+.channel-logo{border-radius:50%;width:72px;height:72px;flex:none}
+.video-box.vertical{aspect-ratio:9/16;max-width:360px;margin-left:auto;margin-right:auto}
+@media(max-width:1023px){.video-box.vertical{width:100%;margin-left:auto;margin-right:auto}}

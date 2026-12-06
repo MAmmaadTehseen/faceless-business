@@ -546,3 +546,17 @@ The old pipeline (produce/shorts/words) is paused (setting `pipeline_paused`). P
   `monetization_stats` ({updated_at, channels, history: 120 daily points}). YouTube channels.list (1 unit) +
   Analytics split by creatorContentType; IG `/me followers_count`; FB Page `followers_count`. A failed platform
   keeps its previous numbers with `error`. No migration. Manual: `python -m pipeline.monetization --print`.
+
+## Blog for the daily Shorts (2026-12-06)
+- `pipeline/lab_articles.py` (sync.yml step, every 6 h, `--limit 8`): one 300-500 word Plainsight article per public
+  lab Short (ids with `-lab-`), from that Short's checked facts only, on the FREE LunaRoute GLM model (it forces
+  `LLM_PROVIDER=lunaroute` for its own process; never Claude) with local validation (word count, numbers and links
+  must come from the facts, no dashes, Islam Heritage banned-terms check) and one repair. Code adds the vertical
+  Short embed, a Sources list and channel links. Facts come from each run's daily-* artifact (JSON entries read by
+  HTTP range requests, matched by title, 3-day retention) into `content.qa_notes.lab.article_input`; old Ten Tongues
+  Shorts parse their description. Settings: `lab_articles_enabled` (default true), `lab_article_links_enabled`
+  (default true: appends "Read the article: <url>" to the Short's YouTube description, 51 quota units, marker
+  `yt_article_link_<video id>`), `lab_article_attempts` (max 3 failures per Short). No migration.
+- Hub shows all nine channels (daily Shorts channels first) with logos (`hub/public/channels/<key>.webp`), YouTube/
+  Instagram/Facebook links (channel.json `facebook_url`), RSS and sitemap; new pages /contact and /editorial; /ads.txt
+  serves only when Vercel env `ADSENSE_PUBLISHER_ID` is set. Owner AdSense/Search Console steps: `docs/adsense-checklist.md`.

@@ -12,11 +12,15 @@ Run `npm install` and `npm run build` from `hub/`, then `npm start`. Without Sup
 2. Import this repository as a new Vercel project. Set **Root Directory** to `hub`, framework Next.js. Enable inclusion of files outside the root directory (shared `channels/*/channel.json` imports).
 3. Add server environment variables `SUPABASE_URL` and `SUPABASE_SERVICE_KEY` for the desired environments. Never prefix them with `NEXT_PUBLIC_`.
 4. Deploy, add `hub.ammaad.online` under project Domains, and create the DNS CNAME `hub` pointing to the exact target Vercel supplies. Redeploy after changing environment variables.
-5. Check `/`, `/c/futurework`, `/c/tradewinds`, `/c/escapevelocity`, `/about`, `/privacy`, and a generated `/a/<slug>`.
+5. Check `/`, a few `/c/<key>` pages, `/about`, `/editorial`, `/contact`, `/privacy`, and a generated `/a/<slug>`. Optional env: `HUB_CONTACT_EMAIL` (shown on /contact), `ADSENSE_PUBLISHER_ID` (serves /ads.txt; 404 until set).
 
-Channel names, descriptions, accents and shared YouTube/Instagram handles come directly from `../channels/<key>/channel.json`. Facebook handles are absent in those files: TODO set optional `HUB_FACEBOOK_URL_FUTUREWORK`, `HUB_FACEBOOK_URL_TRADEWINDS`, `HUB_FACEBOOK_URL_ESCAPEVELOCITY` to the real Page URLs in Vercel. Missing links are omitted. The hub Facebook Page itself remains an owner setup task.
+Channel names, descriptions, accents and shared YouTube/Instagram handles come directly from `../channels/<key>/channel.json` (nine channels, listed in `src/lib/channels.ts`; daily Shorts channels first). Facebook links come from channel.json `facebook_url` (set for the five channels added 2026-12-06) or the optional Vercel override `HUB_FACEBOOK_URL_<KEY>`. Missing links are omitted. Channel logos are `public/channels/<key>.webp` (160 px, from `assets/brand/<key>/avatar-320.png`); card fallback art is `public/artwork/<key>.svg`. A new channel needs: the import in `channels.ts`, a logo, an artwork SVG and its key in `src/app/api/t/route.ts`. The hub Facebook Page itself remains an owner setup task.
 
 ## Article production
+
+Daily lab Shorts (2026-12-06): `python -m pipeline.lab_articles` (sync step, every 6 h) writes one 300-500 word article per public lab Short from that Short's checked facts only, on the free LunaRoute GLM model with local validation and one repair (no Claude). Code adds the vertical Short embed, the Sources list and channel links, then appends `Read the article: <url>` to the Short's YouTube description (setting `lab_article_links_enabled`, default true; 51 quota units). Inputs come from `content.qa_notes.lab.article_input`; `--backfill-inputs DIR` attaches them from downloaded daily-* artifacts. Kill switch: setting `lab_articles_enabled` = false. AdSense/Search Console owner steps: `docs/adsense-checklist.md`.
+
+Long videos (old pipeline):
 
 After a successful long YouTube upload, `pipeline.run_all` calls `pipeline.article` with a nonfatal error boundary. Claude uses the channel persona, medium effort, structured output and existing cost logging, guarded by the monthly budget. Private or scheduled video embeds may be unavailable until YouTube makes the video public; generating a blog article never changes video privacy or scheduling.
 
