@@ -18,7 +18,8 @@
   "iconcheck": "lunaroute:glm-5.3-vision",
   "promise": "lunaroute:glm-5.3",
   "beats_fb": "anthropic:claude-sonnet-5-5",
-  "icon_fb": "anthropic:claude-sonnet-5-5"
+  "icon_fb": "anthropic:claude-sonnet-5-5",
+  "topic_fb": "anthropic:claude-sonnet-5-5"
  },
  "thinking_disabled": [
   "words",

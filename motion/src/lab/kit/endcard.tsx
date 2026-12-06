@@ -54,7 +54,7 @@ export const EndCard: React.FC<{ e: EndCardProps; f: number; fillOf: (c: string)
   const bob = 4 * Math.sin((f - e.from) / 9);
   const L = e.logo;
   return (
-    <g opacity={clamp01(0.4 + a)} transform={`translate(${cx} ${cy}) scale(${0.92 + 0.08 * a}) translate(${-cx} ${-cy})`}>
+    <g transform={`translate(${cx} ${cy}) scale(${0.92 + 0.08 * a}) translate(${-cx} ${-cy})`}>{/* opaque from its first frame: never see-through over other text */}
       <rect x={b.x} y={b.y} width={b.w} height={b.h} rx={36} fill={C.ink} stroke={e.accent} strokeWidth={5} />
       <defs><clipPath id="eclogo"><circle cx={L.cx} cy={L.cy + bob} r={L.r} /></clipPath></defs>
       <circle cx={L.cx} cy={L.cy + bob} r={L.r + 8} fill={e.accent} opacity={0.9} />

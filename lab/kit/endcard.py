@@ -60,9 +60,13 @@ def question_ok(q: str) -> bool:
     return bool(q) and len(q.split()) <= 8 and q.strip().endswith("?")
 
 
-def layout(key: str, question: str, start: int, end: int) -> dict:
+CHANT_BOX = {"x": 70, "y": 808, "w": 820, "h": 700}   # chant: under the roundup list (judge: the card hid 'chuva'/'مطر')
+
+
+def layout(key: str, question: str, start: int, end: int, box: dict | None = None) -> dict:
     """Props for the end card shown on frames [start, end). Raises ValueError when something cannot fit."""
     c = json.loads(CFG.read_text())[key]
+    BOX = box or globals()["BOX"]
     cx = BOX["x"] + BOX["w"] / 2
     texts = []
 
