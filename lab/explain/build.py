@@ -148,8 +148,8 @@ def data_errors(d: dict, strict: bool = False) -> list[str]:
     if beats and beats[-1].get("visual", {}).get("type") != "takeaway":
         e.append("the last beat visual must be type 'takeaway'")
     words = sum(len(b.get("say", "").split()) for b in beats)
-    if not 50 <= words <= 75:
-        e.append(f"narration must be 50-75 words in total (20-25 s), got {words}")
+    if not 55 <= words <= 75:   # under 55 words a fast voice lands under the 18 s floor
+        e.append(f"narration must be 55-75 words in total (20-25 s), got {words}")
     if beats:
         sents = [x for x in re.split(r"(?<=[.?!])\s+", beats[0].get("say", "").strip()) if x]
         if len(sents) != 1 or len(sents[0].split()) > 12:
@@ -903,12 +903,14 @@ def main():
             h0["speed"] = round(min(1.4, h0["speed"] * st["hook_end_s"] / 3.6), 3)
             st = kit.build_audio(sp, out)
         for _ in range(2):
-            slow = st["wpm_all"] < 160 or st["seconds"] > 48 or st["hook_end_s"] > 4.0
-            fast = st["wpm_all"] > 194   # production 47365574296: af_aoede at 1.2 spoke 202 wpm
-            if not (slow or fast) or (slow and sp.paragraphs()[0]["speed"] >= 1.35):
+            paras = sp.paragraphs()
+            body = paras[1:] or paras
+            fast = st["wpm_all"] > 194   # production 47365574296: af_aoede at 1.2 spoke 202 wpm; 47670690131: 214.9
+            slow = not fast and (st["wpm_all"] < 160 or st["seconds"] > 30)
+            if not (slow or fast) or (slow and body[0]["speed"] >= 1.35):
                 break
-            k = 178 / max(st["wpm_all"], 1) if fast else max(178 / max(st["wpm_all"], 1), st["seconds"] / 45, st["hook_end_s"] / 3.7)
-            for p in sp.paragraphs():
+            k = 178 / max(st["wpm_all"], 1) if fast else max(178 / max(st["wpm_all"], 1), st["seconds"] / 28)
+            for p in body:   # the hook keeps its own speed (set above for the 4 s hook rule)
                 p["speed"] = round(min(1.35, p["speed"] * k), 3)
             print(f"re-voicing at speed {sp.paragraphs()[0]['speed']} (wpm {st['wpm_all']}, {st['seconds']} s)", flush=True)
             st = kit.build_audio(sp, out)
