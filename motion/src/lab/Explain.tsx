@@ -125,7 +125,7 @@ const PartView: React.FC<{ part: Part; p: ExplainProps; f: number }> = ({ part, 
     case "icon":
       return (
         <g>
-          <Icon p={p} name={part.icon} b={part.box} f={f} />
+          {part.namecard ? <Plate b={part.box} rim={p.accent} o={0.75} t={th(p)} /> : <Icon p={p} name={part.icon} b={part.box} f={f} />}
           {part.badge ? (() => {
             const bd = part.badge, a = easeOutBack(prog(f, Math.max(part.from, 4), 10)), t = p.texts.find((x) => x.id.endsWith("badge") && x.from === part.from);
             const bcx = bd.x + bd.w / 2, bcy = bd.y + bd.h / 2;
@@ -157,7 +157,7 @@ const PartView: React.FC<{ part: Part; p: ExplainProps; f: number }> = ({ part, 
         <g>
           <line x1={S.x + 60} y1={part.cols[0].base} x2={S.x + S.w - 60} y2={part.cols[0].base} stroke={rgba("#F5F7FA", 0.35)} strokeWidth={4} strokeLinecap="round" />
           {part.cols.map((c: any, i: number) => {
-            const u = outExpo(prog(lf, 4 + i * 12, 22));
+            const u = outExpo(prog(lf, 2 + i * 8, 12));   // bars are up within half a second
             const h = c.h * u, col = i === 0 ? p.accent : p.accent2;
             // scale keeps an exact bar (the judge caught an icon whose drawn size misstated the ratio); the icon rides on top
             const ic = part.type === "scale" && c.icon && p.icons[c.icon] ? c.icon : null;
@@ -437,6 +437,8 @@ export const Explain: React.FC<ExplainProps> = (p) => {
   useArabicFont(p.arabic);
   const f = Math.min(useCurrentFrame(), p.frames - 1);
   const cur = p.parts.filter((q) => f >= q.from && f < q.to);
+  // the previous picture stays (fading) under the incoming one for its first 12 frames: never a near-empty frame
+  const prevPart = cur.length && cur[0].from > 0 && f < cur[0].from + 12 ? p.parts.find((q) => q.to === cur[0].from) : undefined;
   const blobs = [0, 1, 2].map((i) => ({
     x: 540 + 380 * Math.sin(f / (110 + 30 * i) + i * 2.1), y: 900 + 520 * Math.cos(f / (140 + 20 * i) + i), r: 520 - 80 * i,
   }));
@@ -461,6 +463,11 @@ export const Explain: React.FC<ExplainProps> = (p) => {
       {/* the stage (pictures and their text) drifts very slowly for the whole Short: vendored Remocn Drift */}
       <Drift grow={0.02}>
       <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
+        {prevPart ? (
+          <g opacity={0.9 * (1 - prog(f, cur[0].from, 12))}>
+            <PartView part={prevPart} p={p} f={f} />
+          </g>
+        ) : null}
         {cur.map((part, i) => {
           const a = outExpo(prog(f, part.from, 12));
           const dy = part.from > 0 ? (1 - a) * 50 : 0;
