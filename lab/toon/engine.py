@@ -1727,7 +1727,8 @@ def compile_episode(ep: dict, S: dict) -> dict:
     for a in sim.actors:
         if sim.cast(a)["rig"] == "tap":
             x0, y0 = sim.start_pos[a]
-            sx, sy = x0 + 95, y0 + 40
+            px_, py_ = sim.cast(a).get("plug", [94, 40])
+            sx, sy = x0 + px_, y0 + py_
             sink_y = sim.marks.get("sink", {"y": y0 + 250})["y"] - 20
             period = 1.7
             t = 0.4
