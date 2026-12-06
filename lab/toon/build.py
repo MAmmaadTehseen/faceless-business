@@ -34,27 +34,23 @@ def sh(cmd, cwd=None, timeout=3600) -> str:
     return p.stdout
 
 
-def key_frames(beats: list[dict], frames: int) -> list[tuple[int, str]]:
-    """frame 0.5 s (the first second), then the middle + end of every beat, max 12."""
-    ks = [(15, "first second")]
-    for i, b in enumerate(beats):
-        mid = int((b["t0"] + b["t1"]) / 2 * engine.FPS)
-        endf = int(b["t1"] * engine.FPS) - 3
-        ks.append((mid, f"beat {i + 1}"))
-        if len(beats) <= 6:
-            ks.append((endf, f"beat {i + 1} end"))
-    ks.append((frames - 4, "last frame"))
-    seen, out = set(), []
-    for f, lab in ks:
+def key_frames(beats: list[dict], frames: int, events: list | None = None, n_max: int = 16) -> list[tuple[int, str]]:
+    """frame 0.5 s (the first second), the big moments (carries, slips, hits, breaks, takes, chases), the middle of
+    every beat, the last frame; at most n_max, in time order (events win over beat middles when space runs out)."""
+    first = (15, "first second")
+    last = (frames - 4, "last frame")
+    ev = [(int(t * engine.FPS), lab) for t, lab in (events or [])]
+    mids = [(int((b["t0"] + b["t1"]) / 2 * engine.FPS), f"beat {i + 1}") for i, b in enumerate(beats)]
+    picked: list[tuple[int, str]] = []
+
+    def free(f):
+        return all(abs(f - g) >= 12 for g, _ in picked + [first, last])
+
+    for f, lab in ev + mids:
         f = max(0, min(frames - 1, f))
-        if f not in seen:
-            seen.add(f)
-            out.append((f, lab))
-    if len(out) > 12:   # keep first, last, and evenly spaced middles
-        mid = out[1:-1]
-        step = len(mid) / 10
-        out = [out[0]] + [mid[int(i * step)] for i in range(10)] + [out[-1]]
-    return out
+        if len(picked) < n_max - 2 and free(f):
+            picked.append((f, lab))
+    return sorted([first] + picked + [last])
 
 
 def props_step(series: dict, ep: dict, out: Path) -> dict:
@@ -84,11 +80,12 @@ def video_step(out: Path, frames: int, concurrency: int = 6) -> float:
     return round(secs, 1)
 
 
-def sheet_step(out: Path, beats: list[dict], frames: int) -> list[tuple[int, str]]:
+def sheet_step(out: Path, beats: list[dict], frames: int, events: list | None = None) -> list[tuple[int, str]]:
     """keyframe contact sheet from the final video (what viewers see), 4 columns, labels with time."""
     from PIL import Image, ImageDraw, ImageFont
-    ks = key_frames(beats, frames)
+    ks = key_frames(beats, frames, events)
     kd = out / "keys"
+    shutil.rmtree(kd, ignore_errors=True)
     kd.mkdir(exist_ok=True)
     for f, _ in ks:
         sh(["ffmpeg", "-y", "-v", "error", "-ss", f"{f / engine.FPS:.3f}", "-i", out / "final.mp4", "-frames:v", "1",
@@ -105,7 +102,7 @@ def sheet_step(out: Path, beats: list[dict], frames: int) -> list[tuple[int, str
         d.rectangle([0, 0, 12 + d.textlength(txt, font=font), 34], fill=(0, 0, 0))
         d.text((6, 4), txt, fill=(255, 255, 255), font=font)
         sheet.paste(im, ((i % cols) * W, (i // cols) * H))
-    k = 1500 / max(sheet.size)
+    k = 1800 / max(sheet.size)
     if k < 1:
         sheet = sheet.resize((round(sheet.width * k), round(sheet.height * k)), Image.LANCZOS)
     sheet.save(out / "sheet_judge.jpg", quality=86)
@@ -166,7 +163,7 @@ def build(series_key: str, ep: dict, out: Path, steps: str = "all", concurrency:
         info["audio"] = audio_step(S, ep, out, res)
     if steps in ("all", "video"):
         info["render_seconds"] = video_step(out, res["props"]["frames"], concurrency)
-        ks = sheet_step(out, res["beats"], res["props"]["frames"])
+        ks = sheet_step(out, res["beats"], res["props"]["frames"], res.get("events"))
         info["keyframes"] = ks
         st = info.get("audio") or json.loads((out / "audio_stats.json").read_text())
         info["checks"] = checks_step(out, res, st)

@@ -166,18 +166,37 @@ def story_prompt(S: dict, seed: dict, used: list[dict]) -> str:
             f"Write 7-9 beats totalling 24-34 seconds. Put every character and prop the episode uses in start.")
 
 
+def _sheet_loop(cli: Client, steps: list[tuple[str, int]], prompt: str, S: dict, used: list[dict], res: dict, key: str) -> dict:
+    """prompted JSON + the code validator; GLM gets several free repair rounds before the paid fallback is tried"""
+    from llm import extract_json, validate as schema_errors
+    full = prompt + "\n\nReply with one JSON object only, matching this JSON Schema:\n" + json.dumps(STORY_SCHEMA)
+    for step, rounds in steps:
+        p, last = full, ""
+        for i in range(rounds):
+            try:
+                text = cli.call(step, p, None, 10000, attempt="main" if i == 0 else f"repair{i}")
+            except StepFailed as e:
+                res.setdefault(key, []).append({"step": step, "round": i, "why": str(e)[:300]})
+                break
+            try:
+                ep = extract_json(text)
+                errs = schema_errors(ep, STORY_SCHEMA) or engine.validate(ep, S, used)
+            except Exception as e:  # noqa: BLE001
+                ep, errs = None, [f"not JSON: {e}"]
+            if not errs:
+                res[key.replace("failures", "step")] = f"{step} (round {i + 1})"
+                return ep
+            res.setdefault(key, []).append({"step": step, "round": i, "errors": errs[:8]})
+            last = text
+            p = (full + "\n\nYour previous reply was:\n" + last[:9000] + "\n\nThe animation engine rejected it:\n- " +
+                 "\n- ".join(errs[:20]) + "\nFix every problem (change the beats, marks or order as needed; keep the "
+                 "jokes that work) and return the whole corrected JSON object only.")
+    raise StepFailed(f"no valid beat sheet after {steps}")
+
+
 def write_story(cli: Client, S: dict, seed: dict, used: list[dict], res: dict) -> dict:
-    check = lambda ep: engine.validate(ep, S, used)   # noqa: E731
-    p = story_prompt(S, seed, used)
-    for step in ("toon_story", "toon_story_fb"):
-        try:
-            ep = cli.json_step(step, p, STORY_SCHEMA, max_tokens=7000, check=check)
-            res["story_step"] = step
-            return ep
-        except StepFailed as e:
-            res.setdefault("story_failures", []).append({"step": step, "why": str(e)[:1500]})
-            print("story failed:", step, str(e)[:300], flush=True)
-    raise StepFailed(f"no valid beat sheet: {res['story_failures']}")
+    return _sheet_loop(cli, [("toon_story", 4), ("toon_story_fb", 2)], story_prompt(S, seed, used), S, used, res,
+                       "story_failures")
 
 
 def judge(cli: Client, S: dict, ep: dict, out: Path) -> dict:
@@ -222,13 +241,7 @@ def repair_story(cli: Client, S: dict, seed: dict, used: list[dict], ep: dict, j
     p = (story_prompt(S, seed, used) + "\n\nYour previous beat sheet was rendered and REJECTED by the editor. Rewrite it to fix "
          "every problem below (you may change the twist and the gags; keep what works):\n- " + "\n- ".join(probs) +
          "\n\nPrevious beat sheet:\n" + json.dumps(ep, ensure_ascii=False))
-    check = lambda e: engine.validate(e, S, used)   # noqa: E731
-    for step in ("toon_repair", "toon_repair_fb"):
-        try:
-            return cli.json_step(step, p, STORY_SCHEMA, max_tokens=7000, check=check)
-        except StepFailed as e:
-            res.setdefault("repair_failures", []).append({"step": step, "why": str(e)[:600]})
-    raise StepFailed("repair produced no valid beat sheet")
+    return _sheet_loop(cli, [("toon_repair", 4), ("toon_repair_fb", 2)], p, S, used, res, "repair_failures")
 
 
 def build_and_judge(cli: Client, S: dict, ep: dict, out: Path, res: dict, tag: str) -> tuple[dict, dict]:
