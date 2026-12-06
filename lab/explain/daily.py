@@ -406,6 +406,11 @@ def beats_check(key, cfg, facts, q, icon_names=None):
         if key == "worldinnumbers":
             for i, b in enumerate(o.get("beats") or []):
                 v = b.get("visual") or {}
+                if v.get("type") in ("compare", "scale") and not re.search(r"\b(1[5-9]|20)\d\d\b", str(v.get("year", ""))):
+                    yrs = sorted({y for f in facts for y in re.findall(r"\b(?:1[5-9]|20)\d\d\b", f["claim"])
+                                  if any(str((v.get(k) or {}).get("label", "")).lower()[:5] in f["claim"].lower() for k in "ab")})
+                    if yrs:   # deterministic: the year the checked facts give for these figures
+                        v["year"] = yrs[-1] if len(yrs) == 1 else f"{yrs[0]}-{yrs[-1]}"
                 if v.get("type") in ("compare", "scale") and not re.search(r"\b(1[5-9]|20)\d\d\b", str(v.get("year", "")) + str(v.get("unit", ""))):
                     errs.append(f"beat {i + 1}: a compared figure needs its year on screen (compare.year) and in the narration")
             if not re.search(r"\b(1[5-9]|20)\d\d\b", " ".join(b.get("say", "") for b in o.get("beats") or [])):
