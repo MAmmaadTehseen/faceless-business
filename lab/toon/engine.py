@@ -269,7 +269,10 @@ class Sim:
         """Two characters never stand on the same spot: the newcomer stops beside the other one, on the same surface.
         None = no room (e.g. the narrow counter is taken)."""
         x0, x1 = self.extent(surf)
-        lo, hi = (30.0, W - 30.0) if 0 <= tx <= W else (-400.0, W + 400.0)
+        hw_a = self.cast(a).get("half_w", self.cast(a)["h"] * 0.45) * 0.9
+        lo, hi = (hw_a, W - hw_a) if 0 <= tx <= W else (-400.0, W + 400.0)   # on screen: never cut by the frame edge
+        if 0 <= tx <= W:
+            tx = min(max(tx, lo), hi)
         lo, hi = max(lo, x0), min(hi, x1)
         side = side_hint or (-1 if from_x < tx else 1)
         if from_x == tx and not side_hint:
