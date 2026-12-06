@@ -7,7 +7,7 @@ import { Eyes, Expr, Mouth } from "./face";
 
 export type RigProps = {
   col: Record<string, string>; pose: string; expr: Expr; ph: number; blink: boolean;
-  look: [number, number]; frame: number; ink: string; h: number;
+  look: [number, number]; frame: number; ink: string; h: number; carry?: boolean;
 };
 
 const D = Math.PI / 180;
@@ -155,27 +155,28 @@ const Wing: React.FC<{ x: number; y: number; a: number; col: Record<string, stri
   </g>
 );
 
-export const Gull: React.FC<RigProps> = ({ col, pose, expr, ph, blink, look, frame, ink }) => {
+export const Gull: React.FC<RigProps> = ({ col, pose, expr, ph, blink, look, frame, ink, carry }) => {
   const flying = pose === "fly";
+  const grip = flying && carry;
   const crouch = pose === "sneak" ? 18 : pose === "sit" ? 40 : 0;
   const wob = pose === "walk" ? 5 * Math.sin(ph) : 0;
   const lift = (i: number) => (pose === "walk" || pose === "run" ? Math.max(0, Math.sin(ph + i * Math.PI)) * 24 : 0);
   const swing = (i: number) => (pose === "walk" || pose === "run" ? 16 * Math.cos(ph + i * Math.PI) : 0);
   const open = ({ shocked: 0.9, happy: 0.55, angry: 0.7, scared: 0.35, sleepy: 0.12, dizzy: 0.3 } as Record<string, number>)[expr] ?? 0;
-  const wa = wingAngle(pose, ph, frame);
+  const wa = grip ? 75 + 65 * Math.sin(frame * 0.9) : wingAngle(pose, ph, frame);   // straining, fast big flaps
   const by = -195 + crouch;
   return (
     <g transform={`rotate(${wob}, 0, -150)`}>
       {flying && <Wing x={-10} y={by - 50} a={wa - 18} col={col} ink={ink} far />}
       {/* legs */}
       {[-30, 30].map((lx, i) => {
-        const fy = flying ? -60 : -lift(i), fx = lx + (flying ? -30 : swing(i));
+        const fy = grip ? 50 : flying ? -60 : -lift(i), fx = lx + (grip ? 0 : flying ? -30 : swing(i));
         return (
           <g key={i}>
             <path d={`M ${lx} ${by + 100} L ${fx} ${fy}`} stroke={ink} strokeWidth={10 + OL * 2} strokeLinecap="round" />
             <path d={`M ${lx} ${by + 100} L ${fx} ${fy}`} stroke={col.leg} strokeWidth={10} strokeLinecap="round" />
             <path d={`M ${fx - 14} ${fy} L ${fx + 40} ${fy - 6} L ${fx + 34} ${fy + 8} Z`} fill={col.leg} stroke={ink} strokeWidth={OL * 0.8} strokeLinejoin="round"
-              transform={flying ? `rotate(60 ${fx} ${fy})` : undefined} />
+              transform={grip ? `rotate(90 ${fx} ${fy})` : flying ? `rotate(60 ${fx} ${fy})` : undefined} />
           </g>
         );
       })}

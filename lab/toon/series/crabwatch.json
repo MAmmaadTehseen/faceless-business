@@ -4,54 +4,425 @@
  "logline": "A tiny, very serious hermit crab runs a seaside snack kiosk under a lighthouse. A fat, shameless seagull steals from it every day. Careful planner vs pure chaos.",
  "tone": "Deadpan small-business-owner vs freeloader comedy for teens and adults (families welcome). Everyday adult situations: running a shop, a customer who never pays, security systems that fail. Never baby-ish, no nursery rhymes, no counting/ABC, no toys.",
  "hero": "crab",
- "rivals": ["gull"],
- "palette": {"ink": "#2B1B17", "sky_top": "#7CC8EE", "sky_bottom": "#DDF3F7", "sea": "#2E8FB8", "sea_deep": "#1F6E93",
-             "sand": "#F2D49B", "sand_dark": "#DDB574", "foam": "#F4FBFF", "accent": "#E5533D", "wood": "#A9744A", "wood_dark": "#7C5233"},
+ "rivals": [
+  "gull"
+ ],
+ "palette": {
+  "ink": "#2B1B17",
+  "sky_top": "#7CC8EE",
+  "sky_bottom": "#DDF3F7",
+  "sea": "#2E8FB8",
+  "sea_deep": "#1F6E93",
+  "sand": "#F2D49B",
+  "sand_dark": "#DDB574",
+  "foam": "#F4FBFF",
+  "accent": "#E5533D",
+  "wood": "#A9744A",
+  "wood_dark": "#7C5233"
+ },
  "cast": {
-  "crab": {"rig": "crab", "h": 230, "personality": "serious, tidy, a planner; takes the kiosk very seriously; wears a small green visor",
-           "can_fly": false, "lift": "small", "jump_h": 300, "reach": 190,
-           "speed": {"walk": 300, "run": 600, "sneak": 150}, "hand": [118, -70], "overhead": [20, -270], "head": [40, -215],
-           "colors": {"body": "#E5533D", "body_dark": "#B83A28", "shell": "#3FA7A0", "shell_dark": "#2A7C77", "shell_line": "#BFEDE6", "visor": "#3BB273", "eye": "#FFFFFF"},
-           "voice": {"f0": 270, "formant": 1.25, "rough": 0.05}, "motif": {"inst": "marimba", "notes": [72, 76, 79, 76, 74, 0, 67], "beat": 0.16}},
-  "gull": {"rig": "gull", "h": 400, "personality": "fat, smug, shameless thief; never in a hurry; zero guilt",
-           "can_fly": true, "lift": "big", "jump_h": 320, "reach": 240,
-           "speed": {"walk": 230, "run": 480, "sneak": 140, "fly": 650}, "hand": [150, -300], "overhead": [130, -330], "head": [80, -330],
-           "colors": {"body": "#FBFBF7", "body_dark": "#D8DDE2", "wing": "#9AA7B4", "wing_dark": "#6F7D8B", "beak": "#F6C445", "beak_spot": "#E5533D", "leg": "#F08A3C", "eye": "#FFFFFF"},
-           "voice": {"f0": 175, "formant": 1.05, "rough": 0.35}, "motif": {"inst": "reed", "notes": [55, 58, 55, 53, 55, 0, 50], "beat": 0.2}}
+  "crab": {
+   "rig": "crab",
+   "h": 230,
+   "personality": "serious, tidy, a planner; takes the kiosk very seriously; wears a small green visor",
+   "can_fly": false,
+   "lift": "small",
+   "jump_h": 300,
+   "reach": 190,
+   "speed": {
+    "walk": 300,
+    "run": 600,
+    "sneak": 150
+   },
+   "hand": [
+    118,
+    -70
+   ],
+   "overhead": [
+    20,
+    -270
+   ],
+   "head": [
+    40,
+    -215
+   ],
+   "colors": {
+    "body": "#E5533D",
+    "body_dark": "#B83A28",
+    "shell": "#3FA7A0",
+    "shell_dark": "#2A7C77",
+    "shell_line": "#BFEDE6",
+    "visor": "#3BB273",
+    "eye": "#FFFFFF"
+   },
+   "voice": {
+    "f0": 270,
+    "formant": 1.25,
+    "rough": 0.05
+   },
+   "motif": {
+    "inst": "marimba",
+    "notes": [
+     72,
+     76,
+     79,
+     76,
+     74,
+     0,
+     67
+    ],
+    "beat": 0.16
+   }
+  },
+  "gull": {
+   "rig": "gull",
+   "h": 400,
+   "personality": "fat, smug, shameless thief; never in a hurry; zero guilt",
+   "can_fly": true,
+   "lift": "big",
+   "jump_h": 320,
+   "reach": 240,
+   "speed": {
+    "walk": 230,
+    "run": 480,
+    "sneak": 140,
+    "fly": 650
+   },
+   "hand": [
+    150,
+    -300
+   ],
+   "overhead": [
+    130,
+    -330
+   ],
+   "head": [
+    80,
+    -330
+   ],
+   "colors": {
+    "body": "#FBFBF7",
+    "body_dark": "#D8DDE2",
+    "wing": "#9AA7B4",
+    "wing_dark": "#6F7D8B",
+    "beak": "#F6C445",
+    "beak_spot": "#E5533D",
+    "leg": "#F08A3C",
+    "eye": "#FFFFFF"
+   },
+   "voice": {
+    "f0": 175,
+    "formant": 1.05,
+    "rough": 0.35
+   },
+   "motif": {
+    "inst": "reed",
+    "notes": [
+     55,
+     58,
+     55,
+     53,
+     55,
+     0,
+     50
+    ],
+    "beat": 0.2
+   }
+  }
  },
  "props": {
-  "kiosk": {"size": "big", "h": 470, "w": 380, "breakable": true, "what": "the crab's striped snack kiosk (counter with an awning)"},
-  "fries": {"size": "small", "h": 90, "w": 60, "edible": true, "what": "a paper cone of hot fries (what the gull wants)"},
-  "fake_fries": {"size": "small", "h": 90, "w": 60, "edible": true, "what": "a cone of fake fries carved from wood (bait)"},
-  "fish": {"size": "small", "h": 50, "w": 110, "edible": true, "what": "a grilled fish snack"},
-  "lid": {"size": "small", "h": 90, "w": 130, "breakable": true, "cover": true, "what": "a heavy metal dome lid (the gull-proof cover; placed on food it covers it)"},
-  "sign": {"size": "small", "h": 220, "w": 150, "breakable": true, "what": "a sign with a picture of a crossed-out gull"},
-  "umbrella": {"size": "small", "h": 330, "w": 380, "breakable": true, "what": "a red and white beach umbrella"},
-  "scarecrow": {"size": "small", "h": 330, "w": 180, "breakable": true, "what": "a scarecrow made of stacked shells and sticks"},
-  "bucket": {"size": "small", "h": 90, "w": 90, "breakable": false, "what": "a sand bucket"}
+  "kiosk": {
+   "size": "big",
+   "h": 470,
+   "w": 380,
+   "breakable": true,
+   "what": "the crab's striped snack kiosk (counter with an awning)"
+  },
+  "fries": {
+   "size": "small",
+   "h": 90,
+   "w": 60,
+   "edible": true,
+   "what": "a paper cone of hot fries (what the gull wants)"
+  },
+  "fake_fries": {
+   "size": "small",
+   "h": 90,
+   "w": 60,
+   "edible": true,
+   "what": "a cone of fake fries carved from wood (bait)"
+  },
+  "fish": {
+   "size": "small",
+   "h": 50,
+   "w": 110,
+   "edible": true,
+   "what": "a grilled fish snack"
+  },
+  "lid": {
+   "size": "small",
+   "h": 90,
+   "w": 130,
+   "breakable": true,
+   "cover": true,
+   "what": "a heavy metal dome lid (the gull-proof cover; placed on food it covers it)"
+  },
+  "sign": {
+   "size": "small",
+   "h": 220,
+   "w": 150,
+   "breakable": true,
+   "what": "a sign with a picture of a crossed-out gull"
+  },
+  "umbrella": {
+   "size": "small",
+   "h": 330,
+   "w": 380,
+   "breakable": true,
+   "what": "a red and white beach umbrella"
+  },
+  "scarecrow": {
+   "size": "small",
+   "h": 330,
+   "w": 180,
+   "breakable": true,
+   "what": "a scarecrow made of stacked shells and sticks"
+  },
+  "bucket": {
+   "size": "small",
+   "h": 90,
+   "w": 90,
+   "breakable": false,
+   "what": "a sand bucket"
+  }
  },
  "sets": {
-  "kiosk": {"what": "the snack kiosk on the sand under the lighthouse, sea behind",
-            "marks": {"left": [170, 1500, "sand"], "kiosk": [560, 1500, "sand"], "right": [920, 1500, "sand"],
-                      "counter": [560, 1235, "kiosk"], "roof": [560, 1030, "kiosk"],
-                      "sky": [820, 560, "air"], "sky_left": [260, 620, "air"],
-                      "off_left": [-260, 1500, "sand"], "off_right": [1340, 1500, "sand"], "off_sky": [1340, 380, "air"]},
-            "surfaces": {"kiosk": {"prop": "kiosk", "home": "kiosk"}}},
-  "pier": {"what": "a wooden pier over the sea, mooring posts, the lighthouse far away",
-           "marks": {"left": [180, 1480, "pier"], "middle": [540, 1480, "pier"], "end": [930, 1480, "pier"],
-                     "post": [800, 1240, "post"], "sky": [760, 560, "air"], "sky_left": [260, 620, "air"],
-                     "off_left": [-260, 1480, "pier"], "off_sky": [1340, 380, "air"]}},
-  "rocks": {"what": "tide-pool rocks at low tide, a big rock on the right",
-            "marks": {"left": [170, 1520, "rocks"], "pool": [520, 1520, "rocks"], "right": [900, 1520, "rocks"],
-                      "big_rock": [840, 1250, "bigrock"], "sky": [760, 560, "air"], "sky_left": [260, 620, "air"],
-                      "off_left": [-260, 1520, "rocks"], "off_right": [1340, 1520, "rocks"], "off_sky": [1340, 380, "air"]}}
+  "kiosk": {
+   "what": "the snack kiosk on the sand under the lighthouse, sea behind",
+   "marks": {
+    "left": [
+     170,
+     1500,
+     "sand"
+    ],
+    "kiosk": [
+     560,
+     1500,
+     "sand"
+    ],
+    "right": [
+     920,
+     1500,
+     "sand"
+    ],
+    "counter": [
+     560,
+     1235,
+     "kiosk"
+    ],
+    "roof": [
+     560,
+     1030,
+     "kiosk"
+    ],
+    "sky": [
+     820,
+     560,
+     "air"
+    ],
+    "sky_left": [
+     260,
+     620,
+     "air"
+    ],
+    "off_left": [
+     -260,
+     1500,
+     "sand"
+    ],
+    "off_right": [
+     1340,
+     1500,
+     "sand"
+    ],
+    "off_sky": [
+     1340,
+     380,
+     "air"
+    ]
+   },
+   "surfaces": {
+    "kiosk": {
+     "prop": "kiosk",
+     "home": "kiosk"
+    }
+   }
+  },
+  "pier": {
+   "what": "a wooden pier over the sea, mooring posts, the lighthouse far away",
+   "marks": {
+    "left": [
+     180,
+     1480,
+     "pier"
+    ],
+    "middle": [
+     540,
+     1480,
+     "pier"
+    ],
+    "end": [
+     930,
+     1480,
+     "pier"
+    ],
+    "post": [
+     800,
+     1240,
+     "post"
+    ],
+    "sky": [
+     760,
+     560,
+     "air"
+    ],
+    "sky_left": [
+     260,
+     620,
+     "air"
+    ],
+    "off_left": [
+     -260,
+     1480,
+     "pier"
+    ],
+    "off_sky": [
+     1340,
+     380,
+     "air"
+    ]
+   },
+   "extents": {
+    "post": [
+     790,
+     822
+    ]
+   }
+  },
+  "rocks": {
+   "what": "tide-pool rocks at low tide, a big rock on the right",
+   "marks": {
+    "left": [
+     170,
+     1520,
+     "rocks"
+    ],
+    "pool": [
+     520,
+     1520,
+     "rocks"
+    ],
+    "right": [
+     900,
+     1520,
+     "rocks"
+    ],
+    "big_rock": [
+     840,
+     1250,
+     "bigrock"
+    ],
+    "sky": [
+     760,
+     560,
+     "air"
+    ],
+    "sky_left": [
+     260,
+     620,
+     "air"
+    ],
+    "off_left": [
+     -260,
+     1520,
+     "rocks"
+    ],
+    "off_right": [
+     1340,
+     1520,
+     "rocks"
+    ],
+    "off_sky": [
+     1340,
+     380,
+     "air"
+    ]
+   },
+   "extents": {
+    "bigrock": [
+     770,
+     950
+    ]
+   }
+  }
  },
- "weathers": ["sun", "rain", "sunset"],
- "music": {"bpm": 112, "key": 60, "inst": "pluck", "prog": [[0, 4, 7], [9, 12, 16], [5, 9, 12], [7, 11, 14]], "ambience": "waves"},
+ "weathers": [
+  "sun",
+  "rain",
+  "sunset"
+ ],
+ "music": {
+  "bpm": 112,
+  "key": 60,
+  "inst": "pluck",
+  "prog": [
+   [
+    0,
+    4,
+    7
+   ],
+   [
+    9,
+    12,
+    16
+   ],
+   [
+    5,
+    9,
+    12
+   ],
+   [
+    7,
+    11,
+    14
+   ]
+  ],
+  "ambience": "waves"
+ },
  "episodes": [
-  {"id": "lid", "seed": "The crab builds a gull-proof lid for the fries; the gull just takes the whole kiosk.", "set": "kiosk", "weather": "sun"},
-  {"id": "bait", "seed": "Fake fries as bait: the gull eats the fake (wooden) ones and is still smug.", "set": "kiosk", "weather": "sunset"},
-  {"id": "scarecrow", "seed": "The crab builds a scarecrow made of shells; the gull moves in and sleeps on it.", "set": "kiosk", "weather": "sun"},
-  {"id": "umbrella", "seed": "Rain day: both shelter under one umbrella; the truce lasts 4 seconds.", "set": "kiosk", "weather": "rain"}
+  {
+   "id": "lid",
+   "seed": "The crab builds a gull-proof lid for the fries; the gull just takes the whole kiosk.",
+   "set": "kiosk",
+   "weather": "sun"
+  },
+  {
+   "id": "bait",
+   "seed": "Fake fries as bait: the gull eats the fake (wooden) ones and is still smug.",
+   "set": "kiosk",
+   "weather": "sunset"
+  },
+  {
+   "id": "scarecrow",
+   "seed": "The crab builds a scarecrow made of shells; the gull moves in and sleeps on it.",
+   "set": "kiosk",
+   "weather": "sun"
+  },
+  {
+   "id": "umbrella",
+   "seed": "Rain day: both shelter under one umbrella; the truce lasts 4 seconds.",
+   "set": "kiosk",
+   "weather": "rain"
+  }
  ]
 }

@@ -241,8 +241,17 @@ class Sim:
     def add_fx(self, k: str, t0: float, t1: float, x: float = 0, y: float = 0, actor: str | None = None) -> None:
         self.fx.append({"k": k, "f0": int(t0 * FPS), "f1": int(t1 * FPS), "x": round(x, 1), "y": round(y, 1), "a": actor})
 
-    def arrive_x(self, a: str, tx: float, ty: float, from_x: float, side_hint: int = 0) -> float:
-        """Two characters never stand on exactly the same spot: the newcomer stops beside the other one."""
+    def extent(self, surf: str | None) -> tuple[float, float]:
+        """x range a character's feet may stand on for a surface (a kiosk counter is narrow, the sand is wide)"""
+        sf = self.surfaces.get(surf) if surf else None
+        if sf and sf["prop"] in self.props:
+            px, _ = self.prop_pos(sf["prop"], self.t)
+            w = self.S["props"][sf["prop"]]["w"]
+            return px - w / 2 + 25, px + w / 2 - 25
+        ex = (self.set.get("extents") or {}).get(surf) if surf else None
+        return (float(ex[0]), float(ex[1])) if ex else (-400.0, W + 400.0)
+
+    def _overlaps(self, a: str, x: float, y: float) -> str | None:
         ha = self.cast(a)["h"]
         for b, st in self.actors.items():
             if b == a or st.get("gone"):
@@ -250,22 +259,41 @@ class Sim:
             hb = self.cast(b)["h"]
             gap = min(ha * 0.45 + hb * 0.45, 290)
             # bodies overlap on screen (same spot, or one standing right in front of the other one higher up)
-            if abs(st["x"] - tx) < gap * 0.8 and (ty - ha) < st["y"] and (st["y"] - hb) < ty:
-                side = side_hint or (-1 if from_x < tx else 1)
-                if from_x == tx and not side_hint:
-                    side = 1 if tx < W / 2 else -1
-                nx = st["x"] + side * gap
-                if not 30 <= nx <= W - 30:
-                    nx = st["x"] - side * gap
-                return nx
-        for q, pr in self.props.items():
-            if pr["holder"] or pr["eaten"] or self.S["props"][q]["size"] == "big":
+            if abs(st["x"] - x) < gap * 0.8 and (y - ha) < st["y"] and (st["y"] - hb) < y:
+                return b
+        return None
+
+    def arrive_x(self, a: str, tx: float, ty: float, from_x: float, side_hint: int = 0, surf: str | None = None) -> float | None:
+        """Two characters never stand on the same spot: the newcomer stops beside the other one, on the same surface.
+        None = no room (e.g. the narrow counter is taken)."""
+        x0, x1 = self.extent(surf)
+        lo, hi = (30.0, W - 30.0) if 0 <= tx <= W else (-400.0, W + 400.0)
+        lo, hi = max(lo, x0), min(hi, x1)
+        side = side_hint or (-1 if from_x < tx else 1)
+        if from_x == tx and not side_hint:
+            side = 1 if tx < W / 2 else -1
+        cands = [tx]
+        ha = self.cast(a)["h"]
+        for b, st in self.actors.items():
+            if b == a or st.get("gone") or abs(st["y"] - ty) > 400:
                 continue
-            qx, qy = self.prop_pos(q, self.t)
-            if abs(qx - tx) < 60 and abs(qy - ty) < 40:
-                side = -1 if from_x < tx else 1
-                return tx + side * (self.S["props"][q]["w"] / 2 + self.cast(a)["h"] * 0.3)
-        return tx
+            gap = min(ha * 0.45 + self.cast(b)["h"] * 0.45, 290)
+            cands += [st["x"] + side * gap, st["x"] - side * gap]
+        for x in cands:
+            if lo - 1e-6 <= x <= hi + 1e-6 and not self._overlaps(a, x, ty):
+                for q, pr in self.props.items():   # do not stand on top of a small prop either
+                    if pr["holder"] or pr["eaten"] or self.S["props"][q]["size"] == "big":
+                        continue
+                    qx, qy = self.prop_pos(q, self.t)
+                    if abs(qx - x) < 60 and abs(qy - ty) < 40:
+                        nx = x + side * (self.S["props"][q]["w"] / 2 + ha * 0.3)
+                        if lo <= nx <= hi and not self._overlaps(a, nx, ty):
+                            return nx
+                        nx = x - side * (self.S["props"][q]["w"] / 2 + ha * 0.3)
+                        if lo <= nx <= hi and not self._overlaps(a, nx, ty):
+                            return nx
+                return x
+        return None
 
     # ---------- start ----------
     def _start(self) -> None:
@@ -336,7 +364,10 @@ class Sim:
                 self.err("start", msg)
                 continue
             x, y = self.mark_pos(m)
-            x = self.arrive_x(name, x, y, x - 1)
+            x = self.arrive_x(name, x, y, x - 1, surf=self.marks[m]["surf"])
+            if x is None:
+                self.err("start", f"no room for {name} at {m} (someone else stands there)")
+                continue
             self.actors[name] = {"mark": m, "x": x, "y": y, "surf": self.marks[m]["surf"], "facing": 1 if x < W / 2 else -1,
                                  "held": None, "hidden": False, "gone": False, "rest": "fly" if self.marks[m]["surf"] == "air" else "idle"}
             self.segs[name] = []
@@ -484,7 +515,10 @@ class Sim:
                                 + ("; use fly_to" if c.get("can_fly") else ""))
                 return None
         tx, ty = self.mark_pos(to)
-        tx = self.arrive_x(n, tx, ty, st["x"])
+        tx = self.arrive_x(n, tx, ty, st["x"], surf=mk["surf"])
+        if tx is None:
+            self.err(where, f"no room for {n} at {to}: someone already stands there")
+            return None
         dist = math.hypot(tx - st["x"], ty - st["y"])
         if fly:
             sp = c["speed"].get("fly", 500)
@@ -559,7 +593,10 @@ class Sim:
                 self.err(where, f"{n} cannot jump into {to} ({self.marks[to]['surf']})")
                 return 0.3
             tx, ty = self.mark_pos(to)
-            tx = self.arrive_x(n, tx, ty, st["x"])
+            tx = self.arrive_x(n, tx, ty, st["x"], surf=self.marks[to]["surf"])
+            if tx is None:
+                self.err(where, f"no room for {n} at {to}: someone already stands there")
+                return 0.3
             up = st["y"] - ty
             if up > c["jump_h"]:
                 self.err(where, f"{to} is {up:.0f} px up; {n} can jump at most {c['jump_h']} px")
@@ -632,8 +669,8 @@ class Sim:
         gx = None
         for sd in (side, -side):   # the near side first; if someone stands there, the far side
             g = min(max(ox + sd * (ow / 2 + c["h"] * 0.3), 40), W - 40)
-            g2 = self.arrive_x(n, g, oy, st["x"], side_hint=sd)
-            if abs(g2 - ox) - ow / 2 <= c["reach"]:
+            g2 = self.arrive_x(n, g, oy, st["x"], side_hint=sd, surf=surf)
+            if g2 is not None and abs(g2 - ox) - ow / 2 <= c["reach"]:
                 gx = g2
                 break
         if gx is None:
@@ -1554,10 +1591,13 @@ def compile_episode(ep: dict, S: dict) -> dict:
         if Pd["size"] == "big":   # stays on the ground until the carrier is high enough, then hangs under its feet
             dx0, gy = (anc[2], anc[3]) if len(anc) >= 4 else (fc * c["reach"], tr["y"][f])
             lift = clamp01((gy - tr["y"][f]) / Pd["h"])
-            return tr["x"][f] + dx0 * (1 - lift), min(gy, tr["y"][f] + Pd["h"] - 30)
+            return tr["x"][f] + dx0 * (1 - lift), min(gy, tr["y"][f] + Pd["h"] + 50)   # hangs from the stretched legs
         hx, hy = c["overhead"] if pose in ("hold", "celebrate", "jump") else c["hand"]
         return tr["x"][f] + fc * hx * tr["sx"][f], tr["y"][f] + hy * tr["sy"][f] + Pd["h"] / 2
 
+    lifted: dict[str, list] = {}
+    for a in A:
+        A[a]["carry"] = [0] * N
     for p in order:
         tr = {k: [] for k in ("x", "y", "r", "s", "st", "front")}
         Pd = S["props"][p]
@@ -1569,6 +1609,12 @@ def compile_episode(ep: dict, S: dict) -> dict:
                 x, y = hand_point(anc[1], f, p, anc)
                 r = A[anc[1]]["r"][f] * 0.5
                 front = 1 if Pd["size"] != "big" else 0
+                if Pd["size"] == "big":
+                    A[anc[1]]["carry"][f] = 1
+                    gy0 = anc[3] if len(anc) >= 4 else y
+                    if y < gy0 - 4:   # off the ground: it swings, sand pours out, the carrier strains
+                        r = 5 * math.sin(2 * math.pi * 1.2 * t)
+                        lifted.setdefault(p, []).append((f, x, y, anc[1], gy0))
             elif anc[0] == "fly":
                 _, ta, tb, fr, to, arc = anc
                 if fr is None:   # starts where it was the frame before
@@ -1611,8 +1657,14 @@ def compile_episode(ep: dict, S: dict) -> dict:
             tr["st"].append(stv)
             tr["front"].append(front)
         P[p] = tr
-    # tap drips: the running gag of Night Kettle (stops while something plugs the spout)
     fx = list(sim.fx)
+    for p, rows in lifted.items():
+        f0, x0, _, who, gy0 = rows[0]
+        fx.append({"k": "dust", "f0": f0, "f1": f0 + 14, "x": x0, "y": gy0, "a": None})
+        fx.append({"k": "sandfall", "f0": f0, "f1": min(N - 1, f0 + 40), "x": 0, "y": 0, "a": None, "p": p})
+        fx.append({"k": "sweat", "f0": f0, "f1": rows[-1][0], "x": 0, "y": 0, "a": who})
+        cues.append({"t": round(f0 / FPS, 3), "kind": "rattle"})
+    # tap drips: the running gag of Night Kettle (stops while something plugs the spout)
     for a in sim.actors:
         if sim.cast(a)["rig"] == "tap":
             x0, y0 = sim.start_pos[a]
@@ -1650,7 +1702,7 @@ def compile_episode(ep: dict, S: dict) -> dict:
                     xs += [bx - hb * 0.7, bx + hb * 0.7]
                     ys += [by_ - hb * 1.25, by_ + 30]
             if xs:
-                dz = max(1.0, min(1.32, W * 0.92 / max(1, max(xs) - min(xs) + 120), H * 0.8 / max(1, max(ys) - min(ys) + 200)))
+                dz = max(1.0, min(1.32 if len(xs) > 2 else 1.5, W * 0.92 / max(1, max(xs) - min(xs) + 120), H * 0.8 / max(1, max(ys) - min(ys) + 200)))
                 dx = (min(xs) + max(xs)) / 2
                 dy = (min(ys) + max(ys)) / 2 - 40
             else:

@@ -48,7 +48,7 @@ export const Toon: React.FC<ToonProps> = (p) => {
     return (
       <g key={c.id} transform={`translate(${t.x[f]},${t.y[f] + drop}) rotate(${r}, 0, ${-c.h / 2}) scale(${t.fc[f] * t.sx[f]}, ${t.sy[f]})`}>
         <Rig col={c.colors} pose={p.poses[t.pose[f]]} expr={p.exprs[t.expr[f]] as Expr} ph={t.ph[f]} blink={t.blink[f] === 1}
-          look={[t.lx[f], t.ly[f]]} frame={frame} ink={ink} h={c.h} />
+          look={[t.lx[f], t.ly[f]]} frame={frame} ink={ink} h={c.h} carry={t.carry?.[f] === 1} />
       </g>
     );
   };
@@ -85,7 +85,7 @@ export const Toon: React.FC<ToonProps> = (p) => {
           {back.map(prop)}
           {shown.map(actor)}
           {front.map(prop)}
-          {p.fx.map((fx, i) => <Fx key={i} fx={fx} f={f} at={at} ink={ink} />)}
+          {p.fx.map((fx, i) => <Fx key={i} fx={fx} f={f} at={at} ink={ink} propAt={(id) => (p.P[id] ? { x: p.P[id].x[f], y: p.P[id].y[f] } : null)} />)}
           <SetFront series={p.series} set={p.set} weather={p.weather} frame={frame} pal={pal} />
           <Weather series={p.series} set={p.set} weather={p.weather} frame={frame} pal={pal} />
         </g>

@@ -2,7 +2,7 @@
 // crumbs, debris, drips). Symbols only, never words.
 import React from "react";
 
-export type FxItem = { k: string; f0: number; f1: number; x: number; y: number; a: string | null; y2?: number };
+export type FxItem = { k: string; f0: number; f1: number; x: number; y: number; a: string | null; y2?: number; p?: string };
 export type ActorAt = (id: string, f: number) => { x: number; y: number; hx: number; hy: number; fc: number; h: number; rig: string };
 
 const star = (cx: number, cy: number, r: number, n = 5, inner = 0.45): string => {
@@ -15,7 +15,7 @@ const star = (cx: number, cy: number, r: number, n = 5, inner = 0.45): string =>
   return d + "Z";
 };
 
-export const Fx: React.FC<{ fx: FxItem; f: number; at: ActorAt; ink: string }> = ({ fx, f, at, ink }) => {
+export const Fx: React.FC<{ fx: FxItem; f: number; at: ActorAt; ink: string; propAt?: (id: string) => { x: number; y: number } | null }> = ({ fx, f, at, ink, propAt }) => {
   if (f < fx.f0 || f > fx.f1) return null;
   const n = Math.max(1, fx.f1 - fx.f0);
   const u = (f - fx.f0) / n;
@@ -157,6 +157,19 @@ export const Fx: React.FC<{ fx: FxItem; f: number; at: ActorAt; ink: string }> =
             const t = u * 1.2;
             return <rect key={i} x={fx.x + vx * t} y={fx.y + vy * t + 900 * t * t} width={22} height={14} fill={i % 2 ? "#BFC8D0" : "#E5533D"} stroke={ink} strokeWidth={3}
               transform={`rotate(${i * 50 + f * 15} ${fx.x + vx * t} ${fx.y + vy * t + 900 * t * t})`} opacity={1 - u} />;
+          })}
+        </g>
+      );
+    }
+    case "sandfall": {
+      const P = fx.p && propAt ? propAt(fx.p) : null;
+      if (!P) return null;
+      return (
+        <g opacity={1 - u * 0.6}>
+          {Array.from({ length: 14 }).map((_, i) => {
+            const k = ((f - fx.f0) * 0.06 + i / 14) % 1;
+            const x = P.x - 150 + ((i * 97) % 300);
+            return <circle key={i} cx={x} cy={P.y + 260 * k * k} r={7 - 4 * k} fill="#E2C285" />;
           })}
         </g>
       );
