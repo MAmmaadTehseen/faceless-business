@@ -50,10 +50,10 @@
  "islamheritage": {
   "name": "Islam Heritage Daily",
   "youtube": "@islamheritagedaily",
-  "instagram": null,
+  "instagram": "islamheritagedaily",
   "facebook": "Islam Heritage Daily",
   "accent": "#2DD4BF",
   "logo": "brand/islamheritage-avatar.png"
  },
- "_note": "End card handles (from main repo channels/<key>/channel.json, 2026-12-06). islamheritage has no Instagram account yet (AGENTS.md), so no Instagram row."
+ "_note": "End card handles (from main repo channels/<key>/channel.json, 2026-12-06). islamheritage Instagram live since 2026-12-06."
 }
