@@ -190,7 +190,7 @@ def pick_topics(cli, key, text, used, suggestions=()) -> list[dict]:
              "channel's brief and rules AND are well documented first (you may tighten the wording into a short noun phrase), and "
              "set from_suggestion to the viewer text exactly as given; skip any that do not fit. Other topics: from_suggestion ''."
              ) if sug else ""
-    got = cli.json_step("topic", (
+    got = step_fb(cli, "topic", (
         f"{text}\n\nPick 5 topics for today's 35-second Short on this channel, best first. Each must be one specific, "
         "surprising, well-documented thing (a named place, object, animal, event, word or person) whose key facts are "
         "settled and easy to check in an encyclopaedia, with at least one concrete number or date. No current news, no "
@@ -214,6 +214,8 @@ def get_facts(cli, key, text, topic, strict, objections=None, prev=None) -> dict
     def fcheck(o):
         e = [] if 3 <= len(o["facts"]) <= 6 else ["give 3-6 facts"]
         measured = [f for f in o["facts"] if re.search(r"\d", re.sub(r"\b(1[0-9]|20)\d\d\b|\b\d{1,4}\s*(BC|BCE|AD|CE)\b", "", f["claim"]))]
+        if key == "worldinnumbers" and any(not re.search(r"\b(1[5-9]|20)\d\d\b", f["claim"]) for f in o["facts"]):
+            e.append("every fact must state the year (or 'as of <year>') of its figure, e.g. 'In 2023, ...'")
         if key != "islamheritage" and len(measured) < 2:   # the judge blocked a Short whose only number was a year
             e.append("at least 2 facts must give a measured quantity (size, speed, count, distance, %), not only a year")
         return e
