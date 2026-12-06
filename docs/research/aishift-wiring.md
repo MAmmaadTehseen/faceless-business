@@ -16,6 +16,18 @@ and are drafted in `docs/research/aishift-drafts/` (same paths as they would hav
   "Comment KEYWORD for the link." Writes `out/aishift/<id>/{youtube.mp4, instagram.mp4, data.json, go_page.json,
   result.json, costs.json}`. `go_page.json` is exactly one `go_pages` row (below).
 
+### Samples (2026-12-07, real items, files in `out/aishift/`, git-ignored)
+| Short | Source | Judge | Cost |
+|---|---|---|---|
+| Claude is now on Apple Watch (WATCH) | claude.com/changelog, 1 Dec 2026 | 80 | $0.18 |
+| What are ChatGPT's dots? (DOTS) | openai.com, 2 Dec 2026 | 77 | $0.24 |
+| Claude Science rolling out inside Claude (SCIENCE) | claude.com/changelog, 2 Dec 2026 | 76 | $0.25 |
+
+All three needed the one automatic repair. Total spent including failed attempts while the rules were tuned: $1.89.
+Expect ~$0.20-0.30 per passing Short, more on days a topic is dropped; budget it at $0.35 x 15/month = ~$5.
+Known gaps (engine follow-ups): visuals are generic (same laptop/folder icon for several seconds); a quote card's
+outline briefly ghosts during the crossfade (shared explain engine); `deterministic_frame` failed once under load.
+
 ## 1. Database (draft `supabase/migrations/019_go_pages.sql`)
 - `go_pages`: slug (pk), channel, keyword, title, summary (3 lines), how_to_try, who, official_links, sources
   (url + quote + publisher), source_date, as_of, not_affiliated, content_id, youtube_id / ig_media_id /
