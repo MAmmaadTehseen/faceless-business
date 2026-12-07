@@ -2035,3 +2035,16 @@ Judge: 2026-12-07 20:00 UTC (Ten Tongues Shorts/day, median views at 10 h, IG av
 - The homelab was offline from about 17:00 UTC and 2 YouTube uploads failed. The parent fixed this (the home-server copy is best-effort) and re-uploaded them.
 - No settings change: the budget rule held. Lesson: manual test dispatches come out of the same daily share; on test days, run them after the
   TT slots or accept fewer TT Shorts. The R&D check of the new engine (20-25 s, end card) runs at 22:17 UTC.
+
+### R&D check: new lab engine (run 47674894631 onward), 2026-12-07 06:10 UTC
+New engine = explain Shorts 20-25 s (64-72 words, was 92-114), end card Follow/Subscribe/Comment with handles,
+TT voice mix + failed-word memory. Live API reads (YT videos.list, IG insights); the 1 h readings were lost with the scratchpad.
+- Ten Tongues: 8 Shorts posted 02:00-04:00 UTC today (budget fix works). At 2-4 h: rabbit 2,240 combined (476 YT + 1,764 IG,
+  best early pace yet), lion 776, butterfly 601, egg 528, snake 388, chair 290, shoe 244. IG avg watch 9.8-12.2 s (old 7.5-14.4).
+- Explain, new (n=7): IG avg watch median 5.3 s (3.7-7.7) vs old median 7.7 s (4.9-17.2). As a share of length both are about
+  20-25%, so the shorter cut kept the same share and lost seconds. Early YouTube is faster: at ~2.7 h ice cream 197, "disaster"
+  313, Dome of the Rock 77 (Islam Heritage's old best was 53 after 61 h); old explain medians were about 60 YT after 24 h+.
+- End card: no visible effect yet. Comments 0 on all new Shorts, shares 0-1, follows +0-1 per channel per day (IG 7 on every
+  new channel). Needs a week of follower deltas, not one day.
+- Change this sprint: none. Changing length or ending again now would mix two effects. Next: judge new vs old at 24 h
+  (YT views, IG watch %); the research playbook's loop-ending and TT "surprising language first" tests wait for that.
