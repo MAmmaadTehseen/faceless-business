@@ -7,6 +7,14 @@ Evidence: `research-hooks.md` (38 sources, S-numbers below), `research-trends.md
 
 ## This week (updated daily by the research refresh)
 
+_2026-12-07_
+- Our numbers [scoreboard 11:06 UTC]: median views WiN 342, TT 322 (7 new TT Shorts today have no views yet; settled TT Reels still ~900-1,800), WIAB 206, HP 198, HIWD 181, EV 115, IH 33. IG avg watch: TT 10.5 s, WiN 9.5, WIAB 7.2, EV 7.0, HP 6.1, HIWD 5.1, IH 5.7.
+- Best of last 24 h: WIAB "disaster" word origin 184 YT in 8 h; HIWD "ice cream headache" 128 YT; WiN "first iPhone price" 257. Yesterday's HIWD "seedless watermelon" reached 328 YT.
+- IG avg watch >= 11.5 s: HIWD smoke detector 17.2 s (best ever) but only 146 IG views; HP honeybee 11.5 s / 147; TT cloud 11.5 s / 1,589. New TT lion 11.7, rabbit 12.2, egg 11.9 (views pending). Again: watch time alone does not break out explain Shorts.
+- Worked: word-origin and everyday-object "why" topics (disaster, ice cream, watermelon) get YouTube views fast; animal superpowers do well on IG, weak on YT.
+- New pegs: Rajab 1448 starts ~10 Dec (Umm al-Qura; local sighting may be a day later) [islamtics.com/hijri-calendar/rajab, checked 2026-12-07]; ice cream cone mould patent 15 Dec 1903, Concorde prototype shown 11 Dec 1967, first trans-Pacific cable 14 Dec 1902 [nationaldaycalendar.com/december, checked 2026-12-07, verify years]; Geminids 13-14 Dec still the top EV peg.
+- Engine: (1) HIWD and WIAB should keep "everyday thing you use daily" topics (food, home objects, common words); they beat abstract topics. (2) Smoke detector shows 17 s watch with low reach: test a stronger share line ("send this to someone who...") on HIWD captions.
+
 _2026-12-06 (first edition)_
 - Our numbers [ours, scoreboard 23:18 PKT]: Ten Tongues median 1,251 views, IG avg watch 10.3 s of 25 s.
   Explain channels 57-305 views, IG avg watch 5.6-8 s. Every Reel with IG avg watch >= ~11.5 s broke out
