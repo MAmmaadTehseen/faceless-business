@@ -1,0 +1,26 @@
+name: growth-check
+run-name: growth check
+# Read-only growth snapshot (owner rule 2026-12-07: nothing runs on the laptop).
+# Reads Supabase, YouTube videos.list (1 unit per 50 ids) and IG insights; writes nothing.
+on:
+  workflow_dispatch:
+    inputs:
+      since:
+        description: "ISO start for lab content"
+        required: false
+        default: "2026-12-04T00:00:00"
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+      - run: mkdir -p out/growth
+      - run: PYTHONPATH=. python scripts/shorts_scoreboard.py --since "${{ inputs.since }}" | tee out/growth/scoreboard.txt
+      - run: PYTHONPATH=. python scripts/growth_live.py "${{ inputs.since }}" out/growth/live.jsonl
+      - uses: actions/upload-artifact@v4
+        with: { name: growth-check, path: out/growth, retention-days: 14 }
