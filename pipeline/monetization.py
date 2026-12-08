@@ -86,9 +86,10 @@ def youtube_numbers(yt, yta, today: date) -> dict:
 def public_uploads_90d(db, key: str, now: datetime) -> int | None:
     """Live YouTube publications of this channel published in the last 90 days (YPP lower tier asks for 3)."""
     try:
-        ids = {c["id"] for c in db.select("content", {"channel": key})}
+        ids = {c["id"] for c in db.select("content", {"channel": key}, cols="id")}
         since = (now - timedelta(days=90)).isoformat()
-        return sum(1 for p in db.select("publications", {"platform": "youtube", "status": "live"})
+        return sum(1 for p in db.select("publications", {"platform": "youtube", "status": "live"},
+                                        cols="content_id,published_at,privacy")
                    if p.get("content_id") in ids and (p.get("published_at") or "") >= since
                    and (p.get("privacy") or "public") == "public")
     except Exception as e:

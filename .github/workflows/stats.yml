@@ -1,0 +1,86 @@
+name: stats
+# Light counts refresh every 30 minutes (owner 2026-12-08: Jarvis and the dashboard want fresher numbers).
+# Only posts from the last 3 days, narrow columns, and a metrics row only when a count changed, so it
+# adds little Supabase egress; comments have their own 10-minute poll and everything else stays in the
+# 6-hourly sync.yml.
+on:
+  schedule:
+    - cron: "5,35 * * * *"
+  workflow_dispatch:
+    inputs:
+      recent_days:
+        description: "Refresh posts published in the last N days"
+        required: false
+        default: "3"
+      slot:
+        description: "Internal: homelab scheduler slot id"
+        required: false
+        default: ""
+permissions:
+  contents: read
+concurrency:
+  group: stats
+  cancel-in-progress: false
+jobs:
+  stats:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+      YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+      YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+      YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+      YT_REFRESH_TOKEN_TRADEWINDS: ${{ secrets.YT_REFRESH_TOKEN_TRADEWINDS }}
+      YT_REFRESH_TOKEN_ESCAPEVELOCITY: ${{ secrets.YT_REFRESH_TOKEN_ESCAPEVELOCITY }}
+      YT_REFRESH_TOKEN_TENTONGUES: ${{ secrets.YT_REFRESH_TOKEN_TENTONGUES }}
+      YT_REFRESH_TOKEN_FILMREVIEW: ${{ secrets.YT_REFRESH_TOKEN_FILMREVIEW }}
+      META_ACCESS_TOKEN_FUTUREWORK: ${{ secrets.META_ACCESS_TOKEN_FUTUREWORK }}
+      META_PAGE_ID_FUTUREWORK: ${{ secrets.META_PAGE_ID_FUTUREWORK }}
+      META_IG_USER_ID_FUTUREWORK: ${{ secrets.META_IG_USER_ID_FUTUREWORK }}
+      IG_ACCESS_TOKEN_FUTUREWORK: ${{ secrets.IG_ACCESS_TOKEN_FUTUREWORK }}
+      META_ACCESS_TOKEN_TRADEWINDS: ${{ secrets.META_ACCESS_TOKEN_TRADEWINDS }}
+      META_PAGE_ID_TRADEWINDS: ${{ secrets.META_PAGE_ID_TRADEWINDS }}
+      META_IG_USER_ID_TRADEWINDS: ${{ secrets.META_IG_USER_ID_TRADEWINDS }}
+      IG_ACCESS_TOKEN_TRADEWINDS: ${{ secrets.IG_ACCESS_TOKEN_TRADEWINDS }}
+      META_ACCESS_TOKEN_ESCAPEVELOCITY: ${{ secrets.META_ACCESS_TOKEN_ESCAPEVELOCITY }}
+      META_PAGE_ID_ESCAPEVELOCITY: ${{ secrets.META_PAGE_ID_ESCAPEVELOCITY }}
+      META_IG_USER_ID_ESCAPEVELOCITY: ${{ secrets.META_IG_USER_ID_ESCAPEVELOCITY }}
+      IG_ACCESS_TOKEN_ESCAPEVELOCITY: ${{ secrets.IG_ACCESS_TOKEN_ESCAPEVELOCITY }}
+      META_ACCESS_TOKEN_TENTONGUES: ${{ secrets.META_ACCESS_TOKEN_TENTONGUES }}
+      META_PAGE_ID_TENTONGUES: ${{ secrets.META_PAGE_ID_TENTONGUES }}
+      META_IG_USER_ID_TENTONGUES: ${{ secrets.META_IG_USER_ID_TENTONGUES }}
+      IG_ACCESS_TOKEN_TENTONGUES: ${{ secrets.IG_ACCESS_TOKEN_TENTONGUES }}
+      YT_REFRESH_TOKEN_WORLDINNUMBERS: ${{ secrets.YT_REFRESH_TOKEN_WORLDINNUMBERS }}
+      META_ACCESS_TOKEN_WORLDINNUMBERS: ${{ secrets.META_ACCESS_TOKEN_WORLDINNUMBERS }}
+      META_PAGE_ID_WORLDINNUMBERS: ${{ secrets.META_PAGE_ID_WORLDINNUMBERS }}
+      META_IG_USER_ID_WORLDINNUMBERS: ${{ secrets.META_IG_USER_ID_WORLDINNUMBERS }}
+      IG_ACCESS_TOKEN_WORLDINNUMBERS: ${{ secrets.IG_ACCESS_TOKEN_WORLDINNUMBERS }}
+      YT_REFRESH_TOKEN_HOWITWORKSDRAWN: ${{ secrets.YT_REFRESH_TOKEN_HOWITWORKSDRAWN }}
+      META_ACCESS_TOKEN_HOWITWORKSDRAWN: ${{ secrets.META_ACCESS_TOKEN_HOWITWORKSDRAWN }}
+      META_PAGE_ID_HOWITWORKSDRAWN: ${{ secrets.META_PAGE_ID_HOWITWORKSDRAWN }}
+      META_IG_USER_ID_HOWITWORKSDRAWN: ${{ secrets.META_IG_USER_ID_HOWITWORKSDRAWN }}
+      IG_ACCESS_TOKEN_HOWITWORKSDRAWN: ${{ secrets.IG_ACCESS_TOKEN_HOWITWORKSDRAWN }}
+      YT_REFRESH_TOKEN_HIDDENPOWERS: ${{ secrets.YT_REFRESH_TOKEN_HIDDENPOWERS }}
+      META_ACCESS_TOKEN_HIDDENPOWERS: ${{ secrets.META_ACCESS_TOKEN_HIDDENPOWERS }}
+      META_PAGE_ID_HIDDENPOWERS: ${{ secrets.META_PAGE_ID_HIDDENPOWERS }}
+      META_IG_USER_ID_HIDDENPOWERS: ${{ secrets.META_IG_USER_ID_HIDDENPOWERS }}
+      IG_ACCESS_TOKEN_HIDDENPOWERS: ${{ secrets.IG_ACCESS_TOKEN_HIDDENPOWERS }}
+      YT_REFRESH_TOKEN_WHEREITALLBEGAN: ${{ secrets.YT_REFRESH_TOKEN_WHEREITALLBEGAN }}
+      META_ACCESS_TOKEN_WHEREITALLBEGAN: ${{ secrets.META_ACCESS_TOKEN_WHEREITALLBEGAN }}
+      META_PAGE_ID_WHEREITALLBEGAN: ${{ secrets.META_PAGE_ID_WHEREITALLBEGAN }}
+      META_IG_USER_ID_WHEREITALLBEGAN: ${{ secrets.META_IG_USER_ID_WHEREITALLBEGAN }}
+      IG_ACCESS_TOKEN_WHEREITALLBEGAN: ${{ secrets.IG_ACCESS_TOKEN_WHEREITALLBEGAN }}
+      YT_REFRESH_TOKEN_ISLAMHERITAGE: ${{ secrets.YT_REFRESH_TOKEN_ISLAMHERITAGE }}
+      META_ACCESS_TOKEN_ISLAMHERITAGE: ${{ secrets.META_ACCESS_TOKEN_ISLAMHERITAGE }}
+      META_PAGE_ID_ISLAMHERITAGE: ${{ secrets.META_PAGE_ID_ISLAMHERITAGE }}
+      META_IG_USER_ID_ISLAMHERITAGE: ${{ secrets.META_IG_USER_ID_ISLAMHERITAGE }}
+      IG_ACCESS_TOKEN_ISLAMHERITAGE: ${{ secrets.IG_ACCESS_TOKEN_ISLAMHERITAGE }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+      - run: python -m pipeline.sync --stats-only --recent-days "${{ inputs.recent_days || '3' }}"
+      - name: Refresh the dashboard cache when new numbers landed
+        run: curl -fsS --max-time 90 https://faceless.ammaad.online/api/warm || true

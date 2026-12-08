@@ -43,7 +43,7 @@ def prunable(db, channel_key: str, now: datetime | None = None, keep_days: float
         keep_days = float(db.setting("media_keep_days", REELS_FOLLOW_DAYS + 2) or REELS_FOLLOW_DAYS + 2)
     cutoff = (now - timedelta(days=keep_days)).isoformat()
     out = []
-    for c in db.select("content", {"channel": channel_key, "kind": "short"}):
+    for c in db.select("content", {"channel": channel_key, "kind": "short"}, cols="id,media_url"):
         key = object_key(c.get("media_url"))
         if not key:
             continue

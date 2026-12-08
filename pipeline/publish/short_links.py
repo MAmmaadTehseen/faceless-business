@@ -36,7 +36,7 @@ def comment_long_links(db, channel) -> int:
         return 0
     limit = int(db.setting("short_link_comments_max_per_run", 10) or 0)
     recent = (datetime.now(timezone.utc) - timedelta(days=RECENT_DAYS)).isoformat()
-    content = {c["id"]: c for c in db.select("content", {"channel": channel.key})}
+    content = {c["id"]: c for c in db.select("content", {"channel": channel.key}, cols="id,kind,parent_id,title")}
     youtube.use_channel(channel)
     done = 0
     for p in db.select("publications", {"platform": "youtube", "status": "live"}):

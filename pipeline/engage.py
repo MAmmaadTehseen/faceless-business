@@ -322,8 +322,8 @@ def humanize(text: str, platform: str) -> str:
 
 
 def engage_channel(db, channel, draft=True):
-    ids = {c["id"] for c in db.select("content", {"channel": channel.key})}
-    pub_ids = {p["id"] for p in db.select("publications") if p["content_id"] in ids}
+    ids = {c["id"] for c in db.select("content", {"channel": channel.key}, cols="id")}
+    pub_ids = {p["id"] for p in db.select("publications", cols="id,content_id") if p["content_id"] in ids}
     if not pub_ids:
         return
     youtube.use_channel(channel); meta.use_channel(channel)

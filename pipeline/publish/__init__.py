@@ -34,7 +34,7 @@ def long_backlog_days(db, channel: Channel, now=None) -> float:
     production published five weeks later and every content change took that long to measure.
     """
     now = now or datetime.now(timezone.utc)
-    longs = {c["id"] for c in db.select("content", {"channel": channel.key}) if c.get("kind") == "long"}
+    longs = {c["id"] for c in db.select("content", {"channel": channel.key}, cols="id,kind") if c.get("kind") == "long"}
     last = None
     for p in db.select("publications", {"platform": "youtube"}):
         if (p["content_id"] in longs and p.get("status") in ("live", "queued") and p.get("publish_at")
@@ -50,7 +50,7 @@ def _next_slot(db, kind: str, channel: Channel | None = None, *, now=None,
     channel = channel or Channel()
     now = now or datetime.now(timezone.utc)
     earliest = now + timedelta(hours=1)
-    content = {c["id"]: c for c in db.select("content", {"channel": channel.key})}
+    content = {c["id"]: c for c in db.select("content", {"channel": channel.key}, cols="id,kind")}
     occupied = []
     for r in db.select("publications", {"platform": "youtube"}):
         if (r["content_id"] in content and r["content_id"] != content_id
@@ -716,9 +716,11 @@ def drain_youtube_queue(db, channel):
     youtube.use_channel(channel)
     from .reconcile import reconcile_uploads
     reconcile_uploads(db, channel)
-    rows = {r["id"]: r for r in db.select("content", {"channel": channel.key})}
+    ids = {r["id"] for r in db.select("content", {"channel": channel.key}, cols="id")}
     queued = [p for p in db.select("publications", {"platform": "youtube", "status": "queued"}, order="publish_at")
-              if p["content_id"] in rows]
+              if p["content_id"] in ids]
+    # Full rows (script, qa_notes) only for what is actually queued: whole-channel reads cost Supabase egress.
+    rows = {r["id"]: r for r in db.select("content", in_={"id": sorted({p["content_id"] for p in queued})})} if queued else {}
     drained = 0
     if youtube.configured():
         for p in queued:

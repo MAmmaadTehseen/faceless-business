@@ -1,4 +1,5 @@
-"""Pull metrics and comments for every live publication into the DB. Runs every 6h."""
+"""Pull metrics and comments for every live publication into the DB. Full sync runs every 6h;
+`--stats-only` (every 30 min) refreshes only the view/like/comment counts of recent posts."""
 from __future__ import annotations
 
 import time
@@ -24,7 +25,7 @@ def reap_stale_runs(db, *, hours=STALE_RUN_HOURS):
     from datetime import datetime, timedelta, timezone
     cutoff = datetime.now(timezone.utc) - timedelta(hours=hours)
     closed = 0
-    for r in db.select("runs", {"status": "running"}):
+    for r in db.select("runs", {"status": "running"}, cols="id,status,started_at"):
         stamp = str(r.get("started_at") or r.get("created_at") or "") or None
         try:
             started = datetime.fromisoformat(stamp) if stamp else None
@@ -68,8 +69,20 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--drain-only", action="store_true")
     ap.add_argument("--channel", choices=Channel.keys() + ["filmreview"])
+    ap.add_argument("--stats-only", action="store_true",
+                    help="only refresh counts of posts from the last --recent-days (light 30-minute job)")
+    ap.add_argument("--recent-days", type=float, default=STATS_RECENT_DAYS)
     args = ap.parse_args()
     db = DB()
+    if args.stats_only:
+        for key in [args.channel] if args.channel else Channel.keys():
+            try:
+                started = time.monotonic()
+                n = sync_recent_stats(db, Channel(key), days=args.recent_days)
+                log.info("stats %s: %d new snapshots in %.0fs", key, n, time.monotonic() - started)
+            except Exception as e:
+                log.error("stats %s failed: %s", key, e)
+        return
     reap_stale_runs(db)
     for key in ([args.channel] if args.channel else Channel.keys() + ["filmreview"]):
         try:
@@ -112,8 +125,8 @@ def sync_channel(db, channel):
         backfill_articles(db, channel)
     except Exception as e:
         log.warning("hub article share skipped for %s: %s", channel.key, e)
-    ids = {c["id"] for c in db.select("content", {"channel": channel.key})}
-    pubs = [p for p in db.select("publications", {"status": "live"}) if p["content_id"] in ids]
+    ids = {c["id"] for c in db.select("content", {"channel": channel.key}, cols="id")}
+    pubs = [p for p in db.select("publications", {"status": "live"}, cols=PUB_COLS) if p["content_id"] in ids]
     if not pubs:
         return
     pending_metrics = []
@@ -179,6 +192,63 @@ def sync_channel(db, channel):
     except Exception as e:
         log.warning("schedule compression skipped for %s: %s", channel.key, e)
     log.info("sync[%s]: %d publications", channel.key, len(pubs))
+
+
+PUB_COLS = "id,content_id,platform,platform_id,privacy,published_at"
+STATS_RECENT_DAYS = 3
+
+
+def _latest_by_pub(db, pub_ids):
+    """Newest snapshot per publication: migration 017's latest_metrics RPC (one row each) on Supabase."""
+    if not pub_ids:
+        return {}
+    if getattr(db, "sb", None):
+        out = {}
+        for i in range(0, len(pub_ids), 200):
+            rows = db.sb.rpc("latest_metrics", {"p_ids": pub_ids[i:i + 200]}).execute().data or []
+            out.update({r["publication_id"]: r for r in rows})
+        return out
+    return {pid: m for pid in pub_ids if (m := db.latest_metrics(pid))}
+
+
+def sync_recent_stats(db, channel, *, days=STATS_RECENT_DAYS):
+    """Light counts refresh for posts published in the last `days`: no comments, queue, articles or
+    schedule work, narrow columns only, and a snapshot is written only when a count changed.
+    Comments have their own 10-minute poll; everything else stays in the 6-hourly full sync."""
+    from datetime import datetime, timedelta, timezone
+    since = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat()
+    pubs = [p for p in db.select("publications", {"status": "live"}, cols=PUB_COLS, gte={"published_at": since},
+                                 like={"content_id": f"{channel.key}-%"}) if p.get("platform_id")]
+    if not pubs:
+        return 0
+    youtube.use_channel(channel); meta.use_channel(channel)
+    fresh = []
+    yt_pubs = [p for p in pubs if p["platform"] == "youtube"]
+    if yt_pubs and youtube.configured() and not youtube.auth_failed(channel):
+        vids = [p["platform_id"] for p in yt_pubs]
+        st, an = youtube.stats(vids), youtube.analytics(vids)
+        for p in yt_pubs:
+            if s := st.get(p["platform_id"]):
+                a = an.get(p["platform_id"], {})
+                fresh.append({"publication_id": p["id"], "views": s["views"], "likes": s["likes"], "comments": s["comments"],
+                              "ctr": a.get("ctr"), "avg_view_duration_sec": a.get("avg_view_duration_sec"), "impressions": None})
+    social = [p for p in pubs if p["platform"] in ("instagram", "facebook")]
+    if social and meta.configured():
+        from concurrent.futures import ThreadPoolExecutor
+
+        def fetch(p):
+            try:
+                return p, (meta.ig_insights if p["platform"] == "instagram" else meta.fb_insights)(p["platform_id"])
+            except Exception as e:
+                log.warning("stats %s %s: %s", p["platform"], p["platform_id"], e)
+                return p, None
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            fresh += [{"publication_id": p["id"], **m} for p, m in pool.map(fetch, social) if m]
+    last = _latest_by_pub(db, [m["publication_id"] for m in fresh])
+    changed = [m for m in fresh if not (old := last.get(m["publication_id"])) or
+               any((old.get(k) or 0) != (m.get(k) or 0) for k in ("views", "likes", "comments"))]
+    db.insert_many("metrics", changed)
+    return len(changed)
 
 
 def store_comments(db, pub, platform, comments):

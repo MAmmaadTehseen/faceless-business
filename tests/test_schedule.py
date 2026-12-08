@@ -13,7 +13,7 @@ class MemoryDB:
     def __init__(self):
         self.tables = {"content": [], "publications": []}
 
-    def select(self, table, filters=None, order=None):
+    def select(self, table, filters=None, order=None, **_kw):
         rows = [dict(r) for r in self.tables[table]
                 if all(r.get(k) == v for k, v in (filters or {}).items())]
         return sorted(rows, key=lambda r: r[order]) if order else rows

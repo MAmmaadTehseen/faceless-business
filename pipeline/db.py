@@ -122,9 +122,14 @@ class DB:
         self.conn.commit()
 
     def select(self, table: str, match: dict | None = None, order: str | None = None, desc: bool = False,
-               limit: int | None = None, in_: dict | None = None, gte: dict | None = None, lte: dict | None = None) -> list[dict]:
+               limit: int | None = None, in_: dict | None = None, gte: dict | None = None, lte: dict | None = None,
+               cols: str = "*", like: dict | None = None) -> list[dict]:
+        """`cols` names the columns to read (comma-separated); hot paths pass only what they use, because
+        full rows of content (scripts, qa_notes) cost Supabase egress on every sync (13 GB in Dec 2026)."""
         if self.sb:
-            q = self.sb.table(table).select("*")
+            q = self.sb.table(table).select(cols)
+            for k, v in (like or {}).items():
+                q = q.like(k, v)
             for k, v in (match or {}).items():
                 q = q.eq(k, v) if v is not None else q.is_(k, "null")
             for k, v in (in_ or {}).items():
@@ -151,13 +156,15 @@ class DB:
                 clauses.append(f"{k} is null")
             else:
                 clauses.append(f"{k}=?"); params.append(v)
+        for k, v in (like or {}).items():
+            clauses.append(f"{k} like ?"); params.append(v.replace("*", "%"))
         for k, v in (in_ or {}).items():
             clauses.append(f"{k} in ({', '.join('?' for _ in v)})"); params.extend(v)
         for k, v in (gte or {}).items():
             clauses.append(f"{k}>=?"); params.append(v)
         for k, v in (lte or {}).items():
             clauses.append(f"{k}<=?"); params.append(v)
-        sql = f"select * from {table}"
+        sql = f"select {cols} from {table}"
         if clauses:
             sql += " where " + " and ".join(clauses)
         if order:

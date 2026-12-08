@@ -1,0 +1,33 @@
+name: branch-tests
+# Tests run on GitHub, never on the owner's laptop (owner 2026-12-07). Branch pushes only, so main
+# production workflows are untouched; `base` also runs main's code for a before/after comparison.
+on:
+  push:
+    branches: ["claude/**"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        ref: [branch, base]
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Use main's code for the baseline
+        if: matrix.ref == 'base'
+        run: git checkout "$(git merge-base origin/main HEAD)" -- pipeline scripts tests
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-core >/dev/null
+      - run: pip install -r requirements.txt pytest httpx
+      - name: Changed-area tests (must pass)
+        if: matrix.ref == 'branch'
+        run: python -m pytest -q tests/test_sync_stats.py tests/test_schedule.py tests/test_monetization.py tests/test_sync_comments.py tests/test_stale_runs.py
+      - name: Full suite (compare branch vs base)
+        if: always()
+        run: python -m pytest -q -rf -p no:randomly 2>&1 | tail -80

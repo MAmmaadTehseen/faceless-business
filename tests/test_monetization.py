@@ -73,7 +73,7 @@ class FakeDB:
     def set_setting(self, key, value):
         self.settings[key] = value
 
-    def select(self, table, where=None):
+    def select(self, table, where=None, **_kw):
         if table == "content":
             return [{"id": "c1"}, {"id": "c2"}]
         return [{"content_id": "c1", "published_at": "2026-11-20T00:00:00+00:00", "privacy": "public"},

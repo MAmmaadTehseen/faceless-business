@@ -56,7 +56,7 @@ def movable(db, channel: Channel, now=None, *, include_parked=False):
     with the rest of the queue.
     """
     now = now or datetime.now(timezone.utc)
-    content = {c["id"]: c for c in db.select("content", {"channel": channel.key})}
+    content = {c["id"]: c for c in db.select("content", {"channel": channel.key}, cols="id,kind,parent_id")}
     pinned = set(db.setting(f"schedule_pinned_{channel.key}", None) or [])
     rows = []
     for p in db.select("publications", {"platform": "youtube"}):
