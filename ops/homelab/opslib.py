@@ -53,6 +53,7 @@ JOBS = (
 # simply the next one). The workflow keeps its own GitHub cron as the fallback.
 LIGHT_JOBS = (
     Job("comments", "comments.yml", "*/10 * * * *", 9),
+    Job("stats", "stats.yml", "5,35 * * * *", 20),  # 30-minute counts refresh (owner 2026-12-08)
 )
 # Watched for stuck runs only; bank keeps its own gated cron + chain, retry is owner-dispatched.
 WATCH_ONLY = {"bank.yml": 365, "retry.yml": 60}
