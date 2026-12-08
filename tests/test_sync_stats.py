@@ -9,7 +9,7 @@ from pipeline import sync
 
 def _pub(db, cid, platform, vid, days_ago):
     at = (datetime.now(timezone.utc) - timedelta(days=days_ago)).isoformat()
-    db.insert("content", {"id": cid, "channel": cid.split("-")[0], "kind": "short", "title": "t", "status": "published"})
+    db.insert("content", {"id": cid, "channel": cid.split("-")[0], "kind": "short", "topic": "t", "title": "t", "status": "published"})
     return db.insert("publications", {"content_id": cid, "platform": platform, "platform_id": vid,
                                       "status": "live", "privacy": "public", "published_at": at})
 
@@ -42,7 +42,7 @@ def test_stats_only_refreshes_recent_posts_and_skips_unchanged(monkeypatch):
 
 def test_select_reads_only_named_columns():
     db = DB()
-    db.insert("content", {"id": "tentongues-x", "channel": "tentongues", "kind": "short", "script": "long text"})
+    db.insert("content", {"id": "tentongues-x", "channel": "tentongues", "kind": "short", "topic": "t", "title": "t", "script": "long text"})
     assert db.select("content", {"channel": "tentongues"}, cols="id") == [{"id": "tentongues-x"}]
     assert db.select("content", cols="id", like={"id": "tentongues-%"}) == [{"id": "tentongues-x"}]
     assert db.select("content", cols="id", like={"id": "escape%"}) == []
