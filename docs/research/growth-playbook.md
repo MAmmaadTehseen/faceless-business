@@ -7,6 +7,15 @@ Evidence: `research-hooks.md` (38 sources, S-numbers below), `research-trends.md
 
 ## This week (updated daily by the research refresh)
 
+_2026-12-08_
+- Our numbers [scoreboard 10:17 UTC, combined YT+IG median]: TT 1,314 (n=27, up from 322 yesterday as the Dec 7 batch settled), HIWD 344 (181), WiN 342 (=), WIAB 219 (206), HP 210 (198), EV 148 (115), IH 57 (33). IG avg watch came back blank for every Short today: data gap in the scoreboard, check the IG insights read before using it.
+- Best: WIAB "disaster" word origin 1,025 YT (best explain Short ever); HIWD "ice cream headache" 576 YT; today HIWD "flush toilet" 240 YT in 6 h, TT "ball" 230 YT in 7 h. TT rabbit 1,842 IG, egg 1,691 IG, chair 1,640 IG but only 20 YT.
+- No Short could be checked against the 11.5 s rule (no watch data today).
+- Worked: everyday "why/how" (ice cream, toilet, watermelon) and common-word origins keep winning on YouTube; HIWD and WIAB both up. TT: YouTube pickup is uneven per word (chair 20 vs snake 1,017) while IG is steady.
+- New pegs: Nobel Prize ceremony 10 Dec (Nobel's dynamite fortune; WIAB origin, WiN prize money) [en.wikipedia.org/wiki/December_10]; Wright brothers' first flight 17 Dec 1903 (WiN "first flight vs a modern jet" comparison) [history.co.uk/articles/major-historical-anniversaries-in-december lists 18 Dec; the accepted date is 17 Dec, verify]; Ursids peak ~22 Dec night 21-22 with ~90% moon, 5-10/h, right after solstice [earthsky.org/astronomy-essentials/ursid-meteor-shower-active-around-winter-solstice]. Merriam-Webster's word of the year is usually out mid-Dec (2025: "slop" on 14 Dec) [merriam-webster.com/wordplay/word-of-the-year]: TT can follow it if it is one plain word. All checked 2026-12-08.
+- Trend note: trackers say animated "What if..." science scenarios are the rising Shorts pattern [fluxnote.io/guides/viral-science-youtube-shorts-ideas-2026, checked 2026-12-08; marketing source, directional only].
+- Engine: (1) WIAB: lean on word origins of everyday words (disaster pattern) for at least 2 of the next 5 topics. (2) HIWD: test one "What happens if..." framed topic about a household thing (e.g. "what if you never defrost a freezer") against the plain "how X works" framing.
+
 _2026-12-07_
 - Our numbers [scoreboard 11:06 UTC]: median views WiN 342, TT 322 (7 new TT Shorts today have no views yet; settled TT Reels still ~900-1,800), WIAB 206, HP 198, HIWD 181, EV 115, IH 33. IG avg watch: TT 10.5 s, WiN 9.5, WIAB 7.2, EV 7.0, HP 6.1, HIWD 5.1, IH 5.7.
 - Best of last 24 h: WIAB "disaster" word origin 184 YT in 8 h; HIWD "ice cream headache" 128 YT; WiN "first iPhone price" 257. Yesterday's HIWD "seedless watermelon" reached 328 YT.
