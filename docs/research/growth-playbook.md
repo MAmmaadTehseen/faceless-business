@@ -7,6 +7,14 @@ Evidence: `research-hooks.md` (38 sources, S-numbers below), `research-trends.md
 
 ## This week (updated daily by the research refresh)
 
+_2026-12-09_
+- Our numbers [scoreboard ~06:00 UTC, combined YT+IG median]: TT 1,202 (n=33, 1,314 yesterday; 6 Shorts from today still young), HIWD 502 (344), WiN 342 (=, no new Short since 6 Dec), HP 229 (210), WIAB 219 (=), EV 151 (148), IH 85 (57). IG avg watch blank again for every Short (2nd day).
+- New gap: no Short posted on 8-9 Dec has ANY IG views in the scoreboard (all channels). Check that Reels actually posted on 8 Dec before reading anything into IG.
+- Best of last 24 h: HIWD "flush toilet" 554 YT (2nd best HIWD); HP "blue whale 180 dB call" 310 YT (HP best ever on YT); TT mirror 1,005, ball 948, spoon 911 YT; today TT tiger 369 YT in ~4 h. Weak: WIAB Eiffel Tower 87, EV Apollo 13 36. No Short checkable against 11.5 s.
+- Worked: everyday household "how/why" (toilet, ice cream) and household-object words on TT keep winning; famous-animal superlatives (blue whale) now work on YT too. Landmark/space-history topics stay low.
+- New pegs: Geminids peak night 13-14 Dec (max ~05:44 UTC 14 Dec, thin crescent moon, up to ~120/h) [space.com Geminids 2026 article; fox5ny.com December 2026 meteor guide]; Rajab 1448 starts ~10 Dec, Isra and Mi'raj ~5 Jan 2027 (date is a later popular attribution; IH should say "traditionally marked") [islamtics.com/hijri-calendar/rajab; islamicfinder.org isra-and-miraj-2027]; 2026 words of the year: Merriam-Webster reported as "doomscrolling" (single source, verify) [smithsonianmag.com 2026 words of the year]. PLATO launch slipped to early 2027, not a Dec peg [esa.int Plato on Ariane 6]. All checked 2026-12-09.
+- Engine: (1) EV: run a Geminids Short on 12 or 13 Dec ("why Geminids come from an asteroid, not a comet", 3200 Phaethon) instead of another mission-history topic. (2) HP: follow blue whale with 1-2 more "biggest/loudest animal" superlatives; WIAB: drop landmark origins for everyday-word origins.
+
 _2026-12-08_
 - Our numbers [scoreboard 10:17 UTC, combined YT+IG median]: TT 1,314 (n=27, up from 322 yesterday as the Dec 7 batch settled), HIWD 344 (181), WiN 342 (=), WIAB 219 (206), HP 210 (198), EV 148 (115), IH 57 (33). IG avg watch came back blank for every Short today: data gap in the scoreboard, check the IG insights read before using it.
 - Best: WIAB "disaster" word origin 1,025 YT (best explain Short ever); HIWD "ice cream headache" 576 YT; today HIWD "flush toilet" 240 YT in 6 h, TT "ball" 230 YT in 7 h. TT rabbit 1,842 IG, egg 1,691 IG, chair 1,640 IG but only 20 YT.
