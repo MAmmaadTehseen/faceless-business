@@ -31,6 +31,7 @@ from .qa import probe, run_qa
 from .retry import production_notes
 from .script import BANNED_TITLE, strip_script_dashes
 from .words_tts import narrator_spec, synthesize_segments
+from . import outro
 
 FIXTURE = ROOT / "data" / "fixture_words.json"
 LANDSCAPE, PORTRAIT = (1920, 1080), (1080, 1920)
@@ -240,7 +241,7 @@ def _recap_card(channel, data, langs):
             "footer": "Which one surprised you? Tell us in the comments."}
 
 
-def long_segments(channel: Channel, data: dict) -> list[dict]:
+def long_segments(channel: Channel, data: dict, content_id: str | None = None) -> list[dict]:
     narrator = narrator_spec(channel.voice)
     langs = languages(channel)
     word = data["word"]
@@ -260,7 +261,11 @@ def long_segments(channel: Channel, data: dict) -> list[dict]:
              "caption": lang["example_romanised"], "card": _sentence_card(channel, cfg, lang, n, total, word)},
             {"kind": "narrator", "text": lang["narrator_wrap"], "spec": narrator, "card": _hook_card(channel, cfg, lang, n, total, word)},
         ]
-    segs.append({"kind": "narrator", "text": data["outro"], "spec": narrator, "card": _recap_card(channel, data, langs)})
+    # Sprint 3 item 3: the long episode ends with the deterministic spoken follow/subscribe
+    # line (outro.add_cta also strips a model-written trailing subscribe sentence).
+    from . import outro
+    outro_text = outro.add_cta(str(data.get("outro") or ""), channel.key, content_id or word, long=True)
+    segs.append({"kind": "narrator", "text": outro_text, "spec": narrator, "card": _recap_card(channel, data, langs)})
     return segs
 
 
@@ -275,6 +280,10 @@ def short_segments(channel: Channel, data: dict, code: str) -> list[dict]:
     word_card = _word_card(channel, cfg, lang, n, total, word)
     reveal = _reveal_payload(cfg, lang)
     intro = re.sub(r"^\s*number\s+\w+[,.]?\s*", "", lang["narrator_intro"], flags=re.I).strip()
+    # Sprint 3 item 3: every Ten Tongues Short ends with the deterministic spoken
+    # follow/subscribe line as the last thing said (outro.cta_line; varied per video).
+    from . import outro
+    cta = outro.cta_line(channel.key, f"{data['word']}-{code}")
     return [
         {"kind": "narrator", "text": f"How do you say {word} in {cfg['name']}?", "spec": narrator,
          "card": _title_card(channel, word, f"in {cfg['name']}", cfg["colour"])},
@@ -284,7 +293,7 @@ def short_segments(channel: Channel, data: dict, code: str) -> list[dict]:
         {"kind": "native", "text": lang.get("tts_example") or lang["example_native"], "spec": native,
          "caption": lang["example_romanised"], "card": _sentence_card(channel, cfg, lang, n, total, word)},
         {"kind": "narrator", "text": lang["narrator_wrap"], "spec": narrator, "card": _hook_card(channel, cfg, lang, n, total, word)},
-        {"kind": "narrator", "text": f"Say it with me: {lang['romanisation']}. New word tomorrow.", "spec": narrator,
+        {"kind": "narrator", "text": f"Say it with me: {lang['romanisation']}. New word tomorrow. {cta}", "spec": narrator,
          "card": word_card, "reveal": reveal},
     ]
 
@@ -352,8 +361,8 @@ def _segment_clips(timings: list[dict], orientation: str, channel: Channel, work
 
 
 def render_cards_video(timings: list[dict], audio: Path, srt: Path, out: Path, orientation: str,
-                       channel: Channel, music_db: float = -24.0) -> Path:
-    from .render import _caption_style, _check_black, _music, caption_fontsdir
+                       channel: Channel, music_db: float = -24.0, end_card_text: str | None = None) -> Path:
+    from .render import _caption_style, _check_black, _end_card_filter, _music, caption_fontsdir
     style = channel.style
     work = out.parent / f"{out.stem}_work"
     work.mkdir(parents=True, exist_ok=True)
@@ -369,11 +378,21 @@ def render_cards_video(timings: list[dict], audio: Path, srt: Path, out: Path, o
             subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", f"{max(1.0, total * frac):.2f}", "-i", str(visual), "-frames:v", "1", "-q:v", "2", str(clean)], check=True)
         srt_path = str(srt.resolve()).replace("\\", "/").replace(":", "\\:").replace("'", "\\'")
         vf = f"subtitles='{srt_path}':force_style='{_caption_style(orientation, style)}'{caption_fontsdir(style)}"
+        if end_card_text:
+            end_card = _end_card_filter(end_card_text, work, orientation, total, style,
+                                        channel_name=channel.name)
+            if end_card:
+                vf = f"{vf},{end_card}"
         cmd = ["ffmpeg", "-y", "-v", "error", "-i", str(visual), "-i", str(audio)]
         music = _music()
         if music:
+            from .tts import voice_flag
             cmd += ["-stream_loop", "-1", "-i", str(music), "-filter_complex",
-                    f"[2:a]volume={music_db}dB[m];[1:a][m]amix=inputs=2:duration=first:dropout_transition=2[a]",
+                    (f"[2:a]volume={music_db}dB[m];[1:a]asplit=2[voice][sc];"
+                     f"[m][sc]sidechaincompress=threshold=0.02:ratio=6:attack=120:release=600[md];"
+                     f"[voice][md]amix=inputs=2:duration=first:dropout_transition=2[a]"
+                     if voice_flag(channel.voice, "music_duck") else
+                     f"[2:a]volume={music_db}dB[m];[1:a][m]amix=inputs=2:duration=first:dropout_transition=2[a]"),
                     "-map", "0:v", "-map", "[a]"]
         else:
             cmd += ["-map", "0:v", "-map", "1:a"]
@@ -385,6 +404,29 @@ def render_cards_video(timings: list[dict], audio: Path, srt: Path, out: Path, o
         shutil.rmtree(work, ignore_errors=True)
     log.info("render[words]: %s", out)
     return out
+
+
+def judged_thumbnail(channel: Channel, data: dict, video: Path, out: Path, claude) -> Path:
+    """Sprint 3 item 5 for Ten Tongues long videos: judge the channel's word-panel thumbnail
+    against composed alternatives (from the episode's own frames) at feed size and full size.
+
+    The word-panel design stays the fallback and is always one of the judged candidates; the
+    sprint 3 thumbnail module owns planning/judging. No client (dry runs) keeps the panel."""
+    panel = make_thumbnail(channel, data, out)
+    if claude is None:
+        return panel
+    from . import thumbnail as thumb_mod
+    try:
+        return thumb_mod.choose_thumbnail(claude, video, panel, out,
+                                         title=data.get("title") or data.get("word", ""),
+                                         script=f"{data['word']} in 10 languages: " +
+                                                ", ".join(f"{l.get('romanisation')}" for l in data.get("languages", [])),
+                                         accent=tuple(channel.style.get("accent", (167, 139, 250))),
+                                         font_path=None, content_id=None, extra_candidate=panel)
+    except Exception as exc:  # noqa: BLE001 - judging is an enhancement; the panel never fails
+        log.warning("words thumbnail judging skipped (%s: %s); keeping the word panel",
+                    type(exc).__name__, exc)
+        return panel
 
 
 def make_thumbnail(channel: Channel, data: dict, out: Path) -> Path:
@@ -544,10 +586,11 @@ def produce_episode(db, channel: Channel, *, dry_run=False, no_publish=False, pr
                   "Cards are the design, not placeholder footage.")
 
     # Long episode
-    segs = long_segments(channel, data)
+    segs = long_segments(channel, data, content_id)
     tts = synthesize_segments(segs, out, name="voice")
-    video = render_cards_video(tts["timings"], tts["audio"], tts["srt"], out / f"{content_id}.mp4", "landscape", channel)
-    thumb = make_thumbnail(channel, data, out / f"{content_id}.jpg")
+    video = render_cards_video(tts["timings"], tts["audio"], tts["srt"], out / f"{content_id}.mp4", "landscape", channel,
+                                end_card_text=outro.end_card_text(channel.key))
+    thumb = judged_thumbnail(channel, data, video, out / f"{content_id}.jpg", claude)
     narration = "\n".join(s["text"] for s in segs if s["kind"] == "narrator")
     desc = long_description(channel, data)
     db.update("content", {"id": content_id}, {
@@ -571,7 +614,8 @@ def produce_episode(db, channel: Channel, *, dry_run=False, no_publish=False, pr
         try:
             ssegs = short_segments(channel, data, cfg["code"])
             stts = synthesize_segments(ssegs, out, name=f"{sid}_voice")
-            sfile = render_cards_video(stts["timings"], stts["audio"], stts["srt"], out / f"{sid}.mp4", "portrait", channel, music_db=-22.0)
+            sfile = render_cards_video(stts["timings"], stts["audio"], stts["srt"], out / f"{sid}.mp4", "portrait", channel, music_db=-22.0,
+                                       end_card_text=outro.end_card_text(channel.key))
         except Exception as exc:
             log.error("short %s failed: %s", sid, exc)
             continue

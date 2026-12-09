@@ -72,6 +72,14 @@ LUNAROUTE_MODELS = {
     "vision": "glm-5.3-vision", "reply": "glm-5.3-flash", "ideate": "glm-5.3",
     "short_daily": "glm-5.3", "recap": "glm-5.3", "review": "glm-5.3",
     "optimize": "glm-5.3-flash", "hook": "glm-5.3", "short_tighten": "glm-5.3-flash",
+    # Sprint 3 (2026-12-02): the hook pass, the post-cut footage verification and the
+    # thumbnail plan/judge all reuse existing gateway models; text steps take glm-5.3,
+    # the two vision steps (footage_verify, thumb_judge) the vision model.
+    "hook_candidates": "glm-5.3", "hook_judge": "glm-5.3-flash", "hook_rewrite": "glm-5.3",
+    "footage_verify": "glm-5.3-vision", "thumb_plan": "glm-5.3", "thumb_judge": "glm-5.3-vision",
+    # Sprint 6 (2026-12-02): the hook weave (item 1a) rewrites a whole Short narration around
+    # the chosen opening; text step, same model as the hook pass.
+    "hook_weave": "glm-5.3",
 }
 
 
@@ -330,13 +338,20 @@ class Claude:
         content_id: str | None = None,
         retries: int = 2,
         supplied_sources: list[str] | None = None,
+        thinking: dict | None = None,
     ) -> tuple[Any, float]:
-        """Returns (parsed JSON dict if schema else text, usd)."""
+        """Returns (parsed JSON dict if schema else text, usd).
+
+        `thinking` overrides the LUNAROUTE_THINKING_BUDGET default for THIS call only
+        (lunaroute only): e.g. {"budget_tokens": 3000} for the small structured steps whose
+        prompts are long enough that GLM 5.3 can think to max_tokens before emitting JSON
+        (the recap precedent, now per-call)."""
         if self.provider == "lunaroute":
             return self._lunaroute(step, user, schema=schema, use_persona=use_persona,
                                    system_extra=system_extra, web_search=web_search,
                                    max_tokens=max_tokens, content_id=content_id,
-                                   retries=retries, supplied_sources=supplied_sources)
+                                   retries=retries, supplied_sources=supplied_sources,
+                                   thinking=thinking)
         system = []
         if use_persona:
             system.append({"type": "text", "text": self.persona, "cache_control": {"type": "ephemeral"}})
@@ -490,7 +505,7 @@ class Claude:
         raise requests.ConnectionError("LunaRoute mid-stream disconnect before message_stop (no provider fallback)")
 
     def _lunaroute(self, step, user, *, schema, use_persona, system_extra, web_search,
-                   max_tokens, content_id, retries, supplied_sources):
+                   max_tokens, content_id, retries, supplied_sources, thinking=None):
         vision = isinstance(user, list) and any(b.get("type") == "image" for b in user)
         model = self.model_for(step, vision)
         system = (self.persona if use_persona else "") + "\n" + system_extra
@@ -507,6 +522,9 @@ class Claude:
         messages = [{"role": "user", "content": user}]
         # Reasoning models spend output tokens on thinking; a flat plan makes headroom free.
         max_tokens = min(max(int(max_tokens) * 3, 32000), 120000)
+        # Per-call override of the env thinking default (sprint 3: the small structured steps
+        # hand the gateway a bounded budget so GLM 5.3 cannot think to max_tokens first).
+        call_thinking = thinking if thinking is not None else _lunaroute_thinking()
         total, repairs, transient = 0.0, 0, 0
         endpoint = self.base_url.removesuffix("/v1") + "/v1/messages"
         streaming, stream_retries = True, 0
@@ -519,9 +537,8 @@ class Claude:
             body = None
             try:
                 payload = {"model": model, "max_tokens": max_tokens, "system": system, "messages": messages, "stream": streaming}
-                thinking = _lunaroute_thinking()
-                if thinking is not None:
-                    payload["thinking"] = thinking
+                if call_thinking is not None:
+                    payload["thinking"] = call_thinking
                 response = requests.post(endpoint, headers={"LUNAROUTE-API-KEY": self.api_key,
                     "anthropic-version": "2023-06-01", "Content-Type": "application/json"},
                     json=payload, stream=True,

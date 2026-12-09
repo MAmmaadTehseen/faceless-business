@@ -311,7 +311,7 @@ def test_bank_long_runs_full_qa_and_prepares_article_without_publishing(tmp_path
     def thumbnail(video, text, path, **kwargs):
         path.write_bytes(b'thumbnail')
         return path
-    def short(data, out, voice, footage, name, style):
+    def short(data, out, voice, footage, name, style, claude=None, channel=None, max_words=None):
         path = out / (name + '.mp4')
         path.write_bytes(b'short')
         return {'file': path, 'duration': 2, 'title': data['hook_title'], 'script': data['script']}
@@ -363,7 +363,7 @@ def test_bank_standalone_does_not_affect_daily_job_or_send_meta(tmp_path, monkey
     data = {'script': ' '.join(['word'] * 130), 'hook_title': 'A durable idea', 'query': 'people working',
             'description': 'An explanation', 'tags': [], 'facts_check': []}
     monkeypatch.setattr(daily, 'daily_script', lambda *a, **k: (data, 0))
-    def short(data, out, voice, footage, name, style):
+    def short(data, out, voice, footage, name, style, claude=None, channel=None, max_words=None):
         path = out / (name + '.mp4')
         path.write_bytes(b'short')
         return {'file': path, 'duration': 50, 'title': data['hook_title'], 'script': data['script']}

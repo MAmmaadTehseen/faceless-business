@@ -115,14 +115,37 @@ def _fit(draw: ImageDraw.ImageDraw, text: str, script: str, max_w: int, size: in
     return font(script, min_size)
 
 
-def _wrap(draw: ImageDraw.ImageDraw, text: str, f: ImageFont.FreeTypeFont, max_w: int, script: str) -> list[str]:
-    """Word-wrap text to max_w. For a "latin" line the width is the sum of its script runs
-    (CJK inside an English sentence is wider in the CJK font than the Latin font reports)."""
-    if script != "latin":
-        width = lambda s: draw.textlength(s, font=f, direction=_direction(script))  # noqa: E731
-    else:
-        width = lambda s: _runs_width(draw, s, f.size)  # noqa: E731
-    words, lines, cur = text.split(), [], ""
+def line_height(script: str, size_px: int) -> int:
+    """Vertical step for one wrapped line of `script` (sprint 2 item J): nastaliq needs 2.0x
+    (tall vertical swings), every other script 1.45x. The height budget and the drawing loop
+    both use this, so an Urdu line can never overflow the reserved space."""
+    return int(size_px * (2.0 if script == "nastaliq" else 1.45))
+
+
+def draw_line(draw: ImageDraw.ImageDraw, xy: tuple[int, int], line: str, size_px: int,
+              fill, anchor: str = "la") -> float:
+    """Measure AND draw one mixed-script line, each run in its own font (sprint 2 item J).
+
+    Shared by the wrap/height pass and the drawing pass, so what was measured is exactly what
+    is drawn: run fonts, widths and the per-script vertical step live in one place. Returns
+    the line's total width."""
+    x, y = xy
+    for chunk, cscript in runs(line):
+        f = font(cscript, size_px)
+        _text(draw, (x, y), chunk, f, fill, cscript, anchor)
+        x += draw.textlength(chunk, font=f, direction=_direction(cscript))
+    return x - xy[0]
+
+
+def wrap_line(draw: ImageDraw.ImageDraw, text: str, size_px: int, max_w: int,
+              script: str = "latin") -> list[tuple[str, str]]:
+    """Wrap `text` into (line, script) pieces that fit max_w; `script` is the line's own tag
+    (from the caller's lines=[(text, script)]), used for its vertical step and RTL direction.
+
+    Sprint 2 item J: widths are measured per script run at the size the line will draw at, and
+    a long unbreakable run (CJK/Arabic have no spaces) is hard-broken, never overflowed."""
+    width = lambda s: _runs_width(draw, s, size_px)  # noqa: E731
+    words, lines, cur = str(text).split(), [], ""
     for wd in words:
         cand = (cur + " " + wd).strip()
         if width(cand) <= max_w or not cur:
@@ -133,8 +156,7 @@ def _wrap(draw: ImageDraw.ImageDraw, text: str, f: ImageFont.FreeTypeFont, max_w
     if cur:
         lines.append(cur)
     if not lines:
-        return [text] if text else []
-    # A word (a long CJK run has no spaces) wider than the card is hard-broken, not overflowing.
+        return [(str(text), script)] if str(text) else []
     out: list[str] = []
     for line in lines:
         while width(line) > max_w and len(line) > 4:
@@ -145,7 +167,7 @@ def _wrap(draw: ImageDraw.ImageDraw, text: str, f: ImageFont.FreeTypeFont, max_w
             line = line[keep:]
         if line:
             out.append(line)
-    return out
+    return [(line, script) for line in out]
 
 
 def _runs_width(draw: ImageDraw.ImageDraw, text: str, size_px: int) -> float:
@@ -181,10 +203,13 @@ def render_card(out: Path, *, size: tuple[int, int], bg: tuple, accent: tuple, c
     d.rectangle((0, 0, w, bar), fill=tuple(colour))
     margin = int(w * 0.07)
     max_w = w - 2 * margin
-    # Burned captions: landscape at the bottom (keep text above), portrait around 46-62 percent of
-    # the height (libass scales MarginV), so portrait paragraphs start below that band.
-    bottom = h - int(h * (0.09 if portrait else 0.24))
-    caption_band_end = int(h * 0.64)
+    # Burned captions: the renderer's SRT captions sit around 46-62 percent of the height on a
+    # portrait card (libass scales MarginV 110 by 1920/288) and lower on landscape; card text
+    # stays out of that band (sprint 1: captions must not cover card text).
+    portrait = h > w
+    caption_band = (0.64, 0.09) if portrait else (0.67, 0.24)
+    bottom = h - int(h * caption_band[1])
+    caption_band_end = int(h * caption_band[0])
     y = bar + int(h * (0.06 if portrait else 0.07))
     kf = font("latin", int(h * (0.024 if portrait else 0.034)))
     _text(d, (margin, y), kicker.upper(), kf, tuple(accent))
@@ -232,29 +257,24 @@ def render_card(out: Path, *, size: tuple[int, int], bg: tuple, accent: tuple, c
     if lines and portrait:
         y = max(y, caption_band_end)
     if lines:
-        # A "latin" line may quote native script (see script_of); each line renders with the font
-        # of its dominant script, and mixed lines are split into per-script runs drawn side by side.
-        line_scripts = [(text, script if script_of(text) == "latin" else script_of(text)) for text, script in lines]
+        # Every line renders per script run through the shared draw_line/line_height pair
+        # (item J): the height budget and the drawing both measure each run in its own font
+        # and both use the nastaliq 2.0x step, so Urdu lines fit the reserved space and a
+        # Devanagari hook quoting Urdu or a Mandarin note quoting Latin never draws tofu boxes.
         size_px = int(h * (0.04 if portrait else 0.05))
         while True:
-            fonts = {script: font(script, size_px) for _, script in line_scripts}
-            height = 0
-            for text, script in line_scripts:
-                lf = fonts[script]
-                height += len(_wrap(d, text, lf, max_w, script)) * int(lf.size * (2.0 if script == "nastaliq" else 1.45)) + int(lf.size * 0.4)
-            if y + height <= bottom or size_px <= int(h * 0.024):
+            heights = []
+            for text, script in lines:
+                wrapped = wrap_line(d, text, size_px, max_w, script)
+                heights.append(sum(line_height(s, size_px) for _, s in wrapped) + int(size_px * 0.4))
+            if y + sum(heights) <= bottom or size_px <= int(h * 0.024):
                 break
             size_px = int(size_px * 0.92)
-        for text, script in line_scripts:
-            lf = fonts[script]
-            for line in _wrap(d, text, lf, max_w, script):
-                x = margin
-                for chunk, cscript in (runs(line) if script == "latin" else [(line, script)]):
-                    cf = fonts.get(cscript) or font(cscript, size_px)
-                    _text(d, (x, y), chunk, cf, (235, 235, 245), cscript)
-                    x += d.textlength(chunk, font=cf, direction=_direction(cscript))
-                y += int(lf.size * (2.0 if script == "nastaliq" else 1.45))
-            y += int(lf.size * 0.4)
+        for text, script in lines:
+            for line, line_script in wrap_line(d, text, size_px, max_w, script):
+                draw_line(d, (margin, y), line, size_px, (235, 235, 245))
+                y += line_height(line_script, size_px)
+            y += int(size_px * 0.4)
     out.parent.mkdir(parents=True, exist_ok=True)
     img.save(out, "PNG")
     return out

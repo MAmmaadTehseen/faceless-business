@@ -111,32 +111,49 @@ def chart_image(spec: str, size: tuple[int, int], style: dict | None = None) -> 
     d.rectangle([(0, 0), (w, max(8, h // 60))], fill=accent)
     portrait = h > w
     pad = int(w * 0.07)
-    top = int(h * 0.07) if portrait else int(h * 0.08)
-    if title:
-        tfont = _fit(d, title, w - 2 * pad, int(w * (0.075 if portrait else 0.045)), style=style)
-        for i, line in enumerate(_wrap(d, title, tfont, w - 2 * pad)):
-            d.text((w / 2, top + i * tfont.size * 1.15), line, font=tfont, fill=(255, 255, 255), anchor="ma")
-        top += int(tfont.size * 2.6)
     peak = max(v for _, v, _ in items) or 1.0
     n = len(items)
     if portrait:
-        # Burned captions sit at roughly 36-60 % of the height; the title stays in the top zone and
-        # the bars go below the captions (64-94 %), so neither is covered.
-        top = max(top, int(h * 0.64))
-        area_bottom = int(h * 0.94)
-        slot = (area_bottom - top) / n
+        # Sprint 3 item 0e: the old block started at 64% of the frame - inside the burned-caption
+        # band (captions render at 55-64%), leaving the top 60% empty and the caption fighting
+        # the bars. The whole block (title + bars) now sits in the free space ABOVE the caption
+        # band, big enough for a phone: 16%..54%, bottom-anchored at 54%.
+        from .render import caption_band_top
+        top = int(h * 0.16)
+        band = caption_band_top("portrait", h)
+        area_bottom = max(int(h * 0.54), band - int(h * 0.02))
+        title_lines = 0
+        tfont = _fit(d, title, w - 2 * pad, int(w * 0.085), style=style) if title else None
+        title_lines = len(_wrap(d, title, tfont, w - 2 * pad)) if tfont else 0
+        title_h = int(tfont.size * 1.2) * title_lines + int(h * 0.015) if tfont else 0
+        slot = (area_bottom - top - title_h) / n
+        if slot < h * 0.05 and tfont:  # squeeze the title instead of overflowing the block
+            shrink = max(int(w * 0.05), int(tfont.size * slot / max(0.05 * h, 1)))
+            tfont = _fit(d, title, w - 2 * pad, shrink, style=style)
+            title_lines = len(_wrap(d, title, tfont, w - 2 * pad))
+            title_h = int(tfont.size * 1.2) * title_lines + int(h * 0.012)
+            slot = (area_bottom - top - title_h) / n
         bar_h = slot * 0.55
         lfont = _font(int(min(slot * 0.28, w * 0.055)), style)
         vfont = _font(int(min(slot * 0.34, w * 0.07)), style)
         for i, (label, value, shown) in enumerate(items):
-            y = top + i * slot
+            y = top + title_h + i * slot
             d.text((pad, y), label, font=lfont, fill=(225, 228, 235))
             bar_top = y + lfont.size * 1.25
             length = max(8, (w - 2 * pad) * 0.78 * value / peak)
             colour = accent if i == n - 1 else tuple(int(c * 0.55 + 40) for c in accent)
             d.rounded_rectangle([(pad, bar_top), (pad + length, bar_top + bar_h)], radius=int(bar_h * 0.18), fill=colour)
             d.text((pad + length + w * 0.02, bar_top + bar_h / 2), shown, font=vfont, fill=(255, 255, 255), anchor="lm")
+        if tfont:
+            for i, line in enumerate(_wrap(d, title, tfont, w - 2 * pad)):
+                d.text((pad, top + i * int(tfont.size * 1.2)), line, font=tfont, fill=(255, 255, 255), anchor="la")
     else:
+        top = int(h * 0.08)
+        if title:
+            tfont = _fit(d, title, w - 2 * pad, int(w * 0.045), style=style)
+            for i, line in enumerate(_wrap(d, title, tfont, w - 2 * pad)):
+                d.text((w / 2, top + i * tfont.size * 1.15), line, font=tfont, fill=(255, 255, 255), anchor="ma")
+            top += int(tfont.size * 2.6)
         base = int(h * 0.80)
         gap = (w - 2 * pad) / n
         bar_w = gap * 0.55

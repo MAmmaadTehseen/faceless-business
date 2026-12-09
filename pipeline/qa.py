@@ -210,7 +210,10 @@ def run_qa(claude: Claude, video: Path, thumbnail: Path | None, expected_sec: fl
     prompt = (
         (f"Image 1 is a YouTube thumbnail. {THUMB_RULES}\n" if thumbnail else "") +
         f"The remaining {len(frames)} images are sampled video frames. "
-        "Report every finding as {severity: blocking|minor, text}. "
+        + ("There is NO thumbnail image in this set; every image is a sampled video frame. "
+           "Do not describe any of them as a thumbnail. "
+           if not thumbnail else "")
+        + "Report every finding as {severity: blocking|minor, text}. "
         "pass=false ONLY if at least one blocking finding exists. "
         "Temporal black/freeze duration is checked locally; do not infer it from a still. Blocking: "
         "visible third-party watermark or logo OVERLAY covering content, cut-off or unreadable text/captions, "
@@ -220,7 +223,9 @@ def run_qa(claude: Claude, video: Path, thumbnail: Path | None, expected_sec: fl
         "Keep thumbnail_ok as a separate check of thumbnail usability; sparse but legible is OK. "
         "Count frames_without_caption, but captions may be absent during pauses; absence in sampled stills alone is not blocking. "
         "Our own burned-in narration captions (word-by-word or stylised subtitle text, often black/white) are expected and never blocking unless letters are physically cropped by the frame edge. "
-        "Captions show a few words at a time, so a caption that ends mid-sentence is normal, not cut off."
+        "Captions show a few words at a time, so a caption that ends mid-sentence is normal, not cut off. "
+        "Fixed design text baked into the frame layout (channel taglines, logos, lower-thirds, recurring card furniture) is part of "
+        "the design, not a caption: report it only if its letters are physically cut by the frame edge."
     )
     if caption_text:
         prompt += (
@@ -262,6 +267,24 @@ def run_qa(claude: Claude, video: Path, thumbnail: Path | None, expected_sec: fl
             if finding["severity"] == "blocking" and caption and (not protected or (crop_only and _quotes_narration(finding["text"], caption_text))):
                 finding["severity"] = "minor"
                 log.info("qa caption downgrade to minor: %s", finding["text"])
+    if thumbnail is None:
+        for finding in res["issues"]:
+            # No thumbnail image was supplied, so a finding about "the thumbnail" is about a sampled
+            # frame. 2026-12-01: five Ten Tongues language Shorts were blocked because the model
+            # called the title-card frame a thumbnail and reported the channel tagline as cut off,
+            # though the rendered card keeps it inside the margins (measured 75..895px of 1080).
+            # The downgrade is still gated on the pixels: if the quoted text really runs to the
+            # frame edge, _edge_overflow blocks it, so a genuine defect can never be talked away.
+            text = finding["text"].lower()
+            if finding["severity"] != "blocking" or not re.search(r"thumbnail", text):
+                continue
+            if re.search(r"watermark|logo|third[ -]party|nudity|nude|gore|misleading|"
+                         r"(?:income|medical|health|financial)", text):
+                continue
+            if _edge_overflow(frames, finding["text"]):
+                continue
+            finding["severity"] = "minor"
+            log.info("qa phantom-thumbnail downgrade to minor (no thumbnail image was supplied): %s", finding["text"])
     res["thumbnail"] = thumbnail
     if thumbnail and not res.get("thumbnail_ok", True):
         res["thumbnail"] = _retry_thumbnail(claude, video, thumbnail, content_id, res,
@@ -277,6 +300,32 @@ def _quotes_narration(finding: str, narration: str) -> bool:
     quotes = [q for q in re.findall(r"['\"\u2018\u201c]([^'\"\u2019\u201d]{3,})['\"\u2019\u201d]", finding)]
     body = " ".join(norm(narration).split())
     return bool(quotes) and all(" ".join(norm(q).split()) in body for q in quotes)
+
+
+def _edge_overflow(frames: list[Path], finding: str) -> bool:
+    """True when sampled frames really have bright pixels running into the frame edge.
+
+    A blocking finding about text cut off by the frame edge is only excused (see the
+    phantom-thumbnail downgrade) when the pixels disagree. Bright text drawn flush to the
+    edge - a true overflow - keeps the finding blocking."""
+    from PIL import Image
+    limit = 6  # pixels from the border that still read as clipped at feed size
+    for frame in frames:
+        try:
+            img = Image.open(frame).convert("L")
+        except Exception:  # noqa: BLE001 - unreadable frame: keep the model finding
+            return True
+        w, h = img.size
+        px = img.load()
+        for y in range(0, h, 2):
+            for x in list(range(0, limit)) + list(range(w - limit, w)):
+                if px[x, y] > 110:
+                    return True
+        for x in range(0, w, 2):
+            for y in list(range(0, limit)) + list(range(h - limit, h)):
+                if px[x, y] > 110:
+                    return True
+    return False
 
 
 def _retry_thumbnail(claude: Claude, video: Path, thumbnail: Path, content_id: str, res: dict, style: dict | None = None) -> Path:

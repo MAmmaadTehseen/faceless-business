@@ -28,7 +28,7 @@
   "voice": {
     "kokoro": "am_michael",
     "edge": "en-US-AndrewMultilingualNeural",
-    "rate": "+4%"
+    "rate": "+14%"
   },
   "style": {
     "accent": [
@@ -45,11 +45,15 @@
     "caption_outline": "&H80000000",
     "font_size_long": 20,
     "font_size_short": 26,
-    "fonts": {"caption": "Montserrat-Black.ttf", "headline": "Montserrat-ExtraBold.ttf"},
+    "fonts": {
+      "caption": "Montserrat-Black.ttf",
+      "headline": "Montserrat-ExtraBold.ttf"
+    },
     "motion": false
   },
   "footage": {
     "providers": [
+      "commons",
       "pixabay",
       "pexels"
     ],

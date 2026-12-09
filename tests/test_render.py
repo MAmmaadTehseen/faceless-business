@@ -56,7 +56,9 @@ def test_missing_clip_tries_next_query_then_card(tmp_path, missing):
     assert [call.args[0] for call in footage.clip.call_args_list] == ['rocket launch smoke', 'space rocket']
     assert probe(out)['duration'] == pytest.approx(0.2, abs=0.034)
     assert black_segments(out, 0.03) == []
-    assert out.with_suffix('.txt').read_text() == "NASA's 100%: next step"
+    # sprint 2 item I: the fallback card shows the caption's key words (number first), not the
+    # whole sentence - the full sentence is the burned caption's job
+    assert out.with_suffix('.txt').read_text() == "NASA'S 100%"
 
 
 def test_second_candidate_succeeds(tmp_path):
@@ -134,7 +136,14 @@ def test_failed_photo_falls_back_to_card(tmp_path):
     footage.clip.side_effect = subprocess.CalledProcessError(1, ['ffmpeg'])
     out = render._fill_slot({'query': 'space', 'caption': 'The next mission'}, 0.2,
                             'landscape', tmp_path / 'card.mp4', footage)
-    assert out.with_suffix('.txt').read_text() == 'The next mission'
+    # sprint 2 item I: key words only (never the whole sentence, which duplicated the burned
+    # captions); every drawn line fits inside the 8% side margins
+    lines = render.fit_card_lines(render.card_key_words('The next mission'), None, 1920)
+    drawn = ' '.join(p.read_text() for p in [out.with_suffix('.txt')]
+                    + [out.with_suffix(f'.{i}.txt') for i in (1, 2, 3)
+                       if out.with_suffix(f'.{i}.txt').exists()])
+    assert drawn.strip() == ' '.join(l for l, _ in lines).strip()
+    assert 'mission' in drawn.lower() and drawn != 'The next mission'
     assert black_segments(out, 0.03) == []
 
 
@@ -300,22 +309,29 @@ def test_hook_lines_wrap_and_cap():
     from pipeline.render import hook_lines
     assert hook_lines("Only 5 Starship Launches This Year?") == ["Only 5 Starship", "Launches This", "Year?"]
     assert hook_lines("") == []
+    # Sprint 4 (B): the FULL question shows, never truncated with '...' - overflow folds onto
+    # the last line and the fitted pass shrinks the font until it fits.
     long = hook_lines("A very long hook title that goes on and on well past three lines of text")
-    assert len(long) == 3 and long[-1].endswith("...")
+    assert len(long) == 3
+    assert not long[-1].endswith("...")
+    joined = " ".join(long)
+    for word in "A very long hook title that goes on and on well past three lines of text".split():
+        assert word in joined, f'the hook truncated a word away: {joined}'
 
 
 def test_hook_filter_only_for_portrait(tmp_path):
-    from pipeline.render import _hook_filter, HOOK_SECONDS
+    from pipeline.render import _hook_filter, HOOK_SECONDS, hook_lines_fitted
     assert _hook_filter("Swift fell 114 km", tmp_path, "landscape") is None
     f = _hook_filter("Swift fell 114 km", tmp_path, "portrait")
     assert f.startswith("drawtext=") and f"enable='lt(t,{HOOK_SECONDS})'" in f
-    # 15-character lines since 2026-11-24 (92 px type): "Swift fell 114 km" wraps to two lines.
-    assert f.count("drawtext=") == 2 and (tmp_path / "hook_0.txt").read_text() == "Swift fell 114"
+    # one drawtext per width-fitted line (item I): the count matches hook_lines_fitted exactly
+    assert f.count("drawtext=") == len(hook_lines_fitted("Swift fell 114 km"))
+    assert (tmp_path / "hook_0.txt").read_text() == hook_lines_fitted("Swift fell 114 km")[0]
     assert "fontcolor=black" in f and "boxcolor=0xfbbf24" in f  # black on the default accent
     assert f"fontfile='{render._font_path(render.FALLBACK_FONT)}':" in f  # no style -> DejaVu fallback
     two = _hook_filter("Only 5 Starship Launches This Year?", tmp_path, "portrait", {"accent": (34, 211, 238)})
-    assert two.count("drawtext=") == 3  # one per wrapped line (ffmpeg 8 draws newlines as missing glyphs)
-    assert "boxcolor=0x22d3ee" in two and (tmp_path / "hook_2.txt").read_text() == "Year?"
+    assert two.count("drawtext=") == len(hook_lines_fitted("Only 5 Starship Launches This Year?", {"accent": (34, 211, 238)}))
+    assert "boxcolor=0x22d3ee" in two
 
 
 # ---------- per-channel fonts (2026-11-25) ----------
@@ -756,7 +772,15 @@ def test_presenter_stub_text_card_and_footage_fallback(tmp_path):
     footage.clip.return_value = colour(tmp_path)
     out = _presenter_slot({"presenter_text": "WELCOME TO THE SHOW", "query": "news anchor studio",
                            "caption": "c"}, 0.2, "landscape", tmp_path / "p1.mp4", footage)
-    assert out.exists() and out.with_suffix(".txt").read_text() == "WELCOME TO THE"  # 16-char wrap
+    # sprint 2 item I: the CARD: text is width-fitted in the real font - every line fits the
+    # 8% side margins (no character-count wrap, no frame-edge cropping)
+    from pipeline.render import fit_card_lines
+    lines = fit_card_lines("WELCOME TO THE SHOW", None, 1920, max_lines=3, start_size=180)
+    assert lines and [l for l, _ in lines][0] == out.with_suffix(".txt").read_text()
+    from PIL import ImageFont
+    for line, size in lines:
+        font = ImageFont.truetype(str(render.FALLBACK_FONT), size)
+        assert font.getlength(line) <= 1920 * (1 - 2 * 0.08)
     assert not footage.clip.called  # the text renders, not the stock query
     out = _presenter_slot({"type": "presenter", "query": "news anchor studio", "caption": "c"},
                           0.2, "landscape", tmp_path / "p2.mp4", footage)

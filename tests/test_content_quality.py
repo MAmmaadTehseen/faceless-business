@@ -90,12 +90,17 @@ def test_concept_opening_logs_a_warning_not_a_rejection(tmp_path, monkeypatch, c
 
 def test_daily_short_prompt_carries_the_same_hook_rules():
     """The standalone daily Short shares the winning-title rules (searchable subject first,
-    claim-first title, no gerund/adjective opener). Source inspection: the prompt is built
-    inline in produce_daily; assert on the module source so a silent revert fails loudly."""
+    claim-first title, no gerund/adjective opener; sprint 4 question openings). Source
+    inspection: the prompt is built inline in produce_daily; assert on the module source so a
+    silent revert fails loudly."""
     import inspect
     from pipeline import shorts_daily
     src = inspect.getsource(shorts_daily)
-    assert "states a checkable fact or an exact answer (never a mood or a metaphor)" in src
+    # sprint 4 (B): the first sentence is a question naming the real person/number/place or a
+    # statement naming an actor or number - both rules must stay in the prompt.
+    assert "either one spoken question starting with Why, Where, How, Who, What, Which or When" in src
+    assert "cannot be answered with yes or no" in src
+    assert "The second sentence gives one true surprising fact, not the answer" in src
     assert "the title never begins with a gerund or an adjective" in src
     assert "The title states the same claim as the first spoken sentence" in src
 

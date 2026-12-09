@@ -25,7 +25,7 @@ SCRIPT_SCHEMA = {
         "script": {"type": "array", "items": {"type": "string"}, "description": "Narration paragraphs in order, spoken English only, no headings, no stage directions, 1300-1900 words total"},
         "shot_list": {"type": "array", "items": {"type": "object", "additionalProperties": False, "required": ["paragraph_index", "query", "mood"], "properties": {"paragraph_index": {"type": "integer"}, "query": {"type": "string", "description": "2-4 word stock VIDEO search that a free stock library will certainly have: generic, physical, filmable things (e.g. 'office worker typing', 'server room aisle', 'city street timelapse', 'handshake meeting', 'parliament building exterior'). Never company names, countries, people, abstract nouns, or events. Exception: about one paragraph in four may instead use 'CARD: <2-4 words>' (a key number or name), 'CHART: <title> | <label>=<value>, <label>=<value>' (a bar chart of 2-6 numbers the paragraph states) or 'MAP: <country>, <country> | <label>' (the countries the paragraph names, highlighted); use these where the paragraph is about a number or a place."}, "mood": {"type": "string", "enum": ["calm", "tense", "bright", "dark"]}}}, "description": "One entry per paragraph"},
         "facts_check": {"type": "array", "items": {"type": "object", "additionalProperties": False, "required": ["claim", "source", "confidence"], "properties": {"claim": {"type": "string"}, "source": {"type": "string"}, "confidence": {"type": "string", "enum": ["verified", "likely", "unverified"]}}}},
-        "shorts": {"type": "array", "items": {"type": "object", "additionalProperties": False, "required": ["hook_title", "script", "query", "shots"], "properties": {"hook_title": {"type": "string", "description": "Short title under 45 chars, no hashtags; names the specific subject (proper noun or number) in its first three words; states the same claim as the first spoken sentence; never begins with a gerund or an adjective; shown on screen for the first two seconds"}, "script": {"type": "string", "description": "Self-contained; QUICK Shorts (1 and 3) 50-70 words, STANDARD Shorts (2 and 4) 75-110 words; first sentence under 12 words with a named actor or a number; payoff by sentence three; last line a question or a loop back to the first line"}, "query": {"type": "string", "description": "stock footage search for the short"}, "shots": {"type": "array", "items": {"type": "string"}, "description": "Ordered visuals, one per 3-4 seconds of narration (8-12 for a 35-45 second Short, 6-8 for a quick one): each is either a 2-5 word stock video search showing exactly what the narration says at that moment (a physical, filmable thing: 'cargo ship at port', 'rocket engine firing', 'worker packing boxes'), or 'CARD: <2-4 words>' for a full-screen branded text card with a key number or name stock footage cannot show ('CARD: 25,000 JOBS', 'CARD: VOYAGER 1'), or 'CHART: <title> | <label>=<value>, <label>=<value>' to draw a bar chart of 2-6 numbers the narration states ('CHART: US tariff on Chinese EVs | 2023=25%, 2024=100%'), or 'MAP: <country>, <country> | <label>' to show a highlighted map of the countries the narration names ('MAP: Iran, Oman | Strait of Hormuz'). Use a CARD or CHART for the first big number, a MAP when a place matters, at most four CARD/CHART/MAP shots in total, only numbers the script states; never repeat a query."}}}},
+        "shorts": {"type": "array", "items": {"type": "object", "additionalProperties": False, "required": ["hook_title", "script", "query", "shots"], "properties": {"hook_title": {"type": "string", "description": "Short title under 45 chars, no hashtags; names the specific subject (proper noun or number) in its first three words; when the first sentence is a question, the title IS that question in the same words (it is shown on screen for the first two seconds); never begins with a gerund or an adjective"}, "script": {"type": "string", "description": "Self-contained; QUICK Shorts (1 and 3) 50-70 words, STANDARD Shorts (2 and 4) 75-110 words; the first sentence is under 12 words: either a spoken question (Why/Where/How/Who/What/Which/When) naming the real person, number, place or object that cannot be answered yes/no, or a statement naming an actor or a number; the second sentence gives one true surprising fact, not the answer; the hook gap stays open until at least 60 percent of the video while each sentence still gives something new, and the answer arrives only in the last third, before the ending; last line a question or a loop back to the first line"}, "query": {"type": "string", "description": "stock footage search for the short"}, "shots": {"type": "array", "items": {"type": "string"}, "description": "Ordered visuals, one per 3-4 seconds of narration (8-12 for a 35-45 second Short, 6-8 for a quick one): each is either a 2-5 word stock video search showing exactly what the narration says at that moment (a physical, filmable thing: 'cargo ship at port', 'rocket engine firing', 'worker packing boxes'), or 'CARD: <2-4 words>' for a full-screen branded text card with a key number or name stock footage cannot show ('CARD: 25,000 JOBS', 'CARD: VOYAGER 1'), or 'CHART: <title> | <label>=<value>, <label>=<value>' to draw a bar chart of 2-6 numbers the narration states ('CHART: US tariff on Chinese EVs | 2023=25%, 2024=100%'), or 'MAP: <country>, <country> | <label>' to show a highlighted map of the countries the narration names ('MAP: Iran, Oman | Strait of Hormuz'). Use a CARD or CHART for the first big number, a MAP when a place matters, at most four CARD/CHART/MAP shots in total, only numbers the script states; never repeat a query."}}}},
     },
 }
 
@@ -71,6 +71,9 @@ sixteen seventeen eighteen nineteen twenty thirty forty fifty sixty seventy eigh
 thousand million billion trillion percent
 """.split())
 
+# Sprint 4 (B): question words start a question opening; the actor/number must follow them.
+QUESTION_STARTERS = frozenset("why where how who what which when".split())
+
 
 def opening_names_actor_or_number(script: list[str], window: int = 40) -> bool:
     """Playbook item 1: the first `window` words of a long video must contain a named actor
@@ -78,8 +81,12 @@ def opening_names_actor_or_number(script: list[str], window: int = 40) -> bool:
     anti-pattern on every channel. Digits count; spoken numbers count (the style guide says
     numbers are spoken as words); a capitalized word counts when it is either mid-sentence
     or a sentence start that is not a common opening word ("Microsoft just filed" passes,
-    "The company just filed" does not). Warning-only by design: a reject would strand the
-    paid script response.
+    "The company just filed" does not).
+
+    Sprint 4 (B): a QUESTION opening satisfies the rule the same ways - "Why did a 26 percent
+    bill rise start before the war?" carries the number, "Where will Hera fly next?" carries
+    the name - so the question word itself is not counted, only what follows it.
+    Warning-only by design: a reject would strand the paid script response.
     """
     words = " ".join(script[:2]).split()[:window]
     at_sentence_start = True
@@ -90,6 +97,10 @@ def opening_names_actor_or_number(script: list[str], window: int = 40) -> bool:
         bare = token.replace("'", "").replace("’", "").replace(",", "").replace(".", "").lower()
         if bare in _NUMBER_WORDS:
             return True
+        # a question word alone is not an actor or a number; the name/number after it is
+        if bare in QUESTION_STARTERS:
+            at_sentence_start = False
+            continue
         if token[:1].isupper() and bare != "i" and (not at_sentence_start or bare not in _SENTENCE_NEUTRAL):
             # capitalized mid-sentence (any proper noun), or a sentence start that is not a
             # common opening word: "Microsoft just filed" passes, "The company just filed" does not.
@@ -125,7 +136,7 @@ def tighten_shorts(claude, shorts: list[dict], content_id: str | None = None) ->
         prompt = (
             f"This Short script is {words} words; it must be {lo}-{hi} words (about {round(lo / 2.5)}-{round(hi / 2.5)} seconds spoken). "
             "Cut it to length. Keep the first sentence as the hook (under twelve words, naming a specific actor, object or number), "
-            "keep every fact, number and attribution you retain accurate, reach the payoff by sentence three, and keep the last line "
+            "keep every fact, number and attribution you retain accurate, keep the hook gap open until at least 60 percent of the script while each sentence still gives something new (the answer arrives only in the last third), and keep the last line "
             "as a question or a loop back to the first line. Remove examples, repetition and transitions before anything else. "
             "Natural spoken English, no em dashes, no headings.\n\n"
             f"Hook title: {short.get('hook_title', '')}\n\nScript:\n{short.get('script', '')}"
@@ -232,7 +243,7 @@ def write_script(claude: Claude, topic: dict, content_id: str, shorts_per_long: 
         "(3) Core message with one memorable framework, previewed by 0:40. "
         "(4) Evidence: at least two attributed quotes or excerpts from named sources; the strongest goes before the 40% mark, never saved for the end. "
         "(5) Application: what it means for the viewer's own next twelve months, right before the CTA. "
-        "(6) CTA: one question for the comments, one-sentence subscribe reminder, nothing else. "
+        "(6) CTA: one question for the comments, nothing else - the pipeline adds the spoken follow/subscribe line itself, so never write your own subscribe reminder. "
         "Each of the six blocks must introduce a genuinely different angle. No two paragraphs may restate the same point. "
         "Use simple natural spoken English, no filler or generic transitions. Hedge uncertain causes with can, may, "
         "or may indicate. No em dashes in any captions, titles, descriptions or Shorts. Attribute every statistic in-line. "
@@ -246,9 +257,10 @@ def write_script(claude: Claude, topic: dict, content_id: str, shorts_per_long: 
         "(the number, the human consequence, the contrarian take, the what-to-do-now), be self-contained, "
         "with its own hook in the first line. Length experiment: Shorts 1 and 3 are QUICK, 50-70 words (about 20-28 seconds): one fact, one turn, and a last line that loops into the first; Shorts 2 and 4 are STANDARD, 75-110 words (about 35-45 seconds). No two Shorts may share a hook or statistic. "
         "Shorts hook rules: hook_title is under 45 characters and names the specific subject (a proper noun or a number) in its first three words, because it is shown on screen for the first two seconds; it states the same claim the first spoken sentence makes, in the same words where possible; "
-        "the first sentence is under twelve words, states a checkable fact or an exact answer (not a mood), and names a specific actor, object or number; "
-        "no setup, no 'in this video', no question-only opener, no title that begins with a gerund or an adjective; the payoff lands by the third sentence; "
-        "the last line is either a question the viewer can answer in one comment or a line that loops back to the first sentence. "
+        "the first sentence is under twelve words: either one spoken question starting with Why, Where, How, Who, What, Which or When that names the real person, number, place or object and cannot be answered with yes or no (never 'Did you know'), or a statement naming a specific actor, object or number; "
+        "the second sentence gives one true surprising fact, not the answer; "
+        "no setup, no 'in this video', no title that begins with a gerund or an adjective; the hook gap stays open until at least 60 percent of the Short while each sentence still gives something new, and the answer arrives only in the last third, before the ending; "
+        "the last line is either a question the viewer can answer in one comment or a line that loops back to the first sentence, never a subscribe or follow reminder (the pipeline appends the channel's own spoken line after the script). "
         "Shorts visuals (growth log 2026-11-24: one generic query per Short put wildflowers and city skylines under a Voyager story): "
         "write every sentence about something that can be shown, and give `shots` in narration order so the picture changes every 3-4 seconds and always shows what is being said; "
         "put the first big number on a CARD. Entertainment rules for Shorts: a concrete image in every sentence, one twist or surprising contrast at the midpoint "

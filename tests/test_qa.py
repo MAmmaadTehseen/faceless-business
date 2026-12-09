@@ -204,3 +204,72 @@ def test_narration_caption_safety_net(text, caption_text, expected, tmp_path, ca
         prompt = claude.vision.call_args.args[1]
         assert caption_text in prompt
         assert 'physically cropped by the frame edge' in prompt
+
+
+def _dark_frame(path, bright_edge=False):
+    """A 1080x1920 grey frame; optionally with white pixels running into the right edge."""
+    from PIL import Image, ImageDraw
+    img = Image.new('RGB', (1080, 1920), (20, 20, 30))
+    if bright_edge:
+        d = ImageDraw.Draw(img)
+        d.rectangle((1050, 900, 1080, 960), fill=(240, 240, 240))
+    img.save(path, 'JPEG')
+    return path
+
+
+@pytest.mark.parametrize('overflow,passes', [(False, True), (True, False)])
+def test_phantom_thumbnail_finding_downgraded_only_when_pixels_agree(overflow, passes, tmp_path, caplog):
+    """2026-12-01: five Ten Tongues language Shorts were QA-blocked because the model called the
+    title-card frame a 'thumbnail' (no thumbnail image exists for a words Short) and reported the
+    channel tagline as cut off although the rendered card keeps it inside the margins. The
+    downgrade applies only when the sampled frames have no bright pixels at the frame edge;
+    a real overflow keeps the finding blocking."""
+    frames = [_dark_frame(tmp_path / f'qa_{i}.jpg', bright_edge=overflow and i == 0) for i in range(3)]
+    claude = Mock()
+    claude.vision.return_value = ({
+        'pass': False,
+        'issues': [{'severity': 'blocking',
+                    'text': "Thumbnail tagline 'One everyday English word a day, taught in' runs off the right edge"}],
+        'thumbnail_ok': True, 'frames_ok': False, 'frames_without_caption': 0}, {})
+    def grab(video, at, out):
+        return frames[min(int(at / 20 * 3), 2)]
+    with patch('pipeline.qa.probe', return_value={'duration': 20, 'has_audio': True, 'width': 1080, 'height': 1920}), \
+         patch('pipeline.qa.temporal_findings', return_value=[]), \
+         patch('pipeline.qa.grab_frame', side_effect=grab), caplog.at_level('INFO'):
+        result = run_qa(claude, tmp_path / 'video.mp4', None, 20, 'tentongues-2026-12-01-hello-short-01',
+                        tmp_path, caption_text='How do you say hello in Mandarin?')
+    assert result['pass'] is passes
+    assert (result['issues'][0]['severity'] == 'minor') is passes
+    assert ('phantom-thumbnail downgrade' in caplog.text) is passes
+
+
+def test_thumbnail_finding_kept_when_real_thumbnail_supplied(tmp_path, caplog):
+    """With a real thumbnail image in the set, a blocking thumbnail finding must stay blocking."""
+    _dark_frame(tmp_path / 'thumb.jpg')
+    claude = Mock()
+    claude.vision.return_value = ({
+        'pass': False,
+        'issues': [{'severity': 'blocking', 'text': "Thumbnail text 'HELLO' runs off the right edge of the frame"}],
+        'thumbnail_ok': False, 'frames_ok': True, 'frames_without_caption': 0}, {})
+    claude.channel = Mock(style={})
+    with patch('pipeline.qa.probe', return_value={'duration': 20, 'has_audio': True, 'width': 1920, 'height': 1080}), \
+         patch('pipeline.qa.temporal_findings', return_value=[]), \
+         patch('pipeline.qa.grab_frame', return_value=_dark_frame(tmp_path / 'qa_0.jpg')), \
+         patch('pipeline.qa._retry_thumbnail', side_effect=lambda c, v, t, i, r, style=None: t), caplog.at_level('INFO'):
+        result = run_qa(claude, tmp_path / 'video.mp4', tmp_path / 'thumb.jpg', 20, 'id', tmp_path)
+    assert result['pass'] is False
+    assert result['issues'][0]['severity'] == 'blocking'
+
+
+def test_phantom_thumbnail_prompt_names_frames(tmp_path):
+    """When no thumbnail is supplied the prompt must say every image is a sampled frame."""
+    claude = Mock()
+    claude.vision.return_value = ({
+        'pass': True, 'issues': [], 'thumbnail_ok': True, 'frames_ok': True, 'frames_without_caption': 0}, {})
+    with patch('pipeline.qa.probe', return_value={'duration': 20, 'has_audio': True, 'width': 1080, 'height': 1920}), \
+         patch('pipeline.qa.temporal_findings', return_value=[]), \
+         patch('pipeline.qa.grab_frame', return_value=_dark_frame(tmp_path / 'qa_0.jpg')):
+        run_qa(claude, tmp_path / 'video.mp4', None, 20, 'id', tmp_path)
+    prompt = claude.vision.call_args.args[1]
+    assert 'There is NO thumbnail image in this set' in prompt
+    assert 'part of the design, not a caption' in prompt

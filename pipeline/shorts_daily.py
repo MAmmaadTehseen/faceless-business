@@ -15,6 +15,7 @@ from .retry import production_notes
 from .qa import run_qa
 from .script import search_block, nasa_hint, motion_hint, retention_hint, BANNED_TITLE, SCRIPT_SCHEMA, strip_script_dashes
 from .shorts import make_short
+from . import hooks, outro
 
 DAILY_WORDS = (70, 160)
 
@@ -23,7 +24,7 @@ DAILY_SCHEMA = {
     "required": ["hook_title", "script", "query", "shots", "description", "tags", "facts_check"],
     "properties": {
         "hook_title": {"type": "string", "description": "Under 45 chars, no hashtags; names the specific subject (proper noun or number) in its first three words; states the same claim as the first spoken sentence; never begins with a gerund or an adjective; shown on screen for the first two seconds"},
-        "script": {"type": "string", "description": "80-115 spoken words; self-contained; first sentence under 12 words naming an actor or a number; payoff by sentence three; last line a question or a loop back to the first line"},
+        "script": {"type": "string", "description": "80-115 spoken words; self-contained; the first sentence is under 12 words: either a spoken question (Why/Where/How/Who/What/Which/When) naming the real person, number, place or object that cannot be answered yes/no, or a statement naming an actor or a number; the second sentence gives one true surprising fact, not the answer; the hook gap stays open until at least 60 percent of the video while each sentence gives something new, answer only in the last third, before the ending; last line a question or a loop back to the first line"},
         "query": {"type": "string", "description": "Fallback physical stock video search for the whole Short"},
         "shots": SCRIPT_SCHEMA["properties"]["shorts"]["items"]["properties"]["shots"],
         "description": {"type": "string"},
@@ -151,10 +152,11 @@ def produce_daily(db, channel, *, dry_run=False, placeholder=False, no_publish=F
             f"{search_block(topic)}\n"
             "Use web search to verify recent facts; at most 3 searches. Follow the channel persona. "
             "80-115 spoken words (about 35-45 seconds), one clear idea with a payoff and human stakes. "
-            "The first sentence is under twelve words, states a checkable fact or an exact answer (never a mood or a metaphor), "
-            "and names a specific actor, object or number; no setup, no question-only opener, and the title never begins with a gerund or an adjective. "
+            "The first sentence is under twelve words: either one spoken question starting with Why, Where, How, Who, What, Which or When that names the real person, number, place or object and cannot be answered with yes or no (never 'Did you know'), or a statement naming a specific actor, object or number. "
+            "The second sentence gives one true surprising fact, not the answer. "
+            "No setup, and the title never begins with a gerund or an adjective. "
             "The title states the same claim as the first spoken sentence, and the searchable subject sits in its first three words. "
-            "The payoff lands by the third sentence. The last line is a question the viewer can answer in one comment, or loops back to the first line. "
+            "The hook's gap stays open until at least 60 percent of the video: each sentence still gives the viewer something new, and the answer arrives only in the last third, before the ending. The last line is a question the viewer can answer in one comment, or loops back to the first line. "
             "The Short must stand alone without a long video. Title under 50 characters. "
             "No income promises, medical/legal/financial advice, fabricated claims or unsupported statistics. "
             "Use simple natural spoken English without filler or generic transitions. Hedge uncertain causes, "
@@ -189,6 +191,28 @@ def produce_daily(db, channel, *, dry_run=False, placeholder=False, no_publish=F
                                    content_id, db=db, supplied_sources=supplied_sources)
         saved = OUT_DIR / content_id
         saved.mkdir(parents=True, exist_ok=True)
+        # Sprint 3 items 1 and 3, before the paid checkpoint so a resume re-renders the same
+        # narration: the deterministic spoken follow/subscribe line ends the Short (counted in
+        # DAILY_WORDS), then the five-candidate hook pass may rewrite the opening. The word
+        # range is checked between the two so an unusable script never pays for hooks.
+        if not outro.has_cta(data["script"]):
+            data["script"] = outro.add_cta(data["script"], channel.key, content_id, max_words=DAILY_WORDS[1])
+        if not DAILY_WORDS[0] <= len(data["script"].split()) <= DAILY_WORDS[1]:
+            raise RuntimeError(f"Daily Short script outside {DAILY_WORDS[0]}-{DAILY_WORDS[1]} word range ({len(data['script'].split())}); paid response saved for correction")
+        if claude is not None:
+            opening = hooks.choose_opening(claude, kind="short", topic=data["hook_title"],
+                                           script_text=data["script"], title=data["hook_title"],
+                                           content_id=content_id)
+            if opening:
+                # Sprint 6 (item 1a): hooks.finalize_short is the ONE call that finishes the
+                # narration - hook_weave rewrite (validated in code, original kept on
+                # failure), trailing-question drop, CTA. The old apply_opening +
+                # ensure_answered + drop_trailing_question chain destroyed meaning.
+                data["script"] = hooks.finalize_short(
+                    claude, data["script"], opening, channel_key=channel.key,
+                    content_id=content_id, max_words=DAILY_WORDS[1])
+            if not DAILY_WORDS[0] <= len(data["script"].split()) <= DAILY_WORDS[1]:
+                raise RuntimeError(f"Daily Short script outside {DAILY_WORDS[0]}-{DAILY_WORDS[1]} word range after hook pass ({len(data['script'].split())}); paid response saved for correction")
         write_json(saved / "script.json", data)
         db.update("content", {"id": content_id}, {"script": data["script"], "qa_notes": json.dumps({"daily_script": data})})
     if not dry_run:
@@ -212,7 +236,8 @@ def produce_daily(db, channel, *, dry_run=False, placeholder=False, no_publish=F
     footage = Footage(placeholder=dry_run or placeholder, providers=channel.footage.get("providers"))
     if footage.placeholder and not (dry_run or no_publish):
         raise RuntimeError("Refusing to publish placeholder footage")
-    res = make_short(data, out, channel.voice, footage, name=content_id, style=channel.style)
+    res = make_short(data, out, channel.voice, footage, name=content_id, style=channel.style, claude=claude,
+                     channel=channel, max_words=DAILY_WORDS)
     qa = run_qa(claude, res["file"], None, res["duration"], content_id, out / "qa", vision=not footage.placeholder, db=db, caption_text=data["script"])
     row = {"id": content_id, "channel": channel.key, "kind": "short", "parent_id": None,
            "topic": topic["topic"], "title": data["hook_title"], "description": data["description"],

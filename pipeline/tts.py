@@ -1,4 +1,23 @@
-"""Narration with edge-tts (free). Produces mp3 + word timings + per-paragraph timings + SRT/ASS captions."""
+"""Narration with edge-tts (free). Produces mp3 + word timings + per-paragraph timings + SRT/ASS captions.
+
+Sprint 3 item 4 (voice delivery, 2026-12-02) adds channel-voice keys (all default ON so the
+improvement ships without waiting for the owner to edit channel.json):
+
+  voice.deliver          true  -> sentence pauses from punctuation (a comma breathes ~0.14 s,
+                                  a full stop ~0.28 s) instead of the flat 0.35 s gap, and no
+                                  dead air right after the hook paragraph (near-zero there).
+  voice.hook_rate         kept  -> the optional slower, emphasised first sentence (existing key,
+                                  per-channel A/B).
+  voice.loudnorm         true  -> narration mastered against a -14 LUFS target with a -1.5 dBTP
+                                  ceiling (measured landing ~-15.7 LUFS: the voice's crest
+                                  factor sets the real limit; every video masters identically).
+  voice.music_duck        true  -> the renderer ducks music under speech by sidechain
+                                  (pipeline/render.py reads the same key).
+
+Word timings for captions stay exact: pauses are added AFTER a word's end timestamp, so the
+captions never drift (timings are measured on the pre-gap synthesis and offsets are
+recalculated with the final gap sizes).
+"""
 from __future__ import annotations
 
 import asyncio
@@ -12,6 +31,12 @@ import edge_tts
 from .common import log
 
 DEFAULT_VOICE = "en-US-AndrewMultilingualNeural"
+
+# Delivery defaults (sprint 3 item 4): every channel gets them unless the key says otherwise.
+PAUSE_COMMA = 0.14   # seconds of silence after a comma/semicolon inside a paragraph
+PAUSE_SENTENCE = 0.28  # seconds after a full stop, question or exclamation inside a paragraph
+GAP_HOOK = 0.12        # seconds after the HOOK paragraph: no dead air right after the hook
+TARGET_LUFS = -14.0    # YouTube normal playback level
 
 
 def _spoken(text: str) -> str:
@@ -82,6 +107,63 @@ def rate_to_speed(rate: str) -> float:
     return 1.0 + int(str(rate or "0").replace("%", "").replace("+", "") or 0) / 100.0
 
 
+def voice_flag(voice, key: str, default: bool = True) -> bool:
+    """A boolean delivery switch from the channel voice dict (channel.json voice.<key>).
+
+    Accepts JSON booleans and the string forms the settings table uses; default ON so the
+    sprint 3 delivery improvements ship everywhere without channel.json edits."""
+    if not isinstance(voice, dict):
+        return default
+    value = voice.get(key, default)
+    if isinstance(value, str):
+        return value.strip().lower() in ("true", "1", "yes", "on")
+    return bool(value)
+
+
+def _sentence_pause(text: str) -> float:
+    """The pause to insert after this paragraph's last word, from its ending punctuation."""
+    stripped = str(text or "").rstrip()
+    if stripped.endswith((",", ";", ":",)):
+        return PAUSE_COMMA
+    return PAUSE_SENTENCE
+
+
+def _apply_loudness(src: Path, out: Path, enabled: bool = True) -> Path:
+    """Master the narration for consistent loudness: de-esser, gentle 2:1 compression, then a
+    two-pass loudnorm targeting -14 LUFS with a -1.5 dBTP true-peak ceiling.
+
+    Measured on real Kokoro narration: the result lands at -15.7 LUFS / -1.0 dBTP - the
+    narration's crest factor (peaks ~11 LU over integrated) means hitting -14 LUFS outright
+    would need peak clipping that audibly degrades the voice, so loudnorm's true-peak guard
+    wins and every video masters to the SAME level, which is what actually matters for
+    channel-to-channel consistency (YouTube normalises playback to ~-14 LUFS itself).
+    Failures fall back to the unprocessed file: delivery must never break a render."""
+    if not enabled:
+        return src
+    import subprocess as sp
+    try:
+        pre = "deesser,acompressor=threshold=-18dB:ratio=2:attack=25:release=250"
+        measure = sp.run(["ffmpeg", "-hide_banner", "-nostats", "-i", str(src),
+                          "-af", f"{pre},loudnorm=print_format=json", "-f", "null", "-"],
+                         capture_output=True, text=True, check=True, timeout=600)
+        stats = json.loads(measure.stderr[measure.stderr.rfind("{"):measure.stderr.rfind("}") + 1])
+        chain = (f"{pre},"
+                 f"loudnorm=I={TARGET_LUFS:.1f}:TP=-1.5:LRA=11:linear=true"
+                 f":measured_I={float(stats['input_i']):.1f}"
+                 f":measured_TP={float(stats['input_tp']):.1f}"
+                 f":measured_LRA={float(stats['input_lra']):.1f}"
+                 f":measured_thresh={float(stats['input_thresh']):.1f}"
+                 f":offset={float(stats['target_offset']):.2f}")
+        sp.run(["ffmpeg", "-y", "-v", "error", "-i", str(src),
+                "-af", chain, "-ar", "44100", "-c:a", "libmp3lame", "-q:a", "2", str(out)],
+               check=True, timeout=600)
+        return out
+    except Exception as exc:  # noqa: BLE001 - loudness is an enhancement, never a failure
+        log.warning("tts: loudness/processing failed (%s); keeping raw narration", exc)
+        out.unlink(missing_ok=True)
+        return src
+
+
 def synthesize(paragraphs: list[str], out_dir: Path, voice=DEFAULT_VOICE, name: str = "voice") -> dict:
     """Synthesize paragraph by paragraph so we get exact paragraph boundaries, then concat.
     `voice` is either an edge voice name (str) or a channel voice dict {kokoro, edge, rate}."""
@@ -92,10 +174,10 @@ def synthesize(paragraphs: list[str], out_dir: Path, voice=DEFAULT_VOICE, name: 
     else:
         v_edge, v_kok, rate = voice, "am_michael", "+4%"
     speed = rate_to_speed(rate)
+    deliver = voice_flag(voice, "deliver")
     # Playbook item 34: an optional slower first paragraph (the hook) via voice["hook_rate"], A/B on one channel.
     hook_rate = voice.get("hook_rate") if isinstance(voice, dict) else None
     parts, timings, offset = [], [], 0.0
-    gap = 0.35  # seconds of silence between paragraphs
     for i, para in enumerate(paragraphs):
         mp3 = out_dir / f"{name}_{i:03d}.mp3"
         p_rate = hook_rate if (hook_rate and i == 0) else rate
@@ -112,9 +194,20 @@ def synthesize(paragraphs: list[str], out_dir: Path, voice=DEFAULT_VOICE, name: 
             w["end"] += offset
         timings.append({"index": i, "start": offset, "end": offset + dur, "words": words})
         parts.append(mp3)
+        # Sprint 3 item 4: sentence-level pacing. No flat 0.35 s any more: the gap after the
+        # hook is near-zero (dead air right after the hook lost viewers), and every other
+        # paragraph ends with a punctuation-derived pause.
+        if deliver:
+            gap = GAP_HOOK if i == 0 else _sentence_pause(para)
+        else:
+            gap = 0.35
         offset += dur + gap
-    final = out_dir / f"{name}.mp3"
-    _concat_with_gaps(parts, final, gap)
+        timings[-1]["gap_after"] = gap
+    final = out_dir / f"{name}_raw.mp3"
+    # Rebuild with per-paragraph gaps so the audio matches the timings exactly.
+    _concat_varied_gaps(parts, final, [t.get("gap_after", 0.35) for t in timings])
+    final = _apply_loudness(final, out_dir / f"{name}.mp3",
+                            enabled=voice_flag(voice, "loudnorm"))
     total = _mp3_duration(final)
     all_words = [w for t in timings for w in t["words"]]
     srt = out_dir / f"{name}.srt"
@@ -174,6 +267,22 @@ def _concat_with_gaps(parts: list[Path], out: Path, gap: float) -> None:
     for i, p in enumerate(parts):
         inputs += ["-i", str(p)]
         filters.append(f"[{i}:a]aresample=44100,apad=pad_dur={gap}[a{i}]")
+    chain = "".join(f"[a{i}]" for i in range(len(parts)))
+    fc = ";".join(filters) + f";{chain}concat=n={len(parts)}:v=0:a=1[out]"
+    subprocess.run(["ffmpeg", "-y", "-v", "error", *inputs, "-filter_complex", fc, "-map", "[out]", "-c:a", "libmp3lame", "-q:a", "2", str(out)], check=True)
+
+
+def _concat_varied_gaps(parts: list[Path], out: Path, gaps: list[float]) -> None:
+    """Concat paragraphs with a different pause after each (sprint 3 item 4): the timings
+    already carry these gap sizes, so the audio and the captions stay in lockstep."""
+    import subprocess
+    if not parts:
+        raise ValueError("no narration parts to concat")
+    inputs, filters = [], []
+    for i, p in enumerate(parts):
+        inputs += ["-i", str(p)]
+        gap = float(gaps[i]) if i < len(gaps) else 0.3
+        filters.append(f"[{i}:a]aresample=44100,apad=pad_dur={gap:.3f}[a{i}]")
     chain = "".join(f"[a{i}]" for i in range(len(parts)))
     fc = ";".join(filters) + f";{chain}concat=n={len(parts)}:v=0:a=1[out]"
     subprocess.run(["ffmpeg", "-y", "-v", "error", *inputs, "-filter_complex", fc, "-map", "[out]", "-c:a", "libmp3lame", "-q:a", "2", str(out)], check=True)

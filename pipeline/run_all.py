@@ -11,7 +11,9 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 from .retry import production_notes
+from . import outro
 import traceback
 from datetime import datetime, timezone
 from pathlib import Path
@@ -24,6 +26,7 @@ from .qa import probe, run_qa
 from .render import apply_shots, font_for, render, segments_from_timings
 from .script import write_script
 from .shorts import make_short
+from .script import budget as short_budget
 from .thumbnail import make_thumbnail
 from .tts import synthesize
 
@@ -75,15 +78,21 @@ def retained_tts(out_dir: Path, name: str = "voice") -> dict:
             "duration": probe(audio)["duration"]}
 
 
-def rerender_short(short: dict, out_dir: Path, voice, footage: Footage, name: str, style: dict) -> dict:
+def rerender_short(short: dict, out_dir: Path, voice, footage: Footage, name: str, style: dict, claude=None,
+                   channel: Channel | None = None) -> dict:
     if not (out_dir / f"{name}_voice.mp3").is_file():
-        return make_short(short, out_dir, voice, footage, name=name, style=style)
+        return make_short(short, out_dir, voice, footage, name=name, style=style, claude=claude, channel=channel,
+                          max_words=short_budget(short))
     tts = retained_tts(out_dir, f"{name}_voice")
     shots = [{"paragraph_index": t["index"], "query": short["query"], "mood": "bright"}
              for t in tts["timings"]]
     segs = apply_shots(segments_from_timings(tts["timings"], shots, min_shot=2.5, max_shot=4.0), short.get("shots"), short["query"])
     video = out_dir / f"{name}.mp4"
-    render(segs, tts["audio"], tts["srt"], video, "portrait", footage, music_db=-20.0, style=style, hook_text=short.get("hook_title"), timings=tts["timings"])
+    render(segs, tts["audio"], tts["srt"], video, "portrait", footage, music_db=-20.0, style=style,
+           hook_text=short.get("hook_title"), timings=tts["timings"], claude=claude, content_id=name,
+           topic=short.get("hook_title"), voice=voice,
+           end_card_text=outro.end_card_text(channel.key) if channel is not None else None,
+           channel_name=channel.name if channel is not None else "")
     return {"file": video, "duration": tts["duration"], "title": short["hook_title"], "script": short["script"]}
 
 
@@ -116,7 +125,8 @@ def rebuild_daily(db, row, data, claude, footage, channel, publish, privacy):
     out = OUT_DIR / row['id']
     out.mkdir(parents=True, exist_ok=True)
     write_json(out / "script.json", data)
-    result = make_short(data, out, channel.voice, footage, name=row['id'], style=channel.style)
+    result = make_short(data, out, channel.voice, footage, name=row['id'], style=channel.style, claude=claude,
+                        channel=channel, max_words=short_budget(data))
     qa = run_qa(claude, result['file'], None, result['duration'], row['id'], out / 'qa',
                 vision=not footage.placeholder, db=db, caption_text=result['script'])
     changes = {"file_path": str(result['file']), "duration_sec": result['duration'],
@@ -143,6 +153,119 @@ def rebuild_notes(issues, channel, data, prior_notes=None):
     if prior.get("script_review"):
         notes["script_review"] = prior["script_review"]
     return json.dumps(notes)
+
+
+def finalize_scripts(claude, channel, data: dict, content_id: str, db=None) -> dict:
+    """Sprint 3 items 1 and 3 on a fresh long-video script (in place, returned for convenience):
+
+    - every child Short and the long video end with the deterministic spoken follow/subscribe
+      line, added in code, counted in the Short word budgets (the long CTA replaces a
+      model-written trailing subscribe sentence rather than adding a second one);
+    - the long video's opening and every child Short's opening go through the five-candidate
+      hook pass (`hooks.choose_opening`); failures keep the model's own opening.
+
+    Sprint 4 (B): the opening style (question/statement) is recorded in the content row's
+    qa_notes so the scoreboard can compare the two.
+
+    Sprint 6 (item 1a): the OPENING is woven in by ONE `hook_weave` model call per video -
+    for the long video on the FIRST PARAGRAPH only (its setup and promise stay; nothing in a
+    later paragraph is ever deleted), and for every child Short through
+    `hooks.finalize_short` (whole-narration rewrite, validated in code, original kept on
+    failure). The word-overlap dedupe and the separate answer/closing rewrite for Shorts are
+    gone - the sprint 5 samples lost the answer sentence and duplicated another.
+
+    Called only on fresh (non-resume) production: resumed/rebuilt runs re-render the saved,
+    already-finalized script."""
+    from . import hooks, outro
+    from .script import budget as short_budget
+    opening_styles: dict[str, str] = {}
+    script = data.get("script") or []
+    if isinstance(script, list) and script:
+        joined = "\n\n".join(str(p) for p in script)
+        if not outro.has_cta(joined):
+            script[-1] = outro.add_cta(str(script[-1]), channel.key, content_id, long=True)
+            data["script"] = script
+        if claude is not None:
+            opening = hooks.choose_opening(claude, kind="long", topic=data.get("title") or "",
+                                           script_text="\n\n".join(str(p) for p in data["script"]),
+                                           title=data.get("title") or "", content_id=content_id)
+            if opening:
+                opening_styles[content_id] = str(opening.get("style") or
+                                                  ("question" if hooks.is_question_opening(opening["text"]) else "statement"))
+                # Sprint 6 (item 1a): the weave rewrites the FIRST PARAGRAPH only; the
+                # opening also promises one specific thing answered later, and every later
+                # paragraph is kept verbatim (no deletions anywhere).
+                first = str(data["script"][0])
+                woven = hooks.weave_opening(claude, kind="long", opening=opening["text"],
+                                            script_text=outro.strip_existing_cta(first),
+                                            content_id=content_id, word_range=(0, 10 ** 6))
+                if woven:
+                    data["script"][0] = woven
+                else:
+                    # keep the original first paragraph: splice the opening in front, drop
+                    # nothing; a question opening still gets its closing answered once.
+                    data["script"] = hooks.apply_opening(data["script"], opening)
+                    if hooks.is_question_opening(str(opening.get("text") or "")):
+                        body = "\n\n".join(str(p) for p in data["script"])
+                        tail, _sentence = hooks.ensure_answered(claude, kind="long", opening=opening["text"],
+                                                               script_text=body, content_id=content_id)
+                        if tail:
+                            # one rewritten closing sentence group replaces the last paragraph's
+                            # final sentence; the spoken CTA is set aside first and re-appended
+                            # after, so the answer lands BEFORE the follow/subscribe line
+                            original_last = str(data["script"][-1])
+                            cta_line = ""
+                            if outro.has_cta(original_last):
+                                body_sents = re.split(r"(?<=[.!?])\s+", original_last.strip())
+                                while body_sents and outro.is_appeal(body_sents[-1]):
+                                    cta_line = f"{body_sents.pop()} {cta_line}".strip()
+                            sents = re.split(r"(?<=[.!?])\s+", " ".join(body_sents).strip()) if body_sents else []
+                            keep = sents[:-1] if len(sents) > 1 else []
+                            rebuilt = " ".join([*keep, tail]).strip()
+                            data["script"][-1] = f"{rebuilt} {cta_line}".strip() if cta_line else rebuilt
+    for i, short in enumerate(data.get("shorts", [])):
+        text = str(short.get("script") or "").strip()
+        if not text:
+            continue
+        sid = f"{content_id}-short-{i + 1}"
+        accept_hi = short_budget(short)[1][1]  # the tightened-Short acceptance ceiling (int)
+        if not outro.has_cta(text):
+            text = outro.add_cta(text, channel.key, sid, max_words=accept_hi)
+        if claude is not None:
+            opening = hooks.choose_opening(claude, kind="short", topic=short.get("hook_title") or "",
+                                           script_text=text, title=short.get("hook_title") or "",
+                                           content_id=sid)
+            if opening:
+                opening_styles[sid] = str(opening.get("style") or
+                                          ("question" if hooks.is_question_opening(opening["text"]) else "statement"))
+                # Sprint 6 (item 1a): the ONE Short finalize call - hook_weave rewrite
+                # (validated in code), trailing-question drop, CTA.
+                text = hooks.finalize_short(claude, text, opening, channel_key=channel.key,
+                                            content_id=sid, max_words=accept_hi)
+        short["script"] = text
+    _record_opening_styles(db, content_id, opening_styles)
+    return data
+
+
+def _record_opening_styles(db, content_id: str, styles: dict[str, str]) -> None:
+    """Sprint 4 (B): the opening style per video lands in the content row's qa_notes so the
+    scoreboard can compare question vs statement openings. Best-effort: no DB, no write."""
+    if not db or not styles:
+        return
+    try:
+        from .retry import _json
+        row = db.one("content", {"id": content_id})
+        if not row:
+            return
+        notes = _json(row.get("qa_notes"))
+        if not isinstance(notes, dict):
+            notes = {}
+        notes.setdefault("opening_style", {})
+        for cid, style in styles.items():
+            notes["opening_style"][cid] = style
+        db.update("content", {"id": content_id}, {"qa_notes": json.dumps(notes)})
+    except Exception as exc:  # noqa: BLE001 - recording the style is telemetry, never fatal
+        log.warning("could not record opening styles for %s (%s)", content_id, exc)
 
 
 def produce_one(db: DB, claude: Claude | None, footage: Footage, *, dry_run: bool, publish: bool, privacy: str | None, resume: str | None = None, channel: Channel | None = None, rerender: bool = False, rebuild: bool = False, bank: bool = False) -> dict:
@@ -219,6 +342,8 @@ def produce_one(db: DB, claude: Claude | None, footage: Footage, *, dry_run: boo
         if topic.get("queue_id"):
             db.update("topic_queue", {"id": topic["queue_id"]}, {"status": "used"})
         data = data if dry_run else write_script(claude, topic, content_id, shorts_per_long)
+        if not dry_run:
+            finalize_scripts(claude, channel, data, content_id, db=db)
         write_json(out_dir / "script.json", data)
 
     fresh_row = None if resume else db.one("content", {"id": content_id})
@@ -239,10 +364,17 @@ def produce_one(db: DB, claude: Claude | None, footage: Footage, *, dry_run: boo
     else:
         tts = retained_tts(out_dir) if rerender and (out_dir / "voice.mp3").is_file() else synthesize(data["script"], out_dir, voice=voice)
         segs = segments_from_timings(tts["timings"], data["shot_list"], min_shot=4.0, max_shot=6.5)
-        video = render(segs, tts["audio"], tts["srt"], video, "landscape", footage, style=style, timings=tts["timings"])
+        video = render(segs, tts["audio"], tts["srt"], video, "landscape", footage, style=style, timings=tts["timings"],
+                      claude=claude, content_id=content_id, topic=data.get("title"), voice=voice,
+                      end_card_text=outro.end_card_text(channel.key) if not (resume and not rerender) else None,
+                      channel_name=channel.name)
     thumb = out_dir / f"{content_id}.jpg"
     if not (resume and not rerender and thumb.exists()):
-        thumb = make_thumbnail(video, data["thumbnail_text"], thumb, accent=accent, font_path=font_for(style, 'headline'))
+        # Sprint 3 item 5: the full planned/judged thumbnail pipeline when a client and real
+        # footage exist; make_thumbnail itself falls back to the frame overlay without them.
+        thumb = make_thumbnail(video, data["thumbnail_text"], thumb, accent=accent, font_path=font_for(style, 'headline'),
+                               claude=claude, title=data.get("title") or "", script="\n\n".join(data["script"]),
+                               footage=footage, content_id=content_id)
 
     chapters = (row.get("chapters") or []) if reused_render and not tts["timings"] else []
     for ch in data.get("chapters", []):
@@ -289,7 +421,7 @@ def produce_one(db: DB, claude: Claude | None, footage: Footage, *, dry_run: boo
                 res = {"file": short_file, "duration": probe(short_file)["duration"],
                        "title": s["hook_title"], "script": s["script"]}
             else:
-                res = (rerender_short if rerender else make_short)(s, out_dir, voice, footage, name=sid, style=style)
+                res = (rerender_short if rerender else make_short)(s, out_dir, voice, footage, name=sid, style=style, claude=claude, channel=channel)
         except Exception as e:
             log.error("short %s failed: %s", sid, e)
             continue

@@ -350,6 +350,72 @@ are absent. Review database ACLs/policies as well. The anon check does not test 
 - Owner: create the YouTube channel/Instagram/Facebook, run `scripts/youtube_auth.py ... tentongues`,
   set `*_TENTONGUES` Actions secrets and Vercel vars, enable `yt_playlists_enabled`.
 
+## Picture matching (2026-12-02, sprints 1-2)
+- Stock footage must match the narration: a password-leak Short showed cows, an eel, a dragonfly
+  and a moonlit window; a DART narration showed women in gowns. `pipeline/footage_match.py` sits
+  between `Footage.candidates()` and the renderer. `Footage.clip()` still works for old callers.
+- Per footage shot: `plan_queries` (ONE `footage_plan` call per video, haiku-class, cached on disk
+  by title+script+segments) returns 3 concrete, filmable, different queries per segment, best first,
+  naming the real person/place/spacecraft; every segment gets its own plan (ending segments never
+  reuse an earlier query). Scripted CARD/CHART/MAP/TIMELINE/SCALE/ORBIT/TEXT/PRESENTER shots keep
+  their scripted visual. On plan failure the script's own queries run unchanged.
+- Candidate search keeps each provider's relevance order (duration/orientation are filters, never
+  a re-sort), up to 12 candidates on one 4x3 labelled contact sheet; when "nasa" is a provider,
+  NASA fills at least half of the sheet for space queries. Pixabay previews come from
+  `videos.<size>.thumbnail` (picture_id is gone). NASA search items' `links[].href` supply
+  previews; the `/asset/<id>` list is resolved only in `materialize()` (~40 requests per query
+  saved). One `footage_match` vision call judges the sheet with the video's title, the whole
+  script, the shot's query and the spoken words: 8-10 clearly shows the query's subject and fits
+  the topic; 7 a concrete thing a viewer accepts for this topic; 4-6 weak; 0-3 unrelated,
+  misleading or the wrong era/place/object. Accept >= 7.
+- Rejection walks the segment's remaining queries; if all are rejected, the best not-yet-used
+  candidate already judged >= 7 for another query of THIS segment is taken; otherwise the key-words
+  fallback card. A (query, candidate-set) pair rejected once in a video is never judged again.
+  Caps: 250 vision calls per long video, 120 per Short (sprint 4: 40 starved a 16-slot Short
+  at slot 7 and the render failed closed on the footage share; measured ~0.00014 USD a call);
+  past the cap, vision errors, and any matcher construction error (`_CardingMatcher`), every
+  such shot cards - the unchecked-clip path can never come back. Dry runs (claude=None) and
+  placeholder footage make no calls. The same source may not repeat within one video (but
+  another MOMENT of a used video source may be re-cut, `Footage.materialize_moment`). The
+  matcher's client is separate from the run client, so `LLM_MAX_CALLS_PER_CLIENT` (default 100)
+  does not bite into the run's script/QA budget, but raise it if a long video should really
+  use all 250.
+- Verdicts and plans are cached under `data/cache/footage_match/` and `data/cache/footage_plan/`.
+  Claude structured-output schemas carry no `minimum`/`maximum`/`maxItems` (the API rejects
+  integer bounds with HTTP 400 and sprint 1 lost every call to it); limits live in prompts and
+  code clamps the verdicts.
+- Fallback/CARD:/hook text is Pillow-measured in the real headline font so every line fits inside
+  8% side margins (no character-count wraps, no frame-edge cropping), and zoompan runs before
+  drawtext so the fitted lines never drift under the crop. The fallback card shows 2-4 key words
+  (numbers and names first, glue words never), sits above the burned-caption band, and renders
+  over a slowly drifting channel-coloured gradient. On a hooked Short whose FIRST segment is a
+  CARD/TEXT card, the card starts below the hook band (`hook_band_px`); a chart/map/diagram first
+  segment suppresses the hook box instead. Portrait charts draw title + bars as one block ABOVE
+  the caption band (16-54% of the frame; captions render at 55-64%, the old 64-94% block sat
+  inside them), never an empty middle.
+- Sprint 2 close-out (2026-12-02, items 0a-0f): card text NEVER splits inside a word
+  (`fit_card_lines` shrinks the font instead; '8,471 FOLDERS' no longer renders as 'FOL / DERS')
+  and every card block ends above the burned-caption band, also under a hook title
+  (`caption_band_top`). The judge rubric carries explicit rules: another NAMED thing is 0
+  (a Space Shuttle for DART, Victoria crater for an asteroid impact), never weapons or violence
+  unless the narration says so, and a picture whose main content is a title screen, clock or
+  other on-screen text scores <= 3. Contact sheets label each tile VIDEO or PHOTO (corner);
+  a photo is accepted only when no video scored >= 7 (a photo pick triggers ONE bounded
+  video-only re-judgement) and never two photos in a row (`FootageMatch.last_pick_was_photo`).
+  Photos get visible motion (zoom plus a bounded sinusoidal pan, `_ken_burns` motion3).
+- `pipeline/footage_verify.py` (item 0c): after every segment is cut to its final crop, ONE
+  labelled sheet of the middle frame of each footage segment (max 24 tiles, words + query under
+  each) goes to step `footage_verify` (model `FOOTAGE_VERIFY_MODEL`, default claude-sonnet-5-5,
+  glm-5.3-vision on LunaRoute). A rejected segment is re-picked once (matcher next candidate,
+  another moment) and re-verified; a second rejection (or any error) cards the segment - never
+  an unverified clip. Verdicts cache under `data/cache/footage_verify/` by words+query+cut path;
+  call cap 4 per render (2 for the re-verify round). Cards/charts/maps/diagrams are never
+  verified (known pictures).
+- Ten Tongues cards: every card line measures AND draws per script run (`cards.runs` +
+  `cards.draw_line`, shared by the wrap/height budget and the drawing pass), each run in a font
+  that covers it, and nastaliq lines reserve their own 2.0x vertical step in both the height
+  budget and the advance, so Urdu never overflows and a Latin line quoting Chinese never tofus.
+
 ## Growth loop (2026-11-16)
 - `docs/growth-log.md` is the running measure/diagnose/change log; `scripts/growth_snapshot.py` reproduces the numbers (read-only).
 - `pipeline/publish/captions.py` builds Short descriptions, Reels captions, hashtags (channel.json `hashtags`, `caption_question`) and tags deterministically. Child Shorts post Reels when YouTube makes them public (sync `follow_youtube_to_reels`), gated by setting `reels_follow_youtube` (default true), so Reels are spaced one per day instead of four per burst.
@@ -383,6 +449,194 @@ are absent. Review database ACLs/policies as well. The anon check does not test 
 - `pipeline/retention_review.py`: weekly from sync, stores drop-off moments in `retention_lessons_<channel>`;
   prompts include them via `retention_hint`. Details: docs/growth-log.md rounds 5 and 5b.
 
+
+## Retention sprint 3 (2026-12-02): voice, hooks, thumbnails, spoken ending
+Owner's top priority: viewers stay. Only 30-54% of Shorts views are engaged; longs hold 10-16%.
+
+1. HOOK. `pipeline/hooks.py`: 5 candidate openings per long video and per Short (angles:
+   consequence, contradiction, number, secret/hidden cause, what-happens-to-you), ONE judge call
+   (steps `hook_candidates` + `hook_judge`) scores each 0-10 on stop-power, specificity, sourced-fact
+   support (a fact not in the script is an automatic reject) and payoff; the winner becomes the
+   opening, one `hook_rewrite` if the best is below 8. First sentence <= 12 words. On Shorts the
+   gap stays open until at least 60% of the video (this REPLACED 'payoff by sentence three':
+   formulas.md, script.py incl. short_tighten, shorts_daily.py); on longs the opening also promises
+   one specific thing answered later. Cached under `data/cache/hooks/`; any failure keeps the
+   script's own opening. Wired: fresh long runs and every child Short (`finalize_scripts`,
+   `make_short`), daily Shorts (before the paid checkpoint, so resumes re-render the same
+   narration).
+2. FIRST FRAME. `make_short` reorders segments: a first CARD moves below the first footage shot,
+   so the first 2.5 s shows the strongest on-topic picture moving; the hook title stays burned on
+   it and matches the spoken claim.
+3. ENDING. `pipeline/outro.py`: every video ends with ONE spoken follow/subscribe line - Shorts
+   4-9 words naming a channel reason ("Follow for one space discovery a day."), longs one
+   sentence - added in code after script generation, deterministic per (channel, content id),
+   never the same line on two channels, counted in the word budgets, never said earlier, and the
+   last thing spoken. Wording always says "Follow or subscribe" because the same file is
+   cross-posted as a Reel. A model-written trailing subscribe sentence is REPLACED, never
+   doubled (`add_cta`). Applies to daily Shorts, child Shorts, long videos and every Ten Tongues
+   Short (the words channel's last narrator segment carries it; the long episode's outro gets
+   the long form). A 1-2 s branded end card (`render(..., end_card_text=)` + `END_CARD_SECONDS`)
+   burns over the final beat above the caption band.
+4. VOICE. Delivery keys in channel.json `voice` (all default ON): `deliver` (sentence pauses from
+   punctuation: ~0.14 s comma / ~0.28 s sentence; near-zero gap after the hook paragraph instead
+   of the old flat 0.35 s), `loudnorm` (narration mastered to -14 LUFS with de-esser + gentle
+   compressor, `tts._apply_loudness`), `music_duck` (renderer sidechain-ducks music under
+   speech). `hook_rate` (pre-existing) slows the first sentence. Word timings stay exact (gaps
+   ride the concat, timings rebuilt with the same gap sizes). `scripts/voice_samples.py` renders
+   the SAME 20 s hook text for each channel in 4 licence-safe Kokoro voices (current + 3) at 2
+   speeds to `out/s3/voice/<channel>/`; the owner picks by listening. Channel voice assignments
+   are NOT changed; the owner's cloned voice is not used anywhere.
+5. THUMBNAILS. `pipeline/thumbnail.py`: (a) ONE `thumb_plan` call returns 3 concepts (subject /
+   emotion / question) with 2-4 words that ADD to the title and concrete image queries; (b) the
+   subject image comes from the sprint 2 matcher at full resolution (stock/NASA photo, accept
+   >= 7), else the best matched frame; (c) three composed layouts per concept (large subject +
+   opposite text, tight close-up + 1-2 word hit, subject/panel split), channel colour and font,
+   nothing in the bottom-right time-stamp zone, no fake faces/screenshots/logos; (d) ONE
+   `thumb_judge` call sees every candidate at full size AND feed size (168x94) and scores click
+   appeal, clarity, legibility, truthfulness; best >= 8 wins, else one redesign round with its
+   reasons, then best >= 6, else the card thumbnail; (e) losers stay on disk as `*.alt*.jpg` for
+   YouTube's A/B test. Cap 4 model calls per video, cached (`data/cache/thumb_plan/`,
+   `thumb_judge/`); no calls in dry runs or placeholder footage; any error falls back to the
+   legacy frame overlay, then the card. `make_thumbnail` keeps its old signature, so the QA
+   thumbnail-retry path (`_retry_thumbnail`, which passes no client) still works unchanged.
+   Ten Tongues longs judge the existing word-panel design against composed alternatives
+   (`words.judged_thumbnail`); the panel stays the fallback and a candidate. Shorts use the
+   first frame (item 2), not custom thumbnails.
+6. Sampler. `scripts/packaging_samples.py out/<content-id>/script.json ...` runs the hook +
+   thumbnail pipelines locally (throwaway sqlite DB, no publish) and writes hooks.json,
+   thumb.jpg, A/B alternates and the plan to `out/s3/samples/<content-id>/`. LunaRoute needs the
+   new per-step models (already in LUNAROUTE_MODELS); an explicit CLAUDE_MODEL in .env overrides
+   them, so unset it or export `LLM_MODEL_HOOK_CANDIDATES` etc. when sampling locally.
+   `Claude.run(..., thinking={"type": "disabled"})` (new, lunaroute only) overrides
+   LUNAROUTE_THINKING_BUDGET per call. Measured 2026-12-02 on glm-5.3 and glm-5.3-flash:
+   persona+schema calls return end_turn with thinking off, but with the gateway's default
+   thinking - or any enabled budget - they think to max_tokens and fail. The sprint 3 steps
+   (hook_candidates/judge/rewrite, thumb_plan, footage_plan) all pass `thinking: disabled`
+   on lunaroute. Keep their prompts small too (a script EXCERPT, ~900-2000 chars, not the
+   whole script). One trap found while measuring: a local shell with ANTHROPIC_BASE_URL set
+   silently routes `Claude(db)` through that proxy on the anthropic path, so local tests of
+   "the gateway" must set LLM_PROVIDER=lunaroute explicitly.
+   `scripts/render_sprint3_samples.py` renders one real sample Short per explainer channel
+   through the full sprint 3 path (evidence lives in `out/s3/samples/<channel>/`), setting the
+   per-step model env defaults itself.
+Calls per video (anthropic list prices): hooks 3 (candidates, judge, occasional rewrite),
+thumbnails 2-4 (plan, judge, rare redesign+re-judge) + subject-image sheets (up to 2, part of
+the same 4-call thumb budget), footage_verify 1-2 (one sheet per 24 segments) - roughly
+$0.02-0.05 per long video on top of the existing script/QA/matcher budget; LunaRoute costs are
+zero-marginal (measured 2026-12-02: the sampler's full hook pass + 9-candidate thumbnail
+judgement cost 0.00 USD on the gateway).
+
+## Sprint 4 review fixes (2026-12-02, supervisor NOT APPROVED -> rework)
+A. PICTURES. `footage_verify` judges each cut frame against the query the clip was ACTUALLY
+   chosen for (the render records per-slot chosen queries into the segments before the verify
+   pass), with the matcher's rubric (generic on-topic is fine); missing/junk verdicts are
+   re-asked ONCE over just those tiles and never cached as rejections; verify/vision errors
+   log as errors. Photos are a preference now (`MAX_PHOTO_RUN = 2`): a good moving photo
+   ALWAYS beats a card - the third in a row is deferred behind reserves and moment reuse, and
+   taken anyway when nothing better exists (the first sprint 4 sample starved 8 slots to cards
+   on the old hard rule). Re-picks exclude the rejected source
+   (`FootageMatch.blacklisted`) and `Footage.materialize_moment` cuts ANOTHER moment of a long
+   source (skipping the first 15% - NASA title screens live there). The `footage_plan` call
+   also plans per-segment CARD phrases (2-5 grammatical words, number/name first; the
+   key-word extractor is only the fallback) and up to 3 video-wide RESERVE queries, judged
+   once and shared by slots that find nothing; another MOMENT of an already-used good source
+   is tried before any card. Fallback cards render the planned phrase over a blurred, darkened
+   on-topic still from the same render (`render._card_background`); scripted CARDs never run
+   longer than `MAX_CARD_SECONDS = 3.5` (split card + footage) and never two cards in a row.
+   Every render writes `render_report.json` beside the video (per-slot source/query/kind/
+   seconds + footage share) and FAILS CLOSED below `MIN_FOOTAGE_SHARE = 60%`.
+B. OPENINGS. Question openings (out/luna-loop/sprint4_notes.txt): the `question` angle leads,
+   one spoken question <= 12 words naming the real person/number/place/object, no yes/no
+   questions, never "Did you know"; one video in four keeps a statement opening
+   (`hooks.STATEMENT_OPENING_EVERY`, recorded in content qa_notes `opening_style` for the
+   scoreboard). `hooks.ensure_answered` (steps `hook_answer`/`hook_closing`) checks the
+   question is ANSWERED before the ending and rewrites the closing once using only script
+   facts when it is not. `apply_opening` replaces only the hook sentences and KEEPS the first
+   paragraph's setup sentences; the hook title shows the full question (no "..." truncation).
+C. ENDING. `outro.has_cta` matches a follow/subscribe APPEAL sentence only ("the jobs that
+   follow" is not one); `add_cta` drops WHOLE sentences for word limits, never cuts
+   mid-sentence; the banned lines ("the AI news that pays", "before the markets move", "the
+   mission nobody covers", "before your next job hunt", "one work shift a week") are gone.
+   The end card is a clean full-frame last 1.5 s design (channel name via `render(...,
+   channel_name=)`, big FOLLOW OR SUBSCRIBE, opaque background over the captions), suppressed
+   when the final slot is itself a card.
+D. THUMBNAILS. Words are never truncated; they fill >= 35% of the frame width with text
+   >= 14% of the image high; layouts 1/3 cover the full frame with the subject and darken a
+   gradient under the text side (no dead panels); colour photos are preferred
+   (`frame_score` rewards saturation). A deterministic pixel pre-check
+   (`thumbnail.precheck_candidate`) rejects cropped/tiny/time-stamp-zone/dead-panel candidates
+   before the judge, and judge reasons naming cropped/tiny/unclear/off-topic content disqualify
+   that candidate whatever its score. The judge cache key hashes PIXELS (`_pixel_hash`), not
+   file names. Plan/judge models default claude-sonnet-5-5 (`THUMB_PLAN_MODEL`/
+   `THUMB_JUDGE_MODEL`, env-overridable); a hard 4-call cap (`THUMB_CALL_CAP`) covers plan,
+   subject sheets, judge, redesign and re-judge; each concept gets a distinct image
+   (`_recrop_variant`). The thumbnail subject is always a real image file - the .img still
+   beside the Ken Burns clip or a frame grabbed from it - never the mp4.
+   Supervisor regressions with tests that fail without the fix (tests/test_sprint4_
+   supervisor_fixes.py): shorts.py letter-by-letter narration (synthesize always gets a LIST
+   of string paragraphs), ImageOps.LANCZOS (Pillow >= 10 moved it; `footage_match._resample()`
+   is the one true source; unreadable preview FILES still make dark tiles but programming
+   errors raise), render.py re-pick into the same path, and the thumbnail subject mp4->still.
+   Sprint-4 behaviour tests: tests/test_sprint4_review.py. Broad excepts that hide programming
+   errors now log as errors (footage_match._judge, footage_verify.verify_segments,
+   thumbnail subject/judge paths).
+E. Samples land in `out/s4/` (script: `scripts/render_sprint4_samples.py`), with
+   render_report.json, footage share, SRT text and contact sheets per channel. The script
+   names the renders `sprint4-<channel>` because the plain channel keys hash into the
+   1-in-4 STATEMENT bucket; the sprint4- ids land in the question bucket so the samples
+   demonstrate the question openings. Local sampling runs on LunaRoute (this machine's
+   anthropic SDK routes to the gateway, which serves no claude models); production provider
+   selection is untouched.
+
+## Sprint 5 fixes from the sprint 4 samples (2026-12-02)
+Fixes for what the real sprint 4 sample renders (out/s4s/cs_*.jpg) showed.
+1. QUESTION OPENINGS. `hooks.valid_question` + `choose_opening`: when prefer_question is true
+   only valid question candidates (question word, '?', not yes/no) reach the judge, so the
+   winner IS a question (all three sprint 4 samples opened on a statement because the judge
+   could pick any angle); the candidate prompt asks for five questions with five DIFFERENT
+   question words. A statement survives only when no question candidate was valid.
+   STATEMENT_OPENING_EVERY is untouched.
+2. NO REPEATS, REAL ANSWER. `apply_opening` dedupes body sentences that repeat the opening OR
+   an earlier sentence ('Researcher Jeremiah Fowler found it' twice, '32 minutes' twice).
+   `hooks.ends_on_unanswered_question`/`drop_trailing_question` + the answer check now run in
+   finalize_scripts, make_short AND shorts_daily: a Short may not end (before the follow line)
+   on an unanswered question; when the closing rewrite fails the question is dropped in code.
+3. CARDS. `_RenderState.card_budget_left/exhausted` cap cards+charts+maps+fallback cards at
+   `MAX_CARD_SHARE` = 20% of the video; over-budget or consecutive cardish slots (card after
+   card/graphic, graphic after card/graphic) demote to footage. `apply_shots` no longer
+   repeats a CARD/CHART spec past the shots list (one spec was covering five slots). Scripted
+   cards render over a blurred, darkened on-topic picture (`_background_card(background=)`),
+   not a flat gradient.
+4. HONEST REPORT. `_RenderState.seconds_by_kind/honest_share/fail_closed`: true seconds per
+   FINAL kind after every replacement (a scripted_card slot verify carded reports as 'card';
+   a split 'card + footage' slot reports both parts via `add_split`). Share =
+   (footage + photo seconds) / total excluding the end card, fail closed under
+   `MIN_FOOTAGE_SHARE` = 0.75. Report name is per video: `<stem>.render_report.json`, with a
+   `seconds_by_kind` map and `share_basis`.
+5. WORSE PICTURES. `footage_match.PICTURE_DEFECT_RULE` (judge + verify prompts): icons,
+   symbols, clip art, film props, readable foreign text, map labels, cropped heads,
+   letterboxed/black-barred frames and a different planet/body score 0. `plan_prompt` demands
+   queries that NAME the real subject, never metaphors/icons/emotions. `detect_borders` +
+   `crop_borders` crop letterbox bars off each preview in code before the contact sheet.
+   Reserve queries then another moment of an accepted video remain the fallback order (sprint 4).
+6. END CARD. The final-card suppression is gone: `_end_card_filter` is always drawn (opaque
+   background makes it safe over any slot). Big text starts at 19% of the frame width (was
+   16%), channel name at 40% of that with a 40 px floor and its own outline (was 30%/18 px).
+   `test_end_card_never_drawn_over_a_final_card` is renamed
+   `test_end_card_is_always_drawn_even_over_a_final_card`.
+7. THUMBNAILS. `precheck_candidate`: words must reach 14% of frame height and 45% of frame
+   width (was 35%) or the candidate is rejected before the judge; with the subject image it
+   also rejects words covering the subject's focus (detail-energy cells; the least-covered
+   candidate still goes to the judge when all fail only that rule, so the reserved judge call
+   is never skipped). Plan and judge prompts demand a TENSION or SURPRISE the script supports
+   and punish label-style words and title repeats. thumb_plan/thumb_judge run on a dedicated
+   step client (`_step_client` via match_client) so THUMB_PLAN_MODEL/THUMB_JUDGE_MODEL
+   (default claude-sonnet-5-5) win even when CLAUDE_MODEL sets a global model; test doubles
+   pass through unchanged. subject_image still stops one call early for the judge.
+8. TESTS. `tests/test_sprint5_review.py` (39 tests, real pixels for every picture rule). The
+   two 94 s sprint 4 repick tests now stub `plan_queries`/`plan_extras` (they assert nothing
+   about the plan; the plan call was burning the offline anthropic retry ladder 15+30+45 s) -
+   the full suite went from 307 s to ~59 s.
 
 ## Ten Tongues bank and film batch (2026-11-25)
 - `python -m pipeline.words --channel tentongues --bank` produces a full episode (long + language Shorts) and stores it

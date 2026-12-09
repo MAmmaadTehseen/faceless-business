@@ -1626,6 +1626,89 @@ paths in this local tree. My area (media store, prune, lost media, drain, recove
   post needs the owner's signed-in session (to-do 4 covers Voyager; next session should
   check `community_post_` for the Hormuz id too).
 
+## Sprint 3 (2026-12-02, developer session): retention - voice, hooks, thumbnails, spoken ending
+
+Owner's top priority measured state: only 30-54% of Shorts views are engaged; longs hold 10-16%.
+Everything below is on main working-tree (uncommitted with sprint 2), all tests green.
+
+### Sprint 2 close-out first (items 0a-0f of the supervisor's review)
+
+- 0a Card text: `fit_card_lines` never splits inside a word any more ('8,471 FOLDERS' rendered
+  as 'FOL / DERS' at the old size; the font shrinks instead), and every card block now ends
+  above the burned-caption band (captions render at 55-64% of a portrait frame), including
+  under a hook title (`caption_band_top`). '2 BILLION LOGINS' no longer touches the caption.
+- 0b/0f Judge rules: the matcher rubric now carries explicit named-thing (another named thing
+  scores 0: a Space Shuttle for DART, Victoria crater for an asteroid impact), no-weapons tone
+  (a data leak is never an armed burglar) and text-screen rules (title screens, countdown
+  clocks, digit-only frames score <= 3).
+- 0c `pipeline/footage_verify.py`: after every segment is cut, ONE labelled sheet of the
+  middle frames (max 24, words + query per tile) goes to `footage_verify`
+  (FOOTAGE_VERIFY_MODEL, default claude-sonnet-5-5). Rejected segments are re-picked once and
+  re-verified; second rejection (or any error) cards. The countdown-clip-whose-thumbnail-looked-
+  good class of miss can no longer ship.
+- 0d VIDEO preferred: sheets label tiles VIDEO/PHOTO; a photo is accepted only when no video
+  scored >= 7 (a photo pick triggers one bounded video-only re-judgement) and never two photos
+  in a row. Photos get visible motion (zoom + bounded sinusoidal pan, `_ken_burns` motion3;
+  the old clip was a near-static centre push).
+- 0e Portrait charts moved above the caption band (16-54%), fixing the sprint 2 block that sat
+  at 64-94% - inside the captions - leaving the top 60% empty.
+
+### Sprint 3 items
+
+1. HOOK: `pipeline/hooks.py` - 5 openings per long/Short (consequence, contradiction, number,
+   secret/hidden cause, what-happens-to-you), one judge call, winner installed, one rewrite if
+   the best < 8; a fact not in the script is an automatic reject. First sentence <= 12 words.
+   The Shorts gap stays open to >= 60% (REPLACES payoff-by-sentence-three in formulas.md,
+   script.py incl. short_tighten, shorts_daily.py). Cached in data/cache/hooks/.
+2. FIRST FRAME: a first CARD moves below the first footage shot, so the first 2.5 s is the
+   strongest moving picture with the hook title on it.
+3. ENDING: `pipeline/outro.py` - one spoken "Follow or subscribe ..." line, deterministic per
+   (channel, content id), 4-9 words on Shorts / one sentence on longs, the last thing spoken,
+   in code after script generation, counted in the word budgets, model-written subscribe
+   sentences replaced not doubled, plus a 1-2 s end card burned over the final beat. Applies to
+   daily Shorts, child Shorts, longs and every Ten Tongues Short.
+4. VOICE: delivery keys default-on in channel.json voice (`deliver`: punctuation pauses,
+   near-zero gap after the hook; `loudnorm`: -14 LUFS + de-esser + gentle compression;
+   `music_duck`: sidechain ducking in the renderer). `scripts/voice_samples.py` rendered the
+   same 20 s hook for all 4 explainer channels x 4 Kokoro voices x 2 speeds into
+   out/s3/voice/ for the owner to pick by listening. No channel's voice changed.
+5. THUMBNAILS: `pipeline/thumbnail.py` - `thumb_plan` (3 concepts, words ADD to the title),
+   subject image from the matcher (photo, accept >= 7) else best frame, 3 composed layouts per
+   concept, `thumb_judge` sees every candidate at full AND feed size (168x94), best >= 8 wins,
+   one redesign round with reasons, then best >= 6, else the card; losers kept as .alt*.jpg for
+   YouTube's A/B. Cap 4 model calls per video, cached; dry runs and QA's retry path unchanged.
+6. Tests: tests/test_sprint3.py (29) + tests/test_sprint3_part0.py (14); full suite
+   `PYTHON_DOTENV_DISABLED=1 .venv/bin/python -m pytest -q tests` -> 719 passed.
+   `scripts/packaging_samples.py` runs hooks + thumbnails locally from saved script.json paths.
+
+### Cost
+
+Per long video (anthropic): hooks 3 calls (~$0.01), thumbnails 2-4 calls (~$0.01-0.02),
+footage_verify 1-2 calls (~$0.01) - roughly $0.02-0.05 added per video; the matcher's per-shot
+calls are unchanged from sprint 2. LunaRoute marginal cost stays zero.
+
+### Measuring (judge in ~2 weeks)
+
+- Engaged-view share on new Shorts vs the 30-54% baseline; long-video 10-16% retention.
+- Whether the 60% gap rule moves the Shorts drop-off past the 30 s cliff.
+- Thumbnail CTR only in Studio (impressions are not in the API); A/B the kept alternates.
+- Owner listens to out/s3/voice/ and picks; no change until they do.
+
+### Sprint 3 operational finding: LunaRoute glm + schema calls need thinking off
+
+First measured 2026-12-02 while producing the sprint 3 samples: on LunaRoute, glm-5.3 and
+glm-5.3-flash answer persona+schema calls (hook_candidates, thumb_plan, footage_plan) with
+`stop_reason: end_turn` when the request carries `thinking: {"type": "disabled"}` - and run to
+max_tokens, failing the step, with the gateway's default thinking or any enabled budget.
+`Claude.run` gained a per-call `thinking=` override (lunaroute only; the env default is
+untouched) and the three sprint 3 text steps pass disabled. Prompts were also shrunk to script
+excerpts (~900-2000 chars) per the recap "keep calls small" rule. One measurement trap for
+the next session: this local shell has ANTHROPIC_BASE_URL set, which silently routes
+`Claude(db)` through the anthropic path to a glm-serving proxy; testing "the gateway" locally
+requires LLM_PROVIDER=lunaroute explicitly. After the fix, the packaging sampler's full hook
+pass (5 candidates + judge + rewrite) and the 9-candidate thumbnail judgement both completed
+at 0.00 USD on the gateway.
+
 ## Loop run: 2026-12-02 12:00 UTC (LunaRoute, headless)
 
 ### Scoreboard (`data/scoreboard/2026-12-02T11.json`, pulled 11:10 UTC)
