@@ -1,0 +1,265 @@
+{
+ "id": "aishift-r-2",
+ "channel": "aishift",
+ "channel_name": "AI Shift Daily",
+ "topic": "Claude Science is now built into Claude on web and desktop",
+ "format": "news",
+ "title": "Claude Science is moving into Claude on web and desktop",
+ "description": "Claude Science access is rolling out inside Claude on web and desktop, in beta, starting with Pro, Max and Ultra plans. Old chats, projects and artifacts do not move over automatically.\n\nSources:\n- Anthropic (2 Dec 2026): https://claude.com/changelog/claude-science-moving-into-claude\n\nAs of 6 Dec 2026. Official links and the full summary: https://hub.ammaad.online/go/claude-science-in-claude?utm_source=yt_desc\n\nIndependent channel, not affiliated with any AI company. Narration is AI-generated.",
+ "hashtags": [
+  "#shorts",
+  "#Claude",
+  "#Anthropic",
+  "#AItips",
+  "#AItools"
+ ],
+ "sources": [
+  {
+   "name": "Anthropic: Access to Claude Science is moving into Claude",
+   "url": "https://claude.com/changelog/claude-science-moving-into-claude",
+   "publisher": "Anthropic, 2 Dec 2026"
+  }
+ ],
+ "hook_title": "Claude Science moves into Claude",
+ "beats": [
+  {
+   "say": "Claude Science is moving into Claude itself.",
+   "visual": {
+    "type": "hook",
+    "icon": "laptop",
+    "badge": "BETA"
+   }
+  },
+  {
+   "say": "It is in beta, rolling out on web and desktop.",
+   "visual": {
+    "type": "icon",
+    "icon": "laptop",
+    "label": "Beta, rolling out in Claude"
+   }
+  },
+  {
+   "say": "Pro, Max, and Ultra plans get it first.",
+   "visual": {
+    "type": "quote",
+    "text": "This change is rolling out to Pro, Max, and Ultra plans first with Team and Enterprise plans to follow.",
+    "ref": "Anthropic"
+   }
+  },
+  {
+   "say": "To try it, add the Claude Science plugin.",
+   "visual": {
+    "type": "icon",
+    "icon": "folder",
+    "label": "Add the plugin in Claude"
+   }
+  },
+  {
+   "say": "Old chats, projects, and artifacts do not copy over automatically.",
+   "visual": {
+    "type": "icon",
+    "icon": "folder",
+    "label": "Old chats stay put"
+   }
+  },
+  {
+   "say": "You choose what to copy. Your admin may need to turn this on.",
+   "visual": {
+    "type": "icon",
+    "icon": "folder",
+    "label": "Old chats stay put",
+    "variant": 1
+   }
+  },
+  {
+   "say": "Follow for AI updates you can actually use.",
+   "visual": {
+    "type": "takeaway",
+    "text": "Add the plugin, then pick what to copy over."
+   }
+  }
+ ],
+ "icons": {
+  "laptop": {
+   "label": "plain laptop computer",
+   "shapes": [
+    {
+     "t": "ellipse",
+     "fill": "#000000",
+     "opacity": 0.35,
+     "cx": 100,
+     "cy": 180,
+     "rx": 78,
+     "ry": 10
+    },
+    {
+     "t": "path",
+     "fill": "#8A93A8",
+     "d": "M40 168 L160 168 L176 180 L24 180 Z"
+    },
+    {
+     "t": "path",
+     "fill": "#B9C2D4",
+     "d": "M40 46 L160 46 L160 168 L40 168 Z"
+    },
+    {
+     "t": "path",
+     "fill": "#1E2430",
+     "d": "M50 56 L150 56 L150 150 L50 150 Z"
+    },
+    {
+     "t": "path",
+     "fill": "#3A4560",
+     "d": "M50 56 L150 56 L150 70 L50 150 Z"
+    },
+    {
+     "t": "path",
+     "fill": "#6EE7FF",
+     "opacity": 0.9,
+     "d": "M56 62 L144 62 L144 144 L56 144 Z"
+    },
+    {
+     "t": "rect",
+     "fill": "#FFFFFF",
+     "opacity": 0.25,
+     "x": 58,
+     "y": 66,
+     "w": 36,
+     "h": 74
+    },
+    {
+     "t": "rect",
+     "fill": "#2A3242",
+     "x": 58,
+     "y": 156,
+     "w": 84,
+     "h": 6,
+     "rx": 3
+    },
+    {
+     "t": "path",
+     "fill": "#DDE3EE",
+     "d": "M64 166 L136 166 L136 164 L64 164 Z"
+    },
+    {
+     "t": "path",
+     "fill": "none",
+     "stroke": "#10141C",
+     "sw": 5,
+     "d": "M40 46 L160 46 L160 168 L40 168 Z"
+    },
+    {
+     "t": "path",
+     "fill": "none",
+     "stroke": "#10141C",
+     "sw": 5,
+     "d": "M40 168 L160 168 L176 180 L24 180 Z"
+    },
+    {
+     "t": "path",
+     "fill": "none",
+     "stroke": "#10141C",
+     "sw": 4,
+     "d": "M50 56 L150 56 L150 150 L50 150 Z"
+    }
+   ]
+  },
+  "folder": {
+   "label": "plain file folder",
+   "shapes": [
+    {
+     "t": "ellipse",
+     "fill": "#000000",
+     "opacity": 0.35,
+     "cx": 100,
+     "cy": 182,
+     "rx": 72,
+     "ry": 10
+    },
+    {
+     "t": "path",
+     "fill": "#F5A623",
+     "d": "M45 55 L45 45 Q45 38 52 38 L82 38 L92 50 L148 50 Q155 50 155 57 L155 160 Q155 168 147 168 L53 168 Q45 168 45 160 Z"
+    },
+    {
+     "t": "path",
+     "fill": "#D98B0D",
+     "d": "M130 50 L148 50 Q155 50 155 57 L155 160 Q155 168 147 168 L130 168 Z"
+    },
+    {
+     "t": "rect",
+     "fill": "#FFD070",
+     "x": 55,
+     "y": 62,
+     "w": 30,
+     "h": 8,
+     "rx": 4,
+     "opacity": 0.9
+    },
+    {
+     "t": "path",
+     "fill": "none",
+     "stroke": "#7A4A00",
+     "sw": 5,
+     "d": "M45 55 L45 45 Q45 38 52 38 L82 38 L92 50 L148 50 Q155 50 155 57 L155 160 Q155 168 147 168 L53 168 Q45 168 45 160 Z"
+    },
+    {
+     "t": "path",
+     "fill": "#FFC64D",
+     "d": "M48 56 L152 56 L152 62 L48 62 Z",
+     "opacity": 0.8
+    }
+   ]
+  }
+ },
+ "facts": [
+  {
+   "claim": "Claude Science access is rolling out inside Claude, on the web and in the desktop app, and it is in beta.",
+   "source_name": "Anthropic",
+   "source_url": "https://claude.com/changelog/claude-science-moving-into-claude",
+   "quote": "Access to Claude Science (beta) is rolling out inside Claude, on the web and in the Claude desktop app."
+  },
+  {
+   "claim": "On the web and desktop app, Claude Science access is moving into Claude once you add the Claude Science plugin.",
+   "source_name": "Anthropic",
+   "source_url": "https://claude.com/changelog/claude-science-moving-into-claude",
+   "quote": "Access to Claude Science is moving into Claude on the web and desktop app, once you add the Claude Science plugin"
+  },
+  {
+   "claim": "This change is rolling out to Pro, Max, and Ultra plans first, with Team and Enterprise plans to follow.",
+   "source_name": "Anthropic",
+   "source_url": "https://claude.com/changelog/claude-science-moving-into-claude",
+   "quote": "This change is rolling out to Pro, Max, and Ultra plans first with Team and Enterprise plans to follow."
+  },
+  {
+   "claim": "Your chats, projects, and artifacts from the standalone app don't move over automatically. You choose what to copy, and your admin may need to turn this on.",
+   "source_name": "Anthropic",
+   "source_url": "https://claude.com/changelog/claude-science-moving-into-claude",
+   "quote": "Chats, projects, and artifacts from the standalone app don't move into Claude on their own, so you choose what to copy over to Claude (your admin may need to turn this on)."
+  },
+  {
+   "claim": "Existing standalone app users can keep using it where it's installed until December 16, 2026, or January 8, 2027 on Enterprise plans.",
+   "source_name": "Anthropic",
+   "source_url": "https://claude.com/changelog/claude-science-moving-into-claude",
+   "quote": "Existing users of the standalone app can continue using it where it's installed until December 16, 2026, or January 8, 2027 on Enterprise plans."
+  }
+ ],
+ "quran": null,
+ "accent2": "#8ab4ff",
+ "end_question": "Will you copy your old chats over?",
+ "aishift": {
+  "keyword": "SCIENCE",
+  "slug": "claude-science-in-claude",
+  "hub_url": "https://hub.ammaad.online/go/claude-science-in-claude",
+  "item_url": "https://claude.com/changelog/claude-science-moving-into-claude",
+  "item_title": "Access to Claude Science is moving into Claude",
+  "source_date": "2026-12-02",
+  "as_of": "2026-12-06",
+  "who": "Rolling out to Pro, Max, and Ultra plans first, with Team and Enterprise plans to follow (as of the page's Dec 2, 2026 date).",
+  "how_to_try": "In Claude on the web or the desktop app, add the Claude Science plugin once it's available to you. If you used the standalone app, choose which chats, projects, and artifacts to copy over to Claude.",
+  "angle": "news",
+  "org": "Anthropic",
+  "evergreen": false,
+  "not_affiliated": "Independent channel, not affiliated with any AI company."
+ }
+}

@@ -1,0 +1,289 @@
+{
+ "id": "aishift-t-2-ig",
+ "channel": "aishift",
+ "channel_name": "AI Shift Daily",
+ "topic": "Claude Science moves into the Claude app, standalone app closes",
+ "format": "news",
+ "title": "Claude Science (beta) is rolling out inside Claude",
+ "description": "Claude Science (beta) is rolling out inside Claude, on the web and in the Claude desktop app. To use it, you add the Claude Science plugin. It is rolling out to Pro, Max and Ultra plans first, with Team and Enterprise plans to follow. Existing standalone app users can keep using it where it's installed until December 16, 2026, or January 8, 2027 on Enterprise plans. Chats, projects and artifacts don't move over on their own, and your admin may need to turn this on. Source: Anthropic, Dec 2, 2026.\n\nSources:\n- Anthropic (2 Dec 2026): https://claude.com/changelog/claude-science-moving-into-claude\n\nAs of 6 Dec 2026. Official links and the full summary: https://hub.ammaad.online/go/claude-science-in-claude?utm_source=yt_desc\n\nIndependent channel, not affiliated with any AI company. Narration is AI-generated.",
+ "hashtags": [
+  "#shorts",
+  "#Claude",
+  "#ClaudeScience",
+  "#AI",
+  "#AItools"
+ ],
+ "sources": [
+  {
+   "name": "Anthropic: Access to Claude Science is moving into Claude",
+   "url": "https://claude.com/changelog/claude-science-moving-into-claude",
+   "publisher": "Anthropic, 2 Dec 2026"
+  }
+ ],
+ "hook_title": "Claude Science (beta) is rolling out in Claude",
+ "beats": [
+  {
+   "say": "Claude Science (beta) is rolling out in Claude, on web and desktop.",
+   "visual": {
+    "type": "hook",
+    "icon": "laptop",
+    "badge": "BETA"
+   }
+  },
+  {
+   "say": "Pro, Max and Ultra plans first. Team and Enterprise follow.",
+   "visual": {
+    "type": "quote",
+    "text": "This change is rolling out to Pro, Max, and Ultra plans first with Team and Enterprise plans to follow.",
+    "ref": "Anthropic, Dec 2, 2026"
+   }
+  },
+  {
+   "say": "Standalone users keep it until December 16, 2026; January 8, 2027 on Enterprise.",
+   "visual": {
+    "type": "icon",
+    "icon": "laptop",
+    "label": "Dec 16 - Enterprise Jan 8"
+   }
+  },
+  {
+   "say": "Chats, projects and artifacts don't move by themselves. Copy what you need; admins may need to enable it.",
+   "visual": {
+    "type": "icon",
+    "icon": "folder",
+    "label": "You choose what to copy"
+   }
+  },
+  {
+   "say": "Add the Claude Science plugin to try it. Comment Science for the link.",
+   "visual": {
+    "type": "takeaway",
+    "text": "Add the Claude Science plugin to try it."
+   }
+  }
+ ],
+ "icons": {
+  "laptop": {
+   "label": "silver open laptop",
+   "shapes": [
+    {
+     "t": "ellipse",
+     "cx": 100,
+     "cy": 178,
+     "rx": 72,
+     "ry": 10,
+     "fill": "#1B2A3A",
+     "opacity": 0.55
+    },
+    {
+     "t": "polygon",
+     "points": "42,60 158,60 166,138 34,138",
+     "fill": "#8A93A3"
+    },
+    {
+     "t": "rect",
+     "x": 52,
+     "y": 70,
+     "w": 96,
+     "h": 58,
+     "rx": 5,
+     "fill": "#141C2B"
+    },
+    {
+     "t": "polygon",
+     "points": "52,70 148,70 150,74 50,74",
+     "fill": "#2A3A55",
+     "opacity": 0.8
+    },
+    {
+     "t": "polygon",
+     "points": "42,60 158,60 166,138 34,138",
+     "fill": "none",
+     "stroke": "#2B3444",
+     "sw": 5
+    },
+    {
+     "t": "polygon",
+     "points": "22,138 178,138 190,152 10,152",
+     "fill": "#B9C2D0"
+    },
+    {
+     "t": "rect",
+     "x": 46,
+     "y": 142,
+     "w": 108,
+     "h": 7,
+     "rx": 3,
+     "fill": "#3B4252"
+    },
+    {
+     "t": "rect",
+     "x": 88,
+     "y": 146,
+     "w": 24,
+     "h": 4,
+     "rx": 2,
+     "fill": "#596270"
+    },
+    {
+     "t": "polygon",
+     "points": "22,138 178,138 190,152 10,152",
+     "fill": "none",
+     "stroke": "#2B3444",
+     "sw": 5
+    },
+    {
+     "t": "polygon",
+     "points": "120,152 190,152 186,158 116,158",
+     "fill": "#7E8899"
+    },
+    {
+     "t": "rect",
+     "x": 58,
+     "y": 62,
+     "w": 10,
+     "h": 70,
+     "fill": "#AEB8C8",
+     "opacity": 0.5
+    },
+    {
+     "t": "rect",
+     "x": 56,
+     "y": 80,
+     "w": 88,
+     "h": 6,
+     "rx": 3,
+     "fill": "#3D495F",
+     "opacity": 0.7,
+     "anim": "pulse"
+    }
+   ]
+  },
+  "folder": {
+   "label": "manila document folder",
+   "shapes": [
+    {
+     "t": "ellipse",
+     "fill": "#000000",
+     "opacity": 0.35,
+     "cx": 100,
+     "cy": 180,
+     "rx": 72,
+     "ry": 12
+    },
+    {
+     "t": "path",
+     "fill": "#E8B96B",
+     "d": "M40 55 L40 40 Q40 34 46 34 L78 34 L88 46 L154 46 Q160 46 160 52 L160 55 Z"
+    },
+    {
+     "t": "path",
+     "fill": "#F5C97B",
+     "d": "M40 55 L160 55 L160 160 Q160 166 154 166 L46 166 Q40 166 40 160 Z"
+    },
+    {
+     "t": "path",
+     "fill": "#D9A253",
+     "d": "M142 55 L160 55 L160 160 Q160 166 154 166 L142 166 Z"
+    },
+    {
+     "t": "path",
+     "fill": "#D9A253",
+     "d": "M40 55 L52 55 L52 166 L46 166 Q40 166 40 160 Z"
+    },
+    {
+     "t": "path",
+     "fill": "#FBE3B0",
+     "d": "M58 66 L134 66 Q138 66 138 70 L138 76 Q138 80 134 80 L58 80 Q54 80 54 76 L54 70 Q54 66 58 66 Z"
+    },
+    {
+     "t": "rect",
+     "fill": "#FBE3B0",
+     "x": 54,
+     "y": 92,
+     "w": 84,
+     "h": 8,
+     "rx": 4,
+     "anim": "pulse"
+    },
+    {
+     "t": "rect",
+     "fill": "#EFD39A",
+     "x": 54,
+     "y": 108,
+     "w": 60,
+     "h": 8,
+     "rx": 4
+    },
+    {
+     "t": "rect",
+     "fill": "#EFD39A",
+     "x": 54,
+     "y": 124,
+     "w": 70,
+     "h": 8,
+     "rx": 4
+    },
+    {
+     "t": "path",
+     "fill": "none",
+     "stroke": "#7A4A1E",
+     "sw": 5,
+     "d": "M46 34 L78 34 L88 46 L154 46 Q162 46 162 54 L162 160 Q162 168 154 168 L46 168 Q38 168 38 160 L38 40 Q38 34 44 34 Z"
+    }
+   ]
+  }
+ },
+ "facts": [
+  {
+   "claim": "Claude Science (beta) is rolling out inside Claude, on the web and in the Claude desktop app.",
+   "source_name": "Anthropic",
+   "source_url": "https://claude.com/changelog/claude-science-moving-into-claude",
+   "quote": "Access to Claude Science (beta) is rolling out inside Claude, on the web and in the Claude desktop app."
+  },
+  {
+   "claim": "To use Claude Science in Claude, you add the Claude Science plugin.",
+   "source_name": "Anthropic",
+   "source_url": "https://claude.com/changelog/claude-science-moving-into-claude",
+   "quote": "once you add the Claude Science plugin"
+  },
+  {
+   "claim": "The change is rolling out to Pro, Max and Ultra plans first, with Team and Enterprise plans to follow.",
+   "source_name": "Anthropic",
+   "source_url": "https://claude.com/changelog/claude-science-moving-into-claude",
+   "quote": "This change is rolling out to Pro, Max, and Ultra plans first with Team and Enterprise plans to follow."
+  },
+  {
+   "claim": "Existing standalone app users can keep using it where it's installed until December 16, 2026, or January 8, 2027 on Enterprise plans.",
+   "source_name": "Anthropic",
+   "source_url": "https://claude.com/changelog/claude-science-moving-into-claude",
+   "quote": "Existing users of the standalone app can continue using it where it's installed until December 16, 2026, or January 8, 2027 on Enterprise plans."
+  },
+  {
+   "claim": "Chats, projects and artifacts from the standalone app don't move over on their own; you choose what to copy, and your admin may need to turn this on.",
+   "source_name": "Anthropic",
+   "source_url": "https://claude.com/changelog/claude-science-moving-into-claude",
+   "quote": "Chats, projects, and artifacts from the standalone app don't move into Claude on their own, so you choose what to copy over to Claude (your admin may need to turn this on)."
+  }
+ ],
+ "quran": null,
+ "accent2": "#FF8A5B",
+ "end_question": "",
+ "aishift": {
+  "keyword": "SCIENCE",
+  "slug": "claude-science-in-claude",
+  "hub_url": "https://hub.ammaad.online/go/claude-science-in-claude",
+  "item_url": "https://claude.com/changelog/claude-science-moving-into-claude",
+  "item_title": "Access to Claude Science is moving into Claude",
+  "source_date": "2026-12-02",
+  "as_of": "2026-12-06",
+  "who": "Rolling out to Pro, Max, and Ultra plans first with Team and Enterprise plans to follow (source page dated Dec 2, 2026).",
+  "how_to_try": "Once Claude Science is available to you in Claude on the web or the desktop app, add the Claude Science plugin, then choose which chats, projects and artifacts from the standalone app to copy over.",
+  "angle": "news",
+  "org": "Anthropic",
+  "evergreen": false,
+  "not_affiliated": "Independent channel, not affiliated with any AI company."
+ },
+ "endcard_line": "Comment SCIENCE for the link",
+ "ig_keyword_line": "Comment Science for the link."
+}

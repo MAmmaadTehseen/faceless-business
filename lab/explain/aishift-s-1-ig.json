@@ -1,0 +1,320 @@
+{
+ "id": "aishift-s-1-ig",
+ "channel": "aishift",
+ "channel_name": "AI Shift Daily",
+ "topic": "Claude is now on Apple Watch, on all plans",
+ "format": "news",
+ "title": "Claude on Apple Watch: Who Gets It and How to Try It",
+ "description": "As of Dec 1, 2026, Anthropic's changelog lists Claude on Apple Watch as generally available. Here is who gets it and how to try it. Independent channel, not affiliated with Anthropic.\n\nSources:\n- Anthropic (1 Dec 2026): https://claude.com/changelog/claude-comes-to-apple-watch\n\nAs of 6 Dec 2026. Official links and the full summary: https://hub.ammaad.online/go/claude-apple-watch?utm_source=yt_desc\n\nIndependent channel, not affiliated with any AI company. Narration is AI-generated.",
+ "hashtags": [
+  "#shorts",
+  "#Claude",
+  "#AppleWatch",
+  "#Anthropic",
+  "#AI"
+ ],
+ "sources": [
+  {
+   "name": "Anthropic: Claude is now available on Apple Watch",
+   "url": "https://claude.com/changelog/claude-comes-to-apple-watch",
+   "publisher": "Anthropic, 1 Dec 2026"
+  }
+ ],
+ "hook_title": "Claude is now on Apple Watch",
+ "beats": [
+  {
+   "say": "Claude is now on Apple Watch.",
+   "visual": {
+    "type": "hook",
+    "icon": "watch",
+    "badge": "AVAILABLE"
+   }
+  },
+  {
+   "say": "As of Dec 1, 2026, Anthropic lists it as generally available.",
+   "visual": {
+    "type": "icon",
+    "icon": "watch",
+    "label": "Generally available"
+   }
+  },
+  {
+   "say": "Start a voice conversation or approve actions from your wrist.",
+   "visual": {
+    "type": "icon",
+    "icon": "watch",
+    "label": "Voice and approvals",
+    "namecard": "Voice and approvals"
+   }
+  },
+  {
+   "say": "It's on Free, Pro, Max, Ultra, Team and Enterprise plans.",
+   "visual": {
+    "type": "quote",
+    "text": "Claude for Apple Watch is available on Free, Pro, Max, Ultra, Team, and Enterprise plans.",
+    "ref": "Anthropic"
+   }
+  },
+  {
+   "say": "Enterprise is off by default. Some organizations, including HIPAA ones, can't use it.",
+   "visual": {
+    "type": "icon",
+    "icon": "phone",
+    "label": "Enterprise: off by default"
+   }
+  },
+  {
+   "say": "Update Claude on iPhone, then open it on your watch. Comment Watch for the link.",
+   "visual": {
+    "type": "takeaway",
+    "text": "Update Claude on iPhone, then open it on your watch."
+   }
+  }
+ ],
+ "icons": {
+  "watch": {
+   "label": "smartwatch",
+   "shapes": [
+    {
+     "t": "ellipse",
+     "fill": "#000000",
+     "opacity": 0.35,
+     "cx": 100,
+     "cy": 176,
+     "rx": 46,
+     "ry": 8
+    },
+    {
+     "t": "path",
+     "fill": "#4E89C9",
+     "d": "M78 32 L122 32 L118 72 L82 72 Z"
+    },
+    {
+     "t": "path",
+     "fill": "#3D6FA8",
+     "d": "M82 128 L118 128 L122 168 L78 168 Z"
+    },
+    {
+     "t": "rect",
+     "fill": "#E9EDF2",
+     "x": 62,
+     "y": 62,
+     "w": 76,
+     "h": 76,
+     "rx": 20
+    },
+    {
+     "t": "path",
+     "fill": "#C9D2DD",
+     "d": "M100 62 L118 62 Q138 62 138 82 L138 118 Q138 138 118 138 L100 138 Z"
+    },
+    {
+     "t": "rect",
+     "fill": "#141D28",
+     "x": 70,
+     "y": 70,
+     "w": 60,
+     "h": 60,
+     "rx": 14
+    },
+    {
+     "t": "rect",
+     "fill": "#E9EDF2",
+     "x": 134,
+     "y": 86,
+     "w": 8,
+     "h": 20,
+     "rx": 4
+    },
+    {
+     "t": "circle",
+     "fill": "#39D98A",
+     "cx": 100,
+     "cy": 100,
+     "r": 7,
+     "anim": "pulse"
+    },
+    {
+     "t": "path",
+     "fill": "#2B3B4E",
+     "d": "M78 84 L78 100 L122 84 Z",
+     "opacity": 0.9,
+     "anim": "bob"
+    },
+    {
+     "t": "rect",
+     "fill": "none",
+     "stroke": "#223042",
+     "sw": 5,
+     "x": 62,
+     "y": 62,
+     "w": 76,
+     "h": 76,
+     "rx": 20
+    },
+    {
+     "t": "path",
+     "fill": "none",
+     "stroke": "#223042",
+     "sw": 5,
+     "d": "M78 32 L82 62 M122 32 L118 62 M82 138 L78 168 M118 138 L122 168"
+    },
+    {
+     "t": "path",
+     "fill": "#FFFFFF",
+     "opacity": 0.7,
+     "d": "M70 78 Q70 70 78 70 L86 70 Q74 70 74 80 Z"
+    }
+   ]
+  },
+  "phone": {
+   "label": "smartphone",
+   "shapes": [
+    {
+     "t": "ellipse",
+     "fill": "#000000",
+     "opacity": 0.35,
+     "cx": 100,
+     "cy": 184,
+     "rx": 70,
+     "ry": 10
+    },
+    {
+     "t": "rect",
+     "fill": "#2E3440",
+     "x": 40,
+     "y": 22,
+     "w": 120,
+     "h": 158,
+     "rx": 22
+    },
+    {
+     "t": "path",
+     "fill": "none",
+     "stroke": "#1B202A",
+     "sw": 5,
+     "d": "M40 44 Q40 22 62 22 H138 Q160 22 160 44 V158 Q160 180 138 180 H62 Q40 180 40 158 Z"
+    },
+    {
+     "t": "rect",
+     "fill": "#0D1117",
+     "x": 50,
+     "y": 44,
+     "w": 100,
+     "h": 112,
+     "rx": 8
+    },
+    {
+     "t": "rect",
+     "fill": "#161D2A",
+     "x": 50,
+     "y": 140,
+     "w": 100,
+     "h": 16,
+     "rx": 8
+    },
+    {
+     "t": "rect",
+     "fill": "#3B4252",
+     "x": 80,
+     "y": 30,
+     "w": 40,
+     "h": 7,
+     "rx": 3.5
+    },
+    {
+     "t": "circle",
+     "fill": "#5A6272",
+     "cx": 100,
+     "cy": 169,
+     "r": 8
+    },
+    {
+     "t": "circle",
+     "fill": "#0D1117",
+     "cx": 100,
+     "cy": 169,
+     "r": 4
+    },
+    {
+     "t": "rect",
+     "fill": "#4C566A",
+     "x": 50,
+     "y": 44,
+     "w": 9,
+     "h": 112,
+     "rx": 4
+    },
+    {
+     "t": "rect",
+     "fill": "#8892A6",
+     "x": 52,
+     "y": 46,
+     "w": 3,
+     "h": 70,
+     "rx": 1.5
+    },
+    {
+     "t": "circle",
+     "fill": "#8892A6",
+     "cx": 100,
+     "cy": 33.5,
+     "r": 2,
+     "anim": "pulse"
+    }
+   ]
+  }
+ },
+ "facts": [
+  {
+   "claim": "As of Dec 1, 2026, Anthropic's changelog lists Claude on Apple Watch as generally available.",
+   "source_name": "Anthropic",
+   "source_url": "https://claude.com/changelog/claude-comes-to-apple-watch",
+   "quote": "Generally available Dec 1, 2026 Claude is now available on Apple Watch"
+  },
+  {
+   "claim": "You can start a new voice conversation with Claude or approve actions from your wrist.",
+   "source_name": "Anthropic",
+   "source_url": "https://claude.com/changelog/claude-comes-to-apple-watch",
+   "quote": "Start a new voice conversation or approve actions, like asking what to make for dinner while you walk."
+  },
+  {
+   "claim": "Claude for Apple Watch is available on Free, Pro, Max, Ultra, Team, and Enterprise plans.",
+   "source_name": "Anthropic",
+   "source_url": "https://claude.com/changelog/claude-comes-to-apple-watch",
+   "quote": "Claude for Apple Watch is available on Free, Pro, Max, Ultra, Team, and Enterprise plans."
+  },
+  {
+   "claim": "On Enterprise, it is off by default at launch, and an owner can turn it on.",
+   "source_name": "Anthropic",
+   "source_url": "https://claude.com/changelog/claude-comes-to-apple-watch",
+   "quote": "On Enterprise, it's off by default at launch, and an owner can turn it on."
+  },
+  {
+   "claim": "Some organizations, including those that have enabled HIPAA, can't use it.",
+   "source_name": "Anthropic",
+   "source_url": "https://claude.com/changelog/claude-comes-to-apple-watch",
+   "quote": "It isn't available to some organizations, including those that have enabled HIPAA."
+  }
+ ],
+ "quran": null,
+ "accent2": "#FF8A5B",
+ "end_question": "",
+ "aishift": {
+  "keyword": "WATCH",
+  "slug": "claude-apple-watch",
+  "hub_url": "https://hub.ammaad.online/go/claude-apple-watch",
+  "item_url": "https://claude.com/changelog/claude-comes-to-apple-watch",
+  "item_title": "Claude is now available on Apple Watch",
+  "source_date": "2026-12-01",
+  "as_of": "2026-12-06",
+  "who": "Claude for Apple Watch is available on Free, Pro, Max, Ultra, Team, and Enterprise plans. On Enterprise, it's off by default at launch, and an owner can turn it on. It isn't available to some organizations, including those that have enabled HIPAA.",
+  "how_to_try": "Update Claude on your iPhone, then open Claude on your watch with your iPhone nearby. If Claude doesn't appear on your watch, install it from the Watch app on your iPhone.",
+  "angle": "news",
+  "org": "Anthropic",
+  "evergreen": false,
+  "not_affiliated": "Independent channel, not affiliated with any AI company."
+ },
+ "endcard_line": "Comment WATCH for the link",
+ "ig_keyword_line": "Comment Watch for the link."
+}

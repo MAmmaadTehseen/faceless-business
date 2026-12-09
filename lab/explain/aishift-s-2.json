@@ -1,0 +1,260 @@
+{
+ "id": "aishift-s-2",
+ "channel": "aishift",
+ "channel_name": "AI Shift Daily",
+ "topic": "Google: opt out of AI training, keep your history",
+ "format": "howto",
+ "title": "Google Search Services History: Opt Out of AI Training, Keep History",
+ "description": "Google is rolling out a new model training control for Search Services History. It is rolling out globally over the coming months, so it may not be in your account yet. Source: Google. We are independent and not affiliated with Google.\n\nAs of 6 Dec 2026, from Google's own page (30 Nov 2026): https://blog.google/products-and-platforms/products/search/search-services-history-controls/\nOfficial links and the full summary: https://hub.ammaad.online/go/google-ai-training-opt-out?src=yt_desc\n\nIndependent channel, not affiliated with any AI company. Narration is AI-generated.",
+ "hashtags": [
+  "#shorts",
+  "#Google",
+  "#AI",
+  "#privacy",
+  "#GoogleSearch",
+  "#aitips"
+ ],
+ "sources": [
+  {
+   "name": "Google: We're rolling out a new model training control for Search Services History.",
+   "url": "https://blog.google/products-and-platforms/products/search/search-services-history-controls/",
+   "publisher": "Google, 30 Nov 2026"
+  }
+ ],
+ "hook_title": "Google's new AI training control",
+ "beats": [
+  {
+   "say": "This is Google's new AI training control for Search history.",
+   "visual": {
+    "type": "hook",
+    "icon": "gear",
+    "badge": "ROLLING OUT"
+   }
+  },
+  {
+   "say": "Google is rolling out a new training control for Search Services History.",
+   "visual": {
+    "type": "icon",
+    "icon": "gear",
+    "label": "A new training control"
+   }
+  },
+  {
+   "say": "Keep history on. Opt out of future activity training generative AI models.",
+   "visual": {
+    "type": "quote",
+    "text": "more granular control over your data",
+    "ref": "Google"
+   }
+  },
+  {
+   "say": "Rolling out globally over the coming months, so it may not be in your account yet.",
+   "visual": {
+    "type": "icon",
+    "icon": "phone",
+    "label": "Not in every account yet"
+   }
+  },
+  {
+   "say": "Visit your Search Services History page to review your settings. Follow for AI updates you can actually use.",
+   "visual": {
+    "type": "takeaway",
+    "text": "Keep history on, opt out of AI training"
+   }
+  }
+ ],
+ "icons": {
+  "gear": {
+   "label": "settings gear",
+   "shapes": [
+    {
+     "t": "ellipse",
+     "fill": "#101216",
+     "opacity": 0.55,
+     "cx": 100,
+     "cy": 176,
+     "rx": 62,
+     "ry": 11
+    },
+    {
+     "t": "polygon",
+     "fill": "#C8CDD4",
+     "stroke": "#2B2F36",
+     "sw": 5,
+     "points": "146.2,80.9 167.2,89.4 167.2,110.6 146.2,119.1 155,140 140,155 119.1,146.2 110.6,167.2 89.4,167.2 80.9,146.2 60,155 45,140 53.8,119.1 32.8,110.6 32.8,89.4 53.8,80.9 45,60 60,45 80.9,53.8 89.4,32.8 110.6,32.8 119.1,53.8 140,45 155,60",
+     "anim": "spin"
+    },
+    {
+     "t": "circle",
+     "fill": "#AEB4BC",
+     "cx": 100,
+     "cy": 100,
+     "r": 48
+    },
+    {
+     "t": "path",
+     "fill": "#9AA1AA",
+     "d": "M148 100 A48 48 0 0 1 100 148 L100 124 A24 24 0 0 0 124 100 Z"
+    },
+    {
+     "t": "circle",
+     "fill": "#15181D",
+     "stroke": "#2B2F36",
+     "sw": 5,
+     "cx": 100,
+     "cy": 100,
+     "r": 24
+    },
+    {
+     "t": "ellipse",
+     "fill": "#E9EDF2",
+     "opacity": 0.85,
+     "cx": 70,
+     "cy": 72,
+     "rx": 12,
+     "ry": 6
+    }
+   ]
+  },
+  "phone": {
+   "shapes": [
+    {
+     "t": "ellipse",
+     "fill": "#000000",
+     "opacity": 0.35,
+     "cx": 100,
+     "cy": 184,
+     "rx": 70,
+     "ry": 10
+    },
+    {
+     "t": "rect",
+     "fill": "#2E3440",
+     "x": 40,
+     "y": 22,
+     "w": 120,
+     "h": 158,
+     "rx": 22
+    },
+    {
+     "t": "path",
+     "fill": "none",
+     "stroke": "#1B202A",
+     "sw": 5,
+     "d": "M40 44 Q40 22 62 22 H138 Q160 22 160 44 V158 Q160 180 138 180 H62 Q40 180 40 158 Z"
+    },
+    {
+     "t": "rect",
+     "fill": "#0D1117",
+     "x": 50,
+     "y": 44,
+     "w": 100,
+     "h": 112,
+     "rx": 8
+    },
+    {
+     "t": "rect",
+     "fill": "#161D2A",
+     "x": 50,
+     "y": 140,
+     "w": 100,
+     "h": 16,
+     "rx": 8
+    },
+    {
+     "t": "rect",
+     "fill": "#3B4252",
+     "x": 80,
+     "y": 30,
+     "w": 40,
+     "h": 7,
+     "rx": 3.5
+    },
+    {
+     "t": "circle",
+     "fill": "#5A6272",
+     "cx": 100,
+     "cy": 169,
+     "r": 8
+    },
+    {
+     "t": "circle",
+     "fill": "#0D1117",
+     "cx": 100,
+     "cy": 169,
+     "r": 4
+    },
+    {
+     "t": "rect",
+     "fill": "#4C566A",
+     "x": 50,
+     "y": 44,
+     "w": 9,
+     "h": 112,
+     "rx": 4
+    },
+    {
+     "t": "rect",
+     "fill": "#8892A6",
+     "x": 52,
+     "y": 46,
+     "w": 3,
+     "h": 70,
+     "rx": 1.5
+    },
+    {
+     "t": "circle",
+     "fill": "#8892A6",
+     "cx": 100,
+     "cy": 33.5,
+     "r": 2,
+     "anim": "pulse"
+    }
+   ]
+  }
+ },
+ "facts": [
+  {
+   "claim": "Google says it is rolling out a new model training control for Search Services History.",
+   "source_name": "Google",
+   "source_url": "https://blog.google/products-and-platforms/products/search/search-services-history-controls/",
+   "quote": "We're rolling out a new model training control for Search Services History"
+  },
+  {
+   "claim": "The new setting gives you more granular control over your data.",
+   "source_name": "Google",
+   "source_url": "https://blog.google/products-and-platforms/products/search/search-services-history-controls/",
+   "quote": "a new setting that gives you more granular control over your data"
+  },
+  {
+   "claim": "You can keep Search Services History on and opt out of your future activity in Search services, including Google Search, Maps and Shopping, being used to train generative AI models.",
+   "source_name": "Google",
+   "source_url": "https://blog.google/products-and-platforms/products/search/search-services-history-controls/",
+   "quote": "you can keep your Search Services History on and opt out of having your future activity in Search services (including Google Search, Maps, and Shopping) used to train generative AI models"
+  },
+  {
+   "claim": "The setting is rolling out globally over the coming months, so it may not be in your account yet.",
+   "source_name": "Google",
+   "source_url": "https://blog.google/products-and-platforms/products/search/search-services-history-controls/",
+   "quote": "This new setting will be rolling out globally over the coming months."
+  }
+ ],
+ "quran": null,
+ "accent2": "#FF7A59",
+ "end_question": "Will you opt out of AI training?",
+ "aishift": {
+  "keyword": "OPTOUT",
+  "slug": "google-ai-training-opt-out",
+  "hub_url": "https://hub.ammaad.online/go/google-ai-training-opt-out",
+  "item_url": "https://blog.google/products-and-platforms/products/search/search-services-history-controls/",
+  "item_title": "We're rolling out a new model training control for Search Services History.",
+  "source_date": "2026-11-30",
+  "as_of": "2026-12-06",
+  "who": "The page says the new setting will be rolling out globally over the coming months.",
+  "how_to_try": "To review and manage your settings, visit your Search Services History page.",
+  "angle": "howto",
+  "org": "Google",
+  "evergreen": false,
+  "not_affiliated": "Independent channel, not affiliated with any AI company."
+ }
+}

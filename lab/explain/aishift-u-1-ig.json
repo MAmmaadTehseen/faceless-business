@@ -1,0 +1,282 @@
+{
+ "id": "aishift-u-1-ig",
+ "channel": "aishift",
+ "channel_name": "AI Shift Daily",
+ "topic": "Dots, ChatGPT's proactive assistant, now for Plus users worldwide",
+ "format": "news",
+ "title": "ChatGPT dots: proactive assistants coming to Plus worldwide",
+ "description": "OpenAI is bringing dots, proactive personal assistants, to ChatGPT Plus worldwide, according to its own page. You can see what your dot is working on. Independent channel, not affiliated with OpenAI.\n\nSources:\n- OpenAI (2 Dec 2026): https://openai.com/index/bringing-dots-to-more-people-in-chatgpt\n\nAs of 6 Dec 2026. Official links and the full summary: https://hub.ammaad.online/go/chatgpt-dots-plus-worldwide?utm_source=yt_desc\n\nIndependent channel, not affiliated with any AI company. Narration is AI-generated.",
+ "hashtags": [
+  "#shorts",
+  "#ChatGPT",
+  "#OpenAI",
+  "#AItools",
+  "#AIupdates"
+ ],
+ "sources": [
+  {
+   "name": "OpenAI: Bringing dots to more people in ChatGPT",
+   "url": "https://openai.com/index/bringing-dots-to-more-people-in-chatgpt",
+   "publisher": "OpenAI, 2 Dec 2026"
+  }
+ ],
+ "hook_title": "What are ChatGPT's dots?",
+ "beats": [
+  {
+   "say": "Meet dots, ChatGPT's proactive assistants.",
+   "visual": {
+    "type": "hook",
+    "icon": "phone",
+    "badge": "PLUS"
+   }
+  },
+  {
+   "say": "OpenAI is bringing dots to ChatGPT Plus worldwide.",
+   "visual": {
+    "type": "quote",
+    "text": "We're bringing dots to ChatGPT Plus worldwide",
+    "ref": "OpenAI"
+   }
+  },
+  {
+   "say": "A dot can take on ongoing responsibilities.",
+   "visual": {
+    "type": "icon",
+    "icon": "folder",
+    "label": "Ongoing responsibilities"
+   }
+  },
+  {
+   "say": "In OpenAI's example, a dot checks a store's price-match policy. Then it starts a refund request once you approve.",
+   "visual": {
+    "type": "quote",
+    "text": "check the store's price-match policy, and start a refund request once you approve.",
+    "ref": "OpenAI"
+   }
+  },
+  {
+   "say": "You can see what your dot is working on and watching. Comment Dots for the link.",
+   "visual": {
+    "type": "takeaway",
+    "text": "See what your dot is working on."
+   }
+  }
+ ],
+ "icons": {
+  "phone": {
+   "shapes": [
+    {
+     "t": "ellipse",
+     "fill": "#000000",
+     "opacity": 0.35,
+     "cx": 100,
+     "cy": 184,
+     "rx": 70,
+     "ry": 10
+    },
+    {
+     "t": "rect",
+     "fill": "#2E3440",
+     "x": 40,
+     "y": 22,
+     "w": 120,
+     "h": 158,
+     "rx": 22
+    },
+    {
+     "t": "path",
+     "fill": "none",
+     "stroke": "#1B202A",
+     "sw": 5,
+     "d": "M40 44 Q40 22 62 22 H138 Q160 22 160 44 V158 Q160 180 138 180 H62 Q40 180 40 158 Z"
+    },
+    {
+     "t": "rect",
+     "fill": "#0D1117",
+     "x": 50,
+     "y": 44,
+     "w": 100,
+     "h": 112,
+     "rx": 8
+    },
+    {
+     "t": "rect",
+     "fill": "#161D2A",
+     "x": 50,
+     "y": 140,
+     "w": 100,
+     "h": 16,
+     "rx": 8
+    },
+    {
+     "t": "rect",
+     "fill": "#3B4252",
+     "x": 80,
+     "y": 30,
+     "w": 40,
+     "h": 7,
+     "rx": 3.5
+    },
+    {
+     "t": "circle",
+     "fill": "#5A6272",
+     "cx": 100,
+     "cy": 169,
+     "r": 8
+    },
+    {
+     "t": "circle",
+     "fill": "#0D1117",
+     "cx": 100,
+     "cy": 169,
+     "r": 4
+    },
+    {
+     "t": "rect",
+     "fill": "#4C566A",
+     "x": 50,
+     "y": 44,
+     "w": 9,
+     "h": 112,
+     "rx": 4
+    },
+    {
+     "t": "rect",
+     "fill": "#8892A6",
+     "x": 52,
+     "y": 46,
+     "w": 3,
+     "h": 70,
+     "rx": 1.5
+    },
+    {
+     "t": "circle",
+     "fill": "#8892A6",
+     "cx": 100,
+     "cy": 33.5,
+     "r": 2,
+     "anim": "pulse"
+    }
+   ]
+  },
+  "folder": {
+   "shapes": [
+    {
+     "t": "ellipse",
+     "fill": "#000000",
+     "opacity": 0.35,
+     "cx": 100,
+     "cy": 180,
+     "rx": 72,
+     "ry": 12
+    },
+    {
+     "t": "path",
+     "fill": "#E8B96B",
+     "d": "M40 55 L40 40 Q40 34 46 34 L78 34 L88 46 L154 46 Q160 46 160 52 L160 55 Z"
+    },
+    {
+     "t": "path",
+     "fill": "#F5C97B",
+     "d": "M40 55 L160 55 L160 160 Q160 166 154 166 L46 166 Q40 166 40 160 Z"
+    },
+    {
+     "t": "path",
+     "fill": "#D9A253",
+     "d": "M142 55 L160 55 L160 160 Q160 166 154 166 L142 166 Z"
+    },
+    {
+     "t": "path",
+     "fill": "#D9A253",
+     "d": "M40 55 L52 55 L52 166 L46 166 Q40 166 40 160 Z"
+    },
+    {
+     "t": "path",
+     "fill": "#FBE3B0",
+     "d": "M58 66 L134 66 Q138 66 138 70 L138 76 Q138 80 134 80 L58 80 Q54 80 54 76 L54 70 Q54 66 58 66 Z"
+    },
+    {
+     "t": "rect",
+     "fill": "#FBE3B0",
+     "x": 54,
+     "y": 92,
+     "w": 84,
+     "h": 8,
+     "rx": 4,
+     "anim": "pulse"
+    },
+    {
+     "t": "rect",
+     "fill": "#EFD39A",
+     "x": 54,
+     "y": 108,
+     "w": 60,
+     "h": 8,
+     "rx": 4
+    },
+    {
+     "t": "rect",
+     "fill": "#EFD39A",
+     "x": 54,
+     "y": 124,
+     "w": 70,
+     "h": 8,
+     "rx": 4
+    },
+    {
+     "t": "path",
+     "fill": "none",
+     "stroke": "#7A4A1E",
+     "sw": 5,
+     "d": "M46 34 L78 34 L88 46 L154 46 Q162 46 162 54 L162 160 Q162 168 154 168 L46 168 Q38 168 38 160 L38 40 Q38 34 44 34 Z"
+    }
+   ]
+  }
+ },
+ "facts": [
+  {
+   "claim": "OpenAI is bringing dots to ChatGPT Plus worldwide.",
+   "source_name": "OpenAI",
+   "source_url": "https://openai.com/index/bringing-dots-to-more-people-in-chatgpt",
+   "quote": "We’re bringing dots to ChatGPT Plus worldwide and expanding availability across plans to the European Economic Area (EEA), the UK, and Switzerland."
+  },
+  {
+   "claim": "Dots are proactive personal assistants that can take on ongoing responsibilities.",
+   "source_name": "OpenAI",
+   "source_url": "https://openai.com/index/bringing-dots-to-more-people-in-chatgpt",
+   "quote": "Dots are remarkably capable, proactive personal assistants that can take on ongoing responsibilities."
+  },
+  {
+   "claim": "In the page's example, a dot checks a store's price-match policy and starts a refund request once you approve.",
+   "source_name": "OpenAI",
+   "source_url": "https://openai.com/index/bringing-dots-to-more-people-in-chatgpt",
+   "quote": "Notice that a TV you bought a few weeks ago is on sale for $300 cheaper, check the store’s price-match policy, and start a refund request once you approve."
+  },
+  {
+   "claim": "You can see what your dot is working on and what it is watching in the background.",
+   "source_name": "OpenAI",
+   "source_url": "https://openai.com/index/bringing-dots-to-more-people-in-chatgpt",
+   "quote": "Tap your dot’s profile in the ChatGPT app to see what’s in progress across ChatGPT, Slack, and text, and what your dot is keeping an eye on in the background."
+  }
+ ],
+ "quran": null,
+ "accent2": "#FF8A5B",
+ "end_question": "",
+ "aishift": {
+  "keyword": "DOTS",
+  "slug": "chatgpt-dots-plus-worldwide",
+  "hub_url": "https://hub.ammaad.online/go/chatgpt-dots-plus-worldwide",
+  "item_url": "https://openai.com/index/bringing-dots-to-more-people-in-chatgpt",
+  "item_title": "Bringing dots to more people in ChatGPT",
+  "source_date": "2026-12-02",
+  "as_of": "2026-12-06",
+  "who": "As of the page dated December 2, 2026: ChatGPT Plus worldwide. Dots are now available globally on Plus, Pro, Business Standard, and Business Premium plans and are enabled by default on ChatGPT Enterprise.",
+  "how_to_try": "Tap your dot’s profile in the ChatGPT app to see what’s in progress and what your dot is keeping an eye on in the background.",
+  "angle": "news",
+  "org": "OpenAI",
+  "evergreen": false,
+  "not_affiliated": "Independent channel, not affiliated with any AI company."
+ },
+ "endcard_line": "Comment DOTS for the link",
+ "ig_keyword_line": "Comment Dots for the link."
+}
