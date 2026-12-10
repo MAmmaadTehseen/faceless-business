@@ -225,7 +225,7 @@ def our_channel(key: str, yt, ya, units: Units, since: datetime, sb: Supa | None
                 v.update({f"an_{k}": val for k, val in d.items()})
     # channel-level traffic sources for Shorts in the window
     traffic = {}
-    for filt in ({"filters": "creatorContentType==SHORTS"}, {}):   # the filter is not accepted for every report
+    for filt in ({},):   # creatorContentType==SHORTS is rejected for this report (checked 2026-12-10): all content
         try:
             an_calls += 1
             res = ya.reports().query(ids="channel==MINE", startDate=start, endDate=today.isoformat(), metrics="views",
@@ -637,6 +637,15 @@ def experiments(ours, an, bench) -> list[str]:
     """Rule-based next experiments; the weekly loop re-derives these from fresh numbers."""
     ideas = []
     top, rest = an["top"], an["rest"]
+    eng = [(v["an_engagedViews"] / v["an_views"]) for v in ours if v.get("an_engagedViews") is not None and v.get("an_views")]
+    if eng and med(eng) < TARGETS["engaged_ratio"]:
+        ideas.append(f"Swipe-away is the bottleneck: median engaged/views {med(eng):.0%} (target {TARGETS['engaged_ratio']:.0%}). "
+                     "Test a new first 1.5 s (moving subject + on-screen question, no logo/title card) on half of each channel's Shorts.")
+    plate = [v for v in ours if v.get("views_24h") and v["views"] >= 500 and v["age_days"] >= 3 and v["views_24h"] / v["views"] > 0.8]
+    if len(plate) >= 5:
+        ideas.append(f"First-pool plateau: {len(plate)} Shorts got >80% of their views in 24 h and then stopped (around "
+                     f"{fmt(med([v['views'] for v in plate]))} views). The next pool needs higher avg view % and loops; "
+                     "test seamless loop endings and shorter cuts on these formats.")
     if top["median_avg_pct"] and rest["median_avg_pct"] and top["median_avg_pct"] - rest["median_avg_pct"] > 5:
         ideas.append(f"Retention gate: top 20% hold {top['median_avg_pct']:.0f}% avg view vs {rest['median_avg_pct']:.0f}% for the rest. "
                      "Add a pre-publish 'predicted hold' check (first-line hook score + length) and A/B two openings per channel.")
@@ -694,7 +703,9 @@ def report(out: Path, chans: dict, ours: list[dict], an: dict, bv: list[dict], b
                     "avd": med([v.get("an_averageViewDuration") for v in vs]),
                     "engaged": med([(v["an_engagedViews"] / v["an_views"]) if v.get("an_engagedViews") is not None and v.get("an_views") else None for v in vs]),
                     "feed_share": (tr.get("SHORTS", 0) / tot) if tot else None,
-                    "seconds": med([v["seconds"] for v in vs]), "subs": info.get("subs")}
+                    "seconds": med([v["seconds"] for v in vs]), "subs": info.get("subs"),
+                    "first24_share": med([v["views_24h"] / v["views"] for v in vs if v.get("views_24h") and v["views"] and v["age_days"] >= 3]),
+                    "hit_rate_10k": (sum(v["views"] >= 10_000 for v in vs) / len(vs)) if vs else None}
         p = per[key]
         L.append(f"| {key} | {fmt(p['subs'])} | {p['n']} | {p['lab_n']} | {fmt(p['lab_median'])} | {fmt(p['lab_avg_pct'], 1)} | {fmt(p['median_views'])} | {fmt(p['median_72h'])} | "
                  f"{fmt(best['views']) if best else '-'} | {p['hit_10k']} | {fmt(p['avg_pct'], 1)} | {fmt(p['avd'], 1)} | "
@@ -704,13 +715,24 @@ def report(out: Path, chans: dict, ours: list[dict], an: dict, bv: list[dict], b
         b = per[key]["best"]
         if b:
             L.append(f"- {key}: {b['views']:,} views - \"{b['title']}\" (https://youtube.com/shorts/{b['id']})")
-    L += ["", "Channel traffic sources (Shorts, views in window):"]
+    L += ["", "Channel traffic sources (all content on the channel, views in window; SHORTS = Shorts feed):"]
     for key in CHANNELS:
         tr = (chans.get(key) or {}).get("traffic") or {}
         tot = sum(tr.values()) or 0
         if tot:
             top = sorted(tr.items(), key=lambda kv: -kv[1])[:5]
             L.append(f"- {key}: " + ", ".join(f"{k} {v / tot:.0%}" for k, v in top) + f" (total {tot:,})")
+    L += ["", "### Targets (avg view % is lab Shorts only; '(below)' = under target)", "",
+          "| channel | median views 72h (target 1,000) | avg view % lab (target 85) | engaged/views (target 60%) | Shorts-feed share (target 80%) | >=10k rate (target 10%) | share of views in first 24 h |",
+          "|---|---|---|---|---|---|---|"]
+
+    def mark(x, t, nd=0, pct=False):
+        return "-" if x is None else (fmt(x, nd, pct) + ("" if x >= t else " (below)"))
+    for key in CHANNELS:
+        p = per[key]
+        L.append(f"| {key} | {mark(p['median_72h'], TARGETS['median_views_72h'])} | {mark(p['lab_avg_pct'], TARGETS['avg_view_pct'], 1)} | "
+                 f"{mark(p['engaged'], TARGETS['engaged_ratio'], 0, True)} | {mark(p['feed_share'], TARGETS['shorts_feed_share'], 0, True)} | "
+                 f"{mark(p['hit_rate_10k'], TARGETS['hit_rate_10k'], 0, True)} | {fmt(p['first24_share'], 0, True)} |")
     if prev:
         L += ["", "### Week over week"]
         for key in CHANNELS:
