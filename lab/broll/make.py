@@ -157,7 +157,7 @@ def main():
     ap.add_argument("--channel", default="escapevelocity")
     a = ap.parse_args()
     d = json.loads(Path(a.input).read_text())
-    out = Path(a.out)
+    out = Path(a.out).resolve()
     (out / "clips").mkdir(parents=True, exist_ok=True)
     cache = out / "cache"
     cli = Client(out, max_usd=0.05)       # LunaRoute only: zero marginal cost; any Claude call would trip this
