@@ -454,7 +454,9 @@ def benchmark(yt, units: Units, n_searches: int, since: datetime, quota_ok: bool
     if not quota_ok or n_searches <= 0:
         return {"skipped": True, "videos": [], "channels": {}}
     found = {}
-    for label, ours, q in QUERIES[:n_searches]:
+    # Weekly runs use a few searches: rotate through the query list by ISO week so every niche is covered.
+    start = (datetime.now(timezone.utc).isocalendar()[1] * n_searches) % len(QUERIES) if n_searches < len(QUERIES) else 0
+    for label, ours, q in (QUERIES[start:] + QUERIES[:start])[:n_searches]:
         if not units.spend("search.list", 100):
             break
         try:
@@ -650,17 +652,17 @@ def experiments(ours, an, bench) -> list[str]:
         ideas.append(f"Retention gate: top 20% hold {top['median_avg_pct']:.0f}% avg view vs {rest['median_avg_pct']:.0f}% for the rest. "
                      "Add a pre-publish 'predicted hold' check (first-line hook score + length) and A/B two openings per channel.")
     best_len = max(an["length"].items(), key=lambda kv: (kv[1]["median_rel"] or 0) if kv[1]["n"] >= 3 else -1, default=None)
-    if best_len:
+    if best_len and (best_len[1]["median_rel"] or 0) >= 1.15:   # ignore noise-level differences
         ideas.append(f"Length test: '{best_len[0]}' Shorts score best relative to their channel median "
                      f"(n={best_len[1]['n']}, rel {fmt(best_len[1]['median_rel'], 2)}). Run 2 weeks with half the Shorts "
                      "of each explain channel cut to that band.")
     hr = [(k, v) for k, v in an["hour_rel"].items() if v[0] >= 3]
-    if len(hr) >= 2:
+    if len(hr) >= 2 and (max(v[1] or 0 for _, v in hr) >= 1.15):
         k, v = max(hr, key=lambda kv: kv[1][1] or 0)
         ideas.append(f"Time test: Shorts published {k:02d}-{k + 3:02d} UTC score {fmt(v[1], 2)}x channel median (n={v[0]}). "
                      "Rotate one daily slot per channel into that window for 2 weeks.")
     hk = [(k, v) for k, v in an["hook_rel"].items() if v[0] >= 3]
-    if hk:
+    if hk and max(v[1] or 0 for _, v in hk) >= 1.15:
         k, v = max(hk, key=lambda kv: kv[1][1] or 0)
         ideas.append(f"Hook test: '{k}' openings score {fmt(v[1], 2)}x channel median (n={v[0]}). "
                      "Alternate hook types per channel (ABAB by day) and compare avg view % at 72 h.")
