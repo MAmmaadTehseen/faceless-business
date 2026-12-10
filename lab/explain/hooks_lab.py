@@ -59,6 +59,8 @@ def rule_errors(lines: list[str], facts_text: str) -> list[str]:
         errs.append(f"{n} words (need {MIN_WORDS}-{MAX_WORDS})")
     if words(lines[0]) > FIRST_MAX:
         errs.append(f"first line has {words(lines[0])} words (max {FIRST_MAX})")
+    if not re.search(r"[.?!]$", lines[-1]):
+        errs.append("last line is not a complete sentence (ends without . ? !)")
     if re.search(r"\bdid you know\b", full, re.I):
         errs.append("uses 'Did you know'")
     extra = nums(full) - nums(facts_text)
@@ -81,9 +83,10 @@ def write_prompt(d: dict, feedback: str = "") -> str:
         "from the facts. Never 'Did you know', never a yes/no question, no throat-clearing ('In 1968...', 'Meet...').\n"
         f"- Total {MIN_WORDS}-{MAX_WORDS} words including everything (count them; about 15-18 seconds).\n"
         "- Hold the payoff (the answer the hook promises) until after about 60% of the words.\n"
-        "- The LAST line must loop back into line 1 so a replay feels seamless: it ends on a phrase that line 1 "
-        "completes or answers when the video restarts (e.g. last line '...and that is why' -> line 1 'Three men "
-        "saw what no one had.'). No closing summary.\n"
+        "- The LAST line must loop back into line 1 so a replay feels seamless: it is a COMPLETE sentence ending "
+        "in . ? or ! that echoes line 1's key number, name or phrase, so hearing line 1 again right after it "
+        "sounds like the natural next beat (e.g. last line 'That is how 3 men got 110 kilometres from the Moon.' -> "
+        "line 1 '110 kilometres. That close.'). Never a dangling fragment, never a closing summary.\n"
         f"- A follow line ('{CTA}') only if it still fits inside {MAX_WORDS} words AND the loop still works; it "
         "may go just before the final loop line. Leave it out rather than break the budget.\n"
         "- Every sentence adds a fact or tension. No filler, no emoji, no em dashes.\n"
@@ -102,7 +105,8 @@ def score_prompt(d: dict, cands: list[dict]) -> str:
         "the last line loop back into the first?\n"
         "- faithful: 10 = every claim is in the facts list exactly; lower for stretched wording.\n"
         "reject = true if ANY claim, number, date, name, cause or superlative is not supported by the facts list "
-        "(list those phrases in unsupported). Be strict: 'the farthest' needs a fact saying so. why: one sentence.")
+        "(list those phrases in unsupported). Be strict: 'the farthest' needs a fact saying so. A last line that is "
+        "cut off or does not make sense on its own caps clarity at 4. why: one sentence.")
 
 
 def run_video(cli: Client, d: dict) -> dict:
@@ -110,7 +114,7 @@ def run_video(cli: Client, d: dict) -> dict:
     pool: list[dict] = []
     feedback = ""
     for rnd in range(2):
-        out = cli.json_step("hooks_write", write_prompt(d, feedback), WRITE_SCHEMA, max_tokens=4000)
+        out = cli.json_step("hooks_write", write_prompt(d, feedback), WRITE_SCHEMA, max_tokens=8000)
         for c in out["candidates"]:
             lines = [ln.strip() for ln in c["lines"] if ln.strip()]
             if not lines:
@@ -133,7 +137,8 @@ def run_video(cli: Client, d: dict) -> dict:
     for c in ok:
         s = c.get("score")
         c["total"] = None if not s or s["reject"] else round(s["hook"] * 0.5 + s["clarity"] * 0.25 + s["faithful"] * 0.25, 2)
-    ranked = sorted([c for c in ok if c["total"] is not None], key=lambda c: (-c["total"], -c["score"]["hook"]))
+    # a broken payoff or loop (clarity < 6) never wins on hook strength alone
+    ranked = sorted([c for c in ok if c["total"] is not None and c["score"]["clarity"] >= 6], key=lambda c: (-c["total"], -c["score"]["hook"]))
     orig = d["narration"]
     return {"id": d.get("id"), "title": d["title"],
             "original": {"lines": orig, "words": words(" ".join(orig)), "first_line_words": words(orig[0])},
