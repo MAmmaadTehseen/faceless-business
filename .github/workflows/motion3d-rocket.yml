@@ -1,0 +1,61 @@
+name: motion3d-rocket
+# Real-motion 3D showcase Short (Escape Velocity, Apollo 8): samples only. NOTHING is posted, no database, no model calls,
+# no paid service. Runs on GitHub, never on the laptop. Push trigger limited to this branch.
+on:
+  push:
+    branches: ["claude/motion3d-rocket"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: motion3d-rocket
+  cancel-in-progress: true
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      HF_HOME: ${{ github.workspace }}/.hf
+      PYTHON_DOTENV_DISABLED: "1"
+      REMOTION_GL: swangle
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm, cache-dependency-path: motion/package-lock.json }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg espeak-ng fonts-dejavu-core >/dev/null
+      - name: Python packages
+        run: |
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q kokoro misaki soundfile numpy scipy pillow
+      - uses: actions/cache@v4
+        with: { path: .hf, key: motion3d-hf-v1 }
+      - name: Remotion + three
+        working-directory: motion
+        run: npm ci && npx remotion browser ensure
+      - name: Type check (informational)
+        working-directory: motion
+        continue-on-error: true
+        run: npx tsc --noEmit -p . 2>&1 | grep -E "launch3d|Launch3D" | head -60 || true
+      - name: Assets (NASA public domain textures, pinned URLs)
+        run: python lab/motion3d/assets.py --manifest lab/out/launch3d/manifest.json
+      - name: Render
+        run: |
+          nproc; free -g
+          python lab/motion3d/make_launch.py --input lab/broll/inputs/ev1.json --out lab/out/launch3d --concurrency 3
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: launch3d-apollo8
+          retention-days: 14
+          path: |
+            lab/out/launch3d/final.mp4
+            lab/out/launch3d/sheet.jpg
+            lab/out/launch3d/stills_sheet.jpg
+            lab/out/launch3d/stills/
+            lab/out/launch3d/report.json
+            lab/out/launch3d/shots.json
+            lab/out/launch3d/props.json
+            lab/out/launch3d/manifest.json
+            lab/motion3d/ASSETS.json
