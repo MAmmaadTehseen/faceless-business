@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        engine: [kokoro, chatterbox, orpheus, pocket, qwen3, neutts, gemini]
+        engine: [kokoro, chatterbox, orpheus, pocket, qwen3, gemini]
     env:
       HF_HOME: ${{ github.workspace }}/.hf
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}

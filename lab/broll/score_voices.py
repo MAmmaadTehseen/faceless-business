@@ -121,7 +121,7 @@ def main():
             mos = float(mos_model.predict(input_path=str(wav16), device="cpu"))
         except TypeError:
             mos = float(mos_model.predict(input_path=str(wav16)))
-        segs, _ = asr.transcribe(str(wav16), word_timestamps=True, beam_size=5)
+        segs, _ = asr.transcribe(y.astype(np.float32), word_timestamps=True, beam_size=5)   # array, not path: PyAV version clash
         ws = [w for s in segs for w in (s.words or [])]
         hyp = words(" ".join(w.word for w in ws))
         err, wrong = wer(ref, hyp)
