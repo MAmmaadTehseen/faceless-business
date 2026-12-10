@@ -45,7 +45,13 @@ FPS = 30
 FONT = REPO / "assets/fonts/ofl/Poppins-ExtraBold.ttf"
 NPX = shutil.which("npx") or "npx"
 MOTION = REPO / "motion"
-ACCENT = {"escapevelocity": "#22D3EE"}
+def accent(channel: str) -> str:
+    cfg = json.loads((LAB / "assets/endcard.json").read_text())
+    c = cfg.get(channel)
+    return c.get("accent", "#22D3EE") if isinstance(c, dict) else "#22D3EE"
+
+
+BANNED_CALLOUTS = {"FOLLOW", "SUBSCRIBE", "LIKE", "COMMENT", "SHARE"}
 
 VOICE_PROMPT = ("# AUDIO PROFILE: A documentary narrator in his thirties, telling a friend an amazing true story.\n"
                 "## THE SCENE: A quiet studio. He is genuinely fascinated by space history and it shows.\n"
@@ -156,14 +162,15 @@ Verified facts (the pictures must never contradict them):
 {facts}
 
 For each shot write `prompt`: one concrete scene description (25-60 words) of exactly what the narrator says at that
-moment: the real spacecraft, rocket, planet, place or object, its correct shape and era, where the camera is, the
-lighting, foreground and background layers (depth makes the camera move look real). Be historically and physically
-accurate: e.g. Apollo 8 ORBITED the Moon and never landed (no lunar module, no astronauts on the surface); Apollo
-used a Saturn V rocket (white, black roll pattern), Splashdown means a capsule floating in the ocean.
+moment: the real subject (animal, machine, place, object, event), its correct anatomy/shape/era, where the camera
+is, the lighting, and clear foreground, midground and background layers (depth makes the camera move look real).
+Be scientifically and historically accurate; when the narration describes a process or mechanism, show a clear
+cut-away or close-up of exactly that step. Things that only orbit never land; a star is a glowing sphere, never a
+five-pointed shape; animals have their real anatomy. Never draw symbols, icons, emoji, diagrams with labels or text.
 `must_not_show`: the most likely wrong thing to avoid in that shot.
 Consecutive shots must differ (different subject, angle or distance). Never ask for text, logos or real faces.
 For each sentence also give `callout`: 1-3 words shown big when said, the key NUMBER with unit or a NAME exactly as
-in the sentence (empty when none), and `callout_word`: the spoken word where it pops.
+in the sentence (empty when none; never a call to action like follow/subscribe), and `callout_word`: the spoken word where it pops.
 Return JSON only: {{"sentences": [{{"shots": [{{"prompt": "...", "must_not_show": "..."}}], "callout": "...", "callout_word": "..."}}]}}
 with exactly {len(timings)} sentences."""
 
@@ -190,7 +197,42 @@ def contact_sheet(tiles: list[Path], labels: list[str], dst: Path) -> Path:
     return dst
 
 
+ONE_SCHEMA = {"type": "object", "required": ["ok"], "properties": {
+    "ok": {"type": "boolean"}, "problem": {"type": "string"}, "fix": {"type": "string"}}}
+
+
+def check_one(cli: Client, d: dict, s: dict) -> dict:
+    """One picture at full detail (a contact sheet at 300 px missed a lunar lander in an orbit-only shot)."""
+    small = s["img"].with_suffix(".check.jpg")
+    Image.open(s["img"]).convert("RGB").resize((576, 1008)).save(small, quality=88)
+    facts = "\n".join(f"- {f['claim']}" for f in d.get("facts", []))
+    prompt = f"""A picture for an animated Short "{d['title']}". Verified facts:
+{facts}
+The narrator is saying: "{s['sentence']}"
+The picture was meant to show: {s['prompt'][:300]}
+It must NOT show: {s.get('must_not_show', '')}
+Be strict. ok=false if ANY of these is true:
+1. it contradicts a fact or the narration (wrong object, era, place; an event that did not happen, e.g. a landing on an
+   orbit-only mission; wrong animal anatomy or behaviour; a mechanism drawn in a way that would not work);
+2. it shows a symbol, icon, emoji, logo, cartoon five-pointed star, arrow, label, letters, numbers or any text;
+3. it is blurry, unfinished, smeared, low detail, or has deformed or extra limbs/parts;
+4. it shows a realistic human face looking at the camera, or the "must not show" thing;
+5. the subject is too small or unclear to recognise on a phone.
+Otherwise ok=true (stylised 3D animation is the intended look). When ok=false give `problem` (short) and `fix`: a
+corrected scene description of 25-60 words that avoids the problem.
+Return JSON only: {{"ok": true/false, "problem": "...", "fix": "..."}}"""
+    try:
+        return cli.json_step("anim_check", prompt, ONE_SCHEMA, images=[small], max_tokens=700)
+    except Exception as e:
+        return {"ok": True, "problem": f"check error: {str(e)[:80]}"}
+
+
 def check_images(cli: Client, d: dict, shots: list[dict], out: Path, tag: str) -> list[dict]:
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        return list(pool.map(lambda s: check_one(cli, d, s), shots))
+
+
+def _unused_sheet_check(cli: Client, d: dict, shots: list[dict], out: Path, tag: str) -> list[dict]:
     """One vision call over a sheet of every picture; returns per-shot verdicts."""
     sheet = contact_sheet([s["img"] for s in shots], [str(i + 1) for i in range(len(shots))], out / f"check_{tag}.jpg")
     listing = "\n".join(f"{i + 1}. narrator says: \"{s['sentence']}\" | intended: {s['prompt'][:160]} | must not show: "
@@ -216,11 +258,12 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--input", required=True)
     ap.add_argument("--out", required=True)
-    ap.add_argument("--channel", default="escapevelocity")
+    ap.add_argument("--channel", default="")
     ap.add_argument("--voice", default="af_heart", help="Kokoro voice (current channel voice), or gemini:<Name>")
     ap.add_argument("--speed", type=float, default=1.15)
     a = ap.parse_args()
     d = json.loads(Path(a.input).read_text())
+    a.channel = a.channel or d.get("channel") or "escapevelocity"
     out = Path(a.out).resolve()
     (out / "img").mkdir(parents=True, exist_ok=True)
     (out / "clips").mkdir(parents=True, exist_ok=True)
@@ -262,20 +305,26 @@ def main():
         raise RuntimeError("LunaRoute drew no pictures")
 
     # 4. vision check, redraw failures once with the judge's fix, check those again
-    verdicts = check_images(cli, d, shots_ok, out, "1")
-    redo = [(s, v) for s, v in zip(shots_ok, verdicts) if not v.get("ok", True)]
-    log = [{"shot": s["img"].name, "problem": v.get("problem"), "fix": v.get("fix")} for s, v in redo]
-    if redo:
-        for s, v in redo:
+    log, redo_count = [], 0
+    pending = shots_ok
+    for rnd in (1, 2, 3):          # check, then up to two redraw rounds for failures
+        verdicts = check_images(cli, d, pending, out, str(rnd))
+        bad = [(s, v) for s, v in zip(pending, verdicts) if not v.get("ok", True)]
+        log += [{"round": rnd, "shot": s["img"].name, "problem": v.get("problem"), "fix": v.get("fix")} for s, v in bad]
+        if not bad:
+            break
+        if rnd == 3:
+            for s, _ in bad:
+                s["still_bad"] = True
+            break
+        for s, v in bad:
             s["prompt"] = v.get("fix") or s["prompt"]
-            s["img"] = s["img"].with_name(s["img"].stem + "_r.png")
+            s["img"] = s["img"].with_name(s["img"].stem.split("_r")[0] + f"_r{rnd}.png")
+        redo_count += len(bad)
         with ThreadPoolExecutor(max_workers=2) as pool:
-            list(pool.map(lambda sv: draw(sv[0]), redo))
-        drawn = [(s, v) for s, v in redo if not s.get("still_bad")]
-        again = check_images(cli, d, [s for s, _ in drawn], out, "2") if drawn else []
-        for (s, _), v in zip(drawn, again):
-            s["still_bad"] = not v.get("ok", True)
-            log.append({"shot": s["img"].name, "recheck_ok": v.get("ok", True), "problem": v.get("problem")})
+            list(pool.map(lambda sv: draw(sv[0]), bad))
+        pending = [s for s, _ in bad if not s.get("still_bad")]
+    redo = [None] * redo_count
     keep = [s for s in shots if not s.get("still_bad")]
     if not keep:
         raise RuntimeError("every picture failed the check")
@@ -304,7 +353,8 @@ def main():
     callouts = []
     for t, sp in zip(timings, pl["sentences"]):
         txt = (sp.get("callout") or "").strip()
-        if not txt or len(txt) > 22:
+        if (not txt or len(txt) > 22 or txt.upper() in BANNED_CALLOUTS or "follow" in t["text"].lower()
+                or not (re.search(r"\d", txt) or any(w[:1].isupper() for w in txt.split()))):
             continue
         cw = _norm(sp.get("callout_word") or "")
         w = next((w for w in t["words"] if _norm(w["text"]) == cw), None) or t["words"][0]
@@ -319,7 +369,7 @@ def main():
     ln = audio.mix(v24, sfx, total, out / "mix.wav")
 
     props = {"frames": N, "clips": props_clips, "captions": events, "callouts": callouts,
-             "accent": ACCENT.get(a.channel, "#22D3EE"), "endcard": ec, "seed": d["id"], "cap": {"y": 1300, "size": 84}}
+             "accent": accent(a.channel), "endcard": ec, "seed": d["id"], "cap": {"y": 1300, "size": 84}}
     (out / "props.json").write_text(json.dumps(props))
     (out / "plan.json").write_text(json.dumps({"plan": pl, "check_log": log,
                                                "shots": [{"img": s["img"].name, "prompt": s["prompt"]} for s in shots]}, indent=1))

@@ -15,7 +15,7 @@ export type BrollProps = {
   endcard?: EndCardProps; cap: { y: number; size: number };
 };
 
-const WHIP = 5;   // frames of whip-blur entrance on every cut after the first
+const WHIP = 4;   // frames of whip-blur entrance on every cut after the first
 
 const ClipView: React.FC<{ c: Clip; first: boolean }> = ({ c, first }) => {
   const f = useCurrentFrame();             // local to the Sequence
@@ -32,7 +32,7 @@ const ClipView: React.FC<{ c: Clip; first: boolean }> = ({ c, first }) => {
   // move < 0: the clip already carries its own 2.5D camera move (animate.py); add nothing but the whip-in
   const m = c.move < 0 ? { s: 1.0, x: 0, y: 0, r: 0 } : moves;
   const w = first ? 1 : clamp01(f / WHIP);
-  const blur = (1 - w) * 18;
+  const blur = (1 - w) * 8;
   const whipX = (1 - easeOutCubic(w)) * (c.move % 2 ? -160 : 160);
   const punch = 1 + (1 - easeOutCubic(w)) * 0.08;
   return (
@@ -46,9 +46,14 @@ const ClipView: React.FC<{ c: Clip; first: boolean }> = ({ c, first }) => {
 };
 
 const Captions: React.FC<{ events: CapEvent[]; frame: number; y: number; size: number }> = ({ events, frame, y, size }) => {
-  const t = frame / 30, gap = 34;
+  const t = frame / 30;
   const ev = events.find((e) => t >= e.s && t < e.e);
   if (!ev) return null;
+  // shrink the whole line until it fits inside the safe width (words were cut at the frame edge)
+  let gap = 34;
+  const raw = ev.w.reduce((acc, w) => acc + textW(w.t.toUpperCase(), size), 0) + gap * (ev.w.length - 1);
+  const k = Math.min(1, (W - 160) / raw);
+  size = size * k; gap = gap * k;
   const ws = ev.w.map((w) => textW(w.t.toUpperCase(), size));
   const total = ws.reduce((a, b) => a + b, 0) + gap * (ev.w.length - 1);
   const xs: number[] = [];
