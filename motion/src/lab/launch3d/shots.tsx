@@ -57,7 +57,7 @@ const gen = (n: number, fn: (i: number) => Part | null): Part[] => {
   return out;
 };
 const TAU = Math.PI * 2;
-const SUN_FL: V3 = norm([0.62, 0.32, -0.72]);   // Florida morning sun (launch 07:51 local)
+const SUN_FL: V3 = norm([-0.45, 0.42, 0.8]);    // Florida morning sun (launch 07:51 local), from the camera side
 const toV = (a: V3) => new THREE.Vector3(...a);
 
 /** Rocket-local point -> world, for a rocket at `pos` rotated `rz` about z (pitch-over) and scaled S. */
@@ -79,8 +79,8 @@ export const ShotIgnition: React.FC<SP> = ({ f, len }) => {
   const pw = [eC, eA, eB, eA, eB];
   const total = (eC + 2 * eA + 2 * eB) / 5;
   const sh = shake(t, 0.04 + 0.32 * total, 3);
-  const cam: Cam = { pos: [16 - 3.2 * easeInOut(u) + sh[0], -3.0 + 0.9 * u + sh[1], 3.6 + 1.5 * u], look: [0, -4.3 + 1.5 * u + sh[1] * 0.5, 0],
-    fov: 50 - 5 * u, roll: sh[2], far: 6000 };
+  const cam: Cam = { pos: [30 - 5 * easeInOut(u) + sh[0], -6.5 + 2.2 * u + sh[1], 15 - 2 * u], look: [0, -4.5 + 3 * u + sh[1] * 0.5, 0],
+    fov: 44 - 3 * u, roll: sh[2], far: 6000 };
   const puff = puffTex(), glow = glowTex();
   const exits = F1.map((p) => [p[0] * S, p[1] * S, p[2] * S] as V3);
   const fire = gen(170, (i) => {
@@ -111,7 +111,18 @@ export const ShotIgnition: React.FC<SP> = ({ f, len }) => {
     const r = R1 * S + 0.3 + age * (1 + h1(i, 4) * 2);
     return { p: [Math.cos(a) * r, y0 - 4.9 * age * age, Math.sin(a) * r], s: 0.12 + h1(i, 5) * 0.3, c: [0.92, 0.96, 1.0], a: 0.9, r: age * 9 };
   });
-  const flare = exits.map((e, k) => ({ p: [e[0], e[1] - 1.5, e[2]] as V3, s: 6 + 3 * pw[k], c: [1, 0.75, 0.45] as V3, a: pw[k] * 0.55 }));
+  const trench = gen(150, (i) => {      // exhaust leaving the flame trench sideways, rolling toward the camera
+    const b = 0.42 + (i / 150) * 2.2, age = t - b;
+    if (age < 0) return null;
+    const side = i % 3 === 0 ? -1 : 1;
+    const k = 1 - Math.exp(-0.9 * age);
+    const x = side * (9 + 30 * k * (0.7 + h1(i, 1) * 0.6));
+    const lit = Math.exp(-age * 1.3) * Math.min(1, total * 1.3);
+    const g = 0.55 + h1(i, 2) * 0.15;
+    return { p: [x, -15 + age * (2 + h1(i, 3) * 4) + h1(i, 4) * 3, (h1(i, 5) - 0.5) * 16 + side * age * 2], s: 4 + age * 7 + h1(i, 6) * 3,
+      c: [mixn(g, 1.3, lit), mixn(g * 0.97, 0.7, lit), mixn(g * 0.93, 0.35, lit)], a: 0.85 * smooth(0, 0.1, age), r: h1(i, 7) * 6 };
+  });
+  const flare = exits.map((e, k) => ({ p: [e[0], e[1] - 1.5, e[2]] as V3, s: 5 + 2 * pw[k], c: [1, 0.75, 0.45] as V3, a: pw[k] * 0.4 }));
   return (
     <>
       <Rig c={cam} />
@@ -124,7 +135,7 @@ export const ShotIgnition: React.FC<SP> = ({ f, len }) => {
         <SIC />
         <Upper />
         {F1.map((p, k) => (
-          <Plume key={k} pos={p} r0={1.75} r1={3.4} len={24} power={pw[k] * 1.15} t={t} core={flameCore} tail={flameTail} dark={1} tailFade={0.5} />
+          <Plume key={k} pos={p} r0={1.75} r1={3.6} len={26} power={pw[k] * 0.75} t={t} core={flameCore} tail={flameTail} dark={1} tailFade={0.45} />
         ))}
       </group>
       {/* mobile launcher deck around the flame hole (the camera looks out of the opening on +x) */}
@@ -136,7 +147,7 @@ export const ShotIgnition: React.FC<SP> = ({ f, len }) => {
         return <mesh key={k} position={[Math.cos(a) * 6.4, -0.3, Math.sin(a) * 6.4]}><boxGeometry args={[1.4, 1.6, 1.4]} /><meshStandardMaterial color="#2A2B2E" /></mesh>;
       })}
       <mesh position={[0, -24, 0]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[400, 400]} /><meshStandardMaterial color="#6E6A63" roughness={1} /></mesh>
-      <Billboards parts={[...smoke, ...ice]} cap={290} map={puff} cam={cam.pos} order={6} />
+      <Billboards parts={[...smoke, ...trench, ...ice]} cap={440} map={puff} cam={cam.pos} order={6} />
       <Billboards parts={[...fire, ...flare]} cap={190} map={glow} additive order={7} />
     </>
   );
@@ -149,7 +160,7 @@ export const ShotTower: React.FC<SP> = ({ f, len }) => {
   const rz = -0.012 * t;
   const sh = shake(t, 0.18, 8);
   const pos: V3 = [0, yb, 0];
-  const cam: Cam = { pos: [-11 + sh[0], 108 + sh[1], 27], look: [1.5, yb + 22 - 12 * easeInOut(u), 0], fov: 54, roll: sh[2] - 0.03, far: 9000 };
+  const cam: Cam = { pos: [-22 + sh[0], 104 + sh[1], 50], look: [1.5, yb + 26 - 14 * easeInOut(u), 0], fov: 60, roll: sh[2] - 0.03, far: 9000 };
   const puff = puffTex(), glow = glowTex();
   const base = rocketPt(pos, rz, [0, -5.7, 0]);
   const fire = gen(150, (i) => {
@@ -214,7 +225,7 @@ export const ShotAscent: React.FC<SP> = ({ f, len }) => {
   const camPos: V3 = [-1400, 28, 3700];
   const sh = shake(t, 0.6, 11);
   const look: V3 = [x - 6, h + 22, 0];
-  const cam: Cam = { pos: add(camPos, [sh[0], sh[1], 0]), look, fov: mixn(6.4, 10.5, easeInOut(u)), roll: sh[2] * 0.2, near: 5, far: 40000 };
+  const cam: Cam = { pos: add(camPos, [sh[0], sh[1], 0]), look, fov: mixn(5.2, 9.0, easeInOut(u)), roll: sh[2] * 0.2, near: 5, far: 40000 };
   const puff = puffTex(), glow = glowTex();
   const base = rocketPt(pos, rz, [0, -5.7, 0]);
   const hor: V3 = [0.78, 0.84, 0.9];
@@ -286,10 +297,10 @@ export const ShotStaging: React.FC<SP> = ({ f, len, tex }) => {
   const ull = smooth(tsep - 0.05, tsep + 0.05, t) * (1 - smooth(tign + 0.3, tign + 0.6, t));
   const retro = smooth(tsep, tsep + 0.04, t) * (1 - smooth(tsep + 0.45, tsep + 0.7, t));
   const sepPt = scl(ax, Y.sicTop * S);
-  const dist = 62 + 30 * easeInOut(u);
+  const dist = 125 + 45 * easeInOut(u);
   const sh = shake(t, 0.25 * (f1 + retro), 14);
-  const camPos: V3 = add(add(sepPt, [0, 6, dist]), scl(ax, -12 - 22 * u));
-  const cam: Cam = { pos: add(camPos, [sh[0], sh[1], 0]), look: add(sepPt, scl(ax, -8 - 10 * u)), fov: 40, roll: 0.05 + sh[2], near: 0.5, far: 20000 };
+  const camPos: V3 = add(add(sepPt, [0, 6, dist]), scl(ax, -22 - 34 * u));
+  const cam: Cam = { pos: add(camPos, [sh[0], sh[1], 0]), look: add(sepPt, scl(ax, -14 - 18 * u)), fov: 40, roll: 0.05 + sh[2], near: 0.5, far: 20000 };
   const glow = glowTex(), puff = puffTex();
   const sun: V3 = norm([0.55, 0.5, 0.7]);
   const sicBase = rocketPt(sicPos, rz, [0, -5.7, 0]);
@@ -298,7 +309,7 @@ export const ShotStaging: React.FC<SP> = ({ f, len, tex }) => {
     const a = h1(i, 2) * TAU, r = 6 + ph * 40;
     const along = -(4 + ph * 70);
     const p = add(sicBase, add(scl(ax, along), [Math.cos(a) * r * 0.4 * Math.sin(pitch), Math.cos(a) * r * 0.4 * -Math.cos(pitch) * 0 + Math.sin(a) * r * 0.2, Math.sin(a) * r]));
-    return { p, s: 12 + ph * 45, c: [1, 0.62 + 0.3 * (1 - ph), 0.3], a: 0.32 * (1 - ph) * f1 };
+    return { p, s: 8 + ph * 30, c: [1, 0.62 + 0.3 * (1 - ph), 0.3], a: 0.13 * (1 - ph) * f1 };
   });
   const sepPuff = gen(80, (i) => {        // separation debris cloud and retro exhaust smoke
     const b = tsep + h1(i, 1) * 0.5, age = t - b;
@@ -341,7 +352,7 @@ export const ShotStaging: React.FC<SP> = ({ f, len, tex }) => {
         })}
       </group>
       <Billboards parts={sepPuff} cap={80} map={puff} cam={cam.pos} order={4} />
-      <Billboards parts={[...halo, { p: sicBase, s: 40, c: [1, 0.8, 0.5], a: 0.7 * f1 }, { p: add(sepPt, scl(ax, -2)), s: 26, c: [1, 0.85, 0.6], a: retro * 0.9 },
+      <Billboards parts={[...halo, { p: sicBase, s: 24, c: [1, 0.8, 0.5], a: 0.55 * f1 }, { p: add(sepPt, scl(ax, -2)), s: 26, c: [1, 0.85, 0.6], a: retro * 0.9 },
         { p: add(sepPt, scl(ax, 1.5)), s: 22, c: [0.7, 0.8, 1], a: j2 * 0.6 }]} cap={70} map={glow} additive order={7} />
     </>
   );
@@ -355,7 +366,7 @@ export const ShotOrbit: React.FC<SP> = ({ f, len, tex }) => {
   const d = 50 - 9 * u;
   const camPos: V3 = [Math.sin(yaw) * d, 9 + 7 * u, Math.cos(yaw) * d];
   const cam: Cam = { pos: camPos, look: [0, -3, 0], fov: 46, roll: -0.12, near: 0.5, far: 20000 };
-  const sun: V3 = norm([1.0, 0.28, 0.45]);
+  const sun: V3 = norm([-0.75, 0.38, 0.55]);
   const er = bodyRot(1.95 + t * 0.012, -0.5 + t * 0.006);
   return (
     <>
@@ -378,20 +389,22 @@ export const ShotOrbit: React.FC<SP> = ({ f, len, tex }) => {
 // ================================================================== F. coast to the Moon
 export const ShotTranslunar: React.FC<SP> = ({ f, len, tex }) => {
   const t = f / 30, u = f / len;
-  const dMoon = 42000 * Math.pow(0.13, easeIn(u * 0.92 + 0.08 * u));
-  const sun: V3 = norm([0.85, 0.12, -0.5]);
-  const camPos: V3 = [6.5 - 1.5 * u, 3.2, 14 - 3 * u];
-  const cam: Cam = { pos: camPos, look: [0, 0.5, -12], fov: 44, roll: 0.04, near: 0.3, far: 20000 };
+  const dMoon = 42000 * Math.pow(0.14, easeIn(u));
+  const sun: V3 = norm([0.9, 0.18, -0.4]);
+  const camPos: V3 = [5 - 1 * u, 2.6, 23 - 4 * u];
+  const look: V3 = [0, 1.8, -20];
+  const cam: Cam = { pos: camPos, look, fov: 46, roll: 0.04, near: 0.3, far: 20000 };
+  const dir = norm(add(norm([look[0] - camPos[0], look[1] - camPos[1], look[2] - camPos[2]]), [0.03, 0.17, 0]));
   const moonRot = useMemo(() => bodyRot(Math.PI * 0.95, 0.05), []);
   const det = craterTex();
   return (
     <>
       <Rig c={cam} />
-      <SpaceBackdrop center={cam.pos} sun={sun} stars={0.9} starScale={340} earthshine={0.25}
-        B={{ c: [1600 * (1 - u * 0.3), 600, -dMoon], r: 1737, tex: tex.moon, hgt: tex.moonH, det, bump: 6, detScale: 40, detAmt: 0.8, rot: moonRot }} />
-      <hemisphereLight args={["#05070C", "#10131A", 0.25]} />
+      <SpaceBackdrop center={cam.pos} sun={sun} stars={0.9} starScale={340} earthshine={0.35}
+        B={{ c: scl(dir, dMoon), r: 1737, tex: tex.moon, hgt: tex.moonH, det, bump: 6, detScale: 40, detAmt: 0.8, rot: moonRot }} />
+      <hemisphereLight args={["#0A0D14", "#1A1E28", 0.35]} />
       <directionalLight position={scl(sun, 300)} intensity={3.6} color="#FFF8F0" />
-      <group rotation={[-Math.PI / 2, 0, 0.0 + 0.04 * t]} position={[0, 0, 0]}>
+      <group rotation={[-Math.PI / 2, 0, 0.04 * t]}>
         <CSM base={-6} engine />
       </group>
     </>
@@ -401,16 +414,16 @@ export const ShotTranslunar: React.FC<SP> = ({ f, len, tex }) => {
 // ================================================================== G. lunar orbit, 10 revolutions at ~110 km
 export const ShotLunarOrbit: React.FC<SP> = ({ f, len, tex }) => {
   const t = f / 30, u = f / len;
-  const sun: V3 = norm([-0.9, 0.24, -0.35]);
-  const camPos: V3 = [8.5 - 2 * u, 4.2, 15 - 2 * u];
-  const cam: Cam = { pos: camPos, look: [0.5, -3.8, -8], fov: 50, roll: 0.06, near: 0.3, far: 20000 };
+  const sun: V3 = norm([0.7, 0.26, 0.66]);
+  const camPos: V3 = [7 - 1.5 * u, 3, 17 - 2 * u];
+  const cam: Cam = { pos: camPos, look: [0, -4.5, -6], fov: 50, roll: 0.06, near: 0.3, far: 20000 };
   const rot = bodyRot(0.6, 0.55 - 0.03 * t);
   const det = craterTex();
   return (
     <>
       <Rig c={cam} />
       <SpaceBackdrop center={cam.pos} sun={sun} stars={0.35} starScale={300}
-        B={{ c: [0, -(1737 + 110), 0], r: 1737, tex: tex.moon, hgt: tex.moonH, det, bump: 9, detScale: 160, detAmt: 1.6, rot }} />
+        B={{ c: [0, -(1737 + 110), 0], r: 1737, tex: tex.moon, hgt: tex.moonH, det, bump: 14, detScale: 260, detAmt: 3.0, rot }} />
       <hemisphereLight args={["#05070C", "#3A3A3C", 0.45]} />
       <directionalLight position={scl(sun, 300)} intensity={3.6} color="#FFF8F0" />
       <group rotation={[-Math.PI / 2, 0, 0.1 + 0.05 * t]}>
@@ -457,8 +470,8 @@ export const ShotSplashdown: React.FC<SP> = ({ f, len }) => {
   const sway = n1(t * 0.8, 4) * 0.05;
   const chuteDrop = hitAge > 0 ? 4 * hitAge * hitAge + 3 * hitAge : 0;
   const glowDir: V3 = norm([0.25, 0.04, -1]);
-  const look: V3 = [0, Math.max(3, y * 0.55 + 10 - 6 * sat(hitAge)), 0];
-  const cam: Cam = { pos: [34 - 6 * u, 5.5, 62 - 10 * u], look, fov: 40, roll: -0.02, near: 0.3, far: 9000 };
+  const look: V3 = [0, Math.max(4, y * 0.6 + 13 - 8 * sat(hitAge)), 0];
+  const cam: Cam = { pos: [62 - 8 * u, 9, 100 - 12 * u], look, fov: 34, roll: -0.02, near: 0.3, far: 9000 };
   const puff = puffTex(), glow = glowTex();
   const spray = gen(170, (i) => {
     if (hitAge < 0) return null;
@@ -491,10 +504,11 @@ export const ShotSplashdown: React.FC<SP> = ({ f, len }) => {
   return (
     <>
       <Rig c={cam} />
-      <SkyDome center={cam.pos} top={[0.03, 0.05, 0.14]} hor={[0.78, 0.42, 0.3]} low={[0.05, 0.08, 0.14]} sunDir={glowDir} sunCol={[1, 0.5, 0.3]} sunSize={0} />
-      <hemisphereLight args={["#3A4A78", "#0A1220", 0.9]} />
-      <directionalLight position={scl(glowDir, 300)} intensity={1.6} color="#FFB48A" />
-      <Ocean t={t} deep={[0.02, 0.05, 0.1]} skyHor={[0.7, 0.4, 0.3]} skyTop={[0.05, 0.08, 0.18]} glowDir={glowDir} glowCol={[1, 0.5, 0.28]} splash={[0, 0, 0]}
+      <SkyDome center={cam.pos} top={[0.06, 0.1, 0.24]} hor={[0.72, 0.5, 0.5]} low={[0.05, 0.08, 0.14]} sunDir={glowDir} sunCol={[1, 0.5, 0.3]} sunSize={0} />
+      <hemisphereLight args={["#8496C8", "#3A4660", 1.7]} />
+      <directionalLight position={scl(glowDir, 300)} intensity={2.4} color="#FFC09A" />
+      <directionalLight position={[60, 40, 100]} intensity={0.8} color="#B8C6E8" />
+      <Ocean t={t} deep={[0.02, 0.05, 0.1]} skyHor={[0.66, 0.48, 0.48]} skyTop={[0.07, 0.11, 0.24]} glowDir={glowDir} glowCol={[1, 0.5, 0.28]} splash={[0, 0, 0]}
         splashT={hitAge > 0 ? hitAge : 0} />
       <group position={[0, y - 0.6 + bob, 0]} rotation={[sway, 0, sway * 0.6 + 0.15]}>
         <CMOnly />

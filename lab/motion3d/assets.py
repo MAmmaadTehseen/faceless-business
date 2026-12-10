@@ -28,7 +28,7 @@ def fetch(url: str, dst: Path, tries: int = 2, max_time: int = 150) -> str:
     import subprocess
     last = ""
     for k in range(tries):
-        p = subprocess.run(["curl", "-sSL", "--fail", "--connect-timeout", "20", "--max-time", str(max_time), "-A", UA["User-Agent"],
+        p = subprocess.run(["curl", "-4", "-sSL", "--fail", "--connect-timeout", "20", "--max-time", str(max_time), "-A", UA["User-Agent"],
                             "-o", str(dst), url], capture_output=True, text=True)
         if p.returncode == 0 and dst.exists() and dst.stat().st_size > 10000:
             return hashlib.sha256(dst.read_bytes()).hexdigest()
