@@ -85,7 +85,8 @@ for m in models + ["claude-sonnet-5-5 (baseline rerun)"]:
                 if v["kind"] == "mutated":
                     st["fp_syn"] += 1
                 if not m.startswith("claude"):
-                    fp_examples.append((m, r["rep"], v["kind"], v["facts"][k]["claim"], v.get("original") if v["kind"] == "mutated" else (v.get("doubt_note") or [""])[0]))
+                    fp_examples.append((m, r["rep"], v["kind"], v["facts"][k]["claim"], ("original: " + v.get("original", "")) if v["kind"] == "mutated" else
+                                         (v.get("doubt_note") or [""] * len(v["score_idx"]))[v["score_idx"].index(k)]))
             else:
                 st["ff"] += 1
             if v["kind"] == "mutated" and k == v.get("mutated_idx"):

@@ -20,7 +20,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       # study size (push-only workflow: edit and push to change)
       LIMIT: "0"
-      CLAUDE_USD: "0.95"
+      CLAUDE_USD: "0"   # study done (run 48641926681 spent 0.93 + 0.02 debug of the 1.00 cap): no more Claude baseline
       REPEATS: "2"
     steps:
       - uses: actions/checkout@v4
