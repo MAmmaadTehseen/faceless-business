@@ -15,7 +15,7 @@ jobs:
     env:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       GH_TOKEN: ${{ github.token }}
-      CLAUDE_USD: "1.35"   # chant share of the owner-approved 3.00 cap (explain round 2 has 1.60)
+      CLAUDE_USD: "0"   # chant judge test done (1.06 spent): no more Claude spend
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
