@@ -209,7 +209,7 @@ const Wall: React.FC<SceneProps> = ({ A, t, D, cam, u }) => {
       g.add(tw, roof);
     }
     // houses inside the city
-    g.add(place(fit(A.glb.house, 7), -6.5, 0, -7, 0.6), place(fit(A.glb.house, 8), 5.5, 0, -9, -0.4), place(fit(A.glb.inn, 6.5), 13, 0, -6, 0.2));
+    g.add(place(fit(A.glb.house, 7), -14, 0, -9, 0.6), place(fit(A.glb.house, 8), 9.5, 0, -12, -0.4), place(fit(A.glb.inn, 6.5), 16, 0, -6, 0.2));
     // siege camp on the plain beyond the wall: tents and campfires (the legend's setting, not a battle)
     let s = 7;
     const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
@@ -248,12 +248,13 @@ const Wall: React.FC<SceneProps> = ({ A, t, D, cam, u }) => {
   const kx = king.group.position.x;
   const p = easeInOutSine(u);
   const shot = cam === "wall_crane"
-    ? { pos: lerpV(V(-6.5, 1.6, -11.5), V(-4.5, 6.4, -7.2), p), look: lerpV(V(-1.5, 4.2, 0), V(kx + 1.2, 4.9, 0.5), p), fov: 46 }
+    ? { pos: lerpV(V(-5.5, 3.0, -10.5), V(-4.2, 6.6, -7.0), p), look: lerpV(V(-2.0, 4.6, 0), V(kx + 1.2, 4.9, 0.5), p), fov: 46 }
     : { pos: V(kx - 2.6 + 0.6 * p, 5.4, -3.6 + 0.5 * p), look: V(kx + 1.4, 5.0, 0.8), fov: 40 };
   return (
     <>
       <fog attach="fog" args={["#b9786a", 18, 130]} />
-      <hemisphereLight args={["#ffbf8f", "#3b2c44", 0.9]} />
+      <hemisphereLight args={["#ffcf9f", "#5a4660", 1.6]} />
+      <directionalLight position={[-6, 8, -14]} color="#ffb59a" intensity={1.4} />
       <Sun pos={[6, 9, 24]} color="#ff9f63" intensity={2.4} span={12} target={[0, 3, 0]} />
       <directionalLight position={[-8, 10, -12]} color="#8c90d8" intensity={0.6} />
       <primitive object={set} />
@@ -312,12 +313,13 @@ const Market: React.FC<SceneProps> = ({ A, t, D, cam, u }) => {
     const hand = boneAt(shopper, "Wrist.R", "Middle2.R", 0.7);
     roll.position.set(hand.x, hand.y + 0.02, hand.z);
     roll.rotation.set(0, shopper.group.rotation.y, 0.4);
+    roll.scale.setScalar(1.35);
   }
   const p = easeInOutSine(u);
   const ang = 0.75 - 0.55 * p;
   const shot = cam === "market_orbit"
     ? { pos: V(Math.sin(ang) * 4.6, 1.75 + 0.2 * p, 0.3 + Math.cos(ang) * 4.6), look: V(0.25, 1.0, 0.3), fov: 46 }
-    : { pos: lerpV(V(1.05, 1.5, 2.35), V(0.75, 1.42, 2.0), p), look: lerpV(V(0.1, 1.05, 0.6), V(0.15, 1.2, 0.8), p), fov: 36 };
+    : { pos: lerpV(V(1.4, 1.35, 2.9), V(1.0, 1.25, 2.45), p), look: lerpV(V(0.05, 1.0, 0.45), V(0.15, 1.0, 0.85), p), fov: 42 };
   return (
     <>
       <fog attach="fog" args={["#efd8b0", 12, 60]} />
@@ -356,7 +358,7 @@ const Paris: React.FC<SceneProps> = ({ A, t, D, cam, u }) => {
     // the bakery shop front: dark wood frame, glowing display window with kipferl, striped awning
     const frameM = mat("#3a2418", { roughness: 0.6 });
     g.add(box(2.9, 2.8, 0.15, frameM, -0.55, 0, -1.55), box(1.1, 0.6, 0.15, frameM, 1.4, 2.2, -1.55), box(0.12, 2.2, 0.15, frameM, 1.9, 0, -1.55));
-    const glow = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.7), new THREE.MeshBasicMaterial({ color: "#ffd08a" }));
+    const glow = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.7), new THREE.MeshBasicMaterial({ color: "#c98d4c" }));
     glow.position.set(-0.6, 1.35, -1.46);
     g.add(glow);
     g.add(box(2.3, 0.05, 0.3, frameM, -0.6, 0.85, -1.38));
@@ -402,7 +404,7 @@ const Paris: React.FC<SceneProps> = ({ A, t, D, cam, u }) => {
     { t: 0, x: -4.3, z: 0.1, ry: Math.PI / 2 }, { t: at, x: 1.4, z: 0.1, ry: Math.PI / 2 },
     { t: at + 0.35, x: 1.4, z: -0.45, ry: Math.PI }, { t: turn, x: 1.4, z: -0.45, ry: Math.PI }, { t: turn + 0.6, x: 1.4, z: -0.35, ry: 0.3 },
   ], [{ clip: "Walk", at: 0 }, { clip: "Interact", at: open, loop: false }, { clip: "Wave", at: turn + 0.2 }], t);
-  poseActor(passer, [{ t: 0, x: 6.5, z: 1.4, ry: -Math.PI / 2 }, { t: D, x: 6.5 - D * 1.05, z: 1.4, ry: -Math.PI / 2 }],
+  poseActor(passer, [{ t: 0, x: 7.5, z: -0.95, ry: -Math.PI / 2 }, { t: D, x: 7.5 - D * 1.05, z: -0.95, ry: -Math.PI / 2 }],
     [{ clip: "Man_Walk", at: 0 }], t);
   const k = clamp01((t - (open + 0.45)) / 0.7);
   door.rotation.y = 1.5 * easeInOutSine(k);           // swings inwards, warm light spills out
@@ -498,7 +500,7 @@ const lerpN = (a: number, b: number, k: number) => a + (b - a) * k;
 const SCENES: Record<string, React.FC<SceneProps>> = { bakery: Bakery, wall: Wall, market: Market, paris: Paris, cafe: Cafe };
 const GRADE: Record<string, string> = {
   bakery: "saturate(1.05) contrast(1.04)",
-  wall: "sepia(0.42) saturate(0.72) contrast(1.06) brightness(1.03)",   // storybook: this is the legend
+  wall: "sepia(0.32) saturate(0.8) contrast(1.08) brightness(1.06)",   // storybook: this is the legend
   market: "saturate(1.08) contrast(1.03)",
   paris: "saturate(1.04) contrast(1.05)",
   cafe: "saturate(1.06) contrast(1.02) brightness(1.02)",
