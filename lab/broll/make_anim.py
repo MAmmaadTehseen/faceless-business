@@ -249,21 +249,31 @@ def main():
         for j, sh_ in enumerate(sp["shots"][:3]):
             shots.append({"si": i, "sentence": t["text"], "prompt": sh_["prompt"], "must_not_show": sh_.get("must_not_show", ""),
                           "img": out / "img" / f"s{i}_{j}.png"})
-    with ThreadPoolExecutor(max_workers=4) as pool:
-        list(pool.map(lambda s: animate.generate(s["prompt"], s["img"]), shots))
+    def draw(s):
+        try:
+            animate.generate(s["prompt"], s["img"])
+        except Exception as e:      # one failed picture must not sink the Short: the timeline reuses a neighbour
+            print(f"draw failed {s['img'].name}: {e}", flush=True)
+            s["still_bad"] = True
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        list(pool.map(draw, shots))
+    shots_ok = [s for s in shots if not s.get("still_bad")]
+    if not shots_ok:
+        raise RuntimeError("LunaRoute drew no pictures")
 
     # 4. vision check, redraw failures once with the judge's fix, check those again
-    verdicts = check_images(cli, d, shots, out, "1")
-    redo = [(s, v) for s, v in zip(shots, verdicts) if not v.get("ok", True)]
+    verdicts = check_images(cli, d, shots_ok, out, "1")
+    redo = [(s, v) for s, v in zip(shots_ok, verdicts) if not v.get("ok", True)]
     log = [{"shot": s["img"].name, "problem": v.get("problem"), "fix": v.get("fix")} for s, v in redo]
     if redo:
         for s, v in redo:
             s["prompt"] = v.get("fix") or s["prompt"]
             s["img"] = s["img"].with_name(s["img"].stem + "_r.png")
-        with ThreadPoolExecutor(max_workers=4) as pool:
-            list(pool.map(lambda sv: animate.generate(sv[0]["prompt"], sv[0]["img"]), redo))
-        again = check_images(cli, d, [s for s, _ in redo], out, "2")
-        for (s, _), v in zip(redo, again):
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            list(pool.map(lambda sv: draw(sv[0]), redo))
+        drawn = [(s, v) for s, v in redo if not s.get("still_bad")]
+        again = check_images(cli, d, [s for s, _ in drawn], out, "2") if drawn else []
+        for (s, _), v in zip(drawn, again):
             s["still_bad"] = not v.get("ok", True)
             log.append({"shot": s["img"].name, "recheck_ok": v.get("ok", True), "problem": v.get("problem")})
     keep = [s for s in shots if not s.get("still_bad")]

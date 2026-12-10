@@ -33,7 +33,7 @@ def _lr(path: str, body: dict | None = None, timeout: float = 180):
         return r.read()
 
 
-def generate(prompt: str, dst: Path, model: str = "qwen-image-2512", tries: int = 3) -> Path:
+def generate(prompt: str, dst: Path, model: str = "qwen-image-2512", tries: int = 6) -> Path:
     """One 768x1344 image from LunaRoute (free). Retries transient errors."""
     dst.parent.mkdir(parents=True, exist_ok=True)
     last = None
@@ -51,7 +51,7 @@ def generate(prompt: str, dst: Path, model: str = "qwen-image-2512", tries: int 
             return dst
         except Exception as e:
             last = e
-            time.sleep(3 + 4 * k)
+            time.sleep(min(60, 8 * (k + 1)))   # LunaRoute images return 504 under load: back off
     raise RuntimeError(f"image generation failed: {last}")
 
 
