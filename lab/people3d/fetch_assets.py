@@ -37,7 +37,10 @@ def main() -> None:
     total = 0
     for a in man["assets"]:
         out = DST / a["file"]
-        data = out.read_bytes() if out.exists() else get(a["url"])
+        if a.get("vendored") and (REPO / a["vendored"]).exists():
+            data = (REPO / a["vendored"]).read_bytes()
+        else:
+            data = out.read_bytes() if out.exists() else get(a["url"])
         if "sha256" in a:
             ok = hashlib.sha256(data).hexdigest() == a["sha256"]
         else:
