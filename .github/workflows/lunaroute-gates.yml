@@ -1,0 +1,70 @@
+name: lunaroute-gates (study, read-only)
+# Replays the explain engine's verify + judge prompts on LunaRoute models against recorded Claude verdicts.
+# Nothing is published; Supabase is read with SELECT only; Claude spend is capped by --claude-usd.
+on:
+  push:
+    branches: [claude/lunaroute-gates]
+    paths: [".github/workflows/lunaroute-gates.yml", "lab/gates/**"]
+
+permissions: { actions: read, contents: read }
+concurrency: { group: lunaroute-gates, cancel-in-progress: true }
+
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      LUNAROUTE_API_KEY: ${{ secrets.LUNAROUTE_API_KEY }}
+      LUNAROUTE_BASE_URL: ${{ vars.LUNAROUTE_BASE_URL || 'https://gw.lunaroute.com' }}
+      GH_TOKEN: ${{ github.token }}
+      # study size (push-only workflow: edit and push to change)
+      LIMIT: "2"
+      CLAUDE_USD: "0.05"
+      REPEATS: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Install
+        run: |
+          sudo apt-get install -y -q ffmpeg >/dev/null
+          pip install -q pillow numpy soundfile requests supabase
+      - name: Download explain artifacts from daily-shorts runs
+        run: |
+          mkdir -p cases
+          gh api "repos/${{ github.repository }}/actions/artifacts?per_page=100" --paginate \
+            -q '.artifacts[] | select(.expired|not) | select(.name|startswith("daily-")) | select(.name|startswith("daily-tentongues")|not) | "\(.id) \(.name)"' > cases/list.txt
+          cat cases/list.txt
+          while read id name; do
+            mkdir -p "cases/$name"
+            gh api "repos/${{ github.repository }}/actions/artifacts/$id/zip" > "cases/$name/a.zip"
+            (cd "cases/$name" && unzip -q -o a.zip && rm a.zip)
+          done < cases/list.txt
+          ls cases/*/out
+      - name: Replay
+        run: |
+          python lab/gates/replay.py --cases cases --work gates-out \
+            --limit "$LIMIT" --claude-usd "$CLAUDE_USD" --repeats "$REPEATS"
+      - name: Costs, last 30 days (SELECT only)
+        if: always()
+        continue-on-error: true
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: python lab/gates/costs_30d.py gates-out/costs_30d.json
+      - name: Report
+        if: always()
+        run: |
+          python lab/gates/report.py gates-out/raw.json gates-out/costs_30d.json gates-out/report.md \
+            "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lunaroute-gates
+          path: |
+            gates-out/raw.json
+            gates-out/costs_30d.json
+            gates-out/report.md
+            gates-out/claude/costs.json
+          retention-days: 14
