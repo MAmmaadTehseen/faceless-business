@@ -1,0 +1,51 @@
+name: Ten Tongues translation judge (study, read-only, LunaRoute only)
+# Phase "extract": real word lists (Supabase SELECT + artifacts) and the gateway model list.
+# Phase "judge": per-item translation checks on LunaRoute text models (free). No Claude, nothing published.
+on:
+  push:
+    branches: [claude/lunaroute-gates]
+    paths: [".github/workflows/lunaroute-tt-translate.yml"]
+
+permissions: { actions: read, contents: read }
+concurrency: { group: lunaroute-tt-translate, cancel-in-progress: false }
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    env:
+      LUNAROUTE_API_KEY: ${{ secrets.LUNAROUTE_API_KEY }}
+      LUNAROUTE_BASE_URL: ${{ vars.LUNAROUTE_BASE_URL || 'https://gw.lunaroute.com' }}
+      GH_TOKEN: ${{ github.token }}
+      PHASE: "extract"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q supabase
+      - name: Extract word lists (read-only)
+        if: env.PHASE == 'extract'
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: |
+          mkdir -p cases tt-out
+          gh api "repos/${{ github.repository }}/actions/artifacts?per_page=100" --paginate \
+            -q '.artifacts[] | select(.expired|not) | select(.name|startswith("daily-tentongues")) | "\(.id) \(.name)"' > cases/list.txt
+          while read id name; do
+            mkdir -p "cases/$name"
+            gh api "repos/${{ github.repository }}/actions/artifacts/$id/zip" > "cases/$name/a.zip"
+            (cd "cases/$name" && unzip -q -o a.zip 'chant/tentongues-*.json' 2>/dev/null; rm -f a.zip)
+          done < cases/list.txt
+          python lab/gates/tt_extract.py cases tt-out/words_real.json
+      - name: Judge
+        if: env.PHASE == 'judge'
+        run: |
+          mkdir -p tt-out
+          python lab/gates/tt_judge.py lab/gates/tt_testset.json tt-out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tt-translate-${{ env.PHASE }}
+          path: tt-out/
+          retention-days: 14
