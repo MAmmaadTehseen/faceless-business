@@ -20,7 +20,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       # study size (push-only workflow: edit and push to change)
       LIMIT: "0"
-      CLAUDE_USD: "0"   # study done (run 48641926681 spent 0.93 + 0.02 debug of the 1.00 cap): no more Claude baseline
+      CLAUDE_USD: "1.95"   # owner-approved Sonnet-vs-Opus judge run: 2.00 cap (first study: 0.95 of its own 1.00)
       REPEATS: "2"
     steps:
       - uses: actions/checkout@v4
@@ -42,29 +42,19 @@ jobs:
             (cd "cases/$name" && unzip -q -o a.zip && rm a.zip)
           done < cases/list.txt
           ls cases/*/out
-      - name: Replay
-        run: |
-          python lab/gates/replay.py --cases cases --work gates-out \
-            --limit "$LIMIT" --claude-usd "$CLAUDE_USD" --repeats "$REPEATS"
-      - name: Costs, last 30 days (SELECT only)
-        if: always()
-        continue-on-error: true
-        env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
-        run: python lab/gates/costs_30d.py gates-out/costs_30d.json
+      - name: Judge A/B (Sonnet vs Opus)
+        run: python lab/gates/judge_ab.py --cases cases --work gates-out --claude-usd "$CLAUDE_USD"
       - name: Report
         if: always()
         run: |
-          python lab/gates/report.py gates-out/raw.json gates-out/costs_30d.json gates-out/report.md \
+          python lab/gates/ab_report.py gates-out/ab.json gates-out/ab_report.md \
             "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: lunaroute-gates
+          name: judge-ab
           path: |
-            gates-out/raw.json
-            gates-out/costs_30d.json
-            gates-out/report.md
+            gates-out/ab.json
+            gates-out/ab_report.md
             gates-out/claude/costs.json
           retention-days: 14
