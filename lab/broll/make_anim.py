@@ -73,7 +73,10 @@ CHECK_SCHEMA = {"type": "object", "required": ["tiles"], "properties": {
 def sh(cmd, cwd=None, timeout=3600):
     p = subprocess.run([str(c) for c in cmd], cwd=cwd, capture_output=True, text=True, timeout=timeout)
     if p.returncode:
-        raise RuntimeError(f"{cmd[0]} failed: {p.stderr[-1500:]}")
+        err = (p.stderr or "") + (p.stdout or "")
+        Path("/tmp/last_cmd_error.txt").write_text(err)
+        lines = [l for l in err.splitlines() if "rror" in l or "at " not in l][:40]
+        raise RuntimeError(f"{cmd[0]} failed:\n" + "\n".join(lines)[:4000])
     return p.stdout
 
 

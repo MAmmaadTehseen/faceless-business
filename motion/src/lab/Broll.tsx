@@ -52,8 +52,8 @@ const Captions: React.FC<{ events: CapEvent[]; frame: number; y: number; size: n
   // shrink the whole line until it fits inside the safe width (words were cut at the frame edge)
   let gap = 34;
   const raw = ev.w.reduce((acc, w) => acc + textW(w.t.toUpperCase(), size), 0) + gap * (ev.w.length - 1);
-  const k = Math.min(1, (W - 160) / raw);
-  size = size * k; gap = gap * k;
+  const fit = Math.min(1, (W - 160) / raw);
+  size = size * fit; gap = gap * fit;
   const ws = ev.w.map((w) => textW(w.t.toUpperCase(), size));
   const total = ws.reduce((a, b) => a + b, 0) + gap * (ev.w.length - 1);
   const xs: number[] = [];
