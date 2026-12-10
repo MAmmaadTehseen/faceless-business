@@ -1,0 +1,79 @@
+name: ev-sprint
+# Escape Velocity sprint renders (owner 2026-12-10): samples only, NOTHING is posted and no database is touched.
+# Runs on GitHub, never on the laptop. LunaRoute only for the model steps (no Claude key in this job).
+on:
+  push:
+    branches: ["claude/ev-sprint"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  voices:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [kokoro, chatterbox, orpheus]
+    env:
+      HF_HOME: ${{ github.workspace }}/.hf
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg espeak-ng >/dev/null
+      - name: Engine packages
+        run: |
+          pip install -q soundfile numpy
+          case "${{ matrix.engine }}" in
+            kokoro) pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q kokoro misaki ;;
+            chatterbox) pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu && pip install -q chatterbox-tts ;;
+            orpheus) pip install -q llama-cpp-python --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu && pip install -q orpheus-cpp onnxruntime huggingface_hub ;;
+          esac
+      - run: python lab/broll/voices.py --engine ${{ matrix.engine }} --input lab/broll/inputs/ev1.json --out out/voices
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "voices-${{ matrix.engine }}", path: out/voices, if-no-files-found: warn, retention-days: 14 }
+
+  broll:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        input: [ev1, ev2, ev3]
+    env:
+      LUNAROUTE_API_KEY: ${{ secrets.LUNAROUTE_API_KEY }}
+      LUNAROUTE_BASE_URL: ${{ vars.LUNAROUTE_BASE_URL || 'https://gw.lunaroute.com' }}
+      PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+      HF_HOME: ${{ github.workspace }}/.hf
+      PYTHON_DOTENV_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm, cache-dependency-path: motion/package-lock.json }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg espeak-ng fonts-dejavu-core >/dev/null
+      - name: Python packages
+        run: |
+          pip install -q -r requirements.txt
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q kokoro soundfile misaki
+      - name: Remotion
+        working-directory: motion
+        run: npm ci && npx remotion browser ensure
+      - run: python lab/broll/make.py --input lab/broll/inputs/${{ matrix.input }}.json --out lab/out/broll-${{ matrix.input }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: "broll-${{ matrix.input }}"
+          retention-days: 14
+          path: |
+            lab/out/broll-${{ matrix.input }}/final.mp4
+            lab/out/broll-${{ matrix.input }}/sheet.jpg
+            lab/out/broll-${{ matrix.input }}/report.json
+            lab/out/broll-${{ matrix.input }}/plan.json
+            lab/out/broll-${{ matrix.input }}/costs.json
+            lab/out/broll-${{ matrix.input }}/cache/sheets/

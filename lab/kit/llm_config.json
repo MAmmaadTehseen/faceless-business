@@ -19,7 +19,9 @@
   "promise": "lunaroute:glm-5.3",
   "beats_fb": "anthropic:claude-sonnet-5-5",
   "icon_fb": "anthropic:claude-sonnet-5-5",
-  "topic_fb": "anthropic:claude-sonnet-5-5"
+  "topic_fb": "anthropic:claude-sonnet-5-5",
+  "broll_plan": "lunaroute:glm-5.3",
+  "broll_pick": "lunaroute:glm-5.3-vision"
  },
  "thinking_disabled": [
   "words",
@@ -30,7 +32,9 @@
   "iconcheck",
   "promise",
   "beats",
-  "icon"
+  "icon",
+  "broll_plan",
+  "broll_pick"
  ],
  "prices": {
   "claude-opus-5-5": [
