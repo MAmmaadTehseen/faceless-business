@@ -36,6 +36,28 @@ jobs:
         if: always()
         with: { name: "voices-${{ matrix.engine }}", path: out/voices, if-no-files-found: warn, retention-days: 14 }
 
+  score:
+    # Open-source listening proxies (Claude cannot hear): UTMOSv2 naturalness, faster-whisper accuracy, pitch variation.
+    needs: voices
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+      - uses: actions/download-artifact@v4
+        with: { pattern: "voices-*", path: out/voices, merge-multiple: true }
+      - name: Packages
+        run: |
+          pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          pip install -q "git+https://github.com/sarulab-speech/UTMOSv2.git" faster-whisper librosa soundfile
+      - run: python lab/broll/score_voices.py --dir out/voices --input lab/broll/inputs/ev1.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: voice-scores, path: "out/voices/scores.*", retention-days: 14 }
+
   broll:
     runs-on: ubuntu-latest
     timeout-minutes: 60
