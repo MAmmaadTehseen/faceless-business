@@ -156,15 +156,38 @@ def neutts(text: str, out: Path) -> None:
              "licence": lic, "rtf": round((time.time() - t0) / (len(a) / 24000), 2)})
 
 
+def chirp(text: str, out: Path) -> None:
+    """Google Cloud Chirp 3 HD (paid API inside the 1M characters/month free allowance; key from env GOOGLE_TTS_KEY)."""
+    import base64
+    import io
+    import os
+    key = os.environ["GOOGLE_TTS_KEY"]
+    url = "https://texttospeech.googleapis.com/v1/text:synthesize?key=" + key
+    for name in ("en-US-Chirp3-HD-Charon", "en-US-Chirp3-HD-Fenrir", "en-US-Chirp3-HD-Orus", "en-US-Chirp3-HD-Iapetus",
+                 "en-US-Chirp3-HD-Puck", "en-US-Chirp3-HD-Aoede", "en-US-Chirp3-HD-Kore", "en-US-Chirp3-HD-Leda",
+                 "en-GB-Chirp3-HD-Charon", "en-GB-Chirp3-HD-Aoede"):
+        body = json.dumps({"input": {"text": " ".join(_sentences(text))},
+                           "voice": {"languageCode": name[:5], "name": name},
+                           "audioConfig": {"audioEncoding": "LINEAR16", "sampleRateHertz": 24000}}).encode()
+        t0 = time.time()
+        req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=60) as r:
+            wav = base64.b64decode(json.loads(r.read())["audioContent"])
+        a, sr = sf.read(io.BytesIO(wav), dtype="float32")
+        save(out, "chirp3-" + name.split("-")[0] + "-" + name.split("-")[-1].lower(), a, sr,
+             {"engine": "Google Cloud TTS Chirp 3 HD", "voice": name, "licence": "Google Cloud ToS (commercial use OK, paid API)",
+              "rtf": round((time.time() - t0) / (len(a) / sr), 2)})
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--engine", required=True, choices=["kokoro", "chatterbox", "orpheus", "pocket", "qwen3", "neutts"])
+    ap.add_argument("--engine", required=True, choices=["kokoro", "chatterbox", "orpheus", "pocket", "qwen3", "neutts", "chirp"])
     ap.add_argument("--input", required=True)
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     d = json.loads(Path(a.input).read_text())
     text = "\n".join(d["narration"])
-    {"kokoro": kokoro, "chatterbox": chatterbox, "orpheus": orpheus, "pocket": pocket, "qwen3": qwen3, "neutts": neutts}[a.engine](text, Path(a.out))
+    {"kokoro": kokoro, "chatterbox": chatterbox, "orpheus": orpheus, "pocket": pocket, "qwen3": qwen3, "neutts": neutts, "chirp": chirp}[a.engine](text, Path(a.out))
 
 
 if __name__ == "__main__":

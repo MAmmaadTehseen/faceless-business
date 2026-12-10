@@ -15,9 +15,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        engine: [kokoro, chatterbox, orpheus, pocket, qwen3, neutts]
+        engine: [kokoro, chatterbox, orpheus, pocket, qwen3, neutts, chirp]
     env:
       HF_HOME: ${{ github.workspace }}/.hf
+      GOOGLE_TTS_KEY: ${{ secrets.GOOGLE_TTS_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
