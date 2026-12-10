@@ -1,0 +1,59 @@
+name: yt-growth
+# Read-only YouTube Shorts growth study and weekly improvement loop (scripts/yt_growth_rnd.py).
+# Never writes to Supabase/settings/videos and never posts. Data API spend capped by --unit-cap.
+run-name: yt growth study ${{ github.run_id }}
+on:
+  push:
+    branches: [claude/yt-growth-rnd]
+    paths: [scripts/yt_growth_rnd.py, .github/workflows/yt-growth.yml, ops/yt-growth.env]
+  schedule:
+    - cron: "0 9 * * 1"   # weekly loop (Monday 09:00 UTC, after the Pacific quota reset); only fires once on main
+  workflow_dispatch:
+    inputs:
+      searches: { description: "benchmark search.list calls (100 units each)", default: "3" }
+      unit_cap: { description: "Data API unit cap for this run", default: "500" }
+concurrency: { group: yt-growth, cancel-in-progress: false }
+permissions: { contents: read, actions: read }
+jobs:
+  study:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+      YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+      YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+      YT_REFRESH_TOKEN_TENTONGUES: ${{ secrets.YT_REFRESH_TOKEN_TENTONGUES }}
+      YT_REFRESH_TOKEN_ESCAPEVELOCITY: ${{ secrets.YT_REFRESH_TOKEN_ESCAPEVELOCITY }}
+      YT_REFRESH_TOKEN_WORLDINNUMBERS: ${{ secrets.YT_REFRESH_TOKEN_WORLDINNUMBERS }}
+      YT_REFRESH_TOKEN_HOWITWORKSDRAWN: ${{ secrets.YT_REFRESH_TOKEN_HOWITWORKSDRAWN }}
+      YT_REFRESH_TOKEN_HIDDENPOWERS: ${{ secrets.YT_REFRESH_TOKEN_HIDDENPOWERS }}
+      YT_REFRESH_TOKEN_WHEREITALLBEGAN: ${{ secrets.YT_REFRESH_TOKEN_WHEREITALLBEGAN }}
+      YT_REFRESH_TOKEN_ISLAMHERITAGE: ${{ secrets.YT_REFRESH_TOKEN_ISLAMHERITAGE }}
+      LUNAROUTE_API_KEY: ${{ secrets.LUNAROUTE_API_KEY }}
+      LUNAROUTE_BASE_URL: ${{ vars.LUNAROUTE_BASE_URL || 'https://gw.lunaroute.com' }}
+      GH_TOKEN: ${{ github.token }}
+      PYTHON_DOTENV_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lab channel configs (voices), read-only
+        uses: actions/checkout@v4
+        with: { ref: shorts-test, path: lab-src, sparse-checkout: lab/explain/channels }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q requests google-api-python-client google-auth
+      - name: Previous week's stats (for week-over-week)
+        continue-on-error: true
+        run: |
+          id=$(gh run list -w yt-growth.yml -s success -L 1 --json databaseId -q '.[0].databaseId')
+          if [ -n "$id" ]; then gh run download "$id" -n yt-growth -D prev || true; fi
+      - name: Study
+        run: |
+          set -a; . ops/yt-growth.env; set +a
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then SEARCHES="${{ inputs.searches }}"; UNIT_CAP="${{ inputs.unit_cap }}"; fi
+          if [ "${{ github.event_name }}" = "schedule" ]; then SEARCHES=3; UNIT_CAP=500; fi
+          python scripts/yt_growth_rnd.py --out out/yt-growth --searches "$SEARCHES" --unit-cap "$UNIT_CAP" \
+            --previous prev/stats.json --lab-src lab-src
+          cat out/yt-growth/report.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with: { name: yt-growth, path: out/yt-growth, retention-days: 90 }
