@@ -41,11 +41,19 @@ def main():
         sys.exit(f"Exchange failed: {r.get('error', {}).get('message', 'unknown error')}")
     pages = requests.get(f"{G}/me/accounts", params={"access_token": r["access_token"], "limit": 100}, timeout=60).json().get("data", [])
     by_name = {p["name"].strip().casefold(): p for p in pages}
+    by_id = {p["id"]: p for p in pages}
     env_path = ROOT / ".env"
     env = env_path.read_text() if env_path.exists() else ""
+    if len(sys.argv) == 2:
+        # --all also renews every channel whose Page id is already in .env (2026-12-11: the five newer
+        # channels were missing from PAGES), matched by id, which survives Page renames.
+        for key, pid in re.findall(r"^META_PAGE_ID_([A-Z]+)=(\d+)", env, re.M):
+            if pid in by_id and key not in wanted.values():
+                wanted[by_id[pid]["name"]] = key
     saved, missing = [], []
     for page_name, key in wanted.items():
-        page = by_name.get(page_name.strip().casefold())
+        known = re.search(rf"^META_PAGE_ID_{key}=(\d+)", env, re.M)
+        page = (by_id.get(known.group(1)) if known else None) or by_name.get(page_name.strip().casefold())
         if not page:
             missing.append(page_name)
             continue
