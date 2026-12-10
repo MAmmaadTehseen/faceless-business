@@ -1,0 +1,342 @@
+"""lab/broll/make_anim.py: an explain Short that is animation only (EV sprint 2, 2026-12-11).
+
+Owner brief: no stock video at all; better voice. Pipeline (no Claude call anywhere):
+  voice   Gemini TTS free tier, voice Charon, directed as a warm documentary narrator (one call per Short)
+  timing  faster-whisper word timestamps on the runner, aligned back to the script words
+  plan    LunaRoute glm-5.3: per sentence 1-3 shots, each a factual image prompt + optional big callout
+  draw    LunaRoute qwen-image-2512 (free) in one stylised 3D-animation look
+  check   LunaRoute glm-5.3-vision judges every picture against its sentence and the facts; failures redrawn once
+  motion  Depth Anything V2 Small -> 2.5D parallax camera moves (animate.py), cut every ~1.6-2.4 s
+  finish  Remotion Broll composition: whip cuts, callouts on the spoken word, captions, end card, SFX, -14 LUFS
+
+Usage: python lab/broll/make_anim.py --input lab/broll/inputs/ev1.json --out lab/out/anim-ev1
+"""
+from __future__ import annotations
+
+import argparse
+import base64
+import difflib
+import json
+import math
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+LAB = HERE.parent
+REPO = LAB.parent
+sys.path[:0] = [str(LAB / "kit"), str(HERE)]
+
+import numpy as np  # noqa: E402
+from PIL import Image, ImageDraw, ImageFont  # noqa: E402
+
+import animate  # noqa: E402
+import audio  # noqa: E402
+import endcard  # noqa: E402
+from llm import Client  # noqa: E402
+
+FPS = 30
+FONT = REPO / "assets/fonts/ofl/Poppins-ExtraBold.ttf"
+NPX = shutil.which("npx") or "npx"
+MOTION = REPO / "motion"
+ACCENT = {"escapevelocity": "#22D3EE"}
+
+VOICE_PROMPT = ("# AUDIO PROFILE: A documentary narrator in his thirties, telling a friend an amazing true story.\n"
+                "## THE SCENE: A quiet studio. He is genuinely fascinated by space history and it shows.\n"
+                "### DIRECTOR'S NOTES\nStyle: warm, curious, conversational, a little excited; never an announcer. "
+                "Real breaths between sentences.\nPacing: brisk but unhurried; a short beat of suspense before each big "
+                "number; slight smile on the last line.\n### TRANSCRIPT\n")
+
+PLAN_SCHEMA = {"type": "object", "required": ["sentences"], "properties": {
+    "sentences": {"type": "array", "items": {"type": "object", "required": ["shots"], "properties": {
+        "shots": {"type": "array", "items": {"type": "object", "required": ["prompt"], "properties": {
+            "prompt": {"type": "string", "minLength": 20}, "must_not_show": {"type": "string"}}}},
+        "callout": {"type": "string"}, "callout_word": {"type": "string"}}}}}}
+
+CHECK_SCHEMA = {"type": "object", "required": ["tiles"], "properties": {
+    "tiles": {"type": "array", "items": {"type": "object", "required": ["tile", "ok"], "properties": {
+        "tile": {"type": "number"}, "ok": {"type": "boolean"}, "problem": {"type": "string"}, "fix": {"type": "string"}}}}}}
+
+
+def sh(cmd, cwd=None, timeout=3600):
+    p = subprocess.run([str(c) for c in cmd], cwd=cwd, capture_output=True, text=True, timeout=timeout)
+    if p.returncode:
+        raise RuntimeError(f"{cmd[0]} failed: {p.stderr[-1500:]}")
+    return p.stdout
+
+
+# ------------------------------------------------------------------ voice + timings
+def gemini_voice(sentences: list[str], out: Path, voice: str = "Charon") -> np.ndarray:
+    key = os.environ["GEMINI_API_KEY"]
+    body = {"contents": [{"parts": [{"text": VOICE_PROMPT + "\n".join(sentences)}]}],
+            "generationConfig": {"responseModalities": ["AUDIO"],
+                                 "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}}}}
+    last = None
+    for model in ("gemini-3.8-flash-tts", "gemini-3.1-flash-tts-preview", "gemini-2.5-flash-preview-tts"):
+        for k in range(3):
+            try:
+                req = urllib.request.Request(
+                    f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}",
+                    data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
+                with urllib.request.urlopen(req, timeout=180) as r:
+                    pcm = base64.b64decode(json.loads(r.read())["candidates"][0]["content"]["parts"][0]["inlineData"]["data"])
+                a = np.frombuffer(pcm, dtype="<i2").astype(np.float32) / 32768.0
+                (out / "voice_model.txt").write_text(f"{model} {voice}\n")
+                return a
+            except Exception as e:
+                last = e
+                time.sleep(10 * (k + 1))
+    raise RuntimeError(f"Gemini TTS failed: {last}")
+
+
+def _norm(w: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", w.lower())
+
+
+def timings_from_whisper(sentences: list[str], v24: np.ndarray) -> list[dict]:
+    """Word times from faster-whisper, aligned to the SCRIPT words (captions show the script, not the transcript)."""
+    from faster_whisper import WhisperModel
+    import soundfile as sf
+    tmp = Path("/tmp/voice16k.wav")
+    import scipy.signal as ss
+    sf.write(tmp, ss.resample_poly(v24, 2, 3).astype(np.float32), 16000)
+    asr = WhisperModel("small.en", device="cpu", compute_type="int8")
+    segs, _ = asr.transcribe(str(tmp), word_timestamps=True, beam_size=5)
+    hw = [w for s in segs for w in (s.words or [])]
+    script = [(i, w) for i, s in enumerate(sentences) for w in s.split()]
+    a = [_norm(w) for _, w in script]
+    b = [_norm(w.word) for w in hw]
+    times: list[tuple[float, float] | None] = [None] * len(script)
+    for blk in difflib.SequenceMatcher(None, a, b, autojunk=False).get_matching_blocks():
+        for j in range(blk.size):
+            w = hw[blk.b + j]
+            times[blk.a + j] = (float(w.start), float(w.end))
+    # interpolate unmatched words between known neighbours
+    total = len(v24) / 24000
+    known = [k for k, t in enumerate(times) if t]
+    for k, t in enumerate(times):
+        if t:
+            continue
+        prev = max([j for j in known if j < k], default=None)
+        nxt = min([j for j in known if j > k], default=None)
+        s = times[prev][1] if prev is not None else 0.0
+        e = times[nxt][0] if nxt is not None else total
+        gap = [j for j in range(len(times)) if (prev is None or j > prev) and (nxt is None or j < nxt)]
+        step = (e - s) / max(1, len(gap))
+        pos = gap.index(k)
+        times[k] = (s + pos * step, s + (pos + 1) * step)
+    out = []
+    for i, s in enumerate(sentences):
+        ws = [{"text": w, "start": round(times[k][0], 3), "end": round(times[k][1], 3)}
+              for k, (si, w) in enumerate(script) if si == i]
+        out.append({"id": f"s{i}", "text": s, "start": ws[0]["start"], "end": ws[-1]["end"], "words": ws})
+    return out
+
+
+# ------------------------------------------------------------------ plan, draw, check
+def plan(cli: Client, d: dict, timings: list[dict]) -> dict:
+    lines = []
+    for i, t in enumerate(timings):
+        nxt = timings[i + 1]["start"] if i + 1 < len(timings) else t["end"] + 0.6
+        n = max(1, min(3, round((nxt - t["start"]) / 2.0)))
+        lines.append(f"{i + 1}. ({n} shots) {t['text']}")
+    facts = "\n".join(f"- {f['claim']}" for f in d.get("facts", []))
+    prompt = f"""You are the art director of an ANIMATED vertical YouTube Short titled "{d['title']}".
+Every shot is one still image drawn by an image model in a stylised 3D-animation look (the style is added for you),
+then animated with a slow camera move. Narration, one line per sentence, with how many different shots it needs:
+{chr(10).join(lines)}
+
+Verified facts (the pictures must never contradict them):
+{facts}
+
+For each shot write `prompt`: one concrete scene description (25-60 words) of exactly what the narrator says at that
+moment: the real spacecraft, rocket, planet, place or object, its correct shape and era, where the camera is, the
+lighting, foreground and background layers (depth makes the camera move look real). Be historically and physically
+accurate: e.g. Apollo 8 ORBITED the Moon and never landed (no lunar module, no astronauts on the surface); Apollo
+used a Saturn V rocket (white, black roll pattern), Splashdown means a capsule floating in the ocean.
+`must_not_show`: the most likely wrong thing to avoid in that shot.
+Consecutive shots must differ (different subject, angle or distance). Never ask for text, logos or real faces.
+For each sentence also give `callout`: 1-3 words shown big when said, the key NUMBER with unit or a NAME exactly as
+in the sentence (empty when none), and `callout_word`: the spoken word where it pops.
+Return JSON only: {{"sentences": [{{"shots": [{{"prompt": "...", "must_not_show": "..."}}], "callout": "...", "callout_word": "..."}}]}}
+with exactly {len(timings)} sentences."""
+
+    def check(o):
+        return [] if len(o["sentences"]) == len(timings) else [f"need {len(timings)} sentences"]
+    return cli.json_step("anim_plan", prompt, PLAN_SCHEMA, max_tokens=4000, check=check)
+
+
+def contact_sheet(tiles: list[Path], labels: list[str], dst: Path) -> Path:
+    cols, tw, th = 4, 300, 525
+    rows = (len(tiles) + cols - 1) // cols
+    sheet = Image.new("RGB", (cols * tw, rows * (th + 40)), (10, 10, 14))
+    try:
+        font = ImageFont.truetype("DejaVuSans-Bold.ttf", 26)
+    except OSError:
+        font = ImageFont.load_default()
+    dr = ImageDraw.Draw(sheet)
+    for i, (p, lab) in enumerate(zip(tiles, labels)):
+        x, y = (i % cols) * tw, (i // cols) * (th + 40)
+        im = Image.open(p).convert("RGB").resize((tw, th))
+        sheet.paste(im, (x, y + 40))
+        dr.text((x + 8, y + 6), lab, fill=(255, 220, 0), font=font)
+    sheet.save(dst, quality=85)
+    return dst
+
+
+def check_images(cli: Client, d: dict, shots: list[dict], out: Path, tag: str) -> list[dict]:
+    """One vision call over a sheet of every picture; returns per-shot verdicts."""
+    sheet = contact_sheet([s["img"] for s in shots], [str(i + 1) for i in range(len(shots))], out / f"check_{tag}.jpg")
+    listing = "\n".join(f"{i + 1}. narrator says: \"{s['sentence']}\" | intended: {s['prompt'][:160]} | must not show: "
+                        f"{s.get('must_not_show', '')}" for i, s in enumerate(shots))
+    facts = "\n".join(f"- {f['claim']}" for f in d.get("facts", []))
+    prompt = f"""Numbered pictures for an animated Short "{d['title']}". Verified facts:
+{facts}
+What each picture should show:
+{listing}
+For EVERY tile decide ok (true/false). Mark ok=false when the picture contradicts a fact or the narration (wrong
+spacecraft/rocket/planet/era, a landing that never happened, people on a surface they never walked), shows the
+"must not show" thing, contains readable text, letters, logos or watermarks, a real-looking human face, or is
+garbled/deformed. Otherwise ok=true (stylised is fine). For a failed tile give `problem` and a `fix` prompt (25-60
+words, the corrected scene).
+Return JSON only: {{"tiles": [{{"tile": n, "ok": true/false, "problem": "...", "fix": "..."}}]}}"""
+    res = cli.json_step("anim_check", prompt, CHECK_SCHEMA, images=[sheet], max_tokens=3000)
+    by = {int(t["tile"]): t for t in res["tiles"]}
+    return [by.get(i + 1, {"ok": True}) for i in range(len(shots))]
+
+
+# ------------------------------------------------------------------ main
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--input", required=True)
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--channel", default="escapevelocity")
+    ap.add_argument("--voice", default="Charon")
+    a = ap.parse_args()
+    d = json.loads(Path(a.input).read_text())
+    out = Path(a.out).resolve()
+    (out / "img").mkdir(parents=True, exist_ok=True)
+    (out / "clips").mkdir(parents=True, exist_ok=True)
+    cli = Client(out, max_usd=0.05)     # LunaRoute only (zero cost); any paid call would trip this
+    t0 = time.time()
+    sentences = [s.strip() for s in d["narration"]]
+
+    # 1. voice + timings
+    v24 = gemini_voice(sentences, out, a.voice)
+    v24 = v24 / max(1e-6, float(np.abs(v24).max())) * 0.89
+    timings = timings_from_whisper(sentences, v24)
+    total = len(v24) / 24000 + 0.5
+    N = int(math.ceil(total * FPS))
+
+    # 2. plan
+    pl = plan(cli, d, timings)
+
+    # 3. draw every shot (LunaRoute, 4 at a time)
+    shots = []
+    for i, (t, sp) in enumerate(zip(timings, pl["sentences"])):
+        for j, sh_ in enumerate(sp["shots"][:3]):
+            shots.append({"si": i, "sentence": t["text"], "prompt": sh_["prompt"], "must_not_show": sh_.get("must_not_show", ""),
+                          "img": out / "img" / f"s{i}_{j}.png"})
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        list(pool.map(lambda s: animate.generate(s["prompt"], s["img"]), shots))
+
+    # 4. vision check, redraw failures once with the judge's fix, check those again
+    verdicts = check_images(cli, d, shots, out, "1")
+    redo = [(s, v) for s, v in zip(shots, verdicts) if not v.get("ok", True)]
+    log = [{"shot": s["img"].name, "problem": v.get("problem"), "fix": v.get("fix")} for s, v in redo]
+    if redo:
+        for s, v in redo:
+            s["prompt"] = v.get("fix") or s["prompt"]
+            s["img"] = s["img"].with_name(s["img"].stem + "_r.png")
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            list(pool.map(lambda sv: animate.generate(sv[0]["prompt"], sv[0]["img"]), redo))
+        again = check_images(cli, d, [s for s, _ in redo], out, "2")
+        for (s, _), v in zip(redo, again):
+            s["still_bad"] = not v.get("ok", True)
+            log.append({"shot": s["img"].name, "recheck_ok": v.get("ok", True), "problem": v.get("problem")})
+    keep = [s for s in shots if not s.get("still_bad")]
+    if not keep:
+        raise RuntimeError("every picture failed the check")
+
+    # 5. timeline: each sentence window split over its kept shots (a sentence with none borrows the previous shot)
+    clips, prev = [], None
+    for i, t in enumerate(timings):
+        start = 0.0 if i == 0 else t["start"]
+        end = timings[i + 1]["start"] if i + 1 < len(timings) else total
+        mine = [s for s in keep if s["si"] == i] or ([prev] if prev else [keep[0]])
+        step = (end - start) / len(mine)
+        for k, s in enumerate(mine):
+            clips.append({"shot": s, "from": start + k * step, "len": step})
+        prev = mine[-1]
+    for j, c in enumerate(clips):
+        name = f"c{j:02d}.mp4"
+        animate.render_clip(c["shot"]["img"], c["len"] + 0.2, animate.MOVES[j % len(animate.MOVES)], out / "clips" / name)
+        c["name"] = name
+    props_clips = [{"src": f"broll/{out.name}/{c['name']}", "from": int(round(c["from"] * FPS)),
+                    "to": int(round((c["from"] + c["len"]) * FPS)), "move": -1} for c in clips]
+    props_clips[-1]["to"] = N
+    for x, y in zip(props_clips, props_clips[1:]):
+        x["to"] = y["from"]
+
+    # 6. callouts, captions, end card, sound
+    callouts = []
+    for t, sp in zip(timings, pl["sentences"]):
+        txt = (sp.get("callout") or "").strip()
+        if not txt or len(txt) > 22:
+            continue
+        cw = _norm(sp.get("callout_word") or "")
+        w = next((w for w in t["words"] if _norm(w["text"]) == cw), None) or t["words"][0]
+        f0 = int(w["start"] * FPS)
+        callouts.append({"t": txt.upper(), "from": f0, "to": min(int(t["end"] * FPS) + 12, f0 + 75)})
+    events = audio.caption_events(timings, max_words=3)
+    e0 = max(int(timings[-1]["start"] * FPS), N - int(endcard.SECONDS * FPS))
+    ec = endcard.layout(a.channel, endcard.default_question(a.channel), e0, N)
+    cues = [{"kind": "whoosh", "t": c["from"] / FPS, "level": -21.0} for c in props_clips[1:] if c["from"] < e0]
+    cues += [{"kind": "hit", "t": c["from"] / FPS, "level": -18.0} for c in callouts]
+    sfx = audio.sfx_track(cues, total)
+    ln = audio.mix(v24, sfx, total, out / "mix.wav")
+
+    props = {"frames": N, "clips": props_clips, "captions": events, "callouts": callouts,
+             "accent": ACCENT.get(a.channel, "#22D3EE"), "endcard": ec, "seed": d["id"], "cap": {"y": 1300, "size": 84}}
+    (out / "props.json").write_text(json.dumps(props))
+    (out / "plan.json").write_text(json.dumps({"plan": pl, "check_log": log,
+                                               "shots": [{"img": s["img"].name, "prompt": s["prompt"]} for s in shots]}, indent=1))
+    (out / "timings.json").write_text(json.dumps(timings, indent=1))
+
+    # 7. render
+    pub = MOTION / "public/broll" / out.name
+    if pub.exists():
+        shutil.rmtree(pub)
+    shutil.copytree(out / "clips", pub)
+    endcard.install_assets()
+    (MOTION / "public/fonts").mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(FONT, MOTION / "public/fonts/Poppins-ExtraBold.ttf")
+    shutil.copyfile(LAB / "assets/grain.png", MOTION / "public/grain.png")
+    silent = out / "silent.mp4"
+    tr = time.time()
+    sh([NPX, "remotion", "render", "src/Root.tsx", "Broll", silent, f"--props={out / 'props.json'}",
+        f"--frames=0-{N - 1}", f"--concurrency={min(4, os.cpu_count() or 1)}", "--codec=h264", "--crf=18",
+        "--pixel-format=yuv420p", "--log=error", "--overwrite"], cwd=MOTION)
+    final = out / "final.mp4"
+    sh(["ffmpeg", "-y", "-v", "error", "-i", silent, "-i", out / "mix.wav", "-map", "0:v", "-map", "1:a", "-c:v", "copy",
+        "-af", "alimiter=limit=0.79:level=false:attack=1:release=50", "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
+        "-shortest", "-movflags", "+faststart", final])
+    secs = N / FPS
+    sh(["ffmpeg", "-y", "-v", "error", "-i", final, "-vf", f"fps=2,scale=216:-1,tile=8x{int(math.ceil(secs * 2 / 8))}",
+        "-frames:v", "1", "-q:v", "3", out / "sheet.jpg"])
+    report = {"title": d["title"], "seconds": round(secs, 2), "shots_drawn": len(shots), "redrawn": len(redo),
+              "dropped": len(shots) - len(keep), "clips": len(props_clips), "avg_clip_s": round(secs / len(props_clips), 2),
+              "callouts": [c["t"] for c in callouts], "lufs": ln["I"], "voice": (out / "voice_model.txt").read_text().strip(),
+              "render_s": round(time.time() - tr, 1), "total_s": round(time.time() - t0, 1), "model_usd": round(cli.spent(), 4)}
+    (out / "report.json").write_text(json.dumps(report, indent=1))
+    print(json.dumps(report, indent=1))
+
+
+if __name__ == "__main__":
+    main()

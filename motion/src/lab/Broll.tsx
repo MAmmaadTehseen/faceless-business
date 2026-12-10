@@ -28,7 +28,9 @@ const ClipView: React.FC<{ c: Clip; first: boolean }> = ({ c, first }) => {
     { s: 1.2 - 0.12 * e, x: 0, y: -20 * e, r: 0 },                  // pull out, drift up
     { s: 1.16, x: 50 - 100 * u, y: 0, r: 0 },                        // pan right to left
     { s: 1.14 + 0.06 * e, x: -40 + 80 * u, y: 10 * u, r: -0.6 + 1.2 * u }, // pan left to right with a slight roll
-  ][c.move % 4];
+  ][((c.move % 4) + 4) % 4];
+  // move < 0: the clip already carries its own 2.5D camera move (animate.py); add nothing but the whip-in
+  const m = c.move < 0 ? { s: 1.0, x: 0, y: 0, r: 0 } : moves;
   const w = first ? 1 : clamp01(f / WHIP);
   const blur = (1 - w) * 18;
   const whipX = (1 - easeOutCubic(w)) * (c.move % 2 ? -160 : 160);
@@ -37,7 +39,7 @@ const ClipView: React.FC<{ c: Clip; first: boolean }> = ({ c, first }) => {
     <AbsoluteFill style={{ overflow: "hidden", backgroundColor: "#000" }}>
       <OffthreadVideo src={staticFile(c.src)} muted
         style={{ width: W, height: H, objectFit: "cover", filter: blur > 0.3 ? `blur(${blur}px)` : undefined,
-          transform: `translate(${moves.x + whipX}px, ${moves.y}px) scale(${moves.s * punch}) rotate(${moves.r}deg)` }} />
+          transform: `translate(${m.x + whipX}px, ${m.y}px) scale(${m.s * punch}) rotate(${m.r}deg)` }} />
       {!first && f < 3 ? <AbsoluteFill style={{ backgroundColor: "#fff", opacity: 0.32 * (1 - f / 3) }} /> : null}
     </AbsoluteFill>
   );
