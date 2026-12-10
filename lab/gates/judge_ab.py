@@ -24,6 +24,7 @@ def main():
     ap.add_argument("--cases", required=True)
     ap.add_argument("--work", required=True)
     ap.add_argument("--claude-usd", type=float, default=1.95)
+    ap.add_argument("--prev", default="", help="ab.json of round 1: run the round-2 plan instead")
     a = ap.parse_args()
     work = Path(a.work)
     work.mkdir(parents=True, exist_ok=True)
@@ -52,6 +53,15 @@ def main():
             [("claude-sonnet-5-5", 0, j) for j in jitems] +
             [("claude-sonnet-5-5", 1, j) for j in subset] +
             [("claude-sonnet-5-5", 1, j) for j in jitems if j["i"] not in sub_ids])
+    if a.prev:   # round 2: Opus repeat 1 on the real Shorts, finish Sonnet repeat 1, Sonnet repeat 2 on everything
+        prev = json.loads(Path(a.prev).read_text())
+        done = {(prev["jitems"][r["i"]]["case"], prev["jitems"][r["i"]]["kind"], r["model"], r["rep"])
+                for r in prev["results"] if "skipped" not in r}
+        real = [j for j in jitems if j["kind"] == "real"]
+        plan = ([("claude-opus-5-5", 1, j) for j in real if not j["ref_pass"]] +
+                [("claude-opus-5-5", 1, j) for j in real if j["ref_pass"]] +
+                [("claude-sonnet-5-5", 1, j) for j in jitems if (j["case"], j["kind"], "claude-sonnet-5-5", 1) not in done] +
+                [("claude-sonnet-5-5", 2, j) for j in jitems])
     clients = {m: R.Pinned(work / "claude", "anthropic", m, max_usd=a.claude_usd) for m in ("claude-opus-5-5", "claude-sonnet-5-5")}
     out = []
     for model, rep, j in plan:

@@ -4,10 +4,10 @@ name: lunaroute-gates (study, read-only)
 on:
   push:
     branches: [claude/lunaroute-gates]
-    paths: [".github/workflows/lunaroute-gates.yml", "lab/gates/**"]
+    paths: [".github/workflows/lunaroute-gates.yml"]
 
 permissions: { actions: read, contents: read }
-concurrency: { group: lunaroute-gates, cancel-in-progress: true }
+concurrency: { group: lunaroute-gates, cancel-in-progress: false }
 
 jobs:
   replay:
@@ -20,7 +20,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       # study size (push-only workflow: edit and push to change)
       LIMIT: "0"
-      CLAUDE_USD: "0"   # both studies done (0.95 of 1.00, then 1.93 of 2.00 in run 48648104138): no more Claude spend
+      CLAUDE_USD: "1.60"   # round 2 of the Sonnet-vs-Opus judge test: explain share of the owner-approved 3.00 cap (chant gets 1.35)
       REPEATS: "2"
     steps:
       - uses: actions/checkout@v4
@@ -43,7 +43,12 @@ jobs:
           done < cases/list.txt
           ls cases/*/out
       - name: Judge A/B (Sonnet vs Opus)
-        run: python lab/gates/judge_ab.py --cases cases --work gates-out --claude-usd "$CLAUDE_USD"
+        run: |
+          mkdir -p prev
+          gh api repos/${{ github.repository }}/actions/runs/48648104138/artifacts -q '.artifacts[0].id' > prev/id
+          gh api "repos/${{ github.repository }}/actions/artifacts/$(cat prev/id)/zip" > prev/a.zip
+          (cd prev && unzip -q -o a.zip)
+          python lab/gates/judge_ab.py --cases cases --work gates-out --claude-usd "$CLAUDE_USD" --prev prev/ab.json
       - name: Report
         if: always()
         run: |
@@ -52,7 +57,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: judge-ab
+          name: judge-ab-round2
           path: |
             gates-out/ab.json
             gates-out/ab_report.md
