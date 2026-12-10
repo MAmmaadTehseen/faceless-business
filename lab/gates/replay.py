@@ -107,11 +107,38 @@ def words(s):
     return set(re.findall(r"[a-z0-9]+", s.lower()))
 
 
+def doubts_from_error(err: str) -> list[dict]:
+    """A run that rejected every topic keeps only the error text; recover the recorded doubts from it."""
+    import ast
+    try:
+        rej = ast.literal_eval(err.split("no topic passed the fact checks: ", 1)[1])
+    except Exception:
+        return []
+    out = []
+    pat = re.compile(r"'by': '(\w+)', 'fact': ('(?:[^'\\]|\\.)*'|\"(?:[^\"\\]|\\.)*\")(?:, 'note': ('(?:[^'\\]|\\.)*'|\"(?:[^\"\\]|\\.)*\"))?")
+    for r in rej:
+        why = r.get("why", "")
+        if not why.startswith("fact doubts remain"):
+            continue
+        ds = []
+        for m in pat.finditer(why):
+            try:
+                ds.append({"by": m.group(1), "fact": ast.literal_eval(m.group(2)),
+                           "note": ast.literal_eval(m.group(3)) if m.group(3) else "(truncated in record)"})
+            except Exception:
+                pass
+        if ds:
+            out.append({"topic": r["topic"], "doubts": ds})
+    return out
+
+
 def load_cases(root: Path) -> list[dict]:
     cases = []
     for res_path in sorted(root.glob("*/out/explain-*/result.json")):
         art = res_path.parents[2]
         res = json.loads(res_path.read_text())
+        if not res.get("fact_checks") and "no topic passed the fact checks: " in str(res.get("error", "")):
+            res["fact_checks"] = doubts_from_error(res["error"])
         did = res.get("id") or res_path.parent.name.removeprefix("explain-")
         data_path = art / "explain" / f"{did}.json"
         d = json.loads(data_path.read_text()) if data_path.exists() else None
