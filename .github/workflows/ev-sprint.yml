@@ -42,11 +42,14 @@ jobs:
         with: { name: "voices-${{ matrix.engine }}", path: out/voices, if-no-files-found: warn, retention-days: 14 }
 
   score:
-    # Open-source listening proxies (Claude cannot hear): UTMOSv2 naturalness, faster-whisper accuracy, pitch variation.
+    # "Ears" (Claude cannot hear): Gemini audio judge (free tier), UTMOSv2 MOS, Audiobox Aesthetics, an AI-voice detector,
+    # faster-whisper accuracy/pace, pitch variation. No single signal decides; the owner listens to the top ones.
     needs: voices
     if: always()
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -57,7 +60,8 @@ jobs:
       - name: Packages
         run: |
           pip install -q torch torchaudio torchvision --index-url https://download.pytorch.org/whl/cpu
-          pip install -q "git+https://github.com/sarulab-speech/UTMOSv2.git" faster-whisper librosa soundfile
+          pip install -q "git+https://github.com/sarulab-speech/UTMOSv2.git" faster-whisper librosa soundfile audiobox_aesthetics transformers
+          pip install -q --force-reinstall --no-deps torch torchaudio torchvision --index-url https://download.pytorch.org/whl/cpu
       - run: python lab/broll/score_voices.py --dir out/voices --input lab/broll/inputs/ev1.json
       - uses: actions/upload-artifact@v4
         if: always()

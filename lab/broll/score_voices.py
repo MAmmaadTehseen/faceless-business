@@ -51,6 +51,42 @@ def wer(ref: list[str], hyp: list[str]) -> tuple[float, list[str]]:
     return round(dp[n, m] / max(1, n), 3), wrong[::-1]
 
 
+JUDGE_PROMPT = """You are a strict casting director judging a voice-over for a YouTube Short. Listen to the whole clip.
+The script it should read: {script}
+Answer in JSON only:
+{{"human_likeness": 1-10 (10 = indistinguishable from a real human narrator; 5 = clearly synthetic but pleasant; 1 = robotic),
+  "engaging": 1-10 (would a viewer keep listening),
+  "ai_tells": [{{"t": "seconds", "what": "the specific giveaway: flat cadence, wrong stress, robotic ending, no breaths, odd pause, mispronounced word ..."}}],
+  "best_thing": "one short phrase",
+  "verdict": "one sentence"}}"""
+
+
+def gemini_judge(path: Path, script: str) -> dict:
+    """An audio LLM listens to the clip (Gemini free tier). Good at word errors, weaker on prosody: one signal of several."""
+    import base64
+    import os
+    import time
+    import urllib.request
+    key = os.environ.get("GEMINI_API_KEY")
+    if not key:
+        return {}
+    body = {"contents": [{"parts": [{"inline_data": {"mime_type": "audio/mp3", "data": base64.b64encode(path.read_bytes()).decode()}},
+                                    {"text": JUDGE_PROMPT.format(script=script)}]}],
+            "generationConfig": {"responseMimeType": "application/json", "temperature": 0}}
+    for model in ("gemini-3.8-flash", "gemini-3.1-flash", "gemini-2.5-flash"):
+        try:
+            req = urllib.request.Request(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}",
+                                         data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=120) as r:
+                txt = json.loads(r.read())["candidates"][0]["content"]["parts"][0]["text"]
+            time.sleep(6)   # free-tier rate limit
+            return {**json.loads(txt), "judge_model": model}
+        except Exception as e:
+            last = str(e)[:120]
+            time.sleep(6)
+    return {"judge_error": last}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dir", required=True)
@@ -66,7 +102,11 @@ def main():
     import utmosv2
     from faster_whisper import WhisperModel
     try:
-        mos_model = utmosv2.create_model(pretrained=True, device="cpu")
+        from audiobox_aesthetics.infer import initialize_predictor
+    aes = initialize_predictor()
+    from transformers import pipeline
+    detector = pipeline("audio-classification", model="MelodyMachine/Deepfake-audio-detection-V2", device=-1)
+    mos_model = utmosv2.create_model(pretrained=True, device="cpu")
     except TypeError:
         mos_model = utmosv2.create_model(pretrained=True)
     asr = WhisperModel("small.en", device="cpu", compute_type="int8")
@@ -90,6 +130,17 @@ def main():
         f0, voiced, _ = librosa.pyin(y, fmin=60, fmax=400, sr=16000)
         f0 = f0[voiced & ~np.isnan(f0)]
         semis = float(np.std(12 * np.log2(f0 / np.median(f0)))) if len(f0) > 10 else 0.0
+        try:
+            a = aes([{"path": str(wav16)}])[0]
+            aesth = {"production_quality": round(float(a.get("PQ", 0)), 2), "content_enjoyment": round(float(a.get("CE", 0)), 2)}
+        except Exception as e:
+            aesth = {"aesthetics_error": str(e)[:80]}
+        try:
+            det = {d["label"].lower(): round(float(d["score"]), 3) for d in detector(str(wav16))}
+            fake = next((v for k, v in det.items() if "fake" in k or "spoof" in k or "synth" in k), None)
+        except Exception as e:
+            fake = None
+        judge = gemini_judge(f, " ".join(d["narration"]))
         meta_p = f.with_suffix(".json")
         meta = json.loads(meta_p.read_text()) if meta_p.exists() else {}
         rows.append({"name": f.stem, "naturalness_mos": round(mos, 2), "word_error_rate": err, "wrong_words": wrong[:12],
@@ -97,14 +148,20 @@ def main():
                      "pitch_variation_semitones": round(semis, 2),
                      "longest_pause_s": round(max(gaps), 2) if gaps else None,
                      "pauses_over_0_35s": sum(g > 0.35 for g in gaps),
+                     **aesth, "detector_says_ai": fake,
+                     "judge_human_likeness": judge.get("human_likeness"), "judge_engaging": judge.get("engaging"),
+                     "judge_tells": judge.get("ai_tells", [])[:5], "judge_verdict": judge.get("verdict") or judge.get("judge_error"),
                      "licence": meta.get("licence"), "engine": meta.get("engine"), "rtf": meta.get("rtf")})
         wav16.unlink()
         print(json.dumps(rows[-1]), flush=True)
     # rank: naturalness first, and any voice that garbles the script (WER > 8 %) sinks to the bottom
-    rows.sort(key=lambda r: (r["word_error_rate"] > 0.08, -r["naturalness_mos"]))
+    # rank: garbled scripts sink; then the listening judge (human-likeness), then predicted MOS
+    rows.sort(key=lambda r: (r["word_error_rate"] > 0.08, -(r["judge_human_likeness"] or 0), -r["naturalness_mos"]))
     Path(a.dir, "scores.json").write_text(json.dumps(rows, indent=1))
-    lines = ["| voice | naturalness (1-5) | word errors | wpm | pitch variation | licence |", "|---|---|---|---|---|---|"]
-    lines += [f"| {r['name']} | {r['naturalness_mos']} | {r['word_error_rate']:.0%} | {r['wpm']} | {r['pitch_variation_semitones']} st | {r['licence']} |" for r in rows]
+    lines = ["| voice | judge: human (1-10) | judge: engaging | MOS (1-5) | AI-detector | quality | word errors | wpm | pitch var | verdict |",
+             "|---|---|---|---|---|---|---|---|---|---|"]
+    lines += [f"| {r['name']} | {r['judge_human_likeness']} | {r['judge_engaging']} | {r['naturalness_mos']} | {r['detector_says_ai']} | "
+              f"{r.get('production_quality')} | {r['word_error_rate']:.0%} | {r['wpm']} | {r['pitch_variation_semitones']} | {r['judge_verdict']} |" for r in rows]
     Path(a.dir, "scores.md").write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
 
