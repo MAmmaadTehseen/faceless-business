@@ -1,0 +1,42 @@
+name: sound-sprint
+# Per-channel sound kits for the animated Shorts (2026-12-11). Samples only: NOTHING is posted, no database, no secrets.
+# Runs on GitHub, never on the laptop. Sources: earshot renders (MIT, output free for any use) and Openverse CC0/PDM.
+on:
+  push:
+    branches: ["claude/sound-sprint"]
+  workflow_dispatch:
+    inputs:
+      channels: { description: "comma list (empty = all)", required: false, default: "" }
+permissions:
+  contents: read
+jobs:
+  kits:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      EARSHOT_COMMIT: 7a7f7c5c70d4a763a1eca4b3666af7c77e313f97
+      EARSHOT_HOME: ${{ github.workspace }}/.earshot
+      EARSHOT_THREADS: "4"
+      NUMBA_CACHE_DIR: ${{ github.workspace }}/.earshot/numba
+      PYTHON_DOTENV_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+      - name: Packages
+        run: |
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q "earshot[listen] @ git+https://github.com/Leonxlnx/earshot@${EARSHOT_COMMIT}" pyloudnorm requests soundfile scipy
+      - uses: actions/cache@v4
+        with: { path: .earshot, key: "earshot-${{ env.EARSHOT_COMMIT }}-v1" }
+      - name: Listening models
+        run: earshot doctor --fetch && earshot doctor | tail -20
+      - name: Build kits
+        run: python lab/sound/kit.py --out lab/out/sound --channels "${{ github.event.inputs.channels || '' }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sound-kits
+          retention-days: 14
+          path: lab/out/sound/
