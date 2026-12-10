@@ -1,0 +1,48 @@
+name: judge A/B chant (study, read-only)
+# Sonnet vs Opus as the Ten Tongues (chant) judge on identical inputs. Nothing is published; Claude spend capped.
+on:
+  push:
+    branches: [claude/lunaroute-gates]
+    paths: [".github/workflows/lunaroute-gates-chant.yml"]
+
+permissions: { actions: read, contents: read }
+concurrency: { group: lunaroute-gates-chant, cancel-in-progress: false }
+
+jobs:
+  chant:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      GH_TOKEN: ${{ github.token }}
+      CLAUDE_USD: "1.35"   # chant share of the owner-approved 3.00 cap (explain round 2 has 1.60)
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Install
+        run: |
+          sudo apt-get update -q >/dev/null && sudo apt-get install -y -q ffmpeg fonts-dejavu-core >/dev/null
+          pip install -q pillow numpy soundfile requests
+      - name: Download Ten Tongues artifacts (renders only)
+        run: |
+          mkdir -p cases
+          gh api "repos/${{ github.repository }}/actions/artifacts?per_page=100" --paginate \
+            -q '.artifacts[] | select(.expired|not) | select(.name|startswith("daily-tentongues")) | select(.size_in_bytes > 1000000) | "\(.id) \(.name)"' > cases/list.txt
+          cat cases/list.txt
+          while read id name; do
+            mkdir -p "cases/$name"
+            gh api "repos/${{ github.repository }}/actions/artifacts/$id/zip" > "cases/$name/a.zip"
+            (cd "cases/$name" && unzip -q -o a.zip && rm a.zip)
+          done < cases/list.txt
+      - name: Judge A/B (Sonnet vs Opus, chant)
+        run: python lab/gates/chant_ab.py --cases cases --work gates-out --claude-usd "$CLAUDE_USD"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: judge-ab-chant
+          path: |
+            gates-out/chant_ab.json
+            gates-out/img/*.jpg
+            gates-out/claude/costs.json
+          retention-days: 14
