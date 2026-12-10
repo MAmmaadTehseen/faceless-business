@@ -20,7 +20,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       # study size (push-only workflow: edit and push to change)
       LIMIT: "0"
-      CLAUDE_USD: "1.95"   # owner-approved Sonnet-vs-Opus judge run: 2.00 cap (first study: 0.95 of its own 1.00)
+      CLAUDE_USD: "0"   # both studies done (0.95 of 1.00, then 1.93 of 2.00 in run 48648104138): no more Claude spend
       REPEATS: "2"
     steps:
       - uses: actions/checkout@v4
