@@ -197,6 +197,12 @@ def from_earshot(cand: dict, slot: dict, work: Path, bed_s: int) -> tuple[np.nda
     if "earshot makes no " in summ:
         m = re.search(r"earshot makes no ([^;\n]+)", summ)
         raise LookupError(f"earshot lacks it: makes no {m.group(1) if m else '?'} (nearest {res.get('sound')})")
+    seed = int(cand.get("seed", 0))
+    if USED_DESIGNS.get(res.get("sound")):     # another slot/channel already has this design: a different take
+        seed = USED_DESIGNS[res["sound"]]
+        kw.pop("sound", None)
+        api().make(want, str(out), sound=res["sound"], seed=seed, **kw)
+    info["seed"] = seed
     y = load(out)
     if slot["role"] == "bed" and not info["loop"]:
         y = loopify(y)
@@ -205,6 +211,9 @@ def from_earshot(cand: dict, slot: dict, work: Path, bed_s: int) -> tuple[np.nda
 
 
 _LAST_OV = [0.0]
+# channels must sound distinct: an Openverse recording is used once; an earshot design used again gets another take
+USED_OPENVERSE: set = set()
+USED_DESIGNS: dict = {}
 
 
 def openverse_search(q: str) -> list[dict]:
@@ -236,7 +245,7 @@ def openverse_items(q: str, role: str, bed_s: int) -> list[dict]:
             continue
         if d and d > 600:
             continue
-        if not it.get("url"):
+        if not it.get("url") or it.get("id") in USED_OPENVERSE:   # each recording in one kit slot only
             continue
         out.append(it)
     if role == "bed":   # longer recordings first for beds (a 30 s window inside)
@@ -365,6 +374,11 @@ def build_slot(ch: str, chspec: dict, slot: dict, spec: dict, kit_dir: Path, tmp
         return entry
     dst = kit_dir / ch / f"{slot['name']}.wav"
     write(dst, best["y"])
+    src = best["info"]
+    if src["source"] == "openverse":
+        USED_OPENVERSE.add(src.get("openverse_id"))
+    else:
+        USED_DESIGNS[src["design"]] = max(USED_DESIGNS.get(src["design"], 0), src.get("seed", 0)) + 1
     entry.update(status="ok" if best["ears"]["z"] >= vf["keep_z"] else "weak", file=str(dst.relative_to(kit_dir.parent)),
                  source=best["info"], loudness=best["loud"], ears=best["ears"])
     if slot["role"] == "bed":

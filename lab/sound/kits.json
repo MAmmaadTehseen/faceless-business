@@ -2,7 +2,7 @@
  "_doc": "Per-channel sound kits (lab/sound/kit.py). Each slot: role (transition | hit | bed | foley), what it should sound like (`verify`, checked by earshot's listening model) and candidates tried in order: {earshot: request words, opts...} or {openverse: query}. The first candidate that renders, is not flagged as missing by earshot and passes the listening check wins (otherwise the best weak one, otherwise the slot is dropped). Openverse items are accepted only when licensed CC0 or Public Domain Mark.",
  "levels": {
   "bed_lufs": -30.0,
-  "bed_peak_db": -12.0,
+  "bed_peak_db": -8.0,
   "oneshot_mlufs": -18.0,
   "oneshot_peak_db": -3.0,
   "bed_seconds": 30
