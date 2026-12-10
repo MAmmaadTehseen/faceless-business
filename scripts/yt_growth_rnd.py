@@ -225,13 +225,16 @@ def our_channel(key: str, yt, ya, units: Units, since: datetime, sb: Supa | None
                 v.update({f"an_{k}": val for k, val in d.items()})
     # channel-level traffic sources for Shorts in the window
     traffic = {}
-    try:
-        an_calls += 1
-        res = ya.reports().query(ids="channel==MINE", startDate=start, endDate=today.isoformat(), metrics="views",
-                                 dimensions="insightTrafficSourceType", filters="creatorContentType==SHORTS").execute()
-        traffic = {r[0]: r[1] for r in res.get("rows", [])}
-    except Exception as e:  # noqa: BLE001
-        log(f"{key}: channel traffic failed: {str(e)[:160]}")
+    for filt in ({"filters": "creatorContentType==SHORTS"}, {}):   # the filter is not accepted for every report
+        try:
+            an_calls += 1
+            res = ya.reports().query(ids="channel==MINE", startDate=start, endDate=today.isoformat(), metrics="views",
+                                     dimensions="insightTrafficSourceType", **filt).execute()
+            traffic = {r[0]: r[1] for r in res.get("rows", [])}
+            break
+        except Exception as e:  # noqa: BLE001
+            msg = getattr(e, "reason", None) or str(e).split("returned")[-1]
+            log(f"{key}: channel traffic {filt or 'all content'} failed: {str(msg)[:200]}")
     # per-video traffic (top and bottom by views) and retention curves (top 4 / bottom 4)
     ranked = sorted(vids, key=lambda v: -v["views"])
     pick = ranked[:6] + [v for v in ranked[6:] if v["views"] >= 20][-6:]
@@ -284,11 +287,19 @@ def enrich_from_supabase(sb: Supa, vids: list[dict], lab_voices: dict) -> None:
     for m in mets:
         snaps[m["publication_id"]].append((ts(m["captured_at"]), m.get("views") or 0))
     for v in vids:
+        try:
+            _enrich_one(v, pub_by_vid, content, snaps, lab_voices)
+        except Exception as e:  # noqa: BLE001
+            log(f"enrich {v['id']}: {type(e).__name__}: {str(e)[:120]}")
+
+
+def _enrich_one(v, pub_by_vid, content, snaps, lab_voices):
+    if True:
         p = pub_by_vid.get(v["id"])
         v["style"] = "unknown"
         v["voice"] = lab_voices.get(v["channel"])
         if not p:
-            continue
+            return
         cid = p["content_id"]
         v["content_id"] = cid
         c = content.get(cid) or {}
@@ -298,9 +309,10 @@ def enrich_from_supabase(sb: Supa, vids: list[dict], lab_voices: dict) -> None:
             q = json.loads(c.get("qa_notes") or "{}") if isinstance(c.get("qa_notes"), str) else (c.get("qa_notes") or {})
         except ValueError:
             q = {}
-        labq = (q or {}).get("lab") or {}
-        inp = labq.get("article_input") or {}
-        nar = inp.get("narration") or []
+        q = q if isinstance(q, dict) else {}
+        labq = q.get("lab") if isinstance(q.get("lab"), dict) else {}
+        inp = labq.get("article_input") if isinstance(labq.get("article_input"), dict) else {}
+        nar = inp.get("narration") if isinstance(inp.get("narration"), list) else []
         if nar:
             v["first_line"] = str(nar[0])[:240]
             v["beats"] = len(nar)
@@ -550,8 +562,8 @@ def summarize_group(vs: list[dict]) -> dict:
 def analyse(ours: list[dict]) -> dict:
     mature = [v for v in ours if v["age_days"] >= 2]
     by_ch = defaultdict(list)
-    for v in mature:
-        by_ch[v["channel"]].append(v)
+    for v in mature:   # channel + style: old-style and lab Shorts on one channel are different products
+        by_ch[(v["channel"], v.get("style"))].append(v)
     for ch, vs in by_ch.items():   # channel-normalised score so big and small channels mix
         m = med([v["views"] for v in vs]) or 1
         for v in vs:
@@ -584,7 +596,10 @@ def analyse(ours: list[dict]) -> dict:
     for v in mature:
         b = "<=20s" if v["seconds"] <= 20 else "21-30s" if v["seconds"] <= 30 else "31-45s" if v["seconds"] <= 45 else "46-60s" if v["seconds"] <= 60 else ">60s"
         lengths[b].append(v)
-    return {"top": summarize_group(top), "rest": summarize_group(rest), "corr": corr,
+    styles = {}
+    for (ch, style), vs in sorted(by_ch.items(), key=lambda kv: str(kv[0])):
+        styles[f"{ch}/{style}"] = summarize_group(vs)
+    return {"top": summarize_group(top), "rest": summarize_group(rest), "corr": corr, "styles": styles,
             "hook_rel": {k: (len(x), med(x)) for k, x in hooks.items()},
             "hour_rel": {k: (len(x), med(x)) for k, x in sorted(hours.items())},
             "length": {k: {"n": len(x), "median_views": med([v["views"] for v in x]),
@@ -658,8 +673,8 @@ def report(out: Path, chans: dict, ours: list[dict], an: dict, bv: list[dict], b
          *( [f"Run: {run_url}"] if run_url else []), "",
          f"Goal: {TARGETS['views_per_short']:,} views per Short. Weekly targets: {json.dumps(TARGETS)}", "",
          "## 1. Our channels", "",
-         "| channel | subs | Shorts (30d) | median views | median views 72h | best | >=10k | median avg view % | median AVD s | median engaged/views | Shorts-feed share (channel) | median length s |",
-         "|---|---|---|---|---|---|---|---|---|---|---|---|"]
+         "| channel | subs | Shorts (30d) | lab Shorts | lab median views (>=2d) | lab avg view % | median views | median views 72h | best | >=10k | median avg view % | median AVD s | median engaged/views | Shorts-feed share (channel) | median length s |",
+         "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     per = {}
     for key in CHANNELS:
         c = chans.get(key) or {}
@@ -670,6 +685,9 @@ def report(out: Path, chans: dict, ours: list[dict], an: dict, bv: list[dict], b
         best = max(vs, key=lambda v: v["views"]) if vs else None
         per[key] = {"n": len(vs), "median_views": med([v["views"] for v in vs]),
                     "median_72h": med([v.get("views_72h") for v in vs]),
+                    "lab_n": sum(1 for v in vs if v.get("style") in ("chant", "explain")),
+                    "lab_median": med([v["views"] for v in vs if v.get("style") in ("chant", "explain") and v["age_days"] >= 2]),
+                    "lab_avg_pct": med([v.get("an_averageViewPercentage") for v in vs if v.get("style") in ("chant", "explain")]),
                     "best": best and {"views": best["views"], "title": best["title"], "id": best["id"]},
                     "hit_10k": sum(v["views"] >= 10_000 for v in vs),
                     "avg_pct": med([v.get("an_averageViewPercentage") for v in vs]),
@@ -678,7 +696,7 @@ def report(out: Path, chans: dict, ours: list[dict], an: dict, bv: list[dict], b
                     "feed_share": (tr.get("SHORTS", 0) / tot) if tot else None,
                     "seconds": med([v["seconds"] for v in vs]), "subs": info.get("subs")}
         p = per[key]
-        L.append(f"| {key} | {fmt(p['subs'])} | {p['n']} | {fmt(p['median_views'])} | {fmt(p['median_72h'])} | "
+        L.append(f"| {key} | {fmt(p['subs'])} | {p['n']} | {p['lab_n']} | {fmt(p['lab_median'])} | {fmt(p['lab_avg_pct'], 1)} | {fmt(p['median_views'])} | {fmt(p['median_72h'])} | "
                  f"{fmt(best['views']) if best else '-'} | {p['hit_10k']} | {fmt(p['avg_pct'], 1)} | {fmt(p['avd'], 1)} | "
                  f"{fmt(p['engaged'], 0, True)} | {fmt(p['feed_share'], 0, True)} | {fmt(p['seconds'])} |")
     L += ["", "Best Short per channel:"]
@@ -699,7 +717,7 @@ def report(out: Path, chans: dict, ours: list[dict], an: dict, bv: list[dict], b
             a, b = (prev.get("per_channel") or {}).get(key) or {}, per[key]
             L.append(f"- {key}: median views {fmt(a.get('median_views'))} -> {fmt(b['median_views'])}, "
                      f"avg view % {fmt(a.get('avg_pct'), 1)} -> {fmt(b['avg_pct'], 1)}, Shorts {a.get('n', '-')} -> {b['n']}")
-    L += ["", "## 2. Winners vs losers (top 20% per channel by views, Shorts >= 2 days old)", "",
+    L += ["", "## 2. Winners vs losers (top 20% per channel+style by views, Shorts >= 2 days old)", "",
           f"Mature Shorts: {an['n_mature']}.", "",
           "| metric | top 20% | rest |", "|---|---|---|"]
     for k in ("n", "median_views", "median_seconds", "median_avg_pct", "median_avd", "engaged_ratio", "like_rate",
@@ -710,6 +728,13 @@ def report(out: Path, chans: dict, ours: list[dict], an: dict, bv: list[dict], b
         fa = a if isinstance(a, (list, tuple)) else fmt(a, nd)
         fb = b if isinstance(b, (list, tuple)) else fmt(b, nd)
         L.append(f"| {k} | {fa} | {fb} |")
+    L += ["", "By channel and style (mature Shorts):", "",
+          "| channel/style | n | median views | median len s | avg view % | AVD s | engaged/views | like rate | feed share | top hooks |",
+          "|---|---|---|---|---|---|---|---|---|---|"]
+    for k, g in an["styles"].items():
+        L.append(f"| {k} | {g['n']} | {fmt(g['median_views'])} | {fmt(g['median_seconds'])} | {fmt(g['median_avg_pct'], 1)} | "
+                 f"{fmt(g['median_avd'], 1)} | {fmt(g['engaged_ratio'], 0, True)} | {fmt(g['like_rate'], 3)} | "
+                 f"{fmt(g['shorts_feed_share'], 0, True)} | {g['hooks'][:3]} |")
     L += ["", "Rank correlation with log(views / channel median) (Spearman, mature Shorts):", ""]
     L += [f"- {k}: {v}" for k, v in sorted(an["corr"].items(), key=lambda kv: -abs(kv[1] or 0))]
     L += ["", "Hook type (median views as x channel median, n):", ""]
@@ -831,6 +856,8 @@ def main():
         log(f"production ledger {ledger} >= {a.ledger_max}: benchmark searches skipped")
     bench = benchmark(search_client, units, a.searches, since, quota_ok) if search_client else {"videos": [], "channels": {}}
     bv = bench["videos"]
+    (out / "bench_raw.json").write_text(json.dumps(bench, default=str, ensure_ascii=False))
+    (out / "ours_raw.json").write_text(json.dumps(ours, default=str, ensure_ascii=False))
     for v in bv:
         v["tf"] = title_features(v["title"])
     if not a.no_llm:
