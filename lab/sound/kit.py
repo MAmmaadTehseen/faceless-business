@@ -427,6 +427,10 @@ def demo(ch: str, entries: list[dict], root: Path, dst: Path, seconds: float = 2
                     str(dst.with_suffix(".wav"))], check=True)
     pre.unlink()
     out = load(dst.with_suffix(".wav"))
+    tp = true_peak_db(out)
+    if tp > -1.0:      # sharp clicks overshoot between samples: one more trim to -1 dBTP
+        out *= 10 ** ((-1.0 - tp) / 20)
+        write(dst.with_suffix(".wav"), out)
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(dst.with_suffix(".wav")), "-b:a", "192k",
                     str(dst.with_suffix(".mp3"))], check=True)
     return {"channel": ch, "wav": str(dst.with_suffix(".wav").relative_to(root)),
