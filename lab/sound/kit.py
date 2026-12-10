@@ -215,12 +215,12 @@ def openverse_search(q: str) -> list[dict]:
         _LAST_OV[0] = time.time()
         r = requests.get(OPENVERSE, params={"q": q, "license": "cc0,pdm", "mature": "false", "page_size": 20},
                          headers=UA, timeout=30)
-        if r.status_code == 429:
+        if r.status_code in (403, 429) or r.status_code >= 500:   # throttled or a server hiccup: back off
             time.sleep(20 * (attempt + 1))
             continue
         r.raise_for_status()
         return r.json().get("results", [])
-    raise RuntimeError("Openverse rate limit (429) after retries")
+    raise RuntimeError("Openverse throttled or failing (403/429/5xx) after retries")
 
 
 def openverse_items(q: str, role: str, bed_s: int) -> list[dict]:
@@ -302,6 +302,7 @@ def listen(path: Path, verify: str) -> dict:
     return {"z": m.get("z"), "verdict": m.get("verdict"), "match_summary": m.get("summary"),
             "describe": d.get("summary"), "top_tags": tags, "audioset": ast,
             "music_labels": [a for a in ast if a.get("p", 0) >= 0.10
+                             and "bird" not in a["label"].lower()   # bird song is nature, not music
                              and any(w in a["label"].lower() for w in MUSIC_WORDS)]}
 
 
@@ -403,13 +404,15 @@ def demo(ch: str, entries: list[dict], root: Path, dst: Path, seconds: float = 2
         used.setdefault("hits", []).append({"t": t, "name": e["name"]})
     raw = {"lufs_i": integrated_lufs(buf), "true_peak_db": true_peak_db(buf)}
     # the kit levels assume a voice at about -14 LUFS on top; with no voice the demo is lifted as a whole (one gain,
-    # balance unchanged) so it is easy to hear, then held under -1 dBTP
-    g = -16.0 - raw["lufs_i"]
-    out = buf * 10 ** (g / 20)
-    tp = true_peak_db(out)
-    if tp > -1.0:
-        out *= 10 ** ((-1.0 - tp) / 20)
-    write(dst.with_suffix(".wav"), out)
+    # balance unchanged) so it is easy to hear; a fast limiter keeps the hit transients under -1.5 dBTP
+    g = -18.0 - raw["lufs_i"]
+    pre = dst.with_name(dst.name + "_pre.wav")
+    write(pre, buf * 10 ** (g / 20))
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(pre), "-af",
+                    "alimiter=limit=0.84:attack=1:release=60:level=false", "-ar", str(RATE), "-c:a", "pcm_s24le",
+                    str(dst.with_suffix(".wav"))], check=True)
+    pre.unlink()
+    out = load(dst.with_suffix(".wav"))
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(dst.with_suffix(".wav")), "-b:a", "192k",
                     str(dst.with_suffix(".mp3"))], check=True)
     return {"channel": ch, "wav": str(dst.with_suffix(".wav").relative_to(root)),
