@@ -217,7 +217,8 @@ def main():
     ap.add_argument("--input", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--channel", default="escapevelocity")
-    ap.add_argument("--voice", default="Charon")
+    ap.add_argument("--voice", default="af_heart", help="Kokoro voice (current channel voice), or gemini:<Name>")
+    ap.add_argument("--speed", type=float, default=1.15)
     a = ap.parse_args()
     d = json.loads(Path(a.input).read_text())
     out = Path(a.out).resolve()
@@ -228,9 +229,14 @@ def main():
     sentences = [s.strip() for s in d["narration"]]
 
     # 1. voice + timings
-    v24 = gemini_voice(sentences, out, a.voice)
-    v24 = v24 / max(1e-6, float(np.abs(v24).max())) * 0.89
-    timings = timings_from_whisper(sentences, v24)
+    if a.voice.startswith("gemini:"):
+        v24 = gemini_voice(sentences, out, a.voice.split(":", 1)[1])
+        v24 = v24 / max(1e-6, float(np.abs(v24).max())) * 0.89
+        timings = timings_from_whisper(sentences, v24)
+    else:   # Kokoro, the channel's current voice: exact word timings come with the audio
+        paras = [{"id": f"s{i}", "text": s, "speed": a.speed} for i, s in enumerate(sentences)]
+        v24, timings = audio.build_voice(paras, a.voice, gap=0.08)
+        (out / "voice_model.txt").write_text(f"kokoro {a.voice}\n")
     total = len(v24) / 24000 + 0.5
     N = int(math.ceil(total * FPS))
 

@@ -130,7 +130,7 @@ jobs:
     timeout-minutes: 90
     strategy:
       fail-fast: false
-      max-parallel: 1   # one Gemini TTS call per Short: stay well inside the free tier's per-minute limit
+      max-parallel: 3
       matrix:
         input: [ev1, ev2, ev3]
     env:
@@ -145,12 +145,12 @@ jobs:
         with: { python-version: "3.12", cache: pip }
       - uses: actions/setup-node@v4
         with: { node-version: "22", cache: npm, cache-dependency-path: motion/package-lock.json }
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core >/dev/null
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core espeak-ng >/dev/null
       - name: Python packages
         run: |
           pip install -q -r requirements.txt
           pip install -q torch torchvision --index-url https://download.pytorch.org/whl/cpu
-          pip install -q transformers faster-whisper opencv-python-headless scipy soundfile
+          pip install -q transformers faster-whisper opencv-python-headless scipy soundfile kokoro misaki
       - uses: actions/cache@v4
         with: { path: .hf, key: anim-hf-v1 }
       - name: Remotion
