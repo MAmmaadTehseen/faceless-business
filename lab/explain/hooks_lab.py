@@ -47,8 +47,15 @@ def words(text: str) -> int:
     return len(re.findall(r"[A-Za-z0-9][A-Za-z0-9,.'\-]*", text))
 
 
+NUMBER_WORDS = {w: str(i) for i, w in enumerate(
+    "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen "
+    "seventeen eighteen nineteen twenty".split())}
+
+
 def nums(text: str) -> set[str]:
-    return {n.replace(",", "") for n in re.findall(r"\d[\d,]*(?:\.\d+)?", text)}
+    """Numbers in a text as digit strings; spelled-out zero-twenty count too ('ten times' in a fact allows '10')."""
+    found = {n.replace(",", "") for n in re.findall(r"\d[\d,]*(?:\.\d+)?", text)}
+    return found | {NUMBER_WORDS[w] for w in re.findall(r"[a-z]+", text.lower()) if w in NUMBER_WORDS}
 
 
 def rule_errors(lines: list[str], facts_text: str) -> list[str]:
@@ -113,7 +120,7 @@ def run_video(cli: Client, d: dict) -> dict:
     facts_text = " ".join(f["claim"] for f in d["facts"])
     pool: list[dict] = []
     feedback = ""
-    for rnd in range(2):
+    for rnd in range(3):
         out = cli.json_step("hooks_write", write_prompt(d, feedback), WRITE_SCHEMA, max_tokens=8000)
         for c in out["candidates"]:
             lines = [ln.strip() for ln in c["lines"] if ln.strip()]
@@ -126,7 +133,8 @@ def run_video(cli: Client, d: dict) -> dict:
         if len(ok) >= 3:
             break
         feedback = ("Your previous candidates broke these rules: " + "; ".join(
-            sorted({e for c in pool for e in c["rule_errors"]})) + ". Count the words of every line before replying.")
+            sorted({e for c in pool for e in c["rule_errors"]})) + ". Count the words of every line before replying; big numbers like 400,171 are one word but "
+            "dates and times add up fast, so keep only 4-5 facts.")
     ok = [c for c in pool if not c["rule_errors"]]
     if ok:
         sc = cli.json_step("hooks_score", score_prompt(d, ok), SCORE_SCHEMA, max_tokens=3000)
