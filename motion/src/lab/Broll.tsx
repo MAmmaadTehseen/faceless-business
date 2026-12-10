@@ -9,7 +9,7 @@ import { Grain, Vignette } from "./kit/world";
 import { EndCard, EndCardProps } from "./kit/endcard";
 
 type Clip = { src: string; from: number; to: number; move: number };
-type Callout = { t: string; from: number; to: number };
+export type Callout = { t: string; from: number; to: number };
 export type BrollProps = {
   frames: number; seed: string; accent: string; clips: Clip[]; captions: CapEvent[]; callouts: Callout[];
   endcard?: EndCardProps; cap: { y: number; size: number };
@@ -45,7 +45,7 @@ const ClipView: React.FC<{ c: Clip; first: boolean }> = ({ c, first }) => {
   );
 };
 
-const Captions: React.FC<{ events: CapEvent[]; frame: number; y: number; size: number }> = ({ events, frame, y, size }) => {
+export const Captions: React.FC<{ events: CapEvent[]; frame: number; y: number; size: number }> = ({ events, frame, y, size }) => {
   const t = frame / 30;
   const ev = events.find((e) => t >= e.s && t < e.e);
   if (!ev) return null;
@@ -72,7 +72,7 @@ const Captions: React.FC<{ events: CapEvent[]; frame: number; y: number; size: n
   );
 };
 
-const CalloutView: React.FC<{ c: Callout; f: number; accent: string }> = ({ c, f, accent }) => {
+export const CalloutView: React.FC<{ c: Callout; f: number; accent: string }> = ({ c, f, accent }) => {
   if (f < c.from || f >= c.to) return null;
   let size = 132;
   while (size > 60 && textW(c.t, size) > W - 200) size -= 6;
