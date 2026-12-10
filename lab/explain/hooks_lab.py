@@ -121,7 +121,13 @@ def run_video(cli: Client, d: dict) -> dict:
     pool: list[dict] = []
     feedback = ""
     for rnd in range(3):
-        out = cli.json_step("hooks_write", write_prompt(d, feedback), WRITE_SCHEMA, max_tokens=8000)
+        try:
+            out = cli.json_step("hooks_write", write_prompt(d, feedback), WRITE_SCHEMA, max_tokens=8000)
+        except StepFailed as e:   # broken JSON from the gateway: the next round retries, the video does not die
+            print(f"  round {rnd + 1} write failed: {e}", file=sys.stderr)
+            if rnd == 2 and not pool:
+                raise
+            continue
         for c in out["candidates"]:
             lines = [ln.strip() for ln in c["lines"] if ln.strip()]
             if not lines:
