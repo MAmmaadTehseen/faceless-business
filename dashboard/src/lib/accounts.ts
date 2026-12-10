@@ -13,7 +13,7 @@ export const ACCOUNT_CHANNELS: AccountChannel[] = [
   { key: "worldinnumbers", name: "World in Numbers", youtube: "worldinnumbersexplained", instagram: "world.in.numbers.daily", facebook: "worldinnumbersexplained" },
   { key: "howitworksdrawn", name: "How It Works, Drawn", youtube: "howitworksdrawn", instagram: "how.it.works.drawn", facebook: "61597044127613" },
   { key: "hiddenpowers", name: "Hidden Powers", youtube: "hiddenpowersdaily", instagram: "hidden.powers.daily", facebook: "61597162022151" },
-  { key: "whereitallbegan", name: "Where It All Began", youtube: "whereitallbegandaily", instagram: "where.it.all.begin.daily", facebook: "61597186171346" },
+  { key: "whereitallbegan", name: "Where It All Began", youtube: "whereitallbegandaily", instagram: "where.it.all.began.daily", facebook: "61597186171346" },
   { key: "islamheritage", name: "Islam Heritage Daily", youtube: "islamheritagedaily", instagram: "islamheritage.daily", facebook: "61596903763569" },
 ];
 
