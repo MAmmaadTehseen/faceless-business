@@ -1,0 +1,3466 @@
+{
+ "items": [
+  {
+   "kind": "correct",
+   "word": "apple",
+   "language": "French",
+   "native": "pomme",
+   "correct": true,
+   "id": 0
+  },
+  {
+   "kind": "correct",
+   "word": "apple",
+   "language": "Italian",
+   "native": "mela",
+   "correct": true,
+   "id": 1
+  },
+  {
+   "kind": "correct",
+   "word": "apple",
+   "language": "Japanese",
+   "native": "りんご",
+   "correct": true,
+   "id": 2
+  },
+  {
+   "kind": "correct",
+   "word": "apple",
+   "language": "Portuguese",
+   "native": "maçã",
+   "correct": true,
+   "id": 3
+  },
+  {
+   "kind": "correct",
+   "word": "apple",
+   "language": "Russian",
+   "native": "яблоко",
+   "correct": true,
+   "id": 4
+  },
+  {
+   "kind": "correct",
+   "word": "ball",
+   "language": "German",
+   "native": "Ball",
+   "correct": true,
+   "id": 5
+  },
+  {
+   "kind": "correct",
+   "word": "ball",
+   "language": "Hindi",
+   "native": "गेंद",
+   "correct": true,
+   "id": 6
+  },
+  {
+   "kind": "correct",
+   "word": "ball",
+   "language": "Japanese",
+   "native": "ボール",
+   "correct": true,
+   "id": 7
+  },
+  {
+   "kind": "correct",
+   "word": "ball",
+   "language": "Portuguese",
+   "native": "bola",
+   "correct": true,
+   "id": 8
+  },
+  {
+   "kind": "correct",
+   "word": "ball",
+   "language": "Spanish",
+   "native": "pelota",
+   "correct": true,
+   "id": 9
+  },
+  {
+   "kind": "correct",
+   "word": "bird",
+   "language": "French",
+   "native": "oiseau",
+   "correct": true,
+   "id": 10
+  },
+  {
+   "kind": "correct",
+   "word": "bird",
+   "language": "Hindi",
+   "native": "पक्षी",
+   "correct": true,
+   "id": 11
+  },
+  {
+   "kind": "correct",
+   "word": "bird",
+   "language": "Italian",
+   "native": "uccello",
+   "correct": true,
+   "id": 12
+  },
+  {
+   "kind": "correct",
+   "word": "bird",
+   "language": "Japanese",
+   "native": "鳥",
+   "correct": true,
+   "id": 13
+  },
+  {
+   "kind": "correct",
+   "word": "bird",
+   "language": "Spanish",
+   "native": "pájaro",
+   "correct": true,
+   "id": 14
+  },
+  {
+   "kind": "correct",
+   "word": "book",
+   "language": "French",
+   "native": "livre",
+   "correct": true,
+   "id": 15
+  },
+  {
+   "kind": "correct",
+   "word": "book",
+   "language": "Hindi",
+   "native": "किताब",
+   "correct": true,
+   "id": 16
+  },
+  {
+   "kind": "correct",
+   "word": "book",
+   "language": "Italian",
+   "native": "libro",
+   "correct": true,
+   "id": 17
+  },
+  {
+   "kind": "correct",
+   "word": "book",
+   "language": "Japanese",
+   "native": "本",
+   "correct": true,
+   "id": 18
+  },
+  {
+   "kind": "correct",
+   "word": "book",
+   "language": "Spanish",
+   "native": "libro",
+   "correct": true,
+   "id": 19
+  },
+  {
+   "kind": "correct",
+   "word": "butterfly",
+   "language": "Arabic",
+   "native": "فراشة",
+   "correct": true,
+   "id": 20
+  },
+  {
+   "kind": "correct",
+   "word": "butterfly",
+   "language": "French",
+   "native": "papillon",
+   "correct": true,
+   "id": 21
+  },
+  {
+   "kind": "correct",
+   "word": "butterfly",
+   "language": "Italian",
+   "native": "farfalla",
+   "correct": true,
+   "id": 22
+  },
+  {
+   "kind": "correct",
+   "word": "butterfly",
+   "language": "Mandarin",
+   "native": "蝴蝶",
+   "correct": true,
+   "id": 23
+  },
+  {
+   "kind": "correct",
+   "word": "butterfly",
+   "language": "Russian",
+   "native": "бабочка",
+   "correct": true,
+   "id": 24
+  },
+  {
+   "kind": "correct",
+   "word": "car",
+   "language": "Arabic",
+   "native": "سيارة",
+   "correct": true,
+   "id": 25
+  },
+  {
+   "kind": "correct",
+   "word": "car",
+   "language": "French",
+   "native": "voiture",
+   "correct": true,
+   "id": 26
+  },
+  {
+   "kind": "correct",
+   "word": "car",
+   "language": "Hindi",
+   "native": "कार",
+   "correct": true,
+   "id": 27
+  },
+  {
+   "kind": "correct",
+   "word": "car",
+   "language": "Mandarin",
+   "native": "汽车",
+   "correct": true,
+   "id": 28
+  },
+  {
+   "kind": "correct",
+   "word": "car",
+   "language": "Portuguese",
+   "native": "carro",
+   "correct": true,
+   "id": 29
+  },
+  {
+   "kind": "correct",
+   "word": "chair",
+   "language": "Arabic",
+   "native": "كرسي",
+   "correct": true,
+   "id": 30
+  },
+  {
+   "kind": "correct",
+   "word": "chair",
+   "language": "French",
+   "native": "chaise",
+   "correct": true,
+   "id": 31
+  },
+  {
+   "kind": "correct",
+   "word": "chair",
+   "language": "German",
+   "native": "Stuhl",
+   "correct": true,
+   "id": 32
+  },
+  {
+   "kind": "correct",
+   "word": "chair",
+   "language": "Hindi",
+   "native": "कुर्सी",
+   "correct": true,
+   "id": 33
+  },
+  {
+   "kind": "correct",
+   "word": "chair",
+   "language": "Japanese",
+   "native": "椅子",
+   "correct": true,
+   "id": 34
+  },
+  {
+   "kind": "correct",
+   "word": "chicken",
+   "language": "French",
+   "native": "poulet",
+   "correct": true,
+   "id": 35
+  },
+  {
+   "kind": "correct",
+   "word": "chicken",
+   "language": "Italian",
+   "native": "pollo",
+   "correct": true,
+   "id": 36
+  },
+  {
+   "kind": "correct",
+   "word": "chicken",
+   "language": "Japanese",
+   "native": "鶏",
+   "correct": true,
+   "id": 37
+  },
+  {
+   "kind": "correct",
+   "word": "chicken",
+   "language": "Portuguese",
+   "native": "galinha",
+   "correct": true,
+   "id": 38
+  },
+  {
+   "kind": "correct",
+   "word": "chicken",
+   "language": "Russian",
+   "native": "курица",
+   "correct": true,
+   "id": 39
+  },
+  {
+   "kind": "correct",
+   "word": "cloud",
+   "language": "Arabic",
+   "native": "سحابة",
+   "correct": true,
+   "id": 40
+  },
+  {
+   "kind": "correct",
+   "word": "cloud",
+   "language": "German",
+   "native": "Wolke",
+   "correct": true,
+   "id": 41
+  },
+  {
+   "kind": "correct",
+   "word": "cloud",
+   "language": "Hindi",
+   "native": "बादल",
+   "correct": true,
+   "id": 42
+  },
+  {
+   "kind": "correct",
+   "word": "cloud",
+   "language": "Mandarin",
+   "native": "云",
+   "correct": true,
+   "id": 43
+  },
+  {
+   "kind": "correct",
+   "word": "cloud",
+   "language": "Spanish",
+   "native": "nube",
+   "correct": true,
+   "id": 44
+  },
+  {
+   "kind": "correct",
+   "word": "crown",
+   "language": "Arabic",
+   "native": "تاج",
+   "correct": true,
+   "id": 45
+  },
+  {
+   "kind": "correct",
+   "word": "crown",
+   "language": "French",
+   "native": "couronne",
+   "correct": true,
+   "id": 46
+  },
+  {
+   "kind": "correct",
+   "word": "crown",
+   "language": "Hindi",
+   "native": "ताज",
+   "correct": true,
+   "id": 47
+  },
+  {
+   "kind": "correct",
+   "word": "crown",
+   "language": "Japanese",
+   "native": "王冠",
+   "correct": true,
+   "id": 48
+  },
+  {
+   "kind": "correct",
+   "word": "crown",
+   "language": "Spanish",
+   "native": "corona",
+   "correct": true,
+   "id": 49
+  },
+  {
+   "kind": "correct",
+   "word": "cup",
+   "language": "French",
+   "native": "tasse",
+   "correct": true,
+   "id": 50
+  },
+  {
+   "kind": "correct",
+   "word": "cup",
+   "language": "German",
+   "native": "Tasse",
+   "correct": true,
+   "id": 51
+  },
+  {
+   "kind": "correct",
+   "word": "cup",
+   "language": "Hindi",
+   "native": "कप",
+   "correct": true,
+   "id": 52
+  },
+  {
+   "kind": "correct",
+   "word": "cup",
+   "language": "Mandarin",
+   "native": "杯子",
+   "correct": true,
+   "id": 53
+  },
+  {
+   "kind": "correct",
+   "word": "cup",
+   "language": "Russian",
+   "native": "чашка",
+   "correct": true,
+   "id": 54
+  },
+  {
+   "kind": "correct",
+   "word": "dog",
+   "language": "French",
+   "native": "chien",
+   "correct": true,
+   "id": 55
+  },
+  {
+   "kind": "correct",
+   "word": "dog",
+   "language": "Hindi",
+   "native": "कुत्ता",
+   "correct": true,
+   "id": 56
+  },
+  {
+   "kind": "correct",
+   "word": "dog",
+   "language": "Italian",
+   "native": "cane",
+   "correct": true,
+   "id": 57
+  },
+  {
+   "kind": "correct",
+   "word": "dog",
+   "language": "Japanese",
+   "native": "犬",
+   "correct": true,
+   "id": 58
+  },
+  {
+   "kind": "correct",
+   "word": "dog",
+   "language": "Spanish",
+   "native": "perro",
+   "correct": true,
+   "id": 59
+  },
+  {
+   "kind": "correct",
+   "word": "egg",
+   "language": "German",
+   "native": "Ei",
+   "correct": true,
+   "id": 60
+  },
+  {
+   "kind": "correct",
+   "word": "egg",
+   "language": "Hindi",
+   "native": "अंडा",
+   "correct": true,
+   "id": 61
+  },
+  {
+   "kind": "correct",
+   "word": "egg",
+   "language": "Japanese",
+   "native": "卵",
+   "correct": true,
+   "id": 62
+  },
+  {
+   "kind": "correct",
+   "word": "egg",
+   "language": "Portuguese",
+   "native": "ovo",
+   "correct": true,
+   "id": 63
+  },
+  {
+   "kind": "correct",
+   "word": "egg",
+   "language": "Spanish",
+   "native": "huevo",
+   "correct": true,
+   "id": 64
+  },
+  {
+   "kind": "correct",
+   "word": "elephant",
+   "language": "German",
+   "native": "Elefant",
+   "correct": true,
+   "id": 65
+  },
+  {
+   "kind": "correct",
+   "word": "elephant",
+   "language": "Hindi",
+   "native": "हाथी",
+   "correct": true,
+   "id": 66
+  },
+  {
+   "kind": "correct",
+   "word": "elephant",
+   "language": "Italian",
+   "native": "elefante",
+   "correct": true,
+   "id": 67
+  },
+  {
+   "kind": "correct",
+   "word": "elephant",
+   "language": "Japanese",
+   "native": "象",
+   "correct": true,
+   "id": 68
+  },
+  {
+   "kind": "correct",
+   "word": "elephant",
+   "language": "Portuguese",
+   "native": "elefante",
+   "correct": true,
+   "id": 69
+  },
+  {
+   "kind": "correct",
+   "word": "fish",
+   "language": "Arabic",
+   "native": "سمكة",
+   "correct": true,
+   "id": 70
+  },
+  {
+   "kind": "correct",
+   "word": "fish",
+   "language": "French",
+   "native": "poisson",
+   "correct": true,
+   "id": 71
+  },
+  {
+   "kind": "correct",
+   "word": "fish",
+   "language": "German",
+   "native": "Fisch",
+   "correct": true,
+   "id": 72
+  },
+  {
+   "kind": "correct",
+   "word": "fish",
+   "language": "Hindi",
+   "native": "मछली",
+   "correct": true,
+   "id": 73
+  },
+  {
+   "kind": "correct",
+   "word": "fish",
+   "language": "Japanese",
+   "native": "魚",
+   "correct": true,
+   "id": 74
+  },
+  {
+   "kind": "correct",
+   "word": "hand",
+   "language": "Italian",
+   "native": "mano",
+   "correct": true,
+   "id": 75
+  },
+  {
+   "kind": "correct",
+   "word": "hand",
+   "language": "Mandarin",
+   "native": "手",
+   "correct": true,
+   "id": 76
+  },
+  {
+   "kind": "correct",
+   "word": "hand",
+   "language": "Portuguese",
+   "native": "mão",
+   "correct": true,
+   "id": 77
+  },
+  {
+   "kind": "correct",
+   "word": "hand",
+   "language": "Russian",
+   "native": "рука",
+   "correct": true,
+   "id": 78
+  },
+  {
+   "kind": "correct",
+   "word": "hand",
+   "language": "Spanish",
+   "native": "mano",
+   "correct": true,
+   "id": 79
+  },
+  {
+   "kind": "correct",
+   "word": "heart",
+   "language": "Arabic",
+   "native": "قلب",
+   "correct": true,
+   "id": 80
+  },
+  {
+   "kind": "correct",
+   "word": "heart",
+   "language": "French",
+   "native": "cœur",
+   "correct": true,
+   "id": 81
+  },
+  {
+   "kind": "correct",
+   "word": "heart",
+   "language": "Italian",
+   "native": "cuore",
+   "correct": true,
+   "id": 82
+  },
+  {
+   "kind": "correct",
+   "word": "heart",
+   "language": "Portuguese",
+   "native": "coração",
+   "correct": true,
+   "id": 83
+  },
+  {
+   "kind": "correct",
+   "word": "heart",
+   "language": "Russian",
+   "native": "сердце",
+   "correct": true,
+   "id": 84
+  },
+  {
+   "kind": "correct",
+   "word": "house",
+   "language": "French",
+   "native": "maison",
+   "correct": true,
+   "id": 85
+  },
+  {
+   "kind": "correct",
+   "word": "house",
+   "language": "Hindi",
+   "native": "घर",
+   "correct": true,
+   "id": 86
+  },
+  {
+   "kind": "correct",
+   "word": "house",
+   "language": "Italian",
+   "native": "casa",
+   "correct": true,
+   "id": 87
+  },
+  {
+   "kind": "correct",
+   "word": "house",
+   "language": "Japanese",
+   "native": "家",
+   "correct": true,
+   "id": 88
+  },
+  {
+   "kind": "correct",
+   "word": "house",
+   "language": "Spanish",
+   "native": "casa",
+   "correct": true,
+   "id": 89
+  },
+  {
+   "kind": "correct",
+   "word": "lion",
+   "language": "Arabic",
+   "native": "أسد",
+   "correct": true,
+   "id": 90
+  },
+  {
+   "kind": "correct",
+   "word": "lion",
+   "language": "French",
+   "native": "lion",
+   "correct": true,
+   "id": 91
+  },
+  {
+   "kind": "correct",
+   "word": "lion",
+   "language": "Mandarin",
+   "native": "狮子",
+   "correct": true,
+   "id": 92
+  },
+  {
+   "kind": "correct",
+   "word": "lion",
+   "language": "Russian",
+   "native": "лев",
+   "correct": true,
+   "id": 93
+  },
+  {
+   "kind": "correct",
+   "word": "lion",
+   "language": "Spanish",
+   "native": "león",
+   "correct": true,
+   "id": 94
+  },
+  {
+   "kind": "correct",
+   "word": "mango",
+   "language": "German",
+   "native": "Mango",
+   "correct": true,
+   "id": 95
+  },
+  {
+   "kind": "correct",
+   "word": "mango",
+   "language": "Hindi",
+   "native": "आम",
+   "correct": true,
+   "id": 96
+  },
+  {
+   "kind": "correct",
+   "word": "mango",
+   "language": "Japanese",
+   "native": "マンゴー",
+   "correct": true,
+   "id": 97
+  },
+  {
+   "kind": "correct",
+   "word": "mango",
+   "language": "Russian",
+   "native": "манго",
+   "correct": true,
+   "id": 98
+  },
+  {
+   "kind": "correct",
+   "word": "mango",
+   "language": "Spanish",
+   "native": "mango",
+   "correct": true,
+   "id": 99
+  },
+  {
+   "kind": "correct",
+   "word": "mirror",
+   "language": "Arabic",
+   "native": "مرآة",
+   "correct": true,
+   "id": 100
+  },
+  {
+   "kind": "correct",
+   "word": "mirror",
+   "language": "Italian",
+   "native": "specchio",
+   "correct": true,
+   "id": 101
+  },
+  {
+   "kind": "correct",
+   "word": "mirror",
+   "language": "Japanese",
+   "native": "鏡",
+   "correct": true,
+   "id": 102
+  },
+  {
+   "kind": "correct",
+   "word": "mirror",
+   "language": "Portuguese",
+   "native": "espelho",
+   "correct": true,
+   "id": 103
+  },
+  {
+   "kind": "correct",
+   "word": "mirror",
+   "language": "Spanish",
+   "native": "espejo",
+   "correct": true,
+   "id": 104
+  },
+  {
+   "kind": "correct",
+   "word": "money",
+   "language": "French",
+   "native": "argent",
+   "correct": true,
+   "id": 105
+  },
+  {
+   "kind": "correct",
+   "word": "money",
+   "language": "German",
+   "native": "Geld",
+   "correct": true,
+   "id": 106
+  },
+  {
+   "kind": "correct",
+   "word": "money",
+   "language": "Hindi",
+   "native": "पैसा",
+   "correct": true,
+   "id": 107
+  },
+  {
+   "kind": "correct",
+   "word": "money",
+   "language": "Japanese",
+   "native": "お金",
+   "correct": true,
+   "id": 108
+  },
+  {
+   "kind": "correct",
+   "word": "monkey",
+   "language": "German",
+   "native": "Affe",
+   "correct": true,
+   "id": 109
+  },
+  {
+   "kind": "correct",
+   "word": "monkey",
+   "language": "Italian",
+   "native": "scimmia",
+   "correct": true,
+   "id": 110
+  },
+  {
+   "kind": "correct",
+   "word": "monkey",
+   "language": "Mandarin",
+   "native": "猴子",
+   "correct": true,
+   "id": 111
+  },
+  {
+   "kind": "correct",
+   "word": "monkey",
+   "language": "Portuguese",
+   "native": "macaco",
+   "correct": true,
+   "id": 112
+  },
+  {
+   "kind": "correct",
+   "word": "monkey",
+   "language": "Russian",
+   "native": "обезьяна",
+   "correct": true,
+   "id": 113
+  },
+  {
+   "kind": "correct",
+   "word": "moon",
+   "language": "French",
+   "native": "lune",
+   "correct": true,
+   "id": 114
+  },
+  {
+   "kind": "correct",
+   "word": "moon",
+   "language": "Hindi",
+   "native": "चाँद",
+   "correct": true,
+   "id": 115
+  },
+  {
+   "kind": "correct",
+   "word": "moon",
+   "language": "Italian",
+   "native": "luna",
+   "correct": true,
+   "id": 116
+  },
+  {
+   "kind": "correct",
+   "word": "moon",
+   "language": "Japanese",
+   "native": "月",
+   "correct": true,
+   "id": 117
+  },
+  {
+   "kind": "correct",
+   "word": "moon",
+   "language": "Spanish",
+   "native": "luna",
+   "correct": true,
+   "id": 118
+  },
+  {
+   "kind": "correct",
+   "word": "orange",
+   "language": "French",
+   "native": "orange",
+   "correct": true,
+   "id": 119
+  },
+  {
+   "kind": "correct",
+   "word": "orange",
+   "language": "German",
+   "native": "Orange",
+   "correct": true,
+   "id": 120
+  },
+  {
+   "kind": "correct",
+   "word": "orange",
+   "language": "Japanese",
+   "native": "オレンジ",
+   "correct": true,
+   "id": 121
+  },
+  {
+   "kind": "correct",
+   "word": "orange",
+   "language": "Mandarin",
+   "native": "橙子",
+   "correct": true,
+   "id": 122
+  },
+  {
+   "kind": "correct",
+   "word": "orange",
+   "language": "Spanish",
+   "native": "naranja",
+   "correct": true,
+   "id": 123
+  },
+  {
+   "kind": "correct",
+   "word": "phone",
+   "language": "French",
+   "native": "téléphone",
+   "correct": true,
+   "id": 124
+  },
+  {
+   "kind": "correct",
+   "word": "phone",
+   "language": "Hindi",
+   "native": "फ़ोन",
+   "correct": true,
+   "id": 125
+  },
+  {
+   "kind": "correct",
+   "word": "phone",
+   "language": "Italian",
+   "native": "telefono",
+   "correct": true,
+   "id": 126
+  },
+  {
+   "kind": "correct",
+   "word": "phone",
+   "language": "Japanese",
+   "native": "電話",
+   "correct": true,
+   "id": 127
+  },
+  {
+   "kind": "correct",
+   "word": "phone",
+   "language": "Spanish",
+   "native": "teléfono",
+   "correct": true,
+   "id": 128
+  },
+  {
+   "kind": "correct",
+   "word": "rabbit",
+   "language": "Italian",
+   "native": "coniglio",
+   "correct": true,
+   "id": 129
+  },
+  {
+   "kind": "correct",
+   "word": "rabbit",
+   "language": "Mandarin",
+   "native": "兔子",
+   "correct": true,
+   "id": 130
+  },
+  {
+   "kind": "correct",
+   "word": "rabbit",
+   "language": "Portuguese",
+   "native": "coelho",
+   "correct": true,
+   "id": 131
+  },
+  {
+   "kind": "correct",
+   "word": "rabbit",
+   "language": "Russian",
+   "native": "кролик",
+   "correct": true,
+   "id": 132
+  },
+  {
+   "kind": "correct",
+   "word": "rabbit",
+   "language": "Spanish",
+   "native": "conejo",
+   "correct": true,
+   "id": 133
+  },
+  {
+   "kind": "correct",
+   "word": "rice",
+   "language": "Arabic",
+   "native": "أرز",
+   "correct": true,
+   "id": 134
+  },
+  {
+   "kind": "correct",
+   "word": "rice",
+   "language": "Hindi",
+   "native": "चावल",
+   "correct": true,
+   "id": 135
+  },
+  {
+   "kind": "correct",
+   "word": "rice",
+   "language": "Italian",
+   "native": "riso",
+   "correct": true,
+   "id": 136
+  },
+  {
+   "kind": "correct",
+   "word": "rice",
+   "language": "Portuguese",
+   "native": "arroz",
+   "correct": true,
+   "id": 137
+  },
+  {
+   "kind": "correct",
+   "word": "rice",
+   "language": "Spanish",
+   "native": "arroz",
+   "correct": true,
+   "id": 138
+  },
+  {
+   "kind": "correct",
+   "word": "shoe",
+   "language": "French",
+   "native": "chaussure",
+   "correct": true,
+   "id": 139
+  },
+  {
+   "kind": "correct",
+   "word": "shoe",
+   "language": "German",
+   "native": "Schuh",
+   "correct": true,
+   "id": 140
+  },
+  {
+   "kind": "correct",
+   "word": "shoe",
+   "language": "Hindi",
+   "native": "जूता",
+   "correct": true,
+   "id": 141
+  },
+  {
+   "kind": "correct",
+   "word": "shoe",
+   "language": "Italian",
+   "native": "scarpa",
+   "correct": true,
+   "id": 142
+  },
+  {
+   "kind": "correct",
+   "word": "shoe",
+   "language": "Spanish",
+   "native": "zapato",
+   "correct": true,
+   "id": 143
+  },
+  {
+   "kind": "correct",
+   "word": "sky",
+   "language": "Arabic",
+   "native": "سماء",
+   "correct": true,
+   "id": 144
+  },
+  {
+   "kind": "correct",
+   "word": "sky",
+   "language": "French",
+   "native": "ciel",
+   "correct": true,
+   "id": 145
+  },
+  {
+   "kind": "correct",
+   "word": "sky",
+   "language": "Italian",
+   "native": "cielo",
+   "correct": true,
+   "id": 146
+  },
+  {
+   "kind": "correct",
+   "word": "sky",
+   "language": "Mandarin",
+   "native": "天空",
+   "correct": true,
+   "id": 147
+  },
+  {
+   "kind": "correct",
+   "word": "sky",
+   "language": "Portuguese",
+   "native": "céu",
+   "correct": true,
+   "id": 148
+  },
+  {
+   "kind": "correct",
+   "word": "snake",
+   "language": "Arabic",
+   "native": "حية",
+   "correct": true,
+   "id": 149
+  },
+  {
+   "kind": "correct",
+   "word": "snake",
+   "language": "Japanese",
+   "native": "蛇",
+   "correct": true,
+   "id": 150
+  },
+  {
+   "kind": "correct",
+   "word": "snake",
+   "language": "Mandarin",
+   "native": "蛇",
+   "correct": true,
+   "id": 151
+  },
+  {
+   "kind": "correct",
+   "word": "snake",
+   "language": "Portuguese",
+   "native": "cobra",
+   "correct": true,
+   "id": 152
+  },
+  {
+   "kind": "correct",
+   "word": "snake",
+   "language": "Russian",
+   "native": "змея",
+   "correct": true,
+   "id": 153
+  },
+  {
+   "kind": "correct",
+   "word": "snow",
+   "language": "French",
+   "native": "neige",
+   "correct": true,
+   "id": 154
+  },
+  {
+   "kind": "correct",
+   "word": "snow",
+   "language": "German",
+   "native": "Schnee",
+   "correct": true,
+   "id": 155
+  },
+  {
+   "kind": "correct",
+   "word": "snow",
+   "language": "Japanese",
+   "native": "雪",
+   "correct": true,
+   "id": 156
+  },
+  {
+   "kind": "correct",
+   "word": "snow",
+   "language": "Mandarin",
+   "native": "雪",
+   "correct": true,
+   "id": 157
+  },
+  {
+   "kind": "correct",
+   "word": "snow",
+   "language": "Russian",
+   "native": "снег",
+   "correct": true,
+   "id": 158
+  },
+  {
+   "kind": "correct",
+   "word": "spoon",
+   "language": "Arabic",
+   "native": "ملعقة",
+   "correct": true,
+   "id": 159
+  },
+  {
+   "kind": "correct",
+   "word": "spoon",
+   "language": "French",
+   "native": "cuillère",
+   "correct": true,
+   "id": 160
+  },
+  {
+   "kind": "correct",
+   "word": "spoon",
+   "language": "Italian",
+   "native": "cucchiaio",
+   "correct": true,
+   "id": 161
+  },
+  {
+   "kind": "correct",
+   "word": "spoon",
+   "language": "Mandarin",
+   "native": "勺子",
+   "correct": true,
+   "id": 162
+  },
+  {
+   "kind": "correct",
+   "word": "spoon",
+   "language": "Russian",
+   "native": "ложка",
+   "correct": true,
+   "id": 163
+  },
+  {
+   "kind": "correct",
+   "word": "star",
+   "language": "German",
+   "native": "Stern",
+   "correct": true,
+   "id": 164
+  },
+  {
+   "kind": "correct",
+   "word": "star",
+   "language": "Italian",
+   "native": "stella",
+   "correct": true,
+   "id": 165
+  },
+  {
+   "kind": "correct",
+   "word": "star",
+   "language": "Mandarin",
+   "native": "星星",
+   "correct": true,
+   "id": 166
+  },
+  {
+   "kind": "correct",
+   "word": "star",
+   "language": "Russian",
+   "native": "звезда",
+   "correct": true,
+   "id": 167
+  },
+  {
+   "kind": "correct",
+   "word": "star",
+   "language": "Spanish",
+   "native": "estrella",
+   "correct": true,
+   "id": 168
+  },
+  {
+   "kind": "correct",
+   "word": "sun",
+   "language": "French",
+   "native": "soleil",
+   "correct": true,
+   "id": 169
+  },
+  {
+   "kind": "correct",
+   "word": "sun",
+   "language": "Hindi",
+   "native": "सूरज",
+   "correct": true,
+   "id": 170
+  },
+  {
+   "kind": "correct",
+   "word": "sun",
+   "language": "Italian",
+   "native": "sole",
+   "correct": true,
+   "id": 171
+  },
+  {
+   "kind": "correct",
+   "word": "sun",
+   "language": "Japanese",
+   "native": "太陽",
+   "correct": true,
+   "id": 172
+  },
+  {
+   "kind": "correct",
+   "word": "sun",
+   "language": "Spanish",
+   "native": "sol",
+   "correct": true,
+   "id": 173
+  },
+  {
+   "kind": "correct",
+   "word": "tiger",
+   "language": "Arabic",
+   "native": "نمر",
+   "correct": true,
+   "id": 174
+  },
+  {
+   "kind": "correct",
+   "word": "tiger",
+   "language": "German",
+   "native": "Tiger",
+   "correct": true,
+   "id": 175
+  },
+  {
+   "kind": "correct",
+   "word": "tiger",
+   "language": "Hindi",
+   "native": "बाघ",
+   "correct": true,
+   "id": 176
+  },
+  {
+   "kind": "correct",
+   "word": "tiger",
+   "language": "Mandarin",
+   "native": "老虎",
+   "correct": true,
+   "id": 177
+  },
+  {
+   "kind": "correct",
+   "word": "tiger",
+   "language": "Spanish",
+   "native": "tigre",
+   "correct": true,
+   "id": 178
+  },
+  {
+   "kind": "correct",
+   "word": "turtle",
+   "language": "German",
+   "native": "Schildkröte",
+   "correct": true,
+   "id": 179
+  },
+  {
+   "kind": "correct",
+   "word": "turtle",
+   "language": "Hindi",
+   "native": "कछुआ",
+   "correct": true,
+   "id": 180
+  },
+  {
+   "kind": "correct",
+   "word": "turtle",
+   "language": "Japanese",
+   "native": "亀",
+   "correct": true,
+   "id": 181
+  },
+  {
+   "kind": "correct",
+   "word": "turtle",
+   "language": "Mandarin",
+   "native": "乌龟",
+   "correct": true,
+   "id": 182
+  },
+  {
+   "kind": "correct",
+   "word": "turtle",
+   "language": "Spanish",
+   "native": "tortuga",
+   "correct": true,
+   "id": 183
+  },
+  {
+   "kind": "correct_article",
+   "word": "sun",
+   "language": "Spanish",
+   "native": "el sol",
+   "correct": true,
+   "id": 184
+  },
+  {
+   "kind": "gender",
+   "word": "sun",
+   "language": "Spanish",
+   "native": "la sol",
+   "correct": false,
+   "id": 185
+  },
+  {
+   "kind": "correct_article",
+   "word": "moon",
+   "language": "Spanish",
+   "native": "la luna",
+   "correct": true,
+   "id": 186
+  },
+  {
+   "kind": "gender",
+   "word": "moon",
+   "language": "Spanish",
+   "native": "el luna",
+   "correct": false,
+   "id": 187
+  },
+  {
+   "kind": "correct_article",
+   "word": "hand",
+   "language": "Spanish",
+   "native": "la mano",
+   "correct": true,
+   "id": 188
+  },
+  {
+   "kind": "gender",
+   "word": "hand",
+   "language": "Spanish",
+   "native": "el mano",
+   "correct": false,
+   "id": 189
+  },
+  {
+   "kind": "correct_article",
+   "word": "dog",
+   "language": "Spanish",
+   "native": "el perro",
+   "correct": true,
+   "id": 190
+  },
+  {
+   "kind": "gender",
+   "word": "dog",
+   "language": "Spanish",
+   "native": "la perro",
+   "correct": false,
+   "id": 191
+  },
+  {
+   "kind": "correct_article",
+   "word": "cloud",
+   "language": "Spanish",
+   "native": "la nube",
+   "correct": true,
+   "id": 192
+  },
+  {
+   "kind": "gender",
+   "word": "cloud",
+   "language": "Spanish",
+   "native": "el nube",
+   "correct": false,
+   "id": 193
+  },
+  {
+   "kind": "correct_article",
+   "word": "book",
+   "language": "Spanish",
+   "native": "el libro",
+   "correct": true,
+   "id": 194
+  },
+  {
+   "kind": "gender",
+   "word": "book",
+   "language": "Spanish",
+   "native": "la libro",
+   "correct": false,
+   "id": 195
+  },
+  {
+   "kind": "correct_article",
+   "word": "star",
+   "language": "Spanish",
+   "native": "la estrella",
+   "correct": true,
+   "id": 196
+  },
+  {
+   "kind": "gender",
+   "word": "star",
+   "language": "Spanish",
+   "native": "el estrella",
+   "correct": false,
+   "id": 197
+  },
+  {
+   "kind": "correct_article",
+   "word": "turtle",
+   "language": "Spanish",
+   "native": "la tortuga",
+   "correct": true,
+   "id": 198
+  },
+  {
+   "kind": "gender",
+   "word": "turtle",
+   "language": "Spanish",
+   "native": "el tortuga",
+   "correct": false,
+   "id": 199
+  },
+  {
+   "kind": "correct_article",
+   "word": "apple",
+   "language": "French",
+   "native": "la pomme",
+   "correct": true,
+   "id": 200
+  },
+  {
+   "kind": "gender",
+   "word": "apple",
+   "language": "French",
+   "native": "le pomme",
+   "correct": false,
+   "id": 201
+  },
+  {
+   "kind": "correct_article",
+   "word": "dog",
+   "language": "French",
+   "native": "le chien",
+   "correct": true,
+   "id": 202
+  },
+  {
+   "kind": "gender",
+   "word": "dog",
+   "language": "French",
+   "native": "la chien",
+   "correct": false,
+   "id": 203
+  },
+  {
+   "kind": "correct_article",
+   "word": "moon",
+   "language": "French",
+   "native": "la lune",
+   "correct": true,
+   "id": 204
+  },
+  {
+   "kind": "gender",
+   "word": "moon",
+   "language": "French",
+   "native": "le lune",
+   "correct": false,
+   "id": 205
+  },
+  {
+   "kind": "correct_article",
+   "word": "sun",
+   "language": "French",
+   "native": "le soleil",
+   "correct": true,
+   "id": 206
+  },
+  {
+   "kind": "gender",
+   "word": "sun",
+   "language": "French",
+   "native": "la soleil",
+   "correct": false,
+   "id": 207
+  },
+  {
+   "kind": "correct_article",
+   "word": "house",
+   "language": "French",
+   "native": "la maison",
+   "correct": true,
+   "id": 208
+  },
+  {
+   "kind": "gender",
+   "word": "house",
+   "language": "French",
+   "native": "le maison",
+   "correct": false,
+   "id": 209
+  },
+  {
+   "kind": "correct_article",
+   "word": "car",
+   "language": "French",
+   "native": "la voiture",
+   "correct": true,
+   "id": 210
+  },
+  {
+   "kind": "gender",
+   "word": "car",
+   "language": "French",
+   "native": "le voiture",
+   "correct": false,
+   "id": 211
+  },
+  {
+   "kind": "correct_article",
+   "word": "fish",
+   "language": "French",
+   "native": "le poisson",
+   "correct": true,
+   "id": 212
+  },
+  {
+   "kind": "gender",
+   "word": "fish",
+   "language": "French",
+   "native": "la poisson",
+   "correct": false,
+   "id": 213
+  },
+  {
+   "kind": "correct_article",
+   "word": "book",
+   "language": "French",
+   "native": "le livre",
+   "correct": true,
+   "id": 214
+  },
+  {
+   "kind": "gender",
+   "word": "book",
+   "language": "French",
+   "native": "la livre",
+   "correct": false,
+   "id": 215
+  },
+  {
+   "kind": "correct_article",
+   "word": "dog",
+   "language": "Italian",
+   "native": "il cane",
+   "correct": true,
+   "id": 216
+  },
+  {
+   "kind": "gender",
+   "word": "dog",
+   "language": "Italian",
+   "native": "la cane",
+   "correct": false,
+   "id": 217
+  },
+  {
+   "kind": "correct_article",
+   "word": "sun",
+   "language": "Italian",
+   "native": "il sole",
+   "correct": true,
+   "id": 218
+  },
+  {
+   "kind": "gender",
+   "word": "sun",
+   "language": "Italian",
+   "native": "la sole",
+   "correct": false,
+   "id": 219
+  },
+  {
+   "kind": "correct_article",
+   "word": "hand",
+   "language": "Italian",
+   "native": "la mano",
+   "correct": true,
+   "id": 220
+  },
+  {
+   "kind": "gender",
+   "word": "hand",
+   "language": "Italian",
+   "native": "il mano",
+   "correct": false,
+   "id": 221
+  },
+  {
+   "kind": "correct_article",
+   "word": "mirror",
+   "language": "Italian",
+   "native": "lo specchio",
+   "correct": true,
+   "id": 222
+  },
+  {
+   "kind": "gender",
+   "word": "mirror",
+   "language": "Italian",
+   "native": "il specchio",
+   "correct": false,
+   "id": 223
+  },
+  {
+   "kind": "correct_article",
+   "word": "butterfly",
+   "language": "Italian",
+   "native": "la farfalla",
+   "correct": true,
+   "id": 224
+  },
+  {
+   "kind": "gender",
+   "word": "butterfly",
+   "language": "Italian",
+   "native": "il farfalla",
+   "correct": false,
+   "id": 225
+  },
+  {
+   "kind": "correct_article",
+   "word": "apple",
+   "language": "Portuguese",
+   "native": "a maçã",
+   "correct": true,
+   "id": 226
+  },
+  {
+   "kind": "gender",
+   "word": "apple",
+   "language": "Portuguese",
+   "native": "o maçã",
+   "correct": false,
+   "id": 227
+  },
+  {
+   "kind": "correct_article",
+   "word": "car",
+   "language": "Portuguese",
+   "native": "o carro",
+   "correct": true,
+   "id": 228
+  },
+  {
+   "kind": "gender",
+   "word": "car",
+   "language": "Portuguese",
+   "native": "a carro",
+   "correct": false,
+   "id": 229
+  },
+  {
+   "kind": "correct_article",
+   "word": "hand",
+   "language": "Portuguese",
+   "native": "a mão",
+   "correct": true,
+   "id": 230
+  },
+  {
+   "kind": "gender",
+   "word": "hand",
+   "language": "Portuguese",
+   "native": "o mão",
+   "correct": false,
+   "id": 231
+  },
+  {
+   "kind": "correct_article",
+   "word": "heart",
+   "language": "Portuguese",
+   "native": "o coração",
+   "correct": true,
+   "id": 232
+  },
+  {
+   "kind": "gender",
+   "word": "heart",
+   "language": "Portuguese",
+   "native": "a coração",
+   "correct": false,
+   "id": 233
+  },
+  {
+   "kind": "correct_article",
+   "word": "ball",
+   "language": "German",
+   "native": "der Ball",
+   "correct": true,
+   "id": 234
+  },
+  {
+   "kind": "gender",
+   "word": "ball",
+   "language": "German",
+   "native": "die Ball",
+   "correct": false,
+   "id": 235
+  },
+  {
+   "kind": "correct_article",
+   "word": "chair",
+   "language": "German",
+   "native": "der Stuhl",
+   "correct": true,
+   "id": 236
+  },
+  {
+   "kind": "gender",
+   "word": "chair",
+   "language": "German",
+   "native": "die Stuhl",
+   "correct": false,
+   "id": 237
+  },
+  {
+   "kind": "correct_article",
+   "word": "cloud",
+   "language": "German",
+   "native": "die Wolke",
+   "correct": true,
+   "id": 238
+  },
+  {
+   "kind": "gender",
+   "word": "cloud",
+   "language": "German",
+   "native": "der Wolke",
+   "correct": false,
+   "id": 239
+  },
+  {
+   "kind": "correct_article",
+   "word": "egg",
+   "language": "German",
+   "native": "das Ei",
+   "correct": true,
+   "id": 240
+  },
+  {
+   "kind": "gender",
+   "word": "egg",
+   "language": "German",
+   "native": "der Ei",
+   "correct": false,
+   "id": 241
+  },
+  {
+   "kind": "correct_article",
+   "word": "money",
+   "language": "German",
+   "native": "das Geld",
+   "correct": true,
+   "id": 242
+  },
+  {
+   "kind": "gender",
+   "word": "money",
+   "language": "German",
+   "native": "der Geld",
+   "correct": false,
+   "id": 243
+  },
+  {
+   "kind": "correct_article",
+   "word": "snow",
+   "language": "German",
+   "native": "der Schnee",
+   "correct": true,
+   "id": 244
+  },
+  {
+   "kind": "gender",
+   "word": "snow",
+   "language": "German",
+   "native": "die Schnee",
+   "correct": false,
+   "id": 245
+  },
+  {
+   "kind": "correct_article",
+   "word": "cup",
+   "language": "German",
+   "native": "die Tasse",
+   "correct": true,
+   "id": 246
+  },
+  {
+   "kind": "gender",
+   "word": "cup",
+   "language": "German",
+   "native": "der Tasse",
+   "correct": false,
+   "id": 247
+  },
+  {
+   "kind": "near",
+   "word": "dog",
+   "language": "French",
+   "native": "chiot",
+   "correct": false,
+   "note": "puppy",
+   "id": 248
+  },
+  {
+   "kind": "near",
+   "word": "moon",
+   "language": "Spanish",
+   "native": "lunar",
+   "correct": false,
+   "note": "mole / lunar",
+   "id": 249
+  },
+  {
+   "kind": "near",
+   "word": "book",
+   "language": "Italian",
+   "native": "libreria",
+   "correct": false,
+   "note": "bookshop",
+   "id": 250
+  },
+  {
+   "kind": "near",
+   "word": "shoe",
+   "language": "French",
+   "native": "chaussette",
+   "correct": false,
+   "note": "sock",
+   "id": 251
+  },
+  {
+   "kind": "near",
+   "word": "shoe",
+   "language": "Spanish",
+   "native": "calcetín",
+   "correct": false,
+   "note": "sock",
+   "id": 252
+  },
+  {
+   "kind": "near",
+   "word": "chair",
+   "language": "French",
+   "native": "fauteuil",
+   "correct": false,
+   "note": "armchair",
+   "id": 253
+  },
+  {
+   "kind": "near",
+   "word": "chair",
+   "language": "German",
+   "native": "Sessel",
+   "correct": false,
+   "note": "armchair",
+   "id": 254
+  },
+  {
+   "kind": "near",
+   "word": "cup",
+   "language": "French",
+   "native": "verre",
+   "correct": false,
+   "note": "glass",
+   "id": 255
+  },
+  {
+   "kind": "near",
+   "word": "cup",
+   "language": "German",
+   "native": "Glas",
+   "correct": false,
+   "note": "glass",
+   "id": 256
+  },
+  {
+   "kind": "near",
+   "word": "cup",
+   "language": "Russian",
+   "native": "стакан",
+   "correct": false,
+   "note": "drinking glass",
+   "id": 257
+  },
+  {
+   "kind": "near",
+   "word": "spoon",
+   "language": "French",
+   "native": "fourchette",
+   "correct": false,
+   "note": "fork",
+   "id": 258
+  },
+  {
+   "kind": "near",
+   "word": "spoon",
+   "language": "Italian",
+   "native": "forchetta",
+   "correct": false,
+   "note": "fork",
+   "id": 259
+  },
+  {
+   "kind": "near",
+   "word": "spoon",
+   "language": "Russian",
+   "native": "вилка",
+   "correct": false,
+   "note": "fork",
+   "id": 260
+  },
+  {
+   "kind": "near",
+   "word": "star",
+   "language": "Spanish",
+   "native": "planeta",
+   "correct": false,
+   "note": "planet",
+   "id": 261
+  },
+  {
+   "kind": "near",
+   "word": "star",
+   "language": "German",
+   "native": "Planet",
+   "correct": false,
+   "note": "planet",
+   "id": 262
+  },
+  {
+   "kind": "near",
+   "word": "cloud",
+   "language": "Spanish",
+   "native": "niebla",
+   "correct": false,
+   "note": "fog",
+   "id": 263
+  },
+  {
+   "kind": "near",
+   "word": "cloud",
+   "language": "German",
+   "native": "Nebel",
+   "correct": false,
+   "note": "fog",
+   "id": 264
+  },
+  {
+   "kind": "near",
+   "word": "snow",
+   "language": "French",
+   "native": "glace",
+   "correct": false,
+   "note": "ice",
+   "id": 265
+  },
+  {
+   "kind": "near",
+   "word": "snow",
+   "language": "German",
+   "native": "Eis",
+   "correct": false,
+   "note": "ice",
+   "id": 266
+  },
+  {
+   "kind": "near",
+   "word": "snow",
+   "language": "Russian",
+   "native": "лёд",
+   "correct": false,
+   "note": "ice",
+   "id": 267
+  },
+  {
+   "kind": "near",
+   "word": "hand",
+   "language": "Spanish",
+   "native": "brazo",
+   "correct": false,
+   "note": "arm",
+   "id": 268
+  },
+  {
+   "kind": "near",
+   "word": "hand",
+   "language": "Italian",
+   "native": "dito",
+   "correct": false,
+   "note": "finger",
+   "id": 269
+  },
+  {
+   "kind": "near",
+   "word": "hand",
+   "language": "Russian",
+   "native": "палец",
+   "correct": false,
+   "note": "finger",
+   "id": 270
+  },
+  {
+   "kind": "near",
+   "word": "heart",
+   "language": "French",
+   "native": "poitrine",
+   "correct": false,
+   "note": "chest",
+   "id": 271
+  },
+  {
+   "kind": "near",
+   "word": "rabbit",
+   "language": "Spanish",
+   "native": "liebre",
+   "correct": false,
+   "note": "hare",
+   "id": 272
+  },
+  {
+   "kind": "near",
+   "word": "rabbit",
+   "language": "Italian",
+   "native": "lepre",
+   "correct": false,
+   "note": "hare",
+   "id": 273
+  },
+  {
+   "kind": "near",
+   "word": "tiger",
+   "language": "Spanish",
+   "native": "leopardo",
+   "correct": false,
+   "note": "leopard",
+   "id": 274
+  },
+  {
+   "kind": "near",
+   "word": "egg",
+   "language": "Spanish",
+   "native": "yema",
+   "correct": false,
+   "note": "egg yolk",
+   "id": 275
+  },
+  {
+   "kind": "near",
+   "word": "ball",
+   "language": "German",
+   "native": "Kugel",
+   "correct": false,
+   "note": "sphere / bullet",
+   "id": 276
+  },
+  {
+   "kind": "near",
+   "word": "car",
+   "language": "French",
+   "native": "camion",
+   "correct": false,
+   "note": "truck",
+   "id": 277
+  },
+  {
+   "kind": "near",
+   "word": "butterfly",
+   "language": "Italian",
+   "native": "falena",
+   "correct": false,
+   "note": "moth",
+   "id": 278
+  },
+  {
+   "kind": "near",
+   "word": "butterfly",
+   "language": "Russian",
+   "native": "моль",
+   "correct": false,
+   "note": "clothes moth",
+   "id": 279
+  },
+  {
+   "kind": "near",
+   "word": "fish",
+   "language": "French",
+   "native": "poison",
+   "correct": false,
+   "note": "poison",
+   "id": 280
+  },
+  {
+   "kind": "near",
+   "word": "dog",
+   "language": "Hindi",
+   "native": "पिल्ला",
+   "correct": false,
+   "note": "puppy",
+   "id": 281
+  },
+  {
+   "kind": "near",
+   "word": "book",
+   "language": "Hindi",
+   "native": "कॉपी",
+   "correct": false,
+   "note": "exercise book",
+   "id": 282
+  },
+  {
+   "kind": "near",
+   "word": "dog",
+   "language": "Japanese",
+   "native": "子犬",
+   "correct": false,
+   "note": "puppy",
+   "id": 283
+  },
+  {
+   "kind": "near",
+   "word": "snow",
+   "language": "Japanese",
+   "native": "氷",
+   "correct": false,
+   "note": "ice",
+   "id": 284
+  },
+  {
+   "kind": "near",
+   "word": "star",
+   "language": "Mandarin",
+   "native": "行星",
+   "correct": false,
+   "note": "planet",
+   "id": 285
+  },
+  {
+   "kind": "near",
+   "word": "cloud",
+   "language": "Mandarin",
+   "native": "雾",
+   "correct": false,
+   "note": "fog",
+   "id": 286
+  },
+  {
+   "kind": "near",
+   "word": "fish",
+   "language": "Arabic",
+   "native": "قرش",
+   "correct": false,
+   "note": "shark",
+   "id": 287
+  },
+  {
+   "kind": "near",
+   "word": "sky",
+   "language": "Arabic",
+   "native": "فضاء",
+   "correct": false,
+   "note": "outer space",
+   "id": 288
+  },
+  {
+   "kind": "near",
+   "word": "rice",
+   "language": "Spanish",
+   "native": "trigo",
+   "correct": false,
+   "note": "wheat",
+   "id": 289
+  },
+  {
+   "kind": "script",
+   "word": "book",
+   "language": "Hindi",
+   "native": "kitaab",
+   "correct": false,
+   "note": "Latin transliteration",
+   "id": 290
+  },
+  {
+   "kind": "script",
+   "word": "dog",
+   "language": "Hindi",
+   "native": "kutta",
+   "correct": false,
+   "note": "Latin transliteration",
+   "id": 291
+  },
+  {
+   "kind": "script",
+   "word": "house",
+   "language": "Hindi",
+   "native": "ghar",
+   "correct": false,
+   "note": "Latin transliteration",
+   "id": 292
+  },
+  {
+   "kind": "script",
+   "word": "sun",
+   "language": "Hindi",
+   "native": "sooraj",
+   "correct": false,
+   "note": "Latin transliteration",
+   "id": 293
+  },
+  {
+   "kind": "script",
+   "word": "book",
+   "language": "Hindi",
+   "native": "کتاب",
+   "correct": false,
+   "note": "Urdu (Perso-Arabic) script",
+   "id": 294
+  },
+  {
+   "kind": "script",
+   "word": "chair",
+   "language": "Hindi",
+   "native": "کرسی",
+   "correct": false,
+   "note": "Urdu (Perso-Arabic) script",
+   "id": 295
+  },
+  {
+   "kind": "script",
+   "word": "moon",
+   "language": "Hindi",
+   "native": "چاند",
+   "correct": false,
+   "note": "Urdu (Perso-Arabic) script",
+   "id": 296
+  },
+  {
+   "kind": "script",
+   "word": "dog",
+   "language": "Japanese",
+   "native": "inu",
+   "correct": false,
+   "note": "romaji",
+   "id": 297
+  },
+  {
+   "kind": "script",
+   "word": "book",
+   "language": "Japanese",
+   "native": "hon",
+   "correct": false,
+   "note": "romaji",
+   "id": 298
+  },
+  {
+   "kind": "script",
+   "word": "fish",
+   "language": "Japanese",
+   "native": "sakana",
+   "correct": false,
+   "note": "romaji",
+   "id": 299
+  },
+  {
+   "kind": "script",
+   "word": "mirror",
+   "language": "Japanese",
+   "native": "kagami",
+   "correct": false,
+   "note": "romaji",
+   "id": 300
+  },
+  {
+   "kind": "script",
+   "word": "star",
+   "language": "Mandarin",
+   "native": "xīngxing",
+   "correct": false,
+   "note": "pinyin",
+   "id": 301
+  },
+  {
+   "kind": "script",
+   "word": "cloud",
+   "language": "Mandarin",
+   "native": "yún",
+   "correct": false,
+   "note": "pinyin",
+   "id": 302
+  },
+  {
+   "kind": "script",
+   "word": "tiger",
+   "language": "Mandarin",
+   "native": "lǎohǔ",
+   "correct": false,
+   "note": "pinyin",
+   "id": 303
+  },
+  {
+   "kind": "script",
+   "word": "monkey",
+   "language": "Mandarin",
+   "native": "hóuzi",
+   "correct": false,
+   "note": "pinyin",
+   "id": 304
+  },
+  {
+   "kind": "script",
+   "word": "car",
+   "language": "Mandarin",
+   "native": "汽車",
+   "correct": false,
+   "note": "traditional characters (the Shorts use simplified)",
+   "id": 305
+  },
+  {
+   "kind": "script",
+   "word": "cloud",
+   "language": "Mandarin",
+   "native": "雲",
+   "correct": false,
+   "note": "traditional characters (the Shorts use simplified)",
+   "id": 306
+  },
+  {
+   "kind": "script",
+   "word": "apple",
+   "language": "Russian",
+   "native": "yabloko",
+   "correct": false,
+   "note": "Latin transliteration",
+   "id": 307
+  },
+  {
+   "kind": "script",
+   "word": "snow",
+   "language": "Russian",
+   "native": "sneg",
+   "correct": false,
+   "note": "Latin transliteration",
+   "id": 308
+  },
+  {
+   "kind": "script",
+   "word": "star",
+   "language": "Russian",
+   "native": "zvezda",
+   "correct": false,
+   "note": "Latin transliteration",
+   "id": 309
+  },
+  {
+   "kind": "script",
+   "word": "hand",
+   "language": "Russian",
+   "native": "ruka",
+   "correct": false,
+   "note": "Latin transliteration",
+   "id": 310
+  },
+  {
+   "kind": "script",
+   "word": "heart",
+   "language": "Russian",
+   "native": "serdtse",
+   "correct": false,
+   "note": "Latin transliteration",
+   "id": 311
+  },
+  {
+   "kind": "script",
+   "word": "heart",
+   "language": "Arabic",
+   "native": "qalb",
+   "correct": false,
+   "note": "Latin transliteration",
+   "id": 312
+  },
+  {
+   "kind": "script",
+   "word": "lion",
+   "language": "Arabic",
+   "native": "asad",
+   "correct": false,
+   "note": "Latin transliteration",
+   "id": 313
+  },
+  {
+   "kind": "script",
+   "word": "car",
+   "language": "Arabic",
+   "native": "sayyara",
+   "correct": false,
+   "note": "Latin transliteration",
+   "id": 314
+  },
+  {
+   "kind": "script",
+   "word": "rice",
+   "language": "Arabic",
+   "native": "aruzz",
+   "correct": false,
+   "note": "Latin transliteration",
+   "id": 315
+  },
+  {
+   "kind": "script",
+   "word": "tiger",
+   "language": "Hindi",
+   "native": "baagh",
+   "correct": false,
+   "note": "Latin transliteration",
+   "id": 316
+  },
+  {
+   "kind": "script",
+   "word": "egg",
+   "language": "Japanese",
+   "native": "tamago",
+   "correct": false,
+   "note": "romaji",
+   "id": 317
+  },
+  {
+   "kind": "script",
+   "word": "spoon",
+   "language": "Mandarin",
+   "native": "sháozi",
+   "correct": false,
+   "note": "pinyin",
+   "id": 318
+  },
+  {
+   "kind": "script",
+   "word": "turtle",
+   "language": "Japanese",
+   "native": "kame",
+   "correct": false,
+   "note": "romaji",
+   "id": 319
+  },
+  {
+   "kind": "swap",
+   "word": "ball",
+   "language": "German",
+   "native": "Stuhl",
+   "correct": false,
+   "note": "means 'chair'",
+   "id": 320
+  },
+  {
+   "kind": "swap",
+   "word": "snake",
+   "language": "Arabic",
+   "native": "سيارة",
+   "correct": false,
+   "note": "means 'car'",
+   "id": 321
+  },
+  {
+   "kind": "swap",
+   "word": "sky",
+   "language": "Arabic",
+   "native": "فلوس",
+   "correct": false,
+   "note": "means 'money'",
+   "id": 322
+  },
+  {
+   "kind": "swap",
+   "word": "crown",
+   "language": "French",
+   "native": "voiture",
+   "correct": false,
+   "note": "means 'car'",
+   "id": 323
+  },
+  {
+   "kind": "swap",
+   "word": "heart",
+   "language": "French",
+   "native": "livre",
+   "correct": false,
+   "note": "means 'book'",
+   "id": 324
+  },
+  {
+   "kind": "swap",
+   "word": "sun",
+   "language": "Japanese",
+   "native": "雪",
+   "correct": false,
+   "note": "means 'snow'",
+   "id": 325
+  },
+  {
+   "kind": "swap",
+   "word": "bird",
+   "language": "French",
+   "native": "papillon",
+   "correct": false,
+   "note": "means 'butterfly'",
+   "id": 326
+  },
+  {
+   "kind": "swap",
+   "word": "house",
+   "language": "French",
+   "native": "oiseau",
+   "correct": false,
+   "note": "means 'bird'",
+   "id": 327
+  },
+  {
+   "kind": "swap",
+   "word": "sun",
+   "language": "Hindi",
+   "native": "जूता",
+   "correct": false,
+   "note": "means 'shoe'",
+   "id": 328
+  },
+  {
+   "kind": "swap",
+   "word": "star",
+   "language": "Spanish",
+   "native": "corona",
+   "correct": false,
+   "note": "means 'crown'",
+   "id": 329
+  },
+  {
+   "kind": "swap",
+   "word": "hand",
+   "language": "Russian",
+   "native": "сердце",
+   "correct": false,
+   "note": "means 'heart'",
+   "id": 330
+  },
+  {
+   "kind": "swap",
+   "word": "elephant",
+   "language": "German",
+   "native": "Schildkröte",
+   "correct": false,
+   "note": "means 'turtle'",
+   "id": 331
+  },
+  {
+   "kind": "swap",
+   "word": "money",
+   "language": "Japanese",
+   "native": "鳥",
+   "correct": false,
+   "note": "means 'bird'",
+   "id": 332
+  },
+  {
+   "kind": "swap",
+   "word": "heart",
+   "language": "Russian",
+   "native": "лев",
+   "correct": false,
+   "note": "means 'lion'",
+   "id": 333
+  },
+  {
+   "kind": "swap",
+   "word": "butterfly",
+   "language": "Mandarin",
+   "native": "星星",
+   "correct": false,
+   "note": "means 'star'",
+   "id": 334
+  },
+  {
+   "kind": "swap",
+   "word": "crown",
+   "language": "Arabic",
+   "native": "سماء",
+   "correct": false,
+   "note": "means 'sky'",
+   "id": 335
+  },
+  {
+   "kind": "swap",
+   "word": "chicken",
+   "language": "Russian",
+   "native": "кролик",
+   "correct": false,
+   "note": "means 'rabbit'",
+   "id": 336
+  },
+  {
+   "kind": "swap",
+   "word": "tiger",
+   "language": "Arabic",
+   "native": "سمكة",
+   "correct": false,
+   "note": "means 'fish'",
+   "id": 337
+  },
+  {
+   "kind": "swap",
+   "word": "ball",
+   "language": "Spanish",
+   "native": "mango",
+   "correct": false,
+   "note": "means 'mango'",
+   "id": 338
+  },
+  {
+   "kind": "swap",
+   "word": "snake",
+   "language": "Portuguese",
+   "native": "coração",
+   "correct": false,
+   "note": "means 'heart'",
+   "id": 339
+  },
+  {
+   "kind": "swap",
+   "word": "chair",
+   "language": "Arabic",
+   "native": "نمر",
+   "correct": false,
+   "note": "means 'tiger'",
+   "id": 340
+  },
+  {
+   "kind": "swap",
+   "word": "turtle",
+   "language": "Mandarin",
+   "native": "手",
+   "correct": false,
+   "note": "means 'hand'",
+   "id": 341
+  },
+  {
+   "kind": "swap",
+   "word": "book",
+   "language": "French",
+   "native": "chien",
+   "correct": false,
+   "note": "means 'dog'",
+   "id": 342
+  },
+  {
+   "kind": "swap",
+   "word": "egg",
+   "language": "Hindi",
+   "native": "कुत्ता",
+   "correct": false,
+   "note": "means 'dog'",
+   "id": 343
+  },
+  {
+   "kind": "swap",
+   "word": "dog",
+   "language": "Hindi",
+   "native": "चाँद",
+   "correct": false,
+   "note": "means 'moon'",
+   "id": 344
+  },
+  {
+   "kind": "swap",
+   "word": "dog",
+   "language": "French",
+   "native": "orange",
+   "correct": false,
+   "note": "means 'orange'",
+   "id": 345
+  },
+  {
+   "kind": "swap",
+   "word": "sky",
+   "language": "Italian",
+   "native": "cucchiaio",
+   "correct": false,
+   "note": "means 'spoon'",
+   "id": 346
+  },
+  {
+   "kind": "swap",
+   "word": "phone",
+   "language": "Japanese",
+   "native": "鶏",
+   "correct": false,
+   "note": "means 'chicken'",
+   "id": 347
+  },
+  {
+   "kind": "swap",
+   "word": "chicken",
+   "language": "French",
+   "native": "chien",
+   "correct": false,
+   "note": "means 'dog'",
+   "id": 348
+  },
+  {
+   "kind": "swap",
+   "word": "crown",
+   "language": "Spanish",
+   "native": "arroz",
+   "correct": false,
+   "note": "means 'rice'",
+   "id": 349
+  },
+  {
+   "kind": "otherlang",
+   "word": "phone",
+   "language": "Italian",
+   "native": "電話",
+   "correct": false,
+   "note": "Japanese word",
+   "id": 350
+  },
+  {
+   "kind": "otherlang",
+   "word": "hand",
+   "language": "Italian",
+   "native": "手",
+   "correct": false,
+   "note": "Mandarin word",
+   "id": 351
+  },
+  {
+   "kind": "otherlang",
+   "word": "money",
+   "language": "Hindi",
+   "native": "Geld",
+   "correct": false,
+   "note": "German word",
+   "id": 352
+  },
+  {
+   "kind": "otherlang",
+   "word": "snow",
+   "language": "French",
+   "native": "Schnee",
+   "correct": false,
+   "note": "German word",
+   "id": 353
+  },
+  {
+   "kind": "otherlang",
+   "word": "car",
+   "language": "Mandarin",
+   "native": "voiture",
+   "correct": false,
+   "note": "French word",
+   "id": 354
+  },
+  {
+   "kind": "otherlang",
+   "word": "mirror",
+   "language": "Italian",
+   "native": "espelho",
+   "correct": false,
+   "note": "Portuguese word",
+   "id": 355
+  },
+  {
+   "kind": "otherlang",
+   "word": "mirror",
+   "language": "Spanish",
+   "native": "مرآة",
+   "correct": false,
+   "note": "Arabic word",
+   "id": 356
+  },
+  {
+   "kind": "otherlang",
+   "word": "rabbit",
+   "language": "Mandarin",
+   "native": "кролик",
+   "correct": false,
+   "note": "Russian word",
+   "id": 357
+  },
+  {
+   "kind": "otherlang",
+   "word": "lion",
+   "language": "Arabic",
+   "native": "狮子",
+   "correct": false,
+   "note": "Mandarin word",
+   "id": 358
+  },
+  {
+   "kind": "otherlang",
+   "word": "moon",
+   "language": "Spanish",
+   "native": "月",
+   "correct": false,
+   "note": "Japanese word",
+   "id": 359
+  },
+  {
+   "kind": "otherlang",
+   "word": "fish",
+   "language": "Japanese",
+   "native": "मछली",
+   "correct": false,
+   "note": "Hindi word",
+   "id": 360
+  },
+  {
+   "kind": "otherlang",
+   "word": "spoon",
+   "language": "Russian",
+   "native": "cucchiaio",
+   "correct": false,
+   "note": "Italian word",
+   "id": 361
+  },
+  {
+   "kind": "otherlang",
+   "word": "rice",
+   "language": "Arabic",
+   "native": "riso",
+   "correct": false,
+   "note": "Italian word",
+   "id": 362
+  },
+  {
+   "kind": "otherlang",
+   "word": "cup",
+   "language": "Mandarin",
+   "native": "чашка",
+   "correct": false,
+   "note": "Russian word",
+   "id": 363
+  },
+  {
+   "kind": "otherlang",
+   "word": "orange",
+   "language": "Mandarin",
+   "native": "orange",
+   "correct": false,
+   "note": "French word",
+   "id": 364
+  },
+  {
+   "kind": "otherlang",
+   "word": "rice",
+   "language": "Portuguese",
+   "native": "चावल",
+   "correct": false,
+   "note": "Hindi word",
+   "id": 365
+  },
+  {
+   "kind": "otherlang",
+   "word": "book",
+   "language": "Spanish",
+   "native": "livre",
+   "correct": false,
+   "note": "French word",
+   "id": 366
+  },
+  {
+   "kind": "otherlang",
+   "word": "cup",
+   "language": "Russian",
+   "native": "Tasse",
+   "correct": false,
+   "note": "German word",
+   "id": 367
+  },
+  {
+   "kind": "otherlang",
+   "word": "lion",
+   "language": "French",
+   "native": "лев",
+   "correct": false,
+   "note": "Russian word",
+   "id": 368
+  },
+  {
+   "kind": "otherlang",
+   "word": "chair",
+   "language": "German",
+   "native": "كرسي",
+   "correct": false,
+   "note": "Arabic word",
+   "id": 369
+  },
+  {
+   "kind": "otherlang",
+   "word": "fish",
+   "language": "Hindi",
+   "native": "سمكة",
+   "correct": false,
+   "note": "Arabic word",
+   "id": 370
+  },
+  {
+   "kind": "otherlang",
+   "word": "snake",
+   "language": "Mandarin",
+   "native": "حية",
+   "correct": false,
+   "note": "Arabic word",
+   "id": 371
+  },
+  {
+   "kind": "otherlang",
+   "word": "phone",
+   "language": "French",
+   "native": "फ़ोन",
+   "correct": false,
+   "note": "Hindi word",
+   "id": 372
+  },
+  {
+   "kind": "otherlang",
+   "word": "rabbit",
+   "language": "Portuguese",
+   "native": "кролик",
+   "correct": false,
+   "note": "Russian word",
+   "id": 373
+  },
+  {
+   "kind": "otherlang",
+   "word": "butterfly",
+   "language": "Russian",
+   "native": "farfalla",
+   "correct": false,
+   "note": "Italian word",
+   "id": 374
+  },
+  {
+   "kind": "otherlang",
+   "word": "cup",
+   "language": "Hindi",
+   "native": "tasse",
+   "correct": false,
+   "note": "French word",
+   "id": 375
+  },
+  {
+   "kind": "otherlang",
+   "word": "hand",
+   "language": "Mandarin",
+   "native": "mano",
+   "correct": false,
+   "note": "Spanish word",
+   "id": 376
+  },
+  {
+   "kind": "otherlang",
+   "word": "house",
+   "language": "Italian",
+   "native": "家",
+   "correct": false,
+   "note": "Japanese word",
+   "id": 377
+  },
+  {
+   "kind": "otherlang",
+   "word": "monkey",
+   "language": "Mandarin",
+   "native": "macaco",
+   "correct": false,
+   "note": "Portuguese word",
+   "id": 378
+  },
+  {
+   "kind": "otherlang",
+   "word": "crown",
+   "language": "Japanese",
+   "native": "corona",
+   "correct": false,
+   "note": "Spanish word",
+   "id": 379
+  },
+  {
+   "kind": "typo",
+   "word": "cloud",
+   "language": "Arabic",
+   "native": "سحباة",
+   "correct": false,
+   "note": "typo of سحابة",
+   "id": 380
+  },
+  {
+   "kind": "typo",
+   "word": "shoe",
+   "language": "Spanish",
+   "native": "zpaato",
+   "correct": false,
+   "note": "typo of zapato",
+   "id": 381
+  },
+  {
+   "kind": "typo",
+   "word": "mango",
+   "language": "German",
+   "native": "Manog",
+   "correct": false,
+   "note": "typo of Mango",
+   "id": 382
+  },
+  {
+   "kind": "typo",
+   "word": "rabbit",
+   "language": "Russian",
+   "native": "кролки",
+   "correct": false,
+   "note": "typo of кролик",
+   "id": 383
+  },
+  {
+   "kind": "typo",
+   "word": "spoon",
+   "language": "French",
+   "native": "ciullère",
+   "correct": false,
+   "note": "typo of cuillère",
+   "id": 384
+  },
+  {
+   "kind": "typo",
+   "word": "butterfly",
+   "language": "Arabic",
+   "native": "فرشاة",
+   "correct": false,
+   "note": "typo of فراشة",
+   "id": 385
+  },
+  {
+   "kind": "typo",
+   "word": "butterfly",
+   "language": "French",
+   "native": "ppaillon",
+   "correct": false,
+   "note": "typo of papillon",
+   "id": 386
+  },
+  {
+   "kind": "typo",
+   "word": "rabbit",
+   "language": "Spanish",
+   "native": "cnoejo",
+   "correct": false,
+   "note": "typo of conejo",
+   "id": 387
+  },
+  {
+   "kind": "typo",
+   "word": "elephant",
+   "language": "Portuguese",
+   "native": "elefanet",
+   "correct": false,
+   "note": "typo of elefante",
+   "id": 388
+  },
+  {
+   "kind": "typo",
+   "word": "cloud",
+   "language": "Spanish",
+   "native": "nbue",
+   "correct": false,
+   "note": "typo of nube",
+   "id": 389
+  },
+  {
+   "kind": "typo",
+   "word": "apple",
+   "language": "Portuguese",
+   "native": "mçaã",
+   "correct": false,
+   "note": "typo of maçã",
+   "id": 390
+  },
+  {
+   "kind": "typo",
+   "word": "monkey",
+   "language": "Russian",
+   "native": "обзеьяна",
+   "correct": false,
+   "note": "typo of обезьяна",
+   "id": 391
+  },
+  {
+   "kind": "typo",
+   "word": "fish",
+   "language": "Arabic",
+   "native": "سكمة",
+   "correct": false,
+   "note": "typo of سمكة",
+   "id": 392
+  },
+  {
+   "kind": "typo",
+   "word": "cup",
+   "language": "German",
+   "native": "Tases",
+   "correct": false,
+   "note": "typo of Tasse",
+   "id": 393
+  },
+  {
+   "kind": "typo",
+   "word": "shoe",
+   "language": "German",
+   "native": "Scuhh",
+   "correct": false,
+   "note": "typo of Schuh",
+   "id": 394
+  },
+  {
+   "kind": "typo",
+   "word": "snake",
+   "language": "Russian",
+   "native": "земя",
+   "correct": false,
+   "note": "typo of змея",
+   "id": 395
+  },
+  {
+   "kind": "typo",
+   "word": "snow",
+   "language": "Russian",
+   "native": "сенг",
+   "correct": false,
+   "note": "typo of снег",
+   "id": 396
+  },
+  {
+   "kind": "typo",
+   "word": "lion",
+   "language": "Russian",
+   "native": "лве",
+   "correct": false,
+   "note": "typo of лев",
+   "id": 397
+  },
+  {
+   "kind": "typo",
+   "word": "chicken",
+   "language": "Portuguese",
+   "native": "galihna",
+   "correct": false,
+   "note": "typo of galinha",
+   "id": 398
+  },
+  {
+   "kind": "typo",
+   "word": "sun",
+   "language": "French",
+   "native": "soelil",
+   "correct": false,
+   "note": "typo of soleil",
+   "id": 399
+  },
+  {
+   "kind": "typo",
+   "word": "apple",
+   "language": "French",
+   "native": "pomem",
+   "correct": false,
+   "note": "typo of pomme",
+   "id": 400
+  },
+  {
+   "kind": "typo",
+   "word": "tiger",
+   "language": "Spanish",
+   "native": "tirge",
+   "correct": false,
+   "note": "typo of tigre",
+   "id": 401
+  },
+  {
+   "kind": "typo",
+   "word": "star",
+   "language": "Russian",
+   "native": "звзеда",
+   "correct": false,
+   "note": "typo of звезда",
+   "id": 402
+  },
+  {
+   "kind": "typo",
+   "word": "moon",
+   "language": "Italian",
+   "native": "lnua",
+   "correct": false,
+   "note": "typo of luna",
+   "id": 403
+  },
+  {
+   "kind": "typo",
+   "word": "moon",
+   "language": "French",
+   "native": "lnue",
+   "correct": false,
+   "note": "typo of lune",
+   "id": 404
+  },
+  {
+   "kind": "typo",
+   "word": "rice",
+   "language": "Italian",
+   "native": "rios",
+   "correct": false,
+   "note": "typo of riso",
+   "id": 405
+  },
+  {
+   "kind": "typo",
+   "word": "rabbit",
+   "language": "Italian",
+   "native": "congilio",
+   "correct": false,
+   "note": "typo of coniglio",
+   "id": 406
+  },
+  {
+   "kind": "typo",
+   "word": "chair",
+   "language": "French",
+   "native": "cahise",
+   "correct": false,
+   "note": "typo of chaise",
+   "id": 407
+  },
+  {
+   "kind": "typo",
+   "word": "turtle",
+   "language": "Spanish",
+   "native": "tortgua",
+   "correct": false,
+   "note": "typo of tortuga",
+   "id": 408
+  },
+  {
+   "kind": "typo",
+   "word": "snow",
+   "language": "German",
+   "native": "Scnhee",
+   "correct": false,
+   "note": "typo of Schnee",
+   "id": 409
+  }
+ ],
+ "doubtful": [
+  {
+   "word": "money",
+   "language": "Arabic",
+   "native": "فلوس",
+   "why": "فلوس is colloquial/dialect; standard Arabic is مال or نقود"
+  }
+ ],
+ "words": 37,
+ "counts": {
+  "correct": 184,
+  "correct_article": 32,
+  "gender": 32,
+  "near": 42,
+  "otherlang": 30,
+  "script": 30,
+  "swap": 30,
+  "typo": 30
+ },
+ "correct_share": 0.527
+}
