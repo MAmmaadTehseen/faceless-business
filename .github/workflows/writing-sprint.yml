@@ -1,0 +1,36 @@
+name: writing-sprint
+# Words-only experiment: deterministic writing checker + LunaRoute rewrites for four Short narrations.
+# Posts nothing, touches no database, no Anthropic key. Runs only on pushes to this branch.
+on:
+  push:
+    branches: [claude/writing-sprint]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  writing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Checker on the original narrations (no model)
+        run: python lab/explain/writing_rules.py lab/broll/inputs/bee.json lab/broll/inputs/toilet.json lab/broll/inputs/croissant.json lab/broll/inputs/ev3.json
+      - name: Run writing lab
+        env:
+          LUNAROUTE_API_KEY: ${{ secrets.LUNAROUTE_API_KEY }}
+          LUNAROUTE_BASE_URL: ${{ vars.LUNAROUTE_BASE_URL }}
+        run: python lab/explain/hooks_lab.py lab/broll/inputs/bee.json lab/broll/inputs/toilet.json lab/broll/inputs/croissant.json lab/broll/inputs/ev3.json --out out/writing-sprint --name writing
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: writing-sprint
+          path: |
+            out/writing-sprint/writing.md
+            out/writing-sprint/writing.json
+            out/writing-sprint/costs.json
+          if-no-files-found: warn
