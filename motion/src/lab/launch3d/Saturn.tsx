@@ -155,15 +155,6 @@ export const CSM: React.FC<{ base: number; bpc?: boolean; les?: boolean; engine?
           <boxGeometry args={[0.4, 0.7, 0.4]} />
         </mesh>
       ))}
-      {/* high-gain antenna (Apollo 8 carried one) */}
-      {engine ? (
-        <group position={[0, base + 0.2, 0]}>
-          <mesh position={[0, 0, -2.6]} rotation={[Math.PI / 2, 0, 0]} material={m.cmSilver}><cylinderGeometry args={[0.04, 0.04, 1.4, 6]} /></mesh>
-          {[[-0.35, -0.35], [0.35, -0.35], [-0.35, 0.35], [0.35, 0.35]].map(([x, y], k) => (
-            <mesh key={k} position={[x, y - 0.2, -3.3]} rotation={[Math.PI / 2, 0, 0]} material={m.cmSilver}><cylinderGeometry args={[0.32, 0.22, 0.2, 14]} /></mesh>
-          ))}
-        </group>
-      ) : null}
       {/* command module: heat shield below, cone above */}
       <mesh position={[0, smTop + 0.12, 0]} material={m.heat}><cylinderGeometry args={[1.95, 1.95, 0.24, 40]} /></mesh>
       <mesh position={[0, smTop + 0.24 + 1.6, 0]} material={bpc ? m.bpc : m.cmSilver}><cylinderGeometry args={[0.42, 1.95, 3.2, 40]} /></mesh>

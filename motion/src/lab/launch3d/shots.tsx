@@ -79,7 +79,7 @@ export const ShotIgnition: React.FC<SP> = ({ f, len }) => {
   const pw = [eC, eA, eB, eA, eB];
   const total = (eC + 2 * eA + 2 * eB) / 5;
   const sh = shake(t, 0.04 + 0.32 * total, 3);
-  const cam: Cam = { pos: [30 - 5 * easeInOut(u) + sh[0], -6.5 + 2.2 * u + sh[1], 15 - 2 * u], look: [0, -4.5 + 3 * u + sh[1] * 0.5, 0],
+  const cam: Cam = { pos: [31 - 6 * easeInOut(u) + sh[0], -5.2 + 2.0 * u + sh[1], 2.5 + 1.2 * u], look: [0, -3.2 + 3 * u + sh[1] * 0.5, 0],
     fov: 44 - 3 * u, roll: sh[2], far: 6000 };
   const puff = puffTex(), glow = glowTex();
   const exits = F1.map((p) => [p[0] * S, p[1] * S, p[2] * S] as V3);
@@ -276,7 +276,7 @@ export const ShotAscent: React.FC<SP> = ({ f, len }) => {
       </group>
       <mesh position={[0, 0, 0]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[80000, 80000]} /><meshStandardMaterial map={groundTexRep(260)} roughness={1} /></mesh>
       <Billboards parts={[...trail, ...groundCloud].map(haze)} cap={345} map={puff} cam={cam.pos} order={4} />
-      <Billboards parts={[...fire, { p: add(base, [0, -10, 0]), s: 70, c: [1, 0.85, 0.55], a: 0.75 }]} cap={50} map={glow} additive order={7} />
+      <Billboards parts={[...fire, { p: add(base, [0, -10, 0]), s: 42, c: [1, 0.85, 0.55], a: 0.6 }]} cap={50} map={glow} additive order={7} />
     </>
   );
 };
@@ -391,8 +391,8 @@ export const ShotTranslunar: React.FC<SP> = ({ f, len, tex }) => {
   const t = f / 30, u = f / len;
   const dMoon = 42000 * Math.pow(0.14, easeIn(u));
   const sun: V3 = norm([0.9, 0.18, -0.4]);
-  const camPos: V3 = [5 - 1 * u, 2.6, 23 - 4 * u];
-  const look: V3 = [0, 1.8, -20];
+  const camPos: V3 = [-4 + 1 * u, 3.6, 25 - 4 * u];
+  const look: V3 = [0.5, 2.8, -20];
   const cam: Cam = { pos: camPos, look, fov: 46, roll: 0.04, near: 0.3, far: 20000 };
   const dir = norm(add(norm([look[0] - camPos[0], look[1] - camPos[1], look[2] - camPos[2]]), [0.03, 0.17, 0]));
   const moonRot = useMemo(() => bodyRot(Math.PI * 0.95, 0.05), []);
@@ -415,8 +415,8 @@ export const ShotTranslunar: React.FC<SP> = ({ f, len, tex }) => {
 export const ShotLunarOrbit: React.FC<SP> = ({ f, len, tex }) => {
   const t = f / 30, u = f / len;
   const sun: V3 = norm([0.7, 0.26, 0.66]);
-  const camPos: V3 = [7 - 1.5 * u, 3, 17 - 2 * u];
-  const cam: Cam = { pos: camPos, look: [0, -4.5, -6], fov: 50, roll: 0.06, near: 0.3, far: 20000 };
+  const camPos: V3 = [12 - 2 * u, 5, 27 - 3 * u];
+  const cam: Cam = { pos: camPos, look: [0, -7, -10], fov: 50, roll: 0.06, near: 0.3, far: 20000 };
   const rot = bodyRot(0.6, 0.55 - 0.03 * t);
   const det = craterTex();
   return (
