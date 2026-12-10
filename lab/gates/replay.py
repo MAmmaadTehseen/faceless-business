@@ -31,6 +31,7 @@ from llm import BudgetExceeded, Client, StepFailed  # noqa: E402
 JUDGE_MODELS = ["glm-5.3", "muse-spark-open", "glm-5.3-vision"]
 VERIFY_MODELS = ["glm-5.3", "deepseek-4.1-flash", "glm-5.3-flash"]
 REPEATS = 2
+MIN_TOKENS = {"muse-spark-open": 8000}
 
 
 class Pinned(Client):
@@ -44,6 +45,11 @@ class Pinned(Client):
 
     def route(self, step):
         return self._pm
+
+    def call(self, step, prompt, images=None, max_tokens=2000, attempt="main"):
+        # muse-spark-open runs out of production's 1500-token judge budget even with thinking off: give it room
+        # (only the token ceiling changes, never the prompt)
+        return super().call(step, prompt, images, max(max_tokens, MIN_TOKENS.get(self._pm[1], 0)), attempt)
 
 
 class VerifyOnly:
@@ -349,8 +355,7 @@ def main():
     ccli_j = Pinned(work / "claude", "anthropic", "claude-opus-5-5", max_usd=a.claude_usd)
     plan = ([("verify", v) for v in vlists if v["kind"] == "mutated"] +
             [("verify", v) for v in vlists if v["kind"] == "doubted" and None in v["labels"]] +
-            [("judge", j) for j in jitems if j["kind"] == "facts_contradict"] +
-            [("judge", j) for j in jitems if j["kind"] == "dead_frames"] +
+            [("judge", j) for j in jitems if j["kind"] in ("facts_contradict", "dead_frames")] +
             [("judge", j) for j in jitems if j["kind"] == "real"][:4])
     for step, item in plan:
         cli = ccli_v if step == "verify" else ccli_j

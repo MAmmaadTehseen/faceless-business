@@ -19,9 +19,9 @@ jobs:
       LUNAROUTE_BASE_URL: ${{ vars.LUNAROUTE_BASE_URL || 'https://gw.lunaroute.com' }}
       GH_TOKEN: ${{ github.token }}
       # study size (push-only workflow: edit and push to change)
-      LIMIT: "2"
-      CLAUDE_USD: "0.05"
-      REPEATS: "1"
+      LIMIT: "0"
+      CLAUDE_USD: "0.95"
+      REPEATS: "2"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
