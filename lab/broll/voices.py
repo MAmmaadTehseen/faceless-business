@@ -89,15 +89,82 @@ def orpheus(text: str, out: Path) -> None:
                                               "licence": lic, "rtf": round((time.time() - t0) / (len(a) / sr), 2)})
 
 
+def _sentences(text: str) -> list[str]:
+    return [x for x in text.split("\n") if x.strip()]
+
+
+def _join(parts: list[np.ndarray], sr: int, gap: float = 0.12) -> np.ndarray:
+    out = []
+    for a in parts:
+        out += [np.asarray(a, dtype=np.float32).reshape(-1), np.zeros(int(gap * sr), np.float32)]
+    return np.concatenate(out)
+
+
+def pocket(text: str, out: Path) -> None:
+    """Kyutai Pocket TTS (code MIT; each preset voice has its own licence, listed in the repo's voice page)."""
+    from pocket_tts import TTSModel
+    lic = hf_license("kyutai/pocket-tts")
+    m = TTSModel.load_model()
+    for voice in ("michael", "george", "paul", "alba", "eve"):
+        t0 = time.time()
+        st = m.get_state_for_audio_prompt(voice)
+        a = _join([m.generate_audio(st, s).numpy() for s in _sentences(text)], m.sample_rate)
+        save(out, f"pocket-{voice}", a, m.sample_rate, {"engine": "Pocket TTS (Kyutai)", "voice": voice,
+             "licence": f"weights: {lic}; voice-specific licence: see kyutai pocket-tts voices page",
+             "rtf": round((time.time() - t0) / (len(a) / m.sample_rate), 2)})
+
+
+def qwen3(text: str, out: Path) -> None:
+    """Qwen3-TTS CustomVoice preset speakers on CPU (Apache 2.0)."""
+    import torch
+    from qwen_tts import Qwen3TTSModel
+    for size in ("0.6B", "1.7B"):
+        repo = f"Qwen/Qwen3-TTS-12Hz-{size}-CustomVoice"
+        lic = hf_license(repo)
+        m = Qwen3TTSModel.from_pretrained(repo, device_map="cpu", dtype=torch.float32)
+        for spk in ("Ryan", "Aiden"):
+            t0 = time.time()
+            parts, sr = [], 24000
+            for s in _sentences(text):
+                wavs, sr = m.generate_custom_voice(text=s, language="English", speaker=spk)
+                parts.append(wavs[0])
+            a = _join(parts, sr)
+            save(out, f"qwen3-{size}-{spk.lower()}", a, sr, {"engine": f"Qwen3-TTS {size} CustomVoice", "voice": spk,
+                 "licence": lic, "rtf": round((time.time() - t0) / (len(a) / sr), 2)})
+        del m
+
+
+def neutts(text: str, out: Path) -> None:
+    """NeuTTS Air (Apache 2.0 weights) with the repo's sample reference voices; output carries a Perth watermark."""
+    import subprocess as sp
+    from neutts import NeuTTS
+    repo = Path("/tmp/neutts-src")
+    if not repo.exists():
+        sp.run(["git", "clone", "--depth", "1", "https://github.com/neuphonic/neutts", str(repo)], check=True)
+    lic = hf_license("neuphonic/neutts-air")
+    tts = NeuTTS(backbone_repo="neuphonic/neutts-air", backbone_device="cpu", codec_repo="neuphonic/neucodec", codec_device="cpu")
+    for ref in ("dave", "jo"):
+        wav_ref, txt_ref = repo / f"samples/{ref}.wav", repo / f"samples/{ref}.txt"
+        if not wav_ref.exists() or not txt_ref.exists():
+            print(f"neutts: sample {ref} missing", flush=True)
+            continue
+        codes = tts.encode_reference(str(wav_ref))
+        rt = txt_ref.read_text().strip()
+        t0 = time.time()
+        a = _join([tts.infer(s, codes, rt) for s in _sentences(text)], 24000)
+        save(out, f"neutts-air-{ref}", a, 24000, {"engine": "NeuTTS Air (Neuphonic)", "voice": f"sample {ref}",
+             "licence": lic, "rtf": round((time.time() - t0) / (len(a) / 24000), 2)})
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--engine", required=True, choices=["kokoro", "chatterbox", "orpheus"])
+    ap.add_argument("--engine", required=True, choices=["kokoro", "chatterbox", "orpheus", "pocket", "qwen3", "neutts"])
     ap.add_argument("--input", required=True)
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     d = json.loads(Path(a.input).read_text())
     text = "\n".join(d["narration"])
-    {"kokoro": kokoro, "chatterbox": chatterbox, "orpheus": orpheus}[a.engine](text, Path(a.out))
+    {"kokoro": kokoro, "chatterbox": chatterbox, "orpheus": orpheus, "pocket": pocket, "qwen3": qwen3, "neutts": neutts}[a.engine](text, Path(a.out))
 
 
 if __name__ == "__main__":

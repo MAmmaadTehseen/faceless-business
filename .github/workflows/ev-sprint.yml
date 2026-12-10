@@ -10,12 +10,12 @@ permissions:
 jobs:
   voices:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     continue-on-error: true
     strategy:
       fail-fast: false
       matrix:
-        engine: [kokoro, chatterbox, orpheus]
+        engine: [kokoro, chatterbox, orpheus, pocket, qwen3, neutts]
     env:
       HF_HOME: ${{ github.workspace }}/.hf
     steps:
@@ -29,6 +29,9 @@ jobs:
           case "${{ matrix.engine }}" in
             kokoro) pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q kokoro misaki ;;
             chatterbox) pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu && pip install -q chatterbox-tts ;;
+            pocket) pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q pocket-tts scipy ;;
+            qwen3) pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu && pip install -q qwen-tts ;;
+            neutts) pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q neutts ;;
             orpheus) pip install -q llama-cpp-python --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu && pip install -q orpheus-cpp onnxruntime huggingface_hub ;;
           esac
       - run: python lab/broll/voices.py --engine ${{ matrix.engine }} --input lab/broll/inputs/ev1.json --out out/voices
@@ -51,7 +54,7 @@ jobs:
         with: { pattern: "voices-*", path: out/voices, merge-multiple: true }
       - name: Packages
         run: |
-          pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          pip install -q torch torchaudio torchvision --index-url https://download.pytorch.org/whl/cpu
           pip install -q "git+https://github.com/sarulab-speech/UTMOSv2.git" faster-whisper librosa soundfile
       - run: python lab/broll/score_voices.py --dir out/voices --input lab/broll/inputs/ev1.json
       - uses: actions/upload-artifact@v4
@@ -59,6 +62,7 @@ jobs:
         with: { name: voice-scores, path: "out/voices/scores.*", retention-days: 14 }
 
   broll:
+    if: ${{ !contains(github.event.head_commit.message, '[voices-only]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
