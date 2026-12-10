@@ -13,7 +13,6 @@ import argparse
 import hashlib
 import json
 import time
-import urllib.request
 from pathlib import Path
 
 from PIL import Image
@@ -24,21 +23,17 @@ REPO = HERE.parents[1]
 UA = {"User-Agent": "Mozilla/5.0 (compatible; lab-asset-fetch/1.0)"}
 
 
-def fetch(url: str, dst: Path, tries: int = 3) -> str:
-    last = None
+def fetch(url: str, dst: Path, tries: int = 2, max_time: int = 150) -> str:
+    """curl with a hard deadline per attempt (a slow NASA server once hung urllib for 15+ minutes)."""
+    import subprocess
+    last = ""
     for k in range(tries):
-        try:
-            req = urllib.request.Request(url, headers=UA)
-            with urllib.request.urlopen(req, timeout=240) as r, open(dst, "wb") as fh:
-                while True:
-                    b = r.read(1 << 20)
-                    if not b:
-                        break
-                    fh.write(b)
+        p = subprocess.run(["curl", "-sSL", "--fail", "--connect-timeout", "20", "--max-time", str(max_time), "-A", UA["User-Agent"],
+                            "-o", str(dst), url], capture_output=True, text=True)
+        if p.returncode == 0 and dst.exists() and dst.stat().st_size > 10000:
             return hashlib.sha256(dst.read_bytes()).hexdigest()
-        except Exception as e:  # noqa: BLE001
-            last = e
-            time.sleep(5 * (k + 1))
+        last = (p.stderr or "").strip()[-300:] or f"exit {p.returncode}"
+        time.sleep(3 * (k + 1))
     raise RuntimeError(f"download failed {url}: {last}")
 
 
