@@ -18,6 +18,10 @@ from pathlib import Path
 
 import numpy as np
 
+
+def _js(o):
+    return o.item() if hasattr(o, "item") else str(o)
+
 NUM = {"0": "zero", "1": "one", "2": "two", "3": "three", "4": "four", "5": "five", "6": "six", "7": "seven",
        "8": "eight", "9": "nine", "10": "ten"}
 
@@ -153,11 +157,11 @@ def main():
                      "judge_tells": judge.get("ai_tells", [])[:5], "judge_verdict": judge.get("verdict") or judge.get("judge_error"),
                      "licence": meta.get("licence"), "engine": meta.get("engine"), "rtf": meta.get("rtf")})
         wav16.unlink()
-        print(json.dumps(rows[-1]), flush=True)
+        print(json.dumps(rows[-1], default=_js), flush=True)
     # rank: naturalness first, and any voice that garbles the script (WER > 8 %) sinks to the bottom
     # rank: garbled scripts sink; then the listening judge (human-likeness), then predicted MOS
     rows.sort(key=lambda r: (r["word_error_rate"] > 0.08, -(r["judge_human_likeness"] or 0), -r["naturalness_mos"]))
-    Path(a.dir, "scores.json").write_text(json.dumps(rows, indent=1))
+    Path(a.dir, "scores.json").write_text(json.dumps(rows, indent=1, default=_js))
     lines = ["| voice | judge: human (1-10) | judge: engaging | MOS (1-5) | AI-detector | quality | word errors | wpm | pitch var | verdict |",
              "|---|---|---|---|---|---|---|---|---|---|"]
     lines += [f"| {r['name']} | {r['judge_human_likeness']} | {r['judge_engaging']} | {r['naturalness_mos']} | {r['detector_says_ai']} | "

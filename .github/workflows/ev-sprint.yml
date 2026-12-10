@@ -7,8 +7,10 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
   voices:
+    if: ${{ !contains(github.event.head_commit.message, '[score-from:') }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     continue-on-error: true
@@ -57,6 +59,17 @@ jobs:
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
       - uses: actions/download-artifact@v4
         with: { pattern: "voices-*", path: out/voices, merge-multiple: true }
+      - name: Reuse voices from an earlier run ([score-from:<run id>] in the commit message)
+        if: contains(github.event.head_commit.message, '[score-from:')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MSG: ${{ github.event.head_commit.message }}
+        run: |
+          RID=$(printf '%s' "$MSG" | grep -o 'score-from:[0-9]*' | cut -d: -f2)
+          for n in $(gh api "repos/${{ github.repository }}/actions/runs/$RID/artifacts" -q '.artifacts[].name' | grep '^voices-'); do
+            gh run download "$RID" -R "${{ github.repository }}" -n "$n" -D out/voices
+          done
+          ls out/voices
       - name: Packages
         run: |
           pip install -q torch torchaudio torchvision --index-url https://download.pytorch.org/whl/cpu
