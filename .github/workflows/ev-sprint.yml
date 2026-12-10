@@ -10,7 +10,7 @@ permissions:
   actions: read
 jobs:
   voices:
-    if: ${{ !contains(github.event.head_commit.message, '[score-from:') && !contains(github.event.head_commit.message, '[anim-only]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[score-from:') && !contains(github.event.head_commit.message, '[anim-only]') && !contains(github.event.head_commit.message, '[voices4]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     continue-on-error: true
@@ -47,7 +47,7 @@ jobs:
     # "Ears" (Claude cannot hear): Gemini audio judge (free tier), UTMOSv2 MOS, Audiobox Aesthetics, an AI-voice detector,
     # faster-whisper accuracy/pace, pitch variation. No single signal decides; the owner listens to the top ones.
     needs: voices
-    if: ${{ always() && !contains(github.event.head_commit.message, '[anim-only]') }}
+    if: ${{ always() && !contains(github.event.head_commit.message, '[anim-only]') && !contains(github.event.head_commit.message, '[voices4]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -81,7 +81,7 @@ jobs:
         with: { name: voice-scores, path: "out/voices/scores.*", retention-days: 14 }
 
   broll:
-    if: ${{ !contains(github.event.head_commit.message, '[voices-only]') && !contains(github.event.head_commit.message, '[anim-only]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[voices-only]') && !contains(github.event.head_commit.message, '[anim-only]') && !contains(github.event.head_commit.message, '[voices4]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
@@ -125,7 +125,7 @@ jobs:
 
   anim:
     # Sprint 2: animation only (LunaRoute images + depth parallax), Gemini Charon voice. Samples only, nothing posted.
-    if: ${{ !contains(github.event.head_commit.message, '[voices-only]') && !contains(github.event.head_commit.message, '[score-from:') }}
+    if: ${{ !contains(github.event.head_commit.message, '[voices-only]') && !contains(github.event.head_commit.message, '[score-from:') && !contains(github.event.head_commit.message, '[voices4]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
@@ -169,3 +169,80 @@ jobs:
             lab/out/anim-${{ matrix.input }}/plan.json
             lab/out/anim-${{ matrix.input }}/check_*.jpg
             lab/out/anim-${{ matrix.input }}/img/
+
+  voices4-design:
+    # Round 4: designed voices (Qwen VoiceDesign) + directed CustomVoice. Refs feed the clone engines below.
+    if: ${{ contains(github.event.head_commit.message, '[voices4]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env: { HF_HOME: "${{ github.workspace }}/.hf" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg sox >/dev/null
+      - run: |
+          pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          pip install -q qwen-tts soundfile numpy
+      - run: python lab/broll/voices.py --engine qwen_design --input lab/broll/inputs/ev1.json --out out/voices
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: voices4-design, path: out/voices, retention-days: 14 }
+
+  voices4-clone:
+    needs: voices4-design
+    if: ${{ contains(github.event.head_commit.message, '[voices4]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [turbo, lux]
+    env: { HF_HOME: "${{ github.workspace }}/.hf" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+      - uses: actions/download-artifact@v4
+        with: { name: voices4-design, path: out/design }
+      - run: mkdir -p out/refs && cp out/design/refs/* out/refs/
+      - name: Engine packages
+        run: |
+          pip install -q soundfile numpy
+          if [ "${{ matrix.engine }}" = turbo ]; then
+            pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu && pip install -q chatterbox-tts
+            pip install -q --force-reinstall --no-deps torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          else
+            git clone --depth 1 https://github.com/ysharma3501/LuxTTS /tmp/LuxTTS
+            pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+            pip install -q -r /tmp/LuxTTS/requirements.txt
+            pip install -q --force-reinstall --no-deps torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          fi
+      - run: python lab/broll/voices.py --engine ${{ matrix.engine }} --input lab/broll/inputs/ev1.json --out out/voices
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "voices4-${{ matrix.engine }}", path: out/voices, retention-days: 14 }
+
+  voices4-score:
+    needs: [voices4-design, voices4-clone]
+    if: ${{ always() && contains(github.event.head_commit.message, '[voices4]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+      - uses: actions/download-artifact@v4
+        with: { pattern: "voices4-*", path: out/voices, merge-multiple: true }
+      - name: Packages
+        run: |
+          pip install -q torch torchaudio torchvision --index-url https://download.pytorch.org/whl/cpu
+          pip install -q "git+https://github.com/sarulab-speech/UTMOSv2.git" faster-whisper librosa soundfile
+          pip install -q --force-reinstall --no-deps torch torchaudio torchvision --index-url https://download.pytorch.org/whl/cpu
+      - run: python lab/broll/score_voices.py --dir out/voices --input lab/broll/inputs/ev1.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: voices4-scores, path: "out/voices/scores.*", retention-days: 14 }

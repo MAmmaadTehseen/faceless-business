@@ -93,7 +93,7 @@ def _sentences(text: str) -> list[str]:
     return [x for x in text.split("\n") if x.strip()]
 
 
-def _join(parts: list[np.ndarray], sr: int, gap: float = 0.12) -> np.ndarray:
+def _join(parts: list, sr: int, gap: float = 0.12) -> np.ndarray:
     out = []
     for a in parts:
         out += [np.asarray(a, dtype=np.float32).reshape(-1), np.zeros(int(gap * sr), np.float32)]
@@ -205,15 +205,110 @@ def gemini(text: str, out: Path) -> None:
         time.sleep(8)   # free-tier rate limit
 
 
+SPOKEN = {"Saturn V": "Saturn Five", "Kepler-452b": "Kepler four-fifty-two b", "Kepler-452": "Kepler four-fifty-two"}
+DESIGNS = {   # round 4: our own voices, designed from a description (no real person is copied)
+    "narrator": "A warm male documentary narrator in his thirties with a clear mid-low voice, curious and slightly "
+                "excited, conversational and natural, like telling a friend an amazing true story; not an announcer.",
+    "host": "An energetic female science presenter in her late twenties, bright and friendly, smiling while she "
+            "speaks, crisp articulation, natural rhythm with small pauses before surprising numbers.",
+    "storyteller": "A deep, calm male storyteller in his forties, rich and resonant, unhurried, intimate and "
+                   "cinematic, a hint of wonder, natural breaths.",
+}
+DELIVERY = "Warm, curious documentary narration; conversational, a little excited, short pause before each big number."
+
+
+def spoken(text: str) -> str:
+    for k, v in SPOKEN.items():
+        text = text.replace(k, v)
+    return text
+
+
+def qwen_design(text: str, out: Path) -> None:
+    """Qwen3-TTS VoiceDesign (Apache 2.0): a unique voice per description; also writes a 10 s reference clip per
+    design for the clone-based engines (Chatterbox Turbo, LuxTTS), and CustomVoice with delivery instructions."""
+    import torch
+    from qwen_tts import Qwen3TTSModel
+    text = spoken(text)
+    sents = _sentences(text)
+    repo = "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign"
+    lic = hf_license(repo)
+    m = Qwen3TTSModel.from_pretrained(repo, device_map="cpu", dtype=torch.float32)
+    refs = out / "refs"
+    refs.mkdir(parents=True, exist_ok=True)
+    for name, desc in DESIGNS.items():
+        t0 = time.time()
+        wavs, sr = m.generate_voice_design(text=sents, language=["English"] * len(sents), instruct=[desc] * len(sents))
+        a = _join(list(wavs), sr)
+        save(out, f"design-{name}", a, sr, {"engine": "Qwen3-TTS 1.7B VoiceDesign", "voice": desc[:80], "licence": lic,
+                                            "rtf": round((time.time() - t0) / (len(a) / sr), 2)})
+        # reference: the first ~10 s (whole sentences) for the clone engines; reference text saved alongside
+        ref, txt, acc = [], [], 0.0
+        for w, s in zip(wavs, sents):
+            ref.append(np.asarray(w, np.float32).reshape(-1)); txt.append(s); acc += len(ref[-1]) / sr
+            if acc >= 9:
+                break
+        sf.write(refs / f"{name}.wav", _join(ref, sr, 0.15), sr)
+        (refs / f"{name}.txt").write_text(" ".join(txt))
+    del m
+    repo = "Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice"
+    m = Qwen3TTSModel.from_pretrained(repo, device_map="cpu", dtype=torch.float32)
+    for spk in ("Ryan", "Aiden"):
+        t0 = time.time()
+        wavs, sr = m.generate_custom_voice(text=sents, language=["English"] * len(sents), speaker=[spk] * len(sents),
+                                           instruct=[DELIVERY] * len(sents))
+        a = _join(list(wavs), sr)
+        save(out, f"customvoice-{spk.lower()}-directed", a, sr, {"engine": "Qwen3-TTS 1.7B CustomVoice + delivery instruction",
+             "voice": spk, "licence": hf_license(repo), "rtf": round((time.time() - t0) / (len(a) / sr), 2)})
+
+
+def _refs(out: Path) -> list[tuple[str, Path, str]]:
+    r = Path("out/refs")
+    return [(p.stem, p, (r / f"{p.stem}.txt").read_text()) for p in sorted(r.glob("*.wav"))]
+
+
+def turbo(text: str, out: Path) -> None:
+    """Chatterbox Turbo (MIT) with paralinguistic tags, cloning OUR designed voices (refs from qwen_design)."""
+    import torch
+    from chatterbox.tts_turbo import ChatterboxTurboTTS
+    m = ChatterboxTurboTTS.from_pretrained(device="cpu")
+    sents = _sentences(spoken(text))
+    sents[-2] = sents[-2] + " [chuckle]" if len(sents) > 2 else sents[-2]
+    for name, ref, _ in _refs(out):
+        t0 = time.time()
+        parts = []
+        for s in sents:
+            with torch.inference_mode():
+                parts.append(m.generate(s, audio_prompt_path=str(ref)).squeeze(0).numpy())
+        a = _join(parts, m.sr)
+        save(out, f"turbo-{name}", a, m.sr, {"engine": "Chatterbox Turbo (tags) in our designed voice", "voice": name,
+             "licence": hf_license("ResembleAI/chatterbox-turbo"), "rtf": round((time.time() - t0) / (len(a) / m.sr), 2)})
+
+
+def lux(text: str, out: Path) -> None:
+    """LuxTTS (Apache 2.0), 48 kHz, cloning OUR designed voices."""
+    import sys as _s
+    _s.path.insert(0, "/tmp/LuxTTS")
+    from zipvoice.luxvoice import LuxTTS
+    m = LuxTTS("YatharthS/LuxTTS", device="cpu", threads=4)
+    sents = _sentences(spoken(text))
+    for name, ref, _ in _refs(out):
+        enc = m.encode_prompt(str(ref), rms=0.01)
+        t0 = time.time()
+        parts = [np.asarray(m.generate_speech(s, enc, num_steps=4), np.float32).reshape(-1) for s in sents]
+        a = _join(parts, 48000)
+        save(out, f"lux-{name}", a, 48000, {"engine": "LuxTTS in our designed voice", "voice": name,
+             "licence": hf_license("YatharthS/LuxTTS"), "rtf": round((time.time() - t0) / (len(a) / 48000), 2)})
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--engine", required=True, choices=["kokoro", "chatterbox", "orpheus", "pocket", "qwen3", "neutts", "chirp", "gemini"])
+    ap.add_argument("--engine", required=True, choices=["kokoro", "chatterbox", "orpheus", "pocket", "qwen3", "neutts", "chirp", "gemini", "qwen_design", "turbo", "lux"])
     ap.add_argument("--input", required=True)
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     d = json.loads(Path(a.input).read_text())
     text = "\n".join(d["narration"])
-    {"kokoro": kokoro, "chatterbox": chatterbox, "orpheus": orpheus, "pocket": pocket, "qwen3": qwen3, "neutts": neutts, "chirp": chirp, "gemini": gemini}[a.engine](text, Path(a.out))
+    {"kokoro": kokoro, "chatterbox": chatterbox, "orpheus": orpheus, "pocket": pocket, "qwen3": qwen3, "neutts": neutts, "chirp": chirp, "gemini": gemini, "qwen_design": qwen_design, "turbo": turbo, "lux": lux}[a.engine](text, Path(a.out))
 
 
 if __name__ == "__main__":
