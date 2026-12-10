@@ -35,7 +35,7 @@ jobs:
           while read id name; do
             mkdir -p "cases/$name"
             gh api "repos/${{ github.repository }}/actions/artifacts/$id/zip" > "cases/$name/a.zip"
-            (cd "cases/$name" && unzip -q -o a.zip 'chant/tentongues-*.json' 2>/dev/null; rm -f a.zip)
+            (cd "cases/$name" && (unzip -q -o a.zip 'chant/tentongues-*.json' 2>/dev/null || true); rm -f a.zip)
           done < cases/list.txt
           python lab/gates/tt_extract.py cases tt-out/words_real.json
       - name: Judge
