@@ -15,10 +15,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        engine: [kokoro, chatterbox, orpheus, pocket, qwen3, neutts, chirp]
+        engine: [kokoro, chatterbox, orpheus, pocket, qwen3, neutts, gemini]
     env:
       HF_HOME: ${{ github.workspace }}/.hf
-      GOOGLE_TTS_KEY: ${{ secrets.GOOGLE_TTS_KEY }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -32,8 +32,9 @@ jobs:
             chatterbox) pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu && pip install -q chatterbox-tts ;;
             pocket) pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q pocket-tts scipy ;;
             qwen3) pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu && pip install -q qwen-tts ;;
-            neutts) pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q neutts ;;
+            neutts) pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu && pip install -q neutts && pip install -q --force-reinstall --no-deps torch torchaudio --index-url https://download.pytorch.org/whl/cpu ;;
             orpheus) pip install -q llama-cpp-python --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu && pip install -q orpheus-cpp onnxruntime huggingface_hub ;;
+            gemini) true ;;
           esac
       - run: python lab/broll/voices.py --engine ${{ matrix.engine }} --input lab/broll/inputs/ev1.json --out out/voices
       - uses: actions/upload-artifact@v4

@@ -179,15 +179,41 @@ def chirp(text: str, out: Path) -> None:
               "rtf": round((time.time() - t0) / (len(a) / sr), 2)})
 
 
+def gemini(text: str, out: Path) -> None:
+    """Gemini TTS on the FREE tier (key from a Google project with no billing: it cannot charge). Delivery is
+    directed with Google's audio-profile / director's-notes / transcript prompt format."""
+    import base64
+    import os
+    key = os.environ["GEMINI_API_KEY"]
+    prompt = ("# AUDIO PROFILE: A documentary narrator in his thirties, telling a friend an amazing true story.\n"
+              "## THE SCENE: A quiet studio. He is genuinely fascinated by space history and it shows.\n"
+              "### DIRECTOR'S NOTES\nStyle: warm, curious, conversational, a little excited; never an announcer. "
+              "Real breaths between sentences.\nPacing: brisk but unhurried; a short beat of suspense before each big "
+              "number; slight smile on the last line.\n### TRANSCRIPT\n" + "\n".join(_sentences(text)))
+    for model, voice in [("gemini-3.8-flash-tts", "Charon"), ("gemini-3.8-flash-tts", "Puck"),
+                         ("gemini-3.8-flash-tts", "Fenrir"), ("gemini-3.8-flash-tts", "Kore")]:
+        body = {"contents": [{"parts": [{"text": prompt}]}], "generationConfig": {"responseModalities": ["AUDIO"],
+                "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}}}}
+        t0 = time.time()
+        req = urllib.request.Request(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}",
+                                     data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=180) as r:
+            pcm = base64.b64decode(json.loads(r.read())["candidates"][0]["content"]["parts"][0]["inlineData"]["data"])
+        a = np.frombuffer(pcm, dtype="<i2").astype(np.float32) / 32768.0
+        save(out, f"gemini-{voice.lower()}", a, 24000, {"engine": f"Gemini TTS ({model}), free tier, directed",
+             "voice": voice, "licence": "Gemini API terms (free tier)", "rtf": round((time.time() - t0) / (len(a) / 24000), 2)})
+        time.sleep(8)   # free-tier rate limit
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--engine", required=True, choices=["kokoro", "chatterbox", "orpheus", "pocket", "qwen3", "neutts", "chirp"])
+    ap.add_argument("--engine", required=True, choices=["kokoro", "chatterbox", "orpheus", "pocket", "qwen3", "neutts", "chirp", "gemini"])
     ap.add_argument("--input", required=True)
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     d = json.loads(Path(a.input).read_text())
     text = "\n".join(d["narration"])
-    {"kokoro": kokoro, "chatterbox": chatterbox, "orpheus": orpheus, "pocket": pocket, "qwen3": qwen3, "neutts": neutts, "chirp": chirp}[a.engine](text, Path(a.out))
+    {"kokoro": kokoro, "chatterbox": chatterbox, "orpheus": orpheus, "pocket": pocket, "qwen3": qwen3, "neutts": neutts, "chirp": chirp, "gemini": gemini}[a.engine](text, Path(a.out))
 
 
 if __name__ == "__main__":

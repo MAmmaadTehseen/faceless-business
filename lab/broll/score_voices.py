@@ -65,7 +65,10 @@ def main():
     import librosa
     import utmosv2
     from faster_whisper import WhisperModel
-    mos_model = utmosv2.create_model(pretrained=True)
+    try:
+        mos_model = utmosv2.create_model(pretrained=True, device="cpu")
+    except TypeError:
+        mos_model = utmosv2.create_model(pretrained=True)
     asr = WhisperModel("small.en", device="cpu", compute_type="int8")
 
     rows = []
@@ -74,7 +77,10 @@ def main():
         wav16 = f.with_suffix(".16k.wav")
         import soundfile as sf
         sf.write(wav16, y, 16000)
-        mos = float(mos_model.predict(input_path=str(wav16)))
+        try:
+            mos = float(mos_model.predict(input_path=str(wav16), device="cpu"))
+        except TypeError:
+            mos = float(mos_model.predict(input_path=str(wav16)))
         segs, _ = asr.transcribe(str(wav16), word_timestamps=True, beam_size=5)
         ws = [w for s in segs for w in (s.words or [])]
         hyp = words(" ".join(w.word for w in ws))
