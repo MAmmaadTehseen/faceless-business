@@ -101,12 +101,12 @@ def main():
     import librosa
     import utmosv2
     from faster_whisper import WhisperModel
-    try:
-        from audiobox_aesthetics.infer import initialize_predictor
+    from audiobox_aesthetics.infer import initialize_predictor
     aes = initialize_predictor()
     from transformers import pipeline
     detector = pipeline("audio-classification", model="MelodyMachine/Deepfake-audio-detection-V2", device=-1)
-    mos_model = utmosv2.create_model(pretrained=True, device="cpu")
+    try:
+        mos_model = utmosv2.create_model(pretrained=True, device="cpu")
     except TypeError:
         mos_model = utmosv2.create_model(pretrained=True)
     asr = WhisperModel("small.en", device="cpu", compute_type="int8")
