@@ -1,0 +1,344 @@
+[
+ {
+  "channel": "islamheritage",
+  "name": "transition_air",
+  "role": "transition",
+  "status": "ok",
+  "file": "kits/islamheritage/transition_air.wav",
+  "source": {
+   "source": "openverse",
+   "openverse_id": "eab8a6e2-0ac8-4615-9e0d-ebde30523783",
+   "title": "Deep Whoosh #1",
+   "creator": "Kinoton",
+   "creator_url": "https://freesound.org/people/Kinoton",
+   "provider": "freesound",
+   "source_site": "freesound",
+   "url": "https://cdn.freesound.org/previews/351/351256_2247456-hq.mp3",
+   "landing_url": "https://freesound.org/people/Kinoton/sounds/351256",
+   "licence": "cc0",
+   "licence_version": "1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "original_seconds": 3.16,
+   "trim_s": [
+    0.183,
+    2.273
+   ],
+   "licence_short": "CC0 1.0"
+  },
+  "loudness": {
+   "lufs_i": -20.68,
+   "lufs_m_max": -18.0,
+   "true_peak_db": -7.55,
+   "seconds": 2.063,
+   "peak_at_s": 0.439
+  },
+  "z": 2.55,
+  "verdict": "plausible"
+ },
+ {
+  "channel": "islamheritage",
+  "name": "transition_cloth",
+  "role": "transition",
+  "status": "ok",
+  "file": "kits/islamheritage/transition_cloth.wav",
+  "source": {
+   "source": "openverse",
+   "openverse_id": "e484e2f1-c49e-40b4-a415-a3c1090aa6b5",
+   "title": "Clothing rustles",
+   "creator": "trettfilms",
+   "creator_url": "https://freesound.org/people/trettfilms",
+   "provider": "freesound",
+   "source_site": "freesound",
+   "url": "https://cdn.freesound.org/previews/128/128233_151842-hq.mp3",
+   "landing_url": "https://freesound.org/people/trettfilms/sounds/128233",
+   "licence": "cc0",
+   "licence_version": "1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "original_seconds": 8.53,
+   "trim_s": [
+    0.0,
+    1.52
+   ],
+   "licence_short": "CC0 1.0"
+  },
+  "loudness": {
+   "lufs_i": -19.73,
+   "lufs_m_max": -18.0,
+   "true_peak_db": -3.77,
+   "seconds": 1.52,
+   "peak_at_s": 0.943
+  },
+  "z": 4.06,
+  "verdict": "strong"
+ },
+ {
+  "channel": "islamheritage",
+  "name": "transition_page",
+  "role": "transition",
+  "status": "ok",
+  "file": "kits/islamheritage/transition_page.wav",
+  "source": {
+   "source": "earshot",
+   "request": "a page of a book turning",
+   "design": "back/turn",
+   "also": [
+    "paper/page",
+    "next/page",
+    "washing_machine/spin"
+   ],
+   "earshot_summary": "earshot.wav: back/turn (0.51 s, peak at 0.05 s, -14 LUFS, clean) [turning, sounds like it (z +4.0)]\nalso (the pick is a guess: another kind of sound fits almost as well): paper/page (a page of a book being turned), next/page (a page of a book flicked forward), washing_machine/spin (a washing machine drum turning). Name one with sound=<id>",
+   "loop": false,
+   "licence": "earshot is MIT (Leon Lin, 2026). README 'Licence': everything earshot renders belongs to whoever rendered it: free for any use, commercial too, without credit. Learned sounds come from recordings in the public domain (BigSoundBank, Kenney, VCSL, VSCO-2 CE, Karoryfer, CC0 Freesound uploads), credited in earshot/data/*/CREDITS.md.",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "seed": 1
+  },
+  "loudness": {
+   "lufs_i": -19.28,
+   "lufs_m_max": -18.0,
+   "true_peak_db": -4.53,
+   "seconds": 0.51,
+   "peak_at_s": 0.249
+  },
+  "z": 2.81,
+  "verdict": "plausible"
+ },
+ {
+  "channel": "islamheritage",
+  "name": "hit_soft_thud",
+  "role": "hit",
+  "status": "ok",
+  "file": "kits/islamheritage/hit_soft_thud.wav",
+  "source": {
+   "source": "openverse",
+   "openverse_id": "e73e480f-ed41-4739-9f44-4a5783236d2e",
+   "title": "CINDER BLOCK THUD IN GRASS.wav",
+   "creator": "djouppi10",
+   "creator_url": "https://freesound.org/people/djouppi10",
+   "provider": "freesound",
+   "source_site": "freesound",
+   "url": "https://cdn.freesound.org/previews/150/150491_1891036-hq.mp3",
+   "landing_url": "https://freesound.org/people/djouppi10/sounds/150491",
+   "licence": "cc0",
+   "licence_version": "1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "original_seconds": 72.43,
+   "trim_s": [
+    66.668,
+    67.055
+   ],
+   "licence_short": "CC0 1.0"
+  },
+  "loudness": {
+   "lufs_i": -22.25,
+   "lufs_m_max": -22.25,
+   "true_peak_db": -3.0,
+   "seconds": 0.387,
+   "peak_at_s": 0.022
+  },
+  "z": 2.7,
+  "verdict": "plausible"
+ },
+ {
+  "channel": "islamheritage",
+  "name": "hit_sand",
+  "role": "hit",
+  "status": "ok",
+  "file": "kits/islamheritage/hit_sand.wav",
+  "source": {
+   "source": "earshot",
+   "request": "landing on dirt",
+   "design": "land/dirt",
+   "also": [
+    "land/soft",
+    "land/heavy",
+    "land/concrete"
+   ],
+   "earshot_summary": "earshot.wav: land/dirt (0.66 s, peak at 0.03 s, -18 LUFS, clean) [dirt, landing on, sounds like it (z +3.0)]\nalso: land/soft, land/heavy, land/concrete",
+   "loop": false,
+   "licence": "earshot is MIT (Leon Lin, 2026). README 'Licence': everything earshot renders belongs to whoever rendered it: free for any use, commercial too, without credit. Learned sounds come from recordings in the public domain (BigSoundBank, Kenney, VCSL, VSCO-2 CE, Karoryfer, CC0 Freesound uploads), credited in earshot/data/*/CREDITS.md.",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "seed": 0
+  },
+  "loudness": {
+   "lufs_i": -20.05,
+   "lufs_m_max": -20.05,
+   "true_peak_db": -3.0,
+   "seconds": 0.663,
+   "peak_at_s": 0.033
+  },
+  "z": 4.6,
+  "verdict": "strong"
+ },
+ {
+  "channel": "islamheritage",
+  "name": "bed_desert_wind",
+  "role": "bed",
+  "status": "ok",
+  "file": "kits/islamheritage/bed_desert_wind.wav",
+  "source": {
+   "source": "earshot",
+   "request": "a soft desert wind, loop",
+   "design": "wind/open",
+   "also": [
+    "wind/trees",
+    "wind/gale",
+    "wind/mountain"
+   ],
+   "earshot_summary": "earshot.wav: wind/open (30.00 s, peak at 20.64 s, -22 LUFS, seamless loop, clean) [desert, wind, sounds like it (z +3.7)]\nalso: wind/trees, wind/gale, wind/mountain\nnot followed: \"soft\"; this sound has no control of its hardness and plays as designed",
+   "loop": true,
+   "licence": "earshot is MIT (Leon Lin, 2026). README 'Licence': everything earshot renders belongs to whoever rendered it: free for any use, commercial too, without credit. Learned sounds come from recordings in the public domain (BigSoundBank, Kenney, VCSL, VSCO-2 CE, Karoryfer, CC0 Freesound uploads), credited in earshot/data/*/CREDITS.md.",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "seed": 0
+  },
+  "loudness": {
+   "lufs_i": -30.38,
+   "lufs_m_max": -20.23,
+   "true_peak_db": -8.0,
+   "seconds": 30.0,
+   "peak_at_s": 20.64,
+   "loop_seam_db": -18.4
+  },
+  "z": 2.66,
+  "verdict": "plausible"
+ },
+ {
+  "channel": "islamheritage",
+  "name": "bed_water_birds",
+  "role": "bed",
+  "status": "ok",
+  "file": "kits/islamheritage/bed_water_birds.wav",
+  "source": {
+   "source": "earshot",
+   "request": "a babbling brook, loop",
+   "design": "stream/brook",
+   "also": [
+    "stream/trickle",
+    "stream/river",
+    "underwater/deep"
+   ],
+   "earshot_summary": "earshot.wav: stream/brook (30.00 s, peak at 26.67 s, -22 LUFS, seamless loop, clean) [babbling, sounds like it (z +6.1)]\nalso: stream/trickle, stream/river, underwater/deep",
+   "loop": true,
+   "licence": "earshot is MIT (Leon Lin, 2026). README 'Licence': everything earshot renders belongs to whoever rendered it: free for any use, commercial too, without credit. Learned sounds come from recordings in the public domain (BigSoundBank, Kenney, VCSL, VSCO-2 CE, Karoryfer, CC0 Freesound uploads), credited in earshot/data/*/CREDITS.md.",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "seed": 2
+  },
+  "loudness": {
+   "lufs_i": -30.0,
+   "lufs_m_max": -28.39,
+   "true_peak_db": -14.17,
+   "seconds": 30.0,
+   "peak_at_s": 5.171,
+   "loop_seam_db": -6.5
+  },
+  "z": 3.33,
+  "verdict": "strong"
+ },
+ {
+  "channel": "islamheritage",
+  "name": "foley_steps_stone",
+  "role": "foley",
+  "status": "ok",
+  "file": "kits/islamheritage/foley_steps_stone.wav",
+  "source": {
+   "source": "openverse",
+   "openverse_id": "e91fee6d-fb88-4f1a-8c25-5fddb8ea2343",
+   "title": "Footsteps Stone (1).wav",
+   "creator": "Wdomino",
+   "creator_url": "https://freesound.org/people/Wdomino",
+   "provider": "freesound",
+   "source_site": "freesound",
+   "url": "https://cdn.freesound.org/previews/517/517118_5026978-hq.mp3",
+   "landing_url": "https://freesound.org/people/Wdomino/sounds/517118",
+   "licence": "cc0",
+   "licence_version": "1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "original_seconds": 0.66,
+   "trim_s": [
+    0.0,
+    0.595
+   ],
+   "licence_short": "CC0 1.0"
+  },
+  "loudness": {
+   "lufs_i": -22.29,
+   "lufs_m_max": -22.27,
+   "true_peak_db": -3.0,
+   "seconds": 0.595,
+   "peak_at_s": 0.313
+  },
+  "z": 3.0,
+  "verdict": "strong"
+ },
+ {
+  "channel": "islamheritage",
+  "name": "foley_market_murmur",
+  "role": "foley",
+  "status": "ok",
+  "file": "kits/islamheritage/foley_market_murmur.wav",
+  "source": {
+   "source": "openverse",
+   "openverse_id": "0d57e471-fb1a-4764-9e9e-1a3b7af33728",
+   "title": "market ext busy on big open street second hand clothing medium active crowd close and nearby vendors shout in Logandan2 +distant bassy traffic Kampala, Uganda, Africa 2016.wav",
+   "creator": "kyles",
+   "creator_url": "https://freesound.org/people/kyles",
+   "provider": "freesound",
+   "source_site": "freesound",
+   "url": "https://cdn.freesound.org/previews/407/407150_612689-hq.mp3",
+   "landing_url": "https://freesound.org/people/kyles/sounds/407150",
+   "licence": "cc0",
+   "licence_version": "1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "original_seconds": 259.03,
+   "trim_s": [
+    134.42,
+    140.42
+   ],
+   "licence_short": "CC0 1.0"
+  },
+  "loudness": {
+   "lufs_i": -22.84,
+   "lufs_m_max": -18.0,
+   "true_peak_db": -7.63,
+   "seconds": 6.0,
+   "peak_at_s": 2.1
+  },
+  "z": 2.75,
+  "verdict": "plausible"
+ },
+ {
+  "channel": "islamheritage",
+  "name": "foley_birds",
+  "role": "foley",
+  "status": "ok",
+  "file": "kits/islamheritage/foley_birds.wav",
+  "source": {
+   "source": "openverse",
+   "openverse_id": "41401047-ffc5-43be-b56c-6f6495598117",
+   "title": "Birds Chirping on a Tree 2",
+   "creator": "freelibras",
+   "creator_url": "https://freesound.org/people/freelibras",
+   "provider": "freesound",
+   "source_site": "freesound",
+   "url": "https://cdn.freesound.org/previews/327/327445_4028726-hq.mp3",
+   "landing_url": "https://freesound.org/people/freelibras/sounds/327445",
+   "licence": "cc0",
+   "licence_version": "1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "original_seconds": 56.48,
+   "trim_s": [
+    0.0,
+    5.08
+   ],
+   "licence_short": "CC0 1.0"
+  },
+  "loudness": {
+   "lufs_i": -21.44,
+   "lufs_m_max": -18.0,
+   "true_peak_db": -6.65,
+   "seconds": 5.08,
+   "peak_at_s": 1.82
+  },
+  "z": 3.6,
+  "verdict": "strong"
+ }
+]

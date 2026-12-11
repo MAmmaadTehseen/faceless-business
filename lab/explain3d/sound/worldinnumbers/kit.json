@@ -1,0 +1,345 @@
+[
+ {
+  "channel": "worldinnumbers",
+  "name": "transition_swish",
+  "role": "transition",
+  "status": "ok",
+  "file": "kits/worldinnumbers/transition_swish.wav",
+  "source": {
+   "source": "earshot",
+   "request": "a fast clean swish, 0.4 s",
+   "design": "swish/fast",
+   "also": [
+    "flick/thin",
+    "swish/bright",
+    "whoosh/blade"
+   ],
+   "earshot_summary": "earshot.wav: swish/fast (0.61 s, peak at 0.23 s, -14 LUFS, clean) [swish, sounds like it (z +3.5)]\nalso: flick/thin, swish/bright, whoosh/blade",
+   "loop": false,
+   "licence": "earshot is MIT (Leon Lin, 2026). README 'Licence': everything earshot renders belongs to whoever rendered it: free for any use, commercial too, without credit. Learned sounds come from recordings in the public domain (BigSoundBank, Kenney, VCSL, VSCO-2 CE, Karoryfer, CC0 Freesound uploads), credited in earshot/data/*/CREDITS.md.",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "seed": 0
+  },
+  "loudness": {
+   "lufs_i": -18.36,
+   "lufs_m_max": -18.0,
+   "true_peak_db": -5.3,
+   "seconds": 0.61,
+   "peak_at_s": 0.234
+  },
+  "z": 3.05,
+  "verdict": "strong"
+ },
+ {
+  "channel": "worldinnumbers",
+  "name": "transition_paper_slide",
+  "role": "transition",
+  "status": "ok",
+  "file": "kits/worldinnumbers/transition_paper_slide.wav",
+  "source": {
+   "source": "openverse",
+   "openverse_id": "81c3a2a7-2269-43ca-b24a-0e07c50cbc56",
+   "title": "foley paper sheet of white paper slide around on wood various grit rotating paper on surface like while cutting with knife India.flac",
+   "creator": "kyles",
+   "creator_url": "https://freesound.org/people/kyles",
+   "provider": "freesound",
+   "source_site": "freesound",
+   "url": "https://cdn.freesound.org/previews/451/451411_612689-hq.mp3",
+   "landing_url": "https://freesound.org/people/kyles/sounds/451411",
+   "licence": "cc0",
+   "licence_version": "1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "original_seconds": 92.22,
+   "trim_s": [
+    63.276,
+    64.374
+   ],
+   "licence_short": "CC0 1.0"
+  },
+  "loudness": {
+   "lufs_i": -19.54,
+   "lufs_m_max": -18.44,
+   "true_peak_db": -3.0,
+   "seconds": 1.098,
+   "peak_at_s": 0.242
+  },
+  "z": 3.74,
+  "verdict": "strong"
+ },
+ {
+  "channel": "worldinnumbers",
+  "name": "transition_soft_whoosh",
+  "role": "transition",
+  "status": "ok",
+  "file": "kits/worldinnumbers/transition_soft_whoosh.wav",
+  "source": {
+   "source": "openverse",
+   "openverse_id": "22756dbc-3369-434b-8838-61c2d10cf7fe",
+   "title": "Whoosh_Simple_ER_SFX_1.wav",
+   "creator": "Alex_hears_things",
+   "creator_url": "https://freesound.org/people/Alex_hears_things",
+   "provider": "freesound",
+   "source_site": "freesound",
+   "url": "https://cdn.freesound.org/previews/521/521044_2309965-hq.mp3",
+   "landing_url": "https://freesound.org/people/Alex_hears_things/sounds/521044",
+   "licence": "cc0",
+   "licence_version": "1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "original_seconds": 7.07,
+   "trim_s": [
+    2.02,
+    3.967
+   ],
+   "licence_short": "CC0 1.0"
+  },
+  "loudness": {
+   "lufs_i": -21.42,
+   "lufs_m_max": -18.0,
+   "true_peak_db": -10.17,
+   "seconds": 1.947,
+   "peak_at_s": 1.094
+  },
+  "z": 2.53,
+  "verdict": "plausible"
+ },
+ {
+  "channel": "worldinnumbers",
+  "name": "hit_card_pop",
+  "role": "hit",
+  "status": "weak",
+  "file": "kits/worldinnumbers/hit_card_pop.wav",
+  "source": {
+   "source": "openverse",
+   "openverse_id": "2ec9ff1e-8f6b-4228-9e51-c1d327885f4f",
+   "title": "blip-plock-pop",
+   "creator": "onikage22",
+   "creator_url": "https://freesound.org/people/onikage22",
+   "provider": "freesound",
+   "source_site": "freesound",
+   "url": "https://cdn.freesound.org/previews/240/240566_2654360-hq.mp3",
+   "landing_url": "https://freesound.org/people/onikage22/sounds/240566",
+   "licence": "cc0",
+   "licence_version": "1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "original_seconds": 11.83,
+   "trim_s": [
+    9.852,
+    10.13
+   ],
+   "licence_short": "CC0 1.0"
+  },
+  "loudness": {
+   "lufs_i": -20.86,
+   "lufs_m_max": -20.86,
+   "true_peak_db": -3.0,
+   "seconds": 0.278,
+   "peak_at_s": 0.082
+  },
+  "z": 2.49,
+  "verdict": "weak"
+ },
+ {
+  "channel": "worldinnumbers",
+  "name": "hit_thump",
+  "role": "hit",
+  "status": "weak",
+  "file": "kits/worldinnumbers/hit_thump.wav",
+  "source": {
+   "source": "openverse",
+   "openverse_id": "b0268d44-39b2-42b7-ad52-2572b3a66c54",
+   "title": "thud bassy slam.aiff",
+   "creator": "kyles",
+   "creator_url": "https://freesound.org/people/kyles",
+   "provider": "freesound",
+   "source_site": "freesound",
+   "url": "https://cdn.freesound.org/previews/51/51817_612689-hq.mp3",
+   "landing_url": "https://freesound.org/people/kyles/sounds/51817",
+   "licence": "cc0",
+   "licence_version": "1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "original_seconds": 2.04,
+   "trim_s": [
+    1.383,
+    1.72
+   ],
+   "licence_short": "CC0 1.0"
+  },
+  "loudness": {
+   "lufs_i": -19.44,
+   "lufs_m_max": -19.44,
+   "true_peak_db": -3.0,
+   "seconds": 0.337,
+   "peak_at_s": 0.042
+  },
+  "z": 2.13,
+  "verdict": "weak"
+ },
+ {
+  "channel": "worldinnumbers",
+  "name": "bed_room_tone",
+  "role": "bed",
+  "status": "ok",
+  "file": "kits/worldinnumbers/bed_room_tone.wav",
+  "source": {
+   "source": "openverse",
+   "openverse_id": "d94d41c0-12e3-4e00-9f5a-b9592f1ffd4a",
+   "title": "room-tone WC",
+   "creator": "Yuval",
+   "creator_url": "https://freesound.org/people/Yuval",
+   "provider": "freesound",
+   "source_site": "freesound",
+   "url": "https://cdn.freesound.org/previews/210/210063_770707-hq.mp3",
+   "landing_url": "https://freesound.org/people/Yuval/sounds/210063",
+   "licence": "cc0",
+   "licence_version": "1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "original_seconds": 389.64,
+   "trim_s": [
+    105.813,
+    137.813
+   ],
+   "licence_short": "CC0 1.0"
+  },
+  "loudness": {
+   "lufs_i": -30.0,
+   "lufs_m_max": -27.78,
+   "true_peak_db": -11.9,
+   "seconds": 30.0,
+   "peak_at_s": 29.127,
+   "loop_seam_db": -32.0
+  },
+  "z": 3.13,
+  "verdict": "strong"
+ },
+ {
+  "channel": "worldinnumbers",
+  "name": "bed_soft_pad",
+  "role": "bed",
+  "status": "ok",
+  "file": "kits/worldinnumbers/bed_soft_pad.wav",
+  "source": {
+   "source": "earshot",
+   "request": "a soft warm pad, loop",
+   "design": "pad/warm",
+   "also": [
+    "pad/air",
+    "pad/glass",
+    "pad/strings"
+   ],
+   "earshot_summary": "earshot.wav: pad/warm (31.84 s, peak at 0.97 s, C4, -18 LUFS, clean) [warm pad, sounds like it (z +5.1)]\nalso: pad/air, pad/glass, pad/strings",
+   "loop": false,
+   "licence": "earshot is MIT (Leon Lin, 2026). README 'Licence': everything earshot renders belongs to whoever rendered it: free for any use, commercial too, without credit. Learned sounds come from recordings in the public domain (BigSoundBank, Kenney, VCSL, VSCO-2 CE, Karoryfer, CC0 Freesound uploads), credited in earshot/data/*/CREDITS.md.",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "seed": 0,
+   "looped_by": "kit.py crossfade 2 s"
+  },
+  "loudness": {
+   "lufs_i": -30.0,
+   "lufs_m_max": -26.8,
+   "true_peak_db": -18.75,
+   "seconds": 29.841,
+   "peak_at_s": 25.05,
+   "loop_seam_db": -25.5
+  },
+  "z": 3.62,
+  "verdict": "strong"
+ },
+ {
+  "channel": "worldinnumbers",
+  "name": "foley_count_tick",
+  "role": "foley",
+  "status": "ok",
+  "file": "kits/worldinnumbers/foley_count_tick.wav",
+  "source": {
+   "source": "earshot",
+   "request": "a single stopwatch tick",
+   "design": "stopwatch/tick",
+   "also": [
+    "clock/mechanical",
+    "clock/tick",
+    "clock/ticktock"
+   ],
+   "earshot_summary": "earshot.wav: stopwatch/tick (0.30 s, peak at 0.05 s, -19 LUFS, clean) [stopwatch, tick, sounds like it (z +3.1)]\nalso (the pick is a guess: another kind of sound fits almost as well): clock/mechanical (a mechanical clock ticking), clock/tick (one tick of a mechanical clock), clock/ticktock (a mechanical clock ticking). Name one with sound=<id>",
+   "loop": false,
+   "licence": "earshot is MIT (Leon Lin, 2026). README 'Licence': everything earshot renders belongs to whoever rendered it: free for any use, commercial too, without credit. Learned sounds come from recordings in the public domain (BigSoundBank, Kenney, VCSL, VSCO-2 CE, Karoryfer, CC0 Freesound uploads), credited in earshot/data/*/CREDITS.md.",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "seed": 0
+  },
+  "loudness": {
+   "lufs_i": -20.9,
+   "lufs_m_max": -20.9,
+   "true_peak_db": -3.0,
+   "seconds": 0.296,
+   "peak_at_s": 0.049
+  },
+  "z": 2.86,
+  "verdict": "plausible"
+ },
+ {
+  "channel": "worldinnumbers",
+  "name": "foley_count_ticks_run",
+  "role": "foley",
+  "status": "ok",
+  "file": "kits/worldinnumbers/foley_count_ticks_run.wav",
+  "source": {
+   "source": "openverse",
+   "openverse_id": "e145fc8d-5502-48c2-9046-4cc8431d5e12",
+   "title": "Clock ticks close to mic.wav",
+   "creator": "BonnyOrbit",
+   "creator_url": "https://freesound.org/people/BonnyOrbit",
+   "provider": "freesound",
+   "source_site": "freesound",
+   "url": "https://cdn.freesound.org/previews/380/380782_5902878-hq.mp3",
+   "landing_url": "https://freesound.org/people/BonnyOrbit/sounds/380782",
+   "licence": "cc0",
+   "licence_version": "1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "original_seconds": 60.0,
+   "trim_s": [
+    25.01,
+    30.1
+   ],
+   "licence_short": "CC0 1.0"
+  },
+  "loudness": {
+   "lufs_i": -25.37,
+   "lufs_m_max": -22.6,
+   "true_peak_db": -3.0,
+   "seconds": 5.09,
+   "peak_at_s": 0.554
+  },
+  "z": 3.25,
+  "verdict": "strong"
+ },
+ {
+  "channel": "worldinnumbers",
+  "name": "foley_keyboard",
+  "role": "foley",
+  "status": "ok",
+  "file": "kits/worldinnumbers/foley_keyboard.wav",
+  "source": {
+   "source": "earshot",
+   "request": "typing on a laptop keyboard, 2 s",
+   "design": "keyboard/laptop",
+   "also": [
+    "keyboard/mechanical",
+    "typing_key/laptop",
+    "keyboard/desktop"
+   ],
+   "earshot_summary": "earshot.wav: keyboard/laptop (2.00 s, peak at 0.33 s, -18 LUFS, clean) [laptop, typing, keyboard, sounds like it (z +3.5)]\nplayed: 12 events as a type at 7.8 a second; one event: events=1 or \"a single ...\"\nalso: keyboard/mechanical, typing_key/laptop, keyboard/desktop",
+   "loop": false,
+   "licence": "earshot is MIT (Leon Lin, 2026). README 'Licence': everything earshot renders belongs to whoever rendered it: free for any use, commercial too, without credit. Learned sounds come from recordings in the public domain (BigSoundBank, Kenney, VCSL, VSCO-2 CE, Karoryfer, CC0 Freesound uploads), credited in earshot/data/*/CREDITS.md.",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "seed": 0
+  },
+  "loudness": {
+   "lufs_i": -21.82,
+   "lufs_m_max": -19.96,
+   "true_peak_db": -3.0,
+   "seconds": 2.0,
+   "peak_at_s": 1.35
+  },
+  "z": 4.27,
+  "verdict": "strong"
+ }
+]

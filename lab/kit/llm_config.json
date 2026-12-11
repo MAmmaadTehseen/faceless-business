@@ -23,7 +23,8 @@
   "broll_plan": "lunaroute:glm-5.3",
   "broll_pick": "lunaroute:glm-5.3-vision",
   "anim_plan": "lunaroute:glm-5.3",
-  "anim_check": "lunaroute:glm-5.3-vision"
+  "anim_check": "lunaroute:glm-5.3-vision",
+  "plan3d": "lunaroute:glm-5.3"
  },
  "thinking_disabled": [
   "words",
@@ -38,7 +39,8 @@
   "broll_plan",
   "broll_pick",
   "anim_plan",
-  "anim_check"
+  "anim_check",
+  "plan3d"
  ],
  "prices": {
   "claude-opus-5-5": [

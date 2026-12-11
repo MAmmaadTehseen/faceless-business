@@ -1,0 +1,329 @@
+[
+ {
+  "channel": "hiddenpowers",
+  "name": "transition_wind_gust",
+  "role": "transition",
+  "status": "ok",
+  "file": "kits/hiddenpowers/transition_wind_gust.wav",
+  "source": {
+   "source": "openverse",
+   "openverse_id": "0346629e-fcee-487d-9106-e6a42ad34d0f",
+   "title": "Wind Gust",
+   "creator": "crashoverride6",
+   "creator_url": "https://freesound.org/people/crashoverride6",
+   "provider": "freesound",
+   "source_site": "freesound",
+   "url": "https://cdn.freesound.org/previews/146/146932_1274078-hq.mp3",
+   "landing_url": "https://freesound.org/people/crashoverride6/sounds/146932",
+   "licence": "cc0",
+   "licence_version": "1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "original_seconds": 7.7,
+   "trim_s": [
+    1.274,
+    2.647
+   ],
+   "licence_short": "CC0 1.0"
+  },
+  "loudness": {
+   "lufs_i": -18.86,
+   "lufs_m_max": -18.0,
+   "true_peak_db": -8.32,
+   "seconds": 1.373,
+   "peak_at_s": 0.997
+  },
+  "z": 2.89,
+  "verdict": "plausible"
+ },
+ {
+  "channel": "hiddenpowers",
+  "name": "transition_wings",
+  "role": "transition",
+  "status": "ok",
+  "file": "kits/hiddenpowers/transition_wings.wav",
+  "source": {
+   "source": "earshot",
+   "request": "a bird flapping its wings",
+   "design": "wings/flap",
+   "also": [
+    "chirp/robin",
+    "whoosh/cloth",
+    "paper/page"
+   ],
+   "earshot_summary": "earshot.wav: wings/flap (1.97 s, peak at 0.53 s, -17 LUFS, clean) [flapping, wings, bird, sounds like it (z +4.9)]\nalso: chirp/robin, whoosh/cloth, paper/page",
+   "loop": false,
+   "licence": "earshot is MIT (Leon Lin, 2026). README 'Licence': everything earshot renders belongs to whoever rendered it: free for any use, commercial too, without credit. Learned sounds come from recordings in the public domain (BigSoundBank, Kenney, VCSL, VSCO-2 CE, Karoryfer, CC0 Freesound uploads), credited in earshot/data/*/CREDITS.md.",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "seed": 0
+  },
+  "loudness": {
+   "lufs_i": -21.8,
+   "lufs_m_max": -19.94,
+   "true_peak_db": -3.0,
+   "seconds": 1.974,
+   "peak_at_s": 0.533
+  },
+  "z": 3.01,
+  "verdict": "strong"
+ },
+ {
+  "channel": "hiddenpowers",
+  "name": "transition_leaves",
+  "role": "transition",
+  "status": "ok",
+  "file": "kits/hiddenpowers/transition_leaves.wav",
+  "source": {
+   "source": "earshot",
+   "request": "footsteps on dry leaves",
+   "design": "step/leaves",
+   "also": [
+    "step/grass",
+    "step/pebbles",
+    "step/mud"
+   ],
+   "earshot_summary": "earshot.wav: step/leaves (4.19 s, peak at 0.07 s, -14 LUFS, clean) [leaves, footsteps, sounds like it (z +4.9)]\nplayed: a recording of the whole action (4 events); one event: events=1 or \"a single ...\"\nalso: step/grass, step/pebbles, step/mud",
+   "loop": false,
+   "licence": "earshot is MIT (Leon Lin, 2026). README 'Licence': everything earshot renders belongs to whoever rendered it: free for any use, commercial too, without credit. Learned sounds come from recordings in the public domain (BigSoundBank, Kenney, VCSL, VSCO-2 CE, Karoryfer, CC0 Freesound uploads), credited in earshot/data/*/CREDITS.md.",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "seed": 0
+  },
+  "loudness": {
+   "lufs_i": -21.72,
+   "lufs_m_max": -18.0,
+   "true_peak_db": -7.8,
+   "seconds": 4.186,
+   "peak_at_s": 0.072
+  },
+  "z": 3.71,
+  "verdict": "strong"
+ },
+ {
+  "channel": "hiddenpowers",
+  "name": "hit_soft_thud",
+  "role": "hit",
+  "status": "ok",
+  "file": "kits/hiddenpowers/hit_soft_thud.wav",
+  "source": {
+   "source": "openverse",
+   "openverse_id": "24bf4b29-ea5d-44fb-90f3-18b6cdfa404d",
+   "title": "ApplesDroppingThudinaForest.wav",
+   "creator": "kvgarlic",
+   "creator_url": "https://freesound.org/people/kvgarlic",
+   "provider": "freesound",
+   "source_site": "freesound",
+   "url": "https://cdn.freesound.org/previews/149/149418_1050391-hq.mp3",
+   "landing_url": "https://freesound.org/people/kvgarlic/sounds/149418",
+   "licence": "cc0",
+   "licence_version": "1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "original_seconds": 3.54,
+   "trim_s": [
+    0.0,
+    1.08
+   ],
+   "licence_short": "CC0 1.0"
+  },
+  "loudness": {
+   "lufs_i": -23.32,
+   "lufs_m_max": -20.01,
+   "true_peak_db": -3.0,
+   "seconds": 1.041,
+   "peak_at_s": 0.267
+  },
+  "z": 2.78,
+  "verdict": "plausible"
+ },
+ {
+  "channel": "hiddenpowers",
+  "name": "hit_water_plop",
+  "role": "hit",
+  "status": "ok",
+  "file": "kits/hiddenpowers/hit_water_plop.wav",
+  "source": {
+   "source": "earshot",
+   "request": "a plop into water",
+   "design": "pop/bubble",
+   "also": [
+    "water/drop",
+    "splash/small",
+    "pop/soft"
+   ],
+   "earshot_summary": "earshot.wav: pop/bubble (0.32 s, peak at 0.01 s, -15 LUFS, clean) [water, plop, sounds like it (z +4.3)]\nalso: water/drop, splash/small, pop/soft",
+   "loop": false,
+   "licence": "earshot is MIT (Leon Lin, 2026). README 'Licence': everything earshot renders belongs to whoever rendered it: free for any use, commercial too, without credit. Learned sounds come from recordings in the public domain (BigSoundBank, Kenney, VCSL, VSCO-2 CE, Karoryfer, CC0 Freesound uploads), credited in earshot/data/*/CREDITS.md.",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "seed": 0
+  },
+  "loudness": {
+   "lufs_i": -18.0,
+   "lufs_m_max": -18.0,
+   "true_peak_db": -4.33,
+   "seconds": 0.319,
+   "peak_at_s": 0.011
+  },
+  "z": 4.53,
+  "verdict": "strong"
+ },
+ {
+  "channel": "hiddenpowers",
+  "name": "bed_crickets",
+  "role": "bed",
+  "status": "ok",
+  "file": "kits/hiddenpowers/bed_crickets.wav",
+  "source": {
+   "source": "earshot",
+   "request": "crickets at night, loop",
+   "design": "night/crickets",
+   "also": [
+    "jungle/night",
+    "fridge/hum",
+    "room_tone/quiet"
+   ],
+   "earshot_summary": "earshot.wav: night/crickets (30.00 s, peak at 8.30 s, -22 LUFS, seamless loop, clean) [crickets, sounds like it (z +7.0)]\nalso: jungle/night, fridge/hum, room_tone/quiet",
+   "loop": true,
+   "licence": "earshot is MIT (Leon Lin, 2026). README 'Licence': everything earshot renders belongs to whoever rendered it: free for any use, commercial too, without credit. Learned sounds come from recordings in the public domain (BigSoundBank, Kenney, VCSL, VSCO-2 CE, Karoryfer, CC0 Freesound uploads), credited in earshot/data/*/CREDITS.md.",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "seed": 0
+  },
+  "loudness": {
+   "lufs_i": -30.0,
+   "lufs_m_max": -25.86,
+   "true_peak_db": -13.23,
+   "seconds": 30.0,
+   "peak_at_s": 8.296,
+   "loop_seam_db": -23.4
+  },
+  "z": 4.53,
+  "verdict": "strong"
+ },
+ {
+  "channel": "hiddenpowers",
+  "name": "bed_wind",
+  "role": "bed",
+  "status": "ok",
+  "file": "kits/hiddenpowers/bed_wind.wav",
+  "source": {
+   "source": "openverse",
+   "openverse_id": "fc4ca635-0e87-47b2-8d9f-b08d1b74f500",
+   "title": "Wind ambience",
+   "creator": "haniebal",
+   "creator_url": "https://freesound.org/people/haniebal",
+   "provider": "freesound",
+   "source_site": "freesound",
+   "url": "https://cdn.freesound.org/previews/423/423314_1871454-hq.mp3",
+   "landing_url": "https://freesound.org/people/haniebal/sounds/423314",
+   "licence": "cc0",
+   "licence_version": "1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "original_seconds": 176.86,
+   "trim_s": [
+    52.359,
+    84.359
+   ],
+   "licence_short": "CC0 1.0"
+  },
+  "loudness": {
+   "lufs_i": -30.0,
+   "lufs_m_max": -25.83,
+   "true_peak_db": -15.73,
+   "seconds": 30.0,
+   "peak_at_s": 6.455,
+   "loop_seam_db": -29.1
+  },
+  "z": 2.52,
+  "verdict": "plausible"
+ },
+ {
+  "channel": "hiddenpowers",
+  "name": "foley_bee_buzz",
+  "role": "foley",
+  "status": "ok",
+  "file": "kits/hiddenpowers/foley_bee_buzz.wav",
+  "source": {
+   "source": "earshot",
+   "request": "a bee buzzing, 3 s",
+   "design": "bee/buzz",
+   "also": [
+    "ui/error_buzz",
+    "laser/beam",
+    "fly/buzz"
+   ],
+   "earshot_summary": "earshot.wav: bee/buzz (2.95 s, peak at 0.42 s, -14 LUFS, clean) [bee buzzing, sounds like it (z +7.0)]\nalso: ui/error_buzz, laser/beam, fly/buzz",
+   "loop": false,
+   "licence": "earshot is MIT (Leon Lin, 2026). README 'Licence': everything earshot renders belongs to whoever rendered it: free for any use, commercial too, without credit. Learned sounds come from recordings in the public domain (BigSoundBank, Kenney, VCSL, VSCO-2 CE, Karoryfer, CC0 Freesound uploads), credited in earshot/data/*/CREDITS.md.",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "seed": 0
+  },
+  "loudness": {
+   "lufs_i": -21.9,
+   "lufs_m_max": -18.0,
+   "true_peak_db": -7.95,
+   "seconds": 2.95,
+   "peak_at_s": 0.424
+  },
+  "z": 4.74,
+  "verdict": "strong"
+ },
+ {
+  "channel": "hiddenpowers",
+  "name": "foley_brook",
+  "role": "foley",
+  "status": "ok",
+  "file": "kits/hiddenpowers/foley_brook.wav",
+  "source": {
+   "source": "earshot",
+   "request": "a babbling brook, 4 s, no loop",
+   "design": "stream/brook",
+   "also": [
+    "stream/river",
+    "stream/trickle",
+    "straw/bubbles"
+   ],
+   "earshot_summary": "earshot.wav: stream/brook (3.96 s, peak at 1.33 s, -22 LUFS, clean) [babbling, sounds like it (z +5.6)]\nalso: stream/river, stream/trickle, straw/bubbles",
+   "loop": false,
+   "licence": "earshot is MIT (Leon Lin, 2026). README 'Licence': everything earshot renders belongs to whoever rendered it: free for any use, commercial too, without credit. Learned sounds come from recordings in the public domain (BigSoundBank, Kenney, VCSL, VSCO-2 CE, Karoryfer, CC0 Freesound uploads), credited in earshot/data/*/CREDITS.md.",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "seed": 1
+  },
+  "loudness": {
+   "lufs_i": -19.63,
+   "lufs_m_max": -18.0,
+   "true_peak_db": -3.7,
+   "seconds": 3.953,
+   "peak_at_s": 0.72
+  },
+  "z": 3.4,
+  "verdict": "strong"
+ },
+ {
+  "channel": "hiddenpowers",
+  "name": "foley_frog",
+  "role": "foley",
+  "status": "ok",
+  "file": "kits/hiddenpowers/foley_frog.wav",
+  "source": {
+   "source": "earshot",
+   "request": "a frog croaking",
+   "design": "frog/croak",
+   "also": [
+    "night/crickets",
+    "jungle/night",
+    "parrot/squawk"
+   ],
+   "earshot_summary": "earshot.wav: frog/croak (0.91 s, peak at 0.55 s, -14 LUFS, clean) [frog croaking, sounds like it (z +5.8)]\nplayed: one event; the action: events=<n> or say it (\"footsteps\", \"knocking\", \"three knocks\")\nalso: night/crickets, jungle/night, parrot/squawk",
+   "loop": false,
+   "licence": "earshot is MIT (Leon Lin, 2026). README 'Licence': everything earshot renders belongs to whoever rendered it: free for any use, commercial too, without credit. Learned sounds come from recordings in the public domain (BigSoundBank, Kenney, VCSL, VSCO-2 CE, Karoryfer, CC0 Freesound uploads), credited in earshot/data/*/CREDITS.md.",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "seed": 0
+  },
+  "loudness": {
+   "lufs_i": -18.88,
+   "lufs_m_max": -18.0,
+   "true_peak_db": -6.47,
+   "seconds": 0.909,
+   "peak_at_s": 0.548
+  },
+  "z": 2.79,
+  "verdict": "plausible"
+ }
+]

@@ -1,0 +1,325 @@
+[
+ {
+  "channel": "escapevelocity",
+  "name": "transition_deep_whoosh",
+  "role": "transition",
+  "status": "ok",
+  "file": "kits/escapevelocity/transition_deep_whoosh.wav",
+  "source": {
+   "source": "earshot",
+   "request": "a deep heavy low whoosh, 0.9 s",
+   "design": "whoosh/low",
+   "also": [
+    "whoosh/deep",
+    "whoosh/heavy",
+    "whoosh/long"
+   ],
+   "earshot_summary": "earshot.wav: whoosh/low (1.94 s, peak at 0.35 s, -14 LUFS, clean) [whoosh]\nalso: whoosh/deep, whoosh/heavy, whoosh/long\n1.94 s, not the 0.9 s asked: a single struck sound rings as long as it rings",
+   "loop": false,
+   "licence": "earshot is MIT (Leon Lin, 2026). README 'Licence': everything earshot renders belongs to whoever rendered it: free for any use, commercial too, without credit. Learned sounds come from recordings in the public domain (BigSoundBank, Kenney, VCSL, VSCO-2 CE, Karoryfer, CC0 Freesound uploads), credited in earshot/data/*/CREDITS.md.",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "seed": 0
+  },
+  "loudness": {
+   "lufs_i": -20.68,
+   "lufs_m_max": -18.0,
+   "true_peak_db": -7.69,
+   "seconds": 1.942,
+   "peak_at_s": 0.348
+  },
+  "z": 3.04,
+  "verdict": "strong"
+ },
+ {
+  "channel": "escapevelocity",
+  "name": "transition_air_sweep",
+  "role": "transition",
+  "status": "ok",
+  "file": "kits/escapevelocity/transition_air_sweep.wav",
+  "source": {
+   "source": "earshot",
+   "request": "a dark airy whoosh sweeping past, 1.2 s",
+   "design": "whoosh/airy",
+   "also": [
+    "whoosh/soft",
+    "whoosh/sweep",
+    "whoosh/long"
+   ],
+   "earshot_summary": "earshot.wav: whoosh/airy (1.88 s, peak at 0.71 s, -14 LUFS, clean) [sweeping, past, whoosh, sounds like it (z +3.1)]\nalso: whoosh/soft, whoosh/sweep, whoosh/long\n1.88 s, not the 1.2 s asked: this sound is made at its own length",
+   "loop": false,
+   "licence": "earshot is MIT (Leon Lin, 2026). README 'Licence': everything earshot renders belongs to whoever rendered it: free for any use, commercial too, without credit. Learned sounds come from recordings in the public domain (BigSoundBank, Kenney, VCSL, VSCO-2 CE, Karoryfer, CC0 Freesound uploads), credited in earshot/data/*/CREDITS.md.",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "seed": 0
+  },
+  "loudness": {
+   "lufs_i": -20.85,
+   "lufs_m_max": -18.0,
+   "true_peak_db": -9.56,
+   "seconds": 1.88,
+   "peak_at_s": 0.721
+  },
+  "z": 3.36,
+  "verdict": "strong"
+ },
+ {
+  "channel": "escapevelocity",
+  "name": "transition_flyby",
+  "role": "transition",
+  "status": "ok",
+  "file": "kits/escapevelocity/transition_flyby.wav",
+  "source": {
+   "source": "earshot",
+   "request": "a jet flying past far away, 1.5 s",
+   "design": "pass/jet",
+   "also": [
+    "whoosh_big/jet",
+    "pass/air",
+    "whoosh/pass"
+   ],
+   "earshot_summary": "earshot.wav: pass/jet (3.75 s, peak at 1.47 s, -14 LUFS, clean) [jet, flying past, sounds like it (z +4.7)]\nalso: whoosh_big/jet, pass/air, whoosh/pass\na start from parts: earshot make --recipe jet_flyover (a sketch of a jet flying overhead; `earshot recipe jet_flyover` prints it to change)\n3.75 s, not the 1.5 s asked: a single struck sound rings as long as it rings",
+   "loop": false,
+   "licence": "earshot is MIT (Leon Lin, 2026). README 'Licence': everything earshot renders belongs to whoever rendered it: free for any use, commercial too, without credit. Learned sounds come from recordings in the public domain (BigSoundBank, Kenney, VCSL, VSCO-2 CE, Karoryfer, CC0 Freesound uploads), credited in earshot/data/*/CREDITS.md.",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "seed": 0
+  },
+  "loudness": {
+   "lufs_i": -20.69,
+   "lufs_m_max": -18.0,
+   "true_peak_db": -8.38,
+   "seconds": 3.748,
+   "peak_at_s": 1.464
+  },
+  "z": 2.65,
+  "verdict": "plausible"
+ },
+ {
+  "channel": "escapevelocity",
+  "name": "hit_sub_impact",
+  "role": "hit",
+  "status": "ok",
+  "file": "kits/escapevelocity/hit_sub_impact.wav",
+  "source": {
+   "source": "earshot",
+   "request": "a deep heavy boom impact",
+   "design": "boom/heavy",
+   "also": [
+    "boom/deep",
+    "boom/wide",
+    "boom/short"
+   ],
+   "earshot_summary": "earshot.wav: boom/heavy (2.83 s, peak at 0.42 s, -14 LUFS, clean) [boom, sounds like it (z +2.7)]\nalso: boom/deep, boom/wide, boom/short",
+   "loop": false,
+   "licence": "earshot is MIT (Leon Lin, 2026). README 'Licence': everything earshot renders belongs to whoever rendered it: free for any use, commercial too, without credit. Learned sounds come from recordings in the public domain (BigSoundBank, Kenney, VCSL, VSCO-2 CE, Karoryfer, CC0 Freesound uploads), credited in earshot/data/*/CREDITS.md.",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "seed": 0
+  },
+  "loudness": {
+   "lufs_i": -20.97,
+   "lufs_m_max": -18.0,
+   "true_peak_db": -8.3,
+   "seconds": 2.83,
+   "peak_at_s": 0.662
+  },
+  "z": 3.59,
+  "verdict": "strong"
+ },
+ {
+  "channel": "escapevelocity",
+  "name": "hit_far_explosion",
+  "role": "hit",
+  "status": "ok",
+  "file": "kits/escapevelocity/hit_far_explosion.wav",
+  "source": {
+   "source": "earshot",
+   "request": "a distant explosion, far away",
+   "design": "explosion/far",
+   "also": [
+    "explosion/distant",
+    "explosion/near",
+    "explosion/huge"
+   ],
+   "earshot_summary": "earshot.wav: explosion/far (4.31 s, peak at 2.18 s, -14 LUFS, clean) [explosion, far, sounds like it (z +3.4)]\nalso: explosion/distant, explosion/near, explosion/huge",
+   "loop": false,
+   "licence": "earshot is MIT (Leon Lin, 2026). README 'Licence': everything earshot renders belongs to whoever rendered it: free for any use, commercial too, without credit. Learned sounds come from recordings in the public domain (BigSoundBank, Kenney, VCSL, VSCO-2 CE, Karoryfer, CC0 Freesound uploads), credited in earshot/data/*/CREDITS.md.",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "seed": 0
+  },
+  "loudness": {
+   "lufs_i": -19.33,
+   "lufs_m_max": -18.0,
+   "true_peak_db": -5.96,
+   "seconds": 4.31,
+   "peak_at_s": 2.181
+  },
+  "z": 3.12,
+  "verdict": "strong"
+ },
+ {
+  "channel": "escapevelocity",
+  "name": "bed_low_drone",
+  "role": "bed",
+  "status": "ok",
+  "file": "kits/escapevelocity/bed_low_drone.wav",
+  "source": {
+   "source": "earshot",
+   "request": "a low dark ominous drone, loop",
+   "design": "drone/dark",
+   "also": [
+    "space_hum/ship",
+    "rumble/quake",
+    "underwater/deep"
+   ],
+   "earshot_summary": "earshot.wav: drone/dark (32.80 s, peak at 24.53 s, D2, -18 LUFS, clean) [drone, sounds like it (z +4.4)]\nalso: space_hum/ship, rumble/quake, underwater/deep",
+   "loop": false,
+   "licence": "earshot is MIT (Leon Lin, 2026). README 'Licence': everything earshot renders belongs to whoever rendered it: free for any use, commercial too, without credit. Learned sounds come from recordings in the public domain (BigSoundBank, Kenney, VCSL, VSCO-2 CE, Karoryfer, CC0 Freesound uploads), credited in earshot/data/*/CREDITS.md.",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "seed": 0,
+   "looped_by": "kit.py crossfade 2 s"
+  },
+  "loudness": {
+   "lufs_i": -30.0,
+   "lufs_m_max": -28.3,
+   "true_peak_db": -18.49,
+   "seconds": 30.805,
+   "peak_at_s": 26.397,
+   "loop_seam_db": -56.0
+  },
+  "z": 3.14,
+  "verdict": "strong"
+ },
+ {
+  "channel": "escapevelocity",
+  "name": "bed_sub_rumble",
+  "role": "bed",
+  "status": "ok",
+  "file": "kits/escapevelocity/bed_sub_rumble.wav",
+  "source": {
+   "source": "openverse",
+   "openverse_id": "d780dfee-6442-4cc1-9d17-e2248debe863",
+   "title": "Low Rumble",
+   "creator": "RobertWulfman",
+   "creator_url": "https://freesound.org/people/RobertWulfman",
+   "provider": "freesound",
+   "source_site": "freesound",
+   "url": "https://cdn.freesound.org/previews/220/220841_3908792-hq.mp3",
+   "landing_url": "https://freesound.org/people/RobertWulfman/sounds/220841",
+   "licence": "cc0",
+   "licence_version": "1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "original_seconds": 201.13,
+   "trim_s": [
+    74.0,
+    106.0
+   ],
+   "licence_short": "CC0 1.0"
+  },
+  "loudness": {
+   "lufs_i": -30.0,
+   "lufs_m_max": -28.64,
+   "true_peak_db": -15.63,
+   "seconds": 30.0,
+   "peak_at_s": 19.843,
+   "loop_seam_db": -41.0
+  },
+  "z": 3.12,
+  "verdict": "strong"
+ },
+ {
+  "channel": "escapevelocity",
+  "name": "foley_radio_beep",
+  "role": "foley",
+  "status": "ok",
+  "file": "kits/escapevelocity/foley_radio_beep.wav",
+  "source": {
+   "source": "openverse",
+   "openverse_id": "b2dbe868-a955-4e05-bf3a-541e93dddd68",
+   "title": "Outro Quindar Tone",
+   "creator": "scy.wav",
+   "creator_url": "https://freesound.org/people/scy.wav",
+   "provider": "freesound",
+   "source_site": "freesound",
+   "url": "https://cdn.freesound.org/previews/721/721525_6236777-hq.mp3",
+   "landing_url": "https://freesound.org/people/scy.wav/sounds/721525",
+   "licence": "cc0",
+   "licence_version": "1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "original_seconds": 0.25,
+   "trim_s": [
+    0.001,
+    0.253
+   ],
+   "licence_short": "CC0 1.0"
+  },
+  "loudness": {
+   "lufs_i": -18.0,
+   "lufs_m_max": -18.0,
+   "true_peak_db": -18.38,
+   "seconds": 0.252,
+   "peak_at_s": 0.039
+  },
+  "z": 4.02,
+  "verdict": "strong"
+ },
+ {
+  "channel": "escapevelocity",
+  "name": "foley_radio_static",
+  "role": "foley",
+  "status": "ok",
+  "file": "kits/escapevelocity/foley_radio_static.wav",
+  "source": {
+   "source": "earshot",
+   "request": "a burst of radio static, 1.5 s",
+   "design": "crackle/vinyl",
+   "also": [
+    "explosion/far",
+    "explosion/near",
+    "explosion/huge"
+   ],
+   "earshot_summary": "earshot.wav: crackle/vinyl (1.50 s, peak at 1.26 s, -23 LUFS, clean) [radio, static, sounds like it (z +3.8)]\nnot in this sound: burst\nalso: explosion/far, explosion/near, explosion/huge\na cut of 1.5 s, not a loop: the shortest seamless loop of this sound is 6.00 s",
+   "loop": false,
+   "licence": "earshot is MIT (Leon Lin, 2026). README 'Licence': everything earshot renders belongs to whoever rendered it: free for any use, commercial too, without credit. Learned sounds come from recordings in the public domain (BigSoundBank, Kenney, VCSL, VSCO-2 CE, Karoryfer, CC0 Freesound uploads), credited in earshot/data/*/CREDITS.md.",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "seed": 0
+  },
+  "loudness": {
+   "lufs_i": -25.24,
+   "lufs_m_max": -24.91,
+   "true_peak_db": -3.0,
+   "seconds": 1.5,
+   "peak_at_s": 1.258
+  },
+  "z": 3.85,
+  "verdict": "strong"
+ },
+ {
+  "channel": "escapevelocity",
+  "name": "foley_rocket_rumble",
+  "role": "foley",
+  "status": "ok",
+  "file": "kits/escapevelocity/foley_rocket_rumble.wav",
+  "source": {
+   "source": "earshot",
+   "request": "a rocket launch, 4 s",
+   "design": "rocket/launch",
+   "also": [
+    "impact/car",
+    "city/street",
+    "engine/chip"
+   ],
+   "earshot_summary": "earshot.wav: rocket/launch (4.91 s, peak at 2.93 s, -14 LUFS, clean) [rocket launch, sounds like it (z +4.1)]\nalso: impact/car, city/street, engine/chip\n4.91 s, not the 4 s asked: this sound is made at its own length",
+   "loop": false,
+   "licence": "earshot is MIT (Leon Lin, 2026). README 'Licence': everything earshot renders belongs to whoever rendered it: free for any use, commercial too, without credit. Learned sounds come from recordings in the public domain (BigSoundBank, Kenney, VCSL, VSCO-2 CE, Karoryfer, CC0 Freesound uploads), credited in earshot/data/*/CREDITS.md.",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "seed": 0
+  },
+  "loudness": {
+   "lufs_i": -19.7,
+   "lufs_m_max": -18.0,
+   "true_peak_db": -7.25,
+   "seconds": 4.914,
+   "peak_at_s": 2.933
+  },
+  "z": 4.25,
+  "verdict": "strong"
+ }
+]

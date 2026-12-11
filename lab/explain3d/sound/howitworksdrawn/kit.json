@@ -1,0 +1,334 @@
+[
+ {
+  "channel": "howitworksdrawn",
+  "name": "transition_whoosh_spin",
+  "role": "transition",
+  "status": "ok",
+  "file": "kits/howitworksdrawn/transition_whoosh_spin.wav",
+  "source": {
+   "source": "earshot",
+   "request": "a spinning whoosh, 0.8 s",
+   "design": "whoosh/spin",
+   "also": [
+    "whoosh/fast",
+    "whoosh/pass",
+    "whoosh/soft"
+   ],
+   "earshot_summary": "earshot.wav: whoosh/spin (1.58 s, peak at 0.46 s, -17 LUFS, clean) [spinning, whoosh]\nalso: whoosh/fast, whoosh/pass, whoosh/soft\n1.58 s, not the 0.8 s asked: this sound is made at its own length",
+   "loop": false,
+   "licence": "earshot is MIT (Leon Lin, 2026). README 'Licence': everything earshot renders belongs to whoever rendered it: free for any use, commercial too, without credit. Learned sounds come from recordings in the public domain (BigSoundBank, Kenney, VCSL, VSCO-2 CE, Karoryfer, CC0 Freesound uploads), credited in earshot/data/*/CREDITS.md.",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "seed": 0
+  },
+  "loudness": {
+   "lufs_i": -21.9,
+   "lufs_m_max": -19.06,
+   "true_peak_db": -3.0,
+   "seconds": 1.581,
+   "peak_at_s": 0.465
+  },
+  "z": 3.29,
+  "verdict": "strong"
+ },
+ {
+  "channel": "howitworksdrawn",
+  "name": "transition_swish",
+  "role": "transition",
+  "status": "ok",
+  "file": "kits/howitworksdrawn/transition_swish.wav",
+  "source": {
+   "source": "openverse",
+   "openverse_id": "86d2b266-79f3-4fa0-97e2-3a49860c8e6d",
+   "title": "processed swish, swoosh, whoosh",
+   "creator": "MadMaxSFX",
+   "creator_url": "https://freesound.org/people/MadMaxSFX",
+   "provider": "freesound",
+   "source_site": "freesound",
+   "url": "https://cdn.freesound.org/previews/327/327990_4799665-hq.mp3",
+   "landing_url": "https://freesound.org/people/MadMaxSFX/sounds/327990",
+   "licence": "cc0",
+   "licence_version": "1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "original_seconds": 5.8,
+   "trim_s": [
+    0.589,
+    1.053
+   ],
+   "licence_short": "CC0 1.0"
+  },
+  "loudness": {
+   "lufs_i": -17.81,
+   "lufs_m_max": -18.0,
+   "true_peak_db": -4.69,
+   "seconds": 0.453,
+   "peak_at_s": 0.377
+  },
+  "z": 3.34,
+  "verdict": "strong"
+ },
+ {
+  "channel": "howitworksdrawn",
+  "name": "transition_ratchet",
+  "role": "transition",
+  "status": "ok",
+  "file": "kits/howitworksdrawn/transition_ratchet.wav",
+  "source": {
+   "source": "earshot",
+   "request": "a ratchet wrench turning, 0.8 s",
+   "design": "ratchet/wrench",
+   "also": [
+    "tick/metal",
+    "shaker/tick",
+    "tick/glass"
+   ],
+   "earshot_summary": "earshot.wav: ratchet/wrench (1.75 s, peak at 0.34 s, -21 LUFS, clean) [ratchet wrench, sounds like it (z +6.2)]\nplayed: one event; the action: events=<n> or say it (\"footsteps\", \"knocking\", \"three knocks\")\nalso: tick/metal, shaker/tick, tick/glass\n1.75 s, not the 0.8 s asked: a single struck sound rings as long as it rings\nnot understood: turning",
+   "loop": false,
+   "licence": "earshot is MIT (Leon Lin, 2026). README 'Licence': everything earshot renders belongs to whoever rendered it: free for any use, commercial too, without credit. Learned sounds come from recordings in the public domain (BigSoundBank, Kenney, VCSL, VSCO-2 CE, Karoryfer, CC0 Freesound uploads), credited in earshot/data/*/CREDITS.md.",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "seed": 0
+  },
+  "loudness": {
+   "lufs_i": -24.25,
+   "lufs_m_max": -23.17,
+   "true_peak_db": -3.0,
+   "seconds": 1.745,
+   "peak_at_s": 1.437
+  },
+  "z": 4.97,
+  "verdict": "strong"
+ },
+ {
+  "channel": "howitworksdrawn",
+  "name": "hit_metal_clank",
+  "role": "hit",
+  "status": "ok",
+  "file": "kits/howitworksdrawn/hit_metal_clank.wav",
+  "source": {
+   "source": "earshot",
+   "request": "a pot clanging",
+   "design": "pot/clang",
+   "also": [
+    "hit/metal",
+    "pot/boil",
+    "shield/block"
+   ],
+   "earshot_summary": "earshot.wav: pot/clang (1.52 s, peak at 0.23 s, G5 +34c, -14 LUFS, clean) [pot, clanging, sounds like it (z +3.5)]\nalso: hit/metal, pot/boil, shield/block",
+   "loop": false,
+   "licence": "earshot is MIT (Leon Lin, 2026). README 'Licence': everything earshot renders belongs to whoever rendered it: free for any use, commercial too, without credit. Learned sounds come from recordings in the public domain (BigSoundBank, Kenney, VCSL, VSCO-2 CE, Karoryfer, CC0 Freesound uploads), credited in earshot/data/*/CREDITS.md.",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "seed": 0
+  },
+  "loudness": {
+   "lufs_i": -20.88,
+   "lufs_m_max": -18.0,
+   "true_peak_db": -7.0,
+   "seconds": 1.519,
+   "peak_at_s": 0.338
+  },
+  "z": 2.64,
+  "verdict": "plausible"
+ },
+ {
+  "channel": "howitworksdrawn",
+  "name": "hit_pop",
+  "role": "hit",
+  "status": "ok",
+  "file": "kits/howitworksdrawn/hit_pop.wav",
+  "source": {
+   "source": "openverse",
+   "openverse_id": "2ca2ac61-9ab4-4189-92d9-a369776ccfd9",
+   "title": "Pop (made by DuffyBro)",
+   "creator": "DuffyBro",
+   "creator_url": "https://freesound.org/people/DuffyBro",
+   "provider": "freesound",
+   "source_site": "freesound",
+   "url": "https://cdn.freesound.org/previews/319/319107_5422458-hq.mp3",
+   "landing_url": "https://freesound.org/people/DuffyBro/sounds/319107",
+   "licence": "cc0",
+   "licence_version": "1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "original_seconds": 2.19,
+   "trim_s": [
+    0.835,
+    1.045
+   ],
+   "licence_short": "CC0 1.0"
+  },
+  "loudness": {
+   "lufs_i": -21.49,
+   "lufs_m_max": -21.49,
+   "true_peak_db": -3.0,
+   "seconds": 0.21,
+   "peak_at_s": 0.025
+  },
+  "z": 3.52,
+  "verdict": "strong"
+ },
+ {
+  "channel": "howitworksdrawn",
+  "name": "bed_workshop",
+  "role": "bed",
+  "status": "ok",
+  "file": "kits/howitworksdrawn/bed_workshop.wav",
+  "source": {
+   "source": "earshot",
+   "request": "a busy workshop ambience, loop",
+   "design": "factory/workshop",
+   "also": [
+    "cafe/busy",
+    "city/street",
+    "city/distant"
+   ],
+   "earshot_summary": "earshot.wav: factory/workshop (30.00 s, peak at 29.24 s, -22 LUFS, seamless loop, clean) [workshop, ambience, sounds like it (z +5.1)]\nalso: cafe/busy, city/street, city/distant",
+   "loop": true,
+   "licence": "earshot is MIT (Leon Lin, 2026). README 'Licence': everything earshot renders belongs to whoever rendered it: free for any use, commercial too, without credit. Learned sounds come from recordings in the public domain (BigSoundBank, Kenney, VCSL, VSCO-2 CE, Karoryfer, CC0 Freesound uploads), credited in earshot/data/*/CREDITS.md.",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "seed": 0
+  },
+  "loudness": {
+   "lufs_i": -30.0,
+   "lufs_m_max": -26.0,
+   "true_peak_db": -16.8,
+   "seconds": 30.0,
+   "peak_at_s": 29.454,
+   "loop_seam_db": -14.0
+  },
+  "z": 4.28,
+  "verdict": "strong"
+ },
+ {
+  "channel": "howitworksdrawn",
+  "name": "bed_water_flow",
+  "role": "bed",
+  "status": "ok",
+  "file": "kits/howitworksdrawn/bed_water_flow.wav",
+  "source": {
+   "source": "earshot",
+   "request": "a babbling brook, loop",
+   "design": "stream/brook",
+   "also": [
+    "stream/trickle",
+    "stream/river",
+    "underwater/deep"
+   ],
+   "earshot_summary": "earshot.wav: stream/brook (30.00 s, peak at 26.67 s, -22 LUFS, seamless loop, clean) [babbling, sounds like it (z +6.1)]\nalso: stream/trickle, stream/river, underwater/deep",
+   "loop": true,
+   "licence": "earshot is MIT (Leon Lin, 2026). README 'Licence': everything earshot renders belongs to whoever rendered it: free for any use, commercial too, without credit. Learned sounds come from recordings in the public domain (BigSoundBank, Kenney, VCSL, VSCO-2 CE, Karoryfer, CC0 Freesound uploads), credited in earshot/data/*/CREDITS.md.",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "seed": 0
+  },
+  "loudness": {
+   "lufs_i": -30.0,
+   "lufs_m_max": -28.68,
+   "true_peak_db": -13.42,
+   "seconds": 30.0,
+   "peak_at_s": 26.672,
+   "loop_seam_db": -5.8
+  },
+  "z": 4.26,
+  "verdict": "strong"
+ },
+ {
+  "channel": "howitworksdrawn",
+  "name": "foley_gears",
+  "role": "foley",
+  "status": "ok",
+  "file": "kits/howitworksdrawn/foley_gears.wav",
+  "source": {
+   "source": "openverse",
+   "openverse_id": "8bd45a0b-b208-494f-bd5b-632bde8c077d",
+   "title": "RZ67.wav",
+   "creator": "mmaruska",
+   "creator_url": "https://freesound.org/people/mmaruska",
+   "provider": "freesound",
+   "source_site": "freesound",
+   "url": "https://cdn.freesound.org/previews/180/180176_3046049-hq.mp3",
+   "landing_url": "https://freesound.org/people/mmaruska/sounds/180176",
+   "licence": "cc0",
+   "licence_version": "1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "original_seconds": 75.75,
+   "trim_s": [
+    62.49,
+    67.58
+   ],
+   "licence_short": "CC0 1.0"
+  },
+  "loudness": {
+   "lufs_i": -30.87,
+   "lufs_m_max": -24.9,
+   "true_peak_db": -3.0,
+   "seconds": 5.09,
+   "peak_at_s": 4.989
+  },
+  "z": 3.01,
+  "verdict": "strong"
+ },
+ {
+  "channel": "howitworksdrawn",
+  "name": "foley_switch_click",
+  "role": "foley",
+  "status": "ok",
+  "file": "kits/howitworksdrawn/foley_switch_click.wav",
+  "source": {
+   "source": "openverse",
+   "openverse_id": "8cfeb6dc-d11f-4d3e-ae03-05d0b119f4f5",
+   "title": "Light Switch Click On and Off",
+   "creator": "SomeoneCool15",
+   "creator_url": "https://freesound.org/people/SomeoneCool15",
+   "provider": "freesound",
+   "source_site": "freesound",
+   "url": "https://cdn.freesound.org/previews/423/423512_8326967-hq.mp3",
+   "landing_url": "https://freesound.org/people/SomeoneCool15/sounds/423512",
+   "licence": "cc0",
+   "licence_version": "1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "original_seconds": 4.06,
+   "trim_s": [
+    0.65,
+    0.88
+   ],
+   "licence_short": "CC0 1.0"
+  },
+  "loudness": {
+   "lufs_i": -22.15,
+   "lufs_m_max": -22.15,
+   "true_peak_db": -3.0,
+   "seconds": 0.182,
+   "peak_at_s": 0.02
+  },
+  "z": 2.64,
+  "verdict": "plausible"
+ },
+ {
+  "channel": "howitworksdrawn",
+  "name": "foley_faucet",
+  "role": "foley",
+  "status": "ok",
+  "file": "kits/howitworksdrawn/foley_faucet.wav",
+  "source": {
+   "source": "earshot",
+   "request": "water running from a faucet, 3 s",
+   "design": "faucet/run",
+   "also": [
+    "water/pour",
+    "water/drop",
+    "water/sizzle"
+   ],
+   "earshot_summary": "earshot.wav: faucet/run (3.10 s, peak at 0.83 s, -15 LUFS, clean) [water, faucet, sounds like it (z +7.4)]\nalso: water/pour, water/drop, water/sizzle\nnot understood: running",
+   "loop": false,
+   "licence": "earshot is MIT (Leon Lin, 2026). README 'Licence': everything earshot renders belongs to whoever rendered it: free for any use, commercial too, without credit. Learned sounds come from recordings in the public domain (BigSoundBank, Kenney, VCSL, VSCO-2 CE, Karoryfer, CC0 Freesound uploads), credited in earshot/data/*/CREDITS.md.",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "seed": 0
+  },
+  "loudness": {
+   "lufs_i": -19.12,
+   "lufs_m_max": -18.0,
+   "true_peak_db": -4.06,
+   "seconds": 3.105,
+   "peak_at_s": 0.59
+  },
+  "z": 4.51,
+  "verdict": "strong"
+ }
+]
