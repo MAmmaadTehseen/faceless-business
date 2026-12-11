@@ -201,7 +201,8 @@ jobs:
           set +e
           if [ "$STYLE" = chant ]; then
             cp lab/chant/lang_counts.json /tmp/lang_base.json
-            python lab/chant/test_offline.py || exit 1
+            # offline test checks the config routes: run it without hold mode's LAB_STEP_* overrides
+            env $(env | grep -o '^LAB_STEP_[A-Z0-9_]*' | sed 's/^/-u /') python lab/chant/test_offline.py || exit 1
             python lab/chant/daily.py --id "$RID" --max-usd 0.60
           else
             python lab/$STYLE/daily.py --channel "$CH" --id "$RID" --max-usd 0.60
