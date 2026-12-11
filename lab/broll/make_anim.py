@@ -79,6 +79,7 @@ CTA = {"worldinnumbers": "Follow for daily comparisons.", "howitworksdrawn": "Fo
 WORDS = (45, 65)        # growth sprint A: 45-65 words, 15-28 s
 SECONDS = (15.0, 28.0)
 SOUND = LAB / "assets/sound"
+FULL_BOX = {"x": 70, "y": 560, "w": 940, "h": 800}   # the card on the full-frame end screen
 
 VOICE_PROMPT = ("# AUDIO PROFILE: A documentary narrator in his thirties, telling a friend an amazing true story.\n"
                 "## THE SCENE: A quiet studio. He is genuinely fascinated by space history and it shows.\n"
@@ -765,7 +766,7 @@ def main():
                     help="lux:storyteller (default; falls back to Kokoro af_heart if LuxTTS fails), a Kokoro voice, "
                          "or gemini:<Name>")
     ap.add_argument("--speed", type=float, default=1.15)
-    ap.add_argument("--no-endcard", action="store_true", help="no compact end card (Sprint 5 default: 0.5 s card)")
+    ap.add_argument("--no-endcard", action="store_true", help="no end card (round 5 default: full-frame card for the last 1.6 s)")
     a = ap.parse_args()
     d = json.loads(Path(a.input).read_text())
     a.channel = a.channel or d.get("channel") or "escapevelocity"
@@ -809,7 +810,8 @@ def main():
         v24, timings = audio.build_voice(paras, voice, gap=0.08)
         (out / "voice_model.txt").write_text(f"kokoro {voice}" + (f" (LuxTTS failed: {lux_error})" if lux_error else "") + "\n")
     # loop ending: a short tail so the last line runs straight back into the first
-    total = len(v24) / 24000 + 0.3
+    # full-frame end card (owner, round 5): the last ~1.6 s; the voice's follow line runs into it
+    total = len(v24) / 24000 + (0.3 if a.no_endcard else 1.1)
     N = int(math.ceil(total * FPS))
 
     # 2. cast + plan
@@ -1000,8 +1002,10 @@ def main():
         lastw = timings[-1]["words"]
         fi = next((i for i, w in enumerate(lastw) if _norm(w["text"]) == "follow"), None)
         e0 = int(lastw[fi]["start"] * FPS) - 3 if fi is not None else N - 15
-        e0 = max(e0, N - int(endcard.COMPACT_SECONDS * FPS))
-        ec = endcard.layout(a.channel, endcard.default_question(a.channel), e0, N, compact=True)
+        # full-frame card (owner, round 5): opaque over the whole picture for the last 1.6 s (from the follow word)
+        e0 = max(e0, N - int(1.6 * FPS))
+        ec = endcard.layout(a.channel, endcard.default_question(a.channel), e0, N, box=FULL_BOX)
+        ec["full"] = True
     starts = {int(round(t["start"] * FPS)) for t in timings[1:]}
     if kit:
         tr = [x["name"] for x in kit.get("transition", [])]

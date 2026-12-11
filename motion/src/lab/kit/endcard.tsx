@@ -8,7 +8,7 @@ type Box = { x: number; y: number; w: number; h: number };
 type ETxt = { id: string; t: string; x: number; y: number; size: number; fill: string; anchor: "start" | "middle"; from: number };
 type Mark = { kind: "youtube" | "instagram" | "facebook"; x: number; y: number; s: number; from: number };
 export type EndCardProps = { from: number; to: number; box: Box; logo: { src: string; cx: number; cy: number; r: number } | null;
-  texts: ETxt[]; marks: Mark[]; accent: string; compact?: boolean };
+  texts: ETxt[]; marks: Mark[]; accent: string; compact?: boolean; full?: boolean };
 
 const outExpo = (t: number): number => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * clamp01(t)));
 

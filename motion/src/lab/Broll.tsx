@@ -149,8 +149,15 @@ export const Broll: React.FC<BrollProps> = (p) => {
         <Vignette strength={0.3} />
         <Grain frame={f} seed={p.seed} opacity={0.05} />
         {p.hook ? <HookView h={p.hook} f={f} accent={p.accent} /> : null}
-        {p.callouts.map((c, i) => <CalloutView key={i} c={c} f={f} accent={p.accent} />)}
-        {!p.endcard || p.endcard.compact || f < p.endcard.from ? <Captions events={p.captions} frame={f} y={p.cap.y} size={p.cap.size} /> : null}
+        {p.callouts.filter((c) => !p.endcard || !p.endcard.full || c.from < p.endcard.from).map((c, i) => <CalloutView key={i} c={c} f={f} accent={p.accent} />)}
+        {!p.endcard || (p.endcard.compact && !p.endcard.full) || f < p.endcard.from ? <Captions events={p.captions} frame={f} y={p.cap.y} size={p.cap.size} /> : null}
+        {p.endcard && p.endcard.full && f >= p.endcard.from ? (
+          <g>{/* full-frame end screen: opaque backdrop over the whole picture, channel accent glow */}
+            <rect x={0} y={0} width={W} height={H} fill={C.ink} opacity={Math.min(1, (f - p.endcard.from + 1) / 4)} />
+            <rect x={0} y={H - 18} width={W} height={18} fill={p.accent} />
+            <rect x={0} y={0} width={W} height={18} fill={p.accent} />
+          </g>
+        ) : null}
         {p.endcard ? <EndCard e={p.endcard} f={f} fillOf={(c) => (c === "accent" ? p.accent : c === "muted" ? C.muted : C.text)} /> : null}
       </svg>
     </AbsoluteFill>
