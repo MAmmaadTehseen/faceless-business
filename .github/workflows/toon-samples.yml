@@ -1,0 +1,73 @@
+name: toon-samples
+# Wordless cartoon pilot (Crab Watch, Night Kettle) samples on GitHub: free GLM beat sheet -> code validator -> render
+# -> checks -> Opus vision judge (>= 75) -> one repair round. NEVER posts, never writes the database, never pushes.
+# Runs only on branch claude/toon-pilot-1fbc1b, only when the head commit message contains "[samples]".
+run-name: toon samples ${{ github.run_id }}
+on:
+  push:
+    branches: [claude/toon-pilot-1fbc1b]
+concurrency:
+  group: toon-samples
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  sample:
+    if: contains(github.event.head_commit.message, '[samples]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { series: crabwatch, episode: lid }
+          - { series: crabwatch, episode: umbrella }
+          - { series: nightkettle, episode: drip }
+          - { series: nightkettle, episode: moth }
+    env:
+      PYTHON_DOTENV_DISABLED: "1"
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      LUNAROUTE_API_KEY: ${{ secrets.LUNAROUTE_API_KEY }}
+      LUNAROUTE_BASE_URL: ${{ vars.LUNAROUTE_BASE_URL || 'https://gw.lunaroute.com' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm, cache-dependency-path: motion/package-lock.json }
+      - name: System packages
+        timeout-minutes: 20
+        run: |
+          for i in 1 2 3 4; do
+            sudo timeout 300 apt-get update -qq && sudo timeout 600 apt-get install -y -qq --fix-missing ffmpeg fonts-dejavu-core && break
+            echo "apt retry $i"; sleep 30
+          done
+      - name: Python packages
+        run: pip install -r requirements.txt numpy soundfile scipy
+      - name: Remotion
+        working-directory: motion
+        run: |
+          mkdir -p public/fonts && cp ../assets/fonts/ofl/Poppins-ExtraBold.ttf public/fonts/
+          npm ci
+          npx remotion browser ensure
+      - name: Offline tests
+        run: python lab/toon/test_offline.py || echo "::warning::toon offline tests failed"
+      - name: Make the sample (nothing is posted)
+        run: |
+          set +e
+          RID="tg-${{ matrix.series }}-${{ matrix.episode }}-${{ github.run_id }}"
+          python lab/toon/run.py --series ${{ matrix.series }} --episode ${{ matrix.episode }} --id "$RID" --max-usd 0.40
+          echo "run exit $? (1 = did not pass; still a sample)"
+          python lab/toon/report.py "toon-$RID" || true
+          exit 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: toon-${{ matrix.series }}-${{ matrix.episode }}-${{ github.run_id }}
+          path: |
+            lab/out/toon-tg-*/final*.mp4
+            lab/out/toon-tg-*/sheet*.jpg
+            lab/out/toon-tg-*/first_second*.png
+            lab/out/toon-tg-*/*.json
+          retention-days: 7
+          if-no-files-found: ignore
