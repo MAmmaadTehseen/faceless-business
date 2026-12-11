@@ -176,14 +176,15 @@ void main(){
 };
 
 export type PostOpts = { focus: number; aperture?: number; maxblur?: number; bloom?: number; threshold?: number; warm?: number; ao?: boolean;
-  aoRadius?: number; grain?: number };
+  aoRadius?: number; grain?: number; level?: number };
 
 export const Cine: React.FC<{ frame: number; o: PostOpts }> = ({ frame, o }) => {
   const gl = useThree((s) => s.gl);
   const scene = useThree((s) => s.scene);
   const camera = useThree((s) => s.camera);
   const size = useThree((s) => s.size);
-  const useAo = o.ao !== false;
+  const level = o.level ?? 2;           // debug: 0 = no post, 1 = bloom + grade, 2 = + depth of field (+ AO)
+  const useAo = o.ao !== false && level >= 2;
   const comp = useMemo(() => {
     const w = size.width, h = size.height;
     const rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4 });
@@ -201,14 +202,14 @@ export const Cine: React.FC<{ frame: number; o: PostOpts }> = ({ frame, o }) => 
       c.addPass(ao);
     }
     const bokeh = new BokehPass(scene, camera, { focus: 3, aperture: 0.002, maxblur: 0.008 });
-    c.addPass(bokeh);
+    if (level >= 2) c.addPass(bokeh);
     const bp = new UnrealBloomPass(new THREE.Vector2(w, h), 0.25, 0.55, 1.2);
     c.addPass(bp);
     const gp = new ShaderPass(GRADE);
     c.addPass(gp);
     c.addPass(new OutputPass());
     return { c, bokeh, bp, gp, ao };
-  }, [gl, scene, camera, size.width, size.height, useAo]);
+  }, [gl, scene, camera, size.width, size.height, useAo, level]);
   const u = (comp.bokeh as unknown as { uniforms: Record<string, { value: number }> }).uniforms;
   u.focus.value = o.focus;
   u.aperture.value = o.aperture ?? 0.0022;
@@ -219,6 +220,6 @@ export const Cine: React.FC<{ frame: number; o: PostOpts }> = ({ frame, o }) => 
   comp.gp.uniforms.time.value = frame;
   comp.gp.uniforms.warm.value = o.warm ?? 1;
   comp.gp.uniforms.grain.value = o.grain ?? 1;
-  useFrame(() => { comp.c.render(); }, 1);
+  useFrame(() => { if (level > 0) comp.c.render(); else gl.render(scene, camera); }, 1);
   return null;
 };

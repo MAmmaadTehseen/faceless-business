@@ -33,7 +33,7 @@ export type E3Shot = {
 export type Explain3DProps = {
   frames: number; seed: string; accent: string; shots: E3Shot[]; captions: CapEvent[]; callouts: Callout[];
   hook?: { text: string; from: number; to: number }; endcard?: EndCardProps; cap: { y: number; size: number };
-  words: [number, number][]; needs: Needs; ao?: boolean;
+  words: [number, number][]; needs: Needs; ao?: boolean; post?: number;
 };
 
 const THINGS: Record<string, React.FC<ThingP>> = { toilet: Toilet, trap: Trap, dance: Dance, flight: Flight, clock: Clock, tank: Tank, book: Book, screen: Screen };
@@ -60,7 +60,7 @@ const Bg: React.FC<{ color: string; fog?: [string, number, number]; sky: boolean
   return null;
 };
 
-const StageShot: React.FC<{ L: Lib; s: E3Shot; f: number; words: [number, number][]; accent: string; ao: boolean }> = ({ L, s, f, words, accent, ao }) => {
+const StageShot: React.FC<{ L: Lib; s: E3Shot; f: number; words: [number, number][]; accent: string; ao: boolean; post: number }> = ({ L, s, f, words, accent, ao, post }) => {
   const set = useMemo(() => SETS[s.set ?? "studio"](L), [L, s.set]);
   const cast = useMemo(() => makeCast(L, s.actors ?? []), [L, s.actors]);
   const crowd = useCrowd(L, s.crowd?.n ?? 0, s.from % 7);
@@ -115,12 +115,12 @@ const StageShot: React.FC<{ L: Lib; s: E3Shot; f: number; words: [number, number
       <CastView cast={crowd} />
       {T ? <T L={L} t={t} D={D} mode={thing?.mode ?? ""} at={tAt} accent={accent} vt={vt} reveal={reveal} text={thing?.text ?? ""} /> : null}
       <CamRig c={c} />
-      <Cine frame={f} o={{ focus: c.focus, aperture: set.dof ? 0.0022 / set.dof : 0.0022, warm: set.warm ?? 1, ao }} />
+      <Cine frame={f} o={{ focus: c.focus, aperture: set.dof ? 0.0022 / set.dof : 0.0022, warm: set.warm ?? 1, ao, level: post }} />
     </>
   );
 };
 
-const P3DShot: React.FC<{ A: Assets | null; s: E3Shot; f: number }> = ({ A, s, f }) => {
+const P3DShot: React.FC<{ A: Assets | null; s: E3Shot; f: number; post: number }> = ({ A, s, f, post }) => {
   const S = SCENES[s.scene ?? "cafe"];
   const t = (f - s.from) / 30;
   const D = (s.to - s.from) / 30;
@@ -129,7 +129,7 @@ const P3DShot: React.FC<{ A: Assets | null; s: E3Shot; f: number }> = ({ A, s, f
     <>
       <Exposure v={1.0} />
       <S A={A} t={t} D={D} cam={s.p3cam ?? ""} u={u} />
-      <Cine frame={f} o={{ focus: 3.0, aperture: 0.0016, warm: 1.2, ao: false }} />
+      <Cine frame={f} o={{ focus: 3.0, aperture: 0.0016, warm: 1.2, ao: false, level: post }} />
     </>
   ) : null;
 };
@@ -192,7 +192,7 @@ export const Explain3D: React.FC<Explain3DProps> = (p) => {
       ) : (
         <ThreeCanvas key={`s${idx}`} width={W} height={H} shadows="soft" dpr={1} gl={{ antialias: true, preserveDrawingBuffer: true }}
           camera={{ fov: 38, near: 0.05, far: 900, position: [0, 1.5, 5] }}>
-          {s.kind === "p3d" ? <P3DShot A={p3} s={s} f={f} /> : L ? <StageShot L={L} s={s} f={f} words={p.words} accent={p.accent} ao={p.ao !== false} /> : null}
+          {s.kind === "p3d" ? <P3DShot A={p3} s={s} f={f} post={p.post ?? 2} /> : L ? <StageShot L={L} s={s} f={f} words={p.words} accent={p.accent} ao={p.ao !== false} post={p.post ?? 2} /> : null}
         </ThreeCanvas>
       )}
       <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{ position: "absolute", inset: 0 }}>

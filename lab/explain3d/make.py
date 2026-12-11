@@ -226,6 +226,18 @@ def stills(out: Path) -> None:
             dr.text((x + 6, y + 8), f"{p.stem} {s.get('set') or s.get('rocket') or s.get('scene')} {(s.get('thing') or {}).get('kind', '')}", fill=(230, 230, 230))
         sheet.save(out / "stills_sheet.jpg", quality=88)
     (out / "stills_times.json").write_text(json.dumps(times))
+    # debug variants of shot 0: post level 0/1/2 and AO off, with the browser console captured
+    if os.environ.get("STILL_VARIANTS"):
+        s = props["shots"][0]
+        fr = s["from"] + int((s["to"] - s["from"]) * 0.6)
+        for name, patch in (("post0", {"post": 0}), ("post1", {"post": 1}), ("post2_noao", {"post": 2, "ao": False})):
+            pp = out / f"props_{name}.json"
+            pp.write_text(json.dumps({**props, **patch}))
+            r = subprocess.run([NPX, "remotion", "still", str(b), "Explain3D", str(out / "stills" / f"v_{name}.jpg"), f"--props={pp}",
+                                f"--frame={fr}", f"--gl={gl}", "--scale=0.5", "--timeout=300000", "--log=verbose", "--image-format=jpeg"],
+                               cwd=MOTION, capture_output=True, text=True, timeout=900)
+            lines = [x for x in (r.stdout + r.stderr).splitlines() if re.search(r"rror|WebGL|GL_|shader|warn", x, re.I)]
+            print(f"--- variant {name} exit {r.returncode}", *lines[:40], sep="\n", flush=True)
 
 
 def render(out: Path, chunk: int, chunks: int, conc: int) -> None:
