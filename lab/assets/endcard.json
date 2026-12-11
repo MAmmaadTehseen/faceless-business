@@ -55,5 +55,13 @@
   "accent": "#2DD4BF",
   "logo": "brand/islamheritage-avatar.png"
  },
- "_note": "End card handles (from main repo channels/<key>/channel.json, 2026-12-06). islamheritage Instagram live since 2026-12-06."
+ "_note": "End card handles (from main repo channels/<key>/channel.json, 2026-12-06). islamheritage Instagram live since 2026-12-06.",
+ "aishift": {
+  "name": "AI Shift Daily",
+  "youtube": "@aishiftdaily",
+  "instagram": "aishift.daily",
+  "facebook": "AI Shift Daily",
+  "accent": "#BEF264",
+  "logo": "brand/aishift-avatar.png"
+ }
 }

@@ -372,6 +372,21 @@ const LowerScene: React.FC<{ p: ExplainProps; f: number }> = ({ p, f }) => {
       </g>
     );
   }
+  if (t.bg === "circuit") {   // AI Shift Daily: a signal line with packets running along it, over a soft floor glow
+    const pts: string[] = [];
+    for (let x = 0; x <= 1080; x += 20) pts.push(`${x},${1700 + 46 * Math.sin(x / 90 + f / 14) * Math.sin(x / 420 + f / 70)}`);
+    return (
+      <g>
+        <rect x={0} y={1560} width={1080} height={380} fill={rgba(A, 0.05)} />
+        <polyline points={pts.join(" ")} fill="none" stroke={rgba(A, 0.55)} strokeWidth={4} strokeLinejoin="round" />
+        {[0, 1, 2].map((i) => {
+          const x = ((f * 7 + i * 360) % 1200) - 60;
+          return <rect key={i} x={x - 14} y={1820} width={28} height={10} rx={5} fill={rgba(A, 0.7)} />;
+        })}
+        <line x1={0} y1={1825} x2={1080} y2={1825} stroke={rgba(A, 0.18)} strokeWidth={2} />
+      </g>
+    );
+  }
   return null;
 };
 
@@ -445,6 +460,19 @@ const Backdrop: React.FC<{ p: ExplainProps; f: number }> = ({ p, f }) => {
       st.push(<rect key={`r${x}-${y}`} x={cx - 26} y={cy - 26} width={52} height={52} fill="none" stroke={rgba(p.accent, 0.1)} strokeWidth={2} transform={`rotate(45 ${cx} ${cy})`} />);
     }
     return <g>{st}</g>;
+  }
+  if (t.bg === "circuit") {   // AI Shift Daily: dark graphite, a circuit-trace grid with pulses travelling on it
+    const tr = [];
+    for (let i = 0; i < 9; i++) {
+      const y = 140 + i * 210, x0 = (i * 173) % 400, x1 = 680 + ((i * 97) % 360), yy = y + (i % 2 ? 90 : -90);
+      const d = `M ${x0} ${y} H ${x0 + 240} L ${x0 + 330} ${yy} H ${x1}`;
+      const ph = ((f / 90 + i * 0.37) % 1);
+      tr.push(<path key={`t${i}`} d={d} fill="none" stroke={rgba(p.accent, 0.1)} strokeWidth={3} />);
+      tr.push(<circle key={`a${i}`} cx={x0} cy={y} r={7} fill="none" stroke={rgba(p.accent, 0.2)} strokeWidth={3} />);
+      tr.push(<circle key={`b${i}`} cx={x1} cy={yy} r={7} fill={rgba(p.accent, 0.16)} />);
+      tr.push(<path key={`p${i}`} d={d} fill="none" stroke={rgba(p.accent, 0.45)} strokeWidth={4} pathLength={1} strokeDasharray="0.06 0.94" strokeDashoffset={-ph} />);
+    }
+    return <g><rect x={0} y={0} width={W} height={H} fill={mix(p.bg, "#1B2230", 0.35)} />{tr}</g>;
   }
   return null;
 };

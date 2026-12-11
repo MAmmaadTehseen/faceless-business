@@ -79,7 +79,7 @@ def _check_inside(texts: list[dict], BOX: dict) -> None:
             raise ValueError(f"end card text {t['t']!r} outside the card")
 
 
-def compact_layout(key: str, question: str, start: int, end: int, box: dict | None = None) -> dict:
+def compact_layout(key: str, question: str, start: int, end: int, box: dict | None = None, line: str = "") -> dict:
     """The short closing card: 'FOLLOW • SUBSCRIBE • COMMENT' and the comment question on one small plate, no logo,
     no handles, all text visible from its first frame (it is on screen for at most COMPACT_SECONDS)."""
     c = json.loads(CFG.read_text())[key]
@@ -95,7 +95,16 @@ def compact_layout(key: str, question: str, start: int, end: int, box: dict | No
                   "y": round(B["y"] + B["h"] / 2 + hs * 0.36 if banner else B["y"] + 30 + hs, 1), "size": hs,
                   "fill": "text", "anchor": "middle", "from": start})
     q = (question or "").strip()
-    if question_ok(q) and not banner:
+    if line.strip() and not banner:   # aishift Instagram copy: 'Comment WATCH for the link' instead of the question
+        r = _wrap2(line.strip(), B["w"] - 100, range(46, 29, -2))
+        if r is None:
+            raise ValueError(f"end card line {line!r} does not fit")
+        qs, lines = r
+        y0 = B["y"] + 30 + hs + 24
+        for i, ln in enumerate(lines):
+            texts.append({"id": f"ec_q{i}", "t": ln, "x": round(cx, 1), "y": round(y0 + qs + i * qs * 1.15, 1), "size": qs,
+                          "fill": "accent", "anchor": "middle", "from": start})
+    elif question_ok(q) and not banner:
         r = _wrap2(f"“{q}”", B["w"] - 100, range(46, 29, -2))
         if r is None:
             raise ValueError(f"end card question {q!r} does not fit")
@@ -109,10 +118,12 @@ def compact_layout(key: str, question: str, start: int, end: int, box: dict | No
             "compact": True}
 
 
-def layout(key: str, question: str, start: int, end: int, box: dict | None = None, compact: bool = False) -> dict:
-    """Props for the end card shown on frames [start, end). Raises ValueError when something cannot fit."""
+def layout(key: str, question: str, start: int, end: int, box: dict | None = None, compact: bool = False, line: str = "") -> dict:
+    """Props for the end card shown on frames [start, end). Raises ValueError when something cannot fit.
+    line: a plain call-to-action shown instead of the question, without quote marks (aishift Instagram copy:
+    'Comment WATCH for the link')."""
     if compact:
-        return compact_layout(key, question, start, end, box)
+        return compact_layout(key, question, start, end, box, line=line)
     c = json.loads(CFG.read_text())[key]
     BOX = box or globals()["BOX"]
     cx = BOX["x"] + BOX["w"] / 2
@@ -127,7 +138,14 @@ def layout(key: str, question: str, start: int, end: int, box: dict | None = Non
         raise ValueError("end card headline does not fit")
     add("ec_head", head, cx, BOX["y"] + 270, hs, "text", delay=2)
     q = (question or "").strip()
-    if question_ok(q):
+    if line.strip():
+        r = _wrap2(line.strip(), BOX["w"] - 100, range(50, 33, -2))
+        if r is None:
+            raise ValueError(f"end card line {line!r} does not fit")
+        qs, lines = r
+        for i, ln in enumerate(lines):
+            add(f"ec_q{i}", ln, cx, BOX["y"] + 345 + i * qs * 1.15, qs, "accent", delay=5)
+    elif question_ok(q):
         r = _wrap2(f"“{q}”", BOX["w"] - 100, range(50, 33, -2))
         if r is None:
             raise ValueError(f"end card question {q!r} does not fit")

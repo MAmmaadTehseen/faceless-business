@@ -107,6 +107,11 @@ CHANNEL_NOTES = {
                         "(office/library), talking in the street, travelling."),
     "howitworksdrawn": "Food and home topics use the kitchen set (chop, stir, cry when the sentence says eyes water); machines use factory/workshop.",
     "hiddenpowers": "Brain and body effects are acted by ordinary people in everyday places (phone, look, think, gasp only when surprised).",
+    "aishift": ("AI tool news is acted by ordinary people using everyday devices: someone types on a laptop at a desk (office or "
+                "home, action type), looks at or talks to a phone (phone, call), checks a smartwatch (watch), points at a big wall "
+                "screen (control set, screen prop) or explains to a colleague (talk, listen, nod). The person does exactly what the "
+                "sentence says the tool does or how to try it. Never draw a company logo, an app screen, a robot or a mascot; "
+                "never a named real person."),
     "worldinnumbers": "Comparisons between countries: two side-by-side panels with the same everyday action (work, commute, sleep, shop).",
 }
 

@@ -1,0 +1,14 @@
+{
+ "$comment": "How-to fallback topics for days with no useful official update. Each url is the company's own help/docs page (checked 2026-12-06); the engine re-fetches it and every fact must quote it.",
+ "topics": [
+  {"topic": "Claude Projects: keep your files and instructions in one place", "url": "https://support.claude.com/en/articles/9517075-what-are-projects", "org": "Anthropic", "title": "What are projects?"},
+  {"topic": "Claude Skills: teach Claude a task once", "url": "https://support.claude.com/en/articles/12512176-what-are-skills", "org": "Anthropic", "title": "What are Skills?"},
+  {"topic": "Claude chat search and memory", "url": "https://support.claude.com/en/articles/11817273-use-claude-s-chat-search-and-memory-to-build-on-previous-context", "org": "Anthropic", "title": "Use Claude's chat search and memory"},
+  {"topic": "ChatGPT memory: what it remembers and how to turn it off", "url": "https://help.openai.com/en/articles/8590148-memory-in-chatgpt", "org": "OpenAI", "title": "Memory in ChatGPT"},
+  {"topic": "Claude Code in 5 minutes: the quickstart", "url": "https://code.claude.com/docs/en/quickstart", "org": "Anthropic", "title": "Claude Code quickstart"},
+  {"topic": "CLAUDE.md: give Claude Code a memory for your project", "url": "https://code.claude.com/docs/en/memory", "org": "Anthropic", "title": "Manage Claude's memory"},
+  {"topic": "Claude Code hooks: run your own command at every step", "url": "https://code.claude.com/docs/en/hooks-guide", "org": "Anthropic", "title": "Get started with hooks"},
+  {"topic": "Prompting tips straight from the Claude docs", "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/overview", "org": "Anthropic", "title": "Prompt engineering overview"},
+  {"topic": "Connect Claude to Google Drive, Gmail and Calendar", "url": "https://support.claude.com/en/articles/10166901-use-google-workspace-connectors", "org": "Anthropic", "title": "Use Google Workspace connectors"}
+ ]
+}
