@@ -217,7 +217,7 @@ def main():
     gl = os.environ.get("REMOTION_GL", "swangle")
     (out / "stills").mkdir(exist_ok=True)
     still_s = []
-    for s in (shots if a.chunk == 0 else []):
+    for s in (shots if a.chunk == a.chunks - 1 else []):     # stills ride on the lightest (space) slice
         fr = (s["from"] + s["to"]) // 2
         dt = sh([NPX, "remotion", "still", build, "Launch3D", out / "stills" / f"{s['kind']}.png", f"--props={out / 'props.json'}",
                  f"--frame={fr}", f"--gl={gl}", "--scale=0.5", "--timeout=240000", "--log=error"], cwd=MOTION, timeout=900)
@@ -231,7 +231,16 @@ def main():
         return
     tr = time.time()
     if a.chunks > 1:      # one slice of the frames; another job joins the slices and adds the sound
-        f0, f1 = a.chunk * N // a.chunks, (a.chunk + 1) * N // a.chunks - 1
+        # launch shots (fire, smoke, shadows) cost ~2x a space frame: split by weight so the slices finish together
+        heavy_end = next(s["from"] for s in shots if s["kind"] == "orbit")
+        wts = [2.0 if fr < heavy_end else 1.0 for fr in range(N)]
+        cum, bounds, acc = sum(wts), [0], 0.0
+        for fr, w in enumerate(wts):
+            acc += w
+            if len(bounds) < a.chunks and acc >= cum * len(bounds) / a.chunks:
+                bounds.append(fr + 1)
+        bounds.append(N)
+        f0, f1 = bounds[a.chunk], bounds[a.chunk + 1] - 1
         part = out / f"chunk_{a.chunk}.mp4"
         sh([NPX, "remotion", "render", build, "Launch3D", part, f"--props={out / 'props.json'}", f"--gl={gl}", f"--frames={f0}-{f1}",
             f"--concurrency={a.concurrency}", "--codec=h264", "--crf=18", "--pixel-format=yuv420p", "--timeout=240000",

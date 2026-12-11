@@ -78,7 +78,7 @@ jobs:
       - name: Join
         run: |
           mkdir -p out
-          cp -r slices/slice-0/. out/
+          cp -r slices/slice-0/. out/ && cp -r slices/slice-2/stills slices/slice-2/stills_sheet.jpg out/ 2>/dev/null || true
           for k in 0 1 2; do python -c "import json,sys; r=json.load(open(sys.argv[1])); print('slice', sys.argv[2], r.get('render_s'), 's')" slices/slice-$k/report.json $k; done
           python lab/motion3d/make_launch.py --input lab/broll/inputs/ev1.json --out out --join slices/slice-0/chunk_0.mp4 slices/slice-1/chunk_1.mp4 slices/slice-2/chunk_2.mp4
           python - <<'EOF'
