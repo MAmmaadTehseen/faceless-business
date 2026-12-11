@@ -129,8 +129,9 @@ print("source line tests ok")
 # tonight's production skips (run 47365574296): fixed in code before any repair call
 x = json.loads(json.dumps(d))
 x["beats"][2]["say"] = ("In 2023 the average Japanese worker put in 1,611 hours, and that number has been falling slowly "
-                        "for more than three decades now.")   # 25 words
+                        "for three decades now.")   # 21 words (growth sprint A: 45-65 words in total)
 x["beats"][3]["say"] = "The UK figure is 1,524 hours."
+x["beats"][4]["say"] = "Is Japan still the overtime capital? No."
 n0 = len(x["beats"])
 assert EB.layout_errors(x) == [], EB.layout_errors(x)
 assert len(x["beats"]) == n0 + 1 and all(len(b["say"].split()) <= 20 for b in x["beats"])
@@ -224,3 +225,35 @@ yrs = {"title": "Japan vs UK hours", "hook_title": "x", "description": "x.", "ha
 errs = DY.beats_check("worldinnumbers", EB.channel_cfg("worldinnumbers"), [{"claim": "Japan 1,611 and UK 1,524 hours."}], None)(yrs)
 assert any("year on screen" in e for e in errs) and any("say the year" in e for e in errs)
 print("judge-block fixes ok")
+
+# growth sprint A (2026-12-11): length modes, 4-word follow line, compact end card, chip after the hook, titles
+assert EB.length_mode(EB.channel_cfg("worldinnumbers"))["words"] == (45, 65)
+assert EB.length_mode(EB.channel_cfg("islamheritage"))["story"] and EB.length_mode(EB.channel_cfg("whereitallbegan"))["seconds"] == (60, 90)
+assert all(len(c.split()) <= 4 and c.startswith("Follow for") for c in DY.CTA.values())
+lf = json.loads(json.dumps(d))
+lf["beats"][-1]["say"] = "The gap is now only about one week of work a year. Follow for one world comparison every day."
+assert any("at most 4 words" in e for e in EB.data_errors(lf))
+long = json.loads(json.dumps(d))
+long["beats"][2]["say"] += " It has been falling for decades in a row."
+long["beats"][3]["say"] += " Only a little less than Japan."
+assert any("45-65 words" in e for e in EB.layout_errors(long))
+L, parts, chip = EB.build_layout(d, EB.channel_cfg("worldinnumbers"), [(i * 90, (i + 1) * 90) for i in range(len(d["beats"]))], 600)
+assert chip["from"] == 90 and next(t for t in L.texts if t["id"] == "chip")["from"] == 90   # no channel chip on the hook
+sys.path.insert(0, str(HERE.parent / "kit"))
+import endcard  # noqa: E402
+ec = endcard.layout("worldinnumbers", "Which number surprised you most?", 570, 585, compact=True)
+assert ec["compact"] and ec["logo"] is None and not ec["marks"] and len(ec["texts"]) >= 2
+ec = endcard.layout("tentongues", "Which one sounds closest to yours?", 0, 15, endcard.CHANT_COMPACT_BOX, compact=True)
+assert endcard.COMPACT_SECONDS <= 0.5
+import titles  # noqa: E402
+assert titles.title_errors("How many Earths fit inside Uranus? 🪐 #space", "escapevelocity") == []
+assert titles.title_errors("Uranus is huge", "escapevelocity")                            # no emoji, no hashtag
+assert titles.title_errors("Uranus 🪐🌍 #space", "escapevelocity")                         # two emoji
+assert titles.title_errors("Uranus 🪐 #space #astronomy", "escapevelocity")               # two hashtags
+assert titles.title_errors("Uranus 🪐 #cats", "escapevelocity")                           # not a niche tag
+assert titles.title_errors("Get rich from Uranus 🪐 #space", "escapevelocity")             # BANNED_TITLE
+assert titles.title_errors("Cure for jet lag? ✈️ #science", "howitworksdrawn")            # BANNED_TITLE (medical)
+assert titles.title_errors("Why do jets leave trails? ✈️ #science", "howitworksdrawn") == []
+for k in DY.FORMATS:
+    assert k in titles.NICHE_TAGS, k
+print("growth sprint A tests ok")

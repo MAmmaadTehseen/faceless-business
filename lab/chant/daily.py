@@ -1,6 +1,10 @@
 """lab/chant/daily.py: tier B. One word -> data file -> voices -> render -> checks -> AI judge -> result.json.
 
-  python lab/chant/daily.py --word water [--id water] [--max-usd 0.60] [--bpm 80]
+  python lab/chant/daily.py --word water [--id water] [--max-usd 0.60] [--bpm 80] [--variant classic|guess3|ab]
+
+Variant (growth sprint A A/B, 2026-12-11): --variant, else env CHANT_VARIANT, else setting `chant_variant`
+(classic | guess3 | ab = alternate by UTC day), else classic. classic is today's format; guess3 = 3 languages, ~12 s,
+"guess the language" opening (lab/chant/build.py structure()). The chosen arm is saved as data/result "variant".
 
 Steps (provider:model from lab/kit/llm_config.json, env LAB_STEP_<NAME> overrides one step):
   words   (lunaroute:glm-5.3, thinking off)  native / guide / tts_text for es fr it hi ja
@@ -35,13 +39,13 @@ AR_CREDIT = ("Arabic voice: Piper ar_JO-clartts-medium, trained on the ClArTTS d
 LATIN_SAME = ("es", "fr", "it", "de", "pt")   # tts_text must equal native
 
 
-def pick_langs(run_id: str, counts: dict | None = None) -> list[tuple[str, str]]:
-    """Least-used 5 languages first (lang_counts.json, updated only on pass); ties broken by a hash of the run id.
+def pick_langs(run_id: str, counts: dict | None = None, n: int = 5) -> list[tuple[str, str]]:
+    """Least-used n (5; guess3: 3) languages first (lang_counts.json, updated only on pass); ties broken by a hash of the run id.
     Returned in pool order, so the chant order stays stable for a given set."""
     import hashlib
     counts = counts if counts is not None else (json.loads(COUNTS.read_text()) if COUNTS.exists() else {})
     key = lambda c: (counts.get(c, 0), hashlib.sha256(f"{run_id}:{c}".encode()).hexdigest())  # noqa: E731
-    chosen = sorted((c for c, _ in POOL), key=key)[:5]
+    chosen = sorted((c for c, _ in POOL), key=key)[:n]
     return [x for x in POOL if x[0] in chosen]
 
 
@@ -106,7 +110,8 @@ def wordprompt(word: str) -> str:
         "syllable in CAPITALS, at most 18 characters); tts_text (exactly what a TTS voice for that language should "
         "read: equal to native for es/fr/it/de/pt/zh/ru; for ar the native word with full short-vowel marks (harakat) so the voice reads it correctly; Devanagari for hi, kana-only reading for ja). Mandarin guide: "
         "a pinyin-like English reading without tone marks. Guides: every part between "
-        "hyphens needs a vowel; a one-syllable word has no hyphen (write 'doodh', not 'DOOD-h'). Exactly 5 entries.")
+        "hyphens needs a vowel; a one-syllable word has no hyphen (write 'doodh', not 'DOOD-h'). Exactly 5 entries.").replace(
+            "Exactly 5 entries", f"Exactly {len(LANGS)} entries")
 
 
 COVER_W, COVER_H = 1080, 1920
@@ -131,7 +136,7 @@ def make_cover(cli, data, out: Path) -> Path:
     art = re.sub(r"<use\b(?![^>]*href=[\"']#)[^>]*>", "", art, flags=re.I)  # shapes reused inside the drawing are fine
     import html as H
     word, rest = data["word"].upper(), data["hook"]
-    rest = rest[len(word):].strip() if rest.upper().startswith(word) else "in 5 languages?"
+    rest = rest[len(word):].strip() if rest.upper().startswith(word) else f"in {len(data['languages'])} languages?"
     size = B.fit(word, 840, 260, 90)
     sub = B.fit(rest, 840, 120, 60)
     font = base64.b64encode((B.REPO / "assets/fonts/ofl/Poppins-ExtraBold.ttf").read_bytes()).decode()
@@ -204,9 +209,9 @@ def checked_words(cli, word, result):
                 f"Check these translations of the everyday English word '{word}', shown with a picture of it. agree=true only "
                 "if a native speaker would by default use this word for that picture (same everyday meaning, not narrower), "
                 "the tts_text reads it correctly, and the pronunciation guide is a fair help for English readers. Otherwise "
-                "agree=false with a short note. All 5 languages.\n" + json.dumps(langs, ensure_ascii=False)), VSCHEMA, max_tokens=6000 if step == "verify2" else 1200)["items"]
+                f"agree=false with a short note. All {len(LANGS)} languages.\n" + json.dumps(langs, ensure_ascii=False)), VSCHEMA, max_tokens=6000 if step == "verify2" else 1200)["items"]
             if sorted(v["code"] for v in items) != sorted(c for c, _ in LANGS):
-                raise StepFailed(f"{step} did not check all five languages")
+                raise StepFailed(f"{step} did not check all {len(LANGS)} languages")
             doubts += [{"by": step, **v} for v in items if not v["agree"]]
         result.setdefault("checks", []).append({"word": word, "attempt": attempt, "doubts": doubts})
         if not doubts:
@@ -218,14 +223,33 @@ def checked_words(cli, word, result):
     raise StepFailed(f"translation doubts remain: {doubts}")
 
 
+def choose_variant(flag: str = "", setting=None, day: int | None = None) -> str:
+    """--variant, else env CHANT_VARIANT, else setting chant_variant, else 'classic'. 'ab' alternates by UTC day
+    (even day classic, odd day guess3), so both arms run on comparable days."""
+    import os
+    v = (flag or os.environ.get("CHANT_VARIANT", "") or "").strip().lower()
+    if not v:
+        if setting is None:
+            sys.path.insert(0, str(HERE.parent / "kit"))
+            import suggest
+            setting = suggest.setting("chant_variant", "classic")
+        v = str(setting or "classic").strip().lower()
+    if v == "ab":
+        day = day if day is not None else int(time.time() // 86400)
+        v = "guess3" if day % 2 else "classic"
+    return v if v in B.VARIANTS else "classic"
+
+
 def run(args) -> dict:
     global LANGS
     wid = args.id
-    LANGS = pick_langs(wid)
+    variant = args.variant_chosen
+    S = B.structure({"variant": variant})
+    LANGS = pick_langs(wid, n=S["n"])
     out = B.LAB / "out" / f"chant-{wid}"
     cli = Client(out, max_usd=args.max_usd)
     result: dict = {"id": wid, "word": args.word, "started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-                    "languages": [c for c, _ in LANGS]}
+                    "languages": [c for c, _ in LANGS], "variant": variant, "experiment_arm": f"chant-{variant}"}
     t0 = time.time()
 
     # 1) choose a word and translate it; a doubtful or too long word is dropped and the next one is tried
@@ -234,7 +258,8 @@ def run(args) -> dict:
         try:
             langs = checked_words(cli, word, result)
             try:
-                trial = {**json.loads((HERE / "water.json").read_text()), "id": wid, "word": word, "languages": langs, "bpm": args.bpm}
+                trial = {**json.loads((HERE / "water.json").read_text()), "id": wid, "word": word, "languages": langs, "bpm": args.bpm,
+                         "variant": variant}
                 B.build_audio(trial, out)  # voices first: free, and proves every word fits the beat
             except SystemExit as e:
                 raise StepFailed(f"voice: {e}") from None
@@ -258,17 +283,27 @@ def run(args) -> dict:
         f"'{args.word}' at 300 px. Also give picture.label (what it shows)."), pschema, max_tokens=4000)
 
     # 4) hook + title/description/hashtags
-    hook = cli.json_step("hook", (
-        f"Write the frame-0 hook for a Short that chants the English word '{args.word}' in {names()}. Format exactly: '{args.word.upper()} in 5 languages?' unless a shorter, sharper question "
-        "starting with the word in capitals is clearly better. At most 34 characters."),
-        {"type": "object", "required": ["hook"], "properties": {"hook": SCHEMA["properties"]["hook"]}}, max_tokens=300)
+    if variant == "guess3":   # the opening is the quiz card; the hook text is fixed (no paid call)
+        hook = {"hook": f"{args.word.upper()} in 3 languages?"}
+    else:
+        hook = cli.json_step("hook", (
+            f"Write the frame-0 hook for a Short that chants the English word '{args.word}' in {names()}. Format exactly: '{args.word.upper()} in 5 languages?' unless a shorter, sharper question "
+            "starting with the word in capitals is clearly better. At most 34 characters."),
+            {"type": "object", "required": ["hook"], "properties": {"hook": SCHEMA["properties"]["hook"]}}, max_tokens=300)
+    sys.path.insert(0, str(HERE.parent / "kit"))
+    import titles   # growth sprint A: one emoji, one niche hashtag, question form, banned-title rule
+    fmt = (f"a 'guess the language' quiz Short: the word '{args.word}' is said in {names()} and the viewer guesses each "
+           "language before it is named" if variant == "guess3" else f"a looping chant of '{args.word}' in 5 languages")
     meta = cli.json_step("title", (
-        f"YouTube Shorts metadata for a looping chant of '{args.word}' in 5 languages. Words: "
+        f"YouTube Shorts metadata for {fmt}. Words: "
         + json.dumps([{k: x[k] for k in ("name", "native", "guide")} for x in langs], ensure_ascii=False) +
-        "\nTitle: keyword first, at most 90 characters, no clickbait. Description: 1-3 plain sentences listing the "
-        "five words. hashtags: 3-8, each '#' + letters/digits only, include #shorts."),
+        f"\nTitle: the English word '{args.word}' in it (people search for it), at most 70 characters; "
+        + titles.prompt_rules("tentongues") + (" A quiz question fits well here, e.g. 'Can you guess all 3 languages?'."
+                                               if variant == "guess3" else " e.g. 'How do you say moon in 5 languages?'.") +
+        f" Description: 1-3 plain sentences listing the {len(langs)} words. hashtags: 3-8, each '#' + letters/digits only, include #shorts."),
         {"type": "object", "required": ["title", "description", "hashtags"], "properties": {
-            k: SCHEMA["properties"][k] for k in ("title", "description", "hashtags")}}, max_tokens=800)
+            k: SCHEMA["properties"][k] for k in ("title", "description", "hashtags")}}, max_tokens=800,
+        check=lambda o: titles.title_errors(o.get("title", ""), "tentongues"))
 
     sys.path.insert(0, str(HERE.parent / "explain"))
     import humanize   # free caption hygiene (instagram-agent-skill, MIT): em dashes, invisible chars, stock words
@@ -276,7 +311,7 @@ def run(args) -> dict:
     if any(x["code"] == "ar" for x in langs):   # CC BY 4.0: the Arabic voice is credited in every description
         meta["description"] = meta["description"].rstrip() + "\n" + AR_CREDIT
     data = {"id": wid, "word": args.word.lower(), "bpm": args.bpm, "hook": hook["hook"], **meta,
-            "languages": langs, "picture": pic["picture"]}
+            "languages": langs, "picture": pic["picture"], "variant": variant}
     errs = B.validate(data, SCHEMA)
     if errs:
         raise StepFailed(f"assembled data invalid: {errs[:5]}")
@@ -306,10 +341,17 @@ def run(args) -> dict:
         "cover_score": {"type": "number", "minimum": 0, "maximum": 100}, "cover_defects": {"type": "array", "items": {"type": "string"}},
         "score": {"type": "number", "minimum": 0, "maximum": 100},
         "blocking": {"type": "array", "items": {"type": "string"}}, "notes": {"type": "string"}}}
+    # the judge's criteria, scale and threshold are unchanged; only the format description follows the variant
+    what = ("It chants one English word in five languages on a beat; two cartoon characters trade the "
+            "words; a card shows native script, a pronunciation guide and the language name." if variant != "guess3" else
+            "It is a 'guess the language' quiz: one English word in three languages on a beat; it opens on the first "
+            "native word with 'Guess the language?'; on each language card the name pill shows '?' (and the language "
+            "codes at the bottom show '?') on purpose until the language name is said, then the name appears; two "
+            "cartoon characters trade the words; a card shows native script, a pronunciation guide and the language name; "
+            "it ends on the English word, then loops.")
     judge = cli.json_step("judge", (
         "You judge a 9:16 YouTube Short from its 1-frame-per-second contact sheet (first image) and its frame 0 "
-        "(second image). It chants one English word in five languages on a beat; two cartoon characters trade the "
-        f"words; a card shows native script, a pronunciation guide and the language name. Word: '{data['word']}'. "
+        f"(second image). {what} Word: '{data['word']}'. "
         f"Expected words: {json.dumps([(x['name'], x['native'], x['guide']) for x in data['languages']], ensure_ascii=False)}.\n"
         "Score 0-100 for professional quality and clarity for a scrolling viewer. blocking = list of defects that must "
         "stop release: letters touching a box or label, hands covering the picture, text overlapping art or other text, cropped or unreadable text, missing-glyph boxes, cut-off "
@@ -334,7 +376,10 @@ def main():
     ap.add_argument("--id")
     ap.add_argument("--max-usd", type=float, default=0.60)
     ap.add_argument("--bpm", type=float, default=80)
+    ap.add_argument("--variant", default="", help="classic | guess3 | ab (default: env CHANT_VARIANT, setting chant_variant, classic)")
     args = ap.parse_args()
+    args.variant_chosen = choose_variant(args.variant)
+    print(f"chant variant: {args.variant_chosen}", flush=True)
     args.id = wid = args.id or re.sub(r"[^a-z0-9]+", "-", (args.word or "auto").lower()).strip("-")
     out = B.LAB / "out" / f"chant-{wid}"
     out.mkdir(parents=True, exist_ok=True)

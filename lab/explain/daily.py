@@ -25,6 +25,7 @@ HERE = Path(__file__).resolve().parent
 LAB = HERE.parent
 sys.path[:0] = [str(LAB / "kit")]
 from llm import BudgetExceeded, Client, StepFailed, validate  # noqa: E402
+import titles  # noqa: E402  (lab/kit/titles.py: one emoji, one niche hashtag, banned-title rule)
 
 sys.path.insert(0, str(HERE))
 import importlib.util  # noqa: E402
@@ -46,12 +47,14 @@ FORMATS = {
     "islamheritage": "History (real events and places with dates: map + timeline), Scholars & Science (a documented scholar and their work: timeline + icon + bignum), Places & Architecture (real sizes and dates: bignum + scale + map), Adab (everyday good manners acted by the two white-line people: people)",
 }
 
-CTA = {"worldinnumbers": "Follow for one world comparison every day.",
-       "howitworksdrawn": "Follow for one everyday thing explained every day.",
-       "hiddenpowers": "Follow for one hidden power every day.",
-       "whereitallbegan": "Follow for one true origin story every day.",
-       "islamheritage": "Follow for one piece of Islamic heritage every day.",
-       "escapevelocity": "Follow for one space fact every day."}
+# Growth sprint A (2026-12-11): the spoken follow line is at most 4 words so the ending loops back into the hook
+# (the old 8-10 word line + 2 s end card left 3-20% of viewers at the end).
+CTA = {"worldinnumbers": "Follow for more comparisons.",
+       "howitworksdrawn": "Follow for more explainers.",
+       "hiddenpowers": "Follow for more powers.",
+       "whereitallbegan": "Follow for more origins.",
+       "islamheritage": "Follow for more heritage.",
+       "escapevelocity": "Follow for more space."}
 
 PART_DOC = """Visual PART types (one per beat; every text short):
 - hook: {"type":"hook","icon":NAME,"badge":"<= 12 chars: the Short's most surprising number from the facts, e.g. '24 bn km'"} (beat 1 only; the head plate already shows hook_title; the badge is a sticker on the picture so frame 0 already shows the number)
@@ -190,8 +193,13 @@ def pick_topics(cli, key, text, used, suggestions=()) -> list[dict]:
              "channel's brief and rules AND are well documented first (you may tighten the wording into a short noun phrase), and "
              "set from_suggestion to the viewer text exactly as given; skip any that do not fit. Other topics: from_suggestion ''."
              ) if sug else ""
+    mode = EB.length_mode(json.loads((HERE / "channels" / key / "channel.json").read_text()))
+    length = "60-90 second story" if mode["story"] else "20-second"
+    angle = (" Prefer topics with a real story: a named person or place, a problem and a surprising twist." if mode["story"] else
+             " Prefer topics with a built-in surprise angle the facts can prove: 'how many X fit in Y', 'X vs Y', "
+             "'what if', 'bigger than', 'the real reason'; avoid news and step-by-step process topics.")
     got = step_fb(cli, "topic", (
-        f"{text}\n\nPick 5 topics for today's 35-second Short on this channel, best first. Each must be one specific, "
+        f"{text}\n\nPick 5 topics for today's {length} Short on this channel, best first.{angle} Each must be one specific, "
         "surprising, well-documented thing (a named place, object, animal, event, word or person) whose key facts are "
         "settled and easy to check in an encyclopaedia, with at least one concrete number or date. No current news, no "
         "politics, nothing disputed. Prefer what many people search for. Each topic: a short noun phrase (<= 60 chars) + its "
@@ -203,7 +211,10 @@ def get_facts(cli, key, text, topic, strict, objections=None, prev=None) -> dict
     extra = ("\nOn this channel: no hadith at all. If (and only if) one Quran verse is directly and plainly about this "
              "topic's theme, give quran_ref as 'surah:ayah' (a short verse, under 25 words in English); otherwise ''. "
              "Never claim a verse predicted science.") if strict else "\nquran_ref: ''."
-    p = (f"{text}\n\nTopic: {topic['topic']} ({topic['format']}).\nGive 3-5 facts for a 35-second Short. Each fact: one short "
+    story = EB.length_mode(json.loads((HERE / "channels" / key / "channel.json").read_text()))["story"]
+    want = ("Give 5-6 facts for a 60-90 second story Short (who or what, where and when, the problem, what happened, "
+            "the twist or result)" if story else "Give 3-5 facts for a 20-second Short")
+    p = (f"{text}\n\nTopic: {topic['topic']} ({topic['format']}).\n{want}. Each fact: one short "
          "plain sentence with a concrete number, size or date; source_name = a reliable named source (encyclopaedia, "
          "museum, university, official statistics, UNESCO, NASA); source_url = the exact page on that source that states "
          "it (prefer an English Wikipedia or Britannica article URL that really exists). Only settled facts that any "
@@ -311,20 +322,40 @@ def number_errors(d: dict, facts: list[dict], q: dict | None) -> list[str]:
     return bad
 
 
+def length_rules(cfg) -> tuple[dict, str, str]:
+    """(mode, beat-count text, length rule text) for the beats/repair prompts (growth sprint A)."""
+    mode = EB.length_mode(cfg)
+    w0, w1 = mode["words"]
+    s0, s1 = mode["seconds"]
+    if mode["story"]:
+        rule = (f"Total {mode['target']} words (count them; never under {w0} or over {w1}; {s0}-{s1} seconds). Tell it as a "
+                "STORY: open on the surprise, then a person or place and a problem, build tension beat by beat, land the twist "
+                "or result in the second half. Every name, place, date, number and event must come from the checked facts; use "
+                "only connecting words between them, never invented dialogue, motives, feelings or details.")
+        return mode, "10-14", rule
+    rule = (f"Total {mode['target']} words (count them; never under {w0} or over {w1}; {s0}-{s1} seconds). Short and tight: "
+            "one idea, every sentence earns its place.")
+    return mode, "4-6", rule
+
+
 def write_beats(cli, key, cfg, text, topic, facts, q, strict) -> dict:
+    mode, nb, length_rule = length_rules(cfg)
     fl = "\n".join(f"- {f['claim']} [{f['source_name']}]" for f in facts)
     qtxt = (f"\nA checked Quran verse is available: {q['ref']}: \"{q['english']}\". You may use it in ONE quote beat as "
             '{"type":"quote","quran":true,"text":"","ref":""} and say in English what it means (never recite Arabic).') if q else ""
     p = (f"{text}\n\nWrite today's Short about: {topic['topic']} ({topic['format']}).\nChecked facts (use ONLY these facts "
          f"and numbers; nothing else):\n{fl}{qtxt}\n\n{PART_DOC}\nIcons already drawn for this channel (free to reuse by exactly this name): "
          f"{', '.join(sorted(icon_library(key))) or 'none yet'}.\n\n"
-         "Rules: 4-6 beats; each beat = one or two spoken sentences of at most 20 words (a picture held longer looks static) ('say', plain spoken English, numbers as digits) + one "
+         f"Rules: {nb} beats; each beat = one or two spoken sentences of at most 20 words (a picture held longer looks static) ('say', plain spoken English, numbers as digits) + one "
          "visual that shows exactly what is said; every label reads as a complete phrase (e.g. '600 times heavier than a human "
          "heart', never a clipped fragment). Count-up numbers: put the number in a bignum beat that lasts at least 2 sentences "
-         "only if the number is the point. Total 55-70 words (count them; 20-25 seconds); the first 2 seconds carry the whole hook. Beat 1 is the hook: its first "
-         "is ONE sentence only: a question or surprising claim of at most 12 words that names the real subject; visual type hook. "
-         "Keep the payoff for the second half. Vary the visuals (no type more than twice, except people on manners topics). "
+         "only if the number is the point. " + length_rule + " The first 1.5 seconds carry the whole hook. Beat 1 is the hook: it "
+         "is ONE sentence only: a question or surprising claim of at most 10 words that names the real subject and starts with "
+         "the surprise itself (no warm-up like 'Did you know' or 'Here is'); visual type hook. "
+         f"Keep the payoff for the second half. Vary the visuals (no type more than {3 if mode['story'] else 2} times, except people on manners topics). "
          f"The last beat: visual takeaway (one line that sums it up) and its say ends with exactly this sentence: '{CTA[key]}' "
+         "LOOP: the Short replays straight from the end into beat 1, so write the line before that sentence so it leads "
+         "naturally back into the opening question (a viewer who loops should hear one continuous thought). "
          "Write like a top science communicator: every sentence adds a fact, a comparison a viewer can picture, or the "
          "payoff. No filler ('here is the number', 'let's see', 'we will use', 'in this video'). Two quantities = one "
          "compare or scale beat, not two bignum beats. Use the exact metric names from the facts (if a fact says 'total area', "
@@ -336,9 +367,9 @@ def write_beats(cli, key, cfg, text, topic, facts, q, strict) -> dict:
          + "; ".join(f"{h['name']}: {h['template']}" for h in humanize.hook_formulas()) + ". "
          "end_question: one short question (<= 8 words, ending with '?') that invites a comment about THIS Short, shown "
          "on the end card (e.g. 'Which number surprised you most?'). "
-         "hook_title: the question on screen, <= 34 characters, names the subject. title: YouTube title <= 90 chars, the "
-         "searchable subject first, no clickbait, no emoji. description: 1-3 plain sentences. hashtags: #shorts plus 3-6 "
-         "relevant ones. accent2: a hex colour for the second option that contrasts with the channel colour "
+         "hook_title: the big on-screen question or claim shown from the very first frame, <= 34 characters, names the "
+         "subject, surprise first. " + titles.prompt_rules(key) + " description: 1-3 plain sentences, the searchable subject "
+         "in the first one. hashtags: #shorts plus 3-6 relevant ones. accent2: a hex colour for the second option that contrasts with the channel colour "
          f"rgb{tuple(cfg['style']['accent'])} on a dark background.")
     if strict:
         p += ("\nThis channel's rules are strict (see above): respectful, no rulings, no sects, no politics, never a prophet or "
@@ -398,6 +429,7 @@ def beats_check(key, cfg, facts, q, icon_names=None):
             errs.append("at most 2 icons")
         if len(o.get("title", "")) > 90:
             errs.append("title over 90 characters")
+        errs += titles.title_errors(o.get("title", ""), key)
         if not (o.get("hashtags") and o["hashtags"][0].lower() == "#shorts"):
             errs.append("hashtags must start with #shorts")
         if o.get("accent2") and not re.fullmatch(r"#[0-9A-Fa-f]{6}", o["accent2"]):
@@ -689,11 +721,13 @@ def repair(cli, key, cfg, text, d, facts, q, res) -> dict:
         probs.append(f"judge score {res['judge']['score']} < 75; notes: {res['judge'].get('notes', '')[:900]}")
     probs += [f"automatic check failed: {k} = {v}" for k, v in (res.get("checks_failed") or {}).items()]
     fl = "\n".join(f"- {f['claim']} [{f['source_name']}]" for f in facts)
+    mode, nb, length_rule = length_rules(cfg)
     p = (f"{text}\n\nThis Short was rejected before publishing. Fix every problem below by changing the data: retitle, "
          "rewrite or re-order beats, swap a visual for a better PART, shorten text. Keep what works. Use ONLY the checked facts "
          f"and their exact metrics.\nChecked facts:\n{fl}\n\nProblems:\n- " + "\n- ".join(probs) +
-         f"\n\n{PART_DOC}\nOnly these icons exist (no new ones): {sorted(d['icons'])}.\nSame rules as before: 4-6 beats, beat 1 is "
-         f"one sentence (<= 12 words) with visual hook, last beat takeaway ending with exactly '{CTA[key]}', 55-70 words.\n"
+         f"\n\n{PART_DOC}\nOnly these icons exist (no new ones): {sorted(d['icons'])}.\nSame rules as before: {nb} beats, beat 1 is "
+         f"one sentence (<= 10 words) with visual hook, last beat takeaway ending with exactly '{CTA[key]}'. {length_rule} "
+         + titles.prompt_rules(key) + "\n"
          "Current data:\n" + json.dumps(cur, ensure_ascii=False))
     return cli.json_step("repair", p, BEATS_SCHEMA, max_tokens=7000, check=beats_check(key, cfg, facts, q, set(d["icons"])))
 

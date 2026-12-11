@@ -77,3 +77,28 @@ bad = json.loads(json.dumps(ok)); bad["languages"][3]["native"] = "voda"
 assert daily.words_check(bad)
 assert len(set(B.assign_scenes(["hi", "ru", "zh", "ja", "it"]).values())) == 5
 print("pool tests ok")
+
+# growth sprint A (2026-12-11): guess3 A/B variant; classic stays the default
+import os  # noqa: E402
+for k in ("CHANT_VARIANT", "SUPABASE_URL", "SUPABASE_SERVICE_KEY"):
+    os.environ.pop(k, None)
+assert daily.choose_variant("", setting="classic") == "classic"
+assert daily.choose_variant("", setting="nonsense") == "classic"
+assert daily.choose_variant("guess3", setting="classic") == "guess3"
+assert daily.choose_variant("", setting="ab", day=10) == "classic" and daily.choose_variant("", setting="ab", day=11) == "guess3"
+assert daily.choose_variant("") == "classic"   # no flag, no env, no Supabase: today's format
+os.environ["CHANT_VARIANT"] = "guess3"
+assert daily.choose_variant("") == "guess3"
+os.environ.pop("CHANT_VARIANT")
+assert B.structure({})["n"] == 5 and B.structure({})["beats"] == 32 and B.structure({"variant": "guess3"})["n"] == 3
+assert len(daily.pick_langs("x", {}, n=3)) == 3
+g = dict(fx, variant="guess3", languages=fx["languages"][:3])
+assert llm.validate(g, daily.SCHEMA) == [], llm.validate(g, daily.SCHEMA)
+ev = B.plan(g)
+assert ev[0]["beat"] == 0 and ev[0]["kind"] == "native"                     # the first sound is a native word
+assert [e["beat"] for e in ev] == sorted(e["beat"] for e in ev) and ev[-1]["beat"] == 15 and ev[-1]["kind"] == "en"
+nat = [e["who"] for e in ev if e["kind"] == "native"]
+echo = [e["who"] for e in ev if e["kind"] == "echo"]
+assert len(nat) == 3 and all(a != b for a, b in zip(nat, echo)) and all(nat[i] != nat[i + 1] for i in range(2))
+assert [e["kind"] for e in B.plan(fx)][:3] == ["en", "en", "en"] and len(B.plan(fx)) == 23   # classic unchanged
+print("guess3 variant tests ok")

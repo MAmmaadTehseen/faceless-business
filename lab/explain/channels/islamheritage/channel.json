@@ -4,6 +4,8 @@
   "handle": "islamheritagedaily",
   "instagram_handle": "islamheritage.daily",
   "format": "lab_shorts",
+  "story": true,
+  "story_note": "growth sprint A (2026-12-11): 60-90 s sourced stories (person, problem, twist); other channels 15-28 s",
   "tagline": "Islamic history, scholars, places and good manners, told with sources.",
   "niche_keywords": [
     "islamic history",

@@ -39,7 +39,16 @@ import build as kit  # noqa: E402
 kit.NPX = shutil.which("npx") or "npx"
 
 FPS = 30
-TAIL = 24                      # frames after the last word (the takeaway stays)
+TAIL = 9                       # frames after the last word: short, so the last line runs straight into the first
+                               # (growth sprint A 2026-12-11; was 24 + a 2 s end card)
+
+
+def length_mode(cfg: dict) -> dict:
+    """Script/length targets per channel (growth sprint A, report item 4): Shorts are 45-65 words / 15-28 s; channels
+    with channel.json "story": true (islamheritage, whereitallbegan) tell 60-90 s sourced stories."""
+    if cfg.get("story"):
+        return {"story": True, "words": (190, 250), "target": "200-240", "beats": (8, 16), "seconds": (60, 90)}
+    return {"story": False, "words": (45, 65), "target": "50-60", "beats": (4, 8), "seconds": (15, 28)}
 FONT = REPO / "assets/fonts/ofl/Poppins-ExtraBold.ttf"
 AR_FONTS = [REPO / "lab/assets/NotoNaskhArabic-Bold.ttf", Path("/usr/share/fonts/truetype/noto/NotoNaskhArabic-Bold.ttf")]
 
@@ -137,19 +146,23 @@ def _num(x) -> float | None:
         return None
 
 
-def data_errors(d: dict, strict: bool = False) -> list[str]:
+def data_errors(d: dict, strict: bool = False, mode: dict | None = None) -> list[str]:
     """Structure + content rules (no layout). Returned as plain-language errors for the model repair."""
     e = []
+    mode = mode or length_mode({})
     beats = d.get("beats") or []
-    if not 4 <= len(beats) <= 8:   # 20-25 s Shorts (2026-12-06: viewers leave around 6 s whatever the length)
-        e.append(f"need 4-8 beats, got {len(beats)}")
+    b0, b1 = mode["beats"]
+    if not b0 <= len(beats) <= b1:
+        e.append(f"need {b0}-{b1} beats, got {len(beats)}")
     if beats and beats[0].get("visual", {}).get("type") != "hook":
         e.append("beat 1 visual must be type 'hook'")
     if beats and beats[-1].get("visual", {}).get("type") != "takeaway":
         e.append("the last beat visual must be type 'takeaway'")
     words = sum(len(b.get("say", "").split()) for b in beats)
-    if not 55 <= words <= 75:   # under 55 words a fast voice lands under the 18 s floor
-        e.append(f"narration must be 55-75 words in total (20-25 s), got {words}")
+    w0, w1 = mode["words"]
+    if not w0 <= words <= w1:   # growth sprint A: word count was the strongest negative factor for views (rho -0.41)
+        s0, s1 = mode["seconds"]
+        e.append(f"narration must be {w0}-{w1} words in total ({s0}-{s1} s), got {words}")
     if beats:
         sents = [x for x in re.split(r"(?<=[.?!])\s+", beats[0].get("say", "").strip()) if x]
         if len(sents) != 1 or len(sents[0].split()) > 12:
@@ -159,6 +172,9 @@ def data_errors(d: dict, strict: bool = False) -> list[str]:
             e.append("the last beat's narration must end with one sentence starting 'Follow for ...'")
         if sum(len(re.findall(r"\bFollow\b", b.get("say", ""))) for b in beats) != 1:
             e.append("say 'Follow for ...' exactly once, at the very end")
+        fl = re.search(r"\bFollow for\b[^.?!]*[.?!]?\s*$", last)
+        if fl and len(fl.group(0).split()) > 4:   # loop ending: the spoken follow line is at most 4 words
+            e.append(f"the closing follow line must be at most 4 words (e.g. 'Follow for more space.'), got {fl.group(0).strip()!r}")
     used = [b.get("visual", {}).get("type") for b in beats]
     for i, b in enumerate(beats):
         v, n = b.get("visual") or {}, i + 1
@@ -453,7 +469,7 @@ def cap_icon_reuse(d: dict) -> None:
                 v["namecard"] = (v.get("label") or str(v["icon"]).replace("_", " "))[:24]
 
 
-def split_long_beats(d: dict) -> None:
+def split_long_beats(d: dict, max_beats: int = 8) -> None:
     """In place: a beat whose narration is over 20 words becomes two beats (the picture is held over the second half
     with a gentle variation), instead of failing the 20-word rule. Max 10 beats."""
     beats = d.get("beats") or []
@@ -462,7 +478,7 @@ def split_long_beats(d: dict) -> None:
         b = beats[i]
         hook_multi = i == 0 and (b.get("visual") or {}).get("type") == "hook" and \
             len([x for x in re.split(r"(?<=[.?!])\s+", b.get("say", "").strip()) if x]) > 1
-        if (len(b.get("say", "").split()) > 20 or hook_multi) and len(beats) < 8:
+        if (len(b.get("say", "").split()) > 20 or hook_multi) and len(beats) < max_beats:
             if hook_multi:   # the hook is its first sentence only; the rest is held over the same picture
                 sents = [x for x in re.split(r"(?<=[.?!])\s+", b["say"].strip()) if x]
                 parts = (sents[0], " ".join(sents[1:]))
@@ -710,8 +726,9 @@ def source_line(d: dict) -> tuple[str, int] | None:
     return None
 
 
-def head_layout(L: Layout, d: dict, cfg: dict, N: int):
-    """Hook title in the head plate (2 lines max) and the channel chip."""
+def head_layout(L: Layout, d: dict, cfg: dict, N: int, chip_from: int = 0):
+    """Hook title in the head plate (2 lines max) and the channel chip. The chip (channel name) only appears after the
+    hook beat (growth sprint A: no logo or title card in the first 1.5 s; frame 0 is the question and the subject)."""
     r = fit(d["hook_title"].upper(), HEAD["w"] - 80, 2, range(96, 55, -4))
     if r is None:
         L.errors.append(f"hook_title {d['hook_title']!r} is too long for two lines; max ~34 characters")
@@ -725,13 +742,13 @@ def head_layout(L: Layout, d: dict, cfg: dict, N: int):
     if line:   # 'No source, no number': the named sources stay on screen under the stage
         L.text("src", line[0], SRC["x"] + SRC["w"] / 2, SRC["y"] + 32, line[1], "muted", "middle", "src", (0, N))
     chip = cfg["name"].upper()
-    L.text("chip", chip, CHIP["x"] + 30, CHIP["y"] + 41, 32, "text", "start", "chip", (0, N))
-    return {**CHIP, "w": round(tw(chip, 32) + 30 + 26, 1)}
+    L.text("chip", chip, CHIP["x"] + 30, CHIP["y"] + 41, 32, "text", "start", "chip", (chip_from, N))
+    return {**CHIP, "w": round(tw(chip, 32) + 30 + 26, 1), "from": chip_from}
 
 
 def build_layout(d: dict, cfg: dict, beat_frames: list[tuple[int, int]], N: int) -> tuple[Layout, list[dict], dict]:
     L = Layout()
-    chip = head_layout(L, d, cfg, N)
+    chip = head_layout(L, d, cfg, N, beat_frames[1][0] if len(beat_frames) > 1 else 0)
     parts = []
     for i, b in enumerate(d["beats"]):
         s0, s1 = beat_frames[i]
@@ -747,10 +764,11 @@ def build_layout(d: dict, cfg: dict, beat_frames: list[tuple[int, int]], N: int)
 def layout_errors(d: dict, cfg: dict | None = None) -> list[str]:
     """Layout check without TTS (beats get nominal 90-frame windows). Used as the model's repair check."""
     cfg = cfg or channel_cfg(d["channel"])
-    split_long_beats(d)   # deterministic fixes first (in place), so a repair call is never spent on them
+    mode = length_mode(cfg)
+    split_long_beats(d, mode["beats"][1])   # deterministic fixes first (in place), so a repair call is never spent on them
     tidy_visual_texts(d)
     cap_icon_reuse(d)
-    e = data_errors(d, bool(cfg.get("strict_sources")))
+    e = data_errors(d, bool(cfg.get("strict_sources")), mode)
     if e:
         return e
     n = len(d["beats"])
@@ -804,10 +822,12 @@ def schedule(sp, timings: list[dict]) -> dict:
     import endcard   # lab/kit/endcard.py: logo, follow/subscribe/comment, question, handles, hub link
     lastw = timings[-1]["words"]
     fi = next((i for i, w in enumerate(lastw) if _norm(w["text"]) == "follow"), None)
-    e0 = f(lastw[fi]["start"]) - 3 if fi is not None else N - 60
-    e0 = max(beat_frames[-1][0] + 15, min(e0, N - int(endcard.SECONDS * FPS)))
+    # compact closing card for the last <= 0.5 s only (growth sprint A): the takeaway and the short follow line stay
+    # visible, and the final frame flows back into the hook
+    e0 = f(lastw[fi]["start"]) - 3 if fi is not None else N - 15
+    e0 = max(beat_frames[-1][0] + 15, e0, N - int(endcard.COMPACT_SECONDS * FPS))
     q = endcard.clean_question(d.get("end_question", "")) or endcard.default_question(d["channel"])
-    props["endcard"] = endcard.layout(d["channel"], q, e0, N)
+    props["endcard"] = endcard.layout(d["channel"], q, e0, N, compact=True)
     props["thumbFrame"] = min(N - 1, beat_frames[0][1] - 10)
     T = lambda x: x / FPS  # noqa: E731
     cues = [{"t": 0.0, "kind": "tick"}]
@@ -903,14 +923,19 @@ def main():
             h0 = sp.paragraphs()[0]
             h0["speed"] = round(min(1.4, h0["speed"] * st["hook_end_s"] / 3.6), 3)
             st = kit.build_audio(sp, out)
+        lo, hi = length_mode(sp.cfg)["seconds"]
         for _ in range(2):
             paras = sp.paragraphs()
             body = paras[1:] or paras
             fast = st["wpm_all"] > 194   # production 47365574296: af_aoede at 1.2 spoke 202 wpm; 47670690131: 214.9
-            slow = not fast and (st["wpm_all"] < 160 or st["seconds"] > 30)
-            if not (slow or fast) or (slow and body[0]["speed"] >= 1.35):
+            slow = not fast and (st["wpm_all"] < 160 or st["seconds"] > hi)
+            short = not fast and not slow and st["seconds"] < lo + 0.3 and st["wpm_all"] > 166   # 45-word script, fast voice
+            if not (slow or fast or short) or (slow and body[0]["speed"] >= 1.35):
                 break
-            k = 178 / max(st["wpm_all"], 1) if fast else max(178 / max(st["wpm_all"], 1), st["seconds"] / 28)
+            if short:   # slow the body a little (never under ~162 wpm) so the Short reaches the length floor
+                k = max(162 / max(st["wpm_all"], 1), st["seconds"] / (lo + 0.8))
+            else:
+                k = 178 / max(st["wpm_all"], 1) if fast else max(178 / max(st["wpm_all"], 1), st["seconds"] / (hi - 2))
             for p in body:   # the hook keeps its own speed (set above for the 4 s hook rule)
                 p["speed"] = round(min(1.35, p["speed"] * k), 3)
             print(f"re-voicing at speed {sp.paragraphs()[0]['speed']} (wpm {st['wpm_all']}, {st['seconds']} s)", flush=True)

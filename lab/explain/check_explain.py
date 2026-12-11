@@ -1,7 +1,7 @@
 """lab/explain/check_explain.py: automated gates for an "explain" Short.
 
 Format 1080x1920/30 fps with audio; loudness -14 LUFS +-1, TP <= -1; speech starts <= 0.25 s; 150-200 wpm;
-no unplanned pause > 0.6 s; length 28-50 s; hook said in <= 4 s; every beat on screen >= 1.6 s; motion by
+no unplanned pause > 0.6 s; length 15-28 s (story channels 60-90 s); hook said in <= 4 s; every beat on screen >= 1.6 s; motion by
 frame 3; frame 0 has a readable hook (head plate + stage art); every text inside its area and no two texts
 touching; captions fit their box; layout produced no errors; no long decimals in captions; mid frame
 deterministic.
@@ -53,7 +53,8 @@ def run(sp, out: Path) -> dict:
     ok("speech_start_<=0.25s", stats["speech_start"] <= 0.25, stats["speech_start"])
     ok("wpm_150-200", 150 <= stats["wpm_all"] <= 200, stats["wpm_all"])
     ok("max_pause_<=0.6s", stats["max_pause_excl_verdict_gap"] <= 0.6, stats["max_pause_excl_verdict_gap"])
-    ok("length_18-30s", 18 <= stats["seconds"] <= 30, stats["seconds"])   # 20-25 s target since 2026-12-06
+    lo, hi = eb.length_mode(sp.cfg)["seconds"]   # growth sprint A: 15-28 s; story channels 60-90 s
+    ok(f"length_{lo}-{hi}s", lo <= stats["seconds"] <= hi, stats["seconds"])
     ok("hook_said_<=4s", stats["hook_end_s"] <= 4.0, stats["hook_end_s"])
     ok("every_beat_>=1.6s", min(stats["beat_seconds"]) >= 1.6, stats["beat_seconds"])
     ok("layout_no_errors", not stats["layout_errors"], stats["layout_errors"][:4])

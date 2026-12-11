@@ -10,6 +10,11 @@ Data file path may also be given directly (anything ending .json).
 Structure (32 beats at ~80 bpm = 24 s, loops): intro bar [EN word, -, "five", "ways"], five language bars
 [language name (echoer), -, native (speaker), echo (echoer)]; speaker alternates B, A, B, A, B per bar;
 relaxed roundup [5 natives on 5 beats, alternating], 3-beat fill.
+
+Variant "guess3" (growth sprint A, 2026-12-11; data "variant": "guess3"): 16 beats (~12 s), 3 languages, no intro bar.
+Each bar opens on the native word itself [native (speaker), echo (other), language name reveal (other), -]: the card
+and the chip ask "GUESS THE LANGUAGE" and the name pill shows "?" until the reveal. Roundup [3 natives], then the
+English word on the last beat, which loops straight back into the first native word. structure() holds both layouts.
 """
 from __future__ import annotations
 
@@ -131,6 +136,10 @@ def load(arg: str) -> tuple[dict, Path]:
     codes = [x["code"] for x in data.get("languages", [])]
     if len(set(codes)) != len(codes):
         errs.append("duplicate language codes")
+    if data.get("variant", "classic") not in VARIANTS:
+        errs.append(f"variant must be one of {VARIANTS}")
+    elif len(codes) != structure(data)["n"]:
+        errs.append(f"variant {structure(data)['variant']} needs exactly {structure(data)['n']} languages, got {len(codes)}")
     if errs:
         raise SystemExit("data file invalid:\n- " + "\n- ".join(errs))
     out = LAB / "out" / f"chant-{data['id']}"
@@ -163,7 +172,7 @@ def glyph_report(data: dict) -> dict:
         f = TTFont(str(path), fontNumber=idx, lazy=True)
         cmaps[k] = f.getBestCmap()
     missing = []
-    texts = [data["hook"], data["word"], "1 WORD · 5 LANGUAGES", "?"]
+    texts = [data["hook"], data["word"], structure(data)["chip"], "?"]
     for lg in data["languages"]:
         texts += [lg["name"].upper(), lg["guide"], lg["code"].upper()]
         sc = font_for(lg)
@@ -276,7 +285,21 @@ def stretch(a: np.ndarray, factor: float, cache: Path) -> np.ndarray:
     return b
 
 
+VARIANTS = ("classic", "guess3")
+
+
+def structure(data: dict) -> dict:
+    """Beat layout of a chant Short. classic = the production format (unchanged); guess3 = the A/B variant."""
+    if data.get("variant") == "guess3":
+        return {"variant": "guess3", "n": 3, "beats": 16, "bar0": 0, "round": 12, "drop": (10, 11), "roll": 15,
+                "outro": 15, "fast_to": 15, "thumb": 8, "chip": "GUESS THE LANGUAGE", "seconds": (11, 14)}
+    return {"variant": "classic", "n": 5, "beats": BEATS, "bar0": 4, "round": 24, "drop": DROP, "roll": 29,
+            "outro": 30, "fast_to": 29, "thumb": 18, "chip": "1 WORD · 5 LANGUAGES", "seconds": (20, 26)}
+
+
 def plan(data: dict) -> list[dict]:
+    if data.get("variant") == "guess3":
+        return plan_guess(data)
     w = data["word"].capitalize()
     ev = [{"beat": 0, "who": "A", "kind": "en", "text": w, "spec": NARRATOR},
           {"beat": 2, "who": "A", "kind": "en", "text": "Five", "spec": NARRATOR},
@@ -294,11 +317,29 @@ def plan(data: dict) -> list[dict]:
     return ev
 
 
+def plan_guess(data: dict) -> list[dict]:
+    """guess3: the native word is the first sound (0.1 s), heard twice before its language is named."""
+    ev = []
+    for i, lg in enumerate(data["languages"]):
+        b = 4 * i
+        sp = "B" if i % 2 == 0 else "A"
+        ec = "A" if sp == "B" else "B"
+        ev.append({"beat": b, "who": sp, "kind": "native", "li": i, "text": lg["tts_text"], "spec": (VOICES_B if sp == "B" else VOICES)[lg["code"]]})
+        ev.append({"beat": b + 1, "who": ec, "kind": "echo", "li": i, "text": lg["tts_text"], "spec": (VOICES_B if ec == "B" else VOICES)[lg["code"]]})
+        ev.append({"beat": b + 2, "who": ec, "kind": "name", "li": i, "text": lg["name"], "spec": NARRATOR_B if ec == "B" else NARRATOR})
+    for i, lg in enumerate(data["languages"]):
+        ev.append({"beat": 12 + i, "who": "B" if i % 2 == 0 else "A", "kind": "fast", "li": i,
+                   "text": lg["tts_text"], "spec": (VOICES_B if i % 2 == 0 else VOICES)[lg["code"]]})
+    ev.append({"beat": 15, "who": "A", "kind": "en", "text": data["word"].capitalize(), "spec": NARRATOR})
+    return ev
+
+
 def build_audio(data: dict, out: Path) -> dict:
     bpm = float(data["bpm"])
     bl = 60.0 / bpm
-    T = BEATS * bl
-    beat_t = [OFFSET + k * bl for k in range(BEATS)]
+    S = structure(data)
+    T = S["beats"] * bl
+    beat_t = [OFFSET + k * bl for k in range(S["beats"])]
     ev = plan(data)
     cache = out / "voice_cache"
     cache.mkdir(exist_ok=True)
@@ -308,7 +349,7 @@ def build_audio(data: dict, out: Path) -> dict:
     for j, e in enumerate(ev):
         raw = synth(e["text"], e["spec"], cache)
         clip = trim(raw)
-        nxt = ev[j + 1]["beat"] if j + 1 < len(ev) else BEATS + 0  # last word must end before loop point
+        nxt = ev[j + 1]["beat"] if j + 1 < len(ev) else S["beats"]  # last word must end before loop point
         slot = (nxt - e["beat"]) * bl - 0.01  # ends 10 ms before the next word's pre-roll
         if j + 1 == len(ev):
             slot = min(slot, T - beat_t[e["beat"]] - 0.02)
@@ -399,6 +440,10 @@ def beat_track(bpm: float, T: float, data: dict) -> np.ndarray:
     n = int(round(T * R))
     buf = np.zeros(n + R * 3, np.float32)
     bl = 60.0 / bpm
+    S = structure(data)
+    rnd, roll0, nb = S["round"], S["roll"], S["beats"]
+    lang_bars = range(S["bar0"] // 4, S["bar0"] // 4 + S["n"])
+    chime_pos = 1 if S["variant"] == "classic" else 3   # guess3: pos 1 is the echo; the chime marks the turn instead
     rng = np.random.default_rng(7)
 
     def add(t, x, g):
@@ -453,16 +498,16 @@ def beat_track(bpm: float, T: float, data: dict) -> np.ndarray:
     chords = {110.0: [220, 261.63, 329.63], 87.31: [174.61, 220, 261.63],
               130.81: [261.63, 329.63, 392.0], 98.0: [196.0, 246.94, 293.66]}
     fifth = 1.4983
-    for k in range(BEATS):
+    for k in range(nb):
         t = OFFSET + k * bl
         bar, pos = divmod(k, 4)
         r = roots[bar % 4]
-        drop = k in DROP
-        roll = k >= 29
+        drop = k in S["drop"]
+        roll = k >= roll0
         if pos == 0:
             add(t, pad(chords[r], 4 * bl), 0.018)
         if not drop:
-            if pos in (0, 2) or 24 <= k < 29:
+            if pos in (0, 2) or rnd <= k < roll0:
                 add(t, kick(), 0.75)
             if pos in (1, 3) and not roll:
                 add(t, clap(), 0.5)
@@ -475,19 +520,19 @@ def beat_track(bpm: float, T: float, data: dict) -> np.ndarray:
         # plucked chords on the off-beats (quietly through the drop too)
         for i, fq in enumerate(chords[r]):
             add(t + bl / 2 + i * 0.018, pluck(fq * 2, bl * 1.4), 0.05 if not drop else 0.035)
-        if pos == 1 and 1 <= bar <= 5:  # the picture beat: chime
+        if pos == chime_pos and bar in lang_bars:  # the picture beat: chime
             add(t, audio.chime(), 0.25)
-        if bar % 2 == 1 and pos == 3 and not drop and bar < 7:  # small tom fill every 2 bars
+        if bar % 2 == 1 and pos == 3 and not drop and bar < rnd // 4:  # small tom fill every 2 bars (classic: bars 1, 3, 5)
             add(t + bl / 2, tom(150), 0.35)
             add(t + 3 * bl / 4, tom(115), 0.35)
-        if k == 24:
+        if k == rnd:
             add(t, audio.sweep(0.5, up=False) if hasattr(audio, "sweep") else tom(90), 0.15)
         if roll:  # soft snare roll into the loop point
             for s in range(4):
-                add(t + s * bl / 4, clap(), 0.12 + 0.05 * s + 0.06 * (k - 29))
+                add(t + s * bl / 4, clap(), 0.12 + 0.05 * s + 0.06 * (k - roll0))
     if hasattr(audio, "sweep"):  # riser through the drop into the roundup
         sw = audio.sweep(1.4 * bl, up=True)
-        add(OFFSET + 24 * bl - len(sw) / R, sw, 0.3)
+        add(OFFSET + rnd * bl - len(sw) / R, sw, 0.3)
     tail = buf[n:]
     buf[: len(tail)] += tail  # wrap past T into the start: the loop has no seam
     out = buf[:n]
@@ -518,29 +563,51 @@ def make_props(data, frames, bpm, beat_t, placed, mouth, speak, gest) -> dict:
         ha, hb = hook[: len(data["word"])].upper(), hook[len(data["word"]) + 1:]
     else:
         ha, hb = data["word"].upper(), hook
-    cards = [{"f": 0, "kind": "intro", "li": 0, "pop": False, "showNative": 0, "echo": 0}]
-    for i in range(5):
-        b = 4 + 4 * i
-        cards.append({"f": bf[b], "kind": "lang", "li": i, "pop": True, "showNative": bf[b + 2], "echo": bf[b + 3]})
-    cards.append({"f": bf[24], "kind": "round", "li": 0, "pop": True, "showNative": bf[24], "echo": 0})
-    cards.append({"f": bf[30], "kind": "intro", "li": 0, "pop": True, "showNative": 0, "echo": 0})
-    scenes = [{"f": 0, "scene": "base"}] + [{"f": bf[4 + 4 * i] - 6, "scene": scene_of[lg["code"]]}
-                                             for i, lg in enumerate(data["languages"])] + [{"f": bf[24] - 6, "scene": "base"}]
+    S = structure(data)
+    n, rnd = S["n"], S["round"]
+    guess = S["variant"] == "guess3"
+    if guess:
+        # frame 0: the first native word, huge, over "Guess the language?" (the quiz). The closing card is the same
+        # layout with the English word, so the last frame flows back into frame 0. Language cards show a "?" name
+        # pill until the name is said.
+        lg0, sc0 = data["languages"][0], font_for(data["languages"][0])
+        ha, hb = data["word"].upper(), "Guess the language?"
+        cards = [{"f": 0, "kind": "intro", "li": 0, "pop": False, "showNative": 0, "echo": 0, "text": lg0["native"],
+                  "font": FONTS[sc0][2], "size": fit(lg0["native"], L["card"]["w"] - 120, 200, 80, sc0)}]
+        for i in range(n):
+            b = 4 * i
+            cards.append({"f": bf[b + 1] if i == 0 else bf[b], "kind": "lang", "li": i, "pop": True, "showNative": bf[b],
+                          "echo": bf[b + 1], "reveal": bf[b + 2]})
+    else:
+        cards = [{"f": 0, "kind": "intro", "li": 0, "pop": False, "showNative": 0, "echo": 0}]
+        for i in range(n):
+            b = 4 + 4 * i
+            cards.append({"f": bf[b], "kind": "lang", "li": i, "pop": True, "showNative": bf[b + 2], "echo": bf[b + 3]})
+    cards.append({"f": bf[rnd], "kind": "round", "li": 0, "pop": True, "showNative": bf[rnd], "echo": 0})
+    cards.append({"f": bf[S["outro"]], "kind": "intro", "li": 0, "pop": True, "showNative": 0, "echo": 0})
+    first = scene_of[data["languages"][0]["code"]]
+    lead = 14 if guess else 6   # guess3 speaks the native word on the bar's first beat: its scene is complete by then
+    scenes = [{"f": 0, "scene": first if guess else "base"}] + \
+        [{"f": bf[S["bar0"] + 4 * i] - lead, "scene": scene_of[lg["code"]]} for i, lg in enumerate(data["languages"]) if not (guess and i == 0)] + \
+        [{"f": bf[rnd] - 6, "scene": "base"}] + ([{"f": bf[S["outro"]] - lead, "scene": first}] if guess else [])   # guess3: the loop returns to scene 1
     hits = [{"f": int(round(p["beat_s"] * FPS)), "li": p["li"]} for p in placed if p["kind"] in ("native", "echo", "fast")]
-    thumb = bf[4 + 4 * 3 + 2] + 10  # Hindi card, native shown
+    thumb = bf[S["thumb"]] + 10 if guess else bf[4 + 4 * 3 + 2] + 10  # classic: 4th card, native shown
     word = data["word"].upper()
-    import endcard   # lab/kit/endcard.py: ~1.9 s after the last roundup word, gone before the loop frames
+    import endcard   # lab/kit/endcard.py
     endcard.install_assets()
-    ec = endcard.layout("tentongues", endcard.clean_question(data.get("end_question", "")) or endcard.default_question("tentongues"),
-                        bf[28] + 10, bf[31], endcard.CHANT_BOX)
+    # growth sprint A: compact card for <= 0.5 s right before the closing intro card (classic); guess3 has none, its
+    # last beat is the English word that loops straight back into the first native word
+    ec = None if guess else endcard.layout(
+        "tentongues", endcard.clean_question(data.get("end_question", "")) or endcard.default_question("tentongues"),
+        bf[S["outro"]] - int(endcard.COMPACT_SECONDS * FPS), bf[S["outro"]], endcard.CHANT_COMPACT_BOX, compact=True)
     return {"endcard": ec, "frames": frames, "thumbFrame": thumb, "word": data["word"], "wordUpper": word,
             "wordSize": fit(word, word_room(langs), 46, 22), "hookA": ha, "hookB": hb,
             "hookSizeA": fit(ha, L["card"]["w"] - 120, 200, 80), "hookSizeB": fit(hb, L["card"]["w"] - 200, 72, 40),
-            "chip": "1 WORD · 5 LANGUAGES", "langs": langs, "beats": bf, "beatLen": int(round(60 / bpm * FPS)),
-            "cards": cards, "scenes": scenes, "hits": hits, "roundBeats": [bf[24 + i] for i in range(5)],
+            "chip": S["chip"], "guess": guess, "rollBeat": S["roll"], "langs": langs, "beats": bf, "beatLen": int(round(60 / bpm * FPS)),
+            "cards": cards, "scenes": scenes, "hits": hits, "roundBeats": [bf[rnd + i] for i in range(n)],
             "mouthA": mouth["A"], "mouthB": mouth["B"], "speakA": speak["A"], "speakB": speak["B"],
             "gestA": gest["A"], "gestB": gest["B"],
-            "picture": data["picture"], "fastFrom": bf[24], "fastTo": bf[29] + 18, "L": L}
+            "picture": data["picture"], "fastFrom": bf[rnd], "fastTo": bf[S["fast_to"]] + (0 if guess else 18), "L": L}
 
 
 def word_room(langs) -> float:
@@ -599,6 +666,12 @@ def layout_checks(props) -> dict:
             fits.append(lg["code"] + " roundup row")
     if text_w(props["wordUpper"], props["wordSize"]) > word_room(props["langs"]):
         fits.append("word label touches a language name pill")
+    for cd in props["cards"]:   # guess3 opening card: the first native word, drawn huge in its own script
+        if cd.get("text") and text_w(cd["text"], cd["size"], font_for(props["langs"][cd["li"]])) > L["card"]["w"] - 120:
+            fits.append("opening native word too wide for the card")
+    if props.get("guess") and (text_w(props["hookA"], props["hookSizeA"]) > L["card"]["w"] - 120 or
+                               text_w(props["hookB"], props["hookSizeB"]) > L["card"]["w"] - 200):
+        fits.append("hook text too wide for the card")
     return {"overlaps": bad, "unsafe_text": unsafe, "scene_share": round(share, 3), "text_overflow": fits,
             "pass": not bad and not unsafe and not fits and 0.55 <= share <= 0.65}
 
@@ -653,8 +726,9 @@ def checks(data: dict, out: Path) -> dict:
     pr = json.loads(sh(["ffprobe", "-v", "error", "-show_streams", "-show_format", "-of", "json", final]))
     v = next(s for s in pr["streams"] if s["codec_type"] == "video")
     dur = float(pr["format"]["duration"])
+    lo, hi = structure(data)["seconds"]   # classic 20-26 s (unchanged); guess3 11-14 s
     c["format"] = {"w": v["width"], "h": v["height"], "fps": v["r_frame_rate"], "seconds": round(dur, 2),
-                   "range_s": [20, 26], "pass": v["width"] == 1080 and v["height"] == 1920 and v["r_frame_rate"] == "30/1" and 20 <= dur <= 26}
+                   "range_s": [lo, hi], "pass": v["width"] == 1080 and v["height"] == 1920 and v["r_frame_rate"] == "30/1" and lo <= dur <= hi}
     ln = audio.loudness(final)
     c["loudness"] = {**ln, "pass": ln["I"] is not None and abs(ln["I"] + 14) <= 1.0 and ln["TP"] <= -1.0}
     c["bpm"] = {"bpm": stats["bpm"], "range": [76, 110], "pass": 76 <= stats["bpm"] <= 110}
@@ -670,7 +744,7 @@ def checks(data: dict, out: Path) -> dict:
     diff = float(np.abs(a - b).mean())
     c["loop_seam"] = {"mean_abs_diff_0_255": round(diff, 2), "pass": diff < 12}
     c["schema"] = {"pass": True}
-    c.update(extra_checks(stats, props, out, final))
+    c.update(extra_checks(stats, props, out, final, structure(data)["n"]))
     c["pass"] = all(x.get("pass") for x in c.values() if isinstance(x, dict))
     (out / "checks.json").write_text(json.dumps(c, indent=1, ensure_ascii=False))
     meta = {k: data[k] for k in ("id", "word", "hook", "title", "description", "hashtags")}
@@ -680,7 +754,7 @@ def checks(data: dict, out: Path) -> dict:
     return c
 
 
-def extra_checks(stats, props, out, final) -> dict:
+def extra_checks(stats, props, out, final, n: int = 5) -> dict:
     c = {}
     # 1. speakers: native speaker alternates per bar, the other one echoes, both say native words
     ws = stats["words"]
@@ -689,7 +763,7 @@ def extra_checks(stats, props, out, final) -> dict:
     alt = all(nat[i] != nat[i + 1] for i in range(len(nat) - 1)) and all(a != b for a, b in zip(nat, echo))
     fast = [w["who"] for w in ws if w["kind"] == "fast"]
     c["speakers"] = {"native": nat, "echo": echo, "roundup": fast,
-                     "pass": alt and len(nat) == 5 and len(echo) == 5 and {"A", "B"} <= set(nat) and {"A", "B"} <= set(fast)}
+                     "pass": alt and len(nat) == n and len(echo) == n and {"A", "B"} <= set(nat) and {"A", "B"} <= set(fast)}
     # 2. no empty card: on each language bar's first beat (+3 frames), before the native word is spoken,
     # the card's lower band (native + guide area) has real ink, measured on the final video
     cd = L["card"]
@@ -707,9 +781,9 @@ def extra_checks(stats, props, out, final) -> dict:
     for i, cr in enumerate(langcards):
         im = frame_png(final, cr["showNative"], out / f"_sky{i}.png")
         cols.append(im[int(300 * sc):int(700 * sc), 0:int(50 * sc)].reshape(-1, 3).mean(0))
-    dmin = min(float(np.abs(cols[a] - cols[b]).mean()) for a in range(5) for b in range(a + 1, 5))
+    dmin = min(float(np.abs(cols[a] - cols[b]).mean()) for a in range(n) for b in range(a + 1, n))
     c["scene_variety"] = {"scenes": [lg["scene"] for lg in props["langs"]], "min_pair_sky_diff_0_255": round(dmin, 1),
-                          "pass": len({lg["scene"] for lg in props["langs"]}) == 5 and dmin >= 8}
+                          "pass": len({lg["scene"] for lg in props["langs"]}) == n and dmin >= 8}
     # 4. voices in front: voice vs ducked music RMS (same duck as audio.mix, 8 dB) inside every word window
     v48, R = sf.read(out / "voice.wav")
     m48, _ = sf.read(out / "sfx.wav")

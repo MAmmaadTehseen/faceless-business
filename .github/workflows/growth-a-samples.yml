@@ -1,0 +1,176 @@
+name: growth-a-samples
+# Growth sprint A (2026-12-11): dry-run samples of the changed lab engines. NEVER posts, never writes the database,
+# never pushes. Runs only on branch claude/growth-sprint-a.
+#  - offline: the offline tests + free renders of the fixtures (no model calls): explain t1, chant classic, chant guess3
+#  - samples: one full Short per channel through the real engines (models, fact checks, render, checks, judge), only
+#    when the head commit message contains "[samples]" (each run capped with --max-usd). No Supabase env is given, so
+#    viewer suggestions, settings and suggestion marking are skipped.
+run-name: growth-a samples ${{ github.run_id }}
+on:
+  push:
+    branches: [claude/growth-sprint-a]
+concurrency:
+  group: growth-a-samples
+  cancel-in-progress: false
+permissions:
+  contents: read
+env:
+  TTS_BACKEND: kokoro
+  PYTHON_DOTENV_DISABLED: "1"
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      HF_HOME: ${{ github.workspace }}/.hf
+      PIPER_VOICES_DIR: ${{ github.workspace }}/.piper
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm, cache-dependency-path: motion/package-lock.json }
+      - name: System packages
+        timeout-minutes: 25
+        run: |
+          for i in 1 2 3 4; do
+            sudo timeout 300 apt-get update -qq && sudo timeout 600 apt-get install -y -qq --fix-missing ffmpeg fonts-dejavu-core espeak-ng libfribidi0 libraqm0 \
+              fonts-noto-core fonts-noto-cjk fonts-noto-extra && break
+            echo "apt retry $i"; sleep 30
+          done
+      - name: Python packages
+        run: |
+          pip install -r requirements.txt
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install kokoro soundfile "misaki[zh]" piper-tts fugashi jaconv mojimoji unidic-lite pyopenjtalk-plus fonttools
+      - uses: actions/cache@v4
+        with:
+          path: |
+            .hf
+            .piper
+          key: tts-lab-chant-v2-piper
+      - name: Offline tests
+        run: |
+          mkdir -p motion/public/fonts && cp assets/fonts/ofl/Poppins-ExtraBold.ttf motion/public/fonts/ && cp lab/assets/NotoNaskhArabic-Bold.ttf motion/public/fonts/
+          python lab/chant/test_offline.py
+          python lab/explain/test_offline.py
+      - name: Remotion
+        working-directory: motion
+        run: |
+          npm ci
+          npx remotion browser ensure
+          npx tsc --noEmit -p . || echo "::warning::tsc reported issues (render below is the real test)"
+      - name: Free renders of the fixtures (no model calls)
+        run: |
+          set +e
+          python - <<'PY'
+          import json
+          d = json.load(open("lab/chant/water.json"))
+          d["id"] = "water-guess3"; d["variant"] = "guess3"; d["languages"] = d["languages"][:3]; d["hook"] = "WATER in 3 languages?"
+          open("lab/chant/water-guess3.json", "w").write(json.dumps(d, ensure_ascii=False, indent=1))
+          PY
+          python lab/chant/build.py water all; echo "chant classic exit $?"
+          python lab/chant/build.py water-guess3 all; echo "chant guess3 exit $?"
+          python lab/explain/build.py t1 all; echo "explain t1 exit $?"
+          exit 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: growth-a-offline-${{ github.run_id }}
+          path: |
+            lab/out/*/final.mp4
+            lab/out/*/frame0.png
+            lab/out/*/sheet.jpg
+            lab/out/*/checks.json
+            lab/out/*/props.json
+            lab/out/*/audio_stats.json
+          retention-days: 7
+          if-no-files-found: ignore
+
+  samples:
+    if: contains(github.event.head_commit.message, '[samples]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include:
+          - { channel: tentongues, style: chant, variant: classic }
+          - { channel: tentongues, style: chant, variant: guess3 }
+          - { channel: escapevelocity, style: explain }
+          - { channel: worldinnumbers, style: explain }
+          - { channel: howitworksdrawn, style: explain }
+          - { channel: hiddenpowers, style: explain }
+          - { channel: whereitallbegan, style: explain }
+          - { channel: islamheritage, style: explain }
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      LUNAROUTE_API_KEY: ${{ secrets.LUNAROUTE_API_KEY }}
+      LUNAROUTE_BASE_URL: ${{ vars.LUNAROUTE_BASE_URL || 'https://gw.lunaroute.com' }}
+      HF_HOME: ${{ github.workspace }}/.hf
+      PIPER_VOICES_DIR: ${{ github.workspace }}/.piper
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm, cache-dependency-path: motion/package-lock.json }
+      - name: System packages
+        timeout-minutes: 25
+        run: |
+          for i in 1 2 3 4; do
+            sudo timeout 300 apt-get update -qq && sudo timeout 600 apt-get install -y -qq --fix-missing ffmpeg fonts-dejavu-core espeak-ng libfribidi0 libraqm0 \
+              fonts-noto-core fonts-noto-cjk fonts-noto-extra && break
+            echo "apt retry $i"; sleep 30
+          done
+      - name: Python packages
+        run: |
+          pip install -r requirements.txt
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install kokoro soundfile "misaki[zh]" piper-tts fugashi jaconv mojimoji unidic-lite pyopenjtalk-plus fonttools
+      - uses: actions/cache@v4
+        with:
+          path: |
+            .hf
+            .piper
+          key: tts-lab-${{ matrix.style }}-v2-piper
+      - name: Remotion
+        working-directory: motion
+        run: |
+          mkdir -p public/fonts && cp ../assets/fonts/ofl/Poppins-ExtraBold.ttf public/fonts/ && cp ../lab/assets/NotoNaskhArabic-Bold.ttf public/fonts/
+          npm ci
+          npx remotion browser ensure
+      - name: Make, check and judge (dry run, nothing is posted)
+        env:
+          CH: ${{ matrix.channel }}
+          STYLE: ${{ matrix.style }}
+          VARIANT: ${{ matrix.variant }}
+        run: |
+          set +e
+          RID="ga-$CH${VARIANT:+-$VARIANT}-${{ github.run_id }}"
+          echo "RID=$RID" >> "$GITHUB_ENV"
+          if [ "$STYLE" = chant ]; then
+            python lab/chant/daily.py --id "$RID" --variant "$VARIANT" --max-usd 0.36
+          else
+            python lab/explain/daily.py --channel "$CH" --id "$RID" --max-usd 0.36
+          fi
+          echo "exit $? (1 = did not pass checks/judge; still a sample)"
+          python -c "import json,sys;r=json.load(open(sys.argv[1]));print(json.dumps({k:r.get(k) for k in ('pass','usd','topic','word','variant','error','checks_pass','checks_failed','judge','rejected')},indent=1,ensure_ascii=False)[:4000])" "lab/out/$STYLE-$RID/result.json" || true
+          exit 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: growth-a-${{ matrix.channel }}${{ matrix.variant && format('-{0}', matrix.variant) || '' }}-${{ github.run_id }}
+          path: |
+            lab/out/*/final.mp4
+            lab/out/*/frame0.png
+            lab/out/*/cover.png
+            lab/out/*/cover_model.png
+            lab/out/*/sheet.jpg
+            lab/out/*/*.json
+            lab/out/*/script.txt
+            lab/chant/ga-*.json
+            lab/explain/ga-*.json
+          retention-days: 7
+          if-no-files-found: ignore

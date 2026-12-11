@@ -38,6 +38,24 @@ def _read(name: str) -> list[dict]:
     return v if isinstance(v, list) else []
 
 
+def setting(name: str, default=None):
+    """One settings value (read-only), or `default` without Supabase env or on any error."""
+    if not _cfg():
+        return default
+    try:
+        rows = _req("GET", "settings?select=value&key=eq." + urllib.parse.quote(name))
+    except Exception as e:
+        print(f"setting {name}: skipped ({type(e).__name__})", flush=True)
+        return default
+    v = rows[0]["value"] if rows else None
+    if isinstance(v, str):
+        try:
+            v = json.loads(v)
+        except ValueError:
+            pass
+    return default if v is None else v
+
+
 def new_topics(channel: str, limit: int = 10) -> list[str]:
     if not _cfg():
         return []
