@@ -117,6 +117,28 @@ DEFAULTS = {
 }
 
 
+# Generic fallback for production scripts (any topic): one calm shot per beat that only shows a place and people/objects
+# going about it, never an event. `shows` is the beat's own opening words, so it always passes the quote check.
+GENERIC = {
+    "escapevelocity": {"kind": "rocket", "rocket": "orbit"},
+    "whereitallbegan": {"kind": "stage", "set": "oldstreet", "crowd": {"n": 4}},
+    "islamheritage": {"kind": "stage", "set": "courtyard", "thing": {"kind": "book", "mode": "open"}},
+    "worldinnumbers": {"kind": "stage", "set": "street", "crowd": {"n": 8}},
+    "howitworksdrawn": {"kind": "stage", "set": "workshop", "actors": [{"who": "craftsman", "action": "work"}]},
+    "hiddenpowers": {"kind": "stage", "set": "nature", "actors": [{"who": "man", "action": "walk"}]},
+}
+GENERIC_ANY = {"kind": "stage", "set": "hall", "actors": [{"who": "presenter", "action": "talk"}]}
+
+
+def generic_shot(channel: str, beat: str, i: int, n: int) -> dict:
+    sh = json.loads(json.dumps(GENERIC.get(channel, GENERIC_ANY)))
+    sh["shows"] = " ".join(beat.split()[:6])
+    if sh["kind"] == "stage":
+        sh["cam"] = "wide" if i in (0, n - 1) else CAMS[i % len(CAMS)]
+        sh["framing"] = "wide" if i in (0, n - 1) else "medium"
+    return sh
+
+
 def _n(s: str) -> str:
     return re.sub(r"[^a-z0-9 ]", "", s.lower().replace("-", " ").replace(",", " ")).strip()
 
@@ -251,14 +273,15 @@ SCHEMA = {"type": "object", "required": ["beats"], "properties": {"beats": {"typ
           "properties": {"beat": {"type": "integer"}, "shots": {"type": "array", "items": {"type": "object"}}}}}}}
 
 
-def plan(script: dict, channel: str, out: Path, use_llm: bool = True) -> dict:
+def plan(script: dict, channel: str, out: Path, use_llm: bool = True, sample: bool = True, max_usd: float = 0.0) -> dict:
+    """sample=True: the six sample scripts (directed DEFAULTS per beat); False: any production script (GENERIC)."""
     beats = script["narration"]
     result = {"planner": "default", "beats": [], "rejected": []}
     got: dict[int, list] = {}
     if use_llm:
         try:
             import llm
-            cl = llm.Client(out, max_usd=0.0)
+            cl = llm.Client(out, max_usd=max_usd)
             raw = cl.json_step("plan3d", prompt(script, channel), SCHEMA, max_tokens=6000)
             got = {int(b["beat"]): b.get("shots") or [] for b in raw.get("beats", []) if isinstance(b, dict) and "beat" in b}
             result["planner"] = "lunaroute:glm-5.3"
@@ -275,7 +298,13 @@ def plan(script: dict, channel: str, out: Path, use_llm: bool = True) -> dict:
                 result["rejected"].append({"beat": i, "why": why, "shot": sh})
         if not shots:
             src = "default"
-            shots = [clean_shot(sh, beat, channel)[0] or sh for sh in DEFAULTS[channel][i]]
+            dflt = DEFAULTS.get(channel, [])
+            if sample and i < len(dflt) and len(dflt) == len(beats):
+                shots = [clean_shot(sh, beat, channel)[0] or sh for sh in dflt[i]]
+            else:
+                g = generic_shot(channel, beat, i, len(beats))
+                shots = [clean_shot(g, beat, channel)[0] or g]
+                src = "generic"
         result["beats"].append({"beat": i, "source": src, "shots": shots})
     (out / "plan.json").write_text(json.dumps(result, indent=1))
     return result

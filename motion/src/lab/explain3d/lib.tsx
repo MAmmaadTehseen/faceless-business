@@ -432,21 +432,21 @@ export const SETS: Record<string, (L: Lib) => SetDef> = {
   bathroom: (L) => {
     const g = new THREE.Group();
     const tile = canvasTex(512, 512, (c) => {
-      c.fillStyle = "#cfd8dc"; c.fillRect(0, 0, 512, 512);
-      c.fillStyle = "#eef2f3";
+      c.fillStyle = "#9aa6ab"; c.fillRect(0, 0, 512, 512);
+      c.fillStyle = "#d9e0e2";
       for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) c.fillRect(i * 128 + 3, j * 128 + 3, 122, 122);
     });
     tile.wrapS = tile.wrapT = THREE.RepeatWrapping;
-    const tm = (rx: number, ry: number) => { const t = tile.clone(); t.repeat.set(rx, ry); t.needsUpdate = true; return std("#ffffff", { map: t, roughness: 0.25 }); };
+    const tm = (rx: number, ry: number) => { const t = tile.clone(); t.repeat.set(rx, ry); t.needsUpdate = true; return std("#ffffff", { map: t, roughness: 0.35 }); };
     g.add(plane(10, 10, tm(14, 14), 0, 0, 0, -Math.PI / 2));
     g.add(plane(6, 3, tm(8, 4), 0, 1.5, -1.6), plane(6, 3, tm(8, 4), -1.8, 1.5, 0, 0, Math.PI / 2), plane(6, 3, tm(8, 4), 2.2, 1.5, 0, 0, -Math.PI / 2));
     g.add(plane(6, 6, std("#f4f4f2"), 0, 2.8, 0, Math.PI / 2));
-    g.add(windowPane(0.8, 0.9, 1.2, 2.0, -1.58, 0, "#f2f7ff", 2.4));
+    g.add(windowPane(0.8, 0.9, 1.2, 2.0, -1.58, 0, "#f2f7ff", 1.6));
     // sink + mirror
     g.add(bx(0.7, 0.85, 0.45, std("#f2f2ef", { roughness: 0.2 }), 1.25, 0, -1.35));
     g.add(bx(0.6, 0.8, 0.02, new THREE.MeshStandardMaterial({ color: "#b8c4cc", metalness: 1, roughness: 0.05 }), 1.25, 1.2, -1.58));
     g.add(prop(L, "plant2", 0.6, -1.4, 0, -1.25));
-    return { group: g, hdr: "home", bg: "#dfe6ea", exposure: 1.05, env: 1.0, key: { dir: [0.5, 0.8, 0.3], int: 1.3, color: "#fbf7ef" },
+    return { group: g, hdr: "home", bg: "#dfe6ea", exposure: 0.82, env: 0.7, key: { dir: [0.5, 0.8, 0.3], int: 1.5, color: "#fbf3e6" }, warm: 1.15,
       slots: { work: { x: -0.05, z: -0.75, ry: Math.PI }, stand: [{ x: 0.55, z: 0.35, ry: -0.9 }, { x: -0.8, z: 0.5, ry: 0.5 }],
         path: [[[2.0, 2.2], [0.55, 0.35]]], thing: [0, 0, -1.25] },
       subject: [0, 0.75, -1.0], cam: { dist: 3.0, height: 0.6, az: 18 } };
@@ -458,8 +458,8 @@ export const SETS: Record<string, (L: Lib) => SetDef> = {
       prop(L, "jug", 0.25, -0.5, 0.78, -1.6), prop(L, "lantern", 0.35, 0.55, 0.78, -1.75), prop(L, "bowl", 0.22, 0.1, 0.78, -1.45, 0, "x"));
     return { group: g, hdr: "oldroom", bg: "#2a2018", exposure: 0.95, env: 0.55, key: { dir: [0.35, 0.6, -0.7], int: 2.2, color: "#ffd9a8" },
       practicals: [{ pos: [0.55, 1.2, -1.7], color: "#ffb766", int: 3, dist: 5 }],
-      slots: { work: { x: 0, z: -1.05, ry: Math.PI }, stand: [{ x: 0.8, z: -0.4, ry: -0.4 }], path: [[[-3, 0.5], [3, 0.5]]], thing: [0, 0.8, -1.6] },
-      subject: [0, 1.0, -1.3], cam: { dist: 3.4, height: 0.3, az: 20 }, warm: 1.4 };
+      slots: { work: { x: 0, z: -2.2, ry: 0 }, stand: [{ x: 0.8, z: -0.4, ry: -0.4 }], path: [[[-3, 0.5], [3, 0.5]]], thing: [0, 0.8, -1.6] },
+      subject: [0, 1.1, -1.9], cam: { dist: 3.4, height: 0.3, az: 14 }, warm: 1.4 };
   },
   street: (L) => {
     const g = new THREE.Group();

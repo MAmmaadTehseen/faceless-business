@@ -111,65 +111,8 @@ def prep(channel: str, out: Path, use_llm: bool) -> None:
     assert 15 <= total <= 29, f"{channel}: {total:.1f} s (15-28)"
 
     pl = planner.plan(script, channel, out, use_llm)
-    # beat windows: cut a few frames before each sentence starts
-    starts = [0] + [max(0, int(round(t["start"] * FPS)) - 4) for t in timings[1:]]
-    ends = starts[1:] + [N]
-    shots, callouts = [], []
-    for b, (s, e) in zip(pl["beats"], zip(starts, ends)):
-        k = len(b["shots"])
-        # two shots: cut on the quoted words of the second shot when they are spoken, else halfway
-        cut = s + (e - s) // 2
-        if k == 2:
-            q = b["shots"][1].get("shows", "").split()
-            f = word_frame(timings[b["beat"]], q[0]) if q else None
-            if f and s + 30 < f - 3 < e - 30:
-                cut = f - 3
-        bounds = [s, cut, e] if k == 2 else [s, e]
-        for j, sh_ in enumerate(b["shots"]):
-            x = dict(sh_)
-            x["from"], x["to"] = bounds[j], bounds[j + 1]
-            th = x.get("thing")
-            if th and th.get("word"):
-                th["reveal"] = word_frame(timings[b["beat"]], th["word"]) or x["from"]
-            if x.get("label"):
-                f = word_frame(timings[b["beat"]], x["label_word"])
-                if f is not None:
-                    callouts.append({"t": x["label"], "from": f, "to": min(f + 60, int(timings[b["beat"]]["end"] * FPS) + 12)})
-            shots.append(x)
-    for a_, b_ in zip(callouts, callouts[1:]):
-        a_["to"] = min(a_["to"], b_["from"])
-    events = audio.caption_events(timings, max_words=3)
-    hook_to = min(int((timings[0]["end"] + 0.35) * FPS), int(2.8 * FPS))
-    hook = {"text": script["hook"], "from": 0, "to": max(hook_to, 60)}
-    e0 = max(int(speech_end * FPS) - int(0.4 * FPS), N - int(endcard.SECONDS * FPS))
-    ec = endcard.layout(channel, endcard.default_question(channel), e0, N)
-
-    # sound: channel kit bed, transitions on cuts, hits on callouts/reveals, scene foley
-    cues = [{"kind": "whoosh", "t": x["from"] / FPS, "level": -20.0, "seed": j} for j, x in enumerate(shots[1:])]
-    cues += [{"kind": "hit", "t": c["from"] / FPS, "level": -19.0} for c in callouts]
-    cues += [{"kind": "hit", "t": x["thing"]["reveal"] / FPS, "level": -19.0} for x in shots if (x.get("thing") or {}).get("reveal")]
-    for x in shots:
-        sets = {x.get("set") or ("space" if x["kind"] == "rocket" else x.get("scene", ""))}
-        acts = {a["action"] for a in x.get("actors", [])} | ({"walk"} if x.get("crowd") else set())
-        cues.append({"kind": "scene", "t": x["from"] / FPS, "dur": (x["to"] - x["from"]) / FPS, "actions": sorted(acts), "sets": sorted(sets)})
-    os.environ.setdefault("EXPLAIN_SOUNDKIT", str(HERE / "sound"))
-    sfx = soundkit.track(cues, total, channel, audio.sfx_track)
-    ln = audio.mix(v24, sfx, total, out / "mix.wav")
-
-    models, tex, hdr = set(), set(), set()
-    for x in shots:
-        if x["kind"] != "stage":
-            continue
-        m, t_, h = SET_NEEDS[x["set"]]
-        models |= set(m); tex |= set(t_); hdr.add(h)
-        models |= set(THING_NEEDS.get((x.get("thing") or {}).get("kind", ""), []))
-        if any(a["action"] == "carry" for a in x.get("actors", [])):
-            models.add("box")
-    accent = json.loads((LAB / "assets/endcard.json").read_text())[channel]["accent"]
-    words = [[w["start"], w["end"]] for t in timings for w in t["words"]]
-    props = {"frames": N, "seed": script["id"], "accent": accent, "shots": shots, "captions": events, "callouts": callouts, "hook": hook,
-             "endcard": ec, "cap": {"y": 1340, "size": 80}, "words": words,
-             "needs": {"models": sorted(models), "tex": sorted(tex), "hdr": sorted(hdr)}}
+    props, shots, callouts = timeline(script, channel, timings, pl, N)
+    ln = mix_sound(shots, callouts, total, channel, v24, out / "mix.wav")
     (out / "props.json").write_text(json.dumps(props))
     (out / "timings.json").write_text(json.dumps(timings, indent=1))
     rep = {"channel": channel, "title": script["title"], "words": nw, "seconds": round(N / FPS, 2), "frames": N, "lufs": ln["I"],
@@ -180,6 +123,75 @@ def prep(channel: str, out: Path, use_llm: bool) -> None:
            "prep_s": round(time.time() - t0, 1)}
     (out / "report.json").write_text(json.dumps(rep, indent=1))
     print(json.dumps(rep, indent=1))
+
+
+def timeline(script: dict, channel: str, timings: list[dict], pl: dict, N: int, accent: str | None = None) -> tuple[dict, list, list]:
+    """Plan + word timings -> Explain3D props: shot windows (cut a few frames before each sentence, a second shot of a
+    beat cuts on its quoted words), callouts on the spoken word, 2-3 word captions, the question hook (off once the
+    question is spoken) and the end card. Shared by the samples (prep) and production (lab/motion3d/explain.py)."""
+    starts = [0] + [max(0, int(round(t["start"] * FPS)) - 4) for t in timings[1:]]
+    ends = starts[1:] + [N]
+    shots, callouts = [], []
+    for b, (s, e) in zip(pl["beats"], zip(starts, ends)):
+        k = len(b["shots"])
+        cut = s + (e - s) // 2
+        if k == 2:
+            q = b["shots"][1].get("shows", "").split()
+            f = word_frame(timings[b["beat"]], q[0]) if q else None
+            if f and s + 30 < f - 3 < e - 30:
+                cut = f - 3
+        bounds = [s, cut, e] if k == 2 else [s, e]
+        for j, sh_ in enumerate(b["shots"]):
+            x = json.loads(json.dumps(sh_))
+            x["from"], x["to"] = bounds[j], bounds[j + 1]
+            th = x.get("thing")
+            if th and th.get("word"):
+                th["reveal"] = word_frame(timings[b["beat"]], th["word"]) or x["from"]
+            if x.get("label"):
+                f = word_frame(timings[b["beat"]], x["label_word"])
+                if f is not None:
+                    callouts.append({"t": x["label"], "from": f, "to": min(f + 60, int(timings[b["beat"]]["end"] * FPS) + 12)})
+            shots.append(x)
+    shots = [x for x in shots if x["to"] > x["from"]]
+    for a_, b_ in zip(callouts, callouts[1:]):
+        a_["to"] = min(a_["to"], b_["from"])
+    events = audio.caption_events(timings, max_words=3)
+    hook_to = min(int((timings[0]["end"] + 0.35) * FPS), int(2.8 * FPS))
+    hook = {"text": script["hook"], "from": 0, "to": max(hook_to, 60)}
+    speech_end = timings[-1]["end"]
+    e0 = max(int(speech_end * FPS) - int(0.4 * FPS), N - int(endcard.SECONDS * FPS))
+    ec = endcard.layout(channel, endcard.default_question(channel), e0, N)
+    models, tex, hdr = set(), set(), set()
+    for x in shots:
+        if x["kind"] != "stage":
+            continue
+        m_, t_, h = SET_NEEDS[x["set"]]
+        models |= set(m_); tex |= set(t_); hdr.add(h)
+        models |= set(THING_NEEDS.get((x.get("thing") or {}).get("kind", ""), []))
+        if any(a["action"] == "carry" for a in x.get("actors", [])):
+            models.add("box")
+    if accent is None:
+        accent = json.loads((LAB / "assets/endcard.json").read_text())[channel]["accent"]
+    words = [[w["start"], w["end"]] for t in timings for w in t["words"]]
+    props = {"frames": N, "seed": script["id"], "accent": accent, "shots": shots, "captions": events, "callouts": callouts, "hook": hook,
+             "endcard": ec, "cap": {"y": 1340, "size": 80}, "words": words,
+             "needs": {"models": sorted(models), "tex": sorted(tex), "hdr": sorted(hdr)}}
+    return props, shots, callouts
+
+
+def mix_sound(shots: list, callouts: list, total: float, channel: str, v24, path: Path) -> dict:
+    """Channel sound kit bed + whoosh on cuts + hits on callouts/reveals + scene foley under the voice, -14 LUFS."""
+    import soundkit
+    cues = [{"kind": "whoosh", "t": x["from"] / FPS, "level": -20.0, "seed": j} for j, x in enumerate(shots[1:])]
+    cues += [{"kind": "hit", "t": c["from"] / FPS, "level": -19.0} for c in callouts]
+    cues += [{"kind": "hit", "t": x["thing"]["reveal"] / FPS, "level": -19.0} for x in shots if (x.get("thing") or {}).get("reveal")]
+    for x in shots:
+        sets = {x.get("set") or ("space" if x["kind"] == "rocket" else x.get("scene", ""))}
+        acts = {a["action"] for a in x.get("actors", [])} | ({"walk"} if x.get("crowd") else set())
+        cues.append({"kind": "scene", "t": x["from"] / FPS, "dur": (x["to"] - x["from"]) / FPS, "actions": sorted(acts), "sets": sorted(sets)})
+    os.environ.setdefault("EXPLAIN_SOUNDKIT", str(HERE / "sound"))
+    sfx = soundkit.track(cues, total, channel, audio.sfx_track)
+    return audio.mix(v24, sfx, total, path)
 
 
 def install() -> None:

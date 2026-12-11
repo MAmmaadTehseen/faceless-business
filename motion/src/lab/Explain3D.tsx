@@ -109,6 +109,12 @@ const StageShot: React.FC<{ L: Lib; s: E3Shot; f: number; words: [number, number
   const vt = f / 30;
   const thing = s.thing;
   const tAt: V3 = thing ? (THING_AT[thing.kind] ?? set.slots.thing) : set.slots.thing;
+  // the lead actor's facing late in the shot (poses are pure functions of time): the camera looks at faces, not backs
+  let leadRy: number | null = null;
+  if (cast.length) {
+    actCast(cast[0], set.slots, D * 0.75, D, words, vt, thing ? tAt : undefined);
+    leadRy = (cast[0].A.group.rotation.y * 180) / Math.PI;
+  }
   for (const m of cast) actCast(m, set.slots, t, D, words, vt, thing ? tAt : undefined);
   if (crowd.length) actCrowd(crowd, set.slots.path, t, D, !!s.crowd?.grow);
   // camera: subject = the acting object, else the first actor (chest height), else the set's subject
@@ -120,15 +126,28 @@ const StageShot: React.FC<{ L: Lib; s: E3Shot; f: number; words: [number, number
     dist = tc.dist; height = tc.height;
     if (cast.length) {   // keep the person in the frame too: aim between them
       const p = cast[0].A.group.position;
-      at = [(at[0] + p.x) / 2, (at[1] + 1.1) / 2, (at[2] + p.z) / 2];
+      at = [(at[0] + p.x) / 2, (at[1] + 1.25) / 2, (at[2] + p.z) / 2];
       dist = Math.max(dist, 3.0);
     }
   } else if (cast.length) {
     const p = cast[0].A.group.position;
     const walking = ["walk", "carry"].includes(cast[0].action);
-    at = walking ? [0, 1.1, p.z] : [p.x, 1.2, p.z];
-    if (cast[0].action === "sit") at = [p.x, 0.9, p.z];
+    const close = s.framing === "close";
+    at = walking ? [0, 1.15, p.z] : [p.x, close ? 1.45 : 1.25, p.z];
+    if (cast[0].action === "sit") at = [p.x, 0.95, p.z];
     if (walking) dist = Math.max(dist, 4.5);
+  }
+  // camera azimuth: from the side the lead actor faces (3/4 front; profile for hands-on work at a fixture), kept
+  // within the open side of indoor sets (rooms have no front wall) and within 90 degrees outdoors
+  let az = set.cam.az;
+  if (leadRy !== null && thing?.kind !== "flight") {
+    const off: Record<string, number> = { work: 55, flush: 65, walk: 40, carry: 40, walk_in: 25, sit: 15, point: 30 };
+    const side0 = (s.from / 30) % 2 > 1 ? -1 : 1;
+    let want = leadRy + side0 * (off[cast[0].action] ?? 20);
+    while (want - set.cam.az > 180) want -= 360;
+    while (want - set.cam.az < -180) want += 360;
+    const lim = set.sky ? 90 : 60;
+    az = Math.max(set.cam.az - lim, Math.min(set.cam.az + lim, want));
   }
   if (thing?.kind === "flight") {
     const b = beeFlightPos(t, D, thing.mode === "far");
@@ -136,10 +155,14 @@ const StageShot: React.FC<{ L: Lib; s: E3Shot; f: number; words: [number, number
     dist = 1.4; height = 0.15;
   }
   const k = s.framing === "wide" ? 1.45 : s.framing === "close" ? 0.62 : 1.0;
-  const spec: CamSpec = { move: s.cam ?? "dolly_in", at, dist: Math.max(thing?.kind === "dance" ? 0.5 : 1.7, dist * k), height, az: set.cam.az,
+  const spec: CamSpec = { move: s.cam ?? "dolly_in", at, dist: Math.max(thing?.kind === "dance" ? 0.5 : 1.7, dist * k), height, az,
     side: (s.from / 30) % 2 > 1 ? -1 : 1, fov: thing?.kind === "dance" ? 34 : 38 };
   if (s.cam === "low") spec.height = -0.5;
   const c = camAt(spec, t / D, vt, s.from);
+  if (cast.length) {
+    const p = cast[0].A.group.position;
+    c.focus = c.pos.distanceTo(new THREE.Vector3(p.x, 1.4, p.z));
+  }
   const T = thing ? THINGS[thing.kind] : null;
   const reveal = thing?.reveal != null ? (thing.reveal - s.from) / 30 : 0;
   return (
