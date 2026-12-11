@@ -612,8 +612,14 @@ def run(a) -> dict:
     import suggest   # lab/kit/suggest.py: viewer ideas from comments (skipped quietly without Supabase env)
     sug = [] if a.topic else suggest.new_topics(key)
     res["suggestions_offered"] = len(sug)
-    topics = [{"topic": a.topic, "format": "any"}] if a.topic else pick_topics(cli, key, text, used, sug)
-    for topic in topics[:3]:
+    def topic_list():
+        if a.topic:   # a forced topic gets two tries (the free fact checks are not deterministic), then picked topics
+            yield {"topic": a.topic, "format": "any"}
+            yield {"topic": a.topic, "format": "any"}
+            if os.environ.get("LAB_TOPIC_FALLBACK") != "1":
+                return
+        yield from pick_topics(cli, key, text, used + [a.topic.lower()] if a.topic else used, sug)[:3]
+    for topic in topic_list():
         try:
             facts, q = facts_for(cli, key, text, topic, strict, res)
             beats = write_beats(cli, key, cfg, text, topic, facts, q, strict)
@@ -649,6 +655,7 @@ def run(a) -> dict:
          "hook_title": beats["hook_title"], "beats": beats["beats"], "icons": icons, "facts": facts, "quran": q,
          "accent2": beats.get("accent2") or "#F5F7FA", "end_question": humanize.fix(beats.get("end_question") or "")}
     humanize.clean_data(d)
+    place_cta(d, key)   # clean_data may touch the closing line; the exact follow line is always the last thing said
     d["description"] = humanize.fix(d["description"])
     errs = EB.layout_errors(d, cfg)
     if errs:
@@ -664,6 +671,7 @@ def run(a) -> dict:
         res["first_try"] = {k: res[k] for k in ("judge", "checks_pass", "checks_failed")}
         fixed = repair(cli, key, cfg, text, d, facts, q, res)
         humanize.clean_data(fixed)
+        place_cta(fixed, key)
         d.update({k: fixed[k] for k in ("hook_title", "beats") if k in fixed})
         d["title"] = fixed.get("title", d["title"])[:90]
         if fixed.get("description"):
