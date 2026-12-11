@@ -32,7 +32,7 @@ _spec = importlib.util.spec_from_file_location("toon_build", HERE / "build.py") 
 TB = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(TB)
 
-PASS_SCORE = 70
+PASS_SCORE = 75   # owner rule 2026-12-11: final judge 75 or higher, never lower
 PASS_FUNNY = 6
 
 STORY_SCHEMA = {
