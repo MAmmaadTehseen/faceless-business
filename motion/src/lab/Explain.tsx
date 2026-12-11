@@ -132,7 +132,7 @@ const PartView: React.FC<{ part: Part; p: ExplainProps; f: number }> = ({ part, 
       const ring = (lf % 24) / 24;
       return (
         <g>
-          {hk ? <circle cx={hcx} cy={hcy} r={bx.w * (0.42 + 0.16 * ring)} fill="none" stroke={rgba(p.accent, 0.45 * (1 - ring))} strokeWidth={10} /> : null}
+          {hk ? <circle cx={hcx} cy={hcy} r={bx.w * (0.5 + 0.16 * ring)} fill="none" stroke={rgba(p.accent, 0.45 * (1 - ring))} strokeWidth={10} /> : null}
           <g transform={hk ? `translate(${hcx} ${hcy}) rotate(${sway}) scale(${punch}) translate(${-hcx} ${-hcy})` : undefined}>
             {part.namecard ? <Plate b={part.box} rim={p.accent} o={0.75} t={th(p)} /> : <Icon p={p} name={part.icon} b={part.box} f={f} />}
           </g>

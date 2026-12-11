@@ -573,7 +573,7 @@ def make_props(data, frames, bpm, beat_t, placed, mouth, speak, gest) -> dict:
         lg0, sc0 = data["languages"][0], font_for(data["languages"][0])
         ha, hb = data["word"].upper(), "Guess the language?"
         cards = [{"f": 0, "kind": "intro", "li": 0, "pop": False, "showNative": 0, "echo": 0, "text": lg0["native"],
-                  "font": FONTS[sc0][2], "size": fit(lg0["native"], L["card"]["w"] - 120, 200, 80, sc0)}]
+                  "font": FONTS[sc0][2], "size": fit(lg0["native"], L["card"]["w"] - 120, 160, 80, sc0)}]   # 160: descenders clear the pill
         for i in range(n):
             b = 4 * i
             cards.append({"f": bf[b + 1] if i == 0 else bf[b], "kind": "lang", "li": i, "pop": True, "showNative": bf[b],
