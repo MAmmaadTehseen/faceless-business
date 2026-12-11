@@ -28,7 +28,7 @@ const El: React.FC<{ e: CardEl; f: number }> = ({ e, f }) => {
   const a = easeOutBack(prog(f, e.at, 9));
   switch (e.k) {
     case "text": {
-      const txt = e.count ? countText(e.t, prog(f, e.at, 18)) : e.t;
+      const txt = e.count ? countText(e.t, prog(f, e.at, 12)) : e.t;
       return (
         <text x={e.x} y={e.y} fontFamily={e.ar ? "Noto Naskh Arabic Bold" : "Poppins ExtraBold"} direction={e.ar ? "rtl" : undefined}
           fontWeight={800} fontSize={e.size} fill={e.fill} textAnchor={e.anchor}

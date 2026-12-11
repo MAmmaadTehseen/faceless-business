@@ -856,6 +856,7 @@ def schedule(sp, timings: list[dict]) -> dict:
         import acting
         theme = CHANNEL_THEME.get(d["channel"], "flat")
         cards, bottoms = acting.cards(d, parts, beat_frames, timings, sys.modules[__name__], accent, d.get("accent2") or "#F5F7FA", theme)
+        acting.period_fix(d["acting"], d)   # saved plans too (rerender without a replan)
         props["acting"] = acting.layout(d["acting"], beat_frames, d["id"], bottoms, timings, faceless=d["channel"] in acting.FACELESS_CHANNELS)
         props["acting"]["cards"] = cards
         if acting.tint(theme):

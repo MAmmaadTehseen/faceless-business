@@ -89,6 +89,17 @@ export const Held: React.FC<{ item: string; at: P; ang: number; k: number; flame
             fill="none" stroke={rgba("#FFFFFF", 0.55)} strokeWidth={6} strokeLinecap="round" />)}
         </g>
       );
+    case "burger":
+      return (
+        <g transform={`translate(${at[0]} ${at[1] - 20}) scale(${k})`}>
+          <path d="M-46 -8 Q -46 -52 0 -54 Q 46 -52 46 -8 Z" fill="#E0A04A" />
+          {[-24, -4, 18].map((x) => <ellipse key={x} cx={x} cy={-34} rx={4} ry={2.5} fill="#FFF1C9" />)}
+          <rect x={-50} y={-8} width={100} height={10} rx={5} fill="#5FB548" />
+          <rect x={-48} y={2} width={96} height={16} rx={7} fill="#7A3F1D" />
+          <rect x={-48} y={18} width={96} height={6} fill="#F4C430" />
+          <path d="M-44 24 L44 24 Q 44 42 0 44 Q -44 42 -44 24 Z" fill="#D9913F" />
+        </g>
+      );
     case "book":
       return (
         <g transform={`translate(${at[0]} ${at[1]}) scale(${k})`}>
@@ -406,7 +417,7 @@ const Fx: React.FC<{ kind: string; at: P; R: number; t: number; accent: string }
 // ---------------------------------------------------------------- actions
 export const ACTIONS = ["idle", "walk", "run", "type", "write", "point", "point_up", "wave", "carry", "lift", "sit", "cheer", "watch",
   "yawn", "sleep", "talk", "phone", "call", "drink", "think", "shrug", "strike", "strike_fail", "read", "work", "gasp", "stretch", "nod",
-  "chop", "stir", "cry", "look_up", "clap", "listen"] as const;
+  "chop", "stir", "cry", "look_up", "clap", "listen", "eat"] as const;
 export type Action = (typeof ACTIONS)[number];
 export const SEATED = new Set<string>(["type", "write", "sleep", "sit"]);
 
@@ -527,6 +538,13 @@ export const poseFor = (action: string, t: number, seed: number, travelled = 0, 
       const u = (t % 3) / 3;
       const k = u > 0.45 && u < 0.85 ? Math.sin(((u - 0.45) / 0.4) * Math.PI) : 0;
       p.aF = [24 + 30 * k, 96 + 70 * k]; p.holdF = "cup"; p.head = -12 * k; p.eyes = k > 0.4 ? "closed" : "open"; p.smile = 0.6;
+      break;
+    }
+    case "eat": {   // round 4d: a burger raised to the mouth, chewing between bites
+      const u = (t % 2.4) / 2.4;
+      const k = u > 0.3 && u < 0.75 ? Math.sin(((u - 0.3) / 0.45) * Math.PI) : 0;
+      p.aF = [24 + 34 * k, 100 + 66 * k]; p.holdF = "burger"; p.head = -8 * k; p.smile = 0.7;
+      p.mouth = k > 0.5 ? 0.55 : 0.12 * Math.abs(Math.sin(t * 9)); p.eyes = k > 0.6 ? "happy" : "open";
       break;
     }
     case "think":

@@ -43,7 +43,7 @@ ACTIONS = {
     "wave": "waves", "carry": "carries a box while walking", "lift": "lifts a heavy box over the head", "sit": "sits and relaxes",
     "cheer": "jumps and cheers", "watch": "checks a wristwatch, worried about time", "yawn": "yawns and stretches, tired",
     "sleep": "falls asleep at a desk", "talk": "talks with hand gestures", "phone": "looks at a phone", "call": "talks on the phone",
-    "drink": "drinks from a coffee cup", "think": "thinks, hand on chin, question mark", "shrug": "shrugs, not sure",
+    "drink": "drinks from a coffee cup", "eat": "eats a burger or sandwich (bites and chews)", "think": "thinks, hand on chin, question mark", "shrug": "shrugs, not sure",
     "strike": "strikes a match on a matchbox strip and it lights", "strike_fail": "strikes a match but it does not light",
     "read": "reads a book or paper", "work": "works with a tool at a bench (factory, repair, building)", "gasp": "is surprised, eyes wide",
     "stretch": "stretches arms up, relieved", "nod": "nods, agreeing", "idle": "stands (only for a second, background person)",
@@ -271,12 +271,54 @@ def clean(plan: dict, d: dict) -> dict:
                        "panels": panels, "camera": _pick(s.get("camera"), CAMERAS, "push_in")})
     if not cast:
         cast = [clean_cast({"id": "p0"}, 0)]
-    return {"cast": cast, "scenes": scenes}
+    out = {"cast": cast, "scenes": scenes}
+    period_fix(out, d)
+    return out
+
+
+# run4 r4: a 9th-century founder was drawn at an office computer and on a modern street with fire hydrants. Old history
+# stays in period sets: no modern rooms, screens, phones or computers before 1900 (Islam Heritage always).
+PERIOD_SETS = {"courtyard", "library", "nature"}
+MODERN_ACTIONS = {"phone": "read", "call": "talk", "type": "write"}
+
+
+def _years(text: str) -> list[int]:
+    return [int(y) for y in re.findall(r"(?<![\d,.])(\d{3,4})(?:s\b|\b)", text) if 500 <= int(y) <= 2100]
+
+
+def _old_history(say: str, channel: str, era: int | None) -> bool:
+    years = _years(say)
+    if years and min(years) >= 1900:
+        return False
+    if channel == "islamheritage":
+        return True
+    return channel == "whereitallbegan" and ((bool(years) and max(years) < 1900) or (not years and era is not None and era < 1900))
+
+
+def period_fix(acting: dict, d: dict) -> None:
+    """In place: scenes about the pre-modern past use courtyard/library/nature sets and no modern things."""
+    ch = d.get("channel", "")
+    allyears = [y for b in d.get("beats") or [] for y in _years(b.get("say", ""))]
+    era = min(allyears) if allyears else None
+    for i, sc in enumerate(acting.get("scenes") or []):
+        say = d["beats"][i]["say"] if i < len(d.get("beats") or []) else ""
+        if not _old_history(say, ch, era):
+            continue
+        for pn in sc["panels"]:
+            if pn["set"] not in PERIOD_SETS:
+                pn["set"] = "library" if any(a["action"] in ("read", "write", "type") for a in pn["actors"]) else \
+                    ("courtyard" if ch == "islamheritage" else "nature")
+            for a in pn["actors"]:
+                a["action"] = MODERN_ACTIONS.get(a["action"], a["action"])
+            pn["props"] = [p for p in pn.get("props") or [] if p["kind"] not in ("screen", "train", "car", "bus", "rocket", "chart", "table", "clock")]
+            if pn.get("extras") == "commuters":
+                pn["extras"] = "crowd"
 
 
 # ------------------------------------------------------------------ keyword planner (used when the model call fails)
 _KW = [
     (r"\b(onion|cook|kitchen|food|chop|knife|fry|boil)\b", "kitchen", "chop", [], "day"),
+    (r"\b(eats?|ate|eating|burgers?|meals?|restaurant|mcdonald\W?s)\b", "street", "eat", [], "day"),
     (r"\b(mission control|apollo|landing|nasa|spacecraft|orbit|astronaut)\b", "control", "type", [{"kind": "screen"}], "day"),
     (r"\b(library|book|read|scholar|universit|manuscript|study)\b", "library", "read", [], "day"),
     (r"\b(hours?|work(s|ed|ing|er|ers)?|job|office|overtime|shift)\b", "office", "type", [{"kind": "clock", "mode": "spin"}], "day_to_night"),
@@ -443,10 +485,15 @@ def layout(acting: dict, beat_frames: list[tuple[int, int]], seed: str, card_bot
                     if n == 2 and j == 0 and face == -1:
                         frac = 0.82
                 taken = [q.get("x2", q["x"]) for q in actors if not q.get("extra")]
-                if act not in SEATED and any(abs(frac * pw - q) < 0.24 * pw for q in taken):   # never two actors on one spot
-                    free = [f for f in ((0.26, 0.74, 0.5) if n == 1 else (0.3, 0.7, 0.5)) if all(abs(f * pw - q) >= 0.24 * pw for q in taken)]
-                    if free:
-                        frac = free[0]
+                if act in SEATED or act in ("chop", "stir"):   # run4 r4: two seated actors drawn on one chair; mirror, else stand
+                    if any(abs(frac * pw - q) < 0.24 * pw for q in taken):
+                        if all(abs((1 - frac) * pw - q) >= 0.24 * pw for q in taken):
+                            frac, face = 1 - frac, -face
+                        else:
+                            act = "listen"
+                if act not in SEATED and act not in ("chop", "stir") and any(abs(frac * pw - q) < 0.24 * pw for q in taken):   # never two actors on one spot
+                    grid = [g_ / 20 for g_ in range(3, 18)]   # 0.15 .. 0.85: the spot furthest from everyone already placed
+                    frac = max(grid, key=lambda f: (min(abs(f * pw - q) for q in taken), -abs(f - frac)))
                 x = frac * pw
                 x2 = None
                 if act in MOVING or a.get("enter") != "none" or a.get("exit") != "none":
@@ -794,6 +841,8 @@ def cards(d: dict, parts: list[dict], beat_frames: list[tuple[int, int]], timing
             bottoms.append(None)
             continue
         assert all(e.get("size", MIN_TXT) >= MIN_TXT for e in els), "card text under 48 px"
+        for e in els:   # run4 r4: a number said as the beat's last word was still counting (25 of 26) at the cut
+            e["at"] = max(6, min(e["at"], f1 - 14))   # count-up is 12 frames
         bw = max(420.0, box_w + 2 * PAD + 20)
         box = {"x": round(540 - bw / 2, 1), "y": TOPS, "w": round(bw, 1), "h": round(y + PAD - TOPS, 1)}
         c = {"from": f0, "to": f1, "at": max(6, card_at), "box": box, "els": els, "style": style}

@@ -596,75 +596,75 @@
  "acting": {
   "cast": [
    {
-    "id": "mara",
-    "body": "regular",
-    "skin": "medium",
-    "hair": "bob",
+    "id": "maya",
+    "body": "slim",
+    "skin": "brown",
+    "hair": "bun",
     "hair_color": "black",
     "outfit": "shirt_tie",
     "top": "light_blue",
     "bottom": "navy",
     "glasses": true,
     "hat": "none",
-    "who": "journalist, lead narrator figure"
+    "who": "a newspaper writer"
    },
    {
-    "id": "tom",
-    "body": "slim",
-    "skin": "fair",
-    "hair": "curly",
-    "hair_color": "brown",
+    "id": "joe",
+    "body": "regular",
+    "skin": "light",
+    "hair": "short",
+    "hair_color": "red",
     "outfit": "shirt_tie",
     "top": "white",
     "bottom": "grey",
     "glasses": false,
     "hat": "none",
-    "who": "young newspaper writer"
+    "who": "another writer"
    },
    {
-    "id": "june",
+    "id": "sam",
     "body": "tall",
-    "skin": "brown",
-    "hair": "ponytail",
-    "hair_color": "dark_brown",
-    "outfit": "dress",
-    "top": "yellow",
-    "bottom": "navy",
-    "glasses": false,
-    "hat": "none",
-    "who": "another young writer"
-   },
-   {
-    "id": "vic",
-    "body": "broad",
     "skin": "tan",
-    "hair": "short",
-    "hair_color": "black",
+    "hair": "curly",
+    "hair_color": "dark_brown",
     "outfit": "tshirt",
-    "top": "red",
+    "top": "green",
     "bottom": "blue",
     "glasses": false,
-    "hat": "cap",
-    "who": "campaign supporter"
+    "hat": "none",
+    "who": "a reader"
    },
    {
-    "id": "prof",
+    "id": "lena",
     "body": "regular",
-    "skin": "light",
-    "hair": "bald",
-    "hair_color": "grey",
+    "skin": "dark",
+    "hair": "ponytail",
+    "hair_color": "black",
     "outfit": "jacket",
-    "top": "brown",
-    "bottom": "beige",
+    "top": "yellow",
+    "bottom": "black",
     "glasses": true,
     "hat": "none",
-    "who": "etymologist reader/scholar"
+    "who": "a researcher"
+   },
+   {
+    "id": "ted",
+    "body": "broad",
+    "skin": "fair",
+    "hair": "spiky",
+    "hair_color": "blonde",
+    "outfit": "hoodie",
+    "top": "purple",
+    "bottom": "grey",
+    "glasses": false,
+    "hat": "none",
+    "who": "a club organizer"
    }
   ],
   "scenes": [
    {
     "beat": 1,
-    "acts_out": "Mara laughs and points while reading a funny paper at a desk beside a busy office.",
+    "acts_out": "Maya writes a mischievous-looking note at her desk while Joe laughs over his own paper beside her.",
     "time": "day",
     "panels": [
      {
@@ -672,52 +672,18 @@
       "label": "",
       "actors": [
        {
-        "id": "mara",
-        "action": "point",
-        "place": "center",
-        "facing": "left",
-        "enter": "none",
-        "exit": "none",
-        "row": "front",
-        "speaks": true
-       }
-      ],
-      "props": [
-       {
-        "kind": "table",
-        "mode": "",
-        "place": "left",
-        "items": [],
-        "trend": "up"
-       }
-      ],
-      "extras": "workers"
-     }
-    ],
-    "camera": "push_in"
-   },
-   {
-    "beat": 2,
-    "acts_out": "Tom writes the joke on paper at his desk while June leans in reading over his shoulder.",
-    "time": "day",
-    "panels": [
-     {
-      "set": "office",
-      "label": "",
-      "actors": [
-       {
-        "id": "tom",
+        "id": "maya",
         "action": "write",
         "place": "left",
         "facing": "right",
         "enter": "none",
         "exit": "none",
         "row": "front",
-        "speaks": false
+        "speaks": true
        },
        {
-        "id": "june",
-        "action": "read",
+        "id": "joe",
+        "action": "talk",
         "place": "right",
         "facing": "left",
         "enter": "none",
@@ -733,16 +699,59 @@
         "place": "left",
         "items": [],
         "trend": "up"
+       },
+       {
+        "kind": "table",
+        "mode": "",
+        "place": "right",
+        "items": [],
+        "trend": "up"
        }
       ],
       "extras": "none"
      }
     ],
-    "camera": "hold"
+    "camera": "push_in"
+   },
+   {
+    "beat": 2,
+    "acts_out": "Joe reads the printed paper and bursts out laughing; Maya points at the line she wrote.",
+    "time": "day",
+    "panels": [
+     {
+      "set": "office",
+      "label": "",
+      "actors": [
+       {
+        "id": "joe",
+        "action": "read",
+        "place": "left",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       },
+       {
+        "id": "maya",
+        "action": "point",
+        "place": "right",
+        "facing": "left",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": true
+       }
+      ],
+      "props": [],
+      "extras": "none"
+     }
+    ],
+    "camera": "push_in"
    },
    {
     "beat": 3,
-    "acts_out": "Two young writers busily scribble abbreviations side by side, one panel labeled BOSTON, one labeled NEW YORK.",
+    "acts_out": "Two writers scribble abbreviations at desks in Boston and New York, papers piling up.",
     "time": "day",
     "panels": [
      {
@@ -750,52 +759,8 @@
       "label": "BOSTON",
       "actors": [
        {
-        "id": "tom",
+        "id": "maya",
         "action": "write",
-        "place": "center",
-        "facing": "right",
-        "enter": "none",
-        "exit": "none",
-        "row": "front",
-        "speaks": false
-       }
-      ],
-      "props": [],
-      "extras": "none"
-     },
-     {
-      "set": "office",
-      "label": "NEW YORK",
-      "actors": [
-       {
-        "id": "june",
-        "action": "write",
-        "place": "center",
-        "facing": "right",
-        "enter": "none",
-        "exit": "none",
-        "row": "front",
-        "speaks": false
-       }
-      ],
-      "props": [],
-      "extras": "none"
-     }
-    ],
-    "camera": "pan_right"
-   },
-   {
-    "beat": 4,
-    "acts_out": "Mara walks out through a closing office door as the fad day ends, but turns and points forward with purpose.",
-    "time": "sunset",
-    "panels": [
-     {
-      "set": "office",
-      "label": "",
-      "actors": [
-       {
-        "id": "mara",
-        "action": "point",
         "place": "center",
         "facing": "right",
         "enter": "none",
@@ -806,9 +771,35 @@
       ],
       "props": [
        {
-        "kind": "door",
-        "mode": "closing",
-        "place": "left",
+        "kind": "table",
+        "mode": "",
+        "place": "center",
+        "items": [],
+        "trend": "up"
+       }
+      ],
+      "extras": "none"
+     },
+     {
+      "set": "office",
+      "label": "NEW YORK",
+      "actors": [
+       {
+        "id": "joe",
+        "action": "write",
+        "place": "center",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       }
+      ],
+      "props": [
+       {
+        "kind": "table",
+        "mode": "",
+        "place": "center",
         "items": [],
         "trend": "up"
        }
@@ -819,40 +810,40 @@
     "camera": "pull_out"
    },
    {
-    "beat": 5,
-    "acts_out": "Old papers sit unread while Tom tosses pages away walking left, but June picks one paper up and reads it, giving OK its second life.",
+    "beat": 4,
+    "acts_out": "Writers pack up and walk out of the office as the day fades, Maya glancing back at her page.",
     "time": "day_to_night",
     "panels": [
      {
-      "set": "street",
+      "set": "office",
       "label": "",
       "actors": [
        {
-        "id": "tom",
+        "id": "joe",
         "action": "walk",
         "place": "right",
-        "facing": "left",
+        "facing": "right",
         "enter": "none",
-        "exit": "to_left",
+        "exit": "to_right",
         "row": "front",
         "speaks": false
        },
        {
-        "id": "june",
-        "action": "read",
+        "id": "maya",
+        "action": "walk",
         "place": "left",
         "facing": "right",
         "enter": "none",
         "exit": "none",
         "row": "front",
-        "speaks": false
+        "speaks": true
        }
       ],
       "props": [
        {
-        "kind": "boxes",
-        "mode": "",
-        "place": "center",
+        "kind": "door",
+        "mode": "open",
+        "place": "right",
         "items": [],
         "trend": "up"
        }
@@ -860,68 +851,32 @@
       "extras": "none"
      }
     ],
-    "camera": "pan_left"
+    "camera": "pan_right"
    },
    {
-    "beat": 6,
-    "acts_out": "On the street, Vic talks energetically with hand gestures to a listening crowd, pulling the joke back into public life.",
-    "time": "day",
+    "beat": 5,
+    "acts_out": "A calendar flips through days while Joe tosses old papers aside and Maya keeps her OK page in her bag.",
+    "time": "day_to_night",
     "panels": [
      {
-      "set": "street",
+      "set": "office",
       "label": "",
       "actors": [
        {
-        "id": "vic",
-        "action": "talk",
-        "place": "center",
+        "id": "joe",
+        "action": "walk",
+        "place": "right",
         "facing": "right",
         "enter": "none",
-        "exit": "none",
-        "row": "front",
-        "speaks": true
-       },
-       {
-        "id": "mara",
-        "action": "listen",
-        "place": "right",
-        "facing": "left",
-        "enter": "none",
-        "exit": "none",
+        "exit": "to_right",
         "row": "front",
         "speaks": false
-       }
-      ],
-      "props": [],
-      "extras": "crowd"
-     }
-    ],
-    "camera": "push_in"
-   },
-   {
-    "beat": 7,
-    "acts_out": "Vic waves a club flyer and talks while Tom nods along, both gathering outside a meeting door.",
-    "time": "day",
-    "panels": [
-     {
-      "set": "street",
-      "label": "",
-      "actors": [
+       },
        {
-        "id": "vic",
-        "action": "talk",
+        "id": "maya",
+        "action": "carry",
         "place": "left",
         "facing": "right",
-        "enter": "none",
-        "exit": "none",
-        "row": "front",
-        "speaks": false
-       },
-       {
-        "id": "tom",
-        "action": "nod",
-        "place": "right",
-        "facing": "left",
         "enter": "none",
         "exit": "none",
         "row": "front",
@@ -930,8 +885,8 @@
       ],
       "props": [
        {
-        "kind": "door",
-        "mode": "open",
+        "kind": "calendar",
+        "mode": "",
         "place": "center",
         "items": [],
         "trend": "up"
@@ -943,8 +898,8 @@
     "camera": "hold"
    },
    {
-    "beat": 8,
-    "acts_out": "Commuters walk and wave papers across the street as OK travels from town to town, extras bustling everywhere.",
+    "beat": 6,
+    "acts_out": "Ted talks energetically on a street corner while commuters listen, the election year's activity around them.",
     "time": "day",
     "panels": [
      {
@@ -952,18 +907,18 @@
       "label": "",
       "actors": [
        {
-        "id": "vic",
-        "action": "walk",
-        "place": "left",
+        "id": "ted",
+        "action": "talk",
+        "place": "center",
         "facing": "right",
         "enter": "none",
         "exit": "none",
         "row": "front",
-        "speaks": false
+        "speaks": true
        },
        {
-        "id": "june",
-        "action": "wave",
+        "id": "sam",
+        "action": "listen",
         "place": "right",
         "facing": "left",
         "enter": "none",
@@ -976,20 +931,20 @@
       "extras": "commuters"
      }
     ],
-    "camera": "pan_right"
+    "camera": "push_in"
    },
    {
-    "beat": 9,
-    "acts_out": "Prof points up insisting while explaining to June, who thinks with a hand on her chin.",
+    "beat": 7,
+    "acts_out": "Ted points while explaining to a gathering of supporters who nod along in the street.",
     "time": "day",
     "panels": [
      {
-      "set": "library",
+      "set": "street",
       "label": "",
       "actors": [
        {
-        "id": "prof",
-        "action": "point_up",
+        "id": "ted",
+        "action": "point",
         "place": "left",
         "facing": "right",
         "enter": "none",
@@ -998,8 +953,141 @@
         "speaks": true
        },
        {
-        "id": "june",
+        "id": "sam",
+        "action": "nod",
+        "place": "right",
+        "facing": "left",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       },
+       {
+        "id": "lena",
+        "action": "listen",
+        "place": "center",
+        "facing": "left",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       }
+      ],
+      "props": [],
+      "extras": "crowd"
+     }
+    ],
+    "camera": "pull_out"
+   },
+   {
+    "beat": 8,
+    "acts_out": "A train passes while Lena and Sam hurry along the platform carrying the papers onward.",
+    "time": "day_to_sunset",
+    "panels": [
+     {
+      "set": "station",
+      "label": "",
+      "actors": [
+       {
+        "id": "lena",
+        "action": "carry",
+        "place": "left",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       },
+       {
+        "id": "sam",
+        "action": "run",
+        "place": "right",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       }
+      ],
+      "props": [],
+      "extras": "none"
+     }
+    ],
+    "camera": "pan_right"
+   },
+   {
+    "beat": 9,
+    "acts_out": "Sam thinks hard over a book while Lena points at a word on the page, discussing the Choctaw claim.",
+    "time": "day",
+    "panels": [
+     {
+      "set": "library",
+      "label": "",
+      "actors": [
+       {
+        "id": "sam",
         "action": "think",
+        "place": "left",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       },
+       {
+        "id": "lena",
+        "action": "point",
+        "place": "right",
+        "facing": "left",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": true
+       }
+      ],
+      "props": [
+       {
+        "kind": "shelf",
+        "mode": "",
+        "place": "center",
+        "items": [],
+        "trend": "up"
+       },
+       {
+        "kind": "table",
+        "mode": "",
+        "place": "left",
+        "items": [],
+        "trend": "up"
+       }
+      ],
+      "extras": "none"
+     }
+    ],
+    "camera": "hold"
+   },
+   {
+    "beat": 10,
+    "acts_out": "Lena writes late at her desk, stacking books, tracking down the true origin.",
+    "time": "night",
+    "panels": [
+     {
+      "set": "library",
+      "label": "",
+      "actors": [
+       {
+        "id": "lena",
+        "action": "write",
+        "place": "left",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       },
+       {
+        "id": "sam",
+        "action": "read",
         "place": "right",
         "facing": "left",
         "enter": "none",
@@ -1010,49 +1098,12 @@
       ],
       "props": [
        {
-        "kind": "shelf",
+        "kind": "table",
         "mode": "",
-        "place": "center",
+        "place": "left",
         "items": [],
         "trend": "up"
-       }
-      ],
-      "extras": "none"
-     }
-    ],
-    "camera": "push_in"
-   },
-   {
-    "beat": 10,
-    "acts_out": "Prof walks deep into the tall library shelves, tracing the origin in old papers while others read around him.",
-    "time": "night",
-    "panels": [
-     {
-      "set": "library",
-      "label": "",
-      "actors": [
-       {
-        "id": "prof",
-        "action": "walk",
-        "place": "center",
-        "facing": "right",
-        "enter": "none",
-        "exit": "none",
-        "row": "front",
-        "speaks": false
        },
-       {
-        "id": "mara",
-        "action": "read",
-        "place": "left",
-        "facing": "right",
-        "enter": "none",
-        "exit": "none",
-        "row": "front",
-        "speaks": false
-       }
-      ],
-      "props": [
        {
         "kind": "shelf",
         "mode": "",
@@ -1064,11 +1115,11 @@
       "extras": "none"
      }
     ],
-    "camera": "pull_out"
+    "camera": "push_in"
    },
    {
     "beat": 11,
-    "acts_out": "Prof points at the old Boston newspaper while Mara listens closely, the documented page lying on the table.",
+    "acts_out": "Lena points at the old newspaper page while Maya, holding it, nods at the confirmed origin.",
     "time": "day",
     "panels": [
      {
@@ -1076,7 +1127,7 @@
       "label": "",
       "actors": [
        {
-        "id": "prof",
+        "id": "lena",
         "action": "point",
         "place": "left",
         "facing": "right",
@@ -1086,8 +1137,8 @@
         "speaks": true
        },
        {
-        "id": "mara",
-        "action": "listen",
+        "id": "maya",
+        "action": "nod",
         "place": "right",
         "facing": "left",
         "enter": "none",
@@ -1112,74 +1163,38 @@
    },
    {
     "beat": 12,
-    "acts_out": "Around the world panels: people nod, wave and talk over phones in different places, all understanding the same word.",
+    "acts_out": "Two panels show people using OK in different places: street talk and a platform phone call.",
     "time": "day",
     "panels": [
      {
       "set": "street",
-      "label": "USA",
+      "label": "ANYWHERE",
       "actors": [
        {
-        "id": "vic",
+        "id": "sam",
         "action": "talk",
-        "place": "center",
-        "facing": "left",
-        "enter": "none",
-        "exit": "none",
-        "row": "front",
-        "speaks": false
-       }
-      ],
-      "props": [],
-      "extras": "commuters"
-     },
-     {
-      "set": "kitchen",
-      "label": "BRAZIL",
-      "actors": [
-       {
-        "id": "june",
-        "action": "wave",
         "place": "center",
         "facing": "right",
         "enter": "none",
         "exit": "none",
         "row": "front",
-        "speaks": false
+        "speaks": true
        }
       ],
       "props": [],
       "extras": "none"
-     }
-    ],
-    "camera": "pan_left"
-   },
-   {
-    "beat": 13,
-    "acts_out": "Mara waves goodbye to the viewer outside the office while Tom, holding the old paper, walks off into the sunset.",
-    "time": "day_to_sunset",
-    "panels": [
+     },
      {
-      "set": "street",
-      "label": "",
+      "set": "station",
+      "label": "EVERYWHERE",
       "actors": [
        {
-        "id": "mara",
-        "action": "wave",
-        "place": "left",
+        "id": "joe",
+        "action": "call",
+        "place": "center",
         "facing": "right",
         "enter": "none",
         "exit": "none",
-        "row": "front",
-        "speaks": false
-       },
-       {
-        "id": "tom",
-        "action": "walk",
-        "place": "right",
-        "facing": "left",
-        "enter": "none",
-        "exit": "to_left",
         "row": "front",
         "speaks": false
        }
@@ -1189,6 +1204,60 @@
      }
     ],
     "camera": "pull_out"
+   },
+   {
+    "beat": 13,
+    "acts_out": "Maya writes the word OK on a page at her desk while Joe and Sam watch, closing the story.",
+    "time": "day",
+    "panels": [
+     {
+      "set": "office",
+      "label": "",
+      "actors": [
+       {
+        "id": "maya",
+        "action": "write",
+        "place": "center",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": true
+       },
+       {
+        "id": "joe",
+        "action": "listen",
+        "place": "left",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       },
+       {
+        "id": "sam",
+        "action": "listen",
+        "place": "right",
+        "facing": "left",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       }
+      ],
+      "props": [
+       {
+        "kind": "table",
+        "mode": "",
+        "place": "center",
+        "items": [],
+        "trend": "up"
+       }
+      ],
+      "extras": "none"
+     }
+    ],
+    "camera": "hold"
    }
   ],
   "planner": "model"

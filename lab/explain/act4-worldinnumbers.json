@@ -363,7 +363,7 @@
   "scenes": [
    {
     "beat": 1,
-    "acts_out": "A huge steady stream of people pours down a city street and into the restaurant door, more and more filling the frame as we zoom out.",
+    "acts_out": "People eat burgers on a busy street while more walk in through the restaurant door.",
     "time": "day",
     "panels": [
      {
@@ -372,10 +372,10 @@
       "actors": [
        {
         "id": "ana",
-        "action": "walk",
+        "action": "eat",
         "place": "left",
         "facing": "right",
-        "enter": "from_left",
+        "enter": "none",
         "exit": "none",
         "row": "front",
         "speaks": false
@@ -392,10 +392,10 @@
        },
        {
         "id": "cleo",
-        "action": "carry",
+        "action": "eat",
         "place": "right",
-        "facing": "right",
-        "enter": "from_left",
+        "facing": "left",
+        "enter": "none",
         "exit": "none",
         "row": "front",
         "speaks": false
@@ -589,56 +589,48 @@
    },
    {
     "beat": 5,
-    "acts_out": "Both panels show the same thing: a full country's worth of people walking through doors, day turning to night as it repeats every day.",
+    "acts_out": "A whole crowd keeps eating burgers on the street as day turns to night and the calendar flips.",
     "time": "day_to_night",
     "panels": [
      {
-      "set": "courtyard",
-      "label": "CANADA",
+      "set": "street",
+      "label": "",
       "actors": [
+       {
+        "id": "ben",
+        "action": "eat",
+        "place": "left",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       },
        {
         "id": "cleo",
         "action": "walk",
         "place": "center",
         "facing": "right",
         "enter": "from_left",
-        "exit": "to_right",
+        "exit": "none",
         "row": "front",
         "speaks": true
-       }
-      ],
-      "props": [],
-      "extras": "crowd"
-     },
-     {
-      "set": "street",
-      "label": "MCDONALD'S",
-      "actors": [
-       {
-        "id": "ben",
-        "action": "carry",
-        "place": "left",
-        "facing": "right",
-        "enter": "from_left",
-        "exit": "to_right",
-        "row": "front",
-        "speaks": false
        },
        {
         "id": "emi",
-        "action": "walk",
+        "action": "eat",
         "place": "right",
-        "facing": "right",
-        "enter": "from_left",
-        "exit": "to_right",
+        "facing": "left",
+        "enter": "none",
+        "exit": "none",
         "row": "front",
         "speaks": false
        }
       ],
       "props": [
        {
-        "kind": "door",
-        "mode": "opening",
+        "kind": "calendar",
+        "mode": "",
         "place": "right",
         "items": [],
         "trend": "up"

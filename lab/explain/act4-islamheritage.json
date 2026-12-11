@@ -95,7 +95,7 @@
      "Morocco",
      "Tunisia"
     ],
-    "label": "From Kairouan to Fez, the founder's process",
+    "label": "From Kairouan to Fez",
     "place": null
    }
   },
@@ -131,7 +131,7 @@
    "visual": {
     "type": "icon",
     "icon": "kufic",
-    "label": "Al-Qarawiyyin, in Kufic script"
+    "label": "Still standing in Fez"
    }
   },
   {
@@ -413,42 +413,42 @@
   "cast": [
    {
     "id": "f1",
-    "body": "regular",
-    "skin": "tan",
+    "body": "slim",
+    "skin": "brown",
     "hair": "headscarf",
     "hair_color": "black",
     "outfit": "dress",
     "top": "maroon",
-    "bottom": "beige",
+    "bottom": "maroon",
     "glasses": false,
     "hat": "none",
-    "who": "merchant's daughter figure (founder stand-in)"
+    "who": "founder figure, merchant's daughter"
    },
    {
     "id": "m1",
     "body": "broad",
-    "skin": "brown",
+    "skin": "tan",
     "hair": "short",
-    "hair_color": "black",
-    "outfit": "overalls",
-    "top": "light_blue",
-    "bottom": "grey",
+    "hair_color": "grey",
+    "outfit": "jacket",
+    "top": "beige",
+    "bottom": "brown",
     "glasses": false,
     "hat": "none",
-    "who": "builder"
+    "who": "merchant father"
    },
    {
     "id": "s1",
-    "body": "slim",
-    "skin": "fair",
+    "body": "regular",
+    "skin": "medium",
     "hair": "curly",
-    "hair_color": "brown",
+    "hair_color": "black",
     "outfit": "tshirt",
     "top": "teal",
     "bottom": "navy",
     "glasses": false,
     "hat": "none",
-    "who": "student"
+    "who": "student 1"
    },
    {
     "id": "s2",
@@ -457,30 +457,30 @@
     "hair": "short",
     "hair_color": "black",
     "outfit": "hoodie",
-    "top": "green",
-    "bottom": "black",
+    "top": "yellow",
+    "bottom": "grey",
     "glasses": false,
     "hat": "none",
-    "who": "student"
+    "who": "student 2"
    },
    {
-    "id": "t1",
-    "body": "regular",
+    "id": "s3",
+    "body": "kid",
     "skin": "light",
-    "hair": "bun",
-    "hair_color": "grey",
-    "outfit": "jacket",
-    "top": "beige",
-    "bottom": "brown",
-    "glasses": true,
+    "hair": "ponytail",
+    "hair_color": "brown",
+    "outfit": "tshirt",
+    "top": "purple",
+    "bottom": "blue",
+    "glasses": false,
     "hat": "none",
-    "who": "teacher"
+    "who": "student 3"
    }
   ],
   "scenes": [
    {
     "beat": 1,
-    "acts_out": "A woman points and directs while builders carry materials into a courtyard and a student walks in.",
+    "acts_out": "A woman points up at the tall arched school while students walk in through the gate.",
     "time": "day",
     "panels": [
      {
@@ -489,7 +489,7 @@
       "actors": [
        {
         "id": "f1",
-        "action": "point",
+        "action": "point_up",
         "place": "center",
         "facing": "right",
         "enter": "none",
@@ -498,8 +498,8 @@
         "speaks": true
        },
        {
-        "id": "m1",
-        "action": "carry",
+        "id": "s1",
+        "action": "walk",
         "place": "left",
         "facing": "right",
         "enter": "from_left",
@@ -508,10 +508,10 @@
         "speaks": false
        },
        {
-        "id": "s1",
+        "id": "s2",
         "action": "walk",
         "place": "right",
-        "facing": "right",
+        "facing": "left",
         "enter": "from_right",
         "exit": "none",
         "row": "front",
@@ -534,7 +534,7 @@
    },
    {
     "beat": 2,
-    "acts_out": "A merchant's daughter walks through a Fez street toward a building site where a worker carries bricks.",
+    "acts_out": "In a Fez street a merchant walks with his daughter carrying a bundle, and the courtyard school stands ahead.",
     "time": "day",
     "panels": [
      {
@@ -542,8 +542,44 @@
       "label": "",
       "actors": [
        {
-        "id": "f1",
+        "id": "m1",
         "action": "walk",
+        "place": "left",
+        "facing": "right",
+        "enter": "from_left",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       },
+       {
+        "id": "f1",
+        "action": "carry",
+        "place": "right",
+        "facing": "right",
+        "enter": "from_left",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       }
+      ],
+      "props": [],
+      "extras": "none"
+     }
+    ],
+    "camera": "pan_right"
+   },
+   {
+    "beat": 3,
+    "acts_out": "Builders work on the courtyard walls as day turns to night, lamps lit and students still reading inside.",
+    "time": "day_to_night",
+    "panels": [
+     {
+      "set": "courtyard",
+      "label": "",
+      "actors": [
+       {
+        "id": "m1",
+        "action": "work",
         "place": "left",
         "facing": "right",
         "enter": "none",
@@ -552,11 +588,21 @@
         "speaks": false
        },
        {
-        "id": "m1",
+        "id": "f1",
         "action": "carry",
+        "place": "center",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       },
+       {
+        "id": "s1",
+        "action": "read",
         "place": "right",
-        "facing": "left",
-        "enter": "from_right",
+        "facing": "right",
+        "enter": "none",
         "exit": "none",
         "row": "front",
         "speaks": false
@@ -566,61 +612,7 @@
        {
         "kind": "bricks",
         "mode": "",
-        "place": "center",
-        "items": [],
-        "trend": "up"
-       }
-      ],
-      "extras": "none"
-     }
-    ],
-    "camera": "pan_right"
-   },
-   {
-    "beat": 3,
-    "acts_out": "Students read and write in the same courtyard as a builder works, while the clock spins hours into night.",
-    "time": "day_to_night",
-    "panels": [
-     {
-      "set": "courtyard",
-      "label": "",
-      "actors": [
-       {
-        "id": "s1",
-        "action": "read",
         "place": "left",
-        "facing": "right",
-        "enter": "none",
-        "exit": "none",
-        "row": "front",
-        "speaks": false
-       },
-       {
-        "id": "s2",
-        "action": "write",
-        "place": "right",
-        "facing": "right",
-        "enter": "none",
-        "exit": "none",
-        "row": "front",
-        "speaks": false
-       },
-       {
-        "id": "m1",
-        "action": "work",
-        "place": "center",
-        "facing": "right",
-        "enter": "none",
-        "exit": "none",
-        "row": "back",
-        "speaks": false
-       }
-      ],
-      "props": [
-       {
-        "kind": "clock",
-        "mode": "spin",
-        "place": "center",
         "items": [],
         "trend": "up"
        }
@@ -632,17 +624,17 @@
    },
    {
     "beat": 4,
-    "acts_out": "A woman walks beside her father figure who carries a merchant's box through a busy street.",
+    "acts_out": "The merchant daughter writes a plan at a table while her father unpacks boxes beside her.",
     "time": "day",
     "panels": [
      {
-      "set": "street",
+      "set": "home",
       "label": "",
       "actors": [
        {
         "id": "f1",
-        "action": "walk",
-        "place": "center",
+        "action": "write",
+        "place": "left",
         "facing": "right",
         "enter": "none",
         "exit": "none",
@@ -652,10 +644,10 @@
        {
         "id": "m1",
         "action": "carry",
-        "place": "left",
-        "facing": "right",
+        "place": "right",
+        "facing": "left",
         "enter": "none",
-        "exit": "to_right",
+        "exit": "none",
         "row": "front",
         "speaks": false
        }
@@ -667,82 +659,61 @@
         "place": "right",
         "items": [],
         "trend": "up"
+       },
+       {
+        "kind": "table",
+        "mode": "",
+        "place": "left",
+        "items": [],
+        "trend": "up"
        }
       ],
       "extras": "none"
      }
     ],
-    "camera": "pull_out"
+    "camera": "push_in"
    },
    {
     "beat": 5,
-    "acts_out": "A family walks east across hills toward the horizon at sunset, travelling far from home.",
-    "time": "sunset",
+    "acts_out": "Two side-by-side panels: the family walking away from Kairouan's street, and Fez's courtyard where the school will stand.",
+    "time": "day",
     "panels": [
      {
-      "set": "nature",
-      "label": "",
+      "set": "street",
+      "label": "KAIROUAN",
       "actors": [
        {
         "id": "f1",
         "action": "walk",
-        "place": "left",
-        "facing": "right",
+        "place": "center",
+        "facing": "left",
         "enter": "none",
-        "exit": "to_right",
+        "exit": "to_left",
         "row": "front",
         "speaks": false
        },
        {
         "id": "m1",
         "action": "walk",
-        "place": "right",
+        "place": "left",
         "facing": "left",
         "enter": "none",
         "exit": "none",
-        "row": "back",
+        "row": "front",
         "speaks": false
        }
       ],
       "props": [],
       "extras": "none"
-     }
-    ],
-    "camera": "pan_left"
-   },
-   {
-    "beat": 6,
-    "acts_out": "The founder works and lifts materials to build the school, continuing as day turns to night.",
-    "time": "day_to_night",
-    "panels": [
+     },
      {
       "set": "courtyard",
-      "label": "",
+      "label": "FEZ",
       "actors": [
        {
-        "id": "f1",
-        "action": "work",
-        "place": "center",
-        "facing": "right",
-        "enter": "none",
-        "exit": "none",
-        "row": "front",
-        "speaks": false
-       },
-       {
-        "id": "m1",
-        "action": "lift",
-        "place": "right",
-        "facing": "right",
-        "enter": "none",
-        "exit": "none",
-        "row": "front",
-        "speaks": false
-       },
-       {
         "id": "s1",
-        "action": "carry",
-        "place": "left",
+        "action": "walk",
+        "place": "center",
         "facing": "right",
         "enter": "from_left",
         "exit": "none",
@@ -751,13 +722,6 @@
        }
       ],
       "props": [
-       {
-        "kind": "bricks",
-        "mode": "",
-        "place": "left",
-        "items": [],
-        "trend": "up"
-       },
        {
         "kind": "fountain",
         "mode": "",
@@ -769,11 +733,65 @@
       "extras": "none"
      }
     ],
-    "camera": "push_in"
+    "camera": "pan_left"
+   },
+   {
+    "beat": 6,
+    "acts_out": "Masons build the arches all day into the night while the founder directs them, and the work never stops.",
+    "time": "day_to_night",
+    "panels": [
+     {
+      "set": "courtyard",
+      "label": "",
+      "actors": [
+       {
+        "id": "m1",
+        "action": "work",
+        "place": "center",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       },
+       {
+        "id": "s2",
+        "action": "work",
+        "place": "left",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       },
+       {
+        "id": "f1",
+        "action": "point",
+        "place": "right",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": true
+       }
+      ],
+      "props": [
+       {
+        "kind": "bricks",
+        "mode": "",
+        "place": "center",
+        "items": [],
+        "trend": "up"
+       }
+      ],
+      "extras": "none"
+     }
+    ],
+    "camera": "hold"
    },
    {
     "beat": 7,
-    "acts_out": "Side by side: she leaves her homeland on foot, and in the second panel the school is built in Fez.",
+    "acts_out": "Same walking journey shown twice: leaving Tunisia, arriving and rooting in Fez's courtyard.",
     "time": "day",
     "panels": [
      {
@@ -796,66 +814,48 @@
      },
      {
       "set": "courtyard",
-      "label": "MOROCCO",
+      "label": "FEZ 859",
       "actors": [
        {
-        "id": "m1",
-        "action": "work",
+        "id": "f1",
+        "action": "carry",
         "place": "center",
         "facing": "right",
-        "enter": "none",
+        "enter": "from_left",
         "exit": "none",
         "row": "front",
         "speaks": false
        },
        {
         "id": "s1",
-        "action": "carry",
+        "action": "work",
         "place": "right",
         "facing": "right",
-        "enter": "from_right",
+        "enter": "none",
         "exit": "none",
         "row": "front",
         "speaks": false
        }
       ],
-      "props": [
-       {
-        "kind": "bricks",
-        "mode": "",
-        "place": "center",
-        "items": [],
-        "trend": "up"
-       }
-      ],
+      "props": [],
       "extras": "none"
      }
     ],
-    "camera": "pan_right"
+    "camera": "pull_out"
    },
    {
     "beat": 8,
-    "acts_out": "A teacher points up at records on the shelf while students listen and nod in agreement.",
+    "acts_out": "Two panels: readers check the record in a library and nod, confirming the claim.",
     "time": "day",
     "panels": [
      {
       "set": "library",
-      "label": "",
+      "label": "RECORDS",
       "actors": [
        {
-        "id": "t1",
-        "action": "point_up",
-        "place": "center",
-        "facing": "right",
-        "enter": "none",
-        "exit": "none",
-        "row": "front",
-        "speaks": true
-       },
-       {
         "id": "s1",
-        "action": "listen",
-        "place": "left",
+        "action": "read",
+        "place": "center",
         "facing": "right",
         "enter": "none",
         "exit": "none",
@@ -864,7 +864,7 @@
        },
        {
         "id": "s2",
-        "action": "nod",
+        "action": "read",
         "place": "right",
         "facing": "right",
         "enter": "none",
@@ -880,7 +880,36 @@
         "place": "left",
         "items": [],
         "trend": "up"
+       }
+      ],
+      "extras": "none"
+     },
+     {
+      "set": "library",
+      "label": "CONFIRMED",
+      "actors": [
+       {
+        "id": "s3",
+        "action": "read",
+        "place": "left",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
        },
+       {
+        "id": "s1",
+        "action": "nod",
+        "place": "right",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       }
+      ],
+      "props": [
        {
         "kind": "shelf",
         "mode": "",
@@ -896,36 +925,52 @@
    },
    {
     "beat": 9,
-    "acts_out": "The school becomes modern: a teacher writes on the board while students type, a degree system at work.",
+    "acts_out": "Old courtyard doorway merges into a classroom where a teacher points at the blackboard and students write.",
     "time": "day",
     "panels": [
      {
-      "set": "classroom",
-      "label": "",
+      "set": "courtyard",
+      "label": "OLD SCHOOL",
       "actors": [
        {
-        "id": "t1",
-        "action": "write",
+        "id": "f1",
+        "action": "walk",
+        "place": "center",
+        "facing": "right",
+        "enter": "none",
+        "exit": "to_right",
+        "row": "front",
+        "speaks": false
+       }
+      ],
+      "props": [
+       {
+        "kind": "door",
+        "mode": "open",
+        "place": "right",
+        "items": [],
+        "trend": "up"
+       }
+      ],
+      "extras": "none"
+     },
+     {
+      "set": "classroom",
+      "label": "1963",
+      "actors": [
+       {
+        "id": "s2",
+        "action": "point",
         "place": "center",
         "facing": "right",
         "enter": "none",
         "exit": "none",
         "row": "front",
-        "speaks": false
+        "speaks": true
        },
        {
-        "id": "s1",
-        "action": "type",
-        "place": "left",
-        "facing": "right",
-        "enter": "none",
-        "exit": "none",
-        "row": "front",
-        "speaks": false
-       },
-       {
-        "id": "s2",
-        "action": "type",
+        "id": "s3",
+        "action": "write",
         "place": "right",
         "facing": "right",
         "enter": "none",
@@ -934,23 +979,15 @@
         "speaks": false
        }
       ],
-      "props": [
-       {
-        "kind": "clock",
-        "mode": "tick",
-        "place": "center",
-        "items": [],
-        "trend": "up"
-       }
-      ],
+      "props": [],
       "extras": "none"
      }
     ],
-    "camera": "hold"
+    "camera": "pan_right"
    },
    {
     "beat": 10,
-    "acts_out": "Students still walk in and read in the same courtyard as calendar pages flip past the founding year.",
+    "acts_out": "Students stream into the courtyard, reading and walking under the old arches, still going after centuries.",
     "time": "day",
     "panels": [
      {
@@ -970,7 +1007,7 @@
        {
         "id": "s2",
         "action": "read",
-        "place": "right",
+        "place": "center",
         "facing": "right",
         "enter": "none",
         "exit": "none",
@@ -978,13 +1015,13 @@
         "speaks": false
        },
        {
-        "id": "t1",
-        "action": "talk",
-        "place": "center",
-        "facing": "right",
-        "enter": "none",
+        "id": "s3",
+        "action": "walk",
+        "place": "right",
+        "facing": "left",
+        "enter": "from_right",
         "exit": "none",
-        "row": "back",
+        "row": "front",
         "speaks": false
        }
       ],
@@ -993,13 +1030,6 @@
         "kind": "fountain",
         "mode": "",
         "place": "center",
-        "items": [],
-        "trend": "up"
-       },
-       {
-        "kind": "calendar",
-        "mode": "",
-        "place": "right",
         "items": [],
         "trend": "up"
        }
@@ -1011,7 +1041,7 @@
    },
    {
     "beat": 11,
-    "acts_out": "The founder figure points at the still-standing courtyard while a teacher talks and a student listens.",
+    "acts_out": "The same arches at sunset: students read and listen in the courtyard that has stood since 859.",
     "time": "sunset",
     "panels": [
      {
@@ -1019,8 +1049,8 @@
       "label": "",
       "actors": [
        {
-        "id": "f1",
-        "action": "point",
+        "id": "s1",
+        "action": "read",
         "place": "left",
         "facing": "right",
         "enter": "none",
@@ -1029,21 +1059,67 @@
         "speaks": false
        },
        {
-        "id": "t1",
-        "action": "talk",
+        "id": "s3",
+        "action": "listen",
         "place": "center",
         "facing": "right",
         "enter": "none",
         "exit": "none",
-        "row": "back",
+        "row": "front",
         "speaks": false
        },
        {
-        "id": "s1",
-        "action": "listen",
+        "id": "s2",
+        "action": "talk",
         "place": "right",
         "facing": "right",
         "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": true
+       }
+      ],
+      "props": [],
+      "extras": "none"
+     }
+    ],
+    "camera": "push_in"
+   },
+   {
+    "beat": 12,
+    "acts_out": "The founder points up at the school as new students walk in at dawn, and the cycle continues.",
+    "time": "night_to_day",
+    "panels": [
+     {
+      "set": "courtyard",
+      "label": "",
+      "actors": [
+       {
+        "id": "f1",
+        "action": "point_up",
+        "place": "center",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": true
+       },
+       {
+        "id": "s1",
+        "action": "walk",
+        "place": "left",
+        "facing": "right",
+        "enter": "from_left",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       },
+       {
+        "id": "s3",
+        "action": "walk",
+        "place": "right",
+        "facing": "left",
+        "enter": "from_right",
         "exit": "none",
         "row": "front",
         "speaks": false
@@ -1062,67 +1138,6 @@
      }
     ],
     "camera": "hold"
-   },
-   {
-    "beat": 12,
-    "acts_out": "A teacher points up as students read and write, a university founded in 859 still teaching today.",
-    "time": "day",
-    "panels": [
-     {
-      "set": "library",
-      "label": "",
-      "actors": [
-       {
-        "id": "t1",
-        "action": "point_up",
-        "place": "center",
-        "facing": "right",
-        "enter": "none",
-        "exit": "none",
-        "row": "front",
-        "speaks": true
-       },
-       {
-        "id": "s1",
-        "action": "read",
-        "place": "left",
-        "facing": "right",
-        "enter": "none",
-        "exit": "none",
-        "row": "front",
-        "speaks": false
-       },
-       {
-        "id": "s2",
-        "action": "write",
-        "place": "right",
-        "facing": "right",
-        "enter": "none",
-        "exit": "none",
-        "row": "front",
-        "speaks": false
-       }
-      ],
-      "props": [
-       {
-        "kind": "shelf",
-        "mode": "",
-        "place": "left",
-        "items": [],
-        "trend": "up"
-       },
-       {
-        "kind": "shelf",
-        "mode": "",
-        "place": "right",
-        "items": [],
-        "trend": "up"
-       }
-      ],
-      "extras": "none"
-     }
-    ],
-    "camera": "push_in"
    }
   ],
   "planner": "model"
