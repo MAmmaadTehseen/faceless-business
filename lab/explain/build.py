@@ -255,6 +255,12 @@ def data_errors(d: dict, strict: bool = False, mode: dict | None = None) -> list
                     e.append(f"beat {n}: people.{k} must be one of {list(POSES)}")
         if t == "quote" and not (v.get("text") and v.get("ref")):
             e.append(f"beat {n}: quote needs text and ref")
+        if os.environ.get("LAB_ACTING") == "1":   # acting cards (acting.cards): a quote is never cut, a label never shortened
+            if t == "quote" and v.get("text") and not v.get("quran") and not fit(f"“{v['text']}”", 860, 5, range(52, 47, -2)):
+                e.append(f"beat {n}: quote is too long for the card (max ~5 short lines); quote a shorter exact sentence "
+                         f"from the page instead")
+            if t == "icon" and v.get("label") and not fit(str(v["label"]), 860, 1, range(60, 47, -2)):
+                e.append(f"beat {n}: icon label {v['label']!r} is too long; max ~26 characters, a short complete phrase")
         if t == "verdict" and v.get("stamp") not in ("MYTH", "FACT"):
             e.append(f"beat {n}: verdict.stamp must be MYTH or FACT")
         if t == "takeaway" and not v.get("text"):

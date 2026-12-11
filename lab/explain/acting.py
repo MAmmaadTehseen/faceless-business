@@ -727,7 +727,8 @@ def cards(d: dict, parts: list[dict], beat_frames: list[tuple[int, int]], timing
                     els.append({"k": "text", "t": ln, "x": 540, "y": round(y, 1), "size": ar_s, "fill": txt, "anchor": "middle", "at": start, "ar": True})
                     box_w = max(box_w, tw(ln, ar_s))
                 y += 10
-            qs, ql = fit48(f"“{text}”", CARD_TEXT_W, 3, 52)
+            # up to 5 lines: an official quote is shown whole (round 3 cut a 5-line quote to 3); build.py rejects longer ones
+            qs, ql = fit48(f"“{text}”", CARD_TEXT_W, 5 if not q else 3, 52)
             for ln in ql:
                 y += qs * 1.2
                 els.append({"k": "text", "t": ln, "x": 540, "y": round(y, 1), "size": qs, "fill": txt, "anchor": "middle", "at": start})
