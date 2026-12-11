@@ -33,6 +33,7 @@ def main():
     spec.loader.exec_module(DY)
     d = json.loads(Path(a.data).read_text())
     d["id"] = a.id
+    d.setdefault("channel_name", DY.EB.channel_cfg(d["channel"])["name"])   # older fixtures lack it (judge prompt)
     out = LAB / "out" / f"explain-{a.id}"
     out.mkdir(parents=True, exist_ok=True)
     res: dict = {"id": a.id, "fixture": a.data, "requested_style": a.style}
