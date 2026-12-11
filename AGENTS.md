@@ -586,3 +586,26 @@ The old pipeline (produce/shorts/words) is paused (setting `pipeline_paused`). P
   Facebook links (channel.json `facebook_url`), RSS and sitemap; vertical Short embed after the intro; "Read more"
   related cards; /contact, /editorial; /ads.txt only when Vercel env `ADSENSE_PUBLISHER_ID` is set. Owner AdSense
   and Search Console steps: `docs/adsense-checklist.md`.
+
+## Instagram safety (2026-12-11)
+5 of 7 new Instagram accounts were locked for automated activity (report: `out/instagram-bans/report.md` in the
+main checkout). All guards live in `pipeline/publish/meta.py`; every Instagram Graph request goes through `meta._ig_call`.
+- Kill switch `instagram_paused` (true or list of keys) still stops everything. `meta.ig_blocked()` = paused or locked.
+- Lock circuit breaker: Graph code 190/9/368, subcodes 459/460/464/2207050/2207051, or checkpoint / "session has been
+  invalidated" / "changed their password" / action-blocked text -> setting `ig_locked_<key>` = {at, reason}, Jarvis
+  to-do `ig-locked-<key>`, and NO Instagram call for that channel (post, retry, poll, insights, replies, token refresh)
+  until the owner deletes the setting (or sets it false) after clearing the check in the app.
+- Post limits, checked inside `publish_instagram_reel` before anything is sent: `ig_max_posts_per_day` (default 1)
+  and `ig_min_gap_hours` (default 4), counted from the channel's live instagram publications (later of published_at /
+  status_changed_at), then Graph `content_publishing_limit` (skip when usage reaches the daily cap or half of Meta's
+  quota). Both settings accept a number or `{"<key>": n, "default": n}`. Over a limit raises `meta.IgSkip`: no failed
+  row, no retry burned; the next sync posts it while the Short is under 48 h old.
+- `follow_youtube_to_reels`: at most one Instagram Reel attempt per channel per run, newest first, only Shorts public in
+  the last 48 h (`REELS_FOLLOW_IG_HOURS`). Facebook keeps the 7-day window.
+- Retries (`pipeline/retry.py`, `scripts/publish_lab_short.py`): never while paused/locked or after a lock error;
+  before posting, `meta.find_recent_reel` checks the account's recent media for a caption match and records that Reel
+  instead of posting twice (unreadable media list = no post).
+- Comments: Instagram auto-replies only once the account is `ig_reply_min_age_days` (default 30) old, counted from
+  `ig_account_started_<key>` (set to now on first sight), then at most `ig_max_replies_per_day` (default 10) per account;
+  never a roast on Instagram. Drafts are still written; owner-approved replies are not capped. Instagram comment
+  polling at most every 2 h per account (`comment_poll_ig_at_<key>`).

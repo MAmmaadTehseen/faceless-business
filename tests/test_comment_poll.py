@@ -34,11 +34,29 @@ def test_instagram_reads_comments_only_when_count_grows(db, monkeypatch):
     monkeypatch.setattr(cp.requests, "get", lambda *a, **k: R({"data": [{"id": "in1", "comments_count": counts["n"]}]}))
     reads = []
     monkeypatch.setattr(meta, "ig_comments", lambda m: reads.append(m) or [{"platform_comment_id": "c1", "text": "wow", "is_own": False}])
-    assert cp.poll_instagram(db, ch) == 0 and reads == []
+    t0 = datetime(2026, 12, 11, 8, 0, tzinfo=timezone.utc)
+    hours = lambda n: t0 + timedelta(hours=n)
+    assert cp.poll_instagram(db, ch, hours(0)) == 0 and reads == []
     counts["n"] = 1
-    assert cp.poll_instagram(db, ch) == 1 and reads == ["in1"]
-    assert cp.poll_instagram(db, ch) == 0 and reads == ["in1"]  # unchanged count: no read
+    assert cp.poll_instagram(db, ch, hours(2)) == 1 and reads == ["in1"]
+    assert cp.poll_instagram(db, ch, hours(4)) == 0 and reads == ["in1"]  # unchanged count: no read
     assert db.one("comments", {"platform_comment_id": "c1"})["reply_status"] == "new"
+
+
+def test_instagram_poll_at_most_every_two_hours(db, monkeypatch):
+    ch = Channel("escapevelocity")
+    monkeypatch.setattr(meta, "ig_configured", lambda: True)
+    monkeypatch.setattr(meta, "_ig_tok", lambda: "t")
+    monkeypatch.setenv("META_IG_USER_ID_ESCAPEVELOCITY", "u")
+    calls = []
+    monkeypatch.setattr(cp.requests, "get", lambda *a, **k: calls.append(1) or R({"data": []}))
+    t0 = datetime(2026, 12, 11, 8, 0, tzinfo=timezone.utc)
+    cp.poll_instagram(db, ch, t0)
+    cp.poll_instagram(db, ch, t0 + timedelta(minutes=10))
+    cp.poll_instagram(db, ch, t0 + timedelta(minutes=90))
+    assert len(calls) == 1
+    cp.poll_instagram(db, ch, t0 + timedelta(minutes=120))
+    assert len(calls) == 2
 
 
 def test_facebook_uses_one_reels_call(db, monkeypatch):

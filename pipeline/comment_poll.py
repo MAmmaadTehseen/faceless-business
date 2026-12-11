@@ -1,7 +1,8 @@
 """Fast comment check (comments.yml, every 10 min): find new comments cheaply, then answer them.
 
 Per channel:
-- Instagram: one `/{ig user}/media?fields=comments_count` call; comments are read only for media whose
+- Instagram (at most every INSTAGRAM_EVERY_MIN = 2 h, setting `comment_poll_ig_at_<key>`; skipped while paused
+  or locked): one `/{ig user}/media?fields=comments_count` call; comments are read only for media whose
   count grew since the last check (counts cached in setting `ig_comment_counts_<key>`). Free.
 - Facebook: one `/{page}/video_reels?fields=comments.summary` call, same idea (`fb_comment_counts_<key>`). Free.
 - YouTube (at most every YOUTUBE_EVERY_MIN, setting `comment_poll_youtube_at_<key>`): one 1-unit
@@ -27,6 +28,7 @@ from .publish.quota import reserve
 from .sync import store_comments
 
 YOUTUBE_EVERY_MIN = 30
+INSTAGRAM_EVERY_MIN = 120
 YT_KEEP_UNITS = 3000
 FOLLOW_DAYS = 7
 FOLLOW_MAX = 5
@@ -75,12 +77,24 @@ def _grown(db, key, counts):
     return grown
 
 
-def poll_instagram(db, channel):
-    if not meta.ig_configured():
+def _instagram_due(db, channel, now):
+    last = db.setting(f"comment_poll_ig_at_{channel.key}")
+    try:
+        return not last or now - datetime.fromisoformat(str(last)) >= timedelta(minutes=INSTAGRAM_EVERY_MIN - 2)
+    except ValueError:
+        return True
+
+
+def poll_instagram(db, channel, now=None):
+    """At most every INSTAGRAM_EVERY_MIN per account (2026-12-11: steady automated reads from brand-new
+    accounts were part of the lock pattern); never while the account is paused or locked."""
+    now = now or datetime.now(timezone.utc)
+    if not meta.ig_configured() or not _instagram_due(db, channel, now):
         return 0
+    db.set_setting(f"comment_poll_ig_at_{channel.key}", now.isoformat())
     uid = channel.env("META_IG_USER_ID")
-    r = requests.get(f"{meta.IG}/{uid}/media", params={"fields": "id,comments_count", "limit": 100,
-                                                       "access_token": meta._ig_tok()}, timeout=30).json()
+    r = meta._ig_call("get", f"{meta.IG}/{uid}/media", params={"fields": "id,comments_count", "limit": 100,
+                                                               "access_token": meta._ig_tok()}).json()
     counts = {m["id"]: int(m.get("comments_count") or 0) for m in r.get("data", [])}
     grown = _grown(db, f"ig_comment_counts_{channel.key}", counts)
     return _store(db, "instagram", [(m, meta.ig_comments(m)) for m in grown])
@@ -154,7 +168,7 @@ def poll_channel(db, channel, now=None):
     youtube.use_channel(channel); meta.use_channel(channel)
     found = 0
     for name, fn in (("youtube", lambda: poll_youtube(db, channel, now)),
-                     ("instagram", lambda: poll_instagram(db, channel)),
+                     ("instagram", lambda: poll_instagram(db, channel, now)),
                      ("facebook", lambda: poll_facebook(db, channel))):
         try:
             found += fn()

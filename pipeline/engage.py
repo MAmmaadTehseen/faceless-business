@@ -14,7 +14,7 @@ from __future__ import annotations
 import json
 import os
 import re
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from .common import Channel, Claude, CostGuard, log, now_iso
 from .db import DB
@@ -65,8 +65,8 @@ PERSONAL_JAB = re.compile(
 def roast_ok(channel, comment: dict, reply: str, rows: list[dict]) -> bool:
     """True when a comeback may be drafted for this comment (see ROAST rules above)."""
     text = comment.get("text") or ""
-    if channel.key == "islamheritage":
-        return False
+    if channel.key == "islamheritage" or comment.get("platform") == "instagram":
+        return False  # Instagram (2026-12-11): polite replies only, never a comeback
     if NO_ROAST.search(text) or HARDSHIP.search(text):
         return False
     return not (PROFANITY.search(reply or "") or PERSONAL_JAB.search(reply or ""))
@@ -173,9 +173,12 @@ def _send(db, channel, c, text, auto_like):
             raise QuotaWait()
         youtube.reply(root, text)
     elif c["platform"] == "instagram":
-        if meta.ig_paused(channel.key):
-            raise QuotaWait()  # Instagram paused: the reply waits as 'queued', no attempt used
-        meta.ig_reply(root, text)
+        if meta.ig_blocked(channel.key):
+            raise QuotaWait()  # Instagram paused or locked: the reply waits as 'queued', no attempt used
+        try:
+            meta.ig_reply(root, text)
+        except (meta.IgLocked, meta.IgSkip):
+            raise QuotaWait()  # locked during the call (recorded by meta): waits, no attempt used
     elif c["platform"] == "facebook":
         meta.fb_reply(root, text)
         if auto_like.get("facebook"):
@@ -194,8 +197,38 @@ def _capped(c, sent_today, max_per_day) -> bool:
     return c["platform"] != "facebook" and c.get("flag_reason") != ROAST and sent_today >= max_per_day
 
 
-def _may_send(channel, c, auto) -> bool:
+def _may_send(channel, c, auto, ig_left=None) -> bool:
+    """Auto-send allowed. Instagram also needs room in the per-account allowance (`ig_left`, a one-item list
+    from ig_reply_allowance) and is never a comeback."""
+    if c["platform"] == "instagram" and (ig_left is None or ig_left[0] <= 0 or c.get("flag_reason") == ROAST):
+        return False
     return bool(auto.get(c["platform"])) and channel.cfg.get("auto_reply") is not False and not c.get("flagged")
+
+
+def ig_reply_allowance(db, channel, pub_ids, now=None) -> int:
+    """Instagram auto-replies this account may still send today (2026-12-11 lock incident): none while the
+    account is younger than `ig_reply_min_age_days` (default 30) counted from setting
+    `ig_account_started_<key>` (set to now the first time it is seen), then at most `ig_max_replies_per_day`
+    (default 10) per UTC day. Owner-approved replies do not use it."""
+    now = now or datetime.now(timezone.utc)
+    key = f"ig_account_started_{channel.key}"
+    started = db.setting(key)
+    if not started:
+        db.set_setting(key, now.isoformat())
+        started = now.isoformat()
+    try:
+        t = datetime.fromisoformat(str(started).replace("Z", "+00:00"))
+        t = t if t.tzinfo else t.replace(tzinfo=timezone.utc)
+    except ValueError:
+        t = now
+    min_age = float(db.setting("ig_reply_min_age_days", 30) or 0)
+    if now - t < timedelta(days=min_age):
+        return 0
+    cap = int(db.setting("ig_max_replies_per_day", 10) or 0)
+    today = now.strftime("%Y-%m-%d")
+    sent = sum(1 for r in db.select("comments", {"platform": "instagram", "reply_status": "sent"}, gte={"reply_sent_at": today})
+               if r.get("publication_id") in pub_ids)
+    return max(0, cap - sent)
 
 
 def _try_send(db, channel, c, text, auto_like, attempts, keep_status=None) -> bool:
@@ -337,6 +370,12 @@ def engage_channel(db, channel, draft=True):
     sent_today = len(db.select("comments", {"reply_status": "sent"}, gte={"reply_sent_at": today}))
     attempts = _attempts(db)
     start_attempts = dict(attempts)
+    has_ig = bool(channel.env("META_IG_USER_ID"))
+    ig_left = [ig_reply_allowance(db, channel, pub_ids) if has_ig else 0]
+
+    def counted(c):
+        if c["platform"] == "instagram":
+            ig_left[0] -= 1
 
     # 0) Owner-approved replies (dashboard Inbox > Held): send the edited draft as-is, whatever the auto
     #    settings or channel auto_reply say; no model call, no daily cap. Failures keep 'approved' for retry.
@@ -350,20 +389,22 @@ def engage_channel(db, channel, draft=True):
     for c in db.select("comments", {"reply_status": "failed"}):
         if c["publication_id"] not in pub_ids or not c.get("draft_reply"):
             continue
-        if int(attempts.get(str(c["id"]), 1)) >= MAX_SEND_ATTEMPTS or _capped(c, sent_today, max_per_day) or not _may_send(channel, c, auto):
+        if int(attempts.get(str(c["id"]), 1)) >= MAX_SEND_ATTEMPTS or _capped(c, sent_today, max_per_day) or not _may_send(channel, c, auto, ig_left):
             continue
         if _try_send(db, channel, c, c["draft_reply"], auto_like, attempts):
             sent_today += 1
+            counted(c)
 
     # 1b) Replies that waited for YouTube quota (no model call, no attempt used).
     for c in db.select("comments", {"reply_status": QUEUED}):
         if c["publication_id"] not in pub_ids or not c.get("draft_reply"):
             continue
-        if _capped(c, sent_today, max_per_day) or not _may_send(channel, c, auto):
+        if _capped(c, sent_today, max_per_day) or not _may_send(channel, c, auto, ig_left):
             continue
         if _try_send(db, channel, c, c["draft_reply"], auto_like, attempts):
             sent_today += 1
-        elif _row_status(db, c["id"]) == QUEUED:
+            counted(c)
+        elif _row_status(db, c["id"]) == QUEUED and c["platform"] == "youtube":
             break  # quota still full: the rest wait too
 
     # 2) Draft new comments (only rows still 'new': approved/sent rows are never redrafted or re-flagged).
@@ -372,7 +413,7 @@ def engage_channel(db, channel, draft=True):
         return
     new = [c for c in db.select("comments", {"reply_status": "new"}, order="posted_at", desc=True, limit=500)
            if c["publication_id"] in pub_ids
-           and not (c["platform"] == "instagram" and meta.ig_paused(channel.key))][:60]
+           and not (c["platform"] == "instagram" and meta.ig_blocked(channel.key))][:60]
     ctx, todo = [], []
     for c in new:
         item = {"id": c["id"], "platform": c["platform"], "author": c.get("author"), "comment": c["text"][:1500]}
@@ -450,10 +491,11 @@ def engage_channel(db, channel, draft=True):
         db.update("comments", {"id": c["id"]}, fields)
         drafted += 1
         c = {**c, **fields}
-        if not _may_send(channel, c, auto) or _capped(c, sent_today, max_per_day):
+        if not _may_send(channel, c, auto, ig_left) or _capped(c, sent_today, max_per_day):
             continue
         if _try_send(db, channel, c, fields["draft_reply"], auto_like, attempts):
             sent_today += 1
+            counted(c)
     _save_attempts(db, attempts, start_attempts)
     log.info("engage[%s]: drafted %d, sent today %d", channel.key, drafted, sent_today)
 

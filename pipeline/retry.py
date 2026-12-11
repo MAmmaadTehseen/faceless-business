@@ -147,6 +147,23 @@ def retry_error_details(exc):
     return details
 
 
+def lock_error(pub) -> bool:
+    """True when the publication's saved error is an Instagram account lock (never retried)."""
+    err = pub.get("error") if pub else None
+    if not err:
+        return False
+    parsed = _json(err)
+    return bool(meta.lock_reason(parsed.get("message") or parsed.get("error") or err if parsed else err))
+
+
+def _reel_first_line(row, channel):
+    try:
+        from .publish import reel_caption
+        return reel_caption(row, channel, row.get("description") or "")
+    except Exception:
+        return None
+
+
 def retry_one(db, pub, force=False):
     try:
         row = db.one("content", {"id": pub["content_id"]})
@@ -164,6 +181,13 @@ def retry_one(db, pub, force=False):
         if current.get("platform_id"):
             # Stale retry requests must not upload a second copy after success.
             return True
+        if pub["platform"] == "instagram":
+            # Checked before any media restore: a locked/paused account gets no further call, and a
+            # lock error is never retried (every failed call on a checkpointed account is another strike).
+            if meta.ig_blocked():
+                raise meta.IgSkip(f"instagram paused or locked for {channel.key}")
+            if lock_error(current):
+                raise meta.IgSkip("last Instagram error was an account lock; not retried")
         if pub["platform"] == "youtube" and (current.get("status") == "uploading" or _json(current.get("error")).get("upload_uncertain")):
             # Leave the claim intact. Replacing its error with a retry failure
             # would remove the uncertainty guard and permit a later duplicate.
@@ -187,13 +211,27 @@ def retry_one(db, pub, force=False):
         if pub["platform"] == "instagram":
             from .publish.cross_promotion import instagram_caption
             caption, mention_metadata = instagram_caption(db, row, channel, caption)
-            result = meta.publish_instagram_reel(_local_file(db, row), caption)
+            # A Reel Meta reported as failed may have gone up anyway: never post it twice.
+            try:
+                result = meta.find_recent_reel(caption, row.get("title"), row.get("hook_title"), _reel_first_line(row, channel))
+            except meta.IgLocked:
+                raise
+            except Exception as e:
+                raise meta.IgSkip(f"could not check the account's recent media ({type(e).__name__}); not posting blind")
+            if result:
+                print(f"Publication {pub['id']}: Reel already on Instagram ({result['id']}); recorded, not reposted")
+            else:
+                result = meta.publish_instagram_reel(_local_file(db, row), caption)
         else:
             result = meta.publish_facebook_reel(Path(row["file_path"]), caption)
         publication_update(db, {"id": pub["id"]}, {"status": "live", "platform_id": result["id"],
                   "url": result.get("url"), "privacy": "public", "published_at": now_iso(), "error": mention_metadata})
         db.update("content", {"id": row["id"]}, {"status": "published"})
         return True
+    except (meta.IgSkip, meta.IgLocked) as exc:
+        # Paused, over the post limit, or locked: not a new failure, no attempt burned, error left as it was.
+        print(f"Publication {pub['id']} not retried: {str(exc)[:200]}")
+        return False
     except Exception as exc:
         current = db.one("publications", {"id": pub["id"]}) or {}
         if current.get("platform_id"):

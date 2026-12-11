@@ -101,6 +101,25 @@ def article_input(d: dict, data_path: Path) -> dict | None:
         return None
 
 
+def instagram_retry_wanted(db, ch, cid: str) -> bool:
+    """Retry an Instagram Reel only after a real failure: never while the account is paused or locked,
+    never after a lock error, and never when the first try was skipped on purpose (post limit: no row;
+    a later sync posts it). pipeline.retry also checks the account's recent media before posting."""
+    from pipeline.publish import meta
+    from pipeline.retry import lock_error
+    meta.use_channel(ch)
+    if meta.ig_blocked(ch.key):
+        print(f"instagram: {ch.key} paused or locked; no retry for {cid}")
+        return False
+    pub = db.one("publications", {"content_id": cid, "platform": "instagram"})
+    if not pub or pub.get("status") != "failed":
+        return False
+    if lock_error(pub):
+        print(f"instagram: lock error on {cid}; not retried")
+        return False
+    return True
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--channel", required=True)
@@ -168,8 +187,12 @@ def main() -> None:
     if "youtube" in missing:
         raise SystemExit(f"YouTube upload failed for {cid}; see the log above")
     for platform in sorted(missing):  # Instagram sometimes rejects one container; a later retry usually works
+        if platform == "instagram" and not instagram_retry_wanted(db, ch, cid):
+            continue
         for attempt in (1, 2):
             time.sleep(90 * attempt)
+            if platform == "instagram" and not instagram_retry_wanted(db, ch, cid):
+                break
             subprocess.run([sys.executable, "-m", "pipeline.retry", "--content-id", cid, "--platform", platform])
             pub = db.one("publications", {"content_id": cid, "platform": platform})
             if pub and pub.get("status") == "live":

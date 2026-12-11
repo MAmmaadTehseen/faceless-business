@@ -175,6 +175,7 @@ def test_instagram_retry_records_mention(setup, monkeypatch, tmp_path):
     monkeypatch.setattr(retry, '_local_file', lambda *a: tmp_path / 'video.mp4')
     send = Mock(return_value={'id': 'retry-reel'})
     monkeypatch.setattr(retry.meta, 'publish_instagram_reel', send)
+    monkeypatch.setattr(retry.meta, 'find_recent_reel', lambda *a, **k: None)
     assert retry.retry_one(db, pub)
     assert '@test_futurework' in send.call_args.args[1]
     saved = db.one('publications', {'id': pub['id']})

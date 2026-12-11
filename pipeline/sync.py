@@ -159,7 +159,9 @@ def sync_channel(db, channel):
             except Exception as e:
                 return p, None, [], e
 
-        social = [p for p in pubs if p["platform"] in ("instagram", "facebook") and p.get("platform_id")]
+        ig_off = meta.ig_blocked(channel.key)  # paused or locked: no Instagram reads at all
+        social = [p for p in pubs if p["platform"] in ("instagram", "facebook") and p.get("platform_id")
+                  and not (ig_off and p["platform"] == "instagram")]
         with ThreadPoolExecutor(max_workers=8) as pool:
             for p, m, comments, err in pool.map(fetch, social):
                 if err:

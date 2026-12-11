@@ -395,7 +395,8 @@ def _local_file(db, s) -> Path:
     return target
 
 
-REELS_FOLLOW_DAYS = 7
+REELS_FOLLOW_DAYS = 7       # Facebook
+REELS_FOLLOW_IG_HOURS = 48  # Instagram: only fresh Shorts, never a backlog dump (2026-12-11)
 
 
 def _stale_media_url(url: str) -> bool:
@@ -414,18 +415,26 @@ def follow_youtube_to_reels(db, channel) -> int:
     shorts = {c["id"]: c for c in db.select("content", {"channel": channel.key, "kind": "short"})
               if c.get("qa_status") == "passed" and not c.get("placeholder")}
     done = 0
-    recent = (datetime.now(timezone.utc) - timedelta(days=REELS_FOLLOW_DAYS)).isoformat()
+    now = datetime.now(timezone.utc)
+    recent = (now - timedelta(days=REELS_FOLLOW_DAYS)).isoformat()
+    ig_recent = (now - timedelta(hours=REELS_FOLLOW_IG_HOURS)).isoformat()
+    ig_on = meta.ig_configured()
+    ig_tried = False  # at most one Instagram Reel attempt per channel per run (2026-12-11 lock incident)
     # Restoring missing media costs about a minute per Short; remember misses so each is tried once.
     missing_key = f"reels_follow_missing_{channel.key}"
     missing = set(db.setting(missing_key, []) or [])
-    for p in db.select("publications", {"platform": "youtube", "status": "live"}):
+    yt_rows = sorted(db.select("publications", {"platform": "youtube", "status": "live"}),
+                     key=lambda p: str(p.get("publish_at") or p.get("published_at") or ""), reverse=True)
+    for p in yt_rows:  # newest first, so the one Instagram Reel per run is the freshest Short
         s = shorts.get(p["content_id"])
         if not s or p.get("privacy") != "public" or s["id"] in missing:
             continue
-        if (p.get("publish_at") or p.get("published_at") or "") < recent:
+        went_public = p.get("publish_at") or p.get("published_at") or ""
+        if went_public < recent:
             continue  # old backlog: Reels days or weeks late add nothing and would flood the accounts
         have = {q["platform"] for q in db.select("publications", {"content_id": s["id"]}) if q.get("status") == "live"}
-        want = ({"instagram"} if meta.ig_configured() else set()) | ({"facebook"} if meta.fb_configured() else set())
+        want_ig = ig_on and not ig_tried and went_public >= ig_recent and "instagram" not in have
+        want = ({"instagram"} if want_ig else set()) | ({"facebook"} if meta.fb_configured() else set())
         if want <= have:
             continue
         if s.get("media_url") and _stale_media_url(s["media_url"]):
@@ -446,7 +455,8 @@ def follow_youtube_to_reels(db, channel) -> int:
                 continue
         parent = db.one("publications", {"content_id": s.get("parent_id") or "", "platform": "youtube"}) if s.get("parent_id") else None
         try:
-            res = publish_short(db, s, channel, "public", long_url=(parent or {}).get("url"))
+            ig_tried = ig_tried or want_ig
+            res = publish_short(db, s, channel, "public", long_url=(parent or {}).get("url"), instagram=want_ig)
             done += sum(1 for r in res if r["platform"] in ("instagram", "facebook"))
         except Exception as e:
             log.error("reels follow-up failed for %s (%s)", s["id"], type(e).__name__)
@@ -580,7 +590,12 @@ class _SkipFacebook(Exception):
     """Facebook handled by the caller."""
 
 
-def publish_short(db, short_row, channel, privacy, long_url=None, *, slot=None, queue_youtube=False, facebook=True):
+class _SkipInstagram(Exception):
+    """Instagram not wanted on this call (follow-up already used its one Reel this run)."""
+
+
+def publish_short(db, short_row, channel, privacy, long_url=None, *, slot=None, queue_youtube=False, facebook=True,
+                  instagram=True):
     youtube.use_channel(channel); meta.use_channel(channel)
     s = dict(short_row)
     if s.get("placeholder") or s.get("qa_status") != "passed":
@@ -611,6 +626,8 @@ def publish_short(db, short_row, channel, privacy, long_url=None, *, slot=None, 
         ig = db.one("publications", {"content_id": s["id"], "platform": "instagram"})
         fb = db.one("publications", {"content_id": s["id"], "platform": "facebook"})
         try:
+            if not instagram:
+                raise _SkipInstagram()
             if not meta.ig_configured():
                 # A platform the channel was never connected to is setup work, not a failed upload.
                 raise _NotConnected("instagram")
@@ -624,8 +641,19 @@ def publish_short(db, short_row, channel, privacy, long_url=None, *, slot=None, 
                                        "status": "live", "published_at": (ig or {}).get("published_at") or now_iso(),
                                        "error": mention_metadata}, on="content_id,platform")
             results.append({"platform": "instagram", "content_id": s["id"], **r})
+        except _SkipInstagram:
+            pass
         except _NotConnected:
-            log.info("instagram: %s has no Instagram connected; skipped", channel.key)
+            if meta.ig_blocked():
+                log.info("instagram: %s is paused or locked; skipped", channel.key)
+            else:
+                log.info("instagram: %s has no Instagram connected; skipped", channel.key)
+        except meta.IgSkip as e:
+            # Post limit / publishing quota / pause: quiet, no failed row; a later sync posts it while fresh.
+            log.info("instagram: %s", e)
+        except meta.IgLocked as e:
+            # Lock already recorded (ig_locked_<key>) and sent to the owner; no failed row, so nothing retries it.
+            log.error("instagram: %s", e)
         except Exception as e:
             log.error("instagram failed: %s", e)
             record(db, {"content_id": s["id"], "platform": "instagram", "status": "failed", "error": str(e)[:500]}, on="content_id,platform")
