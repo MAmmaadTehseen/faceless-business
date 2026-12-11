@@ -242,7 +242,7 @@ assert chip["from"] == 90 and next(t for t in L.texts if t["id"] == "chip")["fro
 sys.path.insert(0, str(HERE.parent / "kit"))
 import endcard  # noqa: E402
 ec = endcard.layout("worldinnumbers", "Which number surprised you most?", 570, 585, compact=True)
-assert ec["compact"] and ec["logo"] is None and not ec["marks"] and len(ec["texts"]) >= 2
+assert ec["compact"] and ec["logo"] is None and not ec["marks"] and len(ec["texts"]) == 1 and ec["box"]["y"] + ec["box"]["h"] <= EB.HEAD["y"]
 ec = endcard.layout("tentongues", "Which one sounds closest to yours?", 0, 15, endcard.CHANT_COMPACT_BOX, compact=True)
 assert endcard.COMPACT_SECONDS <= 0.5
 import titles  # noqa: E402

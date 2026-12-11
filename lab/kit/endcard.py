@@ -21,8 +21,10 @@ SECONDS = 2.0
 # close on a compact card (no logo, no handles: the follow line + the comment question) for at most 0.5 s, so the
 # last line runs straight back into the first. layout(..., compact=True).
 COMPACT_SECONDS = 0.5
-COMPACT_BOX = {"x": 70, "y": 990, "w": 820, "h": 260}
-CHANT_COMPACT_BOX = {"x": 70, "y": 1010, "w": 820, "h": 260}
+# a slim banner over the top chip (text zone, never over a picture: sample run 48700041957's judge blocked a compact
+# card that sat on the chant picture); the comment question is shown only when the box is tall enough for it
+COMPACT_BOX = {"x": 56, "y": 96, "w": 968, "h": 96}          # explain: over the channel chip, above the head plate
+CHANT_COMPACT_BOX = {"x": 140, "y": 110, "w": 800, "h": 100}  # chant: over the series chip, above the word card
 
 
 @lru_cache(maxsize=None)
@@ -88,10 +90,12 @@ def compact_layout(key: str, question: str, start: int, end: int, box: dict | No
     hs = _fit(head, B["w"] - 80, range(52, 31, -2))
     if hs is None:
         raise ValueError("end card headline does not fit")
-    texts.append({"id": "ec_head", "t": head, "x": round(cx, 1), "y": round(B["y"] + 30 + hs, 1), "size": hs,
+    banner = B["h"] < 200
+    texts.append({"id": "ec_head", "t": head, "x": round(cx, 1),
+                  "y": round(B["y"] + B["h"] / 2 + hs * 0.36 if banner else B["y"] + 30 + hs, 1), "size": hs,
                   "fill": "text", "anchor": "middle", "from": start})
     q = (question or "").strip()
-    if question_ok(q):
+    if question_ok(q) and not banner:
         r = _wrap2(f"“{q}”", B["w"] - 100, range(46, 29, -2))
         if r is None:
             raise ValueError(f"end card question {q!r} does not fit")
