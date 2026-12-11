@@ -228,15 +228,19 @@ def stills(out: Path) -> None:
     (out / "stills_times.json").write_text(json.dumps(times))
     # debug variants of shot 0: post level 0/1/2 and AO off, with the browser console captured
     if os.environ.get("STILL_VARIANTS"):
-        s = props["shots"][0]
-        fr = s["from"] + int((s["to"] - s["from"]) * 0.6)
-        for name, patch in (("post0", {"post": 0}), ("post1", {"post": 1}), ("post2_noao", {"post": 2, "ao": False})):
+        p3i = next((i for i, x in enumerate(props["shots"]) if x["kind"] == "p3d"), None)
+        variants = [("cube", {"debug": "cube"}, 0), ("post0", {"post": 0, "debug": "post0"}, 0), ("post2", {"post": 2, "debug": "post2"}, 0)]
+        if p3i is not None:
+            variants += [("p3d_post0", {"post": 0, "debug": "p3d0"}, p3i), ("p3d_post2", {"post": 2, "debug": "p3d2"}, p3i)]
+        for name, patch, si in variants:
+            s = props["shots"][si]
+            fr = s["from"] + int((s["to"] - s["from"]) * 0.6)
             pp = out / f"props_{name}.json"
             pp.write_text(json.dumps({**props, **patch}))
             r = subprocess.run([NPX, "remotion", "still", str(b), "Explain3D", str(out / "stills" / f"v_{name}.jpg"), f"--props={pp}",
                                 f"--frame={fr}", f"--gl={gl}", "--scale=0.5", "--timeout=300000", "--log=verbose", "--image-format=jpeg"],
                                cwd=MOTION, capture_output=True, text=True, timeout=900)
-            lines = [x for x in (r.stdout + r.stderr).splitlines() if re.search(r"rror|WebGL|GL_|shader|warn", x, re.I)]
+            lines = [x for x in (r.stdout + r.stderr).splitlines() if re.search(r"probe|rror|WebGL|GL_|shader|warn|exception", x, re.I)]
             print(f"--- variant {name} exit {r.returncode}", *lines[:40], sep="\n", flush=True)
 
 

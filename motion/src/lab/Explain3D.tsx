@@ -33,7 +33,7 @@ export type E3Shot = {
 export type Explain3DProps = {
   frames: number; seed: string; accent: string; shots: E3Shot[]; captions: CapEvent[]; callouts: Callout[];
   hook?: { text: string; from: number; to: number }; endcard?: EndCardProps; cap: { y: number; size: number };
-  words: [number, number][]; needs: Needs; ao?: boolean; post?: number;
+  words: [number, number][]; needs: Needs; ao?: boolean; post?: number; debug?: string;
 };
 
 const THINGS: Record<string, React.FC<ThingP>> = { toilet: Toilet, trap: Trap, dance: Dance, flight: Flight, clock: Clock, tank: Tank, book: Book, screen: Screen };
@@ -59,6 +59,32 @@ const Bg: React.FC<{ color: string; fog?: [string, number, number]; sky: boolean
   scene.fog = fog ? new THREE.Fog(fog[0], fog[1], fog[2]) : null;
   return null;
 };
+
+
+// debug probe (black-frame hunt): after the frame's render, read back the centre pixel and report what the scene holds
+const Probe: React.FC<{ tag: string }> = ({ tag }) => {
+  const gl = useThree((s) => s.gl);
+  const scene = useThree((s) => s.scene);
+  const camera = useThree((s) => s.camera);
+  useFrame(() => {
+    const ctx = gl.getContext();
+    const px = new Uint8Array(4);
+    gl.setRenderTarget(null);
+    ctx.readPixels(Math.floor(ctx.drawingBufferWidth / 2), Math.floor(ctx.drawingBufferHeight / 2), 1, 1, ctx.RGBA, ctx.UNSIGNED_BYTE, px);
+    let meshes = 0;
+    scene.traverse((o) => { if ((o as THREE.Mesh).isMesh) meshes++; });
+    console.log(`[probe ${tag}] px=${Array.from(px).join(",")} buf=${ctx.drawingBufferWidth}x${ctx.drawingBufferHeight} meshes=${meshes} ` +
+      `children=${scene.children.length} cam=${camera.position.toArray().map((v) => v.toFixed(2)).join(",")} calls=${gl.info.render.calls} ` +
+      `tris=${gl.info.render.triangles} env=${!!scene.environment} err=${ctx.getError()}`);
+  }, 5);
+  return null;
+};
+const Cube: React.FC = () => (
+  <>
+    <ambientLight intensity={1} />
+    <mesh position={[0, 0, 0]}><boxGeometry args={[2, 2, 2]} /><meshBasicMaterial color="red" /></mesh>
+  </>
+);
 
 const StageShot: React.FC<{ L: Lib; s: E3Shot; f: number; words: [number, number][]; accent: string; ao: boolean; post: number }> = ({ L, s, f, words, accent, ao, post }) => {
   const set = useMemo(() => SETS[s.set ?? "studio"](L), [L, s.set]);
@@ -192,7 +218,8 @@ export const Explain3D: React.FC<Explain3DProps> = (p) => {
       ) : (
         <ThreeCanvas key={`s${idx}`} width={W} height={H} shadows="soft" dpr={1} gl={{ antialias: true, preserveDrawingBuffer: true }}
           camera={{ fov: 38, near: 0.05, far: 900, position: [0, 1.5, 5] }}>
-          {s.kind === "p3d" ? <P3DShot A={p3} s={s} f={f} post={p.post ?? 2} /> : L ? <StageShot L={L} s={s} f={f} words={p.words} accent={p.accent} ao={p.ao !== false} post={p.post ?? 2} /> : null}
+          {p.debug === "cube" ? <Cube /> : s.kind === "p3d" ? <P3DShot A={p3} s={s} f={f} post={p.post ?? 2} /> : L ? <StageShot L={L} s={s} f={f} words={p.words} accent={p.accent} ao={p.ao !== false} post={p.post ?? 2} /> : null}
+          {p.debug ? <Probe tag={`${p.debug} f${f} ${s.kind} L=${!!L} p3=${!!p3}`} /> : null}
         </ThreeCanvas>
       )}
       <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{ position: "absolute", inset: 0 }}>
