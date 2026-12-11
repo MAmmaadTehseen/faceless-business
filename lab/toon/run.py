@@ -124,7 +124,7 @@ PHYSICS (the code checks all of this and rejects violations):
 AUTOMATIC BEHAVIOUR (you get it for free, write around it):
 - A dripping tap drips by itself every 1.7 s unless something covers it (a tea_towel thrown or placed on it) or plugs it (a cork placed at mark 'tap').
 - The toaster's toast flies up whenever the toaster jumps or is shocked. A lamp glows when switched on.
-- A wearable (hat, beanie, cap) can start on someone's head: "start": {"beanie": "on:mia"}. Anyone can grab it off the
+- A wearable (hat, beanie, cap) can start on someone's head: "start": {{"beanie": "on:mia"}}. Anyone can grab it off the
   wearer's head; "wear" puts a held one on a head (own or "on" someone within reach).
 - A lid placed on food covers it. Whatever stands on a carried prop goes with it. A prop thrown at a character dazes it (stars).
 - Footsteps, flaps, whooshes, boings, thuds, munches and each character's grunts and music theme are added automatically.
