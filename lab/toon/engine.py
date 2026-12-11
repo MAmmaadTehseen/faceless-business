@@ -1829,6 +1829,8 @@ def compile_episode(ep: dict, S: dict) -> dict:
         with the stage view and the Shorts with a 1080x1920 view re-aimed at the action (not a crop)."""
         ZM = max(VW / SW, VH / SH)
         PORTRAIT_ON_WIDE = VH > VW and SW > SH
+        if PORTRAIT_ON_WIDE:   # the whole stage height is mostly sky/wall above the cast: go closer (look check 48795100003)
+            ZM *= 1.3
         # camera: eases to each target, then follows it softly; shakes on impacts
         cam = {k: [] for k in ("x", "y", "z")}
         cx, cy, cz = SW / 2, SH / 2, ZM

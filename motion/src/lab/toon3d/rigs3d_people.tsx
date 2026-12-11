@@ -21,14 +21,14 @@ const Hair: React.FC<{ style: string; c: string; R: number; ink: string; frame: 
     case "long":
       return (
         <group>
-          <P k="sphere" c={c} ink={ink} p={[-R * 0.08, R * 0.12, -R * 0.08]} s={[R * 2.12, R * 2.1, R * 2.05]} ol={0.02} />
+          <P k="sphere" c={c} ink={ink} p={[-R * 0.06, R * 0.3, -R * 0.3]} s={[R * 2.12, R * 1.85, R * 1.8]} ol={0.02} />
           <P k="capsule" a={[1]} c={c} ink={ink} p={[-R * 0.55, -R * 0.75, -R * 0.2]} s={[R * 0.7, R * 0.55, R * 0.9]} ol={0.02} />
         </group>
       );
     case "pony":
       return (
         <group>
-          <P k="sphere" c={c} ink={ink} p={[-R * 0.08, R * 0.16, -R * 0.06]} s={[R * 2.1, R * 2.06, R * 2.04]} ol={0.02} />
+          <P k="sphere" c={c} ink={ink} p={[-R * 0.06, R * 0.36, -R * 0.26]} s={[R * 2.1, R * 1.6, R * 1.8]} ol={0.02} />
           <group position={[-R * 1.0, R * 0.25, 0]} rotation={[0, 0, 0.5 + Math.sin(frame * 0.2) * 0.12]}>
             <P k="capsule" a={[1]} c={c} ink={ink} p={[0, -R * 0.45, 0]} s={[R * 0.42, R * 0.45, R * 0.42]} ol={0.02} />
           </group>
@@ -45,7 +45,7 @@ const Hair: React.FC<{ style: string; c: string; R: number; ink: string; frame: 
     case "bun":
       return (
         <group>
-          <P k="sphere" c={c} ink={ink} p={[-R * 0.06, R * 0.14, -R * 0.08]} s={[R * 2.08, R * 2.04, R * 2.02]} ol={0.02} />
+          <P k="sphere" c={c} ink={ink} p={[-R * 0.05, R * 0.36, -R * 0.26]} s={[R * 2.08, R * 1.6, R * 1.8]} ol={0.02} />
           <P k="sphere" c={c} ink={ink} p={[-R * 0.2, R * 1.12, -R * 0.2]} s={R * 0.8} ol={0.02} />
         </group>
       );
@@ -59,14 +59,19 @@ const Hair: React.FC<{ style: string; c: string; R: number; ink: string; frame: 
     case "spiky":
       return (
         <group>
-          <P k="sphere" c={c} ink={ink} p={[-R * 0.05, R * 0.3, -R * 0.05]} s={[R * 2.06, R * 1.6, R * 2.04]} ol={0.02} />
+          <P k="sphere" c={c} ink={ink} p={[-R * 0.04, R * 0.45, -R * 0.22]} s={[R * 2.06, R * 1.45, R * 1.8]} ol={0.02} />
           {[-0.6, -0.2, 0.2, 0.6].map((u, i) => (
             <P key={i} k="cone" c={c} ink={ink} p={[u * R, R * 1.05, 0]} r={[0, 0, -u * 0.6]} s={[R * 0.4, R * 0.6, R * 0.4]} ol={0.015} />
           ))}
         </group>
       );
-    default: // short
-      return <P k="sphere" c={c} ink={ink} p={[-R * 0.06, R * 0.22, -R * 0.05]} s={[R * 2.08, R * 1.75, R * 2.04]} ol={0.02} />;
+    default: // short: a cap of hair on the top and back of the head, the face stays clear
+      return (
+        <group>
+          <P k="sphere" c={c} ink={ink} p={[-R * 0.04, R * 0.42, -R * 0.22]} s={[R * 2.06, R * 1.5, R * 1.8]} ol={0.02} />
+          <P k="sphere" c={c} ink={ink} p={[R * 0.2, R * 0.78, R * 0.35]} r={[0.5, 0, -0.3]} s={[R * 0.9, R * 0.35, R * 0.7]} ol={0.015} />
+        </group>
+      );
   }
 };
 
@@ -97,7 +102,7 @@ const human = (B: Build): React.FC<Rig3DProps> => ({ col, pose, expr, ph, blink,
   const shY = hipY + B.torsoH * 0.88;
   const arm = (a: number, z: number) => (
     <group position={[0, shY, z]}>
-      <Limb a={a} L={B.armL} w={B.limbW} c={col.sleeve ?? shirt} ink={ink}>
+      <Limb a={a} L={B.armL} w={B.limbW} c={col.sleeve ?? (col.dress ? skin : shirt)} ink={ink}>
         <P k="sphere" c={skin} ink={ink} s={B.limbW * 2.2} ol={0.018} />
       </Limb>
     </group>
@@ -134,7 +139,8 @@ const human = (B: Build): React.FC<Rig3DProps> => ({ col, pose, expr, ph, blink,
       {arm(ar.fa, B.torsoW * 0.55)}
     </group>
   );
-  return lie ? <group position={[-0.05, 0.12, 0]} rotation={[0, 0, Math.PI / 2]}>{body}</group> : body;
+  void lie;   // lying down: the engine's r track turns the whole actor (rotating here too stood them on their head)
+  return body;
 };
 
 export const Kid = human(KID);

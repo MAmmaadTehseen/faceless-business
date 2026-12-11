@@ -12,7 +12,7 @@
  "set": "living",
  "weather": "sun",
  "start": {
-  "pepper": "sofa_left",
+  "pepper": "sofa",
   "biscuit": "rug",
   "zoe": "right",
   "sal": "left",
@@ -21,7 +21,7 @@
  },
  "beats": [
   {
-   "what": "Pepper owns the sofa; Biscuit wants up",
+   "what": "Pepper owns the sofa; Biscuit begs to come up",
    "actions": [
     {
      "verb": "react",
@@ -31,10 +31,11 @@
      "dur": 0.9
     },
     {
-     "verb": "jump",
+     "verb": "react",
      "actor": "biscuit",
-     "to": "sofa_right",
-     "expr": "happy"
+     "expr": "happy",
+     "pose": "celebrate",
+     "dur": 0.9
     },
     {
      "verb": "react",
