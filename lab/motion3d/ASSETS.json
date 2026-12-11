@@ -1,0 +1,131 @@
+{
+ "_note": "Asset manifest for the Launch3D real-motion shot library (motion/src/lab/launch3d). Every texture is NASA imagery: not copyrighted in the US and usable commercially; NASA media guidelines ask that NASA insignia/logos are not used prominently and that nothing implies NASA endorsement, so the video carries no NASA logo, no meatball/worm, no flags or lettering on the vehicle, and no 'NASA presents' style claims. Downloads happen on the GitHub runner (lab/motion3d/assets.py); sha256 is verified when pinned, otherwise recorded in the run's manifest.json.",
+ "textures": [
+  {
+   "name": "earth_day",
+   "file": "earth_day.jpg",
+   "size": [
+    4096,
+    2048
+   ],
+   "quality": 88,
+   "sources": [
+    {
+     "url": "https://svs.gsfc.nasa.gov/vis/a000000/a003600/a003615/flat_earth_Largest_still.0330.jpg",
+     "sha256": "5ea6b68a4412421cae11711ae4fec1a7b1f2dbd7265c0c3004d487a03c43be9a",
+     "licence": "NASA Scientific Visualization Studio item 3615 (Blue Marble: land surface, ocean colour, sea ice and clouds), public domain NASA imagery",
+     "credit": "NASA Goddard Space Flight Center / Scientific Visualization Studio; Blue Marble data by Reto Stockli"
+    },
+    {
+     "url": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/Images%20and%20Textures/Earth%20(A)/Earth%20(A).jpg",
+     "sha256": "5e18afce2860f02a215c09954fff5d3d1ca140cafa26c368d24d7636dd6705a7",
+     "licence": "NASA 3D Resources (github.com/nasa/NASA-3D-Resources), public domain NASA imagery",
+     "credit": "NASA"
+    }
+   ]
+  },
+  {
+   "name": "earth_clouds",
+   "file": "earth_clouds.jpg",
+   "size": [
+    2048,
+    1024
+   ],
+   "gray": true,
+   "optional": true,
+   "sources": [],
+   "_why": "Clouds are already in the SVS Blue Marble still; eoimages.gsfc.nasa.gov is unreachable from GitHub runners, so this layer is left blank on purpose."
+  },
+  {
+   "name": "moon_color",
+   "file": "moon_color.jpg",
+   "size": [
+    4096,
+    2048
+   ],
+   "quality": 88,
+   "sources": [
+    {
+     "url": "https://svs.gsfc.nasa.gov/vis/a000000/a004700/a004720/lroc_color_poles_4k.tif",
+     "sha256": "918649a7f8ed2f1329b2cd95bb0d25483befdcb60ae1a66db681a637cc21344f",
+     "licence": "NASA Scientific Visualization Studio, CGI Moon Kit (LRO LROC WAC colour mosaic), public domain NASA imagery",
+     "credit": "NASA's Scientific Visualization Studio (Ernie Wright), LRO LROC/LOLA teams"
+    }
+   ]
+  },
+  {
+   "name": "moon_height",
+   "file": "moon_height.jpg",
+   "size": [
+    1024,
+    512
+   ],
+   "gray": true,
+   "quality": 92,
+   "sources": [
+    {
+     "url": "https://svs.gsfc.nasa.gov/vis/a000000/a004700/a004720/ldem_3_8bit.jpg",
+     "sha256": "6d93f887e7d8bedfe35ab89ba785e5e3ca12381bd092a5e6abe2c707dda8bb98",
+     "licence": "NASA Scientific Visualization Studio, CGI Moon Kit (LRO LOLA elevation), public domain NASA imagery",
+     "credit": "NASA's Scientific Visualization Studio, LRO LOLA team"
+    }
+   ]
+  },
+  {
+   "name": "moon_patch_color",
+   "file": "moon_patch_color.jpg",
+   "quality": 90,
+   "crop_lonlat": [
+    30,
+    90,
+    -22,
+    22
+   ],
+   "sources": [
+    {
+     "url": "https://svs.gsfc.nasa.gov/vis/a000000/a004700/a004720/lroc_color_poles_16k.tif",
+     "licence": "NASA Scientific Visualization Studio, CGI Moon Kit (LRO LROC WAC colour mosaic, 16k), public domain NASA imagery",
+     "credit": "NASA's Scientific Visualization Studio, LRO LROC team",
+     "note": "sha256 pinned from GitHub run 48701017770",
+     "sha256": "dbff4356479764d89f9fd7722140043eddbc2cafbad4dec5950858e2df77ac54"
+    }
+   ]
+  },
+  {
+   "name": "moon_patch_height",
+   "file": "moon_patch_height.jpg",
+   "gray": true,
+   "bits16": true,
+   "quality": 95,
+   "crop_lonlat": [
+    30,
+    90,
+    -22,
+    22
+   ],
+   "sources": [
+    {
+     "url": "https://svs.gsfc.nasa.gov/vis/a000000/a004700/a004720/ldem_16_uint.tif",
+     "licence": "NASA Scientific Visualization Studio, CGI Moon Kit (LRO LOLA elevation, 16 pixels/degree), public domain NASA imagery",
+     "credit": "NASA's Scientific Visualization Studio, LRO LOLA team",
+     "note": "sha256 pinned from GitHub run 48701017770",
+     "sha256": "45a2b32d56e81ed30db07fead8abc842b249b6511219d9ca2c53f81bc2dc5d62"
+    }
+   ]
+  }
+ ],
+ "procedural": [
+  "Saturn V (Apollo 8 configuration: S-IC with five F-1s, S-II with five J-2s, S-IVB, IU, SLA, CSM, launch escape tower) built in code from published dimensions: motion/src/lab/launch3d/Saturn.tsx. Own work, no third-party model.",
+  "Apollo command/service module, command module, three ringsail main parachutes: Saturn.tsx (own work).",
+  "Launch tower swing arms, mobile launcher deck: Truss.tsx / shots.tsx (own work).",
+  "Smoke, fire, ice, spray particles; exhaust plume, sky, ocean, star field and ray-traced planet/moon shaders: fx.tsx + util.ts (own work, canvas-generated sprites).",
+  "Sound effects (rumble, whooshes, hits, splash): synthesised in code (lab/motion3d/make_launch.py, lab/kit/audio.py). Narration: Kokoro-82M (Apache-2.0) voice af_heart."
+ ],
+ "rejected": [
+  {
+   "url": "https://github.com/nasa/NASA-3D-Resources/blob/master/3D%20Models/Saturn%20V/Saturn%20V.glb",
+   "sha256": "6c44497bce54ee0b09d0edb8e33a6f484762a320dab1c54b383e434f5bba06b5",
+   "why": "Public domain and small (0.9 MB), but the livery is fictional (a blue band with US flags and 'USA'/'UNITED STATES' lettering, no Apollo 8 roll pattern) and the stages are one mesh, so staging could not be animated. Replaced by the procedural model."
+  }
+ ]
+}

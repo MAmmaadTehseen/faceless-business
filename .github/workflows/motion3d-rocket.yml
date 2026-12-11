@@ -1,0 +1,104 @@
+name: motion3d-rocket
+# Real-motion 3D showcase Short (Escape Velocity, Apollo 8): samples only. NOTHING is posted, no database, no model calls,
+# no paid service. Runs on GitHub, never on the laptop. Push trigger limited to this branch.
+# The cinematic pass (shadows, image lighting, bloom, grade) costs ~2.5 s/frame on a 4-vCPU runner, so the frames are
+# split over three parallel jobs (each renders the same deterministic voice/props) and a join job stitches them.
+on:
+  push:
+    branches: ["claude/motion3d-rocket"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: motion3d-rocket
+  cancel-in-progress: true
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: true
+      matrix:
+        chunk: [0, 1, 2]
+    env:
+      HF_HOME: ${{ github.workspace }}/.hf
+      PYTHON_DOTENV_DISABLED: "1"
+      REMOTION_GL: swangle
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm, cache-dependency-path: motion/package-lock.json }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg espeak-ng fonts-dejavu-core >/dev/null
+      - name: Python packages
+        run: |
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q kokoro misaki soundfile numpy scipy pillow
+      - uses: actions/cache@v4
+        with: { path: .hf, key: motion3d-hf-v1 }
+      - name: Remotion + three
+        working-directory: motion
+        run: npm ci && npx remotion browser ensure
+      - name: Type check (informational)
+        if: matrix.chunk == 0
+        working-directory: motion
+        continue-on-error: true
+        run: npx tsc --noEmit -p . 2>&1 | grep -E "launch3d|Launch3D" | head -60 || true
+      - name: Assets (NASA public domain textures, pinned URLs)
+        run: python lab/motion3d/assets.py --manifest lab/out/launch3d/manifest.json
+      - name: Render slice
+        run: python lab/motion3d/make_launch.py --input lab/broll/inputs/ev1.json --out lab/out/launch3d --concurrency 3 --chunk ${{ matrix.chunk }} --chunks 3
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: "slice-${{ matrix.chunk }}"
+          retention-days: 3
+          path: |
+            lab/out/launch3d/chunk_*.mp4
+            lab/out/launch3d/mix.wav
+            lab/out/launch3d/report.json
+            lab/out/launch3d/shots.json
+            lab/out/launch3d/props.json
+            lab/out/launch3d/manifest.json
+            lab/out/launch3d/stills_sheet.jpg
+            lab/out/launch3d/stills/
+
+  join:
+    needs: render
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null && pip install -q numpy soundfile scipy pillow
+      - uses: actions/download-artifact@v4
+        with: { pattern: "slice-*", path: slices }
+      - name: Join
+        run: |
+          mkdir -p out
+          cp -r slices/slice-0/. out/ && cp -r slices/slice-2/stills slices/slice-2/stills_sheet.jpg out/ 2>/dev/null || true
+          for k in 0 1 2; do python -c "import json,sys; r=json.load(open(sys.argv[1])); print('slice', sys.argv[2], r.get('render_s'), 's')" slices/slice-$k/report.json $k; done
+          python lab/motion3d/make_launch.py --input lab/broll/inputs/ev1.json --out out --join slices/slice-0/chunk_0.mp4 slices/slice-1/chunk_1.mp4 slices/slice-2/chunk_2.mp4
+          python - <<'EOF'
+          import json
+          r = json.load(open("out/report.json"))
+          r["slice_render_s"] = [json.load(open(f"slices/slice-{k}/report.json")).get("render_s") for k in range(3)]
+          json.dump(r, open("out/report.json", "w"), indent=1)
+          print(r["slice_render_s"])
+          EOF
+      - uses: actions/upload-artifact@v4
+        with:
+          name: launch3d-apollo8
+          retention-days: 14
+          path: |
+            out/final.mp4
+            out/sheet.jpg
+            out/stills_sheet.jpg
+            out/stills/
+            out/report.json
+            out/shots.json
+            out/props.json
+            out/manifest.json
+            lab/motion3d/ASSETS.json

@@ -105,10 +105,13 @@ def main():
     import librosa
     import utmosv2
     from faster_whisper import WhisperModel
-    from audiobox_aesthetics.infer import initialize_predictor
-    aes = initialize_predictor()
-    from transformers import pipeline
-    detector = pipeline("audio-classification", model="MelodyMachine/Deepfake-audio-detection-V2", device=-1)
+    try:   # optional extras: a missing package must not stop the scoring
+        from audiobox_aesthetics.infer import initialize_predictor
+        aes = initialize_predictor()
+    except Exception as e:
+        print("aesthetics off:", e)
+        aes = lambda items: [{}]
+    detector = lambda path: []   # dropped: the open detector flagged nothing on modern TTS (round 3)
     try:
         mos_model = utmosv2.create_model(pretrained=True, device="cpu")
     except TypeError:

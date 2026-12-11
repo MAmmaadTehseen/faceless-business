@@ -15,6 +15,7 @@ import { Explain, ExplainProps } from "./lab/Explain";
 import { Chant, ChantProps } from "./lab/Chant";
 import { Broll, BrollProps } from "./lab/Broll";
 import { People3D, People3DProps } from "./lab/People3D";
+import { Launch3D, Launch3DProps } from "./lab/Launch3D";
 import { Brand, FPS } from "./lib";
 
 const BRAND_TW: Brand = { accent: [231, 196, 122], bg: [14, 18, 26] };
@@ -180,6 +181,20 @@ export const RemotionRoot: React.FC = () => {
         height={1920}
         durationInFrames={30}
         defaultProps={{ frames: 30 } as unknown as People3DProps}
+        calculateMetadata={({ props }) => ({ durationInFrames: Math.max(1, props.frames ?? 30) })}
+      />
+      <Composition
+        id="Launch3D"
+        component={Launch3D}
+        fps={FPS}
+        width={1080}
+        height={1920}
+        durationInFrames={30}
+        defaultProps={{
+          frames: 9 * 60, seed: "launch3d", accent: "#22D3EE", captions: [], callouts: [], cap: { y: 1300, size: 84 },
+          shots: ["ignition", "tower", "ascent", "staging", "orbit", "translunar", "lunarorbit", "earthrise", "splashdown"]
+            .map((kind, i) => ({ kind, from: i * 60, to: (i + 1) * 60 })),
+        } as Launch3DProps}
         calculateMetadata={({ props }) => ({ durationInFrames: Math.max(1, props.frames ?? 30) })}
       />
       <Composition
