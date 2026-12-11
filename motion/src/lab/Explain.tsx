@@ -150,15 +150,38 @@ const PartView: React.FC<{ part: Part; p: ExplainProps; f: number }> = ({ part, 
       );
     }
     case "bignum": {
+      // growth sprint A review: a 4-5 s number card read as a still frame. The value is drawn here (own text): it slams
+      // in, then zooms and tilts slowly for the whole beat while a gauge ring fills around it and sparks rise.
       const u = easeOutCubic(prog(lf, 6, 18));
       const cx = p.stage.x + (p.stage.w - 136) / 2 + 52;
       const sweep = ((lf % 50) / 50) * 360 * u;   // a light runs along the underline: the card is never frozen
+      const dur = Math.max(1, part.to - part.from);
+      const cy = part.y - part.size * 0.35;
+      const slam = 1.12 - 0.12 * easeOutBack(prog(lf, 0, 8), 2.0);
+      const zoom = slam * (0.98 + 0.06 * easeOutCubic(prog(lf, 8, dur)));   // fit width 800 of 864: 1.04 stays inside
+      const tilt = 1.2 * Math.sin(lf / 16);
+      const gauge = clamp01((lf - 6) / Math.max(1, dur - 12));
+      const R = part.size * 1.15, circ = 2 * Math.PI * R;
+      const vt = p.texts.find((x) => x.id.endsWith("val") && x.from === part.from && x.own);
       return (
         <g>
-          {[0, 1, 2].map((k) => <circle key={k} cx={cx} cy={part.y - part.size * 0.35} r={part.size * (0.9 + 0.25 * k) + 6 * Math.sin(lf / 12 + k)}
+          {[0, 1, 2].map((k) => <circle key={k} cx={cx} cy={cy} r={part.size * (0.9 + 0.25 * k) + 6 * Math.sin(lf / 12 + k)}
             fill="none" stroke={rgba(p.accent, 0.08 - 0.02 * k)} strokeWidth={10} />)}
+          <circle cx={cx} cy={cy} r={R} fill="none" stroke={rgba(p.accent, 0.5)} strokeWidth={14} strokeLinecap="round"
+            strokeDasharray={`${circ * gauge} ${circ}`} transform={`rotate(-90 ${cx} ${cy})`} />
+          {Array.from({ length: 9 }, (_, k) => {
+            const ph = ((lf + k * 17) % 60) / 60;
+            const sx = cx + (k - 4) * 92 + 14 * Math.sin(lf / 9 + k);
+            return <circle key={`s${k}`} cx={sx} cy={part.y + 20 - ph * 360} r={5 + (k % 3) * 2} fill={rgba(k % 2 ? "#F5F7FA" : p.accent, 0.5 * (1 - ph) * u)} />;
+          })}
           <rect x={cx - 180 * u} y={part.y + 34} width={360 * u} height={12} rx={6} fill={p.accent} />
           <rect x={cx - 180 + sweep} y={part.y + 34} width={36 * u} height={12} rx={6} fill={rgba("#FFFFFF", 0.55)} />
+          {vt ? (
+            <g transform={`translate(${vt.x} ${cy}) rotate(${tilt}) scale(${zoom}) translate(${-vt.x} ${-cy})`}>
+              <text x={vt.x} y={vt.y} fontFamily={FONT} fontWeight={800} fontSize={vt.size} fill={fillOf(vt.fill, p)} textAnchor="middle"
+                stroke={C.ink} strokeWidth={8} strokeLinejoin="round" paintOrder="stroke">{vt.t}</text>
+            </g>
+          ) : null}
         </g>
       );
     }

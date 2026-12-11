@@ -506,6 +506,17 @@ def split_long_beats(d: dict, max_beats: int = 8) -> None:
         i += 1
 
 
+def badge_ok(d: dict, badge: str) -> bool:
+    """The hook sticker never spoils the answer (growth sprint A review: World in Numbers showed '1,611 h' in the first
+    second of 'Who works longer hours, Japan or the UK?'). It shows only on a statement hook whose own sentence says
+    that number; a question hook, or a number first said later as the payoff, gets no sticker."""
+    say = (d.get("beats") or [{}])[0].get("say", "").strip()
+    if say.endswith("?") or str(d.get("hook_title", "")).strip().endswith("?"):
+        return False
+    digits = re.sub(r"\D", "", badge)
+    return bool(digits) and digits in {re.sub(r"\D", "", n) for n in re.findall(r"\d[\d,.]*", say)}
+
+
 def part_geometry(L: Layout, i: int, v: dict, d: dict, show: tuple[int, int], tail_to: int) -> dict:
     """Geometry for beat i's visual. Text goes into L; returns the drawing data for Explain.tsx."""
     S = STAGE
@@ -523,7 +534,7 @@ def part_geometry(L: Layout, i: int, v: dict, d: dict, show: tuple[int, int], ta
             nb = L.block(f"b{i}nc", v["namecard"].upper(), cx, top + size * 0.32, 720, 2, range(120, 59, -6), fill="accent",
                          show=show, what=what + " name card")
             g["box"] = {"x": cx - 380, "y": top + size * 0.32 - 60, "w": 760, "h": round(nb - (top + size * 0.32) + 120, 1)}
-        if t == "hook" and v.get("badge"):   # frame 0 shows the most surprising number as a sticker on the picture
+        if t == "hook" and v.get("badge") and badge_ok(d, v["badge"]):   # the hook's own number as a sticker on the picture
             bs = fit(v["badge"], 360, 1, range(84, 47, -4)) or (48, [v["badge"]])
             bw = tw(v["badge"], bs[0]) + 56
             g["badge"] = {"x": round(min(TEXT_X1 - 20 - bw, cx + size * 0.12), 1),
@@ -542,7 +553,8 @@ def part_geometry(L: Layout, i: int, v: dict, d: dict, show: tuple[int, int], ta
         s = r[0]
         g["value"], g["size"], g["y"] = val, s, S["y"] + 380
         L.texts.append({"id": f"b{i}val", "t": val, "x": cx, "y": S["y"] + 380, "size": s, "fill": "accent", "anchor": "middle",
-                        "box": "stage", "from": show[0], "to": show[1], "ar": False, "dyn": True})
+                        "box": "stage", "from": show[0], "to": show[1], "ar": False, "dyn": True,
+                        "own": True})   # drawn by Explain.tsx: slams in and keeps moving, never a still card
         L.block(f"b{i}lab", v.__setitem__("label", shorten(v["label"], 800, 3, range(60, 37, -4))) or v["label"], cx, S["y"] + 470, 800, 3, range(60, 37, -4), show=show, what=what + " label")
     elif t in ("compare", "scale"):
         a, b = v["a"], v["b"]

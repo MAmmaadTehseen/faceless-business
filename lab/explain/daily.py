@@ -57,7 +57,7 @@ CTA = {"worldinnumbers": "Follow for more comparisons.",
        "escapevelocity": "Follow for more space."}
 
 PART_DOC = """Visual PART types (one per beat; every text short):
-- hook: {"type":"hook","icon":NAME,"badge":"<= 12 chars: the Short's most surprising number from the facts, e.g. '24 bn km'"} (beat 1 only; the head plate already shows hook_title; the badge is a sticker on the picture so frame 0 already shows the number)
+- hook: {"type":"hook","icon":NAME,"badge":"<= 12 chars: the Short's most surprising number from the facts, e.g. '24 bn km'"} (beat 1 only; the head plate already shows hook_title; the badge is a sticker on the picture, shown only when beat 1's own sentence says that number and is not a question, so it never gives away the answer)
 - icon: {"type":"icon","icon":NAME,"label":"<= 28 chars"}
 - bignum: {"type":"bignum","value":"<= 9 chars, e.g. '8,849 m' or '1,200'","label":"<= 45 chars"}
 - compare: {"type":"compare","unit":"<= 24 chars","year":"e.g. '2023' or ''","a":{"label":"<= 14 chars","value":NUMBER,"display":"<= 9 chars"},"b":{...}}
@@ -376,7 +376,7 @@ def write_beats(cli, key, cfg, text, topic, facts, q, strict) -> dict:
               "companion as a figure; people beats are only for everyday good manners. Say 'peace be upon him' after the "
               "Prophet's name if you mention him.")
 
-    beats = step_fb(cli, "beats", p, BEATS_SCHEMA, max_tokens=9000, check=beats_check(key, cfg, facts, q))
+    beats = with_fixes(step_fb(cli, "beats", p, BEATS_SCHEMA, max_tokens=9000, check=beats_check(key, cfg, facts, q)), key)
     # free pre-render check: the on-screen question must be answered by the narration (the judge blocked a Hubble Short
     # whose headline asked 'why' and never said); one rewrite with the reason when it is not
     sch = {"type": "object", "required": ["delivers", "why"], "properties": {"delivers": {"type": "boolean"}, "why": {"type": "string"}}}
@@ -390,9 +390,9 @@ def write_beats(cli, key, cfg, text, topic, facts, q, strict) -> dict:
         return beats
     if v["delivers"]:
         return beats
-    return step_fb(cli, "beats", p + f"\n\nA reviewer rejected your previous draft: {v['why']} Make the headline and title "
-                         "promise exactly what the narration delivers, or answer the question plainly.", BEATS_SCHEMA,
-                         max_tokens=7000, check=beats_check(key, cfg, facts, q))
+    return with_fixes(step_fb(cli, "beats", p + f"\n\nA reviewer rejected your previous draft: {v['why']} Make the headline and "
+                         "title promise exactly what the narration delivers, or answer the question plainly.", BEATS_SCHEMA,
+                         max_tokens=7000, check=beats_check(key, cfg, facts, q)), key)
 
 
 METRIC_WORDS = ("land", "total", "water", "surface", "nominal", "ppp", "per capita", "gdp", "population", "metro", "metropolitan",
@@ -428,6 +428,14 @@ def place_cta(o: dict, key: str) -> None:
             sents = [x for x in re.split(r"(?<=[.?!])\s+", b["say"].strip()) if x and not re.match(r"(?i)follow\b", x)]
             b["say"] = " ".join(sents)
     beats[-1]["say"] = (beats[-1]["say"] + " " + CTA[key]).strip()
+
+
+def with_fixes(o: dict, key: str) -> dict:
+    """The same free in-place fixes beats_check applied. json_step re-parses the model text before returning, so fixes
+    made inside a check are lost (sample run 48704171951: 'layout after icons' failed on the follow line)."""
+    humanize.clean_data(o)
+    place_cta(o, key)
+    return o
 
 
 def beats_check(key, cfg, facts, q, icon_names=None):
@@ -744,7 +752,8 @@ def repair(cli, key, cfg, text, d, facts, q, res) -> dict:
          f"one sentence (<= 10 words) with visual hook, last beat takeaway ending with exactly '{CTA[key]}'. {length_rule} "
          + titles.prompt_rules(key) + "\n"
          "Current data:\n" + json.dumps(cur, ensure_ascii=False))
-    return cli.json_step("repair", p, BEATS_SCHEMA, max_tokens=7000, check=beats_check(key, cfg, facts, q, set(d["icons"])))
+    return with_fixes(cli.json_step("repair", p, BEATS_SCHEMA, max_tokens=7000,
+                               check=beats_check(key, cfg, facts, q, set(d["icons"]))), d["channel"])
 
 
 def main():

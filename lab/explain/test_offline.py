@@ -259,4 +259,18 @@ for k in DY.FORMATS:
 pc = {"beats": [{"say": "Who works longer hours?"}, {"say": "Follow for more comparisons. So who really works longer?"}]}
 DY.place_cta(pc, "worldinnumbers")
 assert pc["beats"][-1]["say"] == "So who really works longer? Follow for more comparisons.", pc
+# json_step re-parses the reply, so the returned object needs the fixes again (run 48704171951)
+wf = DY.with_fixes({"beats": [{"say": "Hi."}, {"say": "Follow us. So who wins?"}]}, "worldinnumbers")
+assert wf["beats"][-1]["say"].endswith("So who wins? Follow for more comparisons."), wf
+# the hook sticker never spoils the answer (review of run 48704171951: '1,611 h' in the first second of a question hook)
+hb = json.loads(json.dumps(d))
+hb["beats"][0]["visual"] = {"type": "hook", "icon": "clock", "badge": "1,611 h"}
+L, parts, _ = EB.build_layout(hb, EB.channel_cfg("worldinnumbers"), [(i * 90, (i + 1) * 90) for i in range(len(hb["beats"]))], 900)
+assert not parts[0].get("badge") and not any(t["id"].endswith("badge") for t in L.texts), parts[0]
+assert EB.badge_ok({"hook_title": "Voyager 1 is far", "beats": [{"say": "Voyager 1 is 24 billion km away."}]}, "24 bn km")
+assert not EB.badge_ok({"hook_title": "Voyager 1 is far", "beats": [{"say": "Voyager 1 is very far away."}]}, "24 bn km")
+assert not EB.badge_ok({"hook_title": "How far is Voyager?", "beats": [{"say": "Voyager is 24 billion km away?"}]}, "24 bn km")
+# the bignum value is drawn (and moved) by Explain.tsx, but still measured by the fit check
+bn = [t for t in L.texts if t["id"].endswith("val") and t.get("dyn")]
+assert bn and all(t.get("own") for t in bn), bn
 print("growth sprint A tests ok")
