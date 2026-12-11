@@ -1,0 +1,93 @@
+name: publish-held
+# Hold mode (scripts/lab_hold.py): post ONE Short that daily-shorts.yml held for owner review, after the owner approved it.
+# Downloads artifact held-<channel>-<run id> and runs the normal publish step (YouTube public + Facebook Reel; Instagram
+# only when not paused: setting instagram_paused and its guards apply). Then marks it posted in setting lab_held.
+run-name: publish held ${{ inputs.channel }} from run ${{ inputs.run_id }}
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "daily-shorts run id that held the Short"
+        required: true
+      channel:
+        description: "Channel of the held Short"
+        type: choice
+        options: [tentongues, escapevelocity, worldinnumbers, howitworksdrawn, hiddenpowers, whereitallbegan, islamheritage]
+concurrency:
+  group: publish-held
+  cancel-in-progress: false
+permissions:
+  contents: read
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+      YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+      YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+      META_APP_ID: ${{ secrets.META_APP_ID }}
+      META_APP_SECRET: ${{ secrets.META_APP_SECRET }}
+      IG_APP_ID: ${{ secrets.IG_APP_ID }}
+      JARVIS_WEBHOOK_URL: ${{ secrets.JARVIS_WEBHOOK_URL }}
+      JARVIS_WEBHOOK_SECRET: ${{ secrets.JARVIS_WEBHOOK_SECRET }}
+      GH_TOKEN: ${{ github.token }}
+      STOCKPILE_BACKEND: ${{ vars.STOCKPILE_BACKEND || 'drive' }}
+      PYTHON_DOTENV_DISABLED: "1"
+      CH: ${{ inputs.channel }}
+      RUN: ${{ inputs.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Channel tokens
+        env:
+          YT: ${{ secrets[format('YT_REFRESH_TOKEN_{0}', inputs.channel)] }}
+          MT: ${{ secrets[format('META_ACCESS_TOKEN_{0}', inputs.channel)] }}
+          PG: ${{ secrets[format('META_PAGE_ID_{0}', inputs.channel)] }}
+          IU: ${{ secrets[format('META_IG_USER_ID_{0}', inputs.channel)] }}
+          IT: ${{ secrets[format('IG_ACCESS_TOKEN_{0}', inputs.channel)] }}
+        run: |
+          KEY=$(echo "$CH" | tr a-z A-Z)
+          if [ -z "$YT" ]; then echo "::error::YT_REFRESH_TOKEN_$KEY not set"; exit 1; fi
+          { echo "YT_REFRESH_TOKEN_$KEY=$YT"; echo "META_ACCESS_TOKEN_$KEY=$MT"; echo "META_PAGE_ID_$KEY=$PG"
+            echo "META_IG_USER_ID_$KEY=$IU"; echo "IG_ACCESS_TOKEN_$KEY=$IT"; } >> "$GITHUB_ENV"
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - name: Still held? (never post one twice)
+        run: |
+          pip install -q supabase
+          S=$(python scripts/lab_hold.py status --run "$RUN" --channel "$CH")
+          echo "lab_held status: $S"
+          if [ "$S" != held ]; then echo "::error::run $RUN $CH is '$S' in lab_held, not 'held': not posting"; exit 1; fi
+      - name: Download the held Short
+        run: gh run download "$RUN" -n "held-$CH-$RUN" -D held
+      - name: Join the tailnet (home-server media store)
+        if: vars.STOCKPILE_BACKEND == 'homelab'
+        continue-on-error: true
+        uses: tailscale/github-action@v3
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+      - name: Home-server SSH key
+        if: vars.STOCKPILE_BACKEND == 'homelab'
+        env:
+          HOMELAB_SSH_KEY: ${{ secrets.HOMELAB_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh && printf '%s\n' "$HOMELAB_SSH_KEY" > ~/.ssh/homelab_ci && chmod 600 ~/.ssh/homelab_ci
+          echo "HOMELAB_SSH_KEY_FILE=$HOME/.ssh/homelab_ci" >> "$GITHUB_ENV"
+      - name: System packages (ffmpeg)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Python packages
+        run: pip install -r requirements.txt
+      - name: Post (normal publish step; lab_paused, Facebook slots and Instagram guards apply)
+        run: |
+          mapfile -t ARGS < <(python -c "
+          import json
+          a = json.load(open('held/publish_args.json'))['args']
+          for i, x in enumerate(a):
+              print('held/' + x if i and a[i - 1] in ('--video', '--data', '--result') else x)")
+          PYTHONPATH=. python scripts/publish_lab_short.py "${ARGS[@]}"
+      - name: Mark posted in lab_held
+        run: python scripts/lab_hold.py mark --run "$RUN" --channel "$CH" --status posted

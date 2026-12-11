@@ -1,6 +1,9 @@
 name: daily-shorts
 # New-style Shorts (lab styles, branch shorts-test): make -> automatic checks -> AI judge -> post publicly.
 # A Short that fails any check is never posted; that slot is skipped. Kill switch: setting lab_paused = true.
+# HOLD MODE (repo variable LAB_HOLD_MODE=true or setting lab_hold_mode=true, scripts/lab_hold.py): paid steps run on free
+# LunaRoute models, same thresholds; a passing Short is NOT posted but uploaded as artifact held-<channel>-<run id> and
+# listed in setting lab_held. The owner posts an approved one with publish-held.yml.
 run-name: daily shorts ${{ github.run_id }}
 on:
   schedule:
@@ -72,7 +75,7 @@ jobs:
     needs: guard
     if: needs.guard.outputs.proceed == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: ${{ vars.LAB_HOLD_MODE == 'true' && 90 || 60 }}
     strategy:
       fail-fast: false
       max-parallel: 3
@@ -104,6 +107,7 @@ jobs:
       PYTHON_DOTENV_DISABLED: "1"
       HF_HOME: ${{ github.workspace }}/.hf
       PIPER_VOICES_DIR: ${{ github.workspace }}/.piper
+      LAB_HOLD_MODE: ${{ vars.LAB_HOLD_MODE }}
     steps:
       - if: github.event_name == 'workflow_dispatch' && inputs.channel && inputs.channel != 'all' && inputs.channel != matrix.channel
         run: echo "SKIP_CHANNEL=1" >> "$GITHUB_ENV"
@@ -144,13 +148,17 @@ jobs:
         with: { python-version: "3.12", cache: pip }
       - uses: actions/setup-node@v4
         with: { node-version: "22", cache: npm, cache-dependency-path: lab-src/motion/package-lock.json }
+      - name: Hold mode (free models, no automatic posting)
+        if: env.SKIP_CHANNEL != '1'
+        run: |
+          pip install -q supabase
+          python scripts/lab_hold.py env --style "${{ matrix.style }}"
       - name: Budget and pause check
         if: env.SKIP_CHANNEL != '1'
         env:
           SLOT: ${{ needs.guard.outputs.schedule }}
         run: |
-          pip install -q supabase
-          python scripts/lab_budget.py check --channel "${{ matrix.channel }}" --slot "$([ "$SLOT" = tt ] && echo eve || echo "$SLOT")" ${{ inputs.ignore_budget && '--ignore-budget' || '' }}
+          python scripts/lab_budget.py check --channel "${{ matrix.channel }}" --slot "$([ "$SLOT" = tt ] && echo eve || echo "$SLOT")" ${{ inputs.ignore_budget && '--ignore-budget' || '' }} $([ "$LAB_HOLD" = 1 ] && echo --hold)
       - name: System packages (ffmpeg, espeak-ng, Noto fonts)
         if: env.SKIP_CHANNEL != '1'
         timeout-minutes: 25
@@ -219,7 +227,7 @@ jobs:
             python scripts/lab_budget.py skip --channel "$CH" --result "lab-src/lab/out/$STYLE-$RID/result.json" --run "${{ github.run_id }}" || true
           fi
       - name: Post publicly
-        if: env.SKIP_CHANNEL != '1' && steps.make.outputs.passed == '1' && !inputs.dry_run
+        if: env.SKIP_CHANNEL != '1' && steps.make.outputs.passed == '1' && !inputs.dry_run && env.LAB_HOLD != '1'
         env:
           CH: ${{ matrix.channel }}
           RID: ${{ matrix.channel }}-${{ github.run_id }}
@@ -229,6 +237,19 @@ jobs:
           D=lab-src/lab/out/$STYLE-$RID
           PYTHONPATH=. python scripts/publish_lab_short.py --channel "$CH" --video "$D/final.mp4" \
             --data "lab-src/lab/$STYLE/$RID.json" --result "$D/result.json" --review-first "$REVIEW"
+      - name: Hold for owner review (hold mode)
+        if: env.SKIP_CHANNEL != '1' && steps.make.outputs.passed == '1' && !inputs.dry_run && env.LAB_HOLD == '1'
+        id: hold
+        run: |
+          python scripts/lab_hold.py bundle --channel "${{ matrix.channel }}" --style "${{ matrix.style }}" \
+            --rid "${{ matrix.channel }}-${{ github.run_id }}" --run "${{ github.run_id }}" --review "${{ matrix.review }}" --out held
+      - name: Upload the held Short
+        if: steps.hold.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: held-${{ matrix.channel }}-${{ github.run_id }}
+          path: held/
+          retention-days: 14
       - name: Remember used words/topics (no new run is started by this push)
         # Chant also runs on failure so lab/chant/failed.json (words that failed checks) is kept and never re-picked.
         if: always() && env.SKIP_CHANNEL != '1' && steps.make.outcome != 'skipped' && (steps.make.outputs.passed == '1' || matrix.style == 'chant')

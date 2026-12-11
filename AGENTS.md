@@ -535,6 +535,11 @@ The old pipeline (produce/shorts/words) is paused (setting `pipeline_paused`). P
   (`scripts/lab_budget.py`; ~0.33 USD per Short incl. repair, so ~8-9 Shorts/day). Every lab model call
   is logged to `costs` with step `lab_*`. Comments have their own ~10 USD/month; development spend is separate.
   Kill switch: setting `lab_paused` = true.
+- HOLD MODE (owner 2026-12-11, Anthropic credit out until ~2026-12-14): repo variable `LAB_HOLD_MODE=true` (or setting
+  `lab_hold_mode` true) routes every anthropic step to LunaRoute (`scripts/lab_hold.py` ROUTES: glm-5.3 text, muse-spark-open
+  judge and Ten Tongues verify at 8000 tokens + 1 retry; thresholds unchanged), skips the USD budget share (daily caps stay),
+  and NEVER posts: a passing Short becomes artifact `held-<channel>-<run id>` (14 days) + an entry in setting `lab_held`.
+  Owner posts an approved one: `gh workflow run publish-held.yml -f run_id=<id> -f channel=<key>`. Off: `gh variable set LAB_HOLD_MODE --body false`.
 - Viewer topic ideas: setting `topic_suggestions_<key>` (written by engage; statuses new/used/dismissed);
   the engines try 'new' ones first, still fully fact-checked.
 - Outside watchdog: `.github/workflows/watchdog.yml` + `scripts/watchdog.py` daily 04:00 UTC: home server

@@ -78,17 +78,19 @@ def decide(spent_today: float, budget: float, slot: str, now: datetime, run_usd:
     return True, f"{slot}: ok ({spent_today:.2f} of today's {share:.2f} USD)"
 
 
-def check(slot: str, ignore_budget: bool = False, channel: str | None = None) -> int:
+def check(slot: str, ignore_budget: bool = False, channel: str | None = None, hold: bool = False) -> int:
     sb, now = client(), datetime.now(timezone.utc)
     spent, budget = day_spend(sb, now), float(setting(sb, "shorts_budget_usd", 90))
     ok, why = decide(spent, budget, slot, now, TT_RUN_USD if channel == "tentongues" else RUN_USD)
+    if hold:   # hold mode (scripts/lab_hold.py): every step runs on free LunaRoute, so the USD share cannot be spent
+        ok, why = True, f"{slot}: hold mode, no Claude spend (USD share not checked)"
     if ok and channel:
         caps = {**DEFAULT_DAILY_MAX, **(setting(sb, "lab_channel_daily_max", {}) or {})}
         cap = int(caps.get(channel, DEFAULT_EXPLAIN_MAX))
         runs = channel_runs_today(sb, channel, now)
         if runs >= cap:
             ok, why = False, f"{slot}: {channel} already ran {runs} of its {cap} Shorts today"
-        elif channel != "tentongues":
+        elif channel != "tentongues" and not hold:
             reserve = float(setting(sb, "lab_tt_reserve_usd", 0.6))
             if spent + RUN_USD > daily_share(budget, now) - reserve:
                 ok, why = False, f"{slot}: rest of today's share is reserved for Ten Tongues ({spent:.2f} spent)"
@@ -150,6 +152,7 @@ def main() -> int:
     c.add_argument("--slot", choices=["am", "pm", "eve"], required=True)
     c.add_argument("--channel", help="apply per-channel daily caps and the Ten Tongues reserve")
     c.add_argument("--ignore-budget", action="store_true", help="owner-requested retry; lab_paused still applies")
+    c.add_argument("--hold", action="store_true", help="hold mode: free models only; daily caps and lab_paused still apply")
     lg = sub.add_parser("log")
     lg.add_argument("--channel", required=True)
     lg.add_argument("--costs", type=Path, required=True)
@@ -162,7 +165,7 @@ def main() -> int:
     a = ap.parse_args()
     if a.cmd == "skip":
         return log_skip(a.channel, a.result, a.run)
-    return check(a.slot, a.ignore_budget, a.channel) if a.cmd == "check" else log_costs(a.channel, a.costs, a.content_id, a.dev)
+    return check(a.slot, a.ignore_budget, a.channel, a.hold) if a.cmd == "check" else log_costs(a.channel, a.costs, a.content_id, a.dev)
 
 
 if __name__ == "__main__":
