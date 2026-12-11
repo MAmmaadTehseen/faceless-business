@@ -278,6 +278,10 @@ def build_and_judge(cli: Client, S: dict, ep: dict, out: Path, res: dict, tag: s
     res[f"judge_{tag}"] = j
     res[f"checks_{tag}"] = {k: v["value"] for k, v in info["checks"].items() if not k.startswith("_") and not v["ok"]}
     shutil.copyfile(out / "final.mp4", out / f"final_{tag}.mp4")
+    if (out / "short.mp4").exists():   # landscape series: keep the vertical Short of this attempt too
+        shutil.copyfile(out / "short.mp4", out / f"short_{tag}.mp4")
+    res.setdefault("render_seconds", 0)
+    res["render_seconds"] += info.get("render_seconds_short", 0)
     shutil.copyfile(out / "sheet_judge.jpg", out / f"sheet_{tag}.jpg")
     return j, info["checks"]
 
