@@ -37,8 +37,30 @@ def fb_configured() -> bool:
     return all(_current.env(k) for k in ("META_ACCESS_TOKEN", "META_PAGE_ID"))
 
 
+_ig_paused_cache: dict = {}
+
+
+def ig_paused(key: str | None = None) -> bool:
+    """Setting `instagram_paused`: true pauses every Instagram account, a list pauses those channel
+    keys. While paused nothing posts, replies or polls on Instagram (owner, 2026-12-11: new accounts
+    were locked for automated activity). Read once per process; unreadable settings count as paused."""
+    key = key or _current.key
+    if "v" not in _ig_paused_cache:
+        v = False
+        if os.getenv("SUPABASE_URL") or os.getenv("DB_BACKEND"):
+            try:
+                from ..db import DB
+                v = DB().setting("instagram_paused", False)
+            except Exception as e:
+                log.warning("instagram: could not read instagram_paused (%s); treating as paused", type(e).__name__)
+                v = True
+        _ig_paused_cache["v"] = v
+    v = _ig_paused_cache["v"]
+    return v is True or (isinstance(v, list) and key in v)
+
+
 def ig_configured() -> bool:
-    return bool(_current.env("META_IG_USER_ID") and _ig_tok())
+    return bool(_current.env("META_IG_USER_ID") and _ig_tok()) and not ig_paused()
 
 
 def configured() -> bool:
@@ -190,6 +212,8 @@ def _temporary_media_url(video: Path):
 
 def publish_instagram_reel(video: Path, caption: str, thumb_offset_ms: int = 2000) -> dict:
     """Publish a local file as a Reel through a temporary public link."""
+    if ig_paused():
+        raise RuntimeError(f"instagram paused for {_current.key} (setting instagram_paused)")
     ig = _current.env("META_IG_USER_ID")
     with _temporary_media_url(Path(video)) as url:
         r = _publish_response(requests.post(f"{IG}/{ig}/media", data={"media_type": "REELS", "video_url": url,
@@ -323,6 +347,8 @@ def fb_comments(video_id: str) -> list[dict]:
 
 
 def ig_reply(comment_id: str, text: str) -> str:
+    if ig_paused():
+        raise RuntimeError(f"instagram paused for {_current.key} (setting instagram_paused)")
     r = requests.post(f"{IG}/{comment_id}/replies", data={"message": text[:2200], "access_token": _ig_tok()}, timeout=30).json()
     if not r.get("id"):
         raise RuntimeError(f"instagram reply failed: {r.get('error', r)}")

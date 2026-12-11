@@ -173,6 +173,8 @@ def _send(db, channel, c, text, auto_like):
             raise QuotaWait()
         youtube.reply(root, text)
     elif c["platform"] == "instagram":
+        if meta.ig_paused(channel.key):
+            raise QuotaWait()  # Instagram paused: the reply waits as 'queued', no attempt used
         meta.ig_reply(root, text)
     elif c["platform"] == "facebook":
         meta.fb_reply(root, text)
@@ -369,7 +371,8 @@ def engage_channel(db, channel, draft=True):
         _save_attempts(db, attempts, start_attempts)
         return
     new = [c for c in db.select("comments", {"reply_status": "new"}, order="posted_at", desc=True, limit=500)
-           if c["publication_id"] in pub_ids][:60]
+           if c["publication_id"] in pub_ids
+           and not (c["platform"] == "instagram" and meta.ig_paused(channel.key))][:60]
     ctx, todo = [], []
     for c in new:
         item = {"id": c["id"], "platform": c["platform"], "author": c.get("author"), "comment": c["text"][:1500]}
