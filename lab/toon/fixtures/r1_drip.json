@@ -1,0 +1,219 @@
+{
+ "twists": [
+  "The kettle finally gets silence and sighs in relief — but the sigh IS a full kettle whistle, the loudest noise of the night, waking everything it just fought.",
+  "The cork plugs the tap so hard that pressure builds and the cork pops out like a champagne cork, ricocheting off the toaster, whose startled toast jump is louder than the drip ever was.",
+  "The tea towel over the tap makes the drip silent, but the dripping water fills the towel until it drops off and lands over the kettle's eyes, and it wanders the counter blind into the toaster."
+ ],
+ "title": "3 a.m. and the tap won't stop 💧",
+ "hook": "The kettle just wants to sleep; the tap drips on, cheerfully oblivious.",
+ "gags": [
+  "relief whistle",
+  "spoon ricochet",
+  "fix louder than the drip"
+ ],
+ "set": "counter",
+ "weather": "night",
+ "start": {
+  "kettle": "stove",
+  "tap": "tap",
+  "toaster": "toaster_spot",
+  "spoon": "stove",
+  "tea_towel": "sink"
+ },
+ "beats": [
+  {
+   "what": "The drip",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "kettle",
+     "expr": "sleepy",
+     "dur": 0.8
+    },
+    {
+     "verb": "sfx",
+     "name": "drip"
+    },
+    {
+     "verb": "react",
+     "actor": "kettle",
+     "expr": "shocked",
+     "dur": 1.0
+    },
+    {
+     "verb": "react",
+     "actor": "tap",
+     "expr": "happy",
+     "together": true,
+     "dur": 1.0
+    }
+   ]
+  },
+  {
+   "what": "Fix one: throw a spoon at it",
+   "actions": [
+    {
+     "verb": "grab",
+     "actor": "kettle",
+     "prop": "spoon",
+     "expr": "determined"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "kettle",
+     "to": "sink",
+     "gait": "sneak"
+    },
+    {
+     "verb": "throw",
+     "actor": "kettle",
+     "prop": "spoon",
+     "at": "tap"
+    },
+    {
+     "verb": "sfx",
+     "name": "clank"
+    },
+    {
+     "verb": "jump",
+     "actor": "toaster",
+     "expr": "shocked",
+     "together": true
+    },
+    {
+     "verb": "sfx",
+     "name": "toast_pop"
+    },
+    {
+     "verb": "react",
+     "actor": "kettle",
+     "expr": "angry",
+     "dur": 1.2
+    }
+   ]
+  },
+  {
+   "what": "Fix two: the tea towel",
+   "actions": [
+    {
+     "verb": "grab",
+     "actor": "kettle",
+     "prop": "tea_towel",
+     "expr": "determined"
+    },
+    {
+     "verb": "throw",
+     "actor": "kettle",
+     "prop": "tea_towel",
+     "at": "tap"
+    },
+    {
+     "verb": "sfx",
+     "name": "thud"
+    },
+    {
+     "verb": "pause",
+     "dur": 1.2
+    },
+    {
+     "verb": "react",
+     "actor": "kettle",
+     "expr": "smug",
+     "dur": 1.2
+    }
+   ]
+  },
+  {
+   "what": "Sweet silence",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "kettle",
+     "to": "stove"
+    },
+    {
+     "verb": "camera_zoom",
+     "target": "kettle",
+     "amount": 1.7
+    },
+    {
+     "verb": "pause",
+     "dur": 1.0
+    },
+    {
+     "verb": "react",
+     "actor": "kettle",
+     "expr": "happy",
+     "pose": "sit",
+     "dur": 1.6
+    },
+    {
+     "verb": "sfx",
+     "name": "kettle_whistle",
+     "together": true
+    }
+   ]
+  },
+  {
+   "what": "The whistle wakes the kitchen",
+   "actions": [
+    {
+     "verb": "camera_zoom",
+     "target": "wide"
+    },
+    {
+     "verb": "react",
+     "actor": "kettle",
+     "expr": "shocked",
+     "dur": 0.9
+    },
+    {
+     "verb": "react",
+     "actor": "toaster",
+     "expr": "shocked",
+     "together": true,
+     "dur": 0.9
+    },
+    {
+     "verb": "jump",
+     "actor": "toaster"
+    },
+    {
+     "verb": "sfx",
+     "name": "toast_pop"
+    },
+    {
+     "verb": "pause",
+     "dur": 0.8
+    }
+   ]
+  },
+  {
+   "what": "Button",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "kettle",
+     "expr": "sad",
+     "pose": "sit",
+     "dur": 1.8
+    },
+    {
+     "verb": "react",
+     "actor": "tap",
+     "expr": "happy",
+     "together": true,
+     "dur": 1.8
+    }
+   ]
+  }
+ ],
+ "description": "The kettle finally silences the tap, then ruins it with one relieved sigh. Silence is easy; staying quiet is the hard part.",
+ "hashtags": [
+  "#cartoon",
+  "#animation",
+  "#comedy",
+  "#cantsleep",
+  "#3am"
+ ]
+}

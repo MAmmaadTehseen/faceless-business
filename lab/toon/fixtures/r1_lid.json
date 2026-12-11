@@ -1,0 +1,293 @@
+{
+ "twists": [
+  "The gull can't open the heavy lid, so it grabs the ENTIRE kiosk and flies off — the security worked, the shop didn't.",
+  "The gull waits for the crab to lift the lid to serve, then dives — but there is no customer to show, so no.",
+  "The gull trades the crab a wooden fake-fry cone for the real one — too many props for one phone screen."
+ ],
+ "title": "The lid works. The kiosk leaves. 🦀",
+ "hook": "The crab proudly clamps a heavy metal lid over the fries; the gull studies it like a menu.",
+ "gags": [
+  "lid on fries",
+  "gull steals the whole kiosk",
+  "crash exposes the goods",
+  "wreckage lunch"
+ ],
+ "set": "kiosk",
+ "weather": "sun",
+ "start": {
+  "kiosk": "kiosk",
+  "crab": "counter",
+  "gull": "left",
+  "fries": "counter",
+  "lid": "roof"
+ },
+ "beats": [
+  {
+   "what": "The gull eyes the fries from the sand; the crab narrows its eyes back",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "gull",
+     "expr": "smug",
+     "dur": 1.2
+    },
+    {
+     "verb": "react",
+     "actor": "crab",
+     "expr": "suspicious",
+     "together": true,
+     "dur": 1.2
+    }
+   ]
+  },
+  {
+   "what": "The crab installs the gull-proof lid",
+   "actions": [
+    {
+     "verb": "jump",
+     "actor": "crab",
+     "to": "roof",
+     "expr": "determined"
+    },
+    {
+     "verb": "grab",
+     "actor": "crab",
+     "prop": "lid"
+    },
+    {
+     "verb": "jump",
+     "actor": "crab",
+     "to": "counter"
+    },
+    {
+     "verb": "place",
+     "actor": "crab",
+     "prop": "lid",
+     "to": "counter"
+    },
+    {
+     "verb": "sfx",
+     "name": "clank"
+    },
+    {
+     "verb": "react",
+     "actor": "crab",
+     "expr": "happy",
+     "pose": "celebrate",
+     "dur": 1.2
+    },
+    {
+     "verb": "react",
+     "actor": "gull",
+     "expr": "shocked",
+     "together": true,
+     "dur": 1.2
+    }
+   ]
+  },
+  {
+   "what": "The gull strolls over and examines the sealed counter",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "gull",
+     "to": "kiosk",
+     "expr": "neutral"
+    },
+    {
+     "verb": "react",
+     "actor": "gull",
+     "expr": "suspicious",
+     "dur": 1.0
+    },
+    {
+     "verb": "camera_zoom",
+     "target": "lid",
+     "amount": 1.8
+    },
+    {
+     "verb": "pause",
+     "dur": 0.8
+    },
+    {
+     "verb": "camera_zoom",
+     "target": "wide"
+    }
+   ]
+  },
+  {
+   "what": "The gull tries a jump at the lid — too heavy, no grip",
+   "actions": [
+    {
+     "verb": "jump",
+     "actor": "gull",
+     "expr": "determined"
+    },
+    {
+     "verb": "sfx",
+     "name": "boing"
+    },
+    {
+     "verb": "slip",
+     "actor": "gull"
+    },
+    {
+     "verb": "react",
+     "actor": "crab",
+     "expr": "smug",
+     "pose": "point",
+     "dur": 1.2
+    }
+   ]
+  },
+  {
+   "what": "The gull studies the kiosk itself; the crab gets a bad feeling",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "gull",
+     "expr": "smug",
+     "dur": 1.0
+    },
+    {
+     "verb": "camera_zoom",
+     "target": "gull",
+     "amount": 1.6
+    },
+    {
+     "verb": "react",
+     "actor": "crab",
+     "expr": "shocked",
+     "dur": 1.0
+    },
+    {
+     "verb": "sfx",
+     "name": "dun_dun"
+    },
+    {
+     "verb": "camera_zoom",
+     "target": "wide"
+    }
+   ]
+  },
+  {
+   "what": "The crab bails out; the gull grabs the whole kiosk",
+   "actions": [
+    {
+     "verb": "jump",
+     "actor": "crab",
+     "to": "kiosk",
+     "expr": "scared"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "crab",
+     "to": "left",
+     "gait": "run"
+    },
+    {
+     "verb": "grab",
+     "actor": "gull",
+     "prop": "kiosk"
+    },
+    {
+     "verb": "sfx",
+     "name": "whoosh"
+    },
+    {
+     "verb": "fly_to",
+     "actor": "gull",
+     "to": "sky"
+    },
+    {
+     "verb": "react",
+     "actor": "crab",
+     "expr": "shocked",
+     "pose": "point",
+     "dur": 1.2
+    }
+   ]
+  },
+  {
+   "what": "The gull drops the kiosk; it smashes on the sand",
+   "actions": [
+    {
+     "verb": "throw",
+     "actor": "gull",
+     "prop": "kiosk",
+     "at": "right"
+    },
+    {
+     "verb": "sfx",
+     "name": "crash"
+    },
+    {
+     "verb": "prop_break",
+     "prop": "kiosk",
+     "by": "gull"
+    },
+    {
+     "verb": "pause",
+     "dur": 0.8
+    },
+    {
+     "verb": "react",
+     "actor": "crab",
+     "expr": "sad",
+     "dur": 1.0
+    }
+   ]
+  },
+  {
+   "what": "Button: the gull lands and eats the fries out of the wreckage",
+   "actions": [
+    {
+     "verb": "fly_to",
+     "actor": "gull",
+     "to": "right",
+     "expr": "smug"
+    },
+    {
+     "verb": "grab",
+     "actor": "gull",
+     "prop": "fries"
+    },
+    {
+     "verb": "eat",
+     "actor": "gull",
+     "prop": "fries"
+    },
+    {
+     "verb": "sfx",
+     "name": "squawk"
+    },
+    {
+     "verb": "camera_zoom",
+     "target": "wide"
+    },
+    {
+     "verb": "react",
+     "actor": "gull",
+     "expr": "smug",
+     "together": true,
+     "dur": 1.6
+    },
+    {
+     "verb": "react",
+     "actor": "crab",
+     "expr": "angry",
+     "together": true,
+     "dur": 1.6
+    }
+   ]
+  }
+ ],
+ "description": "The lid is gull-proof. The kiosk was not part of the plan.",
+ "hashtags": [
+  "#cartoon",
+  "#animation",
+  "#comedy",
+  "#smallbusinessproblems",
+  "#seagull"
+ ]
+}

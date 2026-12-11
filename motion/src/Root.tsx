@@ -16,6 +16,7 @@ import { Chant, ChantProps } from "./lab/Chant";
 import { Duel, DuelProps } from "./lab/Duel";
 import { Explain, ExplainProps } from "./lab/Explain";
 import { Toon, ToonProps, TOON_DEFAULT } from "./lab/Toon";
+import { Toon3D } from "./lab/Toon3D";
 import { Brand, FPS } from "./lib";
 
 const BRAND_TW: Brand = { accent: [231, 196, 122], bg: [14, 18, 26] };
@@ -209,6 +210,16 @@ export const RemotionRoot: React.FC = () => {
       <Composition
         id="Toon"
         component={Toon}
+        fps={FPS}
+        width={1080}
+        height={1920}
+        durationInFrames={30}
+        defaultProps={TOON_DEFAULT as ToonProps}
+        calculateMetadata={({ props }) => ({ durationInFrames: Math.max(1, props.frames ?? 30) })}
+      />
+      <Composition
+        id="Toon3D"
+        component={Toon3D}
         fps={FPS}
         width={1080}
         height={1920}

@@ -12,6 +12,56 @@ concurrency:
 permissions:
   contents: read
 jobs:
+  look3d:
+    # "[3d]" in the commit message: render two saved round-1 episodes in 3D (no model calls) to check the look
+    if: contains(github.event.head_commit.message, '[3d]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { series: nightkettle, fixture: r1_drip }
+          - { series: crabwatch, fixture: r1_lid }
+    env:
+      PYTHON_DOTENV_DISABLED: "1"
+      TOON_3D: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm, cache-dependency-path: motion/package-lock.json }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core >/dev/null
+      - run: pip install -r requirements.txt numpy soundfile scipy
+      - name: Remotion + three
+        working-directory: motion
+        run: |
+          mkdir -p public/fonts && cp ../assets/fonts/ofl/Poppins-ExtraBold.ttf public/fonts/
+          npm ci
+          npm install --no-save three@0.187.0 @react-three/fiber@9.8.2 @remotion/three@4.0.547
+          npx remotion browser ensure
+      - name: Render in 3D
+        run: |
+          set +e
+          o=lab/out/toon-3d-${{ matrix.fixture }}
+          t0=$(date +%s)
+          python lab/toon/build.py ${{ matrix.series }} lab/toon/fixtures/${{ matrix.fixture }}.json $o; echo "build exit $?"
+          echo "seconds $(( $(date +%s) - t0 ))" | tee $o/timing.txt
+          if [ -f $o/final.mp4 ]; then mkdir -p $o/frames && ffmpeg -y -v error -i $o/final.mp4 -vf "fps=1,scale=540:-1" $o/frames/f%03d.jpg; fi
+          exit 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: toon3d-${{ matrix.fixture }}-${{ github.run_id }}
+          path: |
+            lab/out/toon-3d-*/final.mp4
+            lab/out/toon-3d-*/frames/
+            lab/out/toon-3d-*/sheet*.jpg
+            lab/out/toon-3d-*/*.json
+            lab/out/toon-3d-*/timing.txt
+          retention-days: 7
+          if-no-files-found: ignore
   sample:
     if: contains(github.event.head_commit.message, '[samples]')
     runs-on: ubuntu-latest
@@ -35,6 +85,7 @@ jobs:
       LAB_STEP_TOON_REPAIR: lunaroute:glm-5.3
       LAB_STEP_TOON_JUDGE: lunaroute:glm-5.3-vision
       LAB_NO_THINKING: toon_story_fb,toon_repair,toon_judge
+      TOON_3D: "1"   # owner 2026-12-11: the cartoon moves to 3D (motion/src/lab/Toon3D.tsx)
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -55,6 +106,7 @@ jobs:
         run: |
           mkdir -p public/fonts && cp ../assets/fonts/ofl/Poppins-ExtraBold.ttf public/fonts/
           npm ci
+          npm install --no-save three@0.187.0 @react-three/fiber@9.8.2 @remotion/three@4.0.547
           npx remotion browser ensure
       - name: Offline tests
         run: python lab/toon/test_offline.py || echo "::warning::toon offline tests failed"

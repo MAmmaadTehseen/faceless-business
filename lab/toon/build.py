@@ -72,9 +72,13 @@ def video_step(out: Path, frames: int, concurrency: int = 6) -> float:
     import os
     concurrency = max(1, min(concurrency, os.cpu_count() or 1))   # GitHub runners have 4 cores; Remotion refuses more
     t0 = time.time()
-    sh([NPX, "remotion", "render", "src/Root.tsx", "Toon", out / "silent.mp4", f"--props={out / 'props.json'}",
+    # TOON_3D=1 (owner 2026-12-11: the cartoon moves to 3D): same props, three.js renderer, software GL on runners
+    three = os.environ.get("TOON_3D") == "1"
+    comp = "Toon3D" if three else "Toon"
+    extra = ["--gl=swangle", "--timeout=120000"] if three else []
+    sh([NPX, "remotion", "render", "src/Root.tsx", comp, out / "silent.mp4", f"--props={out / 'props.json'}",
         f"--frames=0-{frames - 1}", f"--concurrency={concurrency}", "--codec=h264", "--crf=18", "--pixel-format=yuv420p",
-        "--log=error", "--overwrite"], cwd=MOTION)
+        "--log=error", "--overwrite", *extra], cwd=MOTION)
     secs = time.time() - t0
     sh(["ffmpeg", "-y", "-v", "error", "-i", out / "silent.mp4", "-i", out / "mix.wav", "-map", "0:v", "-map", "1:a",
         "-c:v", "copy", "-af", "alimiter=limit=0.79:level=false:attack=1:release=50", "-c:a", "aac", "-b:a", "192k",
