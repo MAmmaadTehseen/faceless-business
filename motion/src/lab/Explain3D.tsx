@@ -6,7 +6,7 @@
 import React, { useMemo } from "react";
 import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { ThreeCanvas } from "@remotion/three";
-import { useThree } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { C, FONT, W, H, clamp01, easeOutBack, prog, rgba, textW } from "./kit/core";
 import { CapEvent, useKitFont } from "./kit/text";
