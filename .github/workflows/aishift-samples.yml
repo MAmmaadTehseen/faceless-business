@@ -45,7 +45,11 @@ jobs:
       LAB_STEP_PICTURE: lunaroute:glm-5.3
       LAB_STEP_HOOK: lunaroute:glm-5.3
       LAB_STEP_TITLE: lunaroute:glm-5.3
-      LAB_NO_THINKING: facts,repair,beats_fb,topic_fb,icon_fb,picture,hook,title
+      # TESTING ONLY (Claude API out of credit, owner 2026-12-11): verify + judge also on free LunaRoute.
+      # Same pass mark (judge >= 75). Never used for posting; the best samples get the real Opus judge later.
+      LAB_STEP_VERIFY: lunaroute:glm-5.3
+      LAB_STEP_JUDGE: lunaroute:glm-5.3-vision
+      LAB_NO_THINKING: facts,verify,judge,repair,beats_fb,topic_fb,icon_fb,picture,hook,title
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
