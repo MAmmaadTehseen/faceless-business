@@ -107,8 +107,8 @@ export const ShotIgnition: React.FC<SP> = ({ f, len }) => {
     return { p: [e[0] + Math.cos(a) * sp, e[1] - 1 - age * 38, e[2] + Math.sin(a) * sp], s: 1.4 + age * 10, c: [1.0, 0.55 + 0.4 * (1 - ph), 0.22],
       a: pw[k] * 0.42 * (1 - ph), r: h1(j, k) * 6 };
   });
-  const smoke = gen(380, (i) => {
-    const b = 0.32 + (i / 380) * 2.4, age = t - b;
+  const smoke = gen(300, (i) => {
+    const b = 0.32 + (i / 300) * 2.4, age = t - b;
     if (age < 0) return null;
     const th = h1(i, 1) * TAU, r0 = 6.5 + h1(i, 2) * 3.5;
     const k = 1 - Math.exp(-1.1 * age);
@@ -126,8 +126,8 @@ export const ShotIgnition: React.FC<SP> = ({ f, len }) => {
     const r = R1 * S + 0.3 + age * (1 + h1(i, 4) * 2);
     return { p: [Math.cos(a) * r, y0 - 4.9 * age * age, Math.sin(a) * r], s: 0.12 + h1(i, 5) * 0.3, c: [0.92, 0.96, 1.0], a: 0.9, r: age * 9 };
   });
-  const trench = gen(240, (i) => {      // exhaust leaving the flame trench sideways, rolling toward the camera
-    const b = 0.42 + (i / 240) * 2.2, age = t - b;
+  const trench = gen(190, (i) => {      // exhaust leaving the flame trench sideways, rolling toward the camera
+    const b = 0.42 + (i / 190) * 2.2, age = t - b;
     if (age < 0) return null;
     const side = i % 3 === 0 ? -1 : 1;
     const k = 1 - Math.exp(-0.9 * age);
@@ -142,9 +142,9 @@ export const ShotIgnition: React.FC<SP> = ({ f, len }) => {
     <>
       <Rig c={cam} />
       <SkyDome center={cam.pos} top={[0.24, 0.44, 0.78]} hor={[0.8, 0.86, 0.93]} low={[0.32, 0.3, 0.28]} sunDir={SUN_FL} />
-      <Env {...ENV_DAY} sun={SUN_FL} intensity={0.55} />
+      <Env {...ENV_DAY} sun={SUN_FL} intensity={0.4} />
       <hemisphereLight args={["#9DB8DA", "#4A3F35", 0.3]} />
-      <ShadowSun dir={SUN_FL} target={[0, 2, 0]} intensity={2.8} size={30} />
+      <ShadowSun dir={SUN_FL} target={[0, 2, 0]} intensity={2.2} size={30} />
       <pointLight position={[0, -9, 0]} intensity={5000 * total} color="#FFB27A" decay={2} distance={0} />
       <pointLight position={[0, -12, 6]} intensity={1800 * total} color="#FFC090" decay={2} distance={0} />
       <group ref={shadowRef} position={[0, n1(t * 30, 5) * 0.04 * total, 0]} scale={S}>
@@ -185,7 +185,7 @@ export const ShotTower: React.FC<SP> = ({ f, len }) => {
     return { p: [base[0] + Math.cos(a) * sp * 0.8, base[1] - age * 70, base[2] + Math.sin(a) * sp * 0.8], s: 3 + age * 26,
       c: [1, 0.6 + 0.35 * (1 - ph), 0.25], a: 0.3 * (1 - ph) ** 1.5, r: h1(i, 4) * 6 };
   });
-  const ground = gen(320, (i) => {
+  const ground = gen(260, (i) => {
     const th = h1(i, 1) * TAU, r = 10 + Math.pow(h1(i, 2), 0.7) * 95 + t * 5;
     const y = h1(i, 3) * 34 * (1 - r / 140) + t * 3 + 2;
     const lit = Math.exp(-r / 28) * 0.9;
@@ -205,9 +205,9 @@ export const ShotTower: React.FC<SP> = ({ f, len }) => {
     <>
       <Rig c={cam} />
       <SkyDome center={cam.pos} top={[0.22, 0.42, 0.78]} hor={[0.78, 0.85, 0.93]} low={[0.4, 0.42, 0.36]} sunDir={SUN_FL} />
-      <Env {...ENV_DAY} sun={SUN_FL} intensity={0.6} />
-      <hemisphereLight args={["#A9C3E2", "#5A5245", 0.35]} />
-      <ShadowSun dir={SUN_FL} target={[0, yb + 40, 0]} intensity={2.9} size={75} />
+      <Env {...ENV_DAY} sun={SUN_FL} intensity={0.4} />
+      <hemisphereLight args={["#A9C3E2", "#5A5245", 0.3]} />
+      <ShadowSun dir={SUN_FL} target={[0, yb + 40, 0]} intensity={2.2} size={75} />
       <pointLight position={[base[0], base[1] - 12, base[2]]} intensity={10000} color="#FFB070" decay={2} distance={0} />
       <group ref={shadowRef} position={pos} rotation={[0, 0, rz]} scale={S}>
         <SIC />
@@ -254,8 +254,8 @@ export const ShotAscent: React.FC<SP> = ({ f, len }) => {
     }
     return t + (ascentH(0) - hh) / 260;
   };
-  const trail = gen(460, (i) => {
-    const hh = (i / 460) * 2100 + h1(i, 1) * 6;
+  const trail = gen(380, (i) => {
+    const hh = (i / 380) * 2100 + h1(i, 1) * 6;
     if (hh > base[1] - 30) return null;
     const age = ageAt(hh);
     const a = h1(i, 2) * TAU, spread = 6 + age * 9;
@@ -284,9 +284,9 @@ export const ShotAscent: React.FC<SP> = ({ f, len }) => {
       <Rig c={cam} />
       <Fog color={hor} near={2500} far={26000} />
       <SkyDome center={cam.pos} top={[0.16, 0.36, 0.74]} hor={hor} low={[0.55, 0.56, 0.5]} sunDir={SUN_FL} radius={20000} />
-      <Env {...ENV_DAY} sun={SUN_FL} intensity={0.6} />
-      <hemisphereLight args={["#A9C3E2", "#5A5245", 0.4]} />
-      <ShadowSun dir={SUN_FL} target={add(pos, [0, 50, 0])} intensity={3.0} size={70} />
+      <Env {...ENV_DAY} sun={SUN_FL} intensity={0.4} />
+      <hemisphereLight args={["#A9C3E2", "#5A5245", 0.3]} />
+      <ShadowSun dir={SUN_FL} target={add(pos, [0, 50, 0])} intensity={2.4} size={70} />
       <group ref={shadowRef} position={pos} rotation={[0, 0, rz]} scale={S}>
         <SIC />
         <Upper />
@@ -437,7 +437,7 @@ export const ShotTranslunar: React.FC<SP> = ({ f, len, tex }) => {
 // ================================================================== G. lunar orbit, 10 revolutions at ~110 km
 export const ShotLunarOrbit: React.FC<SP> = ({ f, len, tex }) => {
   const t = f / 30, u = f / len;
-  const sun: V3 = norm([0.7, 0.26, 0.66]);
+  const sun: V3 = norm([0.62, 0.45, 0.62]);
   const camPos: V3 = [12 - 2 * u, 5, 27 - 3 * u];
   const cam: Cam = { pos: camPos, look: [-1, -11, -6], fov: 50, roll: 0.06, near: 0.3, far: 20000 };
   const rot = moonFrame(47 + 1.6 * t, -3);

@@ -40,7 +40,7 @@ export const Launch3D: React.FC<Launch3DProps> = (p) => {
   const overlay = p.overlay !== false;
   return (
     <AbsoluteFill style={{ backgroundColor: "#000" }}>
-      <ThreeCanvas width={W} height={H} flat shadows="soft" gl={{ antialias: true, preserveDrawingBuffer: true, powerPreference: "high-performance" }}
+      <ThreeCanvas width={W} height={H} flat shadows="percentage" gl={{ antialias: true, preserveDrawingBuffer: true, powerPreference: "high-performance" }}
         camera={{ fov: 45, near: 0.3, far: 20000, position: [0, 0, 10] }}>
         {Shot ? <Shot key={`${idx}`} f={lf} len={s.to - s.from} tex={tex} /> : null}
         <Post frame={f} bloom={BLOOM[s.kind] ?? 0.5} warm={s.kind === "splashdown" ? 0.6 : 1} />

@@ -49,7 +49,7 @@ export const Env: React.FC<{ top: V3; hor: V3; bottom: V3; sun: V3; sunCol?: V3;
 
 // ------------------------------------------------------------------ soft-shadow sun aimed at the subject
 export const ShadowSun: React.FC<{ dir: V3; target: V3; intensity: number; color?: string; size?: number; map?: number }> = ({
-  dir, target, intensity, color = "#FFF4E6", size = 60, map = 2048,
+  dir, target, intensity, color = "#FFF4E6", size = 60, map = 1024,
 }) => {
   const light = useMemo(() => {
     const l = new THREE.DirectionalLight();
@@ -57,7 +57,7 @@ export const ShadowSun: React.FC<{ dir: V3; target: V3; intensity: number; color
     l.shadow.mapSize.set(map, map);
     l.shadow.bias = -0.0004;
     l.shadow.normalBias = 0.05;
-    l.shadow.radius = 5;
+    l.shadow.radius = 3;
     return l;
   }, [map]);
   const d = size * 3;
@@ -93,7 +93,7 @@ void main(){
   c = mix(c * vec3(0.9, 0.98, 1.1), c * mix(vec3(1.0), vec3(1.07, 1.0, 0.9), warm), smoothstep(0.02, 0.45, l));
   c = max(mix(vec3(l), c, 1.08), 0.0);
   // gentle toe so blacks are inky but not crushed
-  c = c * c / (c + 0.012) ;
+  c = c * c / (c + 0.0015);
   vec2 q = (vUv - 0.5) * vec2(0.85, 1.0);
   c *= 1.0 - smoothstep(0.18, 0.75, dot(q, q) * 1.6) * 0.45;
   float g = hs(floor(vUv * vec2(1080.0, 1920.0) / 1.5) + fract(time * 0.6180339) * 113.0) - 0.5;
@@ -102,14 +102,14 @@ void main(){
 }`,
 };
 
-export const Post: React.FC<{ frame: number; bloom?: number; threshold?: number; warm?: number }> = ({ frame, bloom = 0.55, threshold = 0.82, warm = 1 }) => {
+export const Post: React.FC<{ frame: number; bloom?: number; threshold?: number; warm?: number }> = ({ frame, bloom = 0.55, threshold = 1.15, warm = 1 }) => {
   const gl = useThree((s) => s.gl);
   const scene = useThree((s) => s.scene);
   const camera = useThree((s) => s.camera);
   const size = useThree((s) => s.size);
   const comp = useMemo(() => {
     const w = size.width, h = size.height;
-    const rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4 });
+    const rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 2 });
     const c = new EffectComposer(gl, rt);
     c.setPixelRatio(gl.getPixelRatio());
     c.setSize(w, h);

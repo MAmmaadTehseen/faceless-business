@@ -43,7 +43,7 @@ jobs:
       - name: Render
         run: |
           nproc; free -g
-          python lab/motion3d/make_launch.py --input lab/broll/inputs/ev1.json --out lab/out/launch3d --concurrency 3
+          python lab/motion3d/make_launch.py --input lab/broll/inputs/ev1.json --out lab/out/launch3d --concurrency 4
       - uses: actions/upload-artifact@v4
         if: always()
         with:
