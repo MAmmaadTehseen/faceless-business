@@ -55,8 +55,9 @@ jobs:
           s pick; python lab/longcut/pick.py "$T/transcript.json" "$T" --n 3 --content-type "$CT"; e pick
           s snap; python "$CS/scripts/snap_boundaries.py" --segments "$T/approved_segments.json" --transcript "$T/transcript.json" --input-video "$T/input.mp4" --output "$T/snapped_segments.json"; e snap
           s clips
-          n=0; for row in $(jq -c '.segments[]' "$T/snapped_segments.json"); do n=$((n+1)); a=$(echo "$row" | jq -r .start); b=$(echo "$row" | jq -r .end)
-            ffmpeg -y -v error -ss "$a" -to "$b" -i "$T/input.mp4" -c copy "$T/clips/clip_$(printf %02d $n).mp4"; done
+          n=0; jq -r '.segments[] | "\(.start) \(.end)"' "$T/snapped_segments.json" > "$T/cuts.txt"
+          while read -r a b; do n=$((n+1)); ffmpeg -y -v error -ss "$a" -to "$b" -i "$T/input.mp4" -c copy "$T/clips/clip_$(printf %02d $n).mp4" < /dev/null; done < "$T/cuts.txt"
+          ls -la "$T/clips"
           e clips
           s reframe; python "$CS/scripts/compute_reframe.py" --clips-dir "$T/clips/" --content-type "$CT" --output "$T/reframe.json"; e reframe
           s render; node "$CS/remotion/render.mjs" --segments "$T/snapped_segments.json" --reframe "$T/reframe.json" --captions "$T/transcript_cleaned.json" --style bold --clips-dir "$T/clips/" --output-dir "$T/render/"; e render
