@@ -1,0 +1,76 @@
+name: longcut-test
+# Test of claude-shorts (github.com/AgriciDaniel/claude-shorts, MIT, pinned commit) as an UNATTENDED long-to-Shorts
+# cutter on a CPU runner: public-domain NASA video -> its transcribe.py (faster-whisper small, CPU) -> detect_content
+# -> lab/longcut/pick.py (one free LunaRoute call replaces the interactive Claude scoring + human approval)
+# -> its snap_boundaries -> clips -> compute_reframe -> Remotion render (bold captions) -> export.
+# Never posts. Runs only on claude/aishift-acting when the head commit message contains "[longcut]".
+run-name: longcut test ${{ github.run_id }}
+on:
+  push:
+    branches: [claude/aishift-acting]
+permissions:
+  contents: read
+jobs:
+  cut:
+    if: contains(github.event.head_commit.message, '[longcut]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      PYTHON_DOTENV_DISABLED: "1"
+      LUNAROUTE_API_KEY: ${{ secrets.LUNAROUTE_API_KEY }}
+      LUNAROUTE_BASE_URL: ${{ vars.LUNAROUTE_BASE_URL || 'https://gw.lunaroute.com' }}
+      LAB_STEP_SHORTS_PICK: lunaroute:glm-5.3
+      LAB_NO_THINKING: shorts_pick
+      CS: /tmp/claude-shorts
+      T: /tmp/cs
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - name: System packages
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg jq
+      - name: claude-shorts (pinned)
+        run: |
+          git clone https://github.com/AgriciDaniel/claude-shorts "$CS"
+          git -C "$CS" checkout a369fad9d84287edbb8fa3ab515f268e770f683b
+          head -5 "$CS/LICENSE"
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -r "$CS/requirements.txt"
+          cd "$CS/remotion" && npm install --no-audit --no-fund && npx remotion browser ensure
+      - name: Input (NASA, public domain)
+        run: |
+          mkdir -p "$T/clips" "$T/render" "$T/shorts"
+          curl -sL -o "$T/input.mp4" "https://images-assets.nasa.gov/video/jsc2022m000294_TheJourneyofArtemisI/jsc2022m000294_TheJourneyofArtemisI~large.mp4"
+          ffprobe -v error -show_entries format=duration:stream=width,height -of compact "$T/input.mp4"
+      - name: Pipeline, timed per step
+        run: |
+          set -e
+          s() { echo "::group::$1"; t0=$(date +%s); }
+          e() { echo "$1 $(( $(date +%s) - t0 )) s" | tee -a "$T/timing.txt"; echo "::endgroup::"; }
+          s transcribe; python "$CS/scripts/transcribe.py" "$T/input.mp4" --output "$T/transcript.json" --model small --device cpu; e transcribe
+          s detect; python "$CS/scripts/detect_content.py" "$T/input.mp4" --output "$T/content_type.json" || echo '{"content_type":"talking-head"}' > "$T/content_type.json"; cat "$T/content_type.json"; e detect
+          CT=$(jq -r '.content_type // .type // "talking-head"' "$T/content_type.json")
+          s pick; python lab/longcut/pick.py "$T/transcript.json" "$T" --n 3 --content-type "$CT"; e pick
+          s snap; python "$CS/scripts/snap_boundaries.py" --segments "$T/approved_segments.json" --transcript "$T/transcript.json" --input-video "$T/input.mp4" --output "$T/snapped_segments.json"; e snap
+          s clips
+          n=0; for row in $(jq -c '.segments[]' "$T/snapped_segments.json"); do n=$((n+1)); a=$(echo "$row" | jq -r .start); b=$(echo "$row" | jq -r .end)
+            ffmpeg -y -v error -ss "$a" -to "$b" -i "$T/input.mp4" -c copy "$T/clips/clip_$(printf %02d $n).mp4"; done
+          e clips
+          s reframe; python "$CS/scripts/compute_reframe.py" --clips-dir "$T/clips/" --content-type "$CT" --output "$T/reframe.json"; e reframe
+          s render; node "$CS/remotion/render.mjs" --segments "$T/snapped_segments.json" --reframe "$T/reframe.json" --captions "$T/transcript_cleaned.json" --style bold --clips-dir "$T/clips/" --output-dir "$T/render/"; e render
+          s export; bash "$CS/scripts/export.sh" --input-dir "$T/render/" --platform youtube --output-dir "$T/shorts/"; e export
+          ls -la "$T/shorts"
+          for f in "$T"/shorts/*.mp4; do ffmpeg -y -v error -i "$f" -vf "fps=1,scale=270:-1,tile=8x8" -frames:v 1 "${f%.mp4}_sheet.jpg"; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: longcut-${{ github.run_id }}
+          path: |
+            /tmp/cs/shorts/
+            /tmp/cs/*.json
+            /tmp/cs/timing.txt
+            /tmp/cs/costs.json
+          retention-days: 7
+          if-no-files-found: ignore
