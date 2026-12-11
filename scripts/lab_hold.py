@@ -34,8 +34,8 @@ ROUTES = {
 }
 # Token floors (raise only) and retries per step. Thinking is disabled for every overridden lunaroute step (lab/kit/llm.py).
 MAX_TOKENS = {"judge": 8000, "verify": 8000, "facts": 5000, "picture": 9000, "hook": 1500, "title": 2500,
-              "repair": 9000, "beats_fb": 9000, "icon_fb": 9000, "topic_fb": 4000}
-RETRIES = {"judge": 1, "verify": 1}
+              "repair": 9000, "beats_fb": 9000, "icon_fb": 9000, "topic_fb": 4000, "pick": 2000}
+RETRIES = {"judge": 1, "verify": 1, "pick": 1}   # pick is free GLM already; it overflowed 600 tokens in the first hold test
 
 
 def client():
@@ -69,12 +69,9 @@ def cmd_env(style: str) -> int:
         print("hold mode off: normal routes, normal posting")
         return 0
     lines = ["LAB_HOLD=1"]
-    for step, spec in ROUTES[style].items():
-        lines.append(f"LAB_STEP_{step.upper()}={spec}")
-        if step in MAX_TOKENS:
-            lines.append(f"LAB_STEP_MAX_TOKENS_{step.upper()}={MAX_TOKENS[step]}")
-        if step in RETRIES:
-            lines.append(f"LAB_STEP_RETRIES_{step.upper()}={RETRIES[step]}")
+    lines += [f"LAB_STEP_{step.upper()}={spec}" for step, spec in ROUTES[style].items()]
+    lines += [f"LAB_STEP_MAX_TOKENS_{step.upper()}={n}" for step, n in MAX_TOKENS.items()]
+    lines += [f"LAB_STEP_RETRIES_{step.upper()}={n}" for step, n in RETRIES.items()]
     print("::notice::HOLD MODE: free models for the paid steps; a Short that passes is held for owner review, not posted")
     print("\n".join(lines))
     if os.environ.get("GITHUB_ENV"):
