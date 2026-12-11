@@ -29,7 +29,8 @@ void main(){
   vec3 n = vec3(vQ, sqrt(max(0.0, 1.0 - dot(vQ, vQ))));
   float dif = mix(1.0, 0.42 + 0.78 * max(dot(n, lightV), 0.0) + 0.12 * (1.0 - n.z), shade);
   gl_FragColor = vec4(vColor.rgb * t.rgb * dif, a);
-  gl_FragColor.rgb = pow(max(gl_FragColor.rgb, vec3(0.0)), vec3(2.2));
+  if (any(isnan(gl_FragColor)) || any(isinf(gl_FragColor))) gl_FragColor = vec4(0.0, 0.0, 0.0, gl_FragColor.a == gl_FragColor.a ? gl_FragColor.a : 0.0);
+  gl_FragColor.rgb = min(pow(max(gl_FragColor.rgb, vec3(0.0)), vec3(2.2)), vec3(64.0));
 }`;
 
 /** Up to `cap` billboards; sorted back-to-front when not additive. Positions are world space. */
@@ -106,7 +107,8 @@ void main(){
   float a = power * body * (0.55 + 0.75 * n) * soot;
   vec3 col = mix(cCore, cTail, smoothstep(0.0, 0.85, vY + 0.15 * (n - 0.5)));
   gl_FragColor = vec4(col * a, a);
-  gl_FragColor.rgb = pow(max(gl_FragColor.rgb, vec3(0.0)), vec3(2.2));
+  if (any(isnan(gl_FragColor)) || any(isinf(gl_FragColor))) gl_FragColor = vec4(0.0, 0.0, 0.0, gl_FragColor.a == gl_FragColor.a ? gl_FragColor.a : 0.0);
+  gl_FragColor.rgb = min(pow(max(gl_FragColor.rgb, vec3(0.0)), vec3(2.2)), vec3(64.0));
 }`;
 
 /** Cone from the nozzle (y=0) down to y=-len, widening from r0 to r1. Lives in the parent's local space. */
@@ -142,7 +144,8 @@ void main(){
   float s = max(dot(d, normalize(sunDir)), 0.0);
   c += sunCol * (pow(s, 6.0) * 0.35 + pow(s, 90.0) * 0.8 + smoothstep(1.0 - sunSize, 1.0, s) * 2.0);
   gl_FragColor = vec4(c, 1.0);
-  gl_FragColor.rgb = pow(max(gl_FragColor.rgb, vec3(0.0)), vec3(2.2));
+  if (any(isnan(gl_FragColor)) || any(isinf(gl_FragColor))) gl_FragColor = vec4(0.0, 0.0, 0.0, gl_FragColor.a == gl_FragColor.a ? gl_FragColor.a : 0.0);
+  gl_FragColor.rgb = min(pow(max(gl_FragColor.rgb, vec3(0.0)), vec3(2.2)), vec3(64.0));
 }`;
 
 export const SkyDome: React.FC<{ top: V3; hor: V3; low: V3; sunDir: V3; sunCol?: V3; sunSize?: number; radius?: number; center: V3 }> = ({
@@ -274,7 +277,8 @@ void main(){
     col = c;
   }
   gl_FragColor = vec4(col * exposure, 1.0);
-  gl_FragColor.rgb = pow(max(gl_FragColor.rgb, vec3(0.0)), vec3(2.2));
+  if (any(isnan(gl_FragColor)) || any(isinf(gl_FragColor))) gl_FragColor = vec4(0.0, 0.0, 0.0, gl_FragColor.a == gl_FragColor.a ? gl_FragColor.a : 0.0);
+  gl_FragColor.rgb = min(pow(max(gl_FragColor.rgb, vec3(0.0)), vec3(2.2)), vec3(64.0));
 }`;
 
 export type BodySpec = { c: V3; r: number; rot?: THREE.Matrix3; tex: THREE.Texture | null; clouds?: THREE.Texture | null; atmo?: number;
@@ -364,7 +368,8 @@ void main(){
     c += vec3(0.75, 0.8, 0.85) * (ring * 0.7 + foam * 0.5);
   }
   gl_FragColor = vec4(c, 1.0);
-  gl_FragColor.rgb = pow(max(gl_FragColor.rgb, vec3(0.0)), vec3(2.2));
+  if (any(isnan(gl_FragColor)) || any(isinf(gl_FragColor))) gl_FragColor = vec4(0.0, 0.0, 0.0, gl_FragColor.a == gl_FragColor.a ? gl_FragColor.a : 0.0);
+  gl_FragColor.rgb = min(pow(max(gl_FragColor.rgb, vec3(0.0)), vec3(2.2)), vec3(64.0));
 }`;
 
 export const Ocean: React.FC<{ t: number; deep: V3; skyHor: V3; skyTop: V3; glowDir: V3; glowCol: V3; splash: V3; splashT: number }> = (p) => {

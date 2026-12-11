@@ -87,6 +87,7 @@ float hs(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); 
 vec3 shoulder(vec3 c){ vec3 k = 0.62 + 0.38 * (1.0 - exp(-(c - 0.62) / 0.38)); return mix(c, k, step(0.62, c)); }
 void main(){
   vec3 c = texture2D(tDiffuse, vUv).rgb;
+  if (any(isnan(c)) || any(isinf(c))) c = vec3(0.0);
   c = shoulder(max(c, 0.0));
   float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
   // split tone: cool shadows, warm highlights; slight saturation lift
