@@ -290,6 +290,8 @@ question asks about ONE visible thing in neutral words and never contains the an
 shown docked in space, not on the Moon?"; good: {{"q": "Is any spacecraft resting on ground or a surface?",
 "expect": "no"}}, {{"q": "Is the animal on the honeycomb an insect?", "expect": "yes"}}, {{"q": "Is any human
 face visible?", "expect": "no"}}).
+SHAPES: never turn a shape or number word into a literal object (no honeycomb built in the shape of an "8", no
+giant S-shaped sculpture); show the real thing doing it (the bee's path is implied by its pose and the bees around it).
 IN SPACE: a craft that is in space must be described with black starry space all around and BELOW it and nothing
 under it (image models put spacecraft on the ground by default).
 Consecutive shots must differ (different subject, angle or distance). Never ask for text, logos or faces.
