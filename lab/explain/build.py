@@ -169,7 +169,10 @@ def data_errors(d: dict, strict: bool = False, mode: dict | None = None) -> list
     w0, w1 = mode["words"]
     if not w0 <= words <= w1:   # growth sprint A: word count was the strongest negative factor for views (rho -0.41)
         s0, s1 = mode["seconds"]
-        e.append(f"narration must be {w0}-{w1} words in total ({s0}-{s1} s), got {words}")
+        per = ", ".join(f"beat {k + 1}: {len(b.get('say', '').split())}" for k, b in enumerate(beats))
+        fix = f"cut at least {words - w1 + 3} words" if words > w1 else f"add at least {w0 - words + 3} words"
+        e.append(f"narration must be {w0}-{w1} words in total ({s0}-{s1} s), got {words} ({per}); {fix}, "
+                 f"counting every word of every 'say'")
     if beats:
         sents = [x for x in re.split(r"(?<=[.?!])\s+", beats[0].get("say", "").strip()) if x]
         if len(sents) != 1 or len(sents[0].split()) > 12:
@@ -638,7 +641,9 @@ def part_geometry(L: Layout, i: int, v: dict, d: dict, show: tuple[int, int], ta
             text, ref = q["english"], q["ref"]
         else:
             text, ref = v["text"], v["ref"]
-        y = L.block(f"b{i}q", f"“{text}”", cx, y, 800, 5 if not q else 4, range(54, 31, -2), show=show, what=what + " text")
+        # lead 1.3: quoted product copy has tall quote marks and commas; at 1.18 adjacent lines touched (ais-2 run 48783116895)
+        y = L.block(f"b{i}q", f"“{text}”", cx, y, 800, 5 if not q else 4, range(54, 31, -2), show=show, lead=1.3,
+                    what=what + " text")
         yb = L.block(f"b{i}ref", ref, cx, y + 24, 800, 1, range(40, 27, -2), fill="accent", show=show, what=what + " ref")
         g["plate"] = {"x": S["x"] + 10, "y": S["y"] + 20, "w": TEXT_X1 - S["x"] - 10, "h": round(min(yb + 40, S["y"] + S["h"]) - S["y"] - 20, 1)}
     elif t == "verdict":
