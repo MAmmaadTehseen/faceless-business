@@ -1,0 +1,96 @@
+name: explain-acting
+# Explain acting scenes (2026-12-11): renders the cast library check sheets and two sample Shorts with acting scenes
+# (World in Numbers "Japan vs UK hours" fixture, How It Works Drawn "safety match" from production run 48653539451).
+# NEVER posts, never writes the database, never pushes. Runs only on pushes to branch claude/explain-acting.
+# The scene planner is the free LunaRoute model (step "acting"); no Anthropic call is made anywhere in this workflow.
+run-name: explain acting ${{ github.run_id }}
+on:
+  push:
+    branches: [claude/explain-acting]
+concurrency:
+  group: explain-acting
+  cancel-in-progress: true
+permissions:
+  contents: read
+env:
+  TTS_BACKEND: kokoro
+  PYTHON_DOTENV_DISABLED: "1"
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      HF_HOME: ${{ github.workspace }}/.hf
+      LUNAROUTE_API_KEY: ${{ secrets.LUNAROUTE_API_KEY }}
+      LUNAROUTE_BASE_URL: ${{ vars.LUNAROUTE_BASE_URL || 'https://gw.lunaroute.com' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm, cache-dependency-path: motion/package-lock.json }
+      - name: System packages
+        timeout-minutes: 25
+        run: |
+          for i in 1 2 3 4; do
+            sudo timeout 300 apt-get update -qq && sudo timeout 600 apt-get install -y -qq --fix-missing ffmpeg fonts-dejavu-core espeak-ng libfribidi0 libraqm0 \
+              fonts-noto-core && break
+            echo "apt retry $i"; sleep 30
+          done
+      - name: Python packages
+        run: |
+          pip install -r requirements.txt
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install kokoro soundfile fonttools
+      - uses: actions/cache@v4
+        with:
+          path: .hf
+          key: tts-lab-explain-v2-piper
+      - name: Remotion
+        working-directory: motion
+        run: |
+          mkdir -p public/fonts && cp ../assets/fonts/ofl/Poppins-ExtraBold.ttf public/fonts/ && cp ../lab/assets/NotoNaskhArabic-Bold.ttf public/fonts/
+          npm ci
+          npx remotion browser ensure
+          npx tsc --noEmit -p .
+      - name: Cast library check sheets
+        working-directory: motion
+        run: |
+          mkdir -p ../lab/out/gallery
+          for fr in 0 12 24 40; do
+            npx remotion still src/Root.tsx ActingGallery ../lab/out/gallery/actions-$fr.png --props='{"page":0,"frames":120}' --frame=$fr --log=error
+          done
+          npx remotion still src/Root.tsx ActingGallery ../lab/out/gallery/sets.png --props='{"page":1,"frames":120}' --frame=30 --log=error
+          npx remotion render src/Root.tsx ActingGallery ../lab/out/gallery/office.mp4 --props='{"page":2,"frames":120}' --codec=h264 --crf=20 --log=error
+          ffmpeg -y -v error -i ../lab/out/gallery/office.mp4 -vf "fps=3,scale=360:-1,tile=6x2" -frames:v 1 ../lab/out/gallery/office_sheet.jpg
+      - name: Plan acting scenes (free LunaRoute model) and render the samples
+        run: |
+          set +e
+          for id in act-hours act-match; do
+            python lab/explain/acting.py "$id" --max-usd 0.05 || python lab/explain/acting.py "$id" --fallback
+            t0=$(date +%s)
+            python lab/explain/build.py "$id" all; echo "build $id exit $?"
+            echo "$id build_seconds $(( $(date +%s) - t0 ))" | tee -a lab/out/timing.txt
+            o="lab/out/explain-$id"
+            if [ -f "$o/final.mp4" ]; then
+              ffmpeg -y -v error -i "$o/final.mp4" -vf "fps=2,scale=360:-1,tile=6x6" -frames:v 1 "$o/sheet2.jpg"
+              mkdir -p "$o/frames" && ffmpeg -y -v error -i "$o/final.mp4" -vf "fps=1,scale=540:-1" "$o/frames/f%02d.jpg"
+            fi
+          done
+          exit 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: explain-acting-${{ github.run_id }}
+          path: |
+            lab/out/gallery/
+            lab/out/timing.txt
+            lab/out/explain-act-*/final.mp4
+            lab/out/explain-act-*/frame0.png
+            lab/out/explain-act-*/sheet.jpg
+            lab/out/explain-act-*/sheet2.jpg
+            lab/out/explain-act-*/frames/
+            lab/out/explain-act-*/*.json
+            lab/explain/act-*.json
+          retention-days: 7
+          if-no-files-found: ignore

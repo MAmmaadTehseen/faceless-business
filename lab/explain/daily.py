@@ -11,6 +11,7 @@ Nothing is ever published from here. Keys come from the environment only.
 from __future__ import annotations
 
 import argparse
+import os
 import json
 import math
 import re
@@ -666,6 +667,10 @@ def verify_places(d: dict, res: dict) -> None:
 
 def build_and_judge(cli, out, d, facts, rules, res) -> None:
     verify_places(d, res)
+    if os.environ.get("LAB_ACTING") == "1":   # acting scenes (lab/explain/acting.py): free LunaRoute planner, off by default
+        import acting
+        d["acting"] = acting.plan(d, out, max_usd=cli.max_usd)
+        res["acting_planner"] = d["acting"].get("planner")
     (HERE / f"{d['id']}.json").write_text(json.dumps(d, indent=1, ensure_ascii=False))
     t0 = time.time()
     p = subprocess.run([sys.executable, str(HERE / "build.py"), d["id"], "all"], capture_output=True, text=True)

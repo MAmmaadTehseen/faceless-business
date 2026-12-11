@@ -1,0 +1,342 @@
+{
+ "id": "act-match",
+ "channel": "howitworksdrawn",
+ "channel_name": "How It Works, Drawn",
+ "topic": "How a matchstick lights (1830s friction chemistry, ~180°C)",
+ "format": "How Stuff Works",
+ "title": "How a Safety Match Lights: Why It Needs the Box Strip",
+ "description": "A safety match keeps its chemicals in two places: potassium chlorate in the head and red phosphorus on the box strip. Here is how they work together, and why red phosphorus is safer than white.\n\nSources:\n- Encyclopaedia Britannica: match: https://www.britannica.com/technology/match-fire-starter\n- Wikipedia: John Walker (inventor): https://en.wikipedia.org/wiki/John_Walker_(inventor)\n- Wikipedia: Match: https://en.wikipedia.org/wiki/Match\n- Wikipedia: Phosphorus: https://en.wikipedia.org/wiki/Phosphorus",
+ "hashtags": [
+  "#shorts",
+  "#howitworks",
+  "#science",
+  "#chemistry",
+  "#matches",
+  "#everydayscience"
+ ],
+ "sources": [
+  {
+   "name": "Encyclopaedia Britannica: match",
+   "url": "https://www.britannica.com/technology/match-fire-starter",
+   "publisher": "Britannica"
+  },
+  {
+   "name": "Wikipedia: John Walker (inventor)",
+   "url": "https://en.wikipedia.org/wiki/John_Walker_(inventor)",
+   "publisher": "Wikipedia"
+  },
+  {
+   "name": "Wikipedia: Match",
+   "url": "https://en.wikipedia.org/wiki/Match",
+   "publisher": "Wikipedia"
+  },
+  {
+   "name": "Wikipedia: Phosphorus",
+   "url": "https://en.wikipedia.org/wiki/Phosphorus",
+   "publisher": "Wikipedia"
+  }
+ ],
+ "hook_title": "Why won't a match light on anything?",
+ "beats": [
+  {
+   "say": "Why won't a safety match light on just anything?",
+   "visual": {
+    "type": "hook",
+    "icon": "match",
+    "badge": "2 places"
+   }
+  },
+  {
+   "say": "The head holds potassium chlorate, an oxidiser, which feeds fire. The strip holds red phosphorus.",
+   "visual": {
+    "type": "icon",
+    "icon": "matchbox",
+    "label": "Two chemicals, two places"
+   }
+  },
+  {
+   "say": "White phosphorus ignites in air at about 30°C; red needs about 240°C, so it's safer.",
+   "visual": {
+    "type": "compare",
+    "unit": "Ignites in air (°C)",
+    "year": "",
+    "a": {
+     "label": "White",
+     "value": 30,
+     "display": "30°C"
+    },
+    "b": {
+     "label": "Red",
+     "value": 240,
+     "display": "240°C"
+    }
+   }
+  },
+  {
+   "say": "Strike the head on the strip and the chemicals meet.",
+   "visual": {
+    "type": "icon",
+    "icon": "match",
+    "label": "Head meets the strip"
+   }
+  },
+  {
+   "say": "Any rough surface? Myth. Without the strip, nothing lights.",
+   "visual": {
+    "type": "verdict",
+    "stamp": "MYTH",
+    "claim": "A safety match lights on any rough surface"
+   }
+  },
+  {
+   "say": "Head plus strip. Follow for more explainers.",
+   "visual": {
+    "type": "takeaway",
+    "text": "A safety match needs both its head and its strip."
+   }
+  }
+ ],
+ "icons": {
+  "match": {
+   "shapes": [
+    {
+     "t": "ellipse",
+     "fill": "#1B2A3A",
+     "cx": 78,
+     "cy": 180,
+     "rx": 45,
+     "ry": 9,
+     "opacity": 0.55
+    },
+    {
+     "t": "path",
+     "fill": "#E8B97A",
+     "d": "M 132 50 L 145 63 L 62 166 L 48 153 Z"
+    },
+    {
+     "t": "path",
+     "fill": "#C68A4B",
+     "d": "M 48 153 L 62 166 L 54 173 L 41 161 Z"
+    },
+    {
+     "t": "circle",
+     "fill": "#C0392B",
+     "cx": 140,
+     "cy": 57,
+     "r": 23
+    },
+    {
+     "t": "path",
+     "fill": "#8E2418",
+     "d": "M 155 70 A 23 23 0 0 0 158 45 A 23 23 0 0 1 155 70 Z"
+    },
+    {
+     "t": "circle",
+     "fill": "#E67E50",
+     "cx": 132,
+     "cy": 49,
+     "r": 8,
+     "opacity": 0.9
+    },
+    {
+     "t": "path",
+     "fill": "none",
+     "stroke": "#5A3418",
+     "sw": 5,
+     "d": "M 132 50 L 145 63 L 62 166 L 48 153 Z"
+    },
+    {
+     "t": "circle",
+     "fill": "none",
+     "stroke": "#5A3418",
+     "sw": 5,
+     "cx": 140,
+     "cy": 57,
+     "r": 23,
+     "anim": "pulse"
+    }
+   ]
+  },
+  "matchbox": {
+   "label": "safety matchbox",
+   "shapes": [
+    {
+     "t": "ellipse",
+     "cx": 100,
+     "cy": 172,
+     "rx": 72,
+     "ry": 10,
+     "fill": "#000000",
+     "opacity": 0.3
+    },
+    {
+     "t": "rect",
+     "x": 30,
+     "y": 65,
+     "w": 140,
+     "h": 60,
+     "rx": 5,
+     "fill": "#E8944A"
+    },
+    {
+     "t": "rect",
+     "x": 150,
+     "y": 65,
+     "w": 20,
+     "h": 60,
+     "fill": "#C06A22",
+     "opacity": 0.9
+    },
+    {
+     "t": "rect",
+     "x": 38,
+     "y": 116,
+     "w": 124,
+     "h": 28,
+     "fill": "#5C3A1E"
+    },
+    {
+     "t": "rect",
+     "x": 30,
+     "y": 76,
+     "w": 12,
+     "h": 42,
+     "fill": "#6B4226"
+    },
+    {
+     "t": "path",
+     "d": "M33 82 l6 3 M33 92 l6 -2 M33 102 l6 3 M33 112 l6 -2",
+     "stroke": "#4A2A12",
+     "sw": 2,
+     "fill": "none",
+     "opacity": 0.6
+    },
+    {
+     "t": "rect",
+     "x": 48,
+     "y": 112,
+     "w": 8,
+     "h": 30,
+     "fill": "#F2E3C6"
+    },
+    {
+     "t": "rect",
+     "x": 72,
+     "y": 110,
+     "w": 8,
+     "h": 32,
+     "fill": "#F2E3C6"
+    },
+    {
+     "t": "rect",
+     "x": 96,
+     "y": 113,
+     "w": 8,
+     "h": 29,
+     "fill": "#F2E3C6"
+    },
+    {
+     "t": "circle",
+     "cx": 52,
+     "cy": 112,
+     "r": 7,
+     "fill": "#E3402F",
+     "anim": "none"
+    },
+    {
+     "t": "circle",
+     "cx": 76,
+     "cy": 110,
+     "r": 7,
+     "fill": "#E3402F",
+     "anim": "pulse"
+    },
+    {
+     "t": "circle",
+     "cx": 100,
+     "cy": 113,
+     "r": 7,
+     "fill": "#E3402F"
+    },
+    {
+     "t": "rect",
+     "x": 34,
+     "y": 142,
+     "w": 132,
+     "h": 45,
+     "rx": 4,
+     "fill": "#D97F2E"
+    },
+    {
+     "t": "rect",
+     "x": 34,
+     "y": 142,
+     "w": 22,
+     "h": 45,
+     "fill": "#B96420",
+     "opacity": 0.7
+    },
+    {
+     "t": "rect",
+     "x": 64,
+     "y": 150,
+     "w": 66,
+     "h": 9,
+     "rx": 4,
+     "fill": "#F7B567"
+    },
+    {
+     "t": "rect",
+     "x": 64,
+     "y": 166,
+     "w": 40,
+     "h": 7,
+     "rx": 3,
+     "fill": "#F7B567",
+     "opacity": 0.7
+    },
+    {
+     "t": "rect",
+     "x": 30,
+     "y": 65,
+     "w": 140,
+     "h": 122,
+     "rx": 6,
+     "fill": "none",
+     "stroke": "#3A2210",
+     "sw": 5
+    }
+   ]
+  }
+ },
+ "facts": [
+  {
+   "claim": "In 1826 English chemist John Walker made the first friction match, in Stockton-on-Tees.",
+   "source_name": "Wikipedia: John Walker (inventor)",
+   "source_url": "https://en.wikipedia.org/wiki/John_Walker_(inventor)"
+  },
+  {
+   "claim": "Walker sold his friction matches in boxes of 50 for one shilling, with a folded piece of sandpaper to strike them on.",
+   "source_name": "Wikipedia: John Walker (inventor)",
+   "source_url": "https://en.wikipedia.org/wiki/John_Walker_(inventor)"
+  },
+  {
+   "claim": "In 1830 French chemist Charles Sauria added white phosphorus to the match head, which made it much easier to strike.",
+   "source_name": "Wikipedia: Match",
+   "source_url": "https://en.wikipedia.org/wiki/Match"
+  },
+  {
+   "claim": "White phosphorus catches fire in air at about 30°C, but red phosphorus needs about 240°C, which is why red phosphorus is much safer on a match.",
+   "source_name": "Wikipedia: Phosphorus",
+   "source_url": "https://en.wikipedia.org/wiki/Phosphorus"
+  },
+  {
+   "claim": "A safety match splits its chemicals between two places: an oxidiser (potassium chlorate) in the head and red phosphorus on the box strip, so it will not light on just any surface.",
+   "source_name": "Encyclopaedia Britannica: match",
+   "source_url": "https://www.britannica.com/technology/match-fire-starter"
+  }
+ ],
+ "quran": null,
+ "accent2": "#38bdf8",
+ "end_question": "Did you know matches needed their box?"
+}
