@@ -311,6 +311,8 @@ def period_fix(acting: dict, d: dict) -> None:
             for a in pn["actors"]:
                 a["action"] = MODERN_ACTIONS.get(a["action"], a["action"])
             pn["props"] = [p for p in pn.get("props") or [] if p["kind"] not in ("screen", "train", "car", "bus", "rocket", "chart", "table", "clock")]
+            if pn["set"] == "nature":   # run4 r6: a door standing alone in a field
+                pn["props"] = [p for p in pn["props"] if p["kind"] not in ("door", "shelf", "fountain")]
             if pn.get("extras") == "commuters":
                 pn["extras"] = "crowd"
 
