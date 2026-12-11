@@ -1,4 +1,6 @@
-"""lab/toon/build.py: episode JSON -> finished wordless Short (1080x1920 MP4) + keyframe sheet + checks.
+"""lab/toon/build.py: episode JSON -> finished wordless Short (1080x1920 MP4) + keyframe sheet + checks. A series with a
+landscape "stage" (e.g. leomia) renders final.mp4 as the 1920x1080 episode AND short.mp4, the same scene re-aimed in
+portrait; the sheet and checks then use the Short (what is judged and posted first).
 
 Usage:
   .venv/bin/python lab/toon/build.py <series> <episode.json> <out_dir> [all|props|audio|video|sheet]
@@ -55,7 +57,10 @@ def key_frames(beats: list[dict], frames: int, events: list | None = None, n_max
 
 def props_step(series: dict, ep: dict, out: Path) -> dict:
     res = engine.compile_episode(ep, series)
+    pv = res["props"].pop("cam_v", None)
     (out / "props.json").write_text(json.dumps(res["props"], separators=(",", ":")))
+    if pv:   # landscape stage: the vertical Short is the same scene with its own camera (1080x1920 view, not a crop)
+        (out / "props_v.json").write_text(json.dumps({**res["props"], "cam": pv, "vw": 1080, "vh": 1920}, separators=(",", ":")))
     (out / "cues.json").write_text(json.dumps(res["cues"], indent=0))
     (out / "beats.json").write_text(json.dumps(res["beats"], indent=1))
     return res
@@ -68,7 +73,7 @@ def audio_step(series: dict, ep: dict, out: Path, res: dict) -> dict:
     return st
 
 
-def video_step(out: Path, frames: int, concurrency: int = 6) -> float:
+def video_step(out: Path, frames: int, concurrency: int = 6, props: str = "props.json", name: str = "final") -> float:
     import os
     concurrency = max(1, min(concurrency, os.cpu_count() or 1))   # GitHub runners have 4 cores; Remotion refuses more
     t0 = time.time()
@@ -76,28 +81,28 @@ def video_step(out: Path, frames: int, concurrency: int = 6) -> float:
     three = os.environ.get("TOON_3D") == "1"
     comp = "Toon3D" if three else "Toon"
     extra = ["--gl=swangle", "--timeout=120000"] if three else []
-    sh([NPX, "remotion", "render", "src/Root.tsx", comp, out / "silent.mp4", f"--props={out / 'props.json'}",
+    sh([NPX, "remotion", "render", "src/Root.tsx", comp, out / f"silent_{name}.mp4", f"--props={out / props}",
         f"--frames=0-{frames - 1}", f"--concurrency={concurrency}", "--codec=h264", "--crf=18", "--pixel-format=yuv420p",
         "--log=error", "--overwrite", *extra], cwd=MOTION)
     secs = time.time() - t0
-    sh(["ffmpeg", "-y", "-v", "error", "-i", out / "silent.mp4", "-i", out / "mix.wav", "-map", "0:v", "-map", "1:a",
+    sh(["ffmpeg", "-y", "-v", "error", "-i", out / f"silent_{name}.mp4", "-i", out / "mix.wav", "-map", "0:v", "-map", "1:a",
         "-c:v", "copy", "-af", "alimiter=limit=0.79:level=false:attack=1:release=50", "-c:a", "aac", "-b:a", "192k",
-        "-ar", "48000", "-shortest", "-movflags", "+faststart", out / "final.mp4"])
+        "-ar", "48000", "-shortest", "-movflags", "+faststart", out / f"{name}.mp4"])
     return round(secs, 1)
 
 
-def sheet_step(out: Path, beats: list[dict], frames: int, events: list | None = None) -> list[tuple[int, str]]:
+def sheet_step(out: Path, beats: list[dict], frames: int, events: list | None = None, video: str = "final.mp4") -> list[tuple[int, str]]:
     """keyframe contact sheet from the final video (what viewers see), 4 columns, labels with time."""
     from PIL import Image, ImageDraw, ImageFont
     ks = key_frames(beats, frames, events)
     kd = out / "keys"
     shutil.rmtree(kd, ignore_errors=True)
     kd.mkdir(exist_ok=True)
-    dur = float(sh(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", out / "final.mp4"]).strip())
+    dur = float(sh(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", out / video]).strip())
     for f, _ in ks:
         for back in (0, 6, 15, 30):   # a seek right at the end can return nothing: step back a little
             at = max(0.0, min(f / engine.FPS, dur - 0.1) - back / engine.FPS)
-            sh(["ffmpeg", "-y", "-v", "error", "-ss", f"{at:.3f}", "-i", out / "final.mp4", "-frames:v", "1",
+            sh(["ffmpeg", "-y", "-v", "error", "-ss", f"{at:.3f}", "-i", out / video, "-frames:v", "1",
                 "-vf", "scale=360:640", kd / f"{f:04d}.png"])
             if (kd / f"{f:04d}.png").exists():
                 break
@@ -125,8 +130,9 @@ def checks_step(out: Path, res: dict, st: dict) -> dict:
     """automatic gates (format, length, loudness, motion, no frozen stretch)"""
     import numpy as np
     from PIL import Image
+    vid = "short.mp4" if (out / "short.mp4").exists() else "final.mp4"   # the Short is what gets judged and posted first
     pr = json.loads(sh(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,width,height,r_frame_rate:format=duration",
-                        "-of", "json", out / "final.mp4"]))
+                        "-of", "json", out / vid]))
     v = next(s for s in pr["streams"] if s["codec_type"] == "video")
     dur = float(pr["format"]["duration"])
     c = {}
@@ -135,6 +141,9 @@ def checks_step(out: Path, res: dict, st: dict) -> dict:
         c[k] = {"ok": bool(ok), "value": val}
 
     put("format_1080x1920", v["width"] == 1080 and v["height"] == 1920, f"{v['width']}x{v['height']}")
+    if vid == "short.mp4":   # landscape series: the episode itself must be 1920x1080
+        lw = json.loads(sh(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "json", out / "final.mp4"]))["streams"][0]
+        put("episode_1920x1080", lw["width"] == 1920 and lw["height"] == 1080, f"{lw['width']}x{lw['height']}")
     put("length_20_40s", 20 <= dur <= 41, round(dur, 2))
     put("has_audio", any(s["codec_type"] == "audio" for s in pr["streams"]), True)
     put("loudness_-14", abs(st["lufs"] + 14) <= 1.5, st["lufs"])
@@ -174,7 +183,11 @@ def build(series_key: str, ep: dict, out: Path, steps: str = "all", concurrency:
         info["audio"] = audio_step(S, ep, out, res)
     if steps in ("all", "video"):
         info["render_seconds"] = video_step(out, res["props"]["frames"], concurrency)
-        ks = sheet_step(out, res["beats"], res["props"]["frames"], res.get("events"))
+        vid = "final.mp4"
+        if (out / "props_v.json").exists():   # landscape episode + its vertical Short
+            info["render_seconds_short"] = video_step(out, res["props"]["frames"], concurrency, "props_v.json", "short")
+            vid = "short.mp4"
+        ks = sheet_step(out, res["beats"], res["props"]["frames"], res.get("events"), vid)
         info["keyframes"] = ks
         st = info.get("audio") or json.loads((out / "audio_stats.json").read_text())
         info["checks"] = checks_step(out, res, st)

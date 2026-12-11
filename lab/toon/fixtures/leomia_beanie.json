@@ -1,0 +1,40 @@
+{
+ "title": "He took her beanie. The dog took it back. 🐶",
+ "hook": "Rex snatches Mia's beanie off her head and waves it like a trophy.",
+ "gags": ["beanie snatch", "dog chase", "beanie on the dog"],
+ "twists": ["Mia gets her beanie back and puts it on Waffles instead."],
+ "set": "playground",
+ "weather": "sun",
+ "start": {"leo": "left", "mia": "sandbox", "rex": "center", "waffles": "climb", "beanie": "on:mia"},
+ "beats": [
+  {"what": "Rex snatches the beanie", "actions": [
+   {"verb": "react", "actor": "mia", "expr": "happy", "dur": 0.8},
+   {"verb": "grab", "actor": "rex", "prop": "beanie", "expr": "smug"},
+   {"verb": "react", "actor": "rex", "expr": "smug", "pose": "celebrate", "dur": 1.2}]},
+  {"what": "Mia covers her head; Leo is furious", "actions": [
+   {"verb": "react", "actor": "mia", "expr": "sad", "dur": 1.4},
+   {"verb": "react", "actor": "leo", "expr": "angry", "pose": "point", "together": true, "dur": 1.2}]},
+  {"what": "Leo charges and slips", "actions": [
+   {"verb": "walk_to", "actor": "rex", "to": "right", "gait": "run", "expr": "smug"},
+   {"verb": "walk_to", "actor": "leo", "to": "center", "gait": "run", "expr": "determined", "together": true},
+   {"verb": "slip", "actor": "leo"}]},
+  {"what": "Waffles has had enough", "actions": [
+   {"verb": "react", "actor": "waffles", "expr": "determined", "dur": 0.9},
+   {"verb": "chase", "actor": "waffles", "target": "rex", "to": "slide_base"}]},
+  {"what": "Rex trips over his own feet", "actions": [
+   {"verb": "slip", "actor": "rex"},
+   {"verb": "grab", "actor": "waffles", "prop": "beanie", "expr": "happy"}]},
+  {"what": "Waffles brings it home", "actions": [
+   {"verb": "walk_to", "actor": "waffles", "to": "sandbox", "gait": "run", "expr": "happy"},
+   {"verb": "wear", "actor": "waffles", "prop": "beanie", "on": "mia"},
+   {"verb": "react", "actor": "mia", "expr": "happy", "pose": "celebrate", "dur": 1.0}]},
+  {"what": "Mia has a better idea", "actions": [
+   {"verb": "grab", "actor": "mia", "prop": "beanie", "expr": "smug"},
+   {"verb": "wear", "actor": "mia", "prop": "beanie", "on": "waffles"},
+   {"verb": "react", "actor": "waffles", "expr": "happy", "pose": "celebrate", "dur": 1.2},
+   {"verb": "react", "actor": "leo", "expr": "happy", "pose": "celebrate", "together": true, "dur": 1.2}]},
+  {"what": "Rex, dizzy in the sand", "actions": [
+   {"verb": "react", "actor": "rex", "expr": "dizzy", "dur": 1.2},
+   {"verb": "pause", "dur": 0.6}]}
+ ]
+}

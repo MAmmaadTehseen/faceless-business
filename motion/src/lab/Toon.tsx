@@ -12,7 +12,7 @@ type Track = Record<string, number[]>;
 type CastItem = { id: string; rig: string; h: number; colors: Record<string, string>; head: [number, number] };
 export type ToonProps = {
   series: string; set: string; weather: string; palette: Record<string, string>; frames: number; seconds: number;
-  width: number; height: number; cast: CastItem[]; propList: { id: string; kind: string; h: number; w: number }[];
+  width: number; height: number; vw?: number; vh?: number; cast: CastItem[]; propList: { id: string; kind: string; h: number; w: number }[];
   A: Record<string, Track>; P: Record<string, Track>; cam: Track; fx: FxItem[]; poses: string[]; exprs: string[];
   seed: number;
 };

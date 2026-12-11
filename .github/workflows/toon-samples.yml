@@ -13,7 +13,7 @@ permissions:
   contents: read
 jobs:
   look3d:
-    # "[3d]" in the commit message: render two saved round-1 episodes in 3D (no model calls) to check the look
+    # "[3d]" in the commit message: render saved/hand-written episodes in 3D (no model calls) to check the look
     if: contains(github.event.head_commit.message, '[3d]')
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -21,8 +21,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { series: nightkettle, fixture: r1_drip }
-          - { series: crabwatch, fixture: r1_lid }
+          - { series: leomia, fixture: leomia_beanie }
     env:
       PYTHON_DOTENV_DISABLED: "1"
       TOON_3D: "1"
@@ -46,9 +45,12 @@ jobs:
           set +e
           o=lab/out/toon-3d-${{ matrix.fixture }}
           t0=$(date +%s)
-          python lab/toon/build.py ${{ matrix.series }} lab/toon/fixtures/${{ matrix.fixture }}.json $o; echo "build exit $?"
+          mkdir -p $o
+          python lab/toon/build.py ${{ matrix.series }} lab/toon/fixtures/${{ matrix.fixture }}.json $o > $o/build_log.txt 2>&1 || true
           echo "seconds $(( $(date +%s) - t0 ))" | tee $o/timing.txt
-          if [ -f $o/final.mp4 ]; then mkdir -p $o/frames && ffmpeg -y -v error -i $o/final.mp4 -vf "fps=1,scale=540:-1" $o/frames/f%03d.jpg; fi
+          tail -30 $o/build_log.txt
+          if [ -f $o/final.mp4 ]; then mkdir -p $o/frames && ffmpeg -y -v error -i $o/final.mp4 -vf "fps=1,scale=640:-1" $o/frames/f%03d.jpg; fi
+          if [ -f $o/short.mp4 ]; then mkdir -p $o/frames_v && ffmpeg -y -v error -i $o/short.mp4 -vf "fps=1,scale=360:-1" $o/frames_v/f%03d.jpg; fi
           exit 0
       - uses: actions/upload-artifact@v4
         if: always()
@@ -56,7 +58,10 @@ jobs:
           name: toon3d-${{ matrix.fixture }}-${{ github.run_id }}
           path: |
             lab/out/toon-3d-*/final.mp4
+            lab/out/toon-3d-*/short.mp4
             lab/out/toon-3d-*/frames/
+            lab/out/toon-3d-*/frames_v/
+            lab/out/toon-3d-*/build_log.txt
             lab/out/toon-3d-*/sheet*.jpg
             lab/out/toon-3d-*/*.json
             lab/out/toon-3d-*/timing.txt

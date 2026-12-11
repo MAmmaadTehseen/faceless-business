@@ -225,7 +225,11 @@ export const RemotionRoot: React.FC = () => {
         height={1920}
         durationInFrames={30}
         defaultProps={TOON_DEFAULT as ToonProps}
-        calculateMetadata={({ props }) => ({ durationInFrames: Math.max(1, props.frames ?? 30) })}
+        calculateMetadata={({ props }) => ({
+          durationInFrames: Math.max(1, props.frames ?? 30),
+          width: props.vw ?? props.width ?? 1080,     // landscape episode 1920x1080, portrait Short 1080x1920
+          height: props.vh ?? props.height ?? 1920,
+        })}
       />
     </>
   );

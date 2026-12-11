@@ -11,12 +11,20 @@ import * as THREE from "three";
 import { ToonProps } from "./Toon";
 import { Fx, ActorAt } from "./toon/fx";
 import { RIGS3D } from "./toon3d/rigs3d";
+import { PEOPLE_RIGS } from "./toon3d/rigs3d_people";
+
+const RIGS: typeof RIGS3D = { ...RIGS3D, ...PEOPLE_RIGS };
+/** landscape, people-and-pets series (their own props and sets) */
+export const FAMILY = new Set(["leomia", "pets"]);
 import { PROPS3D } from "./toon3d/props3d";
+import { PROPS3D_FAMILY } from "./toon3d/props3d_family";
 import { Set3D, keyLight } from "./toon3d/sets3d";
-import { D2R, wx, wy } from "./toon3d/kit";
+import { FAMILY_STAGE, FamilySet } from "./toon3d/sets3d_family";
+import { D2R, setStage, wx, wy } from "./toon3d/kit";
 
 const FOV = 30;
-const DIST = 9.6 / Math.tan((FOV / 2) * D2R); // camera distance that shows exactly 1920 px of the z=0 plane
+/** camera distance that shows exactly `vh` px of the z=0 plane at zoom 1 */
+const dist = (vh: number) => vh / 200 / Math.tan((FOV / 2) * D2R);
 
 type Surf = { x0: number; x1: number; top: number; z: number };
 /** ground y (px) + its z, and raised surfaces per set (px extents, top y, z). Kiosk extents come from its prop track. */
@@ -31,7 +39,7 @@ const STAGE: Record<string, { ground: number; gz: number; surfs: Surf[]; floor?:
 const KIOSK_Z = -0.75;
 
 const zAt = (set: string, x: number, y: number, kiosk: Surf[] = []): number => {
-  const S = STAGE[set] ?? { ground: 1500, gz: 0, surfs: [] };
+  const S = STAGE[set] ?? FAMILY_STAGE[set] ?? { ground: 1500, gz: 0, surfs: [] };
   if (S.floor && y > S.ground + 60) return 2.2;   // fell off the counter/table: on the floor in front
   let z = S.gz;
   for (const s of [...S.surfs, ...kiosk]) {
@@ -43,10 +51,10 @@ const zAt = (set: string, x: number, y: number, kiosk: Surf[] = []): number => {
   return z;
 };
 
-const Cam: React.FC<{ x: number; y: number; z: number; key3: ReturnType<typeof keyLight> }> = ({ x, y, z, key3 }) => {
+const Cam: React.FC<{ x: number; y: number; z: number; vh: number; key3: ReturnType<typeof keyLight> }> = ({ x, y, z, vh }) => {
   const { camera } = useThree();
   const c = camera as THREE.PerspectiveCamera;
-  c.position.set(x, y, DIST / z);
+  c.position.set(x, y, dist(vh) / z);
   c.up.set(0, 1, 0);
   c.lookAt(x, y, 0);
   c.fov = FOV;
@@ -64,7 +72,7 @@ const Key: React.FC<{ tx: number; ty: number; key3: ReturnType<typeof keyLight> 
     l.shadow.bias = -0.0006;
     l.shadow.normalBias = 0.03;
     const cam = l.shadow.camera as THREE.OrthographicCamera;
-    cam.left = -9; cam.right = 9; cam.top = 13; cam.bottom = -13; cam.near = 0.5; cam.far = 80;
+    cam.left = -14; cam.right = 14; cam.top = 14; cam.bottom = -14; cam.near = 0.5; cam.far = 80;   // portrait or landscape view
     return l;
   }, [key3.color, key3.intensity]);
   light.position.set(tx + key3.pos[0], ty + key3.pos[1], key3.pos[2]);
@@ -81,6 +89,8 @@ const Key: React.FC<{ tx: number; ty: number; key3: ReturnType<typeof keyLight> 
 export const Toon3D: React.FC<ToonProps> = (p) => {
   const frame = useCurrentFrame();
   const f = Math.max(0, Math.min(frame, p.frames - 1));
+  setStage(p.width, p.height);
+  const VW = p.vw ?? p.width, VH = p.vh ?? p.height;   // output view (a portrait Short of a landscape stage: 1080x1920)
   const pal = p.palette;
   const ink = pal.ink;
   const cx = p.cam.x[Math.min(f, p.cam.x.length - 1)], cy = p.cam.y[Math.min(f, p.cam.y.length - 1)], cz = p.cam.z[Math.min(f, p.cam.z.length - 1)];
@@ -92,7 +102,7 @@ export const Toon3D: React.FC<ToonProps> = (p) => {
 
   const actor = (c: ToonProps["cast"][number]) => {
     const t = p.A[c.id];
-    const Rig = RIGS3D[c.rig];
+    const Rig = RIGS[c.rig];
     if (!t || !Rig) return null;
     const r = t.r[f];
     const fc = t.fc[f] >= 0 ? 1 : -1;
@@ -116,7 +126,7 @@ export const Toon3D: React.FC<ToonProps> = (p) => {
   };
   const prop = (pp: ToonProps["propList"][number]) => {
     const t = p.P[pp.id];
-    const Comp = PROPS3D[pp.kind];
+    const Comp = (FAMILY.has(p.series) ? PROPS3D_FAMILY[pp.kind] ?? PROPS3D_FAMILY[`family_${pp.kind}`] : undefined) ?? PROPS3D[pp.kind];
     if (!t || !Comp || t.st[f] === 9) return null;
     const big = pp.kind === "kiosk";
     const z = big ? KIOSK_Z : zAt(p.set, t.x[f], t.y[f], kiosk) + (t.front[f] ? 0.45 : -0.05);
@@ -137,19 +147,20 @@ export const Toon3D: React.FC<ToonProps> = (p) => {
     const fc = t.fc[k];
     return { x: t.x[k], y: t.y[k], hx: t.x[k] + fc * c.head[0] * t.sx[k], hy: t.y[k] + c.head[1] * t.sy[k], fc, h: c.h, rig: c.rig };
   };
-  const night = p.series !== "crabwatch";
+  const night = p.series === "nightkettle";
   return (
     <AbsoluteFill style={{ backgroundColor: night ? "#141A2E" : "#BFE3F5" }}>
-      <ThreeCanvas width={p.width} height={p.height} shadows="soft" dpr={1} gl={{ antialias: true, preserveDrawingBuffer: true }}>
-        <Cam x={wx(cx)} y={wy(cy)} z={cz} key3={key3} />
+      <ThreeCanvas width={VW} height={VH} shadows="soft" dpr={1} gl={{ antialias: true, preserveDrawingBuffer: true }}>
+        <Cam x={wx(cx)} y={wy(cy)} z={cz} vh={VH} key3={key3} />
         {night ? <fog attach="fog" args={["#141A2E", 30, 90]} /> : <fog attach="fog" args={[p.weather === "rain" ? "#AEB9C2" : "#D8EEF6", 60, 420]} />}
         <Key tx={wx(cx)} ty={wy(cy)} key3={key3} />
-        <Set3D series={p.series} set={p.set} weather={p.weather} frame={frame} pal={pal} ink={ink} />
+        {FAMILY.has(p.series) ? <FamilySet set={p.set} weather={p.weather} frame={frame} pal={pal} ink={ink} />
+          : <Set3D series={p.series} set={p.set} weather={p.weather} frame={frame} pal={pal} ink={ink} />}
         {p.propList.map(prop)}
         {p.cast.map(actor)}
       </ThreeCanvas>
-      <svg width={p.width} height={p.height} viewBox={`0 0 ${p.width} ${p.height}`} style={{ position: "absolute", inset: 0 }}>
-        <g transform={`translate(${p.width / 2} ${p.height / 2}) scale(${cz}) translate(${-cx} ${-cy})`}>
+      <svg width={VW} height={VH} viewBox={`0 0 ${VW} ${VH}`} style={{ position: "absolute", inset: 0 }}>
+        <g transform={`translate(${VW / 2} ${VH / 2}) scale(${cz}) translate(${-cx} ${-cy})`}>
           {p.fx.map((fx, i) => <Fx key={i} fx={fx} f={f} at={at} ink={ink} propAt={(id) => (p.P[id] ? { x: p.P[id].x[f], y: p.P[id].y[f] } : null)} />)}
         </g>
         {p.weather === "rain" ? Array.from({ length: 70 }, (_, i) => {
@@ -162,7 +173,7 @@ export const Toon3D: React.FC<ToonProps> = (p) => {
             <stop offset="1" stopColor="#000000" stopOpacity={night ? 0.42 : 0.2} />
           </radialGradient>
         </defs>
-        <rect x={0} y={0} width={p.width} height={p.height} fill="url(#t3vig)" />
+        <rect x={0} y={0} width={VW} height={VH} fill="url(#t3vig)" />
       </svg>
     </AbsoluteFill>
   );

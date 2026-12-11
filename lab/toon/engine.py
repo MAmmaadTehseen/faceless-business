@@ -41,6 +41,8 @@ VERBS = {
     "throw": (["actor", "prop", "at"], [], "throw a held prop at a character or a mark (a hit leaves the target dazed)"),
     "place": (["actor", "prop", "to"], [], "put a held prop down on a nearby mark"),
     "eat": (["actor", "prop"], [], "eat an edible prop within reach (it is gone afterwards)"),
+    "wear": (["actor", "prop"], ["on"], "put a held wearable (hat, beanie, cap) on your own head, or on someone within "
+             "reach (on: who); anyone can later grab it off the wearer's head"),
     "chase": (["actor", "target", "to"], [], "actor chases target; both run to the mark (target arrives first)"),
     "hide": (["actor", "behind"], [], "go behind a prop on the same surface and crouch (hidden until it moves again)"),
     "react": (["actor", "expr"], ["pose"], "a held reaction: expression (+ optional pose); the comic 'take'"),
@@ -51,7 +53,7 @@ VERBS = {
     "pause": ([], [], "a comic pause (dur 0.3-2.5 s)"),
 }
 COMMON = ["verb", "expr", "together", "dur", "what"]
-VISIBLE = {"walk_to", "fly_to", "jump", "slip", "grab", "throw", "place", "eat", "chase", "hide", "react", "prop_break", "toggle"}
+VISIBLE = {"walk_to", "fly_to", "jump", "slip", "grab", "throw", "place", "wear", "eat", "chase", "hide", "react", "prop_break", "toggle"}
 
 MIN_BEATS, MAX_BEATS = 6, 10
 MIN_S, MAX_S = 20.0, 40.0
@@ -59,7 +61,16 @@ END_HOLD = 0.9
 
 
 def load_series(key: str) -> dict:
-    return json.loads((HERE / "series" / f"{key}.json").read_text())
+    S = json.loads((HERE / "series" / f"{key}.json").read_text())
+    use_stage(S)
+    return S
+
+
+def use_stage(S: dict) -> None:
+    """The stage size in px: portrait 1080x1920 (the original wordless Shorts) or a series' "stage", e.g. landscape
+    1920x1080 for the episode-first series (long 16:9 episode, Shorts re-aimed from the same scene)."""
+    global W, H
+    W, H = S.get("stage", [1080, 1920])
 
 
 def _norm(s: str) -> str:
@@ -184,7 +195,7 @@ class Sim:
         if anc[0] == "on" and depth < 4:
             px, py = self.resolve(self.anchor_at(anc[1], t), anc[1], t, depth + 1)
             return px + anc[2], py + anc[3]
-        if anc[0] == "held":   # simulation-time approximation: the holder's position
+        if anc[0] in ("held", "worn"):   # simulation-time approximation: the holder's / wearer's position
             a = self.actors[anc[1]]
             return a["x"], a["y"]
         if anc[0] == "fly":
@@ -312,6 +323,9 @@ class Sim:
             self.err("start", f"the hero {hero} must be in the episode")
         if not any(r in start for r in S["rivals"]):
             self.err("start", f"at least one of {S['rivals']} must be in the episode")
+        # a wearable can start on someone's head: {"beanie": "on:mia"} (placed after the actors below)
+        worn = {n: m[3:] for n, m in start.items() if isinstance(m, str) and m.startswith("on:") and self.is_prop(n)}
+        start = {n: m for n, m in start.items() if n not in worn}
         # props first (actors may stand on prop surfaces)
         for name, m in start.items():
             if self.is_prop(name):
@@ -377,6 +391,15 @@ class Sim:
                                  "held": None, "hidden": False, "gone": False, "rest": "fly" if self.marks[m]["surf"] == "air" else "idle"}
             self.segs[name] = []
             self.exprs[name] = [(0.0, "smug" if name in S["rivals"] and name != "tap" else "neutral")]
+        for name, who in worn.items():
+            if not S["props"][name].get("wearable"):
+                self.err("start", f"{name} is not wearable, so it cannot start on:{who}")
+            elif who not in self.actors:
+                self.err("start", f"{name} starts on {who}, who is not in the episode")
+            else:
+                self.props[name] = {"holder": who, "broken": False, "eaten": False, "on": False, "home": None, "mark": None}
+                self.pstate[name] = [(0.0, 0)]
+                self.anchors[name] = [(0.0, ("worn", who))]
         for lead in [hero] + [r for r in S["rivals"] if r in self.actors][:1]:
             st = self.actors.get(lead)
             if st and not self.onscreen(st["x"], st["y"] - 10):
@@ -763,9 +786,11 @@ class Sim:
             self.err(where, f"{p} is too big for {n} to lift")
             return 0.3
         holder = self.props[p]["holder"]
-        if holder == n:
+        if holder == n and st["held"] == p:
             self.err(where, f"{n} already holds {p}")
             return 0.3
+        if holder == n:   # taking off what you wear (it goes into your hand)
+            holder = None
         for b, sb in self.actors.items():
             if b != n and sb["surf"] in self.surfaces and self.surfaces[sb["surf"]]["prop"] == p:
                 self.err(where, f"{b} is standing on the {p}; it cannot be carried off now")
@@ -795,7 +820,8 @@ class Sim:
         self.seg(n, k="grab", t0=t0, t1=t0 + d, fr=(st["x"], st["y"]), to=(st["x"], st["y"]), facing=facing)
         st["facing"] = facing
         if holder:
-            self.actors[holder]["held"] = None
+            if self.actors[holder]["held"] == p:
+                self.actors[holder]["held"] = None
             self.set_expr(holder, t0 + 0.3, "shocked")
         if P["size"] == "big" and not holder:
             px, py = self.prop_pos(p, t0)
@@ -957,6 +983,48 @@ class Sim:
         self.props[p]["mark"] = to
         st["held"] = None
         self.cue(t0 + 0.55, "clank" if p in ("lid", "kiosk", "alarm_clock") else "pop")
+        return d
+
+    def v_wear(self, a, where, t0):
+        """a held wearable goes on a head (own, or `on` someone within reach). The wearer counts as its holder, so
+        `grab` can snatch it off the head (the comic beanie/cap steal)."""
+        n = self._actor(a, "actor", where)
+        p = self._prop(a, "prop", where)
+        if not n or not p:
+            return 0.3
+        st = self.actors[n]
+        if not self.S["props"][p].get("wearable"):
+            self.err(where, f"{p} is not wearable")
+            return 0.3
+        if self.props[p]["holder"] != n or st["held"] != p:
+            self.err(where, f"{n} must be holding {p} to put it on")
+            return 0.3
+        on = a.get("on") or n
+        if not self.is_actor(on) or on not in self.actors:
+            self.err(where, f"wear: 'on' must be a character, got {on!r}")
+            return 0.3
+        if on != n:
+            ob = self.actors[on]
+            if math.hypot(ob["x"] - st["x"], ob["y"] - st["y"]) > self.cast(n)["reach"] + 0.6 * self.cast(on)["h"] + 60:
+                d0 = self._approach(n, ob["x"], ob["y"], self.cast(on)["h"] * 0.6, where, t0)
+                if d0 is None:
+                    self.err(where, f"{n} cannot get to {on}")
+                    return 0.3
+                t0 += d0
+        if any(self.anchor_at(q, t0)[:2] == ("worn", on) for q in self.anchors if q != p):
+            self.err(where, f"{on} already wears something")
+            return 0.3
+        d = 0.7
+        if self.busy(n, t0, t0 + d, where):
+            return 0.3
+        self._expr_opt(a, n, where, t0)
+        self.seg(n, k="place", t0=t0, t1=t0 + d, fr=(st["x"], st["y"]), to=(st["x"], st["y"]), facing=st["facing"])
+        self.anchors[p].append((t0 + 0.45, ("worn", on)))
+        self.props[p]["holder"] = on
+        self.props[p]["mark"] = None
+        st["held"] = None
+        self.cue(t0 + 0.45, "pop")
+        self.focus.append((t0, t0 + d, [n, p] + ([on] if on != n else [])))
         return d
 
     def v_eat(self, a, where, t0):
@@ -1283,6 +1351,7 @@ class Sim:
 
 def validate(ep: dict, S: dict, used: list[dict] | None = None) -> list[str]:
     """All problems with a beat sheet (physics, grammar, length, structure, repeats). Empty = OK."""
+    use_stage(S)
     errs: list[str] = []
     for k in ("title", "hook", "gags", "set", "start", "beats"):
         if k not in ep:
@@ -1568,6 +1637,7 @@ def _ground(sim: Sim, a: str, t: float, o: dict) -> float:
 
 
 def compile_episode(ep: dict, S: dict) -> dict:
+    use_stage(S)
     sim = Sim(ep, S)
     sim.run()
     if sim.errs:
@@ -1663,7 +1733,14 @@ def compile_episode(ep: dict, S: dict) -> dict:
             t = f / FPS
             anc = sim.anchor_at(p, t)
             r, s, front = 0.0, 1.0, 0
-            if anc[0] == "held":
+            if anc[0] == "worn":   # on the wearer's head: the cast's "hat" point (top of the head), mirrored by facing
+                w = anc[1]
+                hx, hy = sim.cast(w).get("hat", [0, -sim.cast(w)["h"]])
+                fc = 1 if A[w]["fc"][f] >= 0 else -1
+                x, y = A[w]["x"][f] + fc * hx * A[w]["sx"][f], A[w]["y"][f] + hy * A[w]["sy"][f] + Pd["h"] * 0.45
+                r = A[w]["r"][f]
+                front = 1
+            elif anc[0] == "held":
                 x, y = hand_point(anc[1], f, p, anc)
                 r = A[anc[1]]["r"][f] * 0.5
                 front = 1 if Pd["size"] != "big" else 0
@@ -1746,120 +1823,131 @@ def compile_episode(ep: dict, S: dict) -> dict:
                     fx.append({"k": "drip", "f0": int(t * FPS), "f1": int((t + 0.55) * FPS), "x": sx, "y": sy, "a": None, "y2": sink_y})
                     cues.append({"t": round(t + 0.45, 3), "kind": "drip"})
                 t += period
-    # camera: eases to each target, then follows it softly; shakes on impacts
-    cam = {k: [] for k in ("x", "y", "z")}
-    cx, cy, cz = W / 2, H / 2, 1.0
-    ev = sorted(sim.cam, key=lambda c: c["t"])
-    first = True
-    for f in range(N):
-        t = f / FPS
-        cur = ev[0]
-        for c in ev:
-            if c["t"] <= t + 1e-9:
-                cur = c
-        tg = cur["target"]
-        carried = [q for q in P if S["props"][q]["size"] == "big" and sim.anchor_at(q, t)[0] == "held"]
+    def direct(VW: int, VH: int) -> dict:
+        """Camera for an output view VW x VH px over the stage SW x SH px. Landscape series render the episode
+        with the stage view and the Shorts with a 1080x1920 view re-aimed at the action (not a crop)."""
+        ZM = max(VW / SW, VH / SH)
+        PORTRAIT_ON_WIDE = VH > VW and SW > SH
+        # camera: eases to each target, then follows it softly; shakes on impacts
+        cam = {k: [] for k in ("x", "y", "z")}
+        cx, cy, cz = SW / 2, SH / 2, ZM
+        ev = sorted(sim.cam, key=lambda c: c["t"])
+        first = True
+        for f in range(N):
+            t = f / FPS
+            cur = ev[0]
+            for c in ev:
+                if c["t"] <= t + 1e-9:
+                    cur = c
+            tg = cur["target"]
+            carried = [q for q in P if S["props"][q]["size"] == "big" and sim.anchor_at(q, t)[0] == "held"]
 
-        def prop_box(q):
-            pd = S["props"][q]
-            return (P[q]["x"][f] - pd["w"] * 0.55, P[q]["x"][f] + pd["w"] * 0.55, P[q]["y"][f] - pd["h"] - 10, P[q]["y"][f] + 10)
-        if tg == "wide":   # the auto director: during a key action, frame just who/what is involved
-            fo = [fw for fw in sim.focus if fw[0] - 0.15 <= t <= fw[1] + 0.5]
-            if fo:
-                tg = [x for x in fo[-1][2] if x in A or x in P]
-                if not tg:
-                    tg = "wide"
-        if isinstance(tg, list):   # group framing
-            tg = tg + [q for q in carried if q not in tg and any(sim.anchor_at(q, t)[1] == b for b in tg)]
-            xs, ys = [], []
-            for b in tg:
-                if b in A:
-                    hb = sim.cast(b)["h"]
-                    xs += [A[b]["x"][f] - hb * 0.6, A[b]["x"][f] + hb * 0.6]
-                    ys += [A[b]["y"][f] - hb * 1.2, A[b]["y"][f] + 30]
+            def prop_box(q):
+                pd = S["props"][q]
+                return (P[q]["x"][f] - pd["w"] * 0.55, P[q]["x"][f] + pd["w"] * 0.55, P[q]["y"][f] - pd["h"] - 10, P[q]["y"][f] + 10)
+            if tg == "wide" and PORTRAIT_ON_WIDE:   # a vertical Short cut from a landscape stage frames the cast
+                tg = [x for x in A if -60 <= A[x]["x"][f] <= SW + 60 and A[x]["z"][f] != -1] or "wide"
+            if tg == "wide":   # the auto director: during a key action, frame just who/what is involved
+                fo = [fw for fw in sim.focus if fw[0] - 0.15 <= t <= fw[1] + 0.5]
+                if fo:
+                    tg = [x for x in fo[-1][2] if x in A or x in P]
+                    if not tg:
+                        tg = "wide"
+            if isinstance(tg, list):   # group framing
+                tg = tg + [q for q in carried if q not in tg and any(sim.anchor_at(q, t)[1] == b for b in tg)]
+                xs, ys = [], []
+                for b in tg:
+                    if b in A:
+                        hb = sim.cast(b)["h"]
+                        xs += [A[b]["x"][f] - hb * 0.6, A[b]["x"][f] + hb * 0.6]
+                        ys += [A[b]["y"][f] - hb * 1.2, A[b]["y"][f] + 30]
+                    else:
+                        pd = S["props"][b]
+                        xs += [P[b]["x"][f] - pd["w"] * 0.6, P[b]["x"][f] + pd["w"] * 0.6]
+                        ys += [P[b]["y"][f] - pd["h"] - 20, P[b]["y"][f] + 20]
+                dz = max(ZM, min(1.5 * ZM, VW * 0.9 / max(1, max(xs) - min(xs) + 80), VH * 0.75 / max(1, max(ys) - min(ys) + 160)))
+                dx, dy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2 - 30
+            elif tg == "wide":   # auto framing: fit every on-screen character (and carried props) with a margin
+                xs, ys = [], []
+                for b in A:
+                    bx, by_ = A[b]["x"][f], A[b]["y"][f]
+                    if -60 <= bx <= SW + 60 and 0 <= by_ <= SH + 40:
+                        hb = sim.cast(b)["h"]
+                        xs += [bx - hb * 0.7, bx + hb * 0.7]
+                        ys += [by_ - hb * 1.25, by_ + 30]
+                for q in carried:
+                    x0_, x1_, y0_, y1_ = prop_box(q)
+                    if -60 <= P[q]["x"][f] <= SW + 60:
+                        xs += [x0_, x1_]
+                        ys += [y0_, y1_]
+                if xs:
+                    dz = max(ZM, min((1.32 if len(xs) > 2 else 1.5) * ZM, VW * 0.92 / max(1, max(xs) - min(xs) + 120), VH * 0.8 / max(1, max(ys) - min(ys) + 200)))
+                    dx = (min(xs) + max(xs)) / 2
+                    dy = (min(ys) + max(ys)) / 2 - 40
                 else:
-                    pd = S["props"][b]
-                    xs += [P[b]["x"][f] - pd["w"] * 0.6, P[b]["x"][f] + pd["w"] * 0.6]
-                    ys += [P[b]["y"][f] - pd["h"] - 20, P[b]["y"][f] + 20]
-            dz = max(1.0, min(1.5, W * 0.9 / max(1, max(xs) - min(xs) + 80), H * 0.75 / max(1, max(ys) - min(ys) + 160)))
-            dx, dy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2 - 30
-        elif tg == "wide":   # auto framing: fit every on-screen character (and carried props) with a margin
-            xs, ys = [], []
-            for b in A:
-                bx, by_ = A[b]["x"][f], A[b]["y"][f]
-                if -60 <= bx <= W + 60 and 0 <= by_ <= H + 40:
-                    hb = sim.cast(b)["h"]
-                    xs += [bx - hb * 0.7, bx + hb * 0.7]
-                    ys += [by_ - hb * 1.25, by_ + 30]
-            for q in carried:
-                x0_, x1_, y0_, y1_ = prop_box(q)
-                if -60 <= P[q]["x"][f] <= W + 60:
-                    xs += [x0_, x1_]
-                    ys += [y0_, y1_]
-            if xs:
-                dz = max(1.0, min(1.32 if len(xs) > 2 else 1.5, W * 0.92 / max(1, max(xs) - min(xs) + 120), H * 0.8 / max(1, max(ys) - min(ys) + 200)))
-                dx = (min(xs) + max(xs)) / 2
-                dy = (min(ys) + max(ys)) / 2 - 40
+                    dx, dy, dz = SW / 2, SH / 2, ZM
             else:
-                dx, dy, dz = W / 2, H / 2, 1.0
-        else:
-            if tg in A:
-                dx, dy = A[tg]["x"][f], A[tg]["y"][f] - sim.cast(tg)["h"] * 0.55
-                hh = sim.cast(tg)["h"]
-            else:
-                dx, dy = P[tg]["x"][f], P[tg]["y"][f] - S["props"][tg]["h"] * 0.5
-                hh = S["props"][tg]["h"]
-            # never crop a character standing right next to the target: widen to include it
-            xs, ys = [dx - hh * 0.6, dx + hh * 0.6], [dy - hh * 0.6, dy + hh * 0.6]
-            for b in A:
-                if b == tg:
-                    continue
-                bx, by_ = A[b]["x"][f], A[b]["y"][f]
-                if abs(bx - dx) < 420 and abs(by_ - (dy + hh * 0.55)) < 500 and -60 <= bx <= W + 60:
-                    hb = sim.cast(b)["h"]
-                    xs += [bx - hb * 0.6, bx + hb * 0.6]
-                    ys += [by_ - hb * 1.1, by_ + 20]
-            dx, dy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
-            dz = max(1.0, min(cur["zoom"], W * 0.94 / max(1, max(xs) - min(xs)), H * 0.9 / max(1, max(ys) - min(ys))))
-        # no half-cut characters: anyone partly inside the planned view is brought fully into it (zooming out)
-        for _ in range(2):
-            hw, hh2 = W / 2 / dz, H / 2 / dz
-            vx0, vx1, vy0, vy1 = dx - hw, dx + hw, dy - hh2, dy + hh2
-            grow = []
-            boxes = [(A[b]["x"][f] - sim.cast(b)["h"] * 0.55, A[b]["x"][f] + sim.cast(b)["h"] * 0.55,
-                      A[b]["y"][f] - sim.cast(b)["h"] * 1.1, A[b]["y"][f] + 10, A[b]["x"][f]) for b in A]
-            boxes += [(*prop_box(q), P[q]["x"][f]) for q in carried]
-            for bx0, bx1, by0, by1, bxc in boxes:
-                inside = bx0 >= vx0 and bx1 <= vx1 and by0 >= vy0 and by1 <= vy1
-                touching = bx1 > vx0 and bx0 < vx1 and by1 > vy0 and by0 < vy1
-                if touching and not inside and -100 <= bxc <= W + 100:
-                    grow.append((bx0, bx1, by0, by1))
-            if not grow:
-                break
-            xs = [vx0 + 40, vx1 - 40] + [g[0] - 30 for g in grow] + [g[1] + 30 for g in grow]
-            ys = [vy0 + 60, vy1 - 60] + [g[2] - 30 for g in grow] + [g[3] + 30 for g in grow]
-            dx, dy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
-            dz = max(1.0, min(dz, W / max(1, max(xs) - min(xs)), H / max(1, max(ys) - min(ys))))
-        since = t - cur["t"]
-        k = 1.0 if first else (0.2 if isinstance(tg, str) and tg != "wide" and since < 0.5 else 0.16 if isinstance(tg, list) else 0.08 if tg == "wide" else 0.12)
-        if not first and dz < cz - 0.02:
-            k = max(k, 0.3)   # widening to keep someone whole: do it fast, a half-cut character reads as a mistake
-        first = False
-        cz += (dz - cz) * k
-        cx += (dx - cx) * k
-        cy += (dy - cy) * k
-        hw, hh = W / 2 / cz, H / 2 / cz
-        cx = min(max(cx, hw), W - hw)
-        cy = min(max(cy, hh), H - hh)
-        sx = sy = 0.0
-        for sh in sim.shakes:
-            if sh["t"] <= t < sh["t"] + sh["dur"]:
-                q = 1 - (t - sh["t"]) / sh["dur"]
-                sx += sh["amp"] * q * noise(1, f)
-                sy += sh["amp"] * q * noise(2, f)
-        cam["x"].append(round(cx + sx, 1))
-        cam["y"].append(round(cy + sy, 1))
-        cam["z"].append(round(cz, 4))
+                if tg in A:
+                    dx, dy = A[tg]["x"][f], A[tg]["y"][f] - sim.cast(tg)["h"] * 0.55
+                    hh = sim.cast(tg)["h"]
+                else:
+                    dx, dy = P[tg]["x"][f], P[tg]["y"][f] - S["props"][tg]["h"] * 0.5
+                    hh = S["props"][tg]["h"]
+                # never crop a character standing right next to the target: widen to include it
+                xs, ys = [dx - hh * 0.6, dx + hh * 0.6], [dy - hh * 0.6, dy + hh * 0.6]
+                for b in A:
+                    if b == tg:
+                        continue
+                    bx, by_ = A[b]["x"][f], A[b]["y"][f]
+                    if abs(bx - dx) < 420 and abs(by_ - (dy + hh * 0.55)) < 500 and -60 <= bx <= SW + 60:
+                        hb = sim.cast(b)["h"]
+                        xs += [bx - hb * 0.6, bx + hb * 0.6]
+                        ys += [by_ - hb * 1.1, by_ + 20]
+                dx, dy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
+                dz = max(ZM, min(cur["zoom"] * ZM, VW * 0.94 / max(1, max(xs) - min(xs)), VH * 0.9 / max(1, max(ys) - min(ys))))
+            # no half-cut characters: anyone partly inside the planned view is brought fully into it (zooming out)
+            for _ in range(2):
+                hw, hh2 = VW / 2 / dz, VH / 2 / dz
+                vx0, vx1, vy0, vy1 = dx - hw, dx + hw, dy - hh2, dy + hh2
+                grow = []
+                boxes = [(A[b]["x"][f] - sim.cast(b)["h"] * 0.55, A[b]["x"][f] + sim.cast(b)["h"] * 0.55,
+                          A[b]["y"][f] - sim.cast(b)["h"] * 1.1, A[b]["y"][f] + 10, A[b]["x"][f]) for b in A]
+                boxes += [(*prop_box(q), P[q]["x"][f]) for q in carried]
+                for bx0, bx1, by0, by1, bxc in boxes:
+                    inside = bx0 >= vx0 and bx1 <= vx1 and by0 >= vy0 and by1 <= vy1
+                    touching = bx1 > vx0 and bx0 < vx1 and by1 > vy0 and by0 < vy1
+                    if touching and not inside and -100 <= bxc <= SW + 100:
+                        grow.append((bx0, bx1, by0, by1))
+                if not grow:
+                    break
+                xs = [vx0 + 40, vx1 - 40] + [g[0] - 30 for g in grow] + [g[1] + 30 for g in grow]
+                ys = [vy0 + 60, vy1 - 60] + [g[2] - 30 for g in grow] + [g[3] + 30 for g in grow]
+                dx, dy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
+                dz = max(ZM, min(dz, VW / max(1, max(xs) - min(xs)), VH / max(1, max(ys) - min(ys))))
+            since = t - cur["t"]
+            k = 1.0 if first else (0.2 if isinstance(tg, str) and tg != "wide" and since < 0.5 else 0.16 if isinstance(tg, list) else 0.08 if tg == "wide" else 0.12)
+            if not first and dz < cz - 0.02:
+                k = max(k, 0.3)   # widening to keep someone whole: do it fast, a half-cut character reads as a mistake
+            first = False
+            cz += (dz - cz) * k
+            cx += (dx - cx) * k
+            cy += (dy - cy) * k
+            hw, hh = VW / 2 / cz, VH / 2 / cz
+            cx = min(max(cx, hw), SW - hw)
+            cy = min(max(cy, hh), SH - hh)
+            sx = sy = 0.0
+            for sh in sim.shakes:
+                if sh["t"] <= t < sh["t"] + sh["dur"]:
+                    q = 1 - (t - sh["t"]) / sh["dur"]
+                    sx += sh["amp"] * q * noise(1, f)
+                    sy += sh["amp"] * q * noise(2, f)
+            cam["x"].append(round(cx + sx, 1))
+            cam["y"].append(round(cy + sy, 1))
+            cam["z"].append(round(cz, 4))
+        return cam
+    SW, SH = W, H
+    cam = direct(W, H)
+    cam_v = direct(1080, 1920) if W > H else None
     cast = [{"id": a, "rig": sim.cast(a)["rig"], "h": sim.cast(a)["h"], "colors": sim.cast(a)["colors"],
              "head": sim.cast(a)["head"]} for a in sim.actors]
     props_meta = [{"id": p, "kind": p, "h": S["props"][p]["h"], "w": S["props"][p]["w"]} for p in P]
@@ -1867,7 +1955,7 @@ def compile_episode(ep: dict, S: dict) -> dict:
     return {
         "props": {"series": S["key"], "set": ep["set"], "weather": ep.get("weather") or S["weathers"][0],
                   "palette": S["palette"], "frames": N, "seconds": round(N / FPS, 3), "width": W, "height": H,
-                  "cast": cast, "propList": props_meta, "A": A, "P": P, "cam": cam, "fx": fx,
+                  "cast": cast, "propList": props_meta, "A": A, "P": P, "cam": cam, "cam_v": cam_v, "fx": fx,
                   "poses": POSES, "exprs": EXPRS, "seed": sum(map(ord, ep.get("title", "")))},
         "cues": cues, "beats": sim.beats, "total": sim.total, "events": sorted(sim.events),
     }

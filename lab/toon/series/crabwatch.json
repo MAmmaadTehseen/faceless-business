@@ -207,7 +207,7 @@
    "what": "the snack kiosk on the sand under the lighthouse, sea behind",
    "marks": {
     "left": [
-     170,
+     250,
      1500,
      "sand"
     ],
@@ -217,7 +217,7 @@
      "sand"
     ],
     "right": [
-     920,
+     840,
      1500,
      "sand"
     ],
@@ -268,7 +268,7 @@
    "what": "a wooden pier over the sea, mooring posts, the lighthouse far away",
    "marks": {
     "left": [
-     180,
+     250,
      1480,
      "pier"
     ],
@@ -319,7 +319,7 @@
    "what": "tide-pool rocks at low tide, a big rock on the right",
    "marks": {
     "left": [
-     170,
+     250,
      1520,
      "rocks"
     ],
@@ -329,7 +329,7 @@
      "rocks"
     ],
     "right": [
-     900,
+     830,
      1520,
      "rocks"
     ],

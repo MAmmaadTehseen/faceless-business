@@ -92,8 +92,14 @@ export const useMemoOnce = <T,>(f: () => T): T => useMemo(f, []); // eslint-disa
 
 export const D2R = Math.PI / 180;
 export const PX = 100; // px per world unit
-export const W2 = 540;
-export const HH = 1920;
+// stage size in 2D layout px (portrait 1080x1920 for the original series, landscape 1920x1080 for episode-first
+// series). Toon3D sets it from the props before any set/rig renders.
+export let W2 = 540;
+export let HH = 1920;
+export const setStage = (w: number, h: number): void => {
+  W2 = w / 2;
+  HH = h;
+};
 /** 2D layout px -> world (x right, y up, z towards the camera) */
 export const wx = (x: number) => (x - W2) / PX;
 export const wy = (y: number) => (HH - y) / PX;

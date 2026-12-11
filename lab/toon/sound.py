@@ -536,6 +536,18 @@ def ambience(kind: str, weather: str, total: float, rng) -> np.ndarray:
         if weather == "rain":
             x = x * 0.5 + 0.8 * spectral(rng.standard_normal(n), lambda tt, f: ((f[None, :] > 1500) & (f[None, :] < 9000)).astype(float) * np.ones((len(tt), 1)))
         return x
+    if kind == "birds":   # daytime outdoors: soft air + a chirp now and then (family / pet series)
+        x = 0.25 * spectral(rng.standard_normal(n), lambda tt, f: (1 / (1 + (f[None, :] / 500) ** 2)) * np.ones((len(tt), 1)))
+        s = 0.6
+        while s < total - 0.5:
+            f0 = rng.uniform(2600, 4200)
+            for k in range(int(rng.integers(2, 5))):
+                d = rng.uniform(0.05, 0.11)
+                tt = np.arange(int(d * RATE)) / RATE
+                ch = np.sin(2 * np.pi * (f0 * tt + rng.uniform(1500, 3000) * tt * tt / (2 * d))) * np.sin(np.pi * tt / d) ** 2
+                add_at(x, int((s + k * 0.13) * RATE), ch * 0.5)
+            s += rng.uniform(1.8, 4.0)
+        return x
     # night: fridge hum + faint wall-clock ticks
     x = 0.4 * (osc(50.0, total) + 0.5 * osc(100.0, total) + 0.25 * osc(150.0, total)) * (0.8 + 0.2 * np.sin(2 * np.pi * 0.1 * t))
     tk = tick() * 0.6

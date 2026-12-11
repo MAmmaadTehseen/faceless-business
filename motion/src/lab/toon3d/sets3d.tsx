@@ -221,5 +221,7 @@ export const keyLight = (series: string, weather: string): { pos: [number, numbe
     const W = SEASIDE[weather as keyof typeof SEASIDE] ?? SEASIDE.sun;
     return { pos: weather === "sunset" ? [-14, 9, 10] : [-8, 20, 14], color: W.light, intensity: W.li };
   }
-  return { pos: [-6, 16, 10], color: "#AFC2FF", intensity: 1.3 };
+  if (series === "nightkettle") return { pos: [-6, 16, 10], color: "#AFC2FF", intensity: 1.3 };
+  // family / pet series: warm daylight, low orange sun in the evening
+  return weather === "evening" ? { pos: [-16, 8, 12], color: "#FFC48A", intensity: 1.4 } : { pos: [-9, 18, 14], color: "#FFF6E6", intensity: 1.7 };
 };
