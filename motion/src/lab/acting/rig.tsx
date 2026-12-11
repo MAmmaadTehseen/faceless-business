@@ -17,6 +17,7 @@ export type Look = {
   // faceless (Islam Heritage, round 4): a plain head with no eyes, nose or mouth, the convention for respectful
   // depictions; nobody shown can be taken for a real person
   faceless?: boolean;
+  helmet?: boolean;   // round 4: a clear space helmet over the head (moon set)
 };
 
 export const SKIN: Record<string, string> = {
@@ -310,6 +311,8 @@ export const Character: React.FC<{ look: Look; pose: Pose; x: number; y: number;
           }
           return <path d={`M${mx - w} ${my - 4 * p.smile} Q ${mx} ${my + R * 0.2 * p.smile} ${mx + w} ${my - 4 * p.smile}`} stroke="#5A1A22" strokeWidth={R * 0.07} fill="none" strokeLinecap="round" />;
         })()}
+        {look.helmet ? <g><circle cx={hd[0]} cy={hd[1]} r={R * 1.32} fill="#BFE6FF" opacity={0.22} stroke="#E8F1FA" strokeWidth={R * 0.09} />
+          <path d={`M${hd[0] - R * 0.8} ${hd[1] - R * 0.7} Q ${hd[0] - R * 0.2} ${hd[1] - R * 1.2} ${hd[0] + R * 0.5} ${hd[1] - R * 1.0}`} stroke="#FFFFFF" strokeWidth={R * 0.1} fill="none" opacity={0.7} strokeLinecap="round" /></g> : null}
       </g>
       {/* front arm (and what it holds) */}
       {p.holdF === "box" ? <Held item="box" at={[(J.hF[0] + J.hB[0]) / 2 + 20, (J.hF[1] + J.hB[1]) / 2 + 40]} ang={0} k={look.body === "kid" ? 0.7 : 1} t={t} /> : null}

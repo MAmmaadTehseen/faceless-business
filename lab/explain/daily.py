@@ -68,7 +68,7 @@ PART_DOC = """Visual PART types (one per beat; every text short):
 - people: {"type":"people","left":POSE,"right":POSE,"label":"<= 30 chars"} POSE one of stand, wave, handshake, talk, listen, give, sit, walk (two plain white-line figures; an everyday scene only)
 - quote: {"type":"quote","text":"<= 160 chars","ref":"named source, <= 40 chars"}
 - verdict: {"type":"verdict","stamp":"MYTH" or "FACT","claim":"<= 60 chars: a popular belief stated plainly; MYTH = the belief is false, FACT = it is true"}
-- takeaway: {"type":"takeaway","text":"<= 60 chars"} (last beat only; stays on screen)
+- takeaway: {"type":"takeaway","text":"<= 60 chars"} (last beat only; stays on screen; it restates only what the narration says: no new contrast, claim or outcome such as "X works, Y rests")
 Icons: every NAME used must appear in "icons" as {"NAME": {"what": "the object to draw", "looks": "its REAL appearance in one line, from the facts (e.g. Sputnik 1: a 58 cm polished metal sphere with four long antennas; the Kaaba: a black cube draped in black cloth with a gold band; Pluto: a beige-grey dwarf planet with a pale heart-shaped plain)", "label": "its short name, <= 18 chars"}}; at most 2 icons. A specific named object/place/body must be drawn as it really looks, never a generic stand-in."""
 
 FACTS_SCHEMA = {"type": "object", "required": ["facts"], "properties": {
@@ -424,9 +424,13 @@ def place_cta(o: dict, key: str) -> None:
     beats = o.get("beats") or []
     if not beats or not isinstance(beats[-1].get("say"), str):
         return
+    # humanize.fix() deletes the stock closer "follow for more" and leaves the tail ("space."): run4 r2 said
+    # "...and it flew. space. Follow for more space." on every channel, so a lone tail sentence goes too
+    tail = CTA[key].lower().removeprefix("follow for more").strip(" .")
     for b in beats:
         if isinstance(b.get("say"), str):
-            sents = [x for x in re.split(r"(?<=[.?!])\s+", b["say"].strip()) if x and not re.match(r"(?i)follow\b", x)]
+            sents = [x for x in re.split(r"(?<=[.?!])\s+", b["say"].strip())
+                     if x and not re.match(r"(?i)follow\b", x) and x.lower().strip(" .!?") != tail]
             b["say"] = " ".join(sents)
     beats[-1]["say"] = (beats[-1]["say"] + " " + CTA[key]).strip()
 

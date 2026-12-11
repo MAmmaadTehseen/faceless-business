@@ -3,7 +3,7 @@
 // height; the head plate and captions sit on top). u = night amount 0 (day) .. 0.5 (sunset) .. 1 (night).
 import React from "react";
 import { mix, rand, rgba } from "../kit/core";
-import { Control, Courtyard, Foreground, Kitchen, Library } from "./sets2";
+import { Control, Courtyard, Foreground, Kitchen, Library, Moon } from "./sets2";
 
 export const SETS = ["office", "street", "home", "factory", "classroom", "nature", "station", "kitchen", "control", "library", "courtyard"] as const;
 export const WALL_Y = 1150;    // interiors: where the back wall meets the floor
@@ -122,6 +122,7 @@ const SetBack: React.FC<SetArgs> = ({ kind, id, w, u, t, seed, accent, wallTint 
   switch (kind) {
     case "courtyard": return <Courtyard id={id} w={W2} u={u} t={t} seed={seed} />;
     case "control": return <Control w={W2} t={t} />;
+    case "moon": return <Moon w={W2} t={t} seed={seed} />;
     case "library": return <Library w={W2} u={u} wall={wallTint} />;
     case "kitchen": return <Kitchen w={W2} u={u} wall={wallTint} />;
     case "street":

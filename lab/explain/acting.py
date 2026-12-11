@@ -31,11 +31,12 @@ HERE = Path(__file__).resolve().parent
 LAB = HERE.parent
 sys.path[:0] = [str(LAB / "kit")]
 
-SETS = ["office", "street", "home", "factory", "classroom", "nature", "station", "kitchen", "control", "library", "courtyard"]
+SETS = ["office", "street", "home", "factory", "classroom", "nature", "station", "kitchen", "control", "library", "courtyard", "moon"]
 SET_DOC = {"office": "open-plan office with desks", "street": "city street", "home": "living room", "factory": "factory floor",
            "classroom": "classroom with a blackboard", "nature": "outdoors, hills and trees", "station": "train platform",
            "kitchen": "home kitchen with a worktop", "control": "mission control room with consoles",
-           "library": "library with tall bookshelves", "courtyard": "historic courtyard with arches and tiles"}
+           "library": "library with tall bookshelves", "courtyard": "historic courtyard with arches and tiles",
+           "moon": "the lunar surface with craters, Earth in the black sky and a lander (people there wear space helmets)"}
 ACTIONS = {
     "walk": "walks (use enter/exit to come in or leave)", "run": "runs", "type": "sits at a desk typing on a computer",
     "write": "sits at a desk writing on paper", "point": "points forward while explaining", "point_up": "points up at something (a clock, a sign, the sky)",
@@ -242,7 +243,7 @@ def clean(plan: dict, d: dict) -> dict:
                       "items": [x for x in (p.get("items") or []) if x in ("computer", "phone", "cup")], "trend": _pick(p.get("trend"), ["up", "down", "flat"], "up")}
                      for p in (pn.get("props") or [])[:2] if isinstance(p, dict) and p.get("kind") in PROPS
                      and (p["kind"] not in PROP_NEEDS or re.search(PROP_NEEDS[p["kind"]], say, re.I))]
-            label = re.sub(r"[^A-Z0-9 &'-]", "", str(pn.get("label") or "").upper())[:9].strip()
+            label = re.sub(r"[^A-Z0-9 &'-]", "", str(pn.get("label") or "").upper())[:12].strip()
             panels.append({"set": _pick(pn.get("set"), SETS, "office"), "label": label, "actors": actors, "props": props,
                            "extras": _pick(pn.get("extras"), ["none", "commuters", "workers", "crowd"], "none")})
         if not panels:
@@ -306,8 +307,8 @@ def fallback(d: dict) -> dict:
         if two:
             la = (v.get("a") or {}).get("label") or (v.get("countries") or ["A", "B"])[0]
             lb = (v.get("b") or {}).get("label") or (v.get("countries") or ["A", "B"])[1]
-            panels = [{"set": st, "label": str(la).upper()[:9], "actors": [{"id": "a", "action": act}], "props": props},
-                      {"set": st, "label": str(lb).upper()[:9], "actors": [{"id": "b", "action": act}], "props": props}]
+            panels = [{"set": st, "label": str(la).upper()[:12], "actors": [{"id": "a", "action": act}], "props": props},
+                      {"set": st, "label": str(lb).upper()[:12], "actors": [{"id": "b", "action": act}], "props": props}]
         else:
             act2 = {"type": "listen", "walk": "walk", "talk": "listen", "chop": "listen", "read": "read"}.get(act, "listen")
             panels = [{"set": st, "actors": [{"id": "a", "action": act, "place": "left"}, {"id": "b", "action": act2, "place": "right", "facing": "left"}], "props": props}]
@@ -458,7 +459,12 @@ def layout(acting: dict, beat_frames: list[tuple[int, int]], seed: str, card_bot
                         span = 0.34 * pw
                         x = x - face * span / 2
                         x2 = x + face * span
-                ent = {"id": f"{a['id']}{j}", "look": look(c, faceless), "action": act, "x": round(x, 1), **({"x2": round(x2, 1)} if x2 is not None else {}),
+                lk = look(c, faceless)
+                if pn["set"] == "moon":   # on the Moon: white suit and a clear helmet
+                    lk.update({"top": COLOURS["white"], "bottom": COLOURS["white"], "outfit": "tshirt" if lk["outfit"] == "dress" else lk["outfit"],
+                               "helmet": True, "tie": None, "hat": "none"})
+                    lk = {k: v for k, v in lk.items() if v is not None}
+                ent = {"id": f"{a['id']}{j}", "look": lk, "action": act, "x": round(x, 1), **({"x2": round(x2, 1)} if x2 is not None else {}),
                        "face": face, "s": round(s, 3), "ground": g, "delay": round(0.25 * k, 2) if a.get("enter", "none") != "none" else 0,
                        "seat": "sofa" if pn["set"] == "home" and act == "sit" else "chair"}
                 if a.get("speaks") and talk and not faceless:
@@ -505,7 +511,11 @@ def layout(acting: dict, beat_frames: list[tuple[int, int]], seed: str, card_bot
                     props.append({"kind": "thermometer", "x": round(x, 1), "y": 1170, "mode": mode if mode in ("rise", "fall", "low", "high") else "rise", "z": "front"})
                 elif kind == "bricks":   # the wall stands right beside whoever strikes or touches it
                     st = next((q for q in actors if q["action"] in ("strike", "strike_fail", "point", "work")), None)
-                    bx = (st["x"] + st["face"] * 0.24 * pw) if st else x
+                    if st:
+                        bx = st["x"] + st["face"] * 0.24 * pw
+                    else:   # nobody touches it: the spot furthest from every actor (never drawn over a body)
+                        xs = [q.get("x2", q["x"]) for q in actors if not q.get("extra")]
+                        bx = max((0.12 * pw, 0.5 * pw, 0.88 * pw), key=lambda c: min([abs(c - q) for q in xs] or [pw]))
                     props.append({"kind": "bricks", "x": round(min(max(bx, 0.1 * pw), 0.9 * pw), 1), "y": GROUND - 60})
                 elif kind == "screen":   # mission control wall screen, centred above the consoles and under any card
                     kk = 1.0 if n == 1 else 0.8
@@ -531,14 +541,22 @@ def layout(acting: dict, beat_frames: list[tuple[int, int]], seed: str, card_bot
                 ly = main["ground"] - _height_units(main["action"], "regular") * main["s"] - 40
             if cb is not None:
                 ly = max(ly, cb + 70)
-            lx = min(max(lx, 130), pw - 130)
-            panels.append({"set": pn["set"], "x": px, "w": pw, "label": pn.get("label") or "", "labelX": round(px + lx, 1), "labelY": round(ly, 1),
+            # the label pill fits inside its panel whole (run4 r2 cut "CONTROLLE", "GERMANY" at the frame edge)
+            lab = pn.get("label") or ""
+            lsize = 50.0
+            while lsize > 48 and len(lab) * lsize * 0.68 + 48 > pw - 40:
+                lsize -= 1
+            lw = len(lab) * lsize * 0.68 + 48
+            lx = min(max(lx, lw / 2 + 16), pw - lw / 2 - 16) if lw < pw - 32 else pw / 2
+            panels.append({"set": pn["set"], "x": px, "w": pw, "label": lab, "labelSize": lsize, "labelX": round(px + lx, 1), "labelY": round(ly, 1),
                            "actors": actors, "props": props})
         u0, u1 = TIMES[sc.get("time", "day")]
         cam = sc.get("camera", "push_in")
         if n == 2 and cam in ("pan_left", "pan_right"):
             cam = "push_in"
-        scenes.append({"from": f0, "to": f1, "u0": u0, "u1": u1, "panels": panels, "camera": cam, "focus": [540, 1100], "seed": f"{seed}-{i}"})
+        # a split divider starts under the card (run4 r2: the line ran through the card plates)
+        scenes.append({"from": f0, "to": f1, "u0": u0, "u1": u1, "panels": panels, "camera": cam, "focus": [540, 1100], "seed": f"{seed}-{i}",
+                       "divTop": round(max(452, cb + 24) if cb is not None else 452, 1)})
     return {"scenes": scenes, "fade": 8}
 
 

@@ -190,10 +190,15 @@ class Client:
         errs = self._errors(text, schema, check)
         if not errs:
             return extract_json(text)
-        repair = (full + "\n\nYour previous reply was:\n" + text[:6000] + "\n\nIt failed validation:\n- " +
-                  "\n- ".join(errs[:20]) + "\nReturn the corrected JSON object only.")
-        text = self.call(step, repair, images, max_tokens, attempt="repair")
-        errs = self._errors(text, schema, check)
+        # LAB_REPAIRS (default 1): free LunaRoute samples allow more repairs; a near-miss word count otherwise
+        # throws away a whole fact-checked topic (explain-acting run4 r2: 67 words for a 45-65 limit)
+        for _ in range(max(1, int(os.environ.get("LAB_REPAIRS", "1") or 1))):
+            repair = (full + "\n\nYour previous reply was:\n" + text[:6000] + "\n\nIt failed validation:\n- " +
+                      "\n- ".join(errs[:20]) + "\nReturn the corrected JSON object only.")
+            text = self.call(step, repair, images, max_tokens, attempt="repair")
+            errs = self._errors(text, schema, check)
+            if not errs:
+                break
         if errs:
             raise StepFailed(f"step {step}: invalid after one repair: {errs[:5]}")
         return extract_json(text)

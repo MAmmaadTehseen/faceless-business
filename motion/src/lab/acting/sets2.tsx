@@ -62,6 +62,30 @@ export const Courtyard: React.FC<{ id: string; w: number; u: number; t: number; 
 };
 
 /** mission control: a dark room with rows of glowing consoles (the big wall screen is the "screen" prop) */
+/** the lunar surface: black starry sky, Earth hanging low, grey regolith with craters, a small lander (Escape Velocity) */
+export const Moon: React.FC<{ w: number; t: number; seed: string }> = ({ w, t, seed }) => (
+  <g>
+    <rect x={-200} y={0} width={w + 400} height={WALL_Y} fill="#05070F" />
+    {Array.from({ length: 60 }).map((_, i) => <circle key={i} cx={-100 + rand(seed, i, 1) * (w + 200)} cy={rand(seed, i, 2) * (WALL_Y - 60)} r={1.5 + rand(seed, i, 3) * 2.5} fill="#FFF" opacity={0.5 + 0.5 * Math.sin(t * 2 + i)} />)}
+    <g transform={`translate(${w * 0.22} ${WALL_Y - 330})`}>
+      <circle r={78} fill="#2E6FD8" />
+      <path d="M-40 -50 q 30 10 20 40 q -20 20 -45 5 Z M10 10 q 35 -10 50 20 q -10 30 -40 25 Z" fill="#3FA34D" />
+      <path d="M-78 0 a 78 78 0 0 0 156 0 a 78 50 0 0 1 -156 0 Z" fill="#000" opacity={0.35} />
+    </g>
+    <path d={`M-200 ${WALL_Y - 20} Q ${w * 0.3} ${WALL_Y - 90} ${w * 0.6} ${WALL_Y - 30} T ${w + 200} ${WALL_Y - 50} V 1920 H -200 Z`} fill="#8C8F98" />
+    <rect x={-200} y={WALL_Y + 40} width={w + 400} height={1920} fill="#A3A6AE" />
+    {[[0.15, 1240, 90], [0.7, 1300, 120], [0.4, 1560, 150], [0.88, 1680, 110], [0.1, 1780, 130]].map(([x, y, r], i) => (
+      <g key={i}><ellipse cx={w * x} cy={y} rx={r} ry={r * 0.28} fill="#7E818A" /><ellipse cx={w * x} cy={y - r * 0.05} rx={r * 0.8} ry={r * 0.2} fill="#90939B" /></g>
+    ))}
+    <g transform={`translate(${w * 0.8} ${WALL_Y + 20}) scale(${Math.min(1, w / 1080)})`}>
+      <path d="M-90 0 L-60 -60 M90 0 L60 -60 M-40 0 L-30 -50 M40 0 L30 -50" stroke="#C9A227" strokeWidth={8} />
+      <rect x={-70} y={-120} width={140} height={64} fill="#D4AF37" stroke="#7A6A20" strokeWidth={4} />
+      <path d="M-50 -120 L-40 -190 H40 L50 -120 Z" fill="#C8CCD4" stroke="#6A707C" strokeWidth={4} />
+      <rect x={-18} y={-176} width={36} height={26} fill="#1B2232" />
+    </g>
+  </g>
+);
+
 export const Control: React.FC<{ w: number; t: number }> = ({ w, t }) => (
   <g>
     <rect x={-200} y={0} width={w + 400} height={WALL_Y} fill="#222B42" />

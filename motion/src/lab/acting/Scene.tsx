@@ -12,8 +12,8 @@ export type ActorP = { id: string; look: Look; action: string; x: number; x2?: n
   // round 4 lip sync: the narration word intervals (scene seconds) when this actor is the speaker
   talk?: [number, number][] };
 export type PropP = { kind: string; x: number; y: number; mode?: string; k?: number; items?: string[]; col?: string; dir?: number; trend?: string; z?: "back" | "front"; from?: number; to?: number };
-export type PanelP = { set: string; x: number; w: number; label?: string; labelX?: number; labelY?: number; actors: ActorP[]; props: PropP[]; wall?: string };
-export type SceneP = { from: number; to: number; u0: number; u1: number; panels: PanelP[]; camera: string; focus: [number, number]; seed: string };
+export type PanelP = { set: string; x: number; w: number; label?: string; labelSize?: number; labelX?: number; labelY?: number; actors: ActorP[]; props: PropP[]; wall?: string };
+export type SceneP = { from: number; to: number; u0: number; u1: number; panels: PanelP[]; camera: string; focus: [number, number]; seed: string; divTop?: number };
 export type ActingP = { scenes: SceneP[]; fade?: number };
 
 const FPS = 30;
@@ -151,9 +151,9 @@ const SplitChrome: React.FC<{ sc: SceneP; f: number; accent: string; accent2: st
   const a = clamp01((f - sc.from) / 8);
   return (
     <g>
-      {sc.panels.slice(1).map((pn, i) => <g key={i}><rect x={pn.x - 9} y={452} width={18} height={846} fill="#0B1220" /><rect x={pn.x - 4} y={452} width={8} height={846} fill="#F5F7FA" /></g>)}
+      {sc.panels.slice(1).map((pn, i) => { const y0 = sc.divTop ?? 452, h = Math.max(0, 1298 - y0); return <g key={i}><rect x={pn.x - 9} y={y0} width={18} height={h} fill="#0B1220" /><rect x={pn.x - 4} y={y0} width={8} height={h} fill="#F5F7FA" /></g>; })}
       {sc.panels.map((pn, i) => pn.label ? (() => {
-        const size = 50, w = pn.label.length * size * 0.68 + 48, cx = pn.labelX ?? pn.x + pn.w / 2, x = cx - w / 2, y = pn.labelY ?? 900;
+        const size = pn.labelSize ?? 50, w = pn.label.length * size * 0.68 + 48, cx = pn.labelX ?? pn.x + pn.w / 2, x = cx - w / 2, y = pn.labelY ?? 900;
         return (
           <g key={`l${i}`} opacity={a} transform={`translate(0 ${(1 - a) * 20})`}>
             <rect x={x} y={y - size} width={w} height={size * 1.4} rx={size * 0.7} fill={i === 0 ? accent : accent2} stroke="#0B1220" strokeWidth={6} />

@@ -44,6 +44,7 @@ jobs:
       HF_HOME: ${{ github.workspace }}/.hf
       LAB_ACTING: "1"
       LAB_TOPIC_FALLBACK: "1"
+      LAB_REPAIRS: "3"
       EXPLAIN_VOICE: lux
       EXPLAIN_SOUNDKIT: ${{ github.workspace }}/lab/out/soundkits
       LAB_STEP_FACTS: ${{ inputs.free == 'true' && 'lunaroute:glm-5.3' || '' }}
