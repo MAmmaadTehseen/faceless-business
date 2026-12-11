@@ -622,8 +622,8 @@ def run(a) -> dict:
     res["suggestions_offered"] = len(sug)
     def topic_list():
         if a.topic:   # a forced topic gets two tries (the free fact checks are not deterministic), then picked topics
-            yield {"topic": a.topic, "format": "any"}
-            yield {"topic": a.topic, "format": "any"}
+            for _ in range(int(os.environ.get("LAB_TOPIC_TRIES", "2"))):
+                yield {"topic": a.topic, "format": "any"}
             if os.environ.get("LAB_TOPIC_FALLBACK") != "1":
                 return
         yield from pick_topics(cli, key, text, used + [a.topic.lower()] if a.topic else used, sug)[:3]

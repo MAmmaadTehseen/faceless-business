@@ -33,7 +33,7 @@ jobs:
         include:
           - { channel: escapevelocity, topic: "Apollo 11 mission control: how young the flight controllers who guided the first Moon landing were" }
           - { channel: worldinnumbers, topic: "Annual hours worked per worker: Mexico versus Germany (OECD data)" }
-          - { channel: howitworksdrawn, topic: "Why cutting an onion makes you cry: the chemistry behind the tears" }
+          - { channel: howitworksdrawn, topic: "Why cutting an onion makes you cry: the gas syn-propanethial-S-oxide that stings your eyes" }
           - { channel: hiddenpowers, topic: "Phantom vibration: feeling your phone buzz in your pocket when it did not" }
           - { channel: whereitallbegan, topic: "The origin of the word OK: a joke abbreviation in an 1839 Boston newspaper" }
           - { channel: islamheritage, topic: "Al-Qarawiyyin in Fez, founded in 859, the oldest existing university still operating" }
@@ -44,6 +44,7 @@ jobs:
       HF_HOME: ${{ github.workspace }}/.hf
       LAB_ACTING: "1"
       LAB_TOPIC_FALLBACK: "1"
+      LAB_TOPIC_TRIES: "3"
       LAB_REPAIRS: "3"
       EXPLAIN_VOICE: lux
       EXPLAIN_SOUNDKIT: ${{ github.workspace }}/lab/out/soundkits
