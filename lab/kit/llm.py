@@ -188,19 +188,22 @@ class Client:
             raise StepFailed(f"step {step}: empty reply")
         return text
 
-    def json_step(self, step: str, prompt: str, schema: dict, images=None, max_tokens: int = 2000, check=None):
-        """Prompted JSON + local validation (+ optional extra check fn returning errors) + one repair."""
+    def json_step(self, step: str, prompt: str, schema: dict, images=None, max_tokens: int = 2000, check=None,
+                  repairs: int = 1):
+        """Prompted JSON + local validation (+ optional extra check fn returning errors) + `repairs` repair rounds
+        (default one). The checks are the same on every round; a repair only gets another try at passing them."""
         full = prompt + "\n\nReply with one JSON object only, matching this JSON Schema:\n" + json.dumps(schema)
         text = self.call(step, full, images, max_tokens)
         errs = self._errors(text, schema, check)
-        if not errs:
-            return extract_json(text)
-        repair = (full + "\n\nYour previous reply was:\n" + text[:6000] + "\n\nIt failed validation:\n- " +
-                  "\n- ".join(errs[:20]) + "\nReturn the corrected JSON object only.")
-        text = self.call(step, repair, images, max_tokens, attempt="repair")
-        errs = self._errors(text, schema, check)
+        for k in range(repairs):
+            if not errs:
+                break
+            repair = (full + "\n\nYour previous reply was:\n" + text[:6000] + "\n\nIt failed validation:\n- " +
+                      "\n- ".join(errs[:20]) + "\nReturn the corrected JSON object only.")
+            text = self.call(step, repair, images, max_tokens, attempt="repair" if k == 0 else f"repair{k + 1}")
+            errs = self._errors(text, schema, check)
         if errs:
-            raise StepFailed(f"step {step}: invalid after one repair: {errs[:5]}")
+            raise StepFailed(f"step {step}: invalid after {'one repair' if repairs == 1 else f'{repairs} repairs'}: {errs[:5]}")
         return extract_json(text)
 
     @staticmethod

@@ -176,7 +176,8 @@ def step_fb(cli, step: str, prompt: str, schema: dict, **kw):
         if f"{step}_fb" not in cli.cfg["steps"]:
             raise
         print(f"{step}: cheap model failed ({str(e)[:120]}); using {cli.cfg['steps'][step + '_fb']}", flush=True)
-        return cli.json_step(f"{step}_fb", prompt, schema, **kw)
+        # the fallback gets two repair rounds: the free test model fixed one error and broke another (run 48786627326)
+        return cli.json_step(f"{step}_fb", prompt, schema, **{"repairs": 2, **kw})
 
 
 def pick_topics(cli, key, text, used, suggestions=()) -> list[dict]:
