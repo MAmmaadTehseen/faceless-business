@@ -37,7 +37,7 @@ jobs:
           git -C "$CS" checkout a369fad9d84287edbb8fa3ab515f268e770f683b
           head -5 "$CS/LICENSE"
           pip install torch --index-url https://download.pytorch.org/whl/cpu
-          pip install -r "$CS/requirements.txt"
+          pip install -r "$CS/requirements.txt" "av<14"
           cd "$CS/remotion" && npm install --no-audit --no-fund && npx remotion browser ensure
       - name: Input (NASA, public domain)
         run: |
