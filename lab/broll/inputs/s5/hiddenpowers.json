@@ -37,5 +37,43 @@
   "boxing gloves, human fists or a cartoon face on the animal",
   "text, numbers or symbols",
   "a crossbow weapon held by a person"
+ ],
+ "cast": [
+  {
+   "id": "A",
+   "name": "peacock mantis shrimp",
+   "real_person": false,
+   "looks": "a short stocky crustacean, bright emerald-green body with orange legs and a blue-and-red fan tail, two big round eyes on stalks on top of the head, and NO pincer claws: two hammer-like clubs held folded under its head like a praying mantis's arms",
+   "rules": [
+    {
+     "q": "Does the animal have big pincer claws like a lobster, crab or crayfish?",
+     "expect": "no"
+    },
+    {
+     "q": "Does the animal look like a lobster, crayfish or prawn?",
+     "expect": "no"
+    },
+    {
+     "q": "Is the animal's body mostly bright green?",
+     "expect": "yes"
+    },
+    {
+     "q": "Does the animal have a cartoon face, boxing gloves or human fists?",
+     "expect": "no"
+    }
+   ]
+  },
+  {
+   "id": "B",
+   "name": "sea snail shell",
+   "real_person": false,
+   "looks": "a hard spiral cone-shaped sea snail shell, cream with brown bands, lying on sand or coral rubble",
+   "rules": [
+    {
+     "q": "Is the shell a stick, pipe or tube instead of a spiral shell?",
+     "expect": "no"
+    }
+   ]
+  }
  ]
 }

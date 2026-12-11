@@ -377,7 +377,11 @@ emoji, diagrams with labels or text.
 show, each with `expect`, covering the key fact and the must-not-show; neutral, never containing the answer (good:
 {{"q": "Is any spacecraft resting on ground or a surface?", "expect": "no"}}).
 SHAPES: never turn a shape or number word into a literal object. IN SPACE: a craft in space has black starry space
-all around and BELOW it and nothing under it.
+all around and BELOW it and nothing under it; a craft that flew past or around a moon or planet without landing is
+drawn high above it (the body a distant ball or a thin curved edge far below), never over a flat surface close under it.
+INSIDE A MACHINE: show the real inside at its real size (a microwave's cooking chamber is a small box with a glass
+turntable), never a room, a factory or a second machine inside it.
+The LAST sentence is the follow line: it reuses the first picture, so give it one simple shot of the main subject.
 Consecutive shots must differ (subject, angle or distance) and use different `motion`. Never ask for text or faces.
 For each sentence also give `callout`: 1-3 words shown big when said, the key NUMBER with unit or a NAME exactly as in
 the sentence (empty for sentence 1 and the follow line; never a call to action), and `callout_word`: the spoken word
@@ -424,9 +428,20 @@ ONE_SCHEMA = {"type": "object", "required": ["seen", "face", "answers", "ok"], "
     "seen": {"type": "string", "minLength": 20}, "face": {"type": "boolean"},
     "main": {"type": "string"}, "unknown_thing": {"type": "boolean"}, "present": {"type": "array", "items": {"type": "string"}},
     "blank_face": {"type": "boolean"},
+    "below": {"type": "string", "enum": ["nothing", "distant", "near", "on", "n/a"]},
     "answers": {"type": "array", "items": {"type": "object", "required": ["n", "answer"], "properties": {
         "n": {"type": "number"}, "answer": {"type": "string", "enum": ["yes", "no", "absent"]}}}},
     "ok": {"type": "boolean"}, "problem": {"type": "string"}, "fix": {"type": "string"}}}
+
+
+_LAND = re.compile(r"(?i)\b(surface|ground|land(ed|ing)?|touch(ing)?|resting|standing on)\b")
+
+
+def never_lands(c: dict) -> bool:
+    """A cast item with a rule like 'Is it standing on or touching a surface?' -> no (e.g. Apollo 13's lunar module)."""
+    craft = re.search(r"(?i)\b(module|spacecraft|craft|capsule|probe|lander|station|satellite|shuttle|orbiter|"
+                      r"telescope|rocket|stage)\b", c.get("name", "") + " " + c.get("looks", "")[:60])
+    return bool(craft) and any(r.get("expect") == "no" and _LAND.search(r.get("q", "")) for r in c.get("rules", []))
 
 
 def image_prompt(s: dict) -> str:
@@ -438,6 +453,9 @@ def image_prompt(s: dict) -> str:
         p += f". The {c['name']} looks exactly like this: {c['looks'].rstrip('. ')}"
         if c.get("real_person"):
             p += "; seen only from behind, as a silhouette or as hands, face never visible"
+        if never_lands(c):
+            p += (f"; the {c['name']} floats high in open black space with nothing under it, any moon or planet only a "
+                  "small distant ball or thin curved edge far away")
     if s.get("action"):
         p += f". Caught mid-action: {s['action'].rstrip('. ')}, dynamic, with motion in the scene"
     if s.get("key_fact"):
@@ -511,6 +529,10 @@ that matches none of them (for example an invented spacecraft), or "none" if the
 `present`: ids of ALL listed things visible anywhere in the picture.
 `blank_face`: true if any person has a blank, black, smeared, hidden-in-shadow-on-purpose or missing face while
 facing the camera (a person seen from behind is fine).
+`below`: only when the main subject is a vehicle, spacecraft or aircraft: what is directly UNDER it: "nothing" (open
+space or sky), "distant" (a planet or moon far below, its curved edge or whole ball visible, clearly far away),
+"near" (a flat or cratered surface spreads close under it, as if it is landing, hovering or about to touch down), "on"
+(it stands or rests on ground or a surface); "n/a" when the main subject is not a vehicle.
 `unknown_thing`: true if ANY vehicle, spacecraft, machine, animal or building in the picture matches none of the
 descriptions above (an invented or wrong craft counts; people, sky, planets, ground and plain everyday objects do not).
 `answers`: answer each question strictly from what you see, by number (yes / no / absent when it asks about a thing
@@ -518,7 +540,7 @@ that is not in the picture):
 {qs}
 `face`: true if any human face is clearly visible (eyes, nose or mouth recognisable).
 `ok`: false if the picture shows text, letters, symbols, a deformed or garbled subject, or is blurry; else true.
-Return JSON only: {{"seen": "...", "main": "A", "present": ["A"], "blank_face": false, "unknown_thing": false, "answers": [{{"n": 1, "answer": "yes"}}], "face": false, "ok": true, "problem": "..."}}"""
+Return JSON only: {{"seen": "...", "main": "A", "present": ["A"], "below": "nothing", "blank_face": false, "unknown_thing": false, "answers": [{{"n": 1, "answer": "yes"}}], "face": false, "ok": true, "problem": "..."}}"""
 
     def ask(p):
         last = ""
@@ -566,6 +588,12 @@ Return JSON only: {{"seen": "...", "main": "A", "present": ["A"], "blank_face": 
     if want != "NONE" and item and want not in present:
         reasons.append(f"blind reviewer did not recognise the {item['name']} (saw main subject {main or '?'}: "
                        f"{b.get('seen', '')[:140]})")
+    # Sprint 5 round 3: a lunar module "floating just above the cratered surface" passed every yes/no rule but reads
+    # as a landing on a phone. A craft whose cast says it never touches a surface fails when one spreads close under it.
+    main_item = next((c for c in cast if c["id"].upper() == main), None) or item
+    if main_item and never_lands(main_item) and b.get("below") in ("near", "on"):
+        reasons.append(f"the {main_item['name']} looks like it is landing or hovering over a surface (below: "
+                       f"{b.get('below')}); it never landed")
     if main == "OTHER":
         reasons.append("blind reviewer: the main subject matches nothing real in this story (invented or wrong)")
     if b.get("unknown_thing"):
@@ -580,6 +608,9 @@ Return JSON only: {{"seen": "...", "main": "A", "present": ["A"], "blank_face": 
         extra = " ".join(f"It must be clear that the answer to '{c['q']}' is {c['expect']}." for _, c in wrong)
         if item and (want not in present or main == "OTHER" or b.get("unknown_thing")):
             extra += f" Draw the real {item['name']} exactly: {item['looks']}"
+        if main_item and never_lands(main_item) and b.get("below") in ("near", "on"):
+            extra += (f" The {main_item['name']} floats high in open black space; nothing is under it; any moon or planet"
+                      " is a small distant ball or a thin curved edge far away at the bottom of the frame.")
         if v.get("face") or b.get("face") or b.get("blank_face"):
             extra += " Show people only from behind, as silhouettes or as hands; no portraits or paintings of people."
         base = v.get("fix") if v.get("model_ok") is False and v.get("fix") else s["prompt"]
@@ -783,8 +814,13 @@ def main():
     pl = plan(cli, d, timings, cast, kit)
 
     # 3. draw every shot (LunaRoute, 2 at a time)
+    # round 3: the follow line reuses the hook picture (a loop back to the start), so it is not drawn; round 2 drew a
+    # fresh, often off-topic picture there (a bowl taken out of a regular oven for the microwave Short)
+    cta_i = len(timings) - 1 if CTA.get(a.channel) and timings[-1]["text"] == CTA[a.channel] else -1
     shots = []
     for i, (t, sp_) in enumerate(zip(timings, pl["sentences"])):
+        if i == cta_i:
+            continue
         for j, sh_ in enumerate(sp_["shots"][:3]):
             shots.append({"si": i, "sentence": t["text"], "prompt": sh_["prompt"], "must_not_show": sh_.get("must_not_show", ""),
                           "key_fact": sh_.get("key_fact", ""), "checks": sh_.get("checks", []),
@@ -864,6 +900,8 @@ def main():
         start = 0.0 if i == 0 else t["start"]
         end = timings[i + 1]["start"] if i + 1 < len(timings) else total
         mine = [s for s in keep if s["si"] == i]
+        if i == cta_i:
+            mine = [s for s in keep if s["si"] == 0][:1] or mine
         if not mine:
             near = sorted(keep, key=lambda s: (abs(s["si"] - i), s["si"] > i))
             mine = near[:1]
@@ -1004,7 +1042,7 @@ def main():
               "endcard": bool(ec), "soft_or_blank_frames_s": soft,
               "cast": [c["name"] for c in cast], "slots": len({s["g"] for s in shots}), "slots_kept": len(keep),
               "shots_drawn": len(shots), "redrawn": redo_count, "pictures_used": len({id(c["shot"]) for c in clips}),
-              "sentences_without_own_picture": [i for i in range(len(timings)) if not any(s["si"] == i for s in keep)], "clips": len(props_clips), "avg_clip_s": round(secs / len(props_clips), 2),
+              "sentences_without_own_picture": [i for i in range(len(timings)) if i != cta_i and not any(s["si"] == i for s in keep)], "clips": len(props_clips), "avg_clip_s": round(secs / len(props_clips), 2),
               "moves": [c["move"] for c in clips], "fx": [c["shot"].get("fx") for c in clips],
               "callouts": [c["t"] for c in callouts], "lufs": ln["I"], "voice": (out / "voice_model.txt").read_text().strip(),
               "sound": {"kit": sound.get("kit"), "bed": sound.get("bed"), "cues": len(sound.get("cues", cues))},

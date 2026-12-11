@@ -38,5 +38,51 @@
   "Arabic calligraphy, text, signs or symbols",
   "a stone, marble or tiled mosque with domes, or Ottoman pencil-thin minarets (Djenné is smooth earth-brown mud with three box towers topped by cone pinnacles and ostrich-egg finials)",
   "people praying inside the mosque"
+ ],
+ "cast": [
+  {
+   "id": "A",
+   "name": "Great Mosque of Djenné",
+   "real_person": false,
+   "looks": "a huge smooth earth-brown mud building with three tall box-shaped towers on its front, each topped by a cone pinnacle with an ostrich-egg finial, rows of short dark palm-wood sticks poking out of every wall, rounded buttresses along the walls",
+   "rules": [
+    {
+     "q": "Does the building have domes, tiles, marble or pencil-thin minarets?",
+     "expect": "no"
+    },
+    {
+     "q": "Is any calligraphy, text or religious symbol visible?",
+     "expect": "no"
+    }
+   ]
+  },
+  {
+   "id": "B",
+   "name": "palm-wood toron beams",
+   "real_person": false,
+   "looks": "short dark rough bundles of palm wood sticking straight out of a smooth mud wall in neat rows",
+   "rules": [
+    {
+     "q": "Are the beams modern metal scaffolding or pipes?",
+     "expect": "no"
+    }
+   ]
+  },
+  {
+   "id": "C",
+   "name": "hands plastering mud",
+   "real_person": false,
+   "looks": "an extreme close-up of two bare hands and forearms only, smoothing wet brown mud plaster onto a mud wall; the frame shows only hands, mud and wall, no head, no shoulders",
+   "rules": [
+    {
+     "q": "Is any head, face or person's upper body in the frame?",
+     "expect": "no"
+    },
+    {
+     "q": "Are hands pressing or smoothing wet mud onto a wall?",
+     "expect": "yes"
+    }
+   ]
+  }
  ]
 }
