@@ -167,6 +167,9 @@ def data_errors(d: dict, strict: bool = False, mode: dict | None = None) -> list
         sents = [x for x in re.split(r"(?<=[.?!])\s+", beats[0].get("say", "").strip()) if x]
         if len(sents) != 1 or len(sents[0].split()) > 12:
             e.append(f"beat 1 must be exactly one sentence of at most 12 words (it is said in under 4 s): {beats[0].get('say')!r}")
+        openers = [m.group(0).lower() for b in beats for m in re.finditer(r"(?:^|(?<=[.?!]\s))(In|By|Since|Back in) (1[0-9]|20)\d\d\b", b.get("say", ""))]
+        if len(openers) != len(set(openers)):   # run4 r3: "In 2023, ..." opened two sentences
+            e.append(f"do not open two sentences with the same year phrase: {sorted(set(x for x in openers if openers.count(x) > 1))}")
         last = beats[-1].get("say", "")
         if not re.search(r"\bFollow for\b[^.?!]*[.?!]?\s*$", last):
             e.append("the last beat's narration must end with one sentence starting 'Follow for ...'")
@@ -649,8 +652,30 @@ def part_geometry(L: Layout, i: int, v: dict, d: dict, show: tuple[int, int], ta
 
 
 # ------------------------------------------------------------------ the spec the kit audio builder consumes
+def _ent(label) -> str:
+    return re.sub(r"[^a-z0-9]", "", str(label or "").split(",")[0].split("(")[0].lower())
+
+
+def steady_order(beats: list[dict]) -> None:
+    """In place: two things compared in several beats keep their sides (run4 r3: McDonald's was the top bar, then
+    Canada was, in the next beat). The first compare/scale beat fixes the order; later ones are swapped to match."""
+    first = None
+    for b in beats:
+        v = b.get("visual") or {}
+        if v.get("type") not in ("compare", "scale") or not isinstance(v.get("a"), dict) or not isinstance(v.get("b"), dict):
+            continue
+        ka, kb = _ent(v["a"].get("label")), _ent(v["b"].get("label"))
+        if first is None:
+            first = (ka, kb)
+            continue
+        if ka and kb and (ka, kb) == (first[1], first[0]):
+            v["a"], v["b"] = v["b"], v["a"]
+
+
 def load(did: str) -> dict:
-    return json.loads((HERE / f"{did}.json").read_text())
+    d = json.loads((HERE / f"{did}.json").read_text())
+    steady_order(d.get("beats") or [])
+    return d
 
 
 def _norm(s: str) -> str:
