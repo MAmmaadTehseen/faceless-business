@@ -39,14 +39,15 @@
   "open two-fingered pincers or scissor claws at the front (the strike is made with the knob at the end of a folded front limb, like a praying mantis's folded arm)",
   "a metal coil spring, machine parts or mechanical joints drawn inside or on the animal (the spring is part of its shell, invisible from outside)",
   "cartoon googly eyes or a smiling face on the animal",
-  "a hammer, mallet, stick, wooden club or any tool held by the animal (its 'club' is part of its own folded front limb)"
+  "a hammer, mallet, stick, wooden club or any tool held by the animal (its 'club' is part of its own folded front limb)",
+  "long thick front arms stretched out forward ending in big claws, like a crayfish or lobster (a mantis shrimp's front limbs are short and stay folded flat under its head)"
  ],
  "cast": [
   {
    "id": "A",
    "name": "peacock mantis shrimp",
    "real_person": false,
-   "looks": "a short stocky crustacean like a big colourful shrimp, bright emerald-green body with orange legs, leopard-spotted front, a blue-and-red fan tail, two big round eyes on stalks on top of the head; under the head two small green front limbs folded tight like a praying mantis's arms, each ending in a smooth rounded knob; it has NO pincer claws and holds nothing",
+   "looks": "a peacock mantis shrimp, best shown from the front or in close-up on its head: two big round eyes on short stalks on top of the head, a bright emerald-green flattened body with orange legs, leopard spots on the front, a blue-and-red fan tail; its two front limbs are SHORT and folded flat against its chest under the head like a praying mantis's folded arms, ending in a smooth rounded knob; it has NO pincer claws, its front limbs never stretch out forward, and it holds nothing",
    "rules": [
     {
      "q": "Does the animal have big pincer claws like a lobster, crab or crayfish?",
@@ -70,6 +71,14 @@
     },
     {
      "q": "Does the animal have large claws that open like scissors or pliers?",
+     "expect": "no"
+    },
+    {
+     "q": "Are the animal's front legs long and thick, stretched out in front of its body?",
+     "expect": "no"
+    },
+    {
+     "q": "Does any front leg end in a wide flat claw, pincer or gripping hook?",
      "expect": "no"
     }
    ]
