@@ -174,7 +174,7 @@ def data_errors(d: dict, strict: bool = False, mode: dict | None = None) -> list
             e.append("say 'Follow for ...' exactly once, at the very end")
         fl = re.search(r"\bFollow for\b[^.?!]*[.?!]?\s*$", last)
         if fl and len(fl.group(0).split()) > 4:   # loop ending: the spoken follow line is at most 4 words
-            e.append(f"the closing follow line must be at most 4 words (e.g. 'Follow for more space.'), got {fl.group(0).strip()!r}")
+            e.append(f"the closing follow line must be at most 4 words (e.g. 'Follow for daily space.'), got {fl.group(0).strip()!r}")
     used = [b.get("visual", {}).get("type") for b in beats]
     for i, b in enumerate(beats):
         v, n = b.get("visual") or {}, i + 1

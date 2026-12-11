@@ -256,12 +256,14 @@ assert titles.title_errors("Cure for jet lag? ✈️ #science", "howitworksdrawn
 assert titles.title_errors("Why do jets leave trails? ✈️ #science", "howitworksdrawn") == []
 for k in DY.FORMATS:
     assert k in titles.NICHE_TAGS, k
-pc = {"beats": [{"say": "Who works longer hours?"}, {"say": "Follow for more comparisons. So who really works longer?"}]}
+pc = {"beats": [{"say": "Who works longer hours?"}, {"say": "Follow for daily comparisons. So who really works longer?"}]}
 DY.place_cta(pc, "worldinnumbers")
-assert pc["beats"][-1]["say"] == "So who really works longer? Follow for more comparisons.", pc
+assert pc["beats"][-1]["say"] == "So who really works longer? Follow for daily comparisons.", pc
+# the follow lines survive the final humanize pass (its slop list deletes 'follow for more'; run 48737026884)
+assert all(DY.humanize.fix(c) == c for c in DY.CTA.values()), [DY.humanize.fix(c) for c in DY.CTA.values()]
 # json_step re-parses the reply, so the returned object needs the fixes again (run 48704171951)
 wf = DY.with_fixes({"beats": [{"say": "Hi."}, {"say": "Follow us. So who wins?"}]}, "worldinnumbers")
-assert wf["beats"][-1]["say"].endswith("So who wins? Follow for more comparisons."), wf
+assert wf["beats"][-1]["say"].endswith("So who wins? Follow for daily comparisons."), wf
 # the hook sticker never spoils the answer (review of run 48704171951: '1,611 h' in the first second of a question hook)
 hb = json.loads(json.dumps(d))
 hb["beats"][0]["visual"] = {"type": "hook", "icon": "clock", "badge": "1,611 h"}

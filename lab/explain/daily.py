@@ -49,12 +49,14 @@ FORMATS = {
 
 # Growth sprint A (2026-12-11): the spoken follow line is at most 4 words so the ending loops back into the hook
 # (the old 8-10 word line + 2 s end card left 3-20% of viewers at the end).
-CTA = {"worldinnumbers": "Follow for more comparisons.",
-       "howitworksdrawn": "Follow for more explainers.",
-       "hiddenpowers": "Follow for more powers.",
-       "whereitallbegan": "Follow for more origins.",
-       "islamheritage": "Follow for more heritage.",
-       "escapevelocity": "Follow for more space."}
+# Never 'Follow for more ...': humanize's slop list deletes that stock closer, which erased the line after the checks
+# (sample runs 48704171951 and 48737026884 failed 'layout after icons' on every explain channel).
+CTA = {"worldinnumbers": "Follow for daily comparisons.",
+       "howitworksdrawn": "Follow for daily explainers.",
+       "hiddenpowers": "Follow for hidden powers.",
+       "whereitallbegan": "Follow for daily origins.",
+       "islamheritage": "Follow for Islamic heritage.",
+       "escapevelocity": "Follow for daily space."}
 
 PART_DOC = """Visual PART types (one per beat; every text short):
 - hook: {"type":"hook","icon":NAME,"badge":"<= 12 chars: the Short's most surprising number from the facts, e.g. '24 bn km'"} (beat 1 only; the head plate already shows hook_title; the badge is a sticker on the picture, shown only when beat 1's own sentence says that number and is not a question, so it never gives away the answer)
