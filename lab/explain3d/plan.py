@@ -26,38 +26,50 @@ sys.path[:0] = [str(LAB / "kit")]
 SETS = {
     "office": "office with desks, laptop, window light", "home": "living room with sofa", "bathroom": "tiled bathroom with a toilet",
     "workshop": "18th-century craftsman's workshop with a wooden bench", "street": "modern city street with brick buildings",
-    "oldstreet": "old town street with timber houses (around 1800)", "nature": "meadow with flowers, trees and a beehive",
+    "oldstreet": "old European town street, plaster and timber houses, cobbles (1700s-1800s)", "nature": "meadow with flowers, trees and a beehive",
     "courtyard": "historic sandstone courtyard with arches and a fountain", "hall": "conference hall with a podium and a big wall screen",
     "comb": "macro close-up of a honeycomb inside a hive", "studio": "dark studio for cut-away diagrams",
+    "tabletop": "close-up on a wooden table, a softly blurred room behind (for objects that explain an idea)",
+    "bakery": "historic bakery: brick oven glowing, work table with dough and crescent rolls",
+    "market": "historic market square with stalls of bread and pastries", "citywall": "old city wall walkway at dusk, the city below",
+    "paris": "1830s Paris street at dusk with a lit bakery shop front", "cafe": "modern cafe, a round table by a bright window",
 }
 WHO = {"man": "man (modern clothes)", "woman": "woman (modern clothes)", "dress": "woman in a dress", "worker": "worker in a vest",
-       "craftsman": "18th-century craftsman", "officer": "19th-century officer", "presenter": "presenter in a dark suit", "shopper": "shopper"}
-ACTIONS = {"walk": "walks across", "walk_in": "walks in and stops", "work": "works with the hands at the bench/desk/fixture",
+       "craftsman": "craftsman or baker (historic)", "officer": "19th-century officer", "presenter": "presenter in a dark suit", "shopper": "shopper"}
+ACTIONS = {"walk": "walks across", "walk_in": "walks in and stops", "work": "works with the hands at the bench/desk/table",
            "point": "points at the object", "talk": "talks (mouth follows the narration)", "wave": "waves", "react": "flinches, surprised",
            "clap": "claps", "look_up": "looks up", "sit": "sits", "carry": "carries a box", "flush": "presses the toilet's flush handle",
            "idle": "stands"}
-THINGS = {  # kind: (home set, modes, what it shows)
-    "toilet": ("bathroom", ["idle", "flush"], "a toilet; flush = the water swirls down and refills"),
-    "trap": ("studio", ["fill", "seal", "gas"], "cut-away S-bend pipe under a toilet; fill = water settles in the bend; seal/gas = sewer gas bubbles rise and stop at the water"),
-    "dance": ("comb", ["dance", "angle", "distance"], "a honeybee dancing a figure-eight among other bees; angle = shows the waggle angle against vertical and the sun; distance = a longer waggle run"),
-    "flight": ("nature", ["near", "far"], "a honeybee flying from the hive to flowers (far = a long flight)"),
-    "clock": ("courtyard", ["whole", "release"], "an elephant water clock with a tower; release = a ball rolls from the top into a serpent's mouth"),
-    "tank": ("studio", ["float", "sink"], "cut-away water tank with a bowl that has a small hole; sink = it fills and sinks"),
-    "book": ("courtyard", ["open"], "an open illustrated manuscript of machines on a table, a page turns"),
-    "screen": ("hall", ["text"], "a big wall screen that shows `text` when the beat says it"),
+GENERIC_SETS = ["tabletop", "studio"]
+THINGS = {  # kind: (allowed sets, first = default; modes; what it shows)
+    "toilet": (["bathroom"], ["idle", "flush"], "a toilet; flush = the water swirls down and refills"),
+    "trap": (["studio"], ["fill", "seal", "gas"], "cut-away S-bend pipe under a toilet; fill = water settles in the bend; seal/gas = sewer gas bubbles rise and stop at the water"),
+    "dance": (["comb"], ["dance", "angle", "distance"], "a honeybee dancing a figure-eight among other bees; angle = shows the waggle angle against vertical and the sun; distance = a longer waggle run"),
+    "flight": (["nature"], ["near", "far"], "a honeybee flying from the hive to flowers (far = a long flight)"),
+    "clock": (["courtyard"], ["whole", "release"], "an elephant water clock with a tower; release = a ball rolls from the top into a serpent's mouth"),
+    "tank": (["studio"], ["float", "sink"], "cut-away water tank with a bowl that has a small hole; sink = it fills and sinks"),
+    "book": (["courtyard"], ["open"], "an open illustrated manuscript of machines on a table, a page turns"),
+    "screen": (["hall"], ["text"], "a big wall screen that shows `text` when the beat says it"),
+    # generic objects: any topic can use them to ACT an idea (amounts, change, time, mechanisms, records, growth)
+    "vessel": (GENERIC_SETS, ["fill", "drain", "still"], "a glass vessel of water; fill = it fills up; drain = it empties"),
+    "gears": (GENERIC_SETS + ["workshop"], ["turn", "start", "stop"], "meshing gears of a mechanism; start = they begin to turn; stop = they come to rest"),
+    "document": (GENERIC_SETS + ["office", "workshop"], ["unroll", "stamp"], "a paper document on a table (no readable text); unroll = it unrolls; stamp = it is stamped (patents, laws, records)"),
+    "plant": (GENERIC_SETS + ["nature"], ["grow", "still"], "a seedling in a pot; grow = it grows (growth, nature)"),
+    "bulb": (GENERIC_SETS, ["on", "off"], "a light bulb; on = it lights up (electricity, ideas)"),
+    "balance": (GENERIC_SETS, ["tip_left", "tip_right", "level"], "a beam balance; a weight lands and it tips (comparisons, more vs less)"),
+    "hourglass": (GENERIC_SETS, ["run"], "an hourglass with running sand (time passing, durations)"),
+    "stack": (GENERIC_SETS, ["grow", "compare", "shrink"], "stacks of coins; grow = a stack rises; compare = a small and a tall stack; shrink = it falls (amounts, money, counts)"),
+    "globe": (GENERIC_SETS, ["spin"], "a spinning desk globe of the Earth (the world, countries, population)"),
+    "food": (["cafe", "tabletop", "bakery", "market"], ["croissant", "rolls"], "a plate with a croissant or bread rolls"),
 }
 ROCKET = {"ignition": "engines ignite at the pad", "tower": "rocket clears the tower", "ascent": "rocket climbs into the sky",
           "staging": "first stage separates", "orbit": "spacecraft in Earth orbit", "translunar": "spacecraft heads for the Moon",
           "lunarorbit": "spacecraft circling the Moon", "earthrise": "Earth rising over the lunar horizon",
           "splashdown": "capsule under parachutes lands in the ocean"}
-P3D = {"bakery": (["bakery_wide", "bakery_ots"], "a baker shapes crescent rolls; a customer walks in and points"),
-       "wall": (["wall_crane", "wall_track"], "storybook dusk: a ruler on a city wall (a LEGEND, not history)"),
-       "market": (["market_orbit", "market_close"], "a medieval market where crescent rolls are sold"),
-       "paris": (["paris_track", "paris_door"], "an 1830s officer walks to a bakery shop in Paris"),
-       "cafe": (["cafe_reveal"], "a croissant on a cafe table, a guest sitting")}
-CAMS = ["dolly_in", "push_in", "truck", "orbit", "crane", "low", "wide"]
+PLACE_SETS = ("street", "oldstreet", "market", "paris", "citywall")   # sets where a crowd may go about its day
+CAMS = ["dolly_in", "push_in", "truck", "orbit", "crane", "low", "wide", "follow"]
 FRAMING = ["wide", "medium", "close"]
-CHANNEL_KINDS = {"escapevelocity": {"rocket"}, "whereitallbegan": {"p3d", "stage"}}
+CHANNEL_KINDS = {"escapevelocity": {"rocket"}}
 NO_PEOPLE = {"islamheritage"}
 
 # Directed defaults (used per beat when the planner's beat fails validation).
@@ -98,13 +110,15 @@ DEFAULTS = {
         [{"kind": "stage", "set": "nature", "cam": "wide", "framing": "wide", "thing": {"kind": "flight", "mode": "near"}, "shows": "hidden power"}],
     ],
     "whereitallbegan": [
-        [{"kind": "p3d", "scene": "cafe", "p3cam": "cafe_reveal", "shows": "the croissant"}],
-        [{"kind": "p3d", "scene": "market", "p3cam": "market_orbit", "shows": "a crescent roll called the kipferl"},
-         {"kind": "p3d", "scene": "bakery", "p3cam": "bakery_wide", "shows": "roots are in Austria"}],
-        [{"kind": "p3d", "scene": "wall", "p3cam": "wall_crane", "badge": "LEGEND", "shows": "A popular legend ties it to Vienna in 1683"}],
-        [{"kind": "p3d", "scene": "paris", "p3cam": "paris_track", "shows": "August Zang opened a Viennese bakery in Paris"},
-         {"kind": "p3d", "scene": "paris", "p3cam": "paris_door", "shows": "a Viennese bakery in Paris"}],
-        [{"kind": "p3d", "scene": "cafe", "p3cam": "cafe_reveal", "shows": "origin story"}],
+        [{"kind": "stage", "set": "cafe", "cam": "push_in", "thing": {"kind": "food", "mode": "croissant"}, "shows": "the croissant"}],
+        [{"kind": "stage", "set": "market", "cam": "truck", "framing": "wide", "crowd": {"n": 5}, "shows": "Its roots are in Austria"},
+         {"kind": "stage", "set": "bakery", "cam": "dolly_in", "actors": [{"who": "craftsman", "action": "work"}], "label": "kipferl",
+          "shows": "a crescent roll called the kipferl"}],
+        [{"kind": "stage", "set": "citywall", "cam": "crane", "framing": "wide", "crowd": {"n": 3}, "label": "legend",
+          "shows": "A popular legend ties it to Vienna in 1683"}],
+        [{"kind": "stage", "set": "paris", "cam": "follow", "actors": [{"who": "officer", "action": "walk_in"}], "shows": "Austrian officer August Zang"},
+         {"kind": "stage", "set": "paris", "cam": "dolly_in", "framing": "wide", "crowd": {"n": 4}, "shows": "a Viennese bakery in Paris"}],
+        [{"kind": "stage", "set": "cafe", "cam": "wide", "framing": "wide", "thing": {"kind": "food", "mode": "croissant"}, "shows": "origin story"}],
     ],
     "islamheritage": [
         [{"kind": "stage", "set": "courtyard", "cam": "orbit", "thing": {"kind": "clock", "mode": "whole"}, "shows": "a clock"}],
@@ -123,9 +137,9 @@ GENERIC = {
     "escapevelocity": {"kind": "rocket", "rocket": "orbit"},
     "whereitallbegan": {"kind": "stage", "set": "oldstreet", "crowd": {"n": 4}},
     "islamheritage": {"kind": "stage", "set": "courtyard", "thing": {"kind": "book", "mode": "open"}},
-    "worldinnumbers": {"kind": "stage", "set": "street", "crowd": {"n": 8}},
-    "howitworksdrawn": {"kind": "stage", "set": "workshop", "actors": [{"who": "craftsman", "action": "work"}]},
-    "hiddenpowers": {"kind": "stage", "set": "nature", "actors": [{"who": "man", "action": "walk"}]},
+    "worldinnumbers": {"kind": "stage", "set": "tabletop", "thing": {"kind": "globe", "mode": "spin"}},
+    "howitworksdrawn": {"kind": "stage", "set": "tabletop", "thing": {"kind": "gears", "mode": "turn"}},
+    "hiddenpowers": {"kind": "stage", "set": "nature", "thing": {"kind": "plant", "mode": "grow"}},
 }
 GENERIC_ANY = {"kind": "stage", "set": "hall", "actors": [{"who": "presenter", "action": "talk"}]}
 
@@ -189,22 +203,13 @@ def clean_shot(sh: dict, beat: str, channel: str) -> tuple[dict | None, str]:
             return None, f"unknown rocket shot {sh.get('rocket')}"
         out["rocket"] = sh["rocket"]
         return out, "ok"
-    if k == "p3d":
-        sc = sh.get("scene")
-        if sc not in P3D:
-            return None, f"unknown scene {sc}"
-        out["scene"] = sc
-        out["p3cam"] = sh.get("p3cam") if sh.get("p3cam") in P3D[sc][0] else P3D[sc][0][0]
-        if sc == "wall":
-            out["badge"] = "LEGEND"
-        return out, "ok"
     st = sh.get("set")
     th = sh.get("thing") or None
     if th:
         if th.get("kind") not in THINGS:
             return None, f"unknown thing {th.get('kind')}"
-        home, modes, _ = THINGS[th["kind"]]
-        st = home                                     # an acting object always plays in its home set
+        homes, modes, _ = THINGS[th["kind"]]
+        st = st if st in homes else homes[0]          # an acting object plays only in one of its sets
         th = {"kind": th["kind"], "mode": th.get("mode") if th.get("mode") in modes else modes[0]}
         if th["kind"] == "screen":
             txt = str((sh.get("thing") or {}).get("text", "")).strip()
@@ -223,7 +228,7 @@ def clean_shot(sh: dict, beat: str, channel: str) -> tuple[dict | None, str]:
     out["cam"] = sh.get("cam") if sh.get("cam") in CAMS else "dolly_in"
     out["framing"] = sh.get("framing") if sh.get("framing") in FRAMING else "medium"
     actors = []
-    for a in (sh.get("actors") or [])[:3]:
+    for a in ([] if st == "tabletop" else (sh.get("actors") or [])[:3]):
         if a.get("who") in WHO and a.get("action") in ACTIONS:
             actors.append({"who": a["who"], "action": a["action"]})
     if channel in NO_PEOPLE and (actors or sh.get("crowd")):
@@ -231,7 +236,7 @@ def clean_shot(sh: dict, beat: str, channel: str) -> tuple[dict | None, str]:
     if actors:
         out["actors"] = actors
     cr = sh.get("crowd")
-    if cr and st in ("street", "oldstreet"):
+    if cr and st in PLACE_SETS:
         out["crowd"] = {"n": max(2, min(12, int(cr.get("n", 6)))), "grow": bool(cr.get("grow"))}
     if not (actors or th or out.get("crowd")):
         return None, "nothing acts in this shot"
@@ -240,18 +245,18 @@ def clean_shot(sh: dict, beat: str, channel: str) -> tuple[dict | None, str]:
 
 def prompt(script: dict, channel: str) -> str:
     kinds = CHANNEL_KINDS.get(channel, {"stage"})
-    lib = {"sets": SETS, "cast": WHO, "actions": ACTIONS, "things": {k: {"home_set": v[0], "modes": v[1], "shows": v[2]} for k, v in THINGS.items()},
+    lib = {"sets": SETS, "cast": WHO, "actions": ACTIONS, "things": {k: {"sets": v[0], "modes": v[1], "shows": v[2]} for k, v in THINGS.items()},
            "camera_moves": CAMS, "framing": FRAMING}
     if "rocket" in kinds:
         lib["rocket_shots"] = ROCKET
-    if "p3d" in kinds:
-        lib["historic_scenes"] = {k: {"cams": v[0], "shows": v[1]} for k, v in P3D.items()}
     rules = [
         "Plan a 3D shot for EVERY beat (one or two shots per beat) so that what the narrator says is ACTED on screen by moving people or objects.",
         "Show ONLY what the beat states. Never add an event, emotion, person or object the beat does not say.",
         "`shows` = the words of the beat this shot acts out, COPIED from the beat text (3-9 words), never a description of the picture.",
         "A `label` (optional, max 3 words, at most one per beat) is a small on-screen tag of a number, date or name COPIED from the beat (you may write numbers as digits and months as 3 letters). Never label a question or the follow line.",
-        "Use only names from the library. A `thing` plays in its home_set. Prefer an acting object or a working/walking person over a person just standing.",
+        "Use only names from the library. A `thing` plays only in one of its `sets`. Prefer an acting object or a working/walking person over a person just standing.",
+        "For an idea with no matching scene (an amount, a comparison, time, growth, a mechanism, a record) use a generic object on the tabletop set (vessel, gears, document, plant, bulb, balance, hourglass, stack, globe).",
+        "A `crowd` (people going about their day) is only for the street, oldstreet, market, paris and citywall sets.",
         "Camera: slow documentary moves; vary moves between consecutive shots; use wide for openings and endings.",
         "The last beat is the follow line: show a calm, wide version of the main subject.",
     ]
@@ -259,14 +264,14 @@ def prompt(script: dict, channel: str) -> str:
         rules.append("Islam Heritage: NO people at all (no actors, no crowd). Only objects, places and mechanisms act.")
     if "rocket" in kinds:
         rules.append("This is a spaceflight story: every shot is a rocket shot (launch, flight, orbit, the Moon); the follow line uses orbit or earthrise.")
-    if "p3d" in kinds:
-        rules.append("This is a history story: use the historic_scenes; a legend must use the 'wall' scene.")
+    if channel == "whereitallbegan":
+        rules.append("This is a history story: use the historic sets (oldstreet, market, bakery, citywall, paris) and the cafe for today; a legend gets the label 'legend'.")
     beats = [{"beat": i, "text": t} for i, t in enumerate(script["narration"])]
     return ("You are the director of a 3D explainer Short. Library:\n" + json.dumps(lib, indent=0) + "\n\nRules:\n- " + "\n- ".join(rules) +
             "\n\nBeats:\n" + json.dumps(beats, indent=0) +
             '\n\nReturn {"beats": [{"beat": 0, "shots": [{"kind": "' + "|".join(sorted(kinds)) + '", "set": "...", "cam": "...", "framing": "...", '
             '"actors": [{"who": "...", "action": "..."}], "thing": {"kind": "...", "mode": "...", "text": "..."}, "crowd": {"n": 6, "grow": false}, '
-            '"rocket": "...", "scene": "...", "p3cam": "...", "label": "...", "shows": "..."}]}]}. Omit fields that do not apply.')
+            '"rocket": "...", "label": "...", "shows": "..."}]}]}. Omit fields that do not apply.')
 
 
 SCHEMA = {"type": "object", "required": ["beats"], "properties": {"beats": {"type": "array", "items": {"type": "object", "required": ["beat", "shots"],

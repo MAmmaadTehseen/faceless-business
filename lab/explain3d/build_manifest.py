@@ -38,6 +38,14 @@ TEXTURES = {
     "ground_asphalt": ("asphalt_02", "street road"),
     "ground_grass": ("forrest_ground_01", "nature ground"),
     "wood_table": ("wood_table_001", "table tops"),
+    "plaster": ("plastered_wall_02", "historic house facades, bakery walls"),
+    "timber": ("medieval_wood", "timber beams of historic houses"),
+    "roof_tiles": ("clay_roof_tiles", "historic roofs"),
+    "cobble": ("cobblestone_floor_01", "historic streets and markets"),
+    "castle_wall": ("castle_brick_07", "city walls and parapets"),
+    "oak_planks": ("oak_wood_planks", "bakery / market floors and counters"),
+    "oven_brick": ("red_brick", "bread oven"),
+    "linen": ("fabric_pattern_07", "market awnings and cloths"),
 }
 MODELS = {
     "desk": ("metal_office_desk", "office desk"),
@@ -76,6 +84,13 @@ MODELS = {
     "side_table": ("side_table_01", "bedside table"),
     "kettle": ("vintage_electric_kettle", "kitchen kettle"),
     "stove": ("electric_stove", "kitchen stove"),
+    "croissant": ("croissant", "croissant (food)"),
+    "barrel": ("Barrel_01", "wooden barrel (historic sets)"),
+    "oil_lamp": ("vintage_oil_lamp", "oil lamp (historic interiors)"),
+    "tea_set": ("tea_set_01", "tea set on a cafe table"),
+    "bulb": ("lightbulb_01", "light bulb (generic 'bulb' object)"),
+    "castle_door": ("large_castle_door", "city gate door"),
+    "buns": ("hamburger_buns", "bread rolls on a market stall"),
 }
 
 

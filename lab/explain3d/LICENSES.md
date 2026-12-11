@@ -11,7 +11,7 @@ lab/motion3d/assets.py); the Poly Pizza GLBs are vendored in lab/people3d/glb/ b
 | NASA imagery (Launch3D textures) | Public domain | See lab/motion3d/ASSETS.json. |
 | Sound kits (lab/explain3d/sound/<channel>/kit.json) | CC0 / PDM (Openverse) or earshot renders (MIT tool, output free) | Per slot source in kit.json. |
 | Narrator: lux-storyteller (lab/assets/voices/storyteller.wav) | LuxTTS Apache 2.0; reference voice designed with Qwen3-TTS VoiceDesign (no real person copied) | |
-| Procedural (code) | own work | Toilet, S-bend trap, bees, honeycomb, elephant-clock tower, tank, book drawing, screen, arches, trees, flowers. |
+| Procedural (code) | own work | Toilet, S-bend trap, bees (shell fur, veined wings), honeycomb, elephant-clock tower, tank, book drawing, screen, arches, trees (leaf cards), flowers, historic houses (PBR kit), market stalls, bread oven, city wall, cafe table, generic objects (vessel, gears, document, plant, bulb socket, balance, hourglass, coin stacks, globe stand, plate). |
 
 | Type | Key | Asset | Author | Licence |
 |---|---|---|---|---|
@@ -70,6 +70,21 @@ lab/motion3d/assets.py); the Poly Pizza GLBs are vendored in lab/people3d/glb/ b
 | model | side_table | [side_table_01](https://polyhaven.com/a/side_table_01) | James Ray Cock | CC0 1.0 |
 | model | kettle | [vintage_electric_kettle](https://polyhaven.com/a/vintage_electric_kettle) | SV Garip | CC0 1.0 |
 | model | stove | [electric_stove](https://polyhaven.com/a/electric_stove) | Kuutti Siitonen | CC0 1.0 |
+| texture | plaster | [plastered_wall_02](https://polyhaven.com/a/plastered_wall_02) | Charlotte Baglioni | CC0 1.0 |
+| texture | timber | [medieval_wood](https://polyhaven.com/a/medieval_wood) | Rob Tuytel | CC0 1.0 |
+| texture | roof_tiles | [clay_roof_tiles](https://polyhaven.com/a/clay_roof_tiles) | Amal Kumar | CC0 1.0 |
+| texture | cobble | [cobblestone_floor_01](https://polyhaven.com/a/cobblestone_floor_01) | Rob Tuytel | CC0 1.0 |
+| texture | castle_wall | [castle_brick_07](https://polyhaven.com/a/castle_brick_07) | Rob Tuytel | CC0 1.0 |
+| texture | oak_planks | [oak_wood_planks](https://polyhaven.com/a/oak_wood_planks) | Dimitrios Savva | CC0 1.0 |
+| texture | oven_brick | [red_brick](https://polyhaven.com/a/red_brick) | Rob Tuytel | CC0 1.0 |
+| texture | linen | [fabric_pattern_07](https://polyhaven.com/a/fabric_pattern_07) | Rob Tuytel | CC0 1.0 |
+| model | croissant | [croissant](https://polyhaven.com/a/croissant) | Greg Zaal, Dario Barresi | CC0 1.0 |
+| model | barrel | [Barrel_01](https://polyhaven.com/a/Barrel_01) | Jorge Camacho | CC0 1.0 |
+| model | oil_lamp | [vintage_oil_lamp](https://polyhaven.com/a/vintage_oil_lamp) | Monsta3D | CC0 1.0 |
+| model | tea_set | [tea_set_01](https://polyhaven.com/a/tea_set_01) | James Ray Cock, Rico Cilliers, Jurita Burger | CC0 1.0 |
+| model | bulb | [lightbulb_01](https://polyhaven.com/a/lightbulb_01) | Josh Dean | CC0 1.0 |
+| model | castle_door | [large_castle_door](https://polyhaven.com/a/large_castle_door) | Tina | CC0 1.0 |
+| model | buns | [hamburger_buns](https://polyhaven.com/a/hamburger_buns) | Alexander Shulha | CC0 1.0 |
 | people3d | char_baker | [Animated Woman (casual)](https://poly.pizza/m/qJ2gsTUBHL) | Quaternius | CC0 1.0 |
 | people3d | char_dress | [Animated Woman (dress)](https://poly.pizza/m/nIItLV9nxS) | Quaternius | CC0 1.0 |
 | people3d | char_worker | [Worker](https://poly.pizza/m/Yg2bQZO6Hj) | Quaternius | CC0 1.0 |

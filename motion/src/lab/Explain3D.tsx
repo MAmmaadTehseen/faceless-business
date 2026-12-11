@@ -19,6 +19,7 @@ import { SHOTS, Tex } from "./launch3d/shots";
 import { useTex } from "./launch3d/util";
 import { Post } from "./launch3d/look";
 import { CamRig, CamSpec, Cine, Hdri, Key, V3, camAt } from "./explain3d/look";
+import { MORE_CAM, MORE_SETS, MORE_THINGS } from "./explain3d/more";
 import {
   ActorSpec, Book, CastView, Clock, Dance, Flight, Lib, Needs, SETS, Screen, Tank, ThingP, Toilet, Trap, actCast, actCrowd, beeFlightPos,
   makeCast, useCrowd, useLib,
@@ -36,13 +37,17 @@ export type Explain3DProps = {
   words: [number, number][]; needs: Needs; ao?: boolean; post?: number; debug?: string;
 };
 
-const THINGS: Record<string, React.FC<ThingP>> = { toilet: Toilet, trap: Trap, dance: Dance, flight: Flight, clock: Clock, tank: Tank, book: Book, screen: Screen };
+const THINGS: Record<string, React.FC<ThingP>> = { toilet: Toilet, trap: Trap, dance: Dance, flight: Flight, clock: Clock, tank: Tank, book: Book, screen: Screen,
+  ...MORE_THINGS };
+// the library's sets: lib.tsx + more.tsx (more.tsx's oldstreet replaces the game-asset one)
+const ALL_SETS = { ...SETS, ...MORE_SETS };
 // subject point (relative to the thing's position) and a comfortable camera distance per acting object
 const THING_CAM: Record<string, { off: V3; dist: number; height: number }> = {
   toilet: { off: [0, 0.5, 0], dist: 2.2, height: 0.5 }, trap: { off: [0, 0.8, 0], dist: 3.2, height: 0.15 },
   dance: { off: [0, 0, 0], dist: 1.55, height: 0.05 }, clock: { off: [0, 1.15, 0], dist: 3.6, height: 0.2 },
   tank: { off: [0, 0.75, 0], dist: 2.6, height: 0.35 }, book: { off: [0, 0.85, 0], dist: 1.5, height: 0.75 },
   screen: { off: [0, 0, 0], dist: 4.5, height: -0.6 },
+  ...MORE_CAM,
 };
 // where each acting object stands in each set (otherwise the set's thing slot)
 const THING_AT: Record<string, V3> = { trap: [0, 0, 0], tank: [0, 0, 0] };
@@ -101,7 +106,7 @@ const Cube: React.FC = () => (
 );
 
 const StageShot: React.FC<{ L: Lib; s: E3Shot; f: number; words: [number, number][]; accent: string; ao: boolean; post: number }> = ({ L, s, f, words, accent, ao, post }) => {
-  const set = useMemo(() => SETS[s.set ?? "studio"](L), [L, s.set]);
+  const set = useMemo(() => (ALL_SETS[s.set ?? "studio"] ?? ALL_SETS.studio)(L), [L, s.set]);
   const cast = useMemo(() => makeCast(L, s.actors ?? []), [L, s.actors]);
   const crowd = useCrowd(L, s.crowd?.n ?? 0, s.from % 7);
   const t = (f - s.from) / 30;
@@ -156,7 +161,9 @@ const StageShot: React.FC<{ L: Lib; s: E3Shot; f: number; words: [number, number
     dist = 1.4; height = 0.15;
   }
   const k = s.framing === "wide" ? 1.45 : s.framing === "close" ? 0.62 : 1.0;
-  const spec: CamSpec = { move: s.cam ?? "dolly_in", at, dist: Math.max(thing?.kind === "dance" ? 1.05 : 1.7, dist * k), height, az,
+  const minPeople = cast.length && !thing ? 2.4 : 0;   // never a face close-up of the low-poly cast
+  const minD = thing && MORE_CAM[thing.kind] ? 0.45 : thing?.kind === "dance" ? 0.75 : 1.7;
+  const spec: CamSpec = { move: s.cam ?? "dolly_in", at, dist: Math.max(minD, minPeople, dist * k), height, az,
     side: (s.from / 30) % 2 > 1 ? -1 : 1, fov: thing?.kind === "dance" ? 34 : 38 };
   if (s.cam === "low") spec.height = -0.5;
   const c = camAt(spec, t / D, vt, s.from);
@@ -170,7 +177,7 @@ const StageShot: React.FC<{ L: Lib; s: E3Shot; f: number; words: [number, number
     <>
       <Exposure v={set.exposure} />
       <Bg color={set.bg} fog={set.fog} sky={!!set.sky} />
-      <Hdri tex={L.hdr[set.hdr] ?? null} intensity={set.env} background={!!set.sky} bgIntensity={0.9} />
+      <Hdri tex={L.hdr[set.hdr] ?? null} intensity={set.env} background={!!set.sky} bgIntensity={set.bgIntensity ?? 0.9} blur={set.bgBlur ?? 0.02} />
       <hemisphereLight args={["#ffffff", "#40362c", 0.15]} />
       <Key dir={set.key.dir} target={[c.look.x, 0.8, c.look.z]} intensity={set.key.int} color={set.key.color} span={Math.max(4, c.focus * 1.4)} />
       {(set.practicals ?? []).map((p, i) => <pointLight key={i} position={p.pos} color={p.color} intensity={p.int} distance={p.dist} decay={2} />)}

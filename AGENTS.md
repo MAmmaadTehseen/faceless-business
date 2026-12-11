@@ -438,3 +438,17 @@ are absent. Review database ACLs/policies as well. The anon check does not test 
 - `media_prune` now deletes a Short's homelab copy (settings unchanged: `media_prune_enabled`,
   `media_keep_days`, `media_prune_max_per_run`) once its YouTube is public past the keep window and no
   Reels are still queued/pending, then clears `content.media_url`.
+
+## Explain3D: 3D explain Shorts (2026-12-11, branch claude/motion3d-explain)
+- Owner mix: 3D ~50%, cartoon acting ~30%, AI pictures ~20%. Every narrated idea is ACTED by moving people/objects;
+  charts/badges are small overlays only. Library: `motion/src/lab/explain3d/{lib,look}.tsx` (sets, cast actions with
+  lip sync to word timings, acting objects, HDRI/AO/DOF/grain look, documentary camera) + Launch3D NASA shots + People3D
+  scenes; composition `Explain3D`. Licences: `lab/explain3d/LICENSES.md` (CC0/PD only).
+- Planner `lab/explain3d/plan.py` (free LunaRoute glm-5.3, step `plan3d`): every shot quotes its beat; anything not
+  stated is rejected and the beat falls back to a directed default (samples) or a calm generic channel shot (production).
+- Samples: `lab/explain3d/make.py` + `.github/workflows/explain3d.yml`, driven by pushing `lab/explain3d/run.json`
+  (`mode` stills|full, `channels`, `prep_run` to reuse voice/plan artifacts, `contract` = channel for the render_style test).
+- Production: `lab/motion3d/explain.py` `render_style(job)` implements the contract in `lab/explain/styles/threed.py`
+  (claude/style-mix): plan -> timeline -> sound kit under the shared voice -> one Remotion render (--gl=swangle).
+- Gotcha: `ThreeCanvas` only renders when the frame changes, so content that loads later stayed black in stills and on
+  each shot's first frame. Every shot mounts `<Advance/>` (render after each commit + delayRender until first paint).

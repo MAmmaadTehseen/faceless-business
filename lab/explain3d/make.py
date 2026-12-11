@@ -37,20 +37,28 @@ MOTION = REPO / "motion"
 NPX = shutil.which("npx") or "npx"
 FONT = REPO / "assets/fonts/ofl/Poppins-ExtraBold.ttf"
 
+# PBR textures of the historic house kit (motion/src/lab/explain3d/more.tsx house())
+HOUSES = ["plaster", "timber", "roof_tiles", "cobble", "castle_wall", "oak_planks"]
 SET_NEEDS = {
     "office": (["desk", "laptop", "notepads", "lamp", "chair", "plant", "plant2", "cabinet", "wall_clock"], ["floor_laminate", "wall_beige"], "office"),
     "home": (["sofa", "coffee_table", "armchair", "bookshelf", "plant", "lamp", "vase"], ["floor_parquet", "wall_beige"], "home"),
     "bathroom": (["plant2"], [], "home"),
     "workshop": (["table", "crate", "bookshelf", "jug", "lantern", "bowl"], ["floor_oldwood", "wall_beige"], "oldroom"),
     "street": (["street_lamp"], ["ground_asphalt", "floor_concrete", "wall_brick"], "street"),
-    "oldstreet": ([], [], "courtyard"),
+    "oldstreet": (["barrel", "crate", "lantern"], HOUSES, "courtyard"),
     "nature": (["fern", "shrub"], ["ground_grass"], "nature"),
     "courtyard": (["brass_pot", "lantern", "plant", "plant2", "vase"], ["floor_sandstone", "wall_sandstone"], "courtyard"),
     "hall": (["plant2"], ["floor_concrete", "wall_beige", "wood_table"], "office"),
     "comb": ([], [], "home"),
     "studio": ([], [], "lab"),
+    "tabletop": ([], ["wood_table"], "home"),
+    "bakery": (["croissant", "buns", "oil_lamp", "barrel", "crate"], ["oak_planks", "plaster", "timber"], "oldroom"),
+    "market": (["croissant", "buns", "barrel", "crate"], HOUSES, "courtyard"),
+    "citywall": (["lantern"], HOUSES, "nature"),
+    "paris": (["croissant", "street_lamp"], HOUSES, "street"),
+    "cafe": (["chair", "plant", "plant2", "tea_set"], ["floor_parquet", "wall_beige"], "home"),
 }
-THING_NEEDS = {"clock": ["elephant"], "book": ["table"]}
+THING_NEEDS = {"clock": ["elephant"], "book": ["table"], "bulb": ["bulb"], "food": ["croissant", "buns"]}
 
 
 def sh(cmd, cwd=None, timeout=7200) -> float:

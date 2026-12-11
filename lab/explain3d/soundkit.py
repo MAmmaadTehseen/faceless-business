@@ -23,8 +23,8 @@ RATE = 48000
 STRICT_NATURAL = {"islamheritage"}
 # foley name keyword -> scene actions/sets it fits
 FOLEY_FOR = {"keyboard": ({"type"}, set()), "steps": ({"walk", "run", "carry"}, set()), "quill": ({"write"}, set()),
-             "page": ({"read"}, {"library"}), "birds": (set(), {"courtyard", "nature"}), "market": (set(), {"street", "oldstreet"}),
-             "murmur": (set(), {"street", "station", "oldstreet", "hall"}), "gears": ({"work"}, {"factory", "workshop", "studio"}), "faucet": ({"flush"}, {"kitchen", "bathroom"}), "bee": (set(), {"nature", "comb"}), "rocket": (set(), {"space"}),
+             "page": ({"read"}, {"library"}), "birds": (set(), {"courtyard", "nature"}), "market": (set(), {"street", "oldstreet", "market", "paris"}),
+             "murmur": (set(), {"street", "station", "oldstreet", "hall", "market", "paris", "cafe", "bakery"}), "gears": ({"work"}, {"factory", "workshop", "studio", "tabletop"}), "faucet": ({"flush"}, {"kitchen", "bathroom"}), "bee": (set(), {"nature", "comb"}), "rocket": (set(), {"space"}),
              "radio": (set(), {"control"}), "switch": (set(), {"control"}), "brook": (set(), {"nature"}), "tick": (set(), set())}
 
 

@@ -111,15 +111,16 @@ jobs:
         run: |
           python lab/explain3d/fetch.py
           python lab/people3d/fetch_assets.py
-          if [ "${{ matrix.channel }}" = escapevelocity ]; then python lab/motion3d/assets.py; fi
       - uses: actions/download-artifact@v4
         with:
           name: "prep-${{ matrix.channel }}"
           path: "out/${{ matrix.channel }}"
           run-id: ${{ needs.cfg.outputs.prep_run || github.run_id }}
           github-token: ${{ github.token }}
+      - name: NASA textures (rocket shots, desk globe)
+        run: |
+          if [ "${{ matrix.channel }}" = escapevelocity ] || grep -q '"globe"' out/${{ matrix.channel }}/props.json; then python lab/motion3d/assets.py; fi
       - name: Stills
-        env: { STILL_VARIANTS: "1" }
         run: python lab/explain3d/make.py stills --out out/${{ matrix.channel }}
       - uses: actions/upload-artifact@v4
         if: always()
@@ -158,13 +159,15 @@ jobs:
         run: |
           python lab/explain3d/fetch.py
           python lab/people3d/fetch_assets.py
-          if [ "${{ matrix.channel }}" = escapevelocity ]; then python lab/motion3d/assets.py; fi
       - uses: actions/download-artifact@v4
         with:
           name: "prep-${{ matrix.channel }}"
           path: "out/${{ matrix.channel }}"
           run-id: ${{ needs.cfg.outputs.prep_run || github.run_id }}
           github-token: ${{ github.token }}
+      - name: NASA textures (rocket shots, desk globe)
+        run: |
+          if [ "${{ matrix.channel }}" = escapevelocity ] || grep -q '"globe"' out/${{ matrix.channel }}/props.json; then python lab/motion3d/assets.py; fi
       - name: Render slice
         run: python lab/explain3d/make.py render --out out/${{ matrix.channel }} --chunk ${{ matrix.chunk }} --chunks 3 --concurrency 3
       - uses: actions/upload-artifact@v4

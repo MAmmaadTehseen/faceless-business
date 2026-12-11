@@ -33,8 +33,8 @@ const n1 = (t: number, s = 0): number => {
 
 // ------------------------------------------------------------------ image-based light
 const pmCache = new WeakMap<THREE.WebGLRenderer, Map<THREE.Texture, THREE.Texture>>();
-export const Hdri: React.FC<{ tex: THREE.Texture | null; intensity?: number; background?: boolean; bgIntensity?: number; rotY?: number }> = ({
-  tex, intensity = 1, background = false, bgIntensity = 1, rotY = 0,
+export const Hdri: React.FC<{ tex: THREE.Texture | null; intensity?: number; background?: boolean; bgIntensity?: number; rotY?: number; blur?: number }> = ({
+  tex, intensity = 1, background = false, bgIntensity = 1, rotY = 0, blur = 0.02,
 }) => {
   const gl = useThree((s) => s.gl);
   const scene = useThree((s) => s.scene);
@@ -54,7 +54,7 @@ export const Hdri: React.FC<{ tex: THREE.Texture | null; intensity?: number; bac
   if (background) {
     scene.background = tex;
     scene.backgroundIntensity = bgIntensity;
-    scene.backgroundBlurriness = 0.02;
+    scene.backgroundBlurriness = blur;
     scene.backgroundRotation.set(0, rotY, 0);
   }
   return null;

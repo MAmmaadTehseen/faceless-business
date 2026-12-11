@@ -75,7 +75,7 @@ def ensure_runtime(props: dict, log: Path) -> None:
         _run([sys.executable, E3D / "fetch.py"], timeout=1800, log=log)
     if kinds & {"stage", "p3d"}:          # the cast (stage actors and crowds) and the historic scenes
         _run([sys.executable, LAB / "people3d" / "fetch_assets.py"], timeout=1800, log=log)
-    if "rocket" in kinds:
+    if "rocket" in kinds or any((s.get("thing") or {}).get("kind") == "globe" for s in props["shots"]):
         _run([sys.executable, HERE / "assets.py"], timeout=1800, log=log)
 
 
