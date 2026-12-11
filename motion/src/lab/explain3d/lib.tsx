@@ -1039,7 +1039,11 @@ export const Screen: React.FC<ThingP> = ({ t, at, text, reveal, accent }) => {
       c.fillStyle = g; c.fillRect(0, 0, 1024, 512);
       c.strokeStyle = "rgba(255,255,255,0.08)";
       for (let i = 0; i < 1024; i += 64) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i, 512); c.stroke(); }
-      c.fillStyle = accent; c.font = "800 120px Poppins, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
+      // a portrait frame sees the middle ~60% of the screen: fit the text into 560 px of the 1024 px canvas
+      let px = 150;
+      c.font = `800 ${px}px Poppins, sans-serif`;
+      while (px > 48 && c.measureText(text).width > 560) { px -= 6; c.font = `800 ${px}px Poppins, sans-serif`; }
+      c.fillStyle = accent; c.textAlign = "center"; c.textBaseline = "middle";
       c.fillText(text, 512, 256);
     });
     const blank = canvasTex(1024, 512, (c) => {

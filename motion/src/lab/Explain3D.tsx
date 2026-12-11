@@ -40,7 +40,7 @@ const THINGS: Record<string, React.FC<ThingP>> = { toilet: Toilet, trap: Trap, d
 // subject point (relative to the thing's position) and a comfortable camera distance per acting object
 const THING_CAM: Record<string, { off: V3; dist: number; height: number }> = {
   toilet: { off: [0, 0.5, 0], dist: 2.2, height: 0.5 }, trap: { off: [0, 0.8, 0], dist: 3.2, height: 0.15 },
-  dance: { off: [0, 0, 0], dist: 0.95, height: 0.05 }, clock: { off: [0, 1.15, 0], dist: 3.6, height: 0.2 },
+  dance: { off: [0, 0, 0], dist: 1.55, height: 0.05 }, clock: { off: [0, 1.15, 0], dist: 3.6, height: 0.2 },
   tank: { off: [0, 0.75, 0], dist: 2.6, height: 0.35 }, book: { off: [0, 0.85, 0], dist: 1.5, height: 0.75 },
   screen: { off: [0, 0, 0], dist: 4.5, height: -0.6 },
 };
@@ -126,8 +126,9 @@ const StageShot: React.FC<{ L: Lib; s: E3Shot; f: number; words: [number, number
     dist = tc.dist; height = tc.height;
     if (cast.length) {   // keep the person in the frame too: aim between them
       const p = cast[0].A.group.position;
-      at = [(at[0] + p.x) / 2, (at[1] + 1.25) / 2, (at[2] + p.z) / 2];
-      dist = Math.max(dist, 3.0);
+      at = [(at[0] + p.x) / 2, Math.max(1.0, (at[1] + 1.25) / 2), (at[2] + p.z) / 2];
+      dist = Math.max(dist, 3.3);
+      if (thing.kind === "screen") { at = [tAt[0], tAt[1] - 0.9, tAt[2]]; dist = 6.2; }
     }
   } else if (cast.length) {
     const p = cast[0].A.group.position;
@@ -155,7 +156,7 @@ const StageShot: React.FC<{ L: Lib; s: E3Shot; f: number; words: [number, number
     dist = 1.4; height = 0.15;
   }
   const k = s.framing === "wide" ? 1.45 : s.framing === "close" ? 0.62 : 1.0;
-  const spec: CamSpec = { move: s.cam ?? "dolly_in", at, dist: Math.max(thing?.kind === "dance" ? 0.5 : 1.7, dist * k), height, az,
+  const spec: CamSpec = { move: s.cam ?? "dolly_in", at, dist: Math.max(thing?.kind === "dance" ? 1.05 : 1.7, dist * k), height, az,
     side: (s.from / 30) % 2 > 1 ? -1 : 1, fov: thing?.kind === "dance" ? 34 : 38 };
   if (s.cam === "low") spec.height = -0.5;
   const c = camAt(spec, t / D, vt, s.from);

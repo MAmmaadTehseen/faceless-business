@@ -28,6 +28,7 @@ jobs:
       mode: ${{ steps.c.outputs.mode }}
       channels: ${{ steps.c.outputs.channels }}
       prep_run: ${{ steps.c.outputs.prep_run }}
+      contract: ${{ steps.c.outputs.contract }}
     steps:
       - uses: actions/checkout@v4
       - id: c
@@ -37,6 +38,7 @@ jobs:
           r = json.load(open("lab/explain3d/run.json"))
           print("mode=" + r.get("mode", "stills"))
           print("prep_run=" + str(r.get("prep_run", "")))
+          print("contract=" + str(r.get("contract", "")))
           print("channels=" + json.dumps(r.get("channels") or ["escapevelocity", "worldinnumbers", "howitworksdrawn", "hiddenpowers", "whereitallbegan", "islamheritage"]))
           EOF
           cat "$GITHUB_OUTPUT"
@@ -172,6 +174,71 @@ jobs:
           path: |
             out/${{ matrix.channel }}/chunk_${{ matrix.chunk }}.mp4
             out/${{ matrix.channel }}/chunk_${{ matrix.chunk }}.json
+
+  # production contract (lab/explain/styles/threed.py on claude/style-mix): render_style(job) on ONE runner, fed the
+  # way production feeds it (shared voice wav + timings + mix), for one channel. Gives the single-machine runtime.
+  contract:
+    needs: [cfg, prep]
+    if: always() && needs.cfg.result == 'success' && needs.prep.result != 'failure' && needs.cfg.outputs.contract != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      LUNAROUTE_API_KEY: ${{ secrets.LUNAROUTE_API_KEY }}
+      LUNAROUTE_BASE_URL: ${{ vars.LUNAROUTE_BASE_URL || 'https://gw.lunaroute.com' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm, cache-dependency-path: motion/package-lock.json }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null && pip install -q numpy soundfile scipy pillow
+      - uses: actions/download-artifact@v4
+        with:
+          name: "prep-${{ needs.cfg.outputs.contract }}"
+          path: "out/prep"
+          run-id: ${{ needs.cfg.outputs.prep_run || github.run_id }}
+          github-token: ${{ github.token }}
+      - name: render_style(job)
+        run: |
+          python - "${{ needs.cfg.outputs.contract }}" <<'EOF'
+          import importlib.util, json, sys, time
+          from pathlib import Path
+          ch = sys.argv[1]
+          prep = Path("out/prep").resolve()
+          script = json.loads(Path("lab/explain3d/scripts.json").read_text())[ch]
+          accent = json.loads(Path("lab/assets/endcard.json").read_text())[ch]["accent"]
+          spec = importlib.util.spec_from_file_location("m3e", "lab/motion3d/explain.py")
+          mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
+          job = {"id": f"contract-{ch}", "channel": ch,
+                 "data": {"title": script["title"], "hook_title": script["hook"],
+                          "beats": [{"say": s, "visual": {}} for s in script["narration"]], "facts": script.get("facts", [])},
+                 "look": {"accent": accent, "bg": "#0A0E14", "fonts": {}, "channel_name": ch, "voice": None},
+                 "out": str(Path("out/contract").resolve()), "voice_wav": str(prep / "voice24.wav"),
+                 "timings": json.loads((prep / "timings.json").read_text()), "mix_wav": str(prep / "mix.wav"),
+                 "max_usd": 0.0, "fps": 30, "size": [1080, 1920]}
+          t = time.time()
+          r = mod.render_style(job)
+          r["wall_s"] = round(time.time() - t, 1)
+          Path("out/contract/result.json").write_text(json.dumps(r, indent=1))
+          print(json.dumps({k: v for k, v in r.items() if k != "meta"}, indent=1), json.dumps(r["meta"], indent=1)[:3000])
+          EOF
+          f=out/contract/final3d.mp4; [ -f "$f" ] || f=out/contract/silent.mp4
+          secs=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$f")
+          ffmpeg -y -v error -i "$f" -vf "fps=1,scale=270:-1,tile=6x$(python3 -c "import math;print(math.ceil($secs/6))")" -frames:v 1 -q:v 3 out/contract/sheet.jpg
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: contract-${{ needs.cfg.outputs.contract }}
+          retention-days: 7
+          path: |
+            out/contract/final3d.mp4
+            out/contract/silent.mp4
+            out/contract/sheet.jpg
+            out/contract/result.json
+            out/contract/meta3d.json
+            out/contract/plan.json
+            out/contract/costs.json
+            out/contract/explain3d.log
 
   join:
     needs: [cfg, prep, render]

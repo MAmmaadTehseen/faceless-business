@@ -153,11 +153,15 @@ def timeline(script: dict, channel: str, timings: list[dict], pl: dict, N: int, 
                     callouts.append({"t": x["label"], "from": f, "to": min(f + 60, int(timings[b["beat"]]["end"] * FPS) + 12)})
             shots.append(x)
     shots = [x for x in shots if x["to"] > x["from"]]
-    for a_, b_ in zip(callouts, callouts[1:]):
-        a_["to"] = min(a_["to"], b_["from"])
     events = audio.caption_events(timings, max_words=3)
     hook_to = min(int((timings[0]["end"] + 0.35) * FPS), int(2.8 * FPS))
     hook = {"text": script["hook"], "from": 0, "to": max(hook_to, 60)}
+    # a callout never shares the screen with the hook title: it waits until the title has gone (or is dropped)
+    for c in callouts:
+        c["from"] = max(c["from"], hook["to"] + 2)
+    callouts = [c for c in callouts if c["to"] - c["from"] >= 24]
+    for a_, b_ in zip(callouts, callouts[1:]):
+        a_["to"] = min(a_["to"], b_["from"])
     speech_end = timings[-1]["end"]
     e0 = max(int(speech_end * FPS) - int(0.4 * FPS), N - int(endcard.SECONDS * FPS))
     ec = endcard.layout(channel, endcard.default_question(channel), e0, N)

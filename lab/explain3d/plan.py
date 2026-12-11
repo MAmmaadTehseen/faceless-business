@@ -57,7 +57,7 @@ P3D = {"bakery": (["bakery_wide", "bakery_ots"], "a baker shapes crescent rolls;
        "cafe": (["cafe_reveal"], "a croissant on a cafe table, a guest sitting")}
 CAMS = ["dolly_in", "push_in", "truck", "orbit", "crane", "low", "wide"]
 FRAMING = ["wide", "medium", "close"]
-CHANNEL_KINDS = {"escapevelocity": {"rocket", "stage"}, "whereitallbegan": {"p3d", "stage"}}
+CHANNEL_KINDS = {"escapevelocity": {"rocket"}, "whereitallbegan": {"p3d", "stage"}}
 NO_PEOPLE = {"islamheritage"}
 
 # Directed defaults (used per beat when the planner's beat fails validation).
@@ -257,8 +257,8 @@ def prompt(script: dict, channel: str) -> str:
     ]
     if channel in NO_PEOPLE:
         rules.append("Islam Heritage: NO people at all (no actors, no crowd). Only objects, places and mechanisms act.")
-    if kinds == {"rocket", "stage"}:
-        rules.append("This is a spaceflight story: use rocket shots for launches, flight and the Moon.")
+    if "rocket" in kinds:
+        rules.append("This is a spaceflight story: every shot is a rocket shot (launch, flight, orbit, the Moon); the follow line uses orbit or earthrise.")
     if "p3d" in kinds:
         rules.append("This is a history story: use the historic_scenes; a legend must use the 'wall' scene.")
     beats = [{"beat": i, "text": t} for i, t in enumerate(script["narration"])]
