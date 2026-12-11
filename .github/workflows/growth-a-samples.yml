@@ -110,6 +110,19 @@ jobs:
       LUNAROUTE_BASE_URL: ${{ vars.LUNAROUTE_BASE_URL || 'https://gw.lunaroute.com' }}
       HF_HOME: ${{ github.workspace }}/.hf
       PIPER_VOICES_DIR: ${{ github.workspace }}/.piper
+      # SAMPLES ONLY: the Anthropic balance ran out during run 48700041957, so with "[free]" in the commit message every
+      # Anthropic step is routed to LunaRoute (zero cost) through the engines' own LAB_STEP_<NAME> override. Production
+      # config (lab/kit/llm_config.json) is untouched; these previews are for looking at the format, not for posting.
+      LAB_STEP_FACTS: ${{ contains(github.event.head_commit.message, '[free]') && 'lunaroute:glm-5.3' || '' }}
+      LAB_STEP_VERIFY: ${{ contains(github.event.head_commit.message, '[free]') && 'lunaroute:glm-5.3' || '' }}
+      LAB_STEP_JUDGE: ${{ contains(github.event.head_commit.message, '[free]') && 'lunaroute:glm-5.3-vision' || '' }}
+      LAB_STEP_BEATS_FB: ${{ contains(github.event.head_commit.message, '[free]') && 'lunaroute:glm-5.3' || '' }}
+      LAB_STEP_REPAIR: ${{ contains(github.event.head_commit.message, '[free]') && 'lunaroute:glm-5.3' || '' }}
+      LAB_STEP_TOPIC_FB: ${{ contains(github.event.head_commit.message, '[free]') && 'lunaroute:glm-5.3' || '' }}
+      LAB_STEP_ICON_FB: ${{ contains(github.event.head_commit.message, '[free]') && 'lunaroute:glm-5.3' || '' }}
+      LAB_STEP_PICTURE: ${{ contains(github.event.head_commit.message, '[free]') && 'lunaroute:glm-5.3' || '' }}
+      LAB_STEP_HOOK: ${{ contains(github.event.head_commit.message, '[free]') && 'lunaroute:glm-5.3' || '' }}
+      LAB_STEP_TITLE: ${{ contains(github.event.head_commit.message, '[free]') && 'lunaroute:glm-5.3' || '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

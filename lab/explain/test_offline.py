@@ -256,4 +256,7 @@ assert titles.title_errors("Cure for jet lag? ✈️ #science", "howitworksdrawn
 assert titles.title_errors("Why do jets leave trails? ✈️ #science", "howitworksdrawn") == []
 for k in DY.FORMATS:
     assert k in titles.NICHE_TAGS, k
+pc = {"beats": [{"say": "Who works longer hours?"}, {"say": "Follow for more comparisons. So who really works longer?"}]}
+DY.place_cta(pc, "worldinnumbers")
+assert pc["beats"][-1]["say"] == "So who really works longer? Follow for more comparisons.", pc
 print("growth sprint A tests ok")

@@ -354,8 +354,8 @@ def write_beats(cli, key, cfg, text, topic, facts, q, strict) -> dict:
          "the surprise itself (no warm-up like 'Did you know' or 'Here is'); visual type hook. "
          f"Keep the payoff for the second half. Vary the visuals (no type more than {3 if mode['story'] else 2} times, except people on manners topics). "
          f"The last beat: visual takeaway (one line that sums it up) and its say ends with exactly this sentence: '{CTA[key]}' "
-         "LOOP: the Short replays straight from the end into beat 1, so write the line before that sentence so it leads "
-         "naturally back into the opening question (a viewer who loops should hear one continuous thought). "
+         "LOOP: the Short replays straight from the end into beat 1, so the last beat's line BEFORE that follow sentence "
+         "should lead naturally back into the opening question; the follow sentence itself always comes last, word for word. "
          "Write like a top science communicator: every sentence adds a fact, a comparison a viewer can picture, or the "
          "payoff. No filler ('here is the number', 'let's see', 'we will use', 'in this video'). Two quantities = one "
          "compare or scale beat, not two bignum beats. Use the exact metric names from the facts (if a fact says 'total area', "
@@ -416,9 +416,24 @@ def metric_errors(o: dict, facts: list[dict]) -> list[str]:
     return errs
 
 
+def place_cta(o: dict, key: str) -> None:
+    """In place, free: the exact follow line is the last thing said. Models asked for a loop line kept putting it after
+    the follow line (sample run 48700041957: every channel failed 'must end with Follow for'), so any 'Follow ...'
+    sentence is removed wherever it is and CTA[key] is appended to the last beat."""
+    beats = o.get("beats") or []
+    if not beats or not isinstance(beats[-1].get("say"), str):
+        return
+    for b in beats:
+        if isinstance(b.get("say"), str):
+            sents = [x for x in re.split(r"(?<=[.?!])\s+", b["say"].strip()) if x and not re.match(r"(?i)follow\b", x)]
+            b["say"] = " ".join(sents)
+    beats[-1]["say"] = (beats[-1]["say"] + " " + CTA[key]).strip()
+
+
 def beats_check(key, cfg, facts, q, icon_names=None):
     def check(o):
         humanize.clean_data(o)   # free fixes first (em dashes, invisible characters, stock words)
+        place_cta(o, key)
         d = {**o, "id": "check", "channel": key, "quran": q}
         d["icons"] = {k: {"shapes": [{"t": "circle", "cx": 100, "cy": 100, "r": 80, "fill": "#FFFFFF"}]} for k in (o.get("icons") or {})}
         errs = EB.layout_errors(d, cfg)

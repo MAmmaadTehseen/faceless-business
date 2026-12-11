@@ -196,7 +196,7 @@ def pick_words(cli, args) -> list[str]:
         f"'how to say it in other languages'. Never use: {', '.join(used)}." + (
             f" Viewers asked for these words: {', '.join(sug)}. Put any that fit every rule above first, spelled exactly." if sug else "")).replace(
             "Spanish, French, Italian, Hindi and Japanese", names()),
-        {"type": "object", "required": ["words"], "properties": {"words": {"type": "array", "items": {"type": "string"}}}}, max_tokens=600, check=ok)
+        {"type": "object", "required": ["words"], "properties": {"words": {"type": "array", "items": {"type": "string"}}}}, max_tokens=1200, check=ok)
     return [x.lower() for x in got["words"][:6]]
 
 
