@@ -236,7 +236,7 @@ def _ts(v):
 
 def ig_post_block_reason(db=None, key: str | None = None, now=None) -> str | None:
     """Why the account may not post a Reel now, or None. Counts the channel's live Instagram publications
-    (the later of published_at / status_changed_at; there is no created_at): at most ig_max_posts_per_day
+    (published_at, else status_changed_at; there is no created_at): at most ig_max_posts_per_day
     (default 1) per 24 h and at least ig_min_gap_hours (default 4) since the last one."""
     from datetime import datetime, timedelta, timezone
     key = key or _current.key
@@ -251,7 +251,8 @@ def ig_post_block_reason(db=None, key: str | None = None, now=None) -> str | Non
     for r in rows:
         if not str(r.get("content_id") or "").startswith(f"{key}-"):
             continue
-        t = max((x for x in (_ts(r.get("published_at")), _ts(r.get("status_changed_at"))) if x), default=None)
+        # published_at is the posting time; status_changed_at (set on insert/status change) is the fallback.
+        t = _ts(r.get("published_at")) or _ts(r.get("status_changed_at"))
         if t:
             times.append(t)
     day = [t for t in times if now - t < timedelta(hours=24)]

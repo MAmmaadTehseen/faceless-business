@@ -596,7 +596,7 @@ main checkout). All guards live in `pipeline/publish/meta.py`; every Instagram G
   to-do `ig-locked-<key>`, and NO Instagram call for that channel (post, retry, poll, insights, replies, token refresh)
   until the owner deletes the setting (or sets it false) after clearing the check in the app.
 - Post limits, checked inside `publish_instagram_reel` before anything is sent: `ig_max_posts_per_day` (default 1)
-  and `ig_min_gap_hours` (default 4), counted from the channel's live instagram publications (later of published_at /
+  and `ig_min_gap_hours` (default 4), counted from the channel's live instagram publications (published_at, else
   status_changed_at), then Graph `content_publishing_limit` (skip when usage reaches the daily cap or half of Meta's
   quota). Both settings accept a number or `{"<key>": n, "default": n}`. Over a limit raises `meta.IgSkip`: no failed
   row, no retry burned; the next sync posts it while the Short is under 48 h old.
