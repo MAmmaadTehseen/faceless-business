@@ -43,4 +43,29 @@ approves them). Test result on a GitHub runner: see "claude-shorts test" below.
 - claude-shorts does not fit here: it picks clips from the speech transcript and the cartoon has no speech.
 
 ## claude-shorts test
-(filled in from the GitHub run below)
+Run 48782887049 (workflow longcut-test.yml, branch claude/aishift-acting), 2026-12-11. Input: NASA's public-domain
+"The Journey of Artemis I" (about 5.5 min, 16:9). claude-shorts pinned at a369fad, MIT licence (keep the notice).
+The interactive "Claude scores and a human approves" step was replaced by `lab/longcut/pick.py` (one free GLM call,
+same 5-part rubric, code checks for 15-55 s, no overlaps, hooks of 7 words or fewer).
+
+| step | seconds (4-core runner, CPU) |
+|---|---|
+| transcribe (whisper small) | 66 |
+| detect content type | 4 |
+| pick (GLM, free) | 22 |
+| snap to sentence/scene edges | 25 |
+| cut clips + reframe | 7 |
+| render captions (Remotion) | 219 |
+| export (YouTube preset) | 112 |
+| **total** | **~7.5 min, $0.00** |
+
+Picks (scores 80-88): the "taller than the Statue of Liberty / 450 elephants" size segment (20.6 s), the countdown
+and liftoff (19.7 s), the reentry at 25,000 mph (16.5 s). All three are self-contained and have a real payoff, so
+the picking works unattended.
+
+The finished files are not good enough to post. Detected as "screen" content, so the 16:9 picture sits as a small
+band with large black areas. The hook title is tiny, and one caption line ran off the frame ("ARTEMIS ROCKET SYSTEM").
+
+Verdict: use claude-shorts' transcribe + pick + snap steps (or our own picker on the segment data) to choose
+moments from a long video, and re-render each chosen moment vertically in our own engine, as planned above.
+Do not use its reframe/caption render for our channels. Not used for the wordless cartoon (no speech to pick from).
