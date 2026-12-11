@@ -14,6 +14,7 @@ import { Duel, DuelProps } from "./lab/Duel";
 import { Explain, ExplainProps } from "./lab/Explain";
 import { ActingGallery, GalleryProps } from "./lab/acting/Gallery";
 import { Chant, ChantProps } from "./lab/Chant";
+import { Broll, BrollProps } from "./lab/Broll";
 import { Brand, FPS } from "./lib";
 
 const BRAND_TW: Brand = { accent: [231, 196, 122], bg: [14, 18, 26] };
@@ -170,6 +171,16 @@ export const RemotionRoot: React.FC = () => {
         durationInFrames={120}
         defaultProps={{ page: 0, frames: 120 } as GalleryProps}
         calculateMetadata={({ props }) => ({ durationInFrames: Math.max(1, props.frames ?? 120) })}
+      />
+      <Composition
+        id="Broll"
+        component={Broll}
+        fps={FPS}
+        width={1080}
+        height={1920}
+        durationInFrames={30}
+        defaultProps={{ frames: 30 } as unknown as BrollProps}
+        calculateMetadata={({ props }) => ({ durationInFrames: Math.max(1, props.frames ?? 30) })}
       />
       <Composition
         id="Explain"

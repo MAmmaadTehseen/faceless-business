@@ -1,0 +1,266 @@
+name: ev-sprint
+# Escape Velocity sprint renders (owner 2026-12-10): samples only, NOTHING is posted and no database is touched.
+# Runs on GitHub, never on the laptop. LunaRoute only for the model steps (no Claude key in this job).
+on:
+  push:
+    branches: ["claude/ev-sprint"]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  voices:
+    if: ${{ !contains(github.event.head_commit.message, '[score-from:') && !contains(github.event.head_commit.message, '[anim-only]') && !contains(github.event.head_commit.message, '[voices4]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [kokoro, chatterbox, orpheus, pocket, qwen3, gemini]
+    env:
+      HF_HOME: ${{ github.workspace }}/.hf
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg espeak-ng >/dev/null
+      - name: Engine packages
+        run: |
+          pip install -q soundfile numpy
+          case "${{ matrix.engine }}" in
+            kokoro) pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q kokoro misaki ;;
+            chatterbox) pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu && pip install -q chatterbox-tts ;;
+            pocket) pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q pocket-tts scipy ;;
+            qwen3) pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu && pip install -q qwen-tts ;;
+            neutts) pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu && pip install -q neutts && pip install -q --force-reinstall --no-deps torch torchaudio --index-url https://download.pytorch.org/whl/cpu ;;
+            orpheus) pip install -q llama-cpp-python --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu && pip install -q orpheus-cpp onnxruntime huggingface_hub ;;
+            gemini) true ;;
+          esac
+      - run: python lab/broll/voices.py --engine ${{ matrix.engine }} --input lab/broll/inputs/ev1.json --out out/voices
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "voices-${{ matrix.engine }}", path: out/voices, if-no-files-found: warn, retention-days: 14 }
+
+  score:
+    # "Ears" (Claude cannot hear): Gemini audio judge (free tier), UTMOSv2 MOS, Audiobox Aesthetics, an AI-voice detector,
+    # faster-whisper accuracy/pace, pitch variation. No single signal decides; the owner listens to the top ones.
+    needs: voices
+    if: ${{ always() && !contains(github.event.head_commit.message, '[anim-only]') && !contains(github.event.head_commit.message, '[voices4]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+      - uses: actions/download-artifact@v4
+        with: { pattern: "voices-*", path: out/voices, merge-multiple: true }
+      - name: Reuse voices from an earlier run ([score-from:<run id>] in the commit message)
+        if: contains(github.event.head_commit.message, '[score-from:')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MSG: ${{ github.event.head_commit.message }}
+        run: |
+          RID=$(printf '%s' "$MSG" | grep -o 'score-from:[0-9]*' | cut -d: -f2)
+          for n in $(gh api "repos/${{ github.repository }}/actions/runs/$RID/artifacts" -q '.artifacts[].name' | grep -E '^voices(4)?-' | grep -v scores); do
+            gh run download "$RID" -R "${{ github.repository }}" -n "$n" -D out/voices
+          done
+          ls out/voices
+      - name: Packages
+        run: |
+          pip install -q torch torchaudio torchvision --index-url https://download.pytorch.org/whl/cpu
+          pip install -q "git+https://github.com/sarulab-speech/UTMOSv2.git" faster-whisper librosa soundfile audiobox_aesthetics transformers
+          pip install -q --force-reinstall --no-deps torch torchaudio torchvision --index-url https://download.pytorch.org/whl/cpu
+      - run: python lab/broll/score_voices.py --dir out/voices --input lab/broll/inputs/ev1.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: voice-scores, path: "out/voices/scores.*", retention-days: 14 }
+
+  broll:
+    if: ${{ !contains(github.event.head_commit.message, '[voices-only]') && !contains(github.event.head_commit.message, '[anim-only]') && !contains(github.event.head_commit.message, '[voices4]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        input: [ev1, ev2, ev3]
+    env:
+      LUNAROUTE_API_KEY: ${{ secrets.LUNAROUTE_API_KEY }}
+      LUNAROUTE_BASE_URL: ${{ vars.LUNAROUTE_BASE_URL || 'https://gw.lunaroute.com' }}
+      PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+      HF_HOME: ${{ github.workspace }}/.hf
+      PYTHON_DOTENV_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm, cache-dependency-path: motion/package-lock.json }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg espeak-ng fonts-dejavu-core >/dev/null
+      - name: Python packages
+        run: |
+          pip install -q -r requirements.txt
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q kokoro soundfile misaki
+      - name: Remotion
+        working-directory: motion
+        run: npm ci && npx remotion browser ensure
+      - run: python lab/broll/make.py --input lab/broll/inputs/${{ matrix.input }}.json --out lab/out/broll-${{ matrix.input }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: "broll-${{ matrix.input }}"
+          retention-days: 14
+          path: |
+            lab/out/broll-${{ matrix.input }}/final.mp4
+            lab/out/broll-${{ matrix.input }}/sheet.jpg
+            lab/out/broll-${{ matrix.input }}/report.json
+            lab/out/broll-${{ matrix.input }}/plan.json
+            lab/out/broll-${{ matrix.input }}/costs.json
+            lab/out/broll-${{ matrix.input }}/cache/sheets/
+
+  anim:
+    # Animation only (LunaRoute images + depth parallax). Sprint 4: LuxTTS storyteller narrator (Kokoro fallback).
+    # Samples only, nothing posted.
+    if: ${{ !contains(github.event.head_commit.message, '[voices-only]') && !contains(github.event.head_commit.message, '[score-from:') && !contains(github.event.head_commit.message, '[voices4]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        input: [bee, toilet, croissant, ev3]
+    env:
+      LUNAROUTE_API_KEY: ${{ secrets.LUNAROUTE_API_KEY }}
+      LUNAROUTE_BASE_URL: ${{ vars.LUNAROUTE_BASE_URL || 'https://gw.lunaroute.com' }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      HF_HOME: ${{ github.workspace }}/.hf
+      PYTHON_DOTENV_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm, cache-dependency-path: motion/package-lock.json }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core espeak-ng >/dev/null
+      - name: Python packages
+        run: |
+          pip install -q -r requirements.txt
+          pip install -q torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          pip install -q transformers faster-whisper opencv-python-headless scipy soundfile kokoro misaki
+      - name: LuxTTS narrator in its own venv (Sprint 4; make_anim falls back to Kokoro if this fails)
+        continue-on-error: true
+        run: |
+          git clone --depth 1 https://github.com/ysharma3501/LuxTTS /tmp/LuxTTS
+          python -m venv /tmp/luxenv
+          /tmp/luxenv/bin/pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          /tmp/luxenv/bin/pip install -q -r /tmp/LuxTTS/requirements.txt soundfile
+          /tmp/luxenv/bin/pip install -q --force-reinstall --no-deps torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+      - uses: actions/cache@v4
+        with: { path: .hf, key: anim-hf-v2 }
+      - name: LuxTTS smoke test (one sentence, full error in the log)
+        continue-on-error: true
+        run: |
+          echo '["Bees give directions by dancing."]' > /tmp/lux1.json
+          /tmp/luxenv/bin/python lab/broll/lux_say.py --ref lab/assets/voices/storyteller.wav --text /tmp/lux1.json --out /tmp/lux1
+      - name: Remotion
+        working-directory: motion
+        run: npm ci && npx remotion browser ensure
+      - run: python lab/broll/make_anim.py --input lab/broll/inputs/${{ matrix.input }}.json --out lab/out/anim-${{ matrix.input }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: "anim-${{ matrix.input }}"
+          retention-days: 14
+          path: |
+            lab/out/anim-${{ matrix.input }}/final.mp4
+            lab/out/anim-${{ matrix.input }}/sheet.jpg
+            lab/out/anim-${{ matrix.input }}/report.json
+            lab/out/anim-${{ matrix.input }}/plan.json
+            lab/out/anim-${{ matrix.input }}/costs.json
+            lab/out/anim-${{ matrix.input }}/timings.json
+            lab/out/anim-${{ matrix.input }}/voice_model.txt
+            lab/out/anim-${{ matrix.input }}/lux_error.txt
+            lab/out/anim-${{ matrix.input }}/check_*.jpg
+            lab/out/anim-${{ matrix.input }}/img/
+
+  voices4-design:
+    # Round 4: designed voices (Qwen VoiceDesign) + directed CustomVoice. Refs feed the clone engines below.
+    if: ${{ contains(github.event.head_commit.message, '[voices4]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env: { HF_HOME: "${{ github.workspace }}/.hf" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg sox >/dev/null
+      - run: |
+          pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          pip install -q qwen-tts soundfile numpy
+      - run: python lab/broll/voices.py --engine qwen_design --input lab/broll/inputs/ev1.json --out out/voices
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: voices4-design, path: out/voices, retention-days: 14 }
+
+  voices4-clone:
+    needs: voices4-design
+    if: ${{ contains(github.event.head_commit.message, '[voices4]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [turbo, lux]
+    env: { HF_HOME: "${{ github.workspace }}/.hf" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+      - uses: actions/download-artifact@v4
+        with: { name: voices4-design, path: out/design }
+      - run: mkdir -p out/refs && cp out/design/refs/* out/refs/
+      - name: Engine packages
+        run: |
+          pip install -q soundfile numpy
+          if [ "${{ matrix.engine }}" = turbo ]; then
+            pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu && pip install -q chatterbox-tts
+            pip install -q --force-reinstall --no-deps torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          else
+            git clone --depth 1 https://github.com/ysharma3501/LuxTTS /tmp/LuxTTS
+            pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+            pip install -q -r /tmp/LuxTTS/requirements.txt
+            pip install -q --force-reinstall --no-deps torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          fi
+      - run: python lab/broll/voices.py --engine ${{ matrix.engine }} --input lab/broll/inputs/ev1.json --out out/voices
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "voices4-${{ matrix.engine }}", path: out/voices, retention-days: 14 }
+
+  voices4-score:
+    needs: [voices4-design, voices4-clone]
+    if: ${{ always() && contains(github.event.head_commit.message, '[voices4]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+      - uses: actions/download-artifact@v4
+        with: { pattern: "voices4-*", path: out/voices, merge-multiple: true }
+      - name: Packages
+        run: |
+          pip install -q torch torchaudio torchvision --index-url https://download.pytorch.org/whl/cpu
+          pip install -q "git+https://github.com/sarulab-speech/UTMOSv2.git" faster-whisper librosa soundfile
+          pip install -q --force-reinstall --no-deps torch torchaudio torchvision --index-url https://download.pytorch.org/whl/cpu
+      - run: python lab/broll/score_voices.py --dir out/voices --input lab/broll/inputs/ev1.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: voices4-scores, path: "out/voices/scores.*", retention-days: 14 }

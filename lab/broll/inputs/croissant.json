@@ -1,0 +1,39 @@
+{
+ "id": "whereitallbegan-2026-12-10-lab-the-croissant-actually-from-austrian-kip",
+ "channel": "whereitallbegan",
+ "title": "The Croissant's Origin: The 1683 Legend vs the Kipferl (Myth or Fact)",
+ "topic": "The croissant — actually from Austrian kipferl, 1839 Paris bakery",
+ "narration": [
+  "The croissant's story starts with an Austrian roll.",
+  "Legend says bakers invented it to celebrate beating the Ottomans at Vienna in 1683.",
+  "That's a myth: the crescent-shaped kipferl is documented in Austria from at least the 13th century.",
+  "In the late 1830s, Austrian officer August Zang opened a Viennese bakery in Paris.",
+  "So next time you order one in Paris, remember:"
+ ],
+ "facts": [
+  {
+   "claim": "The Battle of Vienna against the Ottoman army was fought on 12 September 1683."
+  },
+  {
+   "claim": "The kipferl, a crescent-shaped Austrian bread roll, is documented in Austria from at least the 13th century, centuries before the 1683 battle."
+  },
+  {
+   "claim": "The story that the croissant was invented to celebrate the 1683 victory over the Ottomans is a legend."
+  },
+  {
+   "claim": "Austrian officer August Zang opened a Viennese bakery in Paris in the late 1830s."
+  }
+ ],
+ "screen_question": "Is the croissant really French?",
+ "spoken": {
+  "1683": "sixteen eighty-three",
+  "13th": "thirteenth",
+  "1830s": "eighteen-thirties"
+ },
+ "do_not_show": [
+  "a modern flaky French croissant in the 13th-century or 1683 scenes (the kipferl is a crescent-shaped bread roll)",
+  "the Eiffel Tower in any scene (it was built in 1889, after every event in this story)",
+  "August Zang's face or any realistic human face (show hands, a silhouette or the back of the head)",
+  "cars, electric lights or other modern things in 1830s Paris"
+ ]
+}
