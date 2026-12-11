@@ -69,6 +69,8 @@ def audio_step(series: dict, ep: dict, out: Path, res: dict) -> dict:
 
 
 def video_step(out: Path, frames: int, concurrency: int = 6) -> float:
+    import os
+    concurrency = max(1, min(concurrency, os.cpu_count() or 1))   # GitHub runners have 4 cores; Remotion refuses more
     t0 = time.time()
     sh([NPX, "remotion", "render", "src/Root.tsx", "Toon", out / "silent.mp4", f"--props={out / 'props.json'}",
         f"--frames=0-{frames - 1}", f"--concurrency={concurrency}", "--codec=h264", "--crf=18", "--pixel-format=yuv420p",
