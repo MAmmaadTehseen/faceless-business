@@ -175,8 +175,11 @@ const Kitchen: React.FC<Set3DProps & { ink: string }> = ({ set, frame, pal, ink 
             </group>
           ))}
           {/* steel sink under the tap: rim + dark basin, so the drip has somewhere to land */}
-          <P k="box" c="#AEB9C3" ink={ink} p={[wx(230), wy(1400) + 0.03, -0.1]} s={[2.3, 0.08, 1.8]} />
-          <P k="box" c="#55626E" noOutline p={[wx(230), wy(1400) + 0.075, -0.1]} s={[1.9, 0.02, 1.4]} />
+          <P k="box" c="#AEB9C3" ink={ink} p={[wx(230), wy(1400) + 0.09, -0.1]} s={[2.3, 0.2, 1.8]} />
+          <P k="box" c="#55626E" noOutline p={[wx(230), wy(1400) + 0.2, -0.1]} s={[1.9, 0.02, 1.4]} />
+          {/* wall pipe: the tap (mark 150,1150 on the wall) is plumbed down to the sink, so it never floats */}
+          <P k="cyl" a={[0.5, 0.5]} c="#9AA9B3" ink={ink} p={[wx(150), (wy(1150) + wy(1400)) / 2, -1.38]} s={[0.16, wy(1150) - wy(1400), 0.16]} />
+          <P k="cyl" a={[0.5, 0.5]} c="#9AA9B3" ink={ink} p={[wx(150), wy(1400) + 0.15, -1.38]} s={[0.3, 0.12, 0.3]} />
           {[-0.6, 0.6].map((x, i) => <P key={`b${i}`} k="cyl" a={[0.5, 0.5]} c="#14181F" noOutline p={[x, wy(1400) + 0.02, -0.2]} s={[0.9, 0.03, 0.9]} />)}
           <P k="box" c={pal.wood ?? "#6B4E3A"} ink={ink} p={[wx(875), wy(990) - 0.09, -0.9]} s={[3.8, 0.18, 1.4]} />
           {[1.8, 4.8].map((x, i) => <P key={`s${i}`} k="box" c="#4A3628" ink={ink} p={[x, wy(990) - 0.4, -1.4]} s={[0.12, 0.6, 0.3]} />)}
