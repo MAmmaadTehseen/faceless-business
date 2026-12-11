@@ -14,9 +14,9 @@
  "start": {
   "pepper": "sofa",
   "biscuit": "rug",
-  "zoe": "right",
-  "sal": "left",
-  "vacuum": "tv",
+  "zoe": "tv",
+  "sal": "right",
+  "vacuum": "door",
   "box": "mirror"
  },
  "beats": [
@@ -136,7 +136,7 @@
     {
      "verb": "walk_to",
      "actor": "biscuit",
-     "to": "tv",
+     "to": "door",
      "gait": "run",
      "expr": "determined"
     },

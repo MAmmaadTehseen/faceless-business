@@ -31,7 +31,7 @@
  "cast": {
   "pepper": {
    "rig": "cat",
-   "h": 230,
+   "h": 300,
    "personality": "small grey house cat: smug, deadpan, brilliant schemer; secretly loves Biscuit",
    "can_fly": false,
    "lift": "small",
@@ -43,30 +43,30 @@
     "sneak": 100
    },
    "hand": [
-    120,
-    -100
+    155,
+    -130
    ],
    "overhead": [
-    40,
-    -170
+    50,
+    -220
    ],
    "head": [
-    80,
-    -120
+    105,
+    -155
    ],
    "hat": [
-    70,
-    -160
+    92,
+    -210
    ],
    "carry": [
-    120,
-    -100
+    155,
+    -130
    ],
-   "half_w": 80,
+   "half_w": 100,
    "colors": {
-    "body": "#8E97A3",
-    "dark": "#5E6672",
-    "belly": "#E7EAEE",
+    "body": "#A7B3C2",
+    "dark": "#5E6A7A",
+    "belly": "#F2F4F7",
     "nose": "#E58A9A",
     "eye": "#D7F27A"
    },
