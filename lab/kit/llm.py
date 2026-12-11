@@ -127,7 +127,10 @@ class Client:
         if not key:
             raise StepFailed(f"{prov} key missing from environment for step {step!r}")
         body = {"model": model, "max_tokens": max_tokens, "messages": [{"role": "user", "content": content}]}
-        if step in self.cfg.get("thinking_disabled", []):
+        # LAB_NO_THINKING (comma list) only affects LunaRoute calls: free sample runs reroute
+        # Anthropic steps to GLM, which otherwise thinks itself to max_tokens.
+        extra = [s.strip() for s in os.environ.get("LAB_NO_THINKING", "").split(",") if s.strip()]
+        if step in self.cfg.get("thinking_disabled", []) or (prov == "lunaroute" and step in extra):
             body["thinking"] = {"type": "disabled"}
         req = urllib.request.Request(base.rstrip("/") + "/v1/messages", json.dumps(body).encode(), {
             "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json",

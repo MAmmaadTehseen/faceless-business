@@ -123,6 +123,8 @@ jobs:
       LAB_STEP_PICTURE: ${{ contains(github.event.head_commit.message, '[free]') && 'lunaroute:glm-5.3' || '' }}
       LAB_STEP_HOOK: ${{ contains(github.event.head_commit.message, '[free]') && 'lunaroute:glm-5.3' || '' }}
       LAB_STEP_TITLE: ${{ contains(github.event.head_commit.message, '[free]') && 'lunaroute:glm-5.3' || '' }}
+      # GLM thinks itself to max_tokens on the long facts/verify prompts (run 48702379669); off for the rerouted steps.
+      LAB_NO_THINKING: ${{ contains(github.event.head_commit.message, '[free]') && 'facts,verify,judge,beats_fb,repair,topic_fb,icon_fb,picture,hook,title' || '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
