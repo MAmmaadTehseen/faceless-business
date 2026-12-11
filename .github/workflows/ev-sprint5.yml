@@ -37,7 +37,10 @@ jobs:
         if: env.SKIP != '1'
         with: { node-version: "22", cache: npm, cache-dependency-path: motion/package-lock.json }
       - if: env.SKIP != '1'
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core espeak-ng >/dev/null
+        run: |   # a third-party apt repo on the runner image can 403 (round 5 worldinnumbers): drop it, retry
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft*.list || true
+          for k in 1 2 3; do sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core espeak-ng >/dev/null && break; sleep 20; done
+          which ffmpeg
       - name: Python packages
         if: env.SKIP != '1'
         run: |
