@@ -483,6 +483,11 @@ def check_one(cli: Client, d: dict, s: dict, cast: list[dict] | None = None) -> 
         for r in c.get("rules", []):
             checks.append({"q": f"If a {c['name']} ({c['id']}) is in the picture: {r['q']}", "expect": r["expect"],
                            "cast": c["id"]})
+    for c in cast:      # round 4: a craft that never landed gets an explicit, hard landed-vs-not-landed question
+        if never_lands(c):
+            checks.append({"q": f"If a {c['name']} ({c['id']}) is in the picture: does it stand on, touch, or hover "
+                                f"low over a ground or moon surface (a surface spreading close under it)?",
+                           "expect": "no", "cast": c["id"]})
     qs = "\n".join(f"{n + 1}. {c['q']}" for n, c in enumerate(checks)) or "(none)"
     roster = cast_text(cast) or "(none)"
     prompt = f"""You are a strict fact-checker for one picture in an animated Short "{d['title']}".
@@ -881,6 +886,36 @@ def main():
         pending = [s for s in fresh if not s.get("still_bad")]
         if not pending:
             break
+    # rescue (Sprint 5 round 4): a sentence whose every candidate failed gets three fresh draws of a SIMPLE prompt
+    # (its main cast subject, real looks, plain close-up, no effects to symbolise) and one more check. Round 3's
+    # microwave Short borrowed one picture for 9 s because the model kept drawing wave symbols for "fires waves".
+    lost = sorted({s["si"] for s in shots if s["si"] != cta_i} - {s["si"] for s in shots if s.get("ok")})
+    if lost:
+        fresh = []
+        for i in lost:
+            s0 = next(s for s in shots if s["si"] == i)
+            c = s0.get("cast_item")
+            core = (f"{c['name']}: {c['looks']}" if c else s0["key_fact"]).rstrip(". ")
+            for tag in ("a", "b", "c"):
+                n = {k: x for k, x in s0.items() if k not in ("still_bad", "ok")}
+                n["prompt"] = (f"A clear, simple, realistic close-up of {core}, shown plainly as it really is, soft "
+                               f"cinematic light, clean uncluttered background, nothing drawn in the air")
+                n["action"] = ""
+                n["checks"] = [x for x in s0.get("checks", []) if x.get("expect") == "no"][:3]
+                n["img"] = s0["img"].with_name(f"s{i}_rescue{tag}.png")
+                fresh.append(n)
+        redo_count += len(fresh)
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            list(pool.map(draw, fresh))
+        fresh = [x for x in fresh if not x.get("still_bad")]
+        verdicts = check_images(cli, d, fresh, out, "rescue", cast)
+        for x, v in zip(fresh, verdicts):
+            x["ok"] = bool(v.get("ok"))
+            if not x["ok"]:
+                x["still_bad"] = True
+                log.append({"round": "rescue", "shot": x["img"].name, "problem": v.get("problem")})
+            check_all.append({"round": "rescue", "shot": x["img"].name, "verdict": v})
+        shots += fresh
     keep, used = [], set()
     for s in sorted(shots, key=lambda x: (x["si"], x["g"])):
         if s.get("ok") and not s.get("still_bad") and s["g"] not in used:
