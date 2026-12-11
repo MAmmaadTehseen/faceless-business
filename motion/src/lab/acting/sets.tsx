@@ -3,8 +3,9 @@
 // height; the head plate and captions sit on top). u = night amount 0 (day) .. 0.5 (sunset) .. 1 (night).
 import React from "react";
 import { mix, rand, rgba } from "../kit/core";
+import { Control, Courtyard, Foreground, Kitchen, Library } from "./sets2";
 
-export const SETS = ["office", "street", "home", "factory", "classroom", "nature", "station"] as const;
+export const SETS = ["office", "street", "home", "factory", "classroom", "nature", "station", "kitchen", "control", "library", "courtyard"] as const;
 export const WALL_Y = 1150;    // interiors: where the back wall meets the floor
 export const HORIZON = 1120;   // exteriors: where the far ground starts
 
@@ -107,9 +108,22 @@ const Plant: React.FC<{ x: number; y: number; t: number; k?: number }> = ({ x, y
 );
 
 // -------------------------------------------------------------------------------------------- the sets
-export const SetView: React.FC<{ kind: string; id: string; w: number; u: number; t: number; seed: string; accent: string; wallTint?: string }> = ({ kind, id, w, u, t, seed, accent, wallTint }) => {
+type SetArgs = { kind: string; id: string; w: number; u: number; t: number; seed: string; accent: string; wallTint?: string };
+
+export const SetView: React.FC<SetArgs> = (a) => (
+  <g>
+    <SetBack {...a} />
+    <Foreground kind={a.kind} w={a.w} u={a.u} t={a.t} seed={a.seed} accent={a.accent} />
+  </g>
+);
+
+const SetBack: React.FC<SetArgs> = ({ kind, id, w, u, t, seed, accent, wallTint }) => {
   const W2 = w;
   switch (kind) {
+    case "courtyard": return <Courtyard id={id} w={W2} u={u} t={t} seed={seed} />;
+    case "control": return <Control w={W2} t={t} />;
+    case "library": return <Library w={W2} u={u} wall={wallTint} />;
+    case "kitchen": return <Kitchen w={W2} u={u} wall={wallTint} />;
     case "street":
     case "nature":
     case "station": {

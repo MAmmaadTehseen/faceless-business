@@ -5,10 +5,12 @@ import React from "react";
 import { W, clamp01, mix, rgba } from "../kit/core";
 import { Character, Look, SEATED, joints, poseFor } from "./rig";
 import { SetView } from "./sets";
-import { Bed, Boxes, Bricks, Bulb, Calendar, Car, Chair, Chart, Coins, Desk, Door, Fire, Table, Thermometer, Train, WallClock } from "./props";
+import { Bed, Boxes, Bricks, Bulb, Calendar, Car, Chair, Chart, Coins, Desk, Door, Fire, Fountain, Rocket, Screen, Shelf, Table, Thermometer, Train, WallClock, Worktop } from "./props";
 
 export type ActorP = { id: string; look: Look; action: string; x: number; x2?: number; face: 1 | -1; s: number; ground: number; delay?: number;
-  seat?: "chair" | "sofa" | "none"; desk?: "computer" | "paper" | "none"; extra?: boolean };
+  seat?: "chair" | "sofa" | "none"; desk?: "computer" | "paper" | "none"; extra?: boolean;
+  // round 4 lip sync: the narration word intervals (scene seconds) when this actor is the speaker
+  talk?: [number, number][] };
 export type PropP = { kind: string; x: number; y: number; mode?: string; k?: number; items?: string[]; col?: string; dir?: number; trend?: string; z?: "back" | "front"; from?: number; to?: number };
 export type PanelP = { set: string; x: number; w: number; label?: string; labelX?: number; labelY?: number; actors: ActorP[]; props: PropP[]; wall?: string };
 export type SceneP = { from: number; to: number; u0: number; u1: number; panels: PanelP[]; camera: string; focus: [number, number]; seed: string };
@@ -36,8 +38,20 @@ const actorState = (a: ActorP, t: number) => {
 
 const ActorView: React.FC<{ a: ActorP; t: number; accent: string; u: number }> = ({ a, t, accent, u }) => {
   if (t < (a.delay ?? 0) && a.x2 === undefined) return null;
-  const { x, pose } = actorState(a, t);
+  const { x, pose, action } = actorState(a, t);
+  const ph = (a.id.charCodeAt(0) % 7) * 0.9;
+  // everyone breathes (a slow rise and fall) and sways the head a little; blinks come from the rig
+  if (!(a.x2 !== undefined && a.x2 !== a.x)) pose.bob += 4 * Math.sin(t * 2.3 + ph);
+  pose.head += 1.5 * Math.sin(t * 1.1 + ph);
+  if (a.talk) {   // the speaker's mouth opens and closes with the narration words (syllable-rate flaps inside a word)
+    const w = a.talk.find(([s0, s1]) => t >= s0 && t < s1);
+    pose.mouth = w ? 0.22 + 0.5 * Math.abs(Math.sin(((t - w[0]) / 0.17) * Math.PI)) : 0;
+  } else if (["talk", "point", "call", "point_up"].includes(action)) {
+    pose.mouth = 0;   // not the speaker: the mouth stays closed (nobody mouths words they are not saying)
+  }
   const seated = SEATED.has(a.action);
+  const cook = a.action === "chop" || a.action === "stir";
+  const cref = cook ? joints(a.look, poseFor(a.action, 0, 0)) : null;
   const ref = seated ? joints(a.look, poseFor(a.action, 0, 0)) : null;
   const deskTop = ref ? Math.min(ref.hF[1], ref.hB[1]) + 24 : 0;
   const hx = ref ? Math.min(ref.hF[0], ref.hB[0]) - 20 : 0;
@@ -49,6 +63,7 @@ const ActorView: React.FC<{ a: ActorP; t: number; accent: string; u: number }> =
       {seated && seatKind !== "none" && ref ? <g transform={tr}><Chair seat={ref.hip[1] + 36} sofa={seatKind === "sofa"} accent={accent} /></g> : null}
       <Character look={a.look} pose={pose} x={x} y={a.ground} s={a.s} face={a.face} t={t} accent={accent} />
       {desk && ref ? <g transform={tr}><Desk top={deskTop} hx={hx} t={t} what={desk} night={clamp01((u - 0.4) / 0.4)} /></g> : null}
+      {cook && cref ? <g transform={tr}><Worktop top={Math.max(cref.hF[1], cref.hB[1]) + 16} hx={Math.min(cref.hF[0], cref.hB[0]) - 10} t={t} what={a.action === "chop" ? "board" : "pot"} /></g> : null}
     </g>
   );
 };
@@ -77,6 +92,10 @@ const PropView: React.FC<{ p: PropP; t: number; dur: number; w: number; accent: 
     case "bed": return <Bed x={p.x} base={p.y} accent={accent} />;
     case "fire": return <Fire x={p.x} base={p.y} t={t} />;
     case "table": return <Table x={p.x} base={p.y} items={p.items ?? ["computer"]} t={t} />;
+    case "screen": return <Screen x={p.x} y={p.y} w={(p.k ?? 1) * 560} t={t} accent={accent} />;
+    case "rocket": return <Rocket x={p.x} base={p.y} t={t} mode={p.mode ?? "stand"} k={p.k ?? 0.8} />;
+    case "fountain": return <Fountain x={p.x} base={p.y} t={t} />;
+    case "shelf": return <Shelf x={p.x} base={p.y} seed={seed} />;
     default: return null;
   }
 };
@@ -132,9 +151,9 @@ const SplitChrome: React.FC<{ sc: SceneP; f: number; accent: string; accent2: st
   const a = clamp01((f - sc.from) / 8);
   return (
     <g>
-      {sc.panels.slice(1).map((pn, i) => <g key={i}><rect x={pn.x - 9} y={452} width={18} height={1468} fill="#0B1220" /><rect x={pn.x - 4} y={452} width={8} height={1468} fill="#F5F7FA" /></g>)}
+      {sc.panels.slice(1).map((pn, i) => <g key={i}><rect x={pn.x - 9} y={452} width={18} height={846} fill="#0B1220" /><rect x={pn.x - 4} y={452} width={8} height={846} fill="#F5F7FA" /></g>)}
       {sc.panels.map((pn, i) => pn.label ? (() => {
-        const size = 46, w = pn.label.length * size * 0.68 + 48, cx = pn.labelX ?? pn.x + pn.w / 2, x = cx - w / 2, y = pn.labelY ?? 900;
+        const size = 50, w = pn.label.length * size * 0.68 + 48, cx = pn.labelX ?? pn.x + pn.w / 2, x = cx - w / 2, y = pn.labelY ?? 900;
         return (
           <g key={`l${i}`} opacity={a} transform={`translate(0 ${(1 - a) * 20})`}>
             <rect x={x} y={y - size} width={w} height={size * 1.4} rx={size * 0.7} fill={i === 0 ? accent : accent2} stroke="#0B1220" strokeWidth={6} />

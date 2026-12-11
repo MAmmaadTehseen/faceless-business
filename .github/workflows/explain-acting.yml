@@ -1,35 +1,76 @@
 name: explain-acting
-# Explain acting scenes (2026-12-11): renders the cast library check sheets and two sample Shorts with acting scenes
-# (World in Numbers "Japan vs UK hours" fixture, How It Works Drawn "safety match" from production run 48653539451).
-# NEVER posts, never writes the database, never pushes. Runs only on pushes to branch claude/explain-acting.
-# The scene planner is the free LunaRoute model (step "acting"); no Anthropic call is made anywhere in this workflow.
-run-name: explain acting ${{ github.run_id }}
+# Explain acting scenes, round 4 (2026-12-11): ONE sample Short per explain channel with a 2D cartoon cast acting every
+# sentence, readable cards revealed on the spoken word, lip sync, the lux-storyteller narrator (LuxTTS, Kokoro
+# fallback), the channel's sound kit (sound sprint run 48659460787) and the compact end card.
+#   mode=fresh     topic -> sourced facts -> two fact checks -> beats -> acting plan -> render -> checks -> judge
+#                  (lab/explain/daily.py with LAB_ACTING=1); free=true routes every Anthropic step to LunaRoute (zero cost)
+#   mode=rerender  re-plan the scenes (free LunaRoute) and re-render from the committed lab/explain/act4-<channel>.json
+# NEVER posts, never writes the database, never pushes. Manual dispatch only.
+run-name: explain acting ${{ inputs.mode }} ${{ github.run_id }}
 on:
-  push:
-    branches: [claude/explain-acting]
+  workflow_dispatch:
+    inputs:
+      mode: { description: "fresh | rerender", default: fresh, type: string }
+      channels: { description: "comma list (empty = all six)", default: "", type: string }
+      replan: { description: "rerender: plan the scenes again (true) or keep the saved plan (false)", default: "true", type: string }
+      free: { description: "route Anthropic steps to LunaRoute (true) or use the production config (false)", default: "true", type: string }
 concurrency:
   group: explain-acting
-  cancel-in-progress: true
+  cancel-in-progress: false
 permissions:
   contents: read
+  actions: read
 env:
   TTS_BACKEND: kokoro
   PYTHON_DOTENV_DISABLED: "1"
 jobs:
   render:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { channel: escapevelocity, topic: "Apollo 11 mission control: how young the flight controllers who guided the first Moon landing were" }
+          - { channel: worldinnumbers, topic: "Average daily commute time to work: which countries spend the longest commuting" }
+          - { channel: howitworksdrawn, topic: "Why cutting an onion makes you cry: the chemistry behind the tears" }
+          - { channel: hiddenpowers, topic: "Phantom vibration: feeling your phone buzz in your pocket when it did not" }
+          - { channel: whereitallbegan, topic: "The origin of the word OK: a joke abbreviation in an 1839 Boston newspaper" }
+          - { channel: islamheritage, topic: "Al-Qarawiyyin in Fez, founded in 859, the oldest existing university still operating" }
     env:
-      HF_HOME: ${{ github.workspace }}/.hf
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       LUNAROUTE_API_KEY: ${{ secrets.LUNAROUTE_API_KEY }}
       LUNAROUTE_BASE_URL: ${{ vars.LUNAROUTE_BASE_URL || 'https://gw.lunaroute.com' }}
+      HF_HOME: ${{ github.workspace }}/.hf
+      LAB_ACTING: "1"
+      EXPLAIN_VOICE: lux
+      EXPLAIN_SOUNDKIT: ${{ github.workspace }}/lab/out/soundkits
+      LAB_STEP_FACTS: ${{ inputs.free == 'true' && 'lunaroute:glm-5.3' || '' }}
+      LAB_STEP_VERIFY: ${{ inputs.free == 'true' && 'lunaroute:glm-5.3' || '' }}
+      LAB_STEP_JUDGE: ${{ inputs.free == 'true' && 'lunaroute:glm-5.3-vision' || '' }}
+      LAB_STEP_BEATS_FB: ${{ inputs.free == 'true' && 'lunaroute:glm-5.3' || '' }}
+      LAB_STEP_REPAIR: ${{ inputs.free == 'true' && 'lunaroute:glm-5.3' || '' }}
+      LAB_STEP_TOPIC_FB: ${{ inputs.free == 'true' && 'lunaroute:glm-5.3' || '' }}
+      LAB_STEP_ICON_FB: ${{ inputs.free == 'true' && 'lunaroute:glm-5.3' || '' }}
+      LAB_STEP_PICTURE: ${{ inputs.free == 'true' && 'lunaroute:glm-5.3' || '' }}
+      LAB_STEP_HOOK: ${{ inputs.free == 'true' && 'lunaroute:glm-5.3' || '' }}
+      LAB_STEP_TITLE: ${{ inputs.free == 'true' && 'lunaroute:glm-5.3' || '' }}
+      LAB_NO_THINKING: ${{ inputs.free == 'true' && 'facts,verify,judge,beats_fb,repair,topic_fb,icon_fb,picture,hook,title' || '' }}
     steps:
+      - name: Skip channels not asked for
+        id: want
+        run: |
+          if [ -z "${{ inputs.channels }}" ] || echo ",${{ inputs.channels }}," | grep -q ",${{ matrix.channel }},"; then echo "go=1" >> "$GITHUB_OUTPUT"; else echo "go=0" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/checkout@v4
+        if: steps.want.outputs.go == '1'
       - uses: actions/setup-python@v5
+        if: steps.want.outputs.go == '1'
         with: { python-version: "3.12", cache: pip }
       - uses: actions/setup-node@v4
+        if: steps.want.outputs.go == '1'
         with: { node-version: "22", cache: npm, cache-dependency-path: motion/package-lock.json }
       - name: System packages
+        if: steps.want.outputs.go == '1'
         timeout-minutes: 25
         run: |
           for i in 1 2 3 4; do
@@ -38,59 +79,82 @@ jobs:
             echo "apt retry $i"; sleep 30
           done
       - name: Python packages
+        if: steps.want.outputs.go == '1'
         run: |
           pip install -r requirements.txt
           pip install torch --index-url https://download.pytorch.org/whl/cpu
-          pip install kokoro soundfile fonttools
+          pip install kokoro soundfile fonttools faster-whisper num2words scipy
+      - name: LuxTTS narrator in its own venv (falls back to Kokoro if this fails)
+        if: steps.want.outputs.go == '1'
+        continue-on-error: true
+        run: |
+          git clone --depth 1 https://github.com/ysharma3501/LuxTTS /tmp/LuxTTS
+          python -m venv /tmp/luxenv
+          /tmp/luxenv/bin/pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          /tmp/luxenv/bin/pip install -q -r /tmp/LuxTTS/requirements.txt soundfile
+          /tmp/luxenv/bin/pip install -q --force-reinstall --no-deps torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          echo '[{"text": "Every sentence is acted out.", "speed": 1.0}]' > /tmp/lux1.json
+          /tmp/luxenv/bin/python lab/explain/lux_say.py --ref lab/assets/voices/storyteller.wav --items /tmp/lux1.json --out /tmp/lux1
       - uses: actions/cache@v4
+        if: steps.want.outputs.go == '1'
         with:
           path: .hf
-          key: tts-lab-explain-v2-piper
+          key: tts-lab-explain-acting-v4
+      - name: Sound kits (sound sprint artifact)
+        if: steps.want.outputs.go == '1'
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: sound-kits
+          run-id: 48659460787
+          github-token: ${{ github.token }}
+          path: lab/out/soundkits
       - name: Remotion
+        if: steps.want.outputs.go == '1'
         working-directory: motion
         run: |
           mkdir -p public/fonts && cp ../assets/fonts/ofl/Poppins-ExtraBold.ttf public/fonts/ && cp ../lab/assets/NotoNaskhArabic-Bold.ttf public/fonts/
           npm ci
           npx remotion browser ensure
           npx tsc --noEmit -p .
-      - name: Cast library check sheets
-        working-directory: motion
-        run: |
-          mkdir -p ../lab/out/gallery
-          for fr in 0 12 24 40; do
-            npx remotion still src/Root.tsx ActingGallery ../lab/out/gallery/actions-$fr.png --props='{"page":0,"frames":120}' --frame=$fr --log=error
-          done
-          npx remotion still src/Root.tsx ActingGallery ../lab/out/gallery/sets.png --props='{"page":1,"frames":120}' --frame=30 --log=error
-          npx remotion render src/Root.tsx ActingGallery ../lab/out/gallery/office.mp4 --props='{"page":2,"frames":120}' --codec=h264 --crf=20 --log=error
-          ffmpeg -y -v error -i ../lab/out/gallery/office.mp4 -vf "fps=3,scale=360:-1,tile=6x2" -frames:v 1 ../lab/out/gallery/office_sheet.jpg
-      - name: Plan acting scenes (free LunaRoute model) and render the samples
+      - name: Make the sample (nothing is posted)
+        if: steps.want.outputs.go == '1'
+        env:
+          CH: ${{ matrix.channel }}
+          TOPIC: ${{ matrix.topic }}
         run: |
           set +e
-          for id in act-hours act-match; do
-            python lab/explain/acting.py "$id" --max-usd 0.05 || python lab/explain/acting.py "$id" --fallback
-            t0=$(date +%s)
-            python lab/explain/build.py "$id" all; echo "build $id exit $?"
-            echo "$id build_seconds $(( $(date +%s) - t0 ))" | tee -a lab/out/timing.txt
-            o="lab/out/explain-$id"
-            if [ -f "$o/final.mp4" ]; then
-              ffmpeg -y -v error -i "$o/final.mp4" -vf "fps=2,scale=360:-1,tile=6x6" -frames:v 1 "$o/sheet2.jpg"
-              mkdir -p "$o/frames" && ffmpeg -y -v error -i "$o/final.mp4" -vf "fps=1,scale=540:-1" "$o/frames/f%02d.jpg"
-            fi
-          done
+          RID="act4-$CH"
+          o="lab/out/explain-$RID"
+          mkdir -p "$o"
+          t0=$(date +%s)
+          if [ "${{ inputs.mode }}" = rerender ] && [ -f "lab/explain/$RID.json" ]; then
+            if [ "${{ inputs.replan }}" = true ]; then python lab/explain/acting.py "$RID" --max-usd 0.05 || echo "replan failed, keeping the saved plan"; fi
+            python lab/explain/build.py "$RID" all; echo "build exit $?"
+          else
+            python lab/explain/daily.py --channel "$CH" --id "$RID" --topic "$TOPIC" --max-usd 0.60
+            echo "daily exit $? (1 = did not pass checks/judge; still a sample)"
+          fi
+          echo "$CH seconds $(( $(date +%s) - t0 ))" | tee "$o/timing.txt"
+          cp "lab/explain/$RID.json" "$o/data.json" 2>/dev/null
+          if [ -f "$o/final.mp4" ]; then
+            ffmpeg -y -v error -i "$o/final.mp4" -vf "fps=2,scale=360:-1,tile=6x16" -frames:v 1 "$o/sheet2.jpg"
+            mkdir -p "$o/frames" && ffmpeg -y -v error -i "$o/final.mp4" -vf "fps=1,scale=540:-1" "$o/frames/f%03d.jpg"
+          fi
+          cat "$o/voice_model.txt" "$o/sound_kit.txt" 2>/dev/null
+          python -c "import json,sys;r=json.load(open(sys.argv[1]));print(json.dumps({k:r.get(k) for k in ('pass','usd','topic','error','checks_pass','checks_failed','judge','acting_planner')},indent=1,ensure_ascii=False)[:4000])" "$o/result.json" || true
           exit 0
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && steps.want.outputs.go == '1'
         with:
-          name: explain-acting-${{ github.run_id }}
+          name: act4-${{ matrix.channel }}-${{ github.run_id }}
           path: |
-            lab/out/gallery/
-            lab/out/timing.txt
-            lab/out/explain-act-*/final.mp4
-            lab/out/explain-act-*/frame0.png
-            lab/out/explain-act-*/sheet.jpg
-            lab/out/explain-act-*/sheet2.jpg
-            lab/out/explain-act-*/frames/
-            lab/out/explain-act-*/*.json
-            lab/explain/act-*.json
+            lab/out/explain-act4-*/final.mp4
+            lab/out/explain-act4-*/frame0.png
+            lab/out/explain-act4-*/sheet.jpg
+            lab/out/explain-act4-*/sheet2.jpg
+            lab/out/explain-act4-*/frames/
+            lab/out/explain-act4-*/*.json
+            lab/out/explain-act4-*/*.txt
           retention-days: 7
           if-no-files-found: ignore

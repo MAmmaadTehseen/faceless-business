@@ -12,6 +12,7 @@ import { People, Pose } from "./explain/People";
 import { OrbitRing, Planet, SpaceSky } from "./kit/space";
 import { StarField, makeStars } from "./kit/world";
 import { ActingLayer, ActingP } from "./acting/Scene";
+import { Card, CardP } from "./acting/Cards";
 
 const AR_FONT = "Noto Naskh Arabic Bold";
 type Box = { x: number; y: number; w: number; h: number };
@@ -25,7 +26,7 @@ export type ExplainProps = {
   texts: Txt[]; parts: Part[]; icons: Record<string, { shapes: Shape[] }>; captions: CapEvent[]; cap: { y: number; size: number; gap?: number };
   mode: string; arabic: boolean; theme?: Theme; endcard?: EndCardProps; progress?: { y: number; starts: number[] };
   // acting scenes (lab/explain/acting.py): a cartoon cast acts every sentence; each part becomes a pop-up overlay (ovl)
-  acting?: ActingP;
+  acting?: ActingP & { cards?: (CardP | null)[]; tint?: { fill: string; o: number; blend: string } };
 };
 type Ovl = { tx: number; ty: number; s: number; plate: Box; bare?: boolean };
 const th = (p: ExplainProps): Theme => p.theme ?? FLAT;
@@ -469,6 +470,8 @@ export const Explain: React.FC<ExplainProps> = (p) => {
         {p.acting ? (
           <g>
             <ActingLayer a={p.acting} f={f} accent={p.accent} accent2={p.accent2} />
+            {p.acting.tint ? <rect x={0} y={0} width={W} height={H} fill={p.acting.tint.fill} opacity={p.acting.tint.o}
+              style={{ mixBlendMode: p.acting.tint.blend as React.CSSProperties["mixBlendMode"] }} /> : null}
             <rect x={0} y={0} width={W} height={470} fill="url(#topdim)" />
           </g>
         ) : (
@@ -493,22 +496,15 @@ export const Explain: React.FC<ExplainProps> = (p) => {
       {/* the stage (pictures and their text) drifts very slowly for the whole Short: vendored Remocn Drift */}
       {p.acting ? (
       <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{ position: "absolute", inset: 0 }}>
-        {[...(prevPart ? [prevPart] : []), ...cur].map((part, i) => {
-          const o = part.ovl as Ovl | undefined;
-          if (!o) return null;
-          const isPrev = part === prevPart;
-          const a = isPrev ? 1 - prog(f, cur[0].from, 8) : easeOutBack(prog(f, part.from, 9));
-          const pcx = o.plate.x + o.plate.w / 2, pcy = o.plate.y + o.plate.h / 2;
-          const sc = isPrev ? 1 : 0.7 + 0.3 * a;
-          const txt = p.texts.filter((t) => !t.own && t.box === "stage" && t.from >= part.from && t.from < part.to && f >= t.from && f < t.to);
+        {/* round 4: readable cards (>= 48 px text) revealed on the spoken word; a map card draws its map inside */}
+        {(p.acting.cards ?? []).map((c, i) => {
+          if (!c) return null;
+          const mp = c.map !== undefined ? p.parts[c.map] : undefined;
+          const o = mp ? (mp.ovl as Ovl | undefined) : undefined;
           return (
-            <g key={`o${part.from}-${i}`} opacity={clamp01(isPrev ? a : 0.3 + a)}
-              transform={`translate(${o.tx} ${o.ty}) scale(${o.s}) translate(${pcx} ${pcy}) scale(${sc}) translate(${-pcx} ${-pcy})`}>
-              {o.bare ? null : <rect x={o.plate.x + 14} y={o.plate.y + 16} width={o.plate.w} height={o.plate.h} rx={40} fill={rgba("#000000", 0.35)} />}
-              {o.bare ? null : <rect x={o.plate.x} y={o.plate.y} width={o.plate.w} height={o.plate.h} rx={40} fill={rgba(C.ink, 0.86)} stroke={p.accent} strokeWidth={10} />}
-              <PartView part={part} p={p} f={f} />
-              {txt.map((t, j) => <TextItem key={`${t.id}-${j}`} t={t} p={p} f={f} />)}
-            </g>
+            <Card key={`c${i}`} c={c} f={f}>
+              {mp && o ? <g transform={`translate(${o.tx} ${o.ty}) scale(${o.s})`}><PartView part={mp} p={p} f={f} /></g> : null}
+            </Card>
           );
         })}
       </svg>
