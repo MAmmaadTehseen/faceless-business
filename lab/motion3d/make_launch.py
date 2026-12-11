@@ -131,7 +131,12 @@ def main():
     ap.add_argument("--speed", type=float, default=1.1)
     ap.add_argument("--concurrency", type=int, default=3)
     ap.add_argument("--skip-video", action="store_true", help="stills only")
+    ap.add_argument("--chunk", type=int, default=0, help="render only this slice of the frames (parallel GitHub jobs)")
+    ap.add_argument("--chunks", type=int, default=1)
+    ap.add_argument("--join", nargs="*", help="join chunk_*.mp4 files (in order) with --out's mix.wav into final.mp4")
     a = ap.parse_args()
+    if a.join is not None:
+        return join(Path(a.out).resolve(), [Path(x) for x in a.join])
     d = json.loads(Path(a.input).read_text())
     out = Path(a.out).resolve()
     out.mkdir(parents=True, exist_ok=True)
@@ -212,7 +217,7 @@ def main():
     gl = os.environ.get("REMOTION_GL", "swangle")
     (out / "stills").mkdir(exist_ok=True)
     still_s = []
-    for s in shots:
+    for s in (shots if a.chunk == 0 else []):
         fr = (s["from"] + s["to"]) // 2
         dt = sh([NPX, "remotion", "still", build, "Launch3D", out / "stills" / f"{s['kind']}.png", f"--props={out / 'props.json'}",
                  f"--frame={fr}", f"--gl={gl}", "--scale=0.5", "--timeout=240000", "--log=error"], cwd=MOTION, timeout=900)
@@ -224,8 +229,19 @@ def main():
     (out / "report.json").write_text(json.dumps(report, indent=1))
     if a.skip_video:
         return
-    silent = out / "silent.mp4"
     tr = time.time()
+    if a.chunks > 1:      # one slice of the frames; another job joins the slices and adds the sound
+        f0, f1 = a.chunk * N // a.chunks, (a.chunk + 1) * N // a.chunks - 1
+        part = out / f"chunk_{a.chunk}.mp4"
+        sh([NPX, "remotion", "render", build, "Launch3D", part, f"--props={out / 'props.json'}", f"--gl={gl}", f"--frames={f0}-{f1}",
+            f"--concurrency={a.concurrency}", "--codec=h264", "--crf=18", "--pixel-format=yuv420p", "--timeout=240000",
+            "--log=error", "--overwrite"], cwd=MOTION, timeout=7200)
+        report.update({"chunk": a.chunk, "frames_rendered": [f0, f1], "render_s": round(time.time() - tr, 1),
+                       "render_s_per_frame": round((time.time() - tr) / (f1 - f0 + 1), 3), "total_s": round(time.time() - t0, 1)})
+        (out / "report.json").write_text(json.dumps(report, indent=1))
+        print(json.dumps(report, indent=1))
+        return
+    silent = out / "silent.mp4"
     sh([NPX, "remotion", "render", build, "Launch3D", silent, f"--props={out / 'props.json'}", f"--gl={gl}",
         f"--concurrency={a.concurrency}", "--codec=h264", "--crf=18", "--pixel-format=yuv420p", "--timeout=240000",
         "--log=error", "--overwrite"], cwd=MOTION, timeout=7200)
@@ -241,6 +257,25 @@ def main():
                    "final_lufs": audio.loudness(final)["I"]})
     (out / "report.json").write_text(json.dumps(report, indent=1))
     print(json.dumps(report, indent=1))
+
+
+def join(out: Path, parts: list[Path]) -> None:
+    """Concatenate the rendered slices (same encoder settings, so stream copy) and mux the mix."""
+    lst = out / "chunks.txt"
+    lst.write_text("".join(f"file '{p.resolve()}'\n" for p in parts))
+    silent = out / "silent.mp4"
+    sh(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", lst, "-c", "copy", silent])
+    final = out / "final.mp4"
+    sh(["ffmpeg", "-y", "-v", "error", "-i", silent, "-i", out / "mix.wav", "-map", "0:v", "-map", "1:a", "-c:v", "copy",
+        "-af", "alimiter=limit=0.79:level=false:attack=1:release=50", "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
+        "-shortest", "-movflags", "+faststart", final])
+    rep = json.loads((out / "report.json").read_text()) if (out / "report.json").exists() else {}
+    secs = rep.get("seconds") or 30
+    sh(["ffmpeg", "-y", "-v", "error", "-i", final, "-vf", f"fps=2,scale=216:-1,tile=8x{int(math.ceil(secs * 2 / 8))}",
+        "-frames:v", "1", "-q:v", "3", out / "sheet.jpg"])
+    rep["final_lufs"] = audio.loudness(final)["I"]
+    (out / "report.json").write_text(json.dumps(rep, indent=1))
+    print(json.dumps(rep, indent=1))
 
 
 def sheet_stills(out: Path) -> None:

@@ -86,7 +86,8 @@
      "url": "https://svs.gsfc.nasa.gov/vis/a000000/a004700/a004720/lroc_color_poles_16k.tif",
      "licence": "NASA Scientific Visualization Studio, CGI Moon Kit (LRO LROC WAC colour mosaic, 16k), public domain NASA imagery",
      "credit": "NASA's Scientific Visualization Studio, LRO LROC team",
-     "note": "~400 MB source; sha256 recorded per run in manifest.json, not pinned (too large to pre-download)"
+     "note": "sha256 pinned from GitHub run 48701017770",
+     "sha256": "dbff4356479764d89f9fd7722140043eddbc2cafbad4dec5950858e2df77ac54"
     }
    ]
   },
@@ -107,7 +108,8 @@
      "url": "https://svs.gsfc.nasa.gov/vis/a000000/a004700/a004720/ldem_16_uint.tif",
      "licence": "NASA Scientific Visualization Studio, CGI Moon Kit (LRO LOLA elevation, 16 pixels/degree), public domain NASA imagery",
      "credit": "NASA's Scientific Visualization Studio, LRO LOLA team",
-     "note": "sha256 recorded per run in manifest.json"
+     "note": "sha256 pinned from GitHub run 48701017770",
+     "sha256": "45a2b32d56e81ed30db07fead8abc842b249b6511219d9ca2c53f81bc2dc5d62"
     }
    ]
   }
