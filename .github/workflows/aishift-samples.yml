@@ -24,6 +24,7 @@ jobs:
     timeout-minutes: 90
     strategy:
       fail-fast: false
+      max-parallel: 2   # LunaRoute concurrent-request limit (429) is shared with the cartoon samples
       matrix:
         include:
           - { n: 1, args: "--nth 0" }

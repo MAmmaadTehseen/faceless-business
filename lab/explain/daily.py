@@ -597,7 +597,7 @@ def judge(cli, out, d, facts, rules) -> dict:
         "something different from what is said or misleads (wrong country highlighted, bars in the wrong order of size); "
         "numbers that contradict each other or the facts; broken or empty frames; anything breaking the channel rules above. "
         "Empty list if none. Do not list taste. notes: at most 80 words."), JUDGE, images=[out / "sheet_judge.jpg", out / "frame0_judge.jpg"],
-        max_tokens=1500)
+        max_tokens=3000)   # GLM vision (free samples) needs room; Opus uses ~600
 
 
 def run(a) -> dict:

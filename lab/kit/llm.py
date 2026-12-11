@@ -135,15 +135,20 @@ class Client:
         req = urllib.request.Request(base.rstrip("/") + "/v1/messages", json.dumps(body).encode(), {
             "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json",
             "user-agent": "shorts-lab"})
-        try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as r:
-                return json.loads(r.read())
-        except urllib.error.HTTPError as e:
-            detail = e.read()[:400].decode("utf-8", "replace")
-            raise StepFailed(f"{prov} HTTP {e.code} on step {step!r}: {detail}") from None
-        except (TimeoutError, urllib.error.URLError, ConnectionError, OSError) as e:
-            # a slow or dropped gateway is a failed step (the caller falls back / tries the next topic), not a crash
-            raise StepFailed(f"{prov} {type(e).__name__} on step {step!r}: {str(e)[:200]}") from None
+        for wait in (20, 40, 60, 90, 0):   # LunaRoute answers 429 when the org's concurrent-request lanes are full
+            try:
+                with urllib.request.urlopen(req, timeout=self.timeout) as r:
+                    return json.loads(r.read())
+            except urllib.error.HTTPError as e:
+                if e.code == 429 and prov == "lunaroute" and wait:
+                    time.sleep(wait)
+                    continue
+                detail = e.read()[:400].decode("utf-8", "replace")
+                raise StepFailed(f"{prov} HTTP {e.code} on step {step!r}: {detail}") from None
+            except (TimeoutError, urllib.error.URLError, ConnectionError, OSError) as e:
+                # a slow or dropped gateway is a failed step (the caller falls back / tries the next topic), not a crash
+                raise StepFailed(f"{prov} {type(e).__name__} on step {step!r}: {str(e)[:200]}") from None
+        raise StepFailed(f"{prov} HTTP 429 on step {step!r} after retries")
 
     def call(self, step: str, prompt: str, images: list[Path] | None = None, max_tokens: int = 2000,
              attempt: str = "main") -> str:
