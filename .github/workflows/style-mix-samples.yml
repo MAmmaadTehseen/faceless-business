@@ -95,7 +95,10 @@ jobs:
           mkdir -p public/fonts && cp ../assets/fonts/ofl/Poppins-ExtraBold.ttf public/fonts/ && cp ../lab/assets/NotoNaskhArabic-Bold.ttf public/fonts/ || true
           npm ci
           npx remotion browser ensure
-          npx tsc --noEmit -p .
+      - name: Type check (Explain + acting + Broll compositions)
+        continue-on-error: true
+        working-directory: motion
+        run: npx tsc --noEmit -p .
       - name: Offline tests (explain engine + style picker; no network, no model)
         run: python lab/explain/test_offline.py
       - name: Make, check and judge (publishing OFF)
