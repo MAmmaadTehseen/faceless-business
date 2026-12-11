@@ -122,7 +122,8 @@ Rules:
    people: no costumes, no national dress, no flags, no stereotypes; vary body, skin, hair and colours.
 4. Consecutive scenes must differ (another set, camera, action or framing). Use time day_to_night for long hours or
    the end of a day.
-5. Never add a claim the sentence does not make. No text in the scene except panel labels. Never show prophets,
+5. Never add a claim or outcome the sentence does not make (do not show something failing, winning or breaking
+   unless the sentence says so). Props only when the sentence names that thing; no decorative fire, bulbs or coins. No text in the scene except panel labels. Never show prophets,
    religious figures, weapons, violence or anyone hurt.
 6. "acts_out": one short line saying what the viewer sees.
 Return {{"cast": [...], "scenes": [one per beat, beat = 1..{len(d['beats'])}]}}."""
@@ -278,7 +279,7 @@ def _check(o: dict, d: dict) -> list[str]:
 
 # ------------------------------------------------------------------ layout (pixels for Scene.tsx)
 W, H = 1080, 1920
-GROUND = 1300          # feet of the front row (captions start at ~1318)
+GROUND = 1400          # feet of the front row (the captions at ~1318-1428 may cross the shins; bodies stay big)
 TOPS = 470             # below the head plate
 
 
@@ -313,7 +314,7 @@ def layout(acting: dict, beat_frames: list[tuple[int, int]], seed: str, overlay_
         for j, pn in enumerate(sc["panels"]):
             pw = W // n
             px = j * pw
-            s0 = 0.5 if n == 1 else 0.42
+            s0 = 0.6 if n == 1 else 0.5
             actors = []
             front = [a for a in pn["actors"] if a.get("row", "front") == "front"]
             for k, a in enumerate(pn["actors"]):
@@ -377,9 +378,9 @@ def layout(acting: dict, beat_frames: list[tuple[int, int]], seed: str, overlay_
                     k = 0.8 if n == 1 else 0.62
                     if ob and n == 1:
                         x = 0.12 * pw if p.get("place") == "left" else 0.88 * pw
-                    if n == 2:
-                        x = (0.82 if j == 1 else 0.18) * pw
-                        y = 960 if ob else 760
+                    if n == 2:   # clear of the floating panel labels (they sit over the actors)
+                        x = 0.82 * pw if j == 0 else 0.86 * pw
+                        y = 990 if ob else 760
                     props.append({"kind": "clock", "x": round(x, 1), "y": y, "mode": "spin" if "spin" in mode or "fast" in mode else "tick", "k": k})
                 elif kind == "train":
                     props.append({"kind": "train", "x": 0, "y": 1250 if pn["set"] == "station" else 1180, "mode": mode if mode in ("pass", "arrive", "leave", "stopped") else "pass"})
@@ -394,7 +395,7 @@ def layout(acting: dict, beat_frames: list[tuple[int, int]], seed: str, overlay_
                 elif kind == "thermometer":
                     props.append({"kind": "thermometer", "x": round(x, 1), "y": 1170, "mode": mode if mode in ("rise", "fall", "low", "high") else "rise", "z": "front"})
                 elif kind in ("coins", "boxes", "chart", "bricks", "bed", "fire", "table"):
-                    props.append({"kind": kind, "x": round(x, 1), "y": GROUND + 10 if kind in ("coins", "fire") else GROUND - 40,
+                    props.append({"kind": kind, "x": round(x, 1), "y": GROUND - 70 if kind in ("coins", "fire") else GROUND - 60,
                                   "items": p.get("items") or ["computer"], "trend": p.get("trend", "up"), "z": "front" if kind in ("coins", "fire") else "back"})
             # a split panel's label floats just above its main actor's head (never over the centred overlay card)
             main = next((a for a in actors if not a.get("extra")), None)
@@ -415,7 +416,7 @@ def layout(acting: dict, beat_frames: list[tuple[int, int]], seed: str, overlay_
 
 
 # ------------------------------------------------------------------ overlays (the beat's visual as a pop-up card)
-OV_W, OV_H = 640, 430
+OV_W, OV_H = 640, 360
 
 
 def overlays(parts: list[dict], texts: list[dict], text_box, narrow: list[bool] | None = None) -> list[dict | None]:

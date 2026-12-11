@@ -132,7 +132,7 @@ const SplitChrome: React.FC<{ sc: SceneP; f: number; accent: string; accent2: st
   const a = clamp01((f - sc.from) / 8);
   return (
     <g>
-      {sc.panels.slice(1).map((pn, i) => <g key={i}><rect x={pn.x - 9} y={0} width={18} height={1920} fill="#0B1220" /><rect x={pn.x - 4} y={0} width={8} height={1920} fill="#F5F7FA" /></g>)}
+      {sc.panels.slice(1).map((pn, i) => <g key={i}><rect x={pn.x - 9} y={452} width={18} height={1468} fill="#0B1220" /><rect x={pn.x - 4} y={452} width={8} height={1468} fill="#F5F7FA" /></g>)}
       {sc.panels.map((pn, i) => pn.label ? (() => {
         const size = 46, w = pn.label.length * size * 0.68 + 48, cx = pn.labelX ?? pn.x + pn.w / 2, x = cx - w / 2, y = pn.labelY ?? 900;
         return (

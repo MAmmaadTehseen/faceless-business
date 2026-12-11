@@ -452,10 +452,10 @@ export const poseFor = (action: string, t: number, seed: number, travelled = 0, 
       p.aF = [96 + 4 * Math.sin(t * 3), 92 + 6 * Math.sin(t * 3)]; p.mouth = 0.3 + 0.3 * Math.abs(Math.sin(t * 9)); p.look = 1; p.brow = 0.5; p.lean = 4;
       break;
     case "point_up":
-      p.aF = [150 + 4 * Math.sin(t * 3), 158 + 6 * Math.sin(t * 3)]; p.lookY = -1; p.look = 0.8; p.head = -14; p.mouth = 0.25; p.brow = 0.6;
+      p.aF = [112 + 4 * Math.sin(t * 3), 172 + 6 * Math.sin(t * 3)]; p.lookY = -1; p.look = 0.8; p.head = -14; p.mouth = 0.25; p.brow = 0.6;
       break;
     case "wave":
-      p.aF = [150, 168 + 24 * Math.sin(t * 9)]; p.eyes = "happy"; p.smile = 1; p.mouth = 0.35; p.head = 4 * Math.sin(t * 4);
+      p.aF = [108, 172 + 22 * Math.sin(t * 9)]; p.eyes = "happy"; p.smile = 1; p.mouth = 0.35; p.head = 4 * Math.sin(t * 4);
       break;
     case "lift": {
       const u = (t % 2.6) / 2.6;
@@ -463,13 +463,13 @@ export const poseFor = (action: string, t: number, seed: number, travelled = 0, 
       const e = up * up * (3 - 2 * up);
       p.bob = 70 * (1 - e); p.lean = 22 * (1 - e);
       p.lF = [30 * (1 - e), -20 * (1 - e)]; p.lB = [-10 * (1 - e) - 4, -40 * (1 - e) - 4];
-      p.aF = [40 + 125 * e, 40 + 135 * e]; p.aB = [34 + 125 * e, 36 + 135 * e];
+      p.aF = [40 + 70 * e, 40 + 135 * e]; p.aB = [34 + 70 * e, 36 + 135 * e];
       p.holdF = "box"; p.brow = -0.7 * (1 - e) + 0.5 * e; p.mouth = 0.3 * e; p.fx = e > 0.9 ? ["sparkle"] : ["sweat"];
       break;
     }
     case "cheer": {
       const j = Math.abs(Math.sin(t * Math.PI * 1.8));
-      p.bob = -70 * j; p.aF = [160 + 8 * Math.sin(t * 8), 172]; p.aB = [150 - 8 * Math.sin(t * 8), 165]; p.eyes = "happy"; p.mouth = 0.8; p.smile = 1;
+      p.bob = -70 * j; p.aF = [112 + 8 * Math.sin(t * 8), 176]; p.aB = [-112 - 8 * Math.sin(t * 8), -176]; p.eyes = "happy"; p.mouth = 0.8; p.smile = 1;
       p.lF = [12 * j, -10 * j]; p.lB = [-12 * j, -30 * j]; p.fx = ["sparkle"];
       break;
     }
@@ -482,12 +482,12 @@ export const poseFor = (action: string, t: number, seed: number, travelled = 0, 
     case "yawn": {
       const u = (t % 3.2) / 3.2;
       const k = u < 0.6 ? Math.sin((u / 0.6) * Math.PI) : 0;
-      p.aF = [10 + 150 * k, 14 + 160 * k]; p.aB = [-8 + 150 * k, -4 + 166 * k]; p.mouth = 0.15 + 0.85 * k; p.eyes = k > 0.2 ? "closed" : "sleepy";
+      p.aF = [10 + 100 * k, 14 + 160 * k]; p.aB = [-8 - 104 * k, -4 - 170 * k]; p.mouth = 0.15 + 0.85 * k; p.eyes = k > 0.2 ? "closed" : "sleepy";
       p.head = -10 * k + 8 * (1 - k); p.smile = 0; p.bob = -10 * k;
       break;
     }
     case "stretch":
-      p.aF = [165, 175]; p.aB = [160, 172]; p.bob = -12 + 6 * Math.sin(t * 2); p.eyes = "closed"; p.smile = 0.8; p.lean = -6 + 4 * Math.sin(t * 1.4);
+      p.aF = [110, 176]; p.aB = [-112, -176]; p.bob = -12 + 6 * Math.sin(t * 2); p.eyes = "closed"; p.smile = 0.8; p.lean = -6 + 4 * Math.sin(t * 1.4);
       break;
     case "talk":
       p.aF = [28 + 16 * Math.sin(t * 3.7 + seed), 62 + 30 * Math.sin(t * 4.9 + seed)]; p.mouth = 0.15 + 0.5 * Math.abs(Math.sin(t * 11 + seed)); p.brow = 0.3 * Math.sin(t * 2.3);
