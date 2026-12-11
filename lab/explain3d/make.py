@@ -229,7 +229,7 @@ def stills(out: Path) -> None:
     # debug variants of shot 0: post level 0/1/2 and AO off, with the browser console captured
     if os.environ.get("STILL_VARIANTS"):
         p3i = next((i for i, x in enumerate(props["shots"]) if x["kind"] == "p3d"), None)
-        variants = [("cube", {"debug": "cube"}, 0), ("post0", {"post": 0, "debug": "post0"}, 0), ("post2", {"post": 2, "debug": "post2"}, 0)]
+        variants = [("post0", {"post": 0, "debug": "post0"}, 0), ("post2", {"post": 2, "debug": "post2"}, 0)]
         if p3i is not None:
             variants += [("p3d_post0", {"post": 0, "debug": "p3d0"}, p3i), ("p3d_post2", {"post": 2, "debug": "p3d2"}, p3i)]
         for name, patch, si in variants:

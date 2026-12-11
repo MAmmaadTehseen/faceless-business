@@ -3,8 +3,8 @@
 // library (rocket shots) or the People3D historic scenes. Cinematic look: HDRI light, soft key, AO, depth of field,
 // filmic tone map, grain. On top: the question hook title in the first seconds, small callouts on the spoken word,
 // 2-3 word burned captions and the channel end card.
-import React, { useMemo } from "react";
-import { AbsoluteFill, useCurrentFrame } from "remotion";
+import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { AbsoluteFill, continueRender, delayRender, useCurrentFrame } from "remotion";
 import { ThreeCanvas } from "@remotion/three";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
@@ -61,6 +61,20 @@ const Bg: React.FC<{ color: string; fog?: [string, number, number]; sky: boolean
 };
 
 
+// ThreeCanvas renders (advance) when the FRAME changes; assets that finish loading later only commit React, so a still
+// (or the first frame after a canvas mounts) would keep the empty first paint. Advance after every commit of the shot
+// and hold the frame (delayRender) until that first real paint has happened.
+const Advance: React.FC = () => {
+  const advance = useThree((s) => s.advance);
+  const [h] = useState(() => delayRender("explain3d first paint", { timeoutInMilliseconds: 240000 }));
+  const done = useRef(false);
+  useLayoutEffect(() => {
+    advance(performance.now());
+    if (!done.current) { done.current = true; continueRender(h); }
+  });
+  return null;
+};
+
 // debug probe (black-frame hunt): after the frame's render, read back the centre pixel and report what the scene holds
 const Probe: React.FC<{ tag: string }> = ({ tag }) => {
   const gl = useThree((s) => s.gl);
@@ -73,7 +87,7 @@ const Probe: React.FC<{ tag: string }> = ({ tag }) => {
     ctx.readPixels(Math.floor(ctx.drawingBufferWidth / 2), Math.floor(ctx.drawingBufferHeight / 2), 1, 1, ctx.RGBA, ctx.UNSIGNED_BYTE, px);
     let meshes = 0;
     scene.traverse((o) => { if ((o as THREE.Mesh).isMesh) meshes++; });
-    console.log(`[probe ${tag}] px=${Array.from(px).join(",")} buf=${ctx.drawingBufferWidth}x${ctx.drawingBufferHeight} meshes=${meshes} ` +
+    console.warn(`[probe ${tag}] px=${Array.from(px).join(",")} buf=${ctx.drawingBufferWidth}x${ctx.drawingBufferHeight} meshes=${meshes} ` +
       `children=${scene.children.length} cam=${camera.position.toArray().map((v) => v.toFixed(2)).join(",")} calls=${gl.info.render.calls} ` +
       `tris=${gl.info.render.triangles} env=${!!scene.environment} err=${ctx.getError()}`);
   }, 5);
@@ -142,6 +156,8 @@ const StageShot: React.FC<{ L: Lib; s: E3Shot; f: number; words: [number, number
       {T ? <T L={L} t={t} D={D} mode={thing?.mode ?? ""} at={tAt} accent={accent} vt={vt} reveal={reveal} text={thing?.text ?? ""} /> : null}
       <CamRig c={c} />
       <Cine frame={f} o={{ focus: c.focus, aperture: set.dof ? 0.0022 / set.dof : 0.0022, warm: set.warm ?? 1, ao, level: post }} />
+ 
+      <Advance />
     </>
   );
 };
@@ -156,6 +172,8 @@ const P3DShot: React.FC<{ A: Assets | null; s: E3Shot; f: number; post: number }
       <Exposure v={1.0} />
       <S A={A} t={t} D={D} cam={s.p3cam ?? ""} u={u} />
       <Cine frame={f} o={{ focus: 3.0, aperture: 0.0016, warm: 1.2, ao: false, level: post }} />
+ 
+      <Advance />
     </>
   ) : null;
 };
