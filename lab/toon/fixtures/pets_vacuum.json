@@ -1,0 +1,39 @@
+{
+ "title": "Enemies until the vacuum turned on 🐱🐶",
+ "hook": "The cat and the dog hate each other, until the vacuum roars.",
+ "gags": ["vacuum panic", "two in one box", "team-up switch-off"],
+ "twists": ["Sworn rivals hide in the same box, then switch the vacuum off together."],
+ "set": "living",
+ "weather": "sun",
+ "start": {"pepper": "sofa", "biscuit": "rug", "zoe": "right", "sal": "left", "vacuum": "tv", "box": "mirror"},
+ "beats": [
+  {"what": "Pepper owns the sofa; Biscuit wants up", "actions": [
+   {"verb": "react", "actor": "pepper", "expr": "smug", "pose": "sit", "dur": 0.9},
+   {"verb": "jump", "actor": "biscuit", "to": "sofa_right", "expr": "happy"},
+   {"verb": "react", "actor": "pepper", "expr": "angry", "dur": 0.9}]},
+  {"what": "Zoe switches on the vacuum and wanders off", "actions": [
+   {"verb": "toggle", "actor": "zoe", "prop": "vacuum"},
+   {"verb": "walk_to", "actor": "zoe", "to": "off_right", "expr": "happy", "pose": "hold"},
+   {"verb": "react", "actor": "pepper", "expr": "shocked", "pose": "jump", "together": true, "dur": 1.0},
+   {"verb": "react", "actor": "biscuit", "expr": "scared", "together": true, "dur": 1.0}]},
+  {"what": "Both flee to the box", "actions": [
+   {"verb": "jump", "actor": "pepper", "to": "left", "expr": "scared"},
+   {"verb": "hide", "actor": "pepper", "behind": "box"},
+   {"verb": "jump", "actor": "biscuit", "to": "rug", "expr": "scared"},
+   {"verb": "walk_to", "actor": "biscuit", "to": "mirror", "gait": "run", "expr": "scared"}]},
+  {"what": "Rivals, face to face", "actions": [
+   {"verb": "react", "actor": "pepper", "expr": "suspicious", "dur": 1.0},
+   {"verb": "react", "actor": "biscuit", "expr": "happy", "together": true, "dur": 1.0}]},
+  {"what": "The plan", "actions": [
+   {"verb": "react", "actor": "pepper", "expr": "determined", "pose": "point", "dur": 0.9},
+   {"verb": "walk_to", "actor": "biscuit", "to": "tv", "gait": "sneak", "expr": "determined"},
+   {"verb": "toggle", "actor": "biscuit", "prop": "vacuum"}]},
+  {"what": "Silence", "actions": [
+   {"verb": "walk_to", "actor": "pepper", "to": "rug", "gait": "walk", "expr": "smug"},
+   {"verb": "react", "actor": "biscuit", "expr": "happy", "pose": "celebrate", "dur": 1.0}]},
+  {"what": "Grandpa never woke up", "actions": [
+   {"verb": "react", "actor": "sal", "expr": "sleepy", "pose": "sit", "dur": 1.4},
+   {"verb": "sfx", "name": "snore"},
+   {"verb": "pause", "dur": 0.6}]}
+ ]
+}

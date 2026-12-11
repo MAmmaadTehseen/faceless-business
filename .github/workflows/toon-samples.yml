@@ -22,6 +22,7 @@ jobs:
       matrix:
         include:
           - { series: leomia, fixture: leomia_beanie }
+          - { series: pets, fixture: pets_vacuum }
     env:
       PYTHON_DOTENV_DISABLED: "1"
       TOON_3D: "1"

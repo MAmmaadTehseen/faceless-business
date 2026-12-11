@@ -137,7 +137,84 @@ const Box: React.FC<Prop3DProps> = ({ ink, h, w, st }) => {
   );
 };
 
+// ------------------------------------------------------------------ pet series props
+const Sausage: React.FC<Prop3DProps> = ({ ink, h, w, st }) => (
+  <group scale={eat(st)}>
+    <P k="capsule" a={[1]} c="#B5523B" ink={ink} p={[0, h / 200, 0]} r={[0, 0, Math.PI / 2 + 0.15]} s={[h / 200, w / 300, h / 200]} ol={0.018} />
+  </group>
+);
+
+const Yarn: React.FC<Prop3DProps> = ({ ink, h }) => (
+  <group>
+    <P k="sphere" c="#D8433B" ink={ink} p={[0, h / 200, 0]} s={h / 100} />
+    {[0, 1, 2].map((i) => <P key={i} k="torus" a={[0.05]} c="#A92E28" noOutline p={[0, h / 200, 0]} r={[i * 1.0, i * 0.7, 0]} s={(h / 100) * 0.52} />)}
+  </group>
+);
+
+const Vacuum: React.FC<Prop3DProps> = ({ ink, h, w, st, frame }) => {
+  const H = h / 100, Wd = w / 100;
+  const on = st === 2, broken = st === 1;
+  const jit = on ? Math.sin(frame * 2.1) * 0.02 : 0;
+  return (
+    <group rotation={[0, 0, broken ? 1.2 : jit]}>
+      <P k="box" c="#5B6F8A" ink={ink} p={[0, 0.08, 0]} s={[Wd, 0.16, Wd * 0.6]} />
+      <P k="capsule" a={[1]} c="#E5463B" ink={ink} p={[-Wd * 0.15, H * 0.4, 0]} s={[Wd * 0.28, H * 0.22, Wd * 0.28]} />
+      <P k="cyl" a={[0.5, 0.5]} c="#9AA9B3" ink={ink} p={[-Wd * 0.2, H * 0.8, 0]} r={[0, 0, 0.15]} s={[0.06, H * 0.5, 0.06]} ol={0.015} />
+      <P k="box" c="#2B2F36" ink={ink} p={[-Wd * 0.27, H * 1.03, 0]} s={[0.3, 0.08, 0.08]} ol={0.012} />
+      {on ? <P k="sphere" c="#FFE066" e="#FFD000" noOutline p={[Wd * 0.05, H * 0.5, Wd * 0.17]} s={0.07} /> : null}
+    </group>
+  );
+};
+
+const Vase: React.FC<Prop3DProps> = ({ ink, h, w, st }) => {
+  const H = h / 100, Wd = w / 100;
+  if (st === 1) {
+    return (
+      <group>
+        {[[-0.2, 0.2], [0.1, -0.5], [0.25, 0.7], [-0.05, 1.4]].map(([u, r], i) => (
+          <P key={i} k="box" c="#3D7FD0" ink={ink} p={[u * Wd * 2, 0.04, (i % 2 - 0.5) * 0.2]} r={[0, r, r]} s={[Wd * 0.4, 0.05, Wd * 0.3]} ol={0.012} />
+        ))}
+      </group>
+    );
+  }
+  return (
+    <group>
+      <P k="lathe" a={[0, 0, Wd * 0.35, 0, Wd * 0.5, H * 0.35, Wd * 0.3, H * 0.75, Wd * 0.22, H * 0.85, Wd * 0.3, H, 0, H]} c="#3D7FD0" ink={ink} />
+      <P k="torus" a={[0.1]} c="#F5C542" noOutline p={[0, H * 0.4, 0]} r={[Math.PI / 2, 0, 0]} s={[Wd * 0.98, Wd * 0.98, Wd * 0.5]} />
+    </group>
+  );
+};
+
+const CookieJar: React.FC<Prop3DProps> = ({ ink, h, w, st }) => {
+  const H = h / 100, Wd = w / 100;
+  if (st === 1) {
+    return (
+      <group>
+        {[-0.3, 0.1, 0.35].map((u, i) => <P key={i} k="box" c="#E9E2D6" ink={ink} p={[u * Wd * 2, 0.04, 0]} r={[0, u * 3, u]} s={[Wd * 0.4, 0.05, Wd * 0.3]} ol={0.012} />)}
+        {[-0.5, -0.1, 0.3, 0.6].map((u, i) => <P key={`c${i}`} k="cyl" a={[0.5, 0.5]} c="#C98F52" ink={ink} p={[u * Wd * 2, 0.03, 0.2]} s={[0.12, 0.04, 0.12]} ol={0.01} />)}
+      </group>
+    );
+  }
+  return (
+    <group>
+      <P k="cyl" a={[0.5, 0.5]} c="#E9E2D6" ink={ink} op={1} p={[0, H * 0.42, 0]} s={[Wd, H * 0.84, Wd]} />
+      <P k="cyl" a={[0.5, 0.5]} c="#C98F52" noOutline p={[0, H * 0.3, Wd * 0.48]} r={[Math.PI / 2, 0, 0]} s={[Wd * 0.4, 0.02, Wd * 0.4]} />
+      <P k="sphere" c="#B5485B" ink={ink} p={[0, H * 0.9, 0]} s={[Wd * 1.05, H * 0.18, Wd * 1.05]} ol={0.015} />
+      <P k="sphere" c="#B5485B" ink={ink} p={[0, H * 1.0, 0]} s={Wd * 0.25} ol={0.012} />
+    </group>
+  );
+};
+
+const Newspaper: React.FC<Prop3DProps> = ({ ink, h, w }) => (
+  <P k="cyl" a={[0.5, 0.5]} c="#EDEAE2" ink={ink} p={[0, h / 100, 0]} r={[0, 0, Math.PI / 2]} s={[h / 50, w / 100, h / 50]} ol={0.015} />
+);
+
+const Cushion: React.FC<Prop3DProps> = ({ ink, h, w }) => (
+  <P k="sphere" c="#F5C542" ink={ink} p={[0, h / 200, 0]} s={[w / 100, h / 100, w / 140]} />
+);
+
 export const PROPS3D_FAMILY: Record<string, React.FC<Prop3DProps>> = {
   beanie: Beanie, cap: Cap, bald_cap: BaldCap, ball: Ball, ice_cream: IceCream, cupcake: Cupcake, hose: Hose,
   family_bucket: Bucket, frisbee: Frisbee, flower: Flower, family_sign: Sign, box: Box,
+  sausage: Sausage, yarn: Yarn, vacuum: Vacuum, vase: Vase, cookie_jar: CookieJar, newspaper: Newspaper, cushion: Cushion,
 };
