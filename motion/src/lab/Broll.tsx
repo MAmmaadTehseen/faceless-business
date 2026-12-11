@@ -10,12 +10,13 @@ import { EndCard, EndCardProps } from "./kit/endcard";
 
 type Clip = { src: string; from: number; to: number; move: number };
 type Callout = { t: string; from: number; to: number };
+type Hook = { t: string; to: number };
 export type BrollProps = {
   frames: number; seed: string; accent: string; clips: Clip[]; captions: CapEvent[]; callouts: Callout[];
-  endcard?: EndCardProps; cap: { y: number; size: number };
+  endcard?: EndCardProps; cap: { y: number; size: number }; hook?: Hook;
 };
 
-const WHIP = 4;   // frames of whip-blur entrance on every cut after the first
+const WHIP = 4;   // frames of punch-in entrance on every cut after the first
 
 const ClipView: React.FC<{ c: Clip; first: boolean }> = ({ c, first }) => {
   const f = useCurrentFrame();             // local to the Sequence
@@ -29,19 +30,54 @@ const ClipView: React.FC<{ c: Clip; first: boolean }> = ({ c, first }) => {
     { s: 1.16, x: 50 - 100 * u, y: 0, r: 0 },                        // pan right to left
     { s: 1.14 + 0.06 * e, x: -40 + 80 * u, y: 10 * u, r: -0.6 + 1.2 * u }, // pan left to right with a slight roll
   ][((c.move % 4) + 4) % 4];
-  // move < 0: the clip already carries its own 2.5D camera move (animate.py); add nothing but the whip-in
+  // move < 0: the clip already carries its own 2.5D camera move (animate.py); add nothing but the punch-in
   const m = c.move < 0 ? { s: 1.0, x: 0, y: 0, r: 0 } : moves;
+  // Sprint 4: the cut is a SHARP punch-in (small zoom settle + nudge). The old whip-blur (8 px) plus a 32% white
+  // flash made the first frames of every clip a washed-out smear, which the sheets showed as blank frames
+  // ("1970.", "follow"). No blur, no flash: every frame shows a clean picture.
   const w = first ? 1 : clamp01(f / WHIP);
-  const blur = (1 - w) * 8;
-  const whipX = (1 - easeOutCubic(w)) * (c.move % 2 ? -160 : 160);
-  const punch = 1 + (1 - easeOutCubic(w)) * 0.08;
+  const k = 1 - easeOutCubic(w);
+  const nudge = k * (c.move % 2 ? -36 : 36);
+  const punch = 1 + k * 0.06;
   return (
     <AbsoluteFill style={{ overflow: "hidden", backgroundColor: "#000" }}>
       <OffthreadVideo src={staticFile(c.src)} muted
-        style={{ width: W, height: H, objectFit: "cover", filter: blur > 0.3 ? `blur(${blur}px)` : undefined,
-          transform: `translate(${m.x + whipX}px, ${m.y}px) scale(${m.s * punch}) rotate(${m.r}deg)` }} />
-      {!first && f < 3 ? <AbsoluteFill style={{ backgroundColor: "#fff", opacity: 0.32 * (1 - f / 3) }} /> : null}
+        style={{ width: W, height: H, objectFit: "cover",
+          transform: `translate(${m.x + nudge}px, ${m.y}px) scale(${m.s * punch}) rotate(${m.r}deg)` }} />
     </AbsoluteFill>
+  );
+};
+
+// Big on-screen question from frame 0 (YouTube study: the question must be readable inside the first 1.5 s).
+const HookView: React.FC<{ h: Hook; f: number; accent: string }> = ({ h, f, accent }) => {
+  if (f >= h.to) return null;
+  const words = h.t.split(/\s+/);
+  let size = 104;
+  let lines: string[] = [];
+  for (; size >= 64; size -= 4) {
+    lines = [];
+    let cur = "";
+    for (const wd of words) {
+      const nx = cur ? cur + " " + wd : wd;
+      if (textW(nx, size) > W - 170 && cur) { lines.push(cur); cur = wd; } else cur = nx;
+    }
+    if (cur) lines.push(cur);
+    if (lines.length <= 3 && lines.every((l) => textW(l, size) <= W - 170)) break;
+  }
+  const a = easeOutBack(prog(f, 0, 6));
+  const out = clamp01((f - (h.to - 6)) / 6);
+  const lh = size * 1.12, y0 = 470, cx = W / 2;
+  const bw = Math.max(...lines.map((l) => textW(l, size))) + 90;
+  const bh = lh * lines.length + 50;
+  return (
+    <g opacity={1 - out} transform={`translate(${cx} ${y0 + bh / 2}) scale(${0.85 + 0.15 * a}) translate(${-cx} ${-(y0 + bh / 2)})`}>
+      <rect x={cx - bw / 2} y={y0} width={bw} height={bh} rx={26} fill={rgba(C.ink, 0.86)} />
+      <rect x={cx - bw / 2} y={y0 + bh - 12} width={bw} height={12} rx={6} fill={accent} />
+      {lines.map((l, i) => (
+        <text key={i} x={cx} y={y0 + 25 + lh * (i + 0.8)} fontFamily={FONT} fontWeight={800} fontSize={size}
+          fill={C.text} textAnchor="middle">{l}</text>
+      ))}
+    </g>
   );
 };
 
@@ -112,6 +148,7 @@ export const Broll: React.FC<BrollProps> = (p) => {
         <rect x={0} y={1150} width={W} height={770} fill="url(#botdim)" />
         <Vignette strength={0.3} />
         <Grain frame={f} seed={p.seed} opacity={0.05} />
+        {p.hook ? <HookView h={p.hook} f={f} accent={p.accent} /> : null}
         {p.callouts.map((c, i) => <CalloutView key={i} c={c} f={f} accent={p.accent} />)}
         {!p.endcard || f < p.endcard.from ? <Captions events={p.captions} frame={f} y={p.cap.y} size={p.cap.size} /> : null}
         {p.endcard ? <EndCard e={p.endcard} f={f} fillOf={(c) => (c === "accent" ? p.accent : c === "muted" ? C.muted : C.text)} /> : null}

@@ -4,20 +4,19 @@
  "title": "Honeybee's Waggle Dance: The Bee That Gives Directions by Dancing",
  "topic": "Honeybee's waggle dance (angle-precise navigation)",
  "narration": [
-  "Nobody tells you that bees give directions by dancing.",
-  "The honeybee runs a figure-eight, waggling straight through the middle of each lap.",
-  "The angle is a compass: 60 degrees right of vertical means 60 degrees right of the sun.",
-  "Duration is distance: a one-second waggle run means food roughly one kilometre away.",
-  "And the sun drifts 15 degrees every hour, so dancing bees keep adjusting their angle to match.",
-  "Karl von Frisch cracked this code and shared the 1973 Nobel Prize for it.",
-  "One tiny dancer, one living map. Follow for one hidden power every day."
+  "Bees give directions by dancing.",
+  "A forager runs a figure-eight, waggling straight through the middle.",
+  "60 degrees right of vertical means food 60 degrees right of the sun.",
+  "The length is the distance: a one-second waggle means about one kilometre.",
+  "The sun moves 15 degrees an hour, so the dancers keep correcting.",
+  "Karl von Frisch shared a 1973 Nobel Prize for showing how"
  ],
  "facts": [
   {
    "claim": "A honeybee dancing the waggle dance runs in a figure-eight, with a straight waggle run through the middle each lap."
   },
   {
-   "claim": "The angle of the waggle run away from straight up on the comb matches the angle of the food from the sun, so a run 60\u00b0 right of vertical means food 60\u00b0 right of the sun."
+   "claim": "The angle of the waggle run away from straight up on the comb matches the angle of the food from the sun, so a run 60° right of vertical means food 60° right of the sun."
   },
   {
    "claim": "The longer the waggle run lasts, the farther the food is, and a run of about one second points to food roughly one kilometre away."
@@ -28,5 +27,19 @@
   {
    "claim": "Karl von Frisch decoded the bee dance language and shared the 1973 Nobel Prize in Physiology or Medicine."
   }
+ ],
+ "screen_question": "How do bees give directions?",
+ "spoken": {
+  "60 degrees": "sixty degrees",
+  "15 degrees": "fifteen degrees",
+  "1973": "nineteen seventy-three",
+  "one-second": "one second",
+  "figure-eight": "figure eight"
+ },
+ "do_not_show": [
+  "Karl von Frisch's face or any realistic human face (show his hands, a silhouette or the back of his head instead)",
+  "a human dancer or ballerina (the dancer is a honeybee)",
+  "bees tracing a figure-eight in the open air (the dance is walked on the vertical honeycomb inside the dark hive)",
+  "compass, clock, arrow or other symbols"
  ]
 }

@@ -124,7 +124,8 @@ jobs:
             lab/out/broll-${{ matrix.input }}/cache/sheets/
 
   anim:
-    # Sprint 2: animation only (LunaRoute images + depth parallax), Gemini Charon voice. Samples only, nothing posted.
+    # Animation only (LunaRoute images + depth parallax). Sprint 4: LuxTTS storyteller narrator (Kokoro fallback).
+    # Samples only, nothing posted.
     if: ${{ !contains(github.event.head_commit.message, '[voices-only]') && !contains(github.event.head_commit.message, '[score-from:') && !contains(github.event.head_commit.message, '[voices4]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -151,8 +152,16 @@ jobs:
           pip install -q -r requirements.txt
           pip install -q torch torchvision --index-url https://download.pytorch.org/whl/cpu
           pip install -q transformers faster-whisper opencv-python-headless scipy soundfile kokoro misaki
+      - name: LuxTTS narrator in its own venv (Sprint 4; make_anim falls back to Kokoro if this fails)
+        continue-on-error: true
+        run: |
+          git clone --depth 1 https://github.com/ysharma3501/LuxTTS /tmp/LuxTTS
+          python -m venv /tmp/luxenv
+          /tmp/luxenv/bin/pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          /tmp/luxenv/bin/pip install -q -r /tmp/LuxTTS/requirements.txt soundfile
+          /tmp/luxenv/bin/pip install -q --force-reinstall --no-deps torch torchaudio --index-url https://download.pytorch.org/whl/cpu
       - uses: actions/cache@v4
-        with: { path: .hf, key: anim-hf-v1 }
+        with: { path: .hf, key: anim-hf-v2 }
       - name: Remotion
         working-directory: motion
         run: npm ci && npx remotion browser ensure
@@ -167,6 +176,9 @@ jobs:
             lab/out/anim-${{ matrix.input }}/sheet.jpg
             lab/out/anim-${{ matrix.input }}/report.json
             lab/out/anim-${{ matrix.input }}/plan.json
+            lab/out/anim-${{ matrix.input }}/costs.json
+            lab/out/anim-${{ matrix.input }}/timings.json
+            lab/out/anim-${{ matrix.input }}/voice_model.txt
             lab/out/anim-${{ matrix.input }}/check_*.jpg
             lab/out/anim-${{ matrix.input }}/img/
 

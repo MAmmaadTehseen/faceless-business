@@ -3,12 +3,12 @@
  "title": "Apollo 13: 400,171 km From Earth After an Oxygen Tank Ruptured",
  "topic": "Apollo 13: 4 days, 380,000 km, one oxygen tank",
  "narration": [
-  "The farthest humans ever flew was Apollo 13.",
+  "The farthest humans have ever flown: Apollo 13.",
   "Lovell, Swigert and Haise launched on April 11, 1970.",
-  "Then an oxygen tank ruptured, 55 hours 54 minutes in.",
-  "They used the lunar module as a lifeboat and swung around the Moon.",
-  "Farthest point: 400,171 kilometres, 248,655 miles. Still the record.",
-  "All three splashed down safely April 17, 1970. Follow for one space fact every day."
+  "55 hours 54 minutes in, an oxygen tank ruptured.",
+  "They used the lunar module as a lifeboat and swung around the Moon without landing.",
+  "400,171 kilometres from Earth: a record that still stands.",
+  "All three splashed down safely on April 17, and to this day,"
  ],
  "facts": [
   {
@@ -26,5 +26,21 @@
   {
    "claim": "All three astronauts splashed down safely in the Pacific Ocean on April 17, 1970, after almost six days in space."
   }
+ ],
+ "screen_question": "How far have humans ever flown?",
+ "spoken": {
+  "Apollo 13": "Apollo thirteen",
+  "April 11, 1970": "April eleventh, nineteen seventy",
+  "55 hours 54 minutes": "fifty-five hours, fifty-four minutes",
+  "400,171": "four hundred thousand, one hundred and seventy-one",
+  "April 17": "April seventeenth"
+ },
+ "do_not_show": [
+  "the lunar module standing on, or landing on, the Moon's surface (Apollo 13 never landed)",
+  "astronauts on the Moon's surface",
+  "the explosion as a satellite or space station with solar panels (the Apollo service module is a silver cylinder with no solar panels; one side panel blew off)",
+  "the Space Shuttle or a modern rocket instead of the Saturn V",
+  "astronauts in pressure suits or helmets in the ocean or a life raft (after splashdown the crew wore cloth flight suits)",
+  "realistic faces of Lovell, Swigert or Haise (show helmets with visors down, hands, or backs)"
  ]
 }

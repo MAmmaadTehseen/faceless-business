@@ -4,12 +4,12 @@
  "title": "How a Flush Toilet Trap Works: The Water Seal Stopping Sewer Gas",
  "topic": "How a flush toilet's S-trap holds water",
  "narration": [
-  "Why doesn't sewer gas flood your bathroom from the pipe below?",
+  "Your toilet always holds water, on purpose.",
+  "After every flush, water settles in the bend and stays.",
+  "That standing water is the seal that stops sewer gas rising from the pipe.",
   "Alexander Cumming patented the S-shaped trap in 1775.",
-  "After each flush, water settles in the bend and stays.",
-  "The bowl's shape alone blocks sewer gas. False, the standing water is the seal.",
-  "Older toilets used 3.5 gallons per flush. Since 1994, US law caps new toilets at 1.6 gallons.",
-  "One bend of water guards your bathroom. Follow for one everyday thing explained every day."
+  "Old toilets used 3.5 gallons a flush; since 1994, US law caps new ones at 1.6 gallons.",
+  "And every flush refills it, which is why"
  ],
  "facts": [
   {
@@ -24,5 +24,20 @@
   {
    "claim": "A plumbing trap is a U- or S-shaped bend in a pipe that holds standing water, and this water seal blocks sewer gas from rising back into the room."
   }
+ ],
+ "screen_question": "Why does your toilet always hold water?",
+ "spoken": {
+  "3.5": "three point five",
+  "1.6": "one point six",
+  "1994": "nineteen ninety-four",
+  "1775": "seventeen seventy-five",
+  "US law": "U.S. law",
+  "S-shaped": "S shaped"
+ },
+ "do_not_show": [
+  "a dry, empty pipe bend (the bend always holds standing water)",
+  "sewer gas as a cartoon cloud with a face",
+  "a person sitting on the toilet, or any realistic human face (Alexander Cumming: show hands, a silhouette or the back of the head)",
+  "modern plastic pipes or chrome fittings in 1775 scenes"
  ]
 }
