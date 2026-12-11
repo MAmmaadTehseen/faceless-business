@@ -90,7 +90,7 @@ DEFAULTS = {
     ],
     "hiddenpowers": [
         [{"kind": "stage", "set": "nature", "cam": "truck", "thing": {"kind": "flight", "mode": "near"}, "shows": "where the flowers are"}],
-        [{"kind": "stage", "set": "comb", "cam": "push_in", "thing": {"kind": "dance", "mode": "dance"}, "shows": "She dances"}],
+        [{"kind": "stage", "set": "comb", "cam": "push_in", "thing": {"kind": "dance", "mode": "dance"}, "shows": "with a dance"}],
         [{"kind": "stage", "set": "comb", "cam": "dolly_in", "framing": "close", "thing": {"kind": "dance", "mode": "dance"}, "shows": "runs a figure-eight"}],
         [{"kind": "stage", "set": "comb", "cam": "push_in", "thing": {"kind": "dance", "mode": "angle"}, "shows": "The angle of the waggle"}],
         [{"kind": "stage", "set": "comb", "cam": "orbit", "thing": {"kind": "dance", "mode": "distance"}, "shows": "A longer waggle"},
@@ -118,7 +118,26 @@ DEFAULTS = {
 
 
 def _n(s: str) -> str:
-    return re.sub(r"[^a-z0-9 ]", "", s.lower().replace("-", " ")).strip()
+    return re.sub(r"[^a-z0-9 ]", "", s.lower().replace("-", " ").replace(",", " ")).strip()
+
+
+NUMW = {"one": "1", "two": "2", "three": "3", "four": "4", "five": "5", "six": "6", "seven": "7", "eight": "8", "nine": "9", "ten": "10",
+        "eleven": "11", "twelve": "12", "fifteen": "15", "twenty": "20", "hundred": "100", "thousand": "1000", "million": "1000000",
+        "billion": "1000000000"}
+
+
+def _toks(s: str) -> list[str]:
+    return [NUMW.get(t, t) for t in _n(s).split()]
+
+
+def supported(text: str, beat: str) -> bool:
+    """Every token of `text` is in the beat: same word, a number written either way, or an abbreviation (Nov -> November)."""
+    bt = _toks(beat)
+    for t in _toks(text):
+        if t in bt or (t.isalpha() and len(t) >= 3 and any(b.startswith(t) for b in bt)):
+            continue
+        return False
+    return True
 
 
 def clean_shot(sh: dict, beat: str, channel: str) -> tuple[dict | None, str]:
@@ -127,17 +146,22 @@ def clean_shot(sh: dict, beat: str, channel: str) -> tuple[dict | None, str]:
     k = sh.get("kind", "stage")
     if k not in kinds:
         return None, f"kind {k} not allowed for {channel}"
-    q = _n(str(sh.get("shows", "")))
-    if not q or q not in _n(beat):
+    q = str(sh.get("shows", ""))
+    if not _n(q) or not supported(q, beat):
         return None, f"shows {sh.get('shows')!r} is not a quote from the beat"
     out: dict = {"kind": k, "shows": sh["shows"]}
+    notes = []
     if sh.get("label"):
-        lab = str(sh["label"]).strip()
+        lab = re.sub(r"[?!.]+$", "", str(sh["label"]).strip())
         toks = _n(lab).split()
-        if not toks or not all(t in _n(beat).split() for t in toks) or len(lab) > 22:
-            return None, f"label {lab!r} not made of the beat's words"
-        out["label"] = lab.upper()
-        out["label_word"] = toks[0]
+        if toks and supported(lab, beat) and len(lab) <= 22:
+            out["label"] = lab.upper()
+            # the label appears on the first beat word it names (a number word counts for its digits)
+            bt = _n(beat).split()
+            first = NUMW.get(toks[0], toks[0])
+            out["label_word"] = next((b for b in bt if NUMW.get(b, b) == first or (first.isalpha() and b.startswith(first))), toks[0])
+        else:
+            notes.append(f"label {lab!r} dropped (not the beat's words)")
     if k == "rocket":
         if sh.get("rocket") not in ROCKET:
             return None, f"unknown rocket shot {sh.get('rocket')}"
@@ -162,12 +186,15 @@ def clean_shot(sh: dict, beat: str, channel: str) -> tuple[dict | None, str]:
         th = {"kind": th["kind"], "mode": th.get("mode") if th.get("mode") in modes else modes[0]}
         if th["kind"] == "screen":
             txt = str((sh.get("thing") or {}).get("text", "")).strip()
-            if not txt or not all(t in _n(beat).split() or t.isdigit() and t in beat for t in _n(txt).split()):
-                if not re.fullmatch(r"\d{1,2} [A-Z]{3} \d{4}", txt):
-                    return None, f"screen text {txt!r} not from the beat"
+            if not txt or not supported(txt, beat) or len(txt) > 16:
+                return None, f"screen text {txt!r} not from the beat"
             th["text"] = txt.upper()
-            th["word"] = (sh.get("thing") or {}).get("word") or _n(txt).split()[0]
+            bt = _n(beat).split()
+            t0 = _n(txt).split()[0]
+            th["word"] = (sh.get("thing") or {}).get("word") or next((b for b in bt if b.startswith(t0) or NUMW.get(b) == t0), t0)
         out["thing"] = th
+    if notes:
+        out["notes"] = notes
     if st not in SETS:
         return None, f"unknown set {st}"
     out["set"] = st
@@ -199,8 +226,9 @@ def prompt(script: dict, channel: str) -> str:
         lib["historic_scenes"] = {k: {"cams": v[0], "shows": v[1]} for k, v in P3D.items()}
     rules = [
         "Plan a 3D shot for EVERY beat (one or two shots per beat) so that what the narrator says is ACTED on screen by moving people or objects.",
-        "Show ONLY what the beat states. Never add an event, emotion, person or object the beat does not say. Each shot's `shows` is an exact quote (3-9 words) copied from its beat.",
-        "A `label` (optional, max 3 words) is a small on-screen tag of a number/name/date copied from the beat, shown when it is spoken.",
+        "Show ONLY what the beat states. Never add an event, emotion, person or object the beat does not say.",
+        "`shows` = the words of the beat this shot acts out, COPIED from the beat text (3-9 words), never a description of the picture.",
+        "A `label` (optional, max 3 words, at most one per beat) is a small on-screen tag of a number, date or name COPIED from the beat (you may write numbers as digits and months as 3 letters). Never label a question or the follow line.",
         "Use only names from the library. A `thing` plays in its home_set. Prefer an acting object or a working/walking person over a person just standing.",
         "Camera: slow documentary moves; vary moves between consecutive shots; use wide for openings and endings.",
         "The last beat is the follow line: show a calm, wide version of the main subject.",
@@ -214,7 +242,7 @@ def prompt(script: dict, channel: str) -> str:
     beats = [{"beat": i, "text": t} for i, t in enumerate(script["narration"])]
     return ("You are the director of a 3D explainer Short. Library:\n" + json.dumps(lib, indent=0) + "\n\nRules:\n- " + "\n- ".join(rules) +
             "\n\nBeats:\n" + json.dumps(beats, indent=0) +
-            '\n\nReturn {"beats": [{"beat": 0, "shots": [{"kind": "stage|rocket|p3d", "set": "...", "cam": "...", "framing": "...", '
+            '\n\nReturn {"beats": [{"beat": 0, "shots": [{"kind": "' + "|".join(sorted(kinds)) + '", "set": "...", "cam": "...", "framing": "...", '
             '"actors": [{"who": "...", "action": "..."}], "thing": {"kind": "...", "mode": "...", "text": "..."}, "crowd": {"n": 6, "grow": false}, '
             '"rocket": "...", "scene": "...", "p3cam": "...", "label": "...", "shows": "..."}]}]}. Omit fields that do not apply.')
 
