@@ -79,7 +79,7 @@ CTA = {"worldinnumbers": "Follow for daily comparisons.", "howitworksdrawn": "Fo
 WORDS = (45, 65)        # growth sprint A: 45-65 words, 15-28 s
 SECONDS = (15.0, 28.0)
 SOUND = LAB / "assets/sound"
-FULL_BOX = {"x": 70, "y": 560, "w": 940, "h": 800}   # the card on the full-frame end screen
+FULL_BOX = {"x": 140, "y": 580, "w": 800, "h": 760}   # drawn 1.3x on the full-frame end screen (fills ~96% width)   # the card on the full-frame end screen
 
 VOICE_PROMPT = ("# AUDIO PROFILE: A documentary narrator in his thirties, telling a friend an amazing true story.\n"
                 "## THE SCENE: A quiet studio. He is genuinely fascinated by space history and it shows.\n"

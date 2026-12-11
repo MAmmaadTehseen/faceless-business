@@ -55,7 +55,7 @@ export const EndCard: React.FC<{ e: EndCardProps; f: number; fillOf: (c: string)
   const bob = 4 * Math.sin((f - e.from) / 9);
   const L = e.logo;
   return (
-    <g transform={`translate(${cx} ${cy}) scale(${0.92 + 0.08 * a}) translate(${-cx} ${-cy})`}>{/* opaque from its first frame: never see-through over other text */}
+    <g transform={`translate(${cx} ${cy}) scale(${(0.92 + 0.08 * a) * (e.full ? 1.3 : 1)}) translate(${-cx} ${-cy})`}>{/* opaque from its first frame: never see-through over other text */}
       <rect x={b.x} y={b.y} width={b.w} height={b.h} rx={36} fill={C.ink} stroke={e.accent} strokeWidth={5} />
       {L ? (
         <g>
