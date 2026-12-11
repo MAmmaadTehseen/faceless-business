@@ -22,7 +22,7 @@ export type People3DProps = {
   frames: number; seed: string; accent: string; shots: Shot[]; captions: CapEvent[]; callouts: Callout[];
   endcard?: EndCardProps; cap: { y: number; size: number };
 };
-type SceneProps = { A: Assets; t: number; D: number; cam: string; u: number };
+export type SceneProps = { A: Assets; t: number; D: number; cam: string; u: number };
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const lerpV = (a: THREE.Vector3, b: THREE.Vector3, k: number) => a.clone().lerp(b, k);
@@ -497,7 +497,7 @@ const Cafe: React.FC<SceneProps> = ({ A, t, u }) => {
 };
 const lerpN = (a: number, b: number, k: number) => a + (b - a) * k;
 
-const SCENES: Record<string, React.FC<SceneProps>> = { bakery: Bakery, wall: Wall, market: Market, paris: Paris, cafe: Cafe };
+export const SCENES: Record<string, React.FC<SceneProps>> = { bakery: Bakery, wall: Wall, market: Market, paris: Paris, cafe: Cafe };
 const GRADE: Record<string, string> = {
   bakery: "saturate(1.05) contrast(1.04)",
   wall: "sepia(0.32) saturate(0.8) contrast(1.08) brightness(1.06)",   // storybook: this is the legend

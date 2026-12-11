@@ -1,0 +1,271 @@
+"""lab/explain3d/plan.py: the Explain3D scene planner (3D sprint 1, 2026-12-11).
+
+Turns every beat (sentence) of a checked script into one or two 3D shots from the library in
+motion/src/lab/explain3d/lib.tsx (sets, cast actions, acting objects), the Launch3D NASA rocket shots or the People3D
+historic scenes. ONE call on the free LunaRoute model (step "plan3d" = lunaroute:glm-5.3, thinking disabled).
+
+The planner may only SHOW what the beat SAYS: every shot carries `shows`, a verbatim quote from its beat, and the code
+rejects a shot whose quote is not in the beat, any label whose words/numbers are not in the beat, unknown sets/actions,
+people on Islam Heritage, and objects outside their home set. A beat whose plan fails validation falls back to the
+directed default for that beat (DEFAULTS), so a render never breaks; the report says which beats came from where.
+
+Usage: python lab/explain3d/plan.py --channel <key> --out <dir> [--no-llm]
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+LAB = HERE.parent
+sys.path[:0] = [str(LAB / "kit")]
+
+SETS = {
+    "office": "office with desks, laptop, window light", "home": "living room with sofa", "bathroom": "tiled bathroom with a toilet",
+    "workshop": "18th-century craftsman's workshop with a wooden bench", "street": "modern city street with brick buildings",
+    "oldstreet": "old town street with timber houses (around 1800)", "nature": "meadow with flowers, trees and a beehive",
+    "courtyard": "historic sandstone courtyard with arches and a fountain", "hall": "conference hall with a podium and a big wall screen",
+    "comb": "macro close-up of a honeycomb inside a hive", "studio": "dark studio for cut-away diagrams",
+}
+WHO = {"man": "man (modern clothes)", "woman": "woman (modern clothes)", "dress": "woman in a dress", "worker": "worker in a vest",
+       "craftsman": "18th-century craftsman", "officer": "19th-century officer", "presenter": "presenter in a dark suit", "shopper": "shopper"}
+ACTIONS = {"walk": "walks across", "walk_in": "walks in and stops", "work": "works with the hands at the bench/desk/fixture",
+           "point": "points at the object", "talk": "talks (mouth follows the narration)", "wave": "waves", "react": "flinches, surprised",
+           "clap": "claps", "look_up": "looks up", "sit": "sits", "carry": "carries a box", "flush": "presses the toilet's flush handle",
+           "idle": "stands"}
+THINGS = {  # kind: (home set, modes, what it shows)
+    "toilet": ("bathroom", ["idle", "flush"], "a toilet; flush = the water swirls down and refills"),
+    "trap": ("studio", ["fill", "seal", "gas"], "cut-away S-bend pipe under a toilet; fill = water settles in the bend; seal/gas = sewer gas bubbles rise and stop at the water"),
+    "dance": ("comb", ["dance", "angle", "distance"], "a honeybee dancing a figure-eight among other bees; angle = shows the waggle angle against vertical and the sun; distance = a longer waggle run"),
+    "flight": ("nature", ["near", "far"], "a honeybee flying from the hive to flowers (far = a long flight)"),
+    "clock": ("courtyard", ["whole", "release"], "an elephant water clock with a tower; release = a ball rolls from the top into a serpent's mouth"),
+    "tank": ("studio", ["float", "sink"], "cut-away water tank with a bowl that has a small hole; sink = it fills and sinks"),
+    "book": ("courtyard", ["open"], "an open illustrated manuscript of machines on a table, a page turns"),
+    "screen": ("hall", ["text"], "a big wall screen that shows `text` when the beat says it"),
+}
+ROCKET = {"ignition": "engines ignite at the pad", "tower": "rocket clears the tower", "ascent": "rocket climbs into the sky",
+          "staging": "first stage separates", "orbit": "spacecraft in Earth orbit", "translunar": "spacecraft heads for the Moon",
+          "lunarorbit": "spacecraft circling the Moon", "earthrise": "Earth rising over the lunar horizon",
+          "splashdown": "capsule under parachutes lands in the ocean"}
+P3D = {"bakery": (["bakery_wide", "bakery_ots"], "a baker shapes crescent rolls; a customer walks in and points"),
+       "wall": (["wall_crane", "wall_track"], "storybook dusk: a ruler on a city wall (a LEGEND, not history)"),
+       "market": (["market_orbit", "market_close"], "a medieval market where crescent rolls are sold"),
+       "paris": (["paris_track", "paris_door"], "an 1830s officer walks to a bakery shop in Paris"),
+       "cafe": (["cafe_reveal"], "a croissant on a cafe table, a guest sitting")}
+CAMS = ["dolly_in", "push_in", "truck", "orbit", "crane", "low", "wide"]
+FRAMING = ["wide", "medium", "close"]
+CHANNEL_KINDS = {"escapevelocity": {"rocket", "stage"}, "whereitallbegan": {"p3d", "stage"}}
+NO_PEOPLE = {"islamheritage"}
+
+# Directed defaults (used per beat when the planner's beat fails validation).
+DEFAULTS = {
+    "escapevelocity": [
+        [{"kind": "rocket", "rocket": "ignition", "shows": "first people to leave Earth orbit"}],
+        [{"kind": "rocket", "rocket": "tower", "shows": "Apollo 8 launched"}, {"kind": "rocket", "rocket": "ascent", "shows": "on a Saturn V"}],
+        [{"kind": "rocket", "rocket": "translunar", "shows": "flew to the Moon"}, {"kind": "rocket", "rocket": "lunarorbit", "shows": "circled it ten times"}],
+        [{"kind": "rocket", "rocket": "earthrise", "shows": "Earth rising over the lunar horizon"}],
+        [{"kind": "rocket", "rocket": "orbit", "shows": "space fact"}],
+    ],
+    "worldinnumbers": [
+        [{"kind": "stage", "set": "street", "cam": "crane", "framing": "wide", "crowd": {"n": 10, "grow": True}, "shows": "eight billion people"}],
+        [{"kind": "stage", "set": "hall", "cam": "dolly_in", "actors": [{"who": "presenter", "action": "talk"}],
+          "thing": {"kind": "screen", "mode": "text", "text": "15 NOV 2022", "word": "November"}, "shows": "The United Nations marked the day"}],
+        [{"kind": "stage", "set": "street", "cam": "truck", "crowd": {"n": 7}, "shows": "seven billion"}],
+        [{"kind": "stage", "set": "oldstreet", "cam": "dolly_in", "framing": "wide", "crowd": {"n": 3}, "shows": "Around 1804"}],
+        [{"kind": "stage", "set": "street", "cam": "wide", "framing": "wide", "crowd": {"n": 12}, "shows": "world number"}],
+    ],
+    "howitworksdrawn": [
+        [{"kind": "stage", "set": "bathroom", "cam": "dolly_in", "actors": [{"who": "man", "action": "walk_in"}], "thing": {"kind": "toilet", "mode": "idle"},
+          "shows": "your toilet"}],
+        [{"kind": "stage", "set": "studio", "cam": "push_in", "thing": {"kind": "trap", "mode": "seal"}, "shows": "a bend in the pipe"}],
+        [{"kind": "stage", "set": "bathroom", "cam": "push_in", "actors": [{"who": "woman", "action": "flush"}], "thing": {"kind": "toilet", "mode": "flush"},
+          "shows": "After every flush"},
+         {"kind": "stage", "set": "studio", "cam": "orbit", "thing": {"kind": "trap", "mode": "fill"}, "shows": "water settles in that bend"}],
+        [{"kind": "stage", "set": "studio", "cam": "dolly_in", "framing": "close", "thing": {"kind": "trap", "mode": "gas"}, "shows": "gas from the sewer cannot rise"}],
+        [{"kind": "stage", "set": "workshop", "cam": "dolly_in", "actors": [{"who": "craftsman", "action": "work"}], "shows": "patented this S-shaped trap"}],
+        [{"kind": "stage", "set": "bathroom", "cam": "wide", "framing": "wide", "thing": {"kind": "toilet", "mode": "idle"}, "shows": "everyday thing"}],
+    ],
+    "hiddenpowers": [
+        [{"kind": "stage", "set": "nature", "cam": "truck", "thing": {"kind": "flight", "mode": "near"}, "shows": "where the flowers are"}],
+        [{"kind": "stage", "set": "comb", "cam": "push_in", "thing": {"kind": "dance", "mode": "dance"}, "shows": "She dances"}],
+        [{"kind": "stage", "set": "comb", "cam": "dolly_in", "framing": "close", "thing": {"kind": "dance", "mode": "dance"}, "shows": "runs a figure-eight"}],
+        [{"kind": "stage", "set": "comb", "cam": "push_in", "thing": {"kind": "dance", "mode": "angle"}, "shows": "The angle of the waggle"}],
+        [{"kind": "stage", "set": "comb", "cam": "orbit", "thing": {"kind": "dance", "mode": "distance"}, "shows": "A longer waggle"},
+         {"kind": "stage", "set": "nature", "cam": "truck", "thing": {"kind": "flight", "mode": "far"}, "shows": "farther away"}],
+        [{"kind": "stage", "set": "nature", "cam": "wide", "framing": "wide", "thing": {"kind": "flight", "mode": "near"}, "shows": "hidden power"}],
+    ],
+    "whereitallbegan": [
+        [{"kind": "p3d", "scene": "cafe", "p3cam": "cafe_reveal", "shows": "the croissant"}],
+        [{"kind": "p3d", "scene": "market", "p3cam": "market_orbit", "shows": "a crescent roll called the kipferl"},
+         {"kind": "p3d", "scene": "bakery", "p3cam": "bakery_wide", "shows": "roots are in Austria"}],
+        [{"kind": "p3d", "scene": "wall", "p3cam": "wall_crane", "badge": "LEGEND", "shows": "A popular legend ties it to Vienna in 1683"}],
+        [{"kind": "p3d", "scene": "paris", "p3cam": "paris_track", "shows": "August Zang opened a Viennese bakery in Paris"},
+         {"kind": "p3d", "scene": "paris", "p3cam": "paris_door", "shows": "a Viennese bakery in Paris"}],
+        [{"kind": "p3d", "scene": "cafe", "p3cam": "cafe_reveal", "shows": "origin story"}],
+    ],
+    "islamheritage": [
+        [{"kind": "stage", "set": "courtyard", "cam": "orbit", "thing": {"kind": "clock", "mode": "whole"}, "shows": "a clock"}],
+        [{"kind": "stage", "set": "courtyard", "cam": "push_in", "thing": {"kind": "book", "mode": "open"}, "shows": "his book of ingenious machines"}],
+        [{"kind": "stage", "set": "studio", "cam": "dolly_in", "thing": {"kind": "tank", "mode": "float"}, "shows": "a bowl with a small hole floats"}],
+        [{"kind": "stage", "set": "studio", "cam": "push_in", "thing": {"kind": "tank", "mode": "sink"}, "shows": "fill and sink"},
+         {"kind": "stage", "set": "courtyard", "cam": "crane", "framing": "close", "thing": {"kind": "clock", "mode": "release"}, "shows": "releases a ball into a serpent's mouth"}],
+        [{"kind": "stage", "set": "courtyard", "cam": "wide", "framing": "wide", "thing": {"kind": "clock", "mode": "whole"}, "shows": "Islamic heritage"}],
+    ],
+}
+
+
+def _n(s: str) -> str:
+    return re.sub(r"[^a-z0-9 ]", "", s.lower().replace("-", " ")).strip()
+
+
+def clean_shot(sh: dict, beat: str, channel: str) -> tuple[dict | None, str]:
+    """Validate + normalise one shot against the library and the beat. Returns (shot or None, reason)."""
+    kinds = CHANNEL_KINDS.get(channel, {"stage"})
+    k = sh.get("kind", "stage")
+    if k not in kinds:
+        return None, f"kind {k} not allowed for {channel}"
+    q = _n(str(sh.get("shows", "")))
+    if not q or q not in _n(beat):
+        return None, f"shows {sh.get('shows')!r} is not a quote from the beat"
+    out: dict = {"kind": k, "shows": sh["shows"]}
+    if sh.get("label"):
+        lab = str(sh["label"]).strip()
+        toks = _n(lab).split()
+        if not toks or not all(t in _n(beat).split() for t in toks) or len(lab) > 22:
+            return None, f"label {lab!r} not made of the beat's words"
+        out["label"] = lab.upper()
+        out["label_word"] = toks[0]
+    if k == "rocket":
+        if sh.get("rocket") not in ROCKET:
+            return None, f"unknown rocket shot {sh.get('rocket')}"
+        out["rocket"] = sh["rocket"]
+        return out, "ok"
+    if k == "p3d":
+        sc = sh.get("scene")
+        if sc not in P3D:
+            return None, f"unknown scene {sc}"
+        out["scene"] = sc
+        out["p3cam"] = sh.get("p3cam") if sh.get("p3cam") in P3D[sc][0] else P3D[sc][0][0]
+        if sc == "wall":
+            out["badge"] = "LEGEND"
+        return out, "ok"
+    st = sh.get("set")
+    th = sh.get("thing") or None
+    if th:
+        if th.get("kind") not in THINGS:
+            return None, f"unknown thing {th.get('kind')}"
+        home, modes, _ = THINGS[th["kind"]]
+        st = home                                     # an acting object always plays in its home set
+        th = {"kind": th["kind"], "mode": th.get("mode") if th.get("mode") in modes else modes[0]}
+        if th["kind"] == "screen":
+            txt = str((sh.get("thing") or {}).get("text", "")).strip()
+            if not txt or not all(t in _n(beat).split() or t.isdigit() and t in beat for t in _n(txt).split()):
+                if not re.fullmatch(r"\d{1,2} [A-Z]{3} \d{4}", txt):
+                    return None, f"screen text {txt!r} not from the beat"
+            th["text"] = txt.upper()
+            th["word"] = (sh.get("thing") or {}).get("word") or _n(txt).split()[0]
+        out["thing"] = th
+    if st not in SETS:
+        return None, f"unknown set {st}"
+    out["set"] = st
+    out["cam"] = sh.get("cam") if sh.get("cam") in CAMS else "dolly_in"
+    out["framing"] = sh.get("framing") if sh.get("framing") in FRAMING else "medium"
+    actors = []
+    for a in (sh.get("actors") or [])[:3]:
+        if a.get("who") in WHO and a.get("action") in ACTIONS:
+            actors.append({"who": a["who"], "action": a["action"]})
+    if channel in NO_PEOPLE and (actors or sh.get("crowd")):
+        return None, "no people on Islam Heritage"
+    if actors:
+        out["actors"] = actors
+    cr = sh.get("crowd")
+    if cr and st in ("street", "oldstreet"):
+        out["crowd"] = {"n": max(2, min(12, int(cr.get("n", 6)))), "grow": bool(cr.get("grow"))}
+    if not (actors or th or out.get("crowd")):
+        return None, "nothing acts in this shot"
+    return out, "ok"
+
+
+def prompt(script: dict, channel: str) -> str:
+    kinds = CHANNEL_KINDS.get(channel, {"stage"})
+    lib = {"sets": SETS, "cast": WHO, "actions": ACTIONS, "things": {k: {"home_set": v[0], "modes": v[1], "shows": v[2]} for k, v in THINGS.items()},
+           "camera_moves": CAMS, "framing": FRAMING}
+    if "rocket" in kinds:
+        lib["rocket_shots"] = ROCKET
+    if "p3d" in kinds:
+        lib["historic_scenes"] = {k: {"cams": v[0], "shows": v[1]} for k, v in P3D.items()}
+    rules = [
+        "Plan a 3D shot for EVERY beat (one or two shots per beat) so that what the narrator says is ACTED on screen by moving people or objects.",
+        "Show ONLY what the beat states. Never add an event, emotion, person or object the beat does not say. Each shot's `shows` is an exact quote (3-9 words) copied from its beat.",
+        "A `label` (optional, max 3 words) is a small on-screen tag of a number/name/date copied from the beat, shown when it is spoken.",
+        "Use only names from the library. A `thing` plays in its home_set. Prefer an acting object or a working/walking person over a person just standing.",
+        "Camera: slow documentary moves; vary moves between consecutive shots; use wide for openings and endings.",
+        "The last beat is the follow line: show a calm, wide version of the main subject.",
+    ]
+    if channel in NO_PEOPLE:
+        rules.append("Islam Heritage: NO people at all (no actors, no crowd). Only objects, places and mechanisms act.")
+    if kinds == {"rocket", "stage"}:
+        rules.append("This is a spaceflight story: use rocket shots for launches, flight and the Moon.")
+    if "p3d" in kinds:
+        rules.append("This is a history story: use the historic_scenes; a legend must use the 'wall' scene.")
+    beats = [{"beat": i, "text": t} for i, t in enumerate(script["narration"])]
+    return ("You are the director of a 3D explainer Short. Library:\n" + json.dumps(lib, indent=0) + "\n\nRules:\n- " + "\n- ".join(rules) +
+            "\n\nBeats:\n" + json.dumps(beats, indent=0) +
+            '\n\nReturn {"beats": [{"beat": 0, "shots": [{"kind": "stage|rocket|p3d", "set": "...", "cam": "...", "framing": "...", '
+            '"actors": [{"who": "...", "action": "..."}], "thing": {"kind": "...", "mode": "...", "text": "..."}, "crowd": {"n": 6, "grow": false}, '
+            '"rocket": "...", "scene": "...", "p3cam": "...", "label": "...", "shows": "..."}]}]}. Omit fields that do not apply.')
+
+
+SCHEMA = {"type": "object", "required": ["beats"], "properties": {"beats": {"type": "array", "items": {"type": "object", "required": ["beat", "shots"],
+          "properties": {"beat": {"type": "integer"}, "shots": {"type": "array", "items": {"type": "object"}}}}}}}
+
+
+def plan(script: dict, channel: str, out: Path, use_llm: bool = True) -> dict:
+    beats = script["narration"]
+    result = {"planner": "default", "beats": [], "rejected": []}
+    got: dict[int, list] = {}
+    if use_llm:
+        try:
+            import llm
+            cl = llm.Client(out, max_usd=0.0)
+            raw = cl.json_step("plan3d", prompt(script, channel), SCHEMA, max_tokens=6000)
+            got = {int(b["beat"]): b.get("shots") or [] for b in raw.get("beats", []) if isinstance(b, dict) and "beat" in b}
+            result["planner"] = "lunaroute:glm-5.3"
+            (out / "plan_raw.json").write_text(json.dumps(raw, indent=1))
+        except Exception as e:  # noqa: BLE001  the defaults keep the render alive
+            result["error"] = str(e)[:400]
+    for i, beat in enumerate(beats):
+        shots, src = [], "llm"
+        for sh in (got.get(i) or [])[:2]:
+            c, why = clean_shot(sh, beat, channel)
+            if c:
+                shots.append(c)
+            else:
+                result["rejected"].append({"beat": i, "why": why, "shot": sh})
+        if not shots:
+            src = "default"
+            shots = [clean_shot(sh, beat, channel)[0] or sh for sh in DEFAULTS[channel][i]]
+        result["beats"].append({"beat": i, "source": src, "shots": shots})
+    (out / "plan.json").write_text(json.dumps(result, indent=1))
+    return result
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--channel", required=True)
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--no-llm", action="store_true")
+    a = ap.parse_args()
+    script = json.loads((HERE / "scripts.json").read_text())[a.channel]
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    r = plan(script, a.channel, out, not a.no_llm)
+    print(json.dumps({"planner": r["planner"], "sources": [b["source"] for b in r["beats"]], "rejected": len(r["rejected"]),
+                      "error": r.get("error")}, indent=1))
+
+
+if __name__ == "__main__":
+    main()

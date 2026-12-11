@@ -1,0 +1,149 @@
+{
+ "_note": "Checked scripts for the 3D sprint 1 samples (2026-12-11). Sentence 0 is the spoken question hook; every later sentence is supported by a listed fact with its source. 45-65 words each. The last sentence is the channel's follow line.",
+ "escapevelocity": {
+  "id": "escapevelocity-3d1-apollo8",
+  "title": "Apollo 8: The First Humans to Leave Earth Orbit",
+  "hook": "Who first left Earth orbit?",
+  "narration": [
+   "Who were the first people to leave Earth orbit?",
+   "On December 21, 1968, Apollo 8 launched on a Saturn V.",
+   "Frank Borman, Jim Lovell and William Anders flew to the Moon and circled it ten times.",
+   "On December 24, Anders photographed Earth rising over the lunar horizon: Earthrise.",
+   "Follow for one space fact every day."
+  ],
+  "facts": [
+   {
+    "claim": "Apollo 8 launched on a Saturn V from Kennedy Space Center on December 21, 1968, and its crew were the first humans to leave Earth orbit.",
+    "source": "https://www.nasa.gov/mission/apollo-8/"
+   },
+   {
+    "claim": "The crew was Frank Borman, Jim Lovell and William Anders; they orbited the Moon ten times.",
+    "source": "https://www.nasa.gov/mission/apollo-8/"
+   },
+   {
+    "claim": "William Anders took the Earthrise photograph on December 24, 1968.",
+    "source": "https://www.nasa.gov/image-article/apollo-8-earthrise/"
+   }
+  ]
+ },
+ "worldinnumbers": {
+  "id": "worldinnumbers-3d1-eight-billion",
+  "title": "When Did the World Reach 8 Billion People?",
+  "hook": "When did we hit 8 billion?",
+  "narration": [
+   "When did the world reach eight billion people?",
+   "The United Nations marked the day: November 15, 2022.",
+   "Only eleven years earlier, in 2011, the count had passed seven billion.",
+   "Around 1804, the whole world held about one billion people.",
+   "Follow for one world number every day."
+  ],
+  "facts": [
+   {
+    "claim": "The UN projected the world population would reach 8 billion on 15 November 2022 and marked it as the Day of Eight Billion.",
+    "source": "https://www.un.org/en/dayof8billion"
+   },
+   {
+    "claim": "The UN marked the world population reaching 7 billion on 31 October 2011.",
+    "source": "https://www.un.org/en/development/desa/population/publications/pdf/popfacts/PopFacts_2011-1.pdf"
+   },
+   {
+    "claim": "World population reached about 1 billion around 1804.",
+    "source": "https://www.un.org/en/global-issues/population"
+   }
+  ]
+ },
+ "howitworksdrawn": {
+  "id": "howitworksdrawn-3d1-toilet-trap",
+  "title": "Why Sewer Gas Never Comes Up Your Toilet",
+  "hook": "Why no sewer gas?",
+  "narration": [
+   "Why doesn't sewer gas come up through your toilet?",
+   "The secret is a bend in the pipe.",
+   "After every flush, water settles in that bend and stays there.",
+   "That standing water seals the pipe, so gas from the sewer cannot rise.",
+   "Alexander Cumming patented this S-shaped trap in 1775.",
+   "Follow for one everyday thing explained."
+  ],
+  "facts": [
+   {
+    "claim": "A toilet trap is a bend that holds water after each flush; the standing water forms a seal that stops sewer gases entering the room.",
+    "source": "https://en.wikipedia.org/wiki/Trap_(plumbing)"
+   },
+   {
+    "claim": "Alexander Cumming patented the S-shaped trap (S-bend) for flush toilets in 1775.",
+    "source": "https://en.wikipedia.org/wiki/Alexander_Cumming"
+   }
+  ]
+ },
+ "hiddenpowers": {
+  "id": "hiddenpowers-3d1-waggle-dance",
+  "title": "The Honeybee Dance That Gives Directions",
+  "hook": "How do bees give directions?",
+  "narration": [
+   "How does a honeybee tell her hive where the flowers are?",
+   "She dances.",
+   "On the comb, she runs a figure-eight, waggling through the middle.",
+   "The angle of the waggle points toward the food, measured from the sun.",
+   "A longer waggle means the flowers are farther away.",
+   "Follow for one hidden power every day."
+  ],
+  "facts": [
+   {
+    "claim": "Forager honeybees perform a waggle dance on the comb: a figure-eight with a waggle run through the middle.",
+    "source": "https://en.wikipedia.org/wiki/Waggle_dance"
+   },
+   {
+    "claim": "The angle of the waggle run relative to vertical encodes the direction of the food relative to the sun; the duration of the waggle run encodes distance.",
+    "source": "https://en.wikipedia.org/wiki/Waggle_dance"
+   }
+  ]
+ },
+ "whereitallbegan": {
+  "id": "whereitallbegan-3d1-croissant",
+  "title": "Was the Croissant Really Invented in France?",
+  "hook": "Is the croissant French?",
+  "narration": [
+   "Was the croissant really invented in France?",
+   "Its roots are in Austria, in a crescent roll called the kipferl.",
+   "A popular legend ties it to Vienna in 1683, but historians call that a myth.",
+   "In the late 1830s, Austrian officer August Zang opened a Viennese bakery in Paris.",
+   "Follow for one true origin story every day."
+  ],
+  "facts": [
+   {
+    "claim": "The kipferl, a crescent-shaped Austrian roll, is documented in Austria from at least the 13th century and is the croissant's ancestor.",
+    "source": "https://en.wikipedia.org/wiki/Kipferl"
+   },
+   {
+    "claim": "The story that the croissant was invented to celebrate the 1683 defeat of the Ottomans at Vienna is a legend without evidence.",
+    "source": "https://en.wikipedia.org/wiki/Croissant"
+   },
+   {
+    "claim": "Austrian artillery officer August Zang opened a Viennese bakery in Paris in 1838 or 1839.",
+    "source": "https://en.wikipedia.org/wiki/August_Zang"
+   }
+  ]
+ },
+ "islamheritage": {
+  "id": "islamheritage-3d1-elephant-clock",
+  "title": "Al-Jazari's Elephant Clock: Telling Time With Water in 1206",
+  "hook": "A clock that ran on water?",
+  "narration": [
+   "How could a clock described in 1206 run on water?",
+   "The engineer al-Jazari drew this elephant clock in his book of ingenious machines.",
+   "Inside the elephant, a bowl with a small hole floats in a tank of water.",
+   "It takes half an hour to fill and sink, and then it releases a ball into a serpent's mouth.",
+   "Follow for more Islamic heritage."
+  ],
+  "facts": [
+   {
+    "claim": "Al-Jazari's manuscript The Book of Knowledge of Ingenious Mechanical Devices (1206) describes and illustrates the elephant clock.",
+    "source": "https://en.wikipedia.org/wiki/Elephant_clock"
+   },
+   {
+    "claim": "Inside the elephant a deep bowl with a small hole floats in water; it takes half an hour to fill and sink, and its string releases a ball that drops into the mouth of a serpent.",
+    "source": "https://en.wikipedia.org/wiki/Elephant_clock"
+   }
+  ]
+ }
+}

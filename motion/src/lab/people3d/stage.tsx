@@ -9,6 +9,19 @@ import { cancelRender, continueRender, delayRender, staticFile } from "remotion"
 import * as THREE from "three";
 import { GLTF, GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { clone as skClone } from "three/examples/jsm/utils/SkeletonUtils.js";
+import { toCreasedNormals } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+
+// Explain3D (2026-12-11): soften the faceted low-poly look. Each source geometry gets creased normals once (edges
+// sharper than ~50 degrees stay crisp, the rest shade smooth); cached so clones share it.
+const _smooth = new WeakMap<THREE.BufferGeometry, THREE.BufferGeometry>();
+export const smoothGeo = (g: THREE.BufferGeometry): THREE.BufferGeometry => {
+  let s = _smooth.get(g);
+  if (!s) {
+    try { s = toCreasedNormals(g, 0.87); } catch { s = g; }
+    _smooth.set(g, s);
+  }
+  return s;
+};
 
 export const GLBS = {
   baker: "char_casual_woman.glb", dress: "char_dress_woman.glb", worker: "char_worker.glb", king: "char_king.glb",
@@ -122,11 +135,14 @@ export const makeActor = (g: GLTF, height: number, colors: Record<string, string
       mesh.frustumCulled = false;            // skinned bounds come from the bind pose; never cull a moving actor
       mesh.castShadow = true;
       mesh.receiveShadow = true;
+      if (!Array.isArray(mesh.material)) mesh.geometry = smoothGeo(mesh.geometry);
       const arr = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
       const out = arr.map((x) => {
         const c = (x as THREE.MeshStandardMaterial).clone();
         c.metalness = 0;
-        c.roughness = Math.max(c.roughness ?? 1, 0.7);
+        c.flatShading = false;
+        // skin a little satin, cloth matte: reads as material, not plastic
+        c.roughness = /skin/i.test(c.name) ? 0.55 : Math.max(c.roughness ?? 1, 0.78);
         if (colors[c.name]) c.color.set(colors[c.name]);
         return c;
       });
