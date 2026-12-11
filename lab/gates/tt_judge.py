@@ -45,14 +45,22 @@ class Lr(Client):
         pass
 
 
+MAX_TOKENS = int(os.environ.get("MAX_TOKENS", "1500"))
+RETRIES = int(os.environ.get("RETRIES", "0"))   # an error is retried this many times before it counts as "wrong"
+
+
 def ask(model, it):
-    cli = Lr(OUT / "calls", model)
     t0 = time.time()
-    try:
-        r = cli.json_step("translate", prompt(it), SCHEMA, max_tokens=1500)
-        return {"correct": bool(r["correct"]), "reason": str(r.get("reason", ""))[:200], "s": round(time.time() - t0, 1)}
-    except Exception as e:
-        return {"error": f"{type(e).__name__}: {str(e)[:160]}", "s": round(time.time() - t0, 1)}
+    errs = []
+    for _ in range(1 + RETRIES):
+        cli = Lr(OUT / "calls", model)
+        try:
+            r = cli.json_step("translate", prompt(it), SCHEMA, max_tokens=MAX_TOKENS)
+            return {"correct": bool(r["correct"]), "reason": str(r.get("reason", ""))[:200], "s": round(time.time() - t0, 1),
+                    "retried": len(errs), "first_errors": errs}
+        except Exception as e:
+            errs.append(f"{type(e).__name__}: {str(e)[:160]}")
+    return {"error": errs[-1], "first_errors": errs[:-1], "retried": len(errs) - 1, "s": round(time.time() - t0, 1)}
 
 
 def main():
@@ -64,7 +72,8 @@ def main():
     # probe: a model must answer 8 of 10 mixed items without error to be included
     probe = items[:5] + [x for x in items if not x["correct"]][:5]
     models, probe_log = [], {}
-    for m in CANDIDATES:
+    fixed = [m for m in os.environ.get("MODELS", "").split(",") if m]
+    for m in ([] if fixed else CANDIDATES):
         with ThreadPoolExecutor(5) as ex:
             res = list(ex.map(lambda it: ask(m, it), probe))
         ok = sum("error" not in r for r in res)
@@ -72,15 +81,27 @@ def main():
         print("probe", m, ok, "/ 10", probe_log[m]["errors"][:1], flush=True)
         if ok >= 8:
             models.append(m)
+    models = fixed or models
     results, lock = [], threading.Lock()
-    tasks = [(m, rep, it) for rep in range(REPEATS) for it in items for m in models]
+    prev = Path(os.environ["RESUME"]) if os.environ.get("RESUME") else None
+    if prev and prev.exists():   # a previous window's partial results: keep them, skip their tasks
+        results = [r for r in json.loads(prev.read_text())["results"] if r["model"] in models]
+    done = {(r["model"], r["rep"], r["id"]) for r in results}
+    tasks = [(m, rep, it) for rep in range(REPEATS) for it in items for m in models if (m, rep, it["id"]) not in done]
+    deadline = os.environ.get("DEADLINE_UTC", "")   # HH:MM UTC: start no new call after it (production slots)
+    print(f"{len(done)} results resumed, {len(tasks)} tasks to run, deadline {deadline or 'none'}", flush=True)
 
     def save():
         (OUT / "results.json").write_text(json.dumps({"models": models, "probe": probe_log, "repeats": REPEATS,
+                                                      "max_tokens": MAX_TOKENS, "retries": RETRIES,
+                                                      "complete": len({(r["model"], r["rep"], r["id"]) for r in results})
+                                                      == REPEATS * len(items) * len(models),
                                                       "results": results}, ensure_ascii=False))
 
     def do(t):
         m, rep, it = t
+        if deadline and time.strftime("%H:%M", time.gmtime()) >= deadline:
+            return None
         r = ask(m, it)
         r.update({"model": m, "rep": rep, "id": it["id"]})
         with lock:

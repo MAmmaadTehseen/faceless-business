@@ -40,8 +40,24 @@ jobs:
           python lab/gates/tt_extract.py cases tt-out/words_real.json
       - name: Judge
         if: env.PHASE == 'judge'
+        env:
+          # retry study: muse-spark-open, 8,000-token cap, one retry before an error counts as "wrong".
+          # Runs only between Ten Tongues/daily-shorts slots (odd hours :30): waits for START, stops new calls at DEADLINE.
+          MODELS: "muse-spark-open"
+          MAX_TOKENS: "8000"
+          RETRIES: "1"
+          START_UTC: "04:15"
+          DEADLINE_UTC: "05:25"
+          RESUME_RUN: ""
         run: |
-          mkdir -p tt-out
+          mkdir -p tt-out prev
+          if [ -n "$RESUME_RUN" ]; then
+            id=$(gh api repos/${{ github.repository }}/actions/runs/$RESUME_RUN/artifacts -q '.artifacts[0].id')
+            gh api "repos/${{ github.repository }}/actions/artifacts/$id/zip" > prev/a.zip && (cd prev && unzip -q -o a.zip)
+            export RESUME=prev/results.json
+          fi
+          now=$(date -u +%s); start=$(date -u -d "today $START_UTC" +%s)
+          if [ "$start" -gt "$now" ]; then echo "waiting $((start-now)) s for the window"; sleep $((start-now)); fi
           python lab/gates/tt_judge.py lab/gates/tt_testset.json tt-out
       - uses: actions/upload-artifact@v4
         if: always()
