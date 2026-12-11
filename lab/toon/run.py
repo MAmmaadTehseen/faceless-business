@@ -94,9 +94,10 @@ def bible(S: dict) -> str:
         L.append(f"- {k}{' (hero)' if k == S['hero'] else ''}: {c['personality']}. {'; '.join(caps)}.")
     L += ["", "PROPS (name: what; flags):"]
     for k, p in S["props"].items():
-        fl = [p["size"]] + [f for f in ("edible", "breakable", "switch", "cover") if p.get(f)]
+        fl = [p["size"]] + [f for f in ("edible", "breakable", "switch", "cover", "wearable") if p.get(f)]
         L.append(f"- {k}: {p['what']} [{', '.join(fl)}]")
-    L += ["", "SETS and MARKS (x, y in a 1080x1920 frame; y grows downwards; marks on the same 'surface' connect by walking):"]
+    sw, shh = S.get("stage", [1080, 1920])
+    L += ["", f"SETS and MARKS (x, y in a {sw}x{shh} frame; y grows downwards; marks on the same 'surface' connect by walking):"]
     for k, st in S["sets"].items():
         L.append(f"- set '{k}': {st['what']}")
         for m, (x, y, sf) in st["marks"].items():
@@ -123,6 +124,8 @@ PHYSICS (the code checks all of this and rejects violations):
 AUTOMATIC BEHAVIOUR (you get it for free, write around it):
 - A dripping tap drips by itself every 1.7 s unless something covers it (a tea_towel thrown or placed on it) or plugs it (a cork placed at mark 'tap').
 - The toaster's toast flies up whenever the toaster jumps or is shocked. A lamp glows when switched on.
+- A wearable (hat, beanie, cap) can start on someone's head: "start": {"beanie": "on:mia"}. Anyone can grab it off the
+  wearer's head; "wear" puts a held one on a head (own or "on" someone within reach).
 - A lid placed on food covers it. Whatever stands on a carried prop goes with it. A prop thrown at a character dazes it (stars).
 - Footsteps, flaps, whooshes, boings, thuds, munches and each character's grunts and music theme are added automatically.
 """ + DUR_HINT
@@ -135,8 +138,11 @@ COMEDY = """COMEDY RULES (a wordless Short, no dialogue, no text on screen, noth
   holds are funnier than rushing. Never more than ~2 s without something changing on screen.
 - The hero's plans are careful and logical; they fail in a surprising way. The rival never tries hard and still wins
   (or for once loses). Clear cause and effect: every gag must be understandable from the pictures alone.
-- General-audience family comedy aimed at teens and adults: relatable adult situations, irony, deadpan. No nursery rhymes,
-  no counting, no baby talk, no 'kids' wording. Original characters only; never imitate an existing cartoon.
+- Audience and tone: exactly the series TONE above. No nursery rhymes, no counting, no baby talk.
+  Original characters only; never imitate an existing cartoon.
+- FUNNY means SURPRISE + CONSEQUENCE: the obvious outcome must never happen; every gag ends with something visibly
+  changing (someone slips, is soaked, dazed, loses the prop, a prop breaks, a hat lands on the wrong head). The last
+  beat calls back the first one (the same prop or pose, flipped). One clear comic idea per episode, played three ways.
 VISUAL GAG PLAYBOOK (reads well in this engine):
 1. Slow realisation: react suspicious -> pause -> react shocked with camera_zoom on the face, then camera_zoom wide.
 2. Deadpan button: in the last beat the winner reacts smug while the loser reacts sad or angry (together), both in frame.
@@ -154,7 +160,7 @@ GAGS: 2-4 short names of this episode's gags (used to avoid repeating them in la
 
 
 def example_for(series_key: str) -> str:
-    other = "kettle_drip" if series_key == "crabwatch" else "crab_lid"
+    other = {"crabwatch": "kettle_drip", "nightkettle": "crab_lid", "leomia": "pets_vacuum", "pets": "leomia_beanie"}.get(series_key, "crab_lid")
     ex = json.loads((HERE / "fixtures" / f"{other}.json").read_text())
     return ("EXAMPLE of the JSON format only (from the OTHER series; different world, do NOT copy its jokes):\n" +
             json.dumps(ex, ensure_ascii=False))
@@ -171,7 +177,10 @@ def load_used(series_key: str) -> list[dict]:
 
 def story_prompt(S: dict, seed: dict, used: list[dict]) -> str:
     u = "\n".join(f"- {x['title']}: gags {x.get('gags')}" for x in used[-30:]) or "- (none yet)"
-    return (f"You write one episode of a wordless cartoon Short (20-40 seconds, vertical 9:16) as a beat sheet that a code "
+    wide = S.get("stage", [1080, 1920])[0] > S.get("stage", [1080, 1920])[1]
+    fmt = ("a 16:9 scene that is ALSO re-shot as a vertical Short: keep the characters of each gag within about 500 px of "
+           "each other so the vertical camera can hold them all") if wide else "vertical 9:16"
+    return (f"You write one episode of a wordless cartoon Short (20-40 seconds, {fmt}) as a beat sheet that a code "
             f"animation engine will act out exactly.\n\n{bible(S)}\n\n{GRAMMAR}\n\n{COMEDY}\n\n"
             f"ALREADY USED GAGS (never repeat them):\n{u}\n\n{example_for(S['key'])}\n\n"
             f"THIS EPISODE'S PREMISE: {seed['seed']}\nUse set '{seed.get('set')}' and weather '{seed.get('weather')}'.\n"
@@ -231,11 +240,12 @@ def judge(cli: Client, S: dict, ep: dict, out: Path) -> dict:
         f"- score: 0-100 overall publishability; {PASS_SCORE} = good enough to publish.\n"
         "- blocking: defects that must stop release: characters hidden or overlapping so an action cannot be read; props "
         "floating or in impossible places; broken, empty or cut-off frames; anything aimed at small children (baby-ish, "
-        "nursery); anything that resembles an existing cartoon's characters; anything offensive or unsafe. Empty if none. "
+        "nursery); anything that resembles an existing cartoon's characters; anything offensive or unsafe; a joke whose "
+        "target is someone's illness, disability or looks (teasing may appear only if it backfires on the teaser). Empty if none. "
         "Do not list taste here.\n"
         "- fixes: up to 4 concrete changes to the beat sheet that would make the joke land or read better (in terms of "
         "actions: move, react, pause, reorder, a different twist).\n- notes: at most 60 words."),
-        JUDGE_SCHEMA, images=[out / "sheet_judge.jpg", out / "first_second_judge.jpg"], max_tokens=1500)
+        JUDGE_SCHEMA, images=[out / "sheet_judge.jpg", out / "first_second_judge.jpg"], max_tokens=3000)
 
 
 def passes(j: dict, checks_ok: bool) -> bool:
