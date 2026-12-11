@@ -1,0 +1,41 @@
+{
+ "id": "hiddenpowers-2026-12-11-lab-anim-mantis-shrimp",
+ "channel": "hiddenpowers",
+ "title": "How Hard Can A Mantis Shrimp Punch? 🦐 #animalfacts",
+ "topic": "Peacock mantis shrimp's punch",
+ "narration": [
+  "How hard can a mantis shrimp really punch?",
+  "Its club-like arms are spring-loaded, like a cocked crossbow.",
+  "The club then strikes at up to 23 metres per second.",
+  "So fast the water tears into bubbles that collapse with a second blow.",
+  "That is how it smashes open snail shells."
+ ],
+ "facts": [
+  {
+   "claim": "The peacock mantis shrimp (Odontodactylus scyllarus) is a brightly coloured green, orange and blue crustacean with two folded club-shaped raptorial appendages under its head."
+  },
+  {
+   "claim": "A saddle-shaped spring in each appendage stores energy and a latch releases it, like a crossbow (Patek et al. 2004, Nature)."
+  },
+  {
+   "claim": "The club strikes at peak speeds of about 14 to 23 metres per second (Patek et al. 2004)."
+  },
+  {
+   "claim": "The strike makes cavitation bubbles that collapse and hit the prey a second time (Patek and Caldwell 2005)."
+  },
+  {
+   "claim": "Peacock mantis shrimp smash snails, crabs and clams to eat them."
+  }
+ ],
+ "spoken": {
+  "23": "twenty-three",
+  "club-like": "club like",
+  "spring-loaded": "spring loaded"
+ },
+ "do_not_show": [
+  "a pink cooked prawn or a lobster instead of the colourful peacock mantis shrimp",
+  "boxing gloves, human fists or a cartoon face on the animal",
+  "text, numbers or symbols",
+  "a crossbow weapon held by a person"
+ ]
+}

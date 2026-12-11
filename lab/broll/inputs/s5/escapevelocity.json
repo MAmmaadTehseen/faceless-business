@@ -1,0 +1,44 @@
+{
+ "id": "escapevelocity-2026-12-11-lab-anim-apollo13",
+ "channel": "escapevelocity",
+ "title": "How Far Have Humans Ever Travelled From Earth? 🚀 #space",
+ "topic": "Apollo 13: the farthest humans have flown",
+ "narration": [
+  "How far from Earth have humans ever travelled?",
+  "In April 1970, Apollo 13 was flying to the Moon.",
+  "Nearly 56 hours in, an oxygen tank ruptured.",
+  "The crew used the lunar module as a lifeboat.",
+  "They looped around the far side of the Moon without landing.",
+  "That swing took them 400,171 kilometres from Earth, still the human record."
+ ],
+ "facts": [
+  {
+   "claim": "Apollo 13 launched on April 11, 1970, on a Saturn V rocket, with Jim Lovell, Jack Swigert and Fred Haise, bound for a Moon landing."
+  },
+  {
+   "claim": "About 55 hours 54 minutes into the flight, an oxygen tank in the service module (a silver cylinder behind the cone-shaped command module) ruptured and blew off a side panel."
+  },
+  {
+   "claim": "The crew used the lunar module Aquarius, still docked to the command module, as a lifeboat."
+  },
+  {
+   "claim": "Apollo 13 swung around the far side of the Moon on a free-return path and never landed."
+  },
+  {
+   "claim": "At its farthest it was about 400,171 kilometres from Earth, still the record distance for humans."
+  }
+ ],
+ "spoken": {
+  "Apollo 13": "Apollo thirteen",
+  "April 1970": "April nineteen seventy",
+  "56": "fifty-six",
+  "400,171": "four hundred thousand, one hundred and seventy-one"
+ },
+ "do_not_show": [
+  "the lunar module standing on, landing on, or resting on the Moon's surface (Apollo 13 never landed)",
+  "astronauts on the Moon's surface or a flag on the Moon",
+  "an invented spacecraft, a satellite or space station with solar panels (the Apollo craft have no solar panels)",
+  "the Space Shuttle or a modern rocket instead of the Saturn V",
+  "realistic faces of Lovell, Swigert or Haise (show helmets with visors down, hands, or backs)"
+ ]
+}

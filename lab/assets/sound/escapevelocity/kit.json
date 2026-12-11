@@ -1,0 +1,126 @@
+[
+ {
+  "name": "transition_deep_whoosh",
+  "role": "transition",
+  "status": "ok",
+  "file": "transition_deep_whoosh.ogg",
+  "z": 3.04,
+  "source": {
+   "source": "earshot",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "request": "a deep heavy low whoosh, 0.9 s"
+  }
+ },
+ {
+  "name": "transition_air_sweep",
+  "role": "transition",
+  "status": "ok",
+  "file": "transition_air_sweep.ogg",
+  "z": 3.36,
+  "source": {
+   "source": "earshot",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "request": "a dark airy whoosh sweeping past, 1.2 s"
+  }
+ },
+ {
+  "name": "transition_flyby",
+  "role": "transition",
+  "status": "ok",
+  "file": "transition_flyby.ogg",
+  "z": 2.65,
+  "source": {
+   "source": "earshot",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "request": "a jet flying past far away, 1.5 s"
+  }
+ },
+ {
+  "name": "hit_sub_impact",
+  "role": "hit",
+  "status": "ok",
+  "file": "hit_sub_impact.ogg",
+  "z": 3.59,
+  "source": {
+   "source": "earshot",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "request": "a deep heavy boom impact"
+  }
+ },
+ {
+  "name": "hit_far_explosion",
+  "role": "hit",
+  "status": "ok",
+  "file": "hit_far_explosion.ogg",
+  "z": 3.12,
+  "source": {
+   "source": "earshot",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "request": "a distant explosion, far away"
+  }
+ },
+ {
+  "name": "bed_low_drone",
+  "role": "bed",
+  "status": "ok",
+  "file": "bed_low_drone.ogg",
+  "z": 3.14,
+  "source": {
+   "source": "earshot",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "request": "a low dark ominous drone, loop"
+  }
+ },
+ {
+  "name": "bed_sub_rumble",
+  "role": "bed",
+  "status": "ok",
+  "file": "bed_sub_rumble.ogg",
+  "z": 3.12,
+  "source": {
+   "source": "openverse",
+   "title": "Low Rumble",
+   "creator": "RobertWulfman",
+   "landing_url": "https://freesound.org/people/RobertWulfman/sounds/220841",
+   "licence_short": "CC0 1.0"
+  }
+ },
+ {
+  "name": "foley_radio_beep",
+  "role": "foley",
+  "status": "ok",
+  "file": "foley_radio_beep.ogg",
+  "z": 4.02,
+  "source": {
+   "source": "openverse",
+   "title": "Outro Quindar Tone",
+   "creator": "scy.wav",
+   "landing_url": "https://freesound.org/people/scy.wav/sounds/721525",
+   "licence_short": "CC0 1.0"
+  }
+ },
+ {
+  "name": "foley_radio_static",
+  "role": "foley",
+  "status": "ok",
+  "file": "foley_radio_static.ogg",
+  "z": 3.85,
+  "source": {
+   "source": "earshot",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "request": "a burst of radio static, 1.5 s"
+  }
+ },
+ {
+  "name": "foley_rocket_rumble",
+  "role": "foley",
+  "status": "ok",
+  "file": "foley_rocket_rumble.ogg",
+  "z": 4.25,
+  "source": {
+   "source": "earshot",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "request": "a rocket launch, 4 s"
+  }
+ }
+]

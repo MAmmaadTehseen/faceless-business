@@ -10,7 +10,7 @@ permissions:
   actions: read
 jobs:
   voices:
-    if: ${{ !contains(github.event.head_commit.message, '[score-from:') && !contains(github.event.head_commit.message, '[anim-only]') && !contains(github.event.head_commit.message, '[voices4]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[anim5]') && !contains(github.event.head_commit.message, '[score-from:') && !contains(github.event.head_commit.message, '[anim-only]') && !contains(github.event.head_commit.message, '[voices4]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     continue-on-error: true
@@ -47,7 +47,7 @@ jobs:
     # "Ears" (Claude cannot hear): Gemini audio judge (free tier), UTMOSv2 MOS, Audiobox Aesthetics, an AI-voice detector,
     # faster-whisper accuracy/pace, pitch variation. No single signal decides; the owner listens to the top ones.
     needs: voices
-    if: ${{ always() && !contains(github.event.head_commit.message, '[anim-only]') && !contains(github.event.head_commit.message, '[voices4]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[anim5]') && always() && !contains(github.event.head_commit.message, '[anim-only]') && !contains(github.event.head_commit.message, '[voices4]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -81,7 +81,7 @@ jobs:
         with: { name: voice-scores, path: "out/voices/scores.*", retention-days: 14 }
 
   broll:
-    if: ${{ !contains(github.event.head_commit.message, '[voices-only]') && !contains(github.event.head_commit.message, '[anim-only]') && !contains(github.event.head_commit.message, '[voices4]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[anim5]') && !contains(github.event.head_commit.message, '[voices-only]') && !contains(github.event.head_commit.message, '[anim-only]') && !contains(github.event.head_commit.message, '[voices4]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
@@ -126,7 +126,7 @@ jobs:
   anim:
     # Animation only (LunaRoute images + depth parallax). Sprint 4: LuxTTS storyteller narrator (Kokoro fallback).
     # Samples only, nothing posted.
-    if: ${{ !contains(github.event.head_commit.message, '[voices-only]') && !contains(github.event.head_commit.message, '[score-from:') && !contains(github.event.head_commit.message, '[voices4]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[anim5]') && !contains(github.event.head_commit.message, '[voices-only]') && !contains(github.event.head_commit.message, '[score-from:') && !contains(github.event.head_commit.message, '[voices4]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
@@ -190,7 +190,7 @@ jobs:
 
   voices4-design:
     # Round 4: designed voices (Qwen VoiceDesign) + directed CustomVoice. Refs feed the clone engines below.
-    if: ${{ contains(github.event.head_commit.message, '[voices4]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[anim5]') && contains(github.event.head_commit.message, '[voices4]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env: { HF_HOME: "${{ github.workspace }}/.hf" }
@@ -209,7 +209,7 @@ jobs:
 
   voices4-clone:
     needs: voices4-design
-    if: ${{ contains(github.event.head_commit.message, '[voices4]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[anim5]') && contains(github.event.head_commit.message, '[voices4]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     continue-on-error: true
@@ -245,7 +245,7 @@ jobs:
 
   voices4-score:
     needs: [voices4-design, voices4-clone]
-    if: ${{ always() && contains(github.event.head_commit.message, '[voices4]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[anim5]') && always() && contains(github.event.head_commit.message, '[voices4]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:

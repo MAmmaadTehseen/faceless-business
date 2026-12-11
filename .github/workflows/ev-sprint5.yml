@@ -1,0 +1,84 @@
+name: ev-sprint5
+# Sprint 5 (2026-12-11): AI-picture explain Shorts, one sample per explain channel. Samples only: NOTHING is posted, no
+# database is touched, LunaRoute free models only (no Claude key in this job). Runs on push when the commit message
+# carries [anim5]; [only:a,b] limits the matrix (e.g. [only:escapevelocity,islamheritage]).
+on:
+  push:
+    branches: ["claude/ev-sprint"]
+permissions:
+  contents: read
+jobs:
+  anim5:
+    if: ${{ contains(github.event.head_commit.message, '[anim5]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        input: [escapevelocity, worldinnumbers, howitworksdrawn, hiddenpowers, whereitallbegan, islamheritage]
+    env:
+      LUNAROUTE_API_KEY: ${{ secrets.LUNAROUTE_API_KEY }}
+      LUNAROUTE_BASE_URL: ${{ vars.LUNAROUTE_BASE_URL || 'https://gw.lunaroute.com' }}
+      HF_HOME: ${{ github.workspace }}/.hf
+      PYTHON_DOTENV_DISABLED: "1"
+      MSG: ${{ github.event.head_commit.message }}
+    steps:
+      - name: Selected?
+        run: |
+          if printf '%s' "$MSG" | grep -q '\[only:' && ! printf '%s' "$MSG" | grep -o '\[only:[^]]*\]' | grep -q "${{ matrix.input }}"; then
+            echo "SKIP=1" >> "$GITHUB_ENV"; fi
+      - uses: actions/checkout@v4
+        if: env.SKIP != '1'
+      - uses: actions/setup-python@v5
+        if: env.SKIP != '1'
+        with: { python-version: "3.12", cache: pip }
+      - uses: actions/setup-node@v4
+        if: env.SKIP != '1'
+        with: { node-version: "22", cache: npm, cache-dependency-path: motion/package-lock.json }
+      - if: env.SKIP != '1'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core espeak-ng >/dev/null
+      - name: Python packages
+        if: env.SKIP != '1'
+        run: |
+          pip install -q -r requirements.txt
+          pip install -q torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          pip install -q transformers faster-whisper opencv-python-headless scipy soundfile kokoro misaki
+      - name: LuxTTS narrator in its own venv (make_anim falls back to Kokoro if this fails)
+        if: env.SKIP != '1'
+        continue-on-error: true
+        run: |
+          git clone --depth 1 https://github.com/ysharma3501/LuxTTS /tmp/LuxTTS
+          python -m venv /tmp/luxenv
+          /tmp/luxenv/bin/pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          /tmp/luxenv/bin/pip install -q -r /tmp/LuxTTS/requirements.txt soundfile
+          /tmp/luxenv/bin/pip install -q --force-reinstall --no-deps torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+      - uses: actions/cache@v4
+        if: env.SKIP != '1'
+        with: { path: .hf, key: anim-hf-v2 }
+      - name: Remotion
+        if: env.SKIP != '1'
+        working-directory: motion
+        run: npm ci && npx remotion browser ensure
+      - name: Render
+        if: env.SKIP != '1'
+        run: |
+          START=$(date +%s)
+          python lab/broll/make_anim.py --input lab/broll/inputs/s5/${{ matrix.input }}.json --out lab/out/s5-${{ matrix.input }}
+          echo "{\"job_render_min\": $(( ($(date +%s) - START) / 60 ))}" > lab/out/s5-${{ matrix.input }}/job_time.json
+      - uses: actions/upload-artifact@v4
+        if: always() && env.SKIP != '1'
+        with:
+          name: "s5-${{ matrix.input }}"
+          retention-days: 14
+          path: |
+            lab/out/s5-${{ matrix.input }}/final.mp4
+            lab/out/s5-${{ matrix.input }}/sheet.jpg
+            lab/out/s5-${{ matrix.input }}/report.json
+            lab/out/s5-${{ matrix.input }}/plan.json
+            lab/out/s5-${{ matrix.input }}/costs.json
+            lab/out/s5-${{ matrix.input }}/timings.json
+            lab/out/s5-${{ matrix.input }}/job_time.json
+            lab/out/s5-${{ matrix.input }}/voice_model.txt
+            lab/out/s5-${{ matrix.input }}/lux_error.txt
+            lab/out/s5-${{ matrix.input }}/img/*.png

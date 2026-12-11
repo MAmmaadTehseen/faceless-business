@@ -15,6 +15,20 @@ image prompt carries both; the check describes first, answers the checks, and th
 and judge errors; inputs carry `screen_question` (shown from frame 0), `spoken` forms and `do_not_show`; no end
 card by default (loop ending); cuts are a sharp punch-in (no blur/flash); every frame is scanned for blank/soft frames.
 
+Sprint 5 (2026-12-11, owner: this AI-picture style = ~20% of explain Shorts):
+  facts   a `cast` of every real thing that may appear (looks + yes/no rules, e.g. "lunar module standing on a surface?"
+          -> no); input `cast` or one anim_cast step. Every image prompt carries the subject's real looks; the BLIND
+          check names the main subject from the cast (a made-up craft = "other" = redraw), answers every cast rule
+          (yes/no/absent) and flags any thing that matches no cast item. Real named people: hands/back/silhouette only.
+  motion  the plan picks a move that ACTS the verb (impact, rise, fall, orbit, spin, push...) and particles
+          (sparks, dust, bubbles, steam ...); animate.py moves are ~2x stronger; prompts ask for the action mid-motion.
+  hooks   (growth sprint A) first sentence = the spoken question, shown big from frame 0 until it is said (>= 2 s);
+          no callout before its word is spoken and none in the question; 45-65 words, 15-28 s (voice speed is
+          refitted); 4-word follow line + compact 0.5 s end card; tight loop tail.
+  sound   per-channel kit (lab/assets/sound/<channel>, from claude/sound-sprint: earshot renders + Openverse CC0/PDM):
+          bed under the voice, kit transitions on sentence cuts, kit hits on callouts, plan-picked foley. Islam
+          Heritage uses its natural-only kit and never the synthetic SFX.
+
 Usage: python lab/broll/make_anim.py --input lab/broll/inputs/ev1.json --out lab/out/anim-ev1
 """
 from __future__ import annotations
@@ -58,6 +72,13 @@ def accent(channel: str) -> str:
 
 
 BANNED_CALLOUTS = {"FOLLOW", "SUBSCRIBE", "LIKE", "COMMENT", "SHARE"}
+# growth sprint A (lab/explain/daily.py CTA): the spoken follow line is at most 4 words so the end loops into the hook
+CTA = {"worldinnumbers": "Follow for daily comparisons.", "howitworksdrawn": "Follow for daily explainers.",
+       "hiddenpowers": "Follow for hidden powers.", "whereitallbegan": "Follow for daily origins.",
+       "islamheritage": "Follow for Islamic heritage.", "escapevelocity": "Follow for daily space."}
+WORDS = (45, 65)        # growth sprint A: 45-65 words, 15-28 s
+SECONDS = (15.0, 28.0)
+SOUND = LAB / "assets/sound"
 
 VOICE_PROMPT = ("# AUDIO PROFILE: A documentary narrator in his thirties, telling a friend an amazing true story.\n"
                 "## THE SCENE: A quiet studio. He is genuinely fascinated by space history and it shows.\n"
@@ -67,13 +88,25 @@ VOICE_PROMPT = ("# AUDIO PROFILE: A documentary narrator in his thirties, tellin
 
 PLAN_SCHEMA = {"type": "object", "required": ["sentences"], "properties": {
     "sentences": {"type": "array", "items": {"type": "object", "required": ["shots"], "properties": {
-        "shots": {"type": "array", "items": {"type": "object", "required": ["prompt", "key_fact", "must_not_show", "checks"],
+        "shots": {"type": "array", "items": {"type": "object", "required": ["prompt", "key_fact", "must_not_show", "checks",
+                                                                             "subject", "motion"],
                                              "properties": {
             "prompt": {"type": "string", "minLength": 20}, "key_fact": {"type": "string", "minLength": 8},
+            "subject": {"type": "string"}, "action": {"type": "string"},
+            "motion": {"type": "string", "enum": list(animate.ACT_MOVES)},
+            "fx": {"type": "string", "enum": list(animate.FX)},
             "must_not_show": {"type": "string", "minLength": 4},
             "checks": {"type": "array", "items": {"type": "object", "required": ["q", "expect"], "properties": {
                 "q": {"type": "string", "minLength": 8}, "expect": {"type": "string", "enum": ["yes", "no"]}}}}}}},
-        "callout": {"type": "string"}, "callout_word": {"type": "string"}}}}}}
+        "callout": {"type": "string"}, "callout_word": {"type": "string"}, "foley": {"type": "string"}}}},
+    "bed": {"type": "string"}}}
+
+CAST_SCHEMA = {"type": "object", "required": ["cast"], "properties": {"cast": {"type": "array", "items": {
+    "type": "object", "required": ["id", "name", "looks", "rules"], "properties": {
+        "id": {"type": "string", "minLength": 1}, "name": {"type": "string", "minLength": 2},
+        "looks": {"type": "string", "minLength": 15}, "real_person": {"type": "boolean"},
+        "rules": {"type": "array", "items": {"type": "object", "required": ["q", "expect"], "properties": {
+            "q": {"type": "string", "minLength": 8}, "expect": {"type": "string", "enum": ["yes", "no"]}}}}}}}}}
 
 CHECK_SCHEMA = {"type": "object", "required": ["tiles"], "properties": {
     "tiles": {"type": "array", "items": {"type": "object", "required": ["tile", "ok"], "properties": {
@@ -249,17 +282,58 @@ def timings_from_whisper(sentences: list[str], v24: np.ndarray) -> list[dict]:
 
 
 # ------------------------------------------------------------------ plan, draw, check
-def plan(cli: Client, d: dict, timings: list[dict]) -> dict:
+def cast_step(cli: Client, d: dict) -> list[dict]:
+    """Every real thing (vehicle, machine, animal, building, place, named person, object) the pictures may show, with
+    how it REALLY looks and yes/no rules a blind reviewer can check (Sprint 5). Input `cast` wins (no call)."""
+    if d.get("cast"):
+        return d["cast"]
+    facts = "\n".join(f"- {f['claim']}" for f in d.get("facts", []))
+    dns = "\n".join(f"- {x}" for x in d.get("do_not_show", [])) or "- (none listed)"
+    prompt = f"""An animated vertical Short "{d['title']}" will be drawn by an image model, one picture per moment.
+Narration: {' '.join(d['narration'])}
+Verified facts:
+{facts}
+Known wrong pictures for this story:
+{dns}
+
+List the CAST: every real thing the pictures will need to show (3-8 items): vehicles, spacecraft, machines, animals,
+buildings, places, tools, and any named real person. For each:
+- `id`: one capital letter (A, B, C ...);
+- `name`: what it is, exactly (e.g. "Apollo lunar module 'Aquarius'", "peacock mantis shrimp", "Great Mosque of Djenne");
+- `looks`: 20-45 words describing how it REALLY looks (shape, colours, materials, parts, size, era) so an image model
+  draws the real thing and a reviewer can recognise it (e.g. "squat gold-foil-wrapped descent stage on four thin
+  spider legs with round footpads, grey angular ascent stage with a triangular window on top");
+- `real_person`: true for a real, named person (never drawn with a visible face);
+- `rules`: 1-3 yes/no questions a reviewer answers by LOOKING at a picture that shows this thing, with the answer it
+  must have (`expect`), catching the wrong versions image models draw: the wrong state (e.g. {{"q": "Is the lunar
+  module standing on or touching any ground or surface?", "expect": "no"}} when it never landed), the wrong era,
+  the wrong shape or parts, a face on a real person ({{"q": "Is this person's face visible?", "expect": "no"}}).
+  Questions are neutral and never contain their answer.
+Return JSON only: {{"cast": [{{"id": "A", "name": "...", "looks": "...", "real_person": false, "rules": [{{"q": "...", "expect": "no"}}]}}]}}"""
+    return cli.json_step("anim_cast", prompt, CAST_SCHEMA, max_tokens=4000)["cast"]
+
+
+def cast_text(cast: list[dict]) -> str:
+    return "\n".join(f"{c['id']}. {c['name']}: {c['looks']}" + (" (real person: never show the face)" if c.get("real_person")
+                                                             else "") for c in cast)
+
+
+def plan(cli: Client, d: dict, timings: list[dict], cast: list[dict], kit: dict | None = None) -> dict:
     lines = []
     for i, t in enumerate(timings):
         nxt = timings[i + 1]["start"] if i + 1 < len(timings) else t["end"] + 0.6
-        n = max(1, min(3, round((nxt - t["start"]) / 2.0)))
+        n = max(1, min(3, round((nxt - t["start"]) / 1.9)))
         lines.append(f"{i + 1}. ({n} shots) {t['text']}")
     facts = "\n".join(f"- {f['claim']}" for f in d.get("facts", []))
     dns = "\n".join(f"- {x}" for x in d.get("do_not_show", [])) or "- (none listed)"
+    foley = [x["name"] for x in (kit or {}).get("foley", [])]
+    beds = [x["name"] for x in (kit or {}).get("bed", [])]
+    sound = (f"\nSOUND: `bed`: the background ambience for the whole Short, one of {beds}. Per sentence `foley`: one of "
+             f"{foley} when that sound is really part of what is shown in that sentence, else \"\".") if beds else ""
     prompt = f"""You are the art director of an ANIMATED vertical YouTube Short titled "{d['title']}".
 Every shot is one still image drawn by an image model in a stylised 3D-animation look (the style is added for you),
-then animated with a slow camera move. Narration, one line per sentence, with how many different shots it needs:
+then animated: a strong 2.5D camera move chosen by you (`motion`) plus optional particles (`fx`).
+Narration, one line per sentence, with how many different shots it needs:
 {chr(10).join(lines)}
 
 Verified facts (the pictures must never contradict them):
@@ -268,38 +342,49 @@ Verified facts (the pictures must never contradict them):
 Known wrong pictures for this story (NEVER describe these; image models draw them by default):
 {dns}
 
-REAL PEOPLE: never show the face of a real, named person (scientist, astronaut, inventor, officer, ruler). Show their
-hands at work, a silhouette against a window, the back of their head, a helmet with the visor down, or the object
-they made. Never show any clearly visible human face at all; people appear only from behind, as silhouettes, as hands,
-or far away. The image model also tends to swap the subject for a human (e.g. a ballerina for a "dancing" bee):
-always name the real subject explicitly.
-HISTORY: the right era, vehicle, clothing and place for the exact moment the narrator describes; say what really
-happened in plain words (e.g. "docked to the command module, in space, far above the Moon") instead of leaving it open.
+CAST (the only real things that may appear; `subject` of every shot is one of these ids, or "none" for a scene with
+no cast member such as a landscape or a hand-held everyday object):
+{cast_text(cast)}
 
-For each shot write `prompt`: one concrete scene description (25-60 words) of exactly what the narrator says at that
-moment: the real subject (animal, machine, place, object, event), its correct anatomy/shape/era, where the camera
-is, the lighting, and clear foreground, midground and background layers (depth makes the camera move look real).
-Be scientifically and historically accurate; when the narration describes a process or mechanism, show a clear
-cut-away or close-up of exactly that step. Things that only orbit never land; a star is a glowing sphere, never a
-five-pointed shape; animals have their real anatomy. Never draw symbols, icons, emoji, diagrams with labels or text.
-`key_fact`: one plain sentence of the fact this shot must get right (what really happened / correct shape or era).
-`must_not_show`: the most likely wrong thing in that shot (take it from the known wrong pictures when one applies).
-`checks`: 2-4 yes/no questions a strict reviewer answers by LOOKING at the finished picture WITHOUT being told what
-it should show, each with the answer it must have (`expect`), covering the key fact and the must-not-show. Each
-question asks about ONE visible thing in neutral words and never contains the answer (bad: "Is the lunar module
-shown docked in space, not on the Moon?"; good: {{"q": "Is any spacecraft resting on ground or a surface?",
-"expect": "no"}}, {{"q": "Is the animal on the honeycomb an insect?", "expect": "yes"}}, {{"q": "Is any human
-face visible?", "expect": "no"}}).
-SHAPES: never turn a shape or number word into a literal object (no honeycomb built in the shape of an "8", no
-giant S-shaped sculpture); show the real thing doing it (the bee's path is implied by its pose and the bees around it).
-IN SPACE: a craft that is in space must be described with black starry space all around and BELOW it and nothing
-under it (image models put spacecraft on the ground by default).
-Consecutive shots must differ (different subject, angle or distance). Never ask for text, logos or faces.
-For each sentence also give `callout`: 1-3 words shown big when said, the key NUMBER with unit or a NAME exactly as
-in the sentence (empty when none; never a call to action like follow/subscribe), and `callout_word`: the spoken word where it pops.
-Return JSON only: {{"sentences": [{{"shots": [{{"prompt": "...", "key_fact": "...", "must_not_show": "...",
-"checks": [{{"q": "...", "expect": "no"}}]}}], "callout": "...", "callout_word": "..."}}]}}
+ACT IT OUT (owner rule: what is said must be acted on screen): every shot shows the narrated thing HAPPENING, caught
+mid-action: people or animals doing the verb (hands pressing wet mud onto a wall, a claw-like club striking a shell,
+a rocket lifting off on a column of flame, steam rising from a bowl), never a posed product shot or an idle object.
+Write the action in `action` (5-12 words) and choose `motion` to act it: impact (a hit, burst, explosion, strike),
+rise (launch, lift, grow), fall (drop, splash, sink), orbit_left/orbit_right (go around, travel past), spin (turn,
+rotate, gears), push_in (focus on a detail, discovery), pull_back (reveal scale, how big/many), crane_up/crane_down
+(tall things, heights, depths), drift (calm moments). `fx`: particles that belong in the scene (sparks, embers,
+smoke, steam, dust, debris, bubbles, spray, rain, snow, sand, pollen, stars for open space) or none.
+THE QUESTION: sentence 1 is the spoken question. Its shot shows the subject in a way that makes you want the answer,
+and NEVER shows the answer (no result, no numbers, no finished outcome). Later shots may show the answer only in the
+sentence that says it.
+REAL PEOPLE: never show the face of a real, named person. Show their hands at work, a silhouette against a window,
+the back of their head, a helmet with the visor down, or the object they made. Never show any clearly visible human
+face at all; people appear only from behind, as silhouettes, as hands, or far away. Name the real subject explicitly
+(image models swap a "dancing" bee for a ballerina).
+HISTORY: the right era, vehicle, clothing and place for the exact moment; say what really happened in plain words
+(e.g. "docked to the command module, in space, far above the Moon").
+
+For each shot write `prompt`: one concrete scene (25-60 words) of exactly what the narrator says at that moment:
+the real subject from the cast described with its real looks, the action mid-motion, where the camera is, the
+lighting, and clear foreground, midground and background layers (depth makes the camera move look real).
+Scientifically and historically accurate; a mechanism is a clear cut-away or close-up of exactly that step. Things
+that only orbit never land; a star is a glowing sphere; animals have their real anatomy. Never draw symbols, icons,
+emoji, diagrams with labels or text.
+`key_fact`: one plain sentence of the fact this shot must get right. `must_not_show`: the most likely wrong thing.
+`checks`: 2-4 yes/no questions a strict reviewer answers by LOOKING at the picture WITHOUT being told what it should
+show, each with `expect`, covering the key fact and the must-not-show; neutral, never containing the answer (good:
+{{"q": "Is any spacecraft resting on ground or a surface?", "expect": "no"}}).
+SHAPES: never turn a shape or number word into a literal object. IN SPACE: a craft in space has black starry space
+all around and BELOW it and nothing under it.
+Consecutive shots must differ (subject, angle or distance) and use different `motion`. Never ask for text or faces.
+For each sentence also give `callout`: 1-3 words shown big when said, the key NUMBER with unit or a NAME exactly as in
+the sentence (empty for sentence 1 and the follow line; never a call to action), and `callout_word`: the spoken word
+where it pops (the number word itself).{sound}
+Return JSON only: {{"sentences": [{{"shots": [{{"prompt": "...", "subject": "A", "action": "...", "motion": "impact",
+"fx": "sparks", "key_fact": "...", "must_not_show": "...", "checks": [{{"q": "...", "expect": "no"}}]}}],
+"callout": "...", "callout_word": "...", "foley": ""}}], "bed": "..."}}
 with exactly {len(timings)} sentences."""
+    ids = {c["id"] for c in cast} | {"none"}
 
     def check(o):
         errs = [] if len(o["sentences"]) == len(timings) else [f"need {len(timings)} sentences"]
@@ -309,8 +394,10 @@ with exactly {len(timings)} sentences."""
             for j, x in enumerate(s["shots"]):
                 if len(x["checks"]) < 2:
                     errs.append(f"sentence {i + 1} shot {j + 1}: give 2-4 checks")
+                if x.get("subject") not in ids:
+                    errs.append(f"sentence {i + 1} shot {j + 1}: subject must be one of {sorted(ids)}")
         return errs
-    return cli.json_step("anim_plan", prompt, PLAN_SCHEMA, max_tokens=9000, check=check)
+    return cli.json_step("anim_plan", prompt, PLAN_SCHEMA, max_tokens=12000, check=check)
 
 
 def contact_sheet(tiles: list[Path], labels: list[str], dst: Path) -> Path:
@@ -333,14 +420,23 @@ def contact_sheet(tiles: list[Path], labels: list[str], dst: Path) -> Path:
 
 ONE_SCHEMA = {"type": "object", "required": ["seen", "face", "answers", "ok"], "properties": {
     "seen": {"type": "string", "minLength": 20}, "face": {"type": "boolean"},
+    "main": {"type": "string"}, "unknown_thing": {"type": "boolean"},
     "answers": {"type": "array", "items": {"type": "object", "required": ["n", "answer"], "properties": {
-        "n": {"type": "number"}, "answer": {"type": "string", "enum": ["yes", "no"]}}}},
+        "n": {"type": "number"}, "answer": {"type": "string", "enum": ["yes", "no", "absent"]}}}},
     "ok": {"type": "boolean"}, "problem": {"type": "string"}, "fix": {"type": "string"}}}
 
 
 def image_prompt(s: dict) -> str:
-    """What the image model gets: the scene plus the shot's key fact and do-not-show note (Sprint 4)."""
+    """What the image model gets: the scene plus the subject's real looks (cast), the action, the shot's key fact and
+    do-not-show note (Sprint 4 + 5)."""
     p = s["prompt"].rstrip(". ")
+    c = s.get("cast_item")
+    if c:
+        p += f". The {c['name']} looks exactly like this: {c['looks'].rstrip('. ')}"
+        if c.get("real_person"):
+            p += "; seen only from behind, as a silhouette or as hands, face never visible"
+    if s.get("action"):
+        p += f". Caught mid-action: {s['action'].rstrip('. ')}, dynamic, with motion in the scene"
     if s.get("key_fact"):
         p += f". Accuracy: {s['key_fact'].rstrip('. ')}"
     if s.get("must_not_show"):
@@ -348,16 +444,26 @@ def image_prompt(s: dict) -> str:
     return p
 
 
-def check_one(cli: Client, d: dict, s: dict) -> dict:
+def check_one(cli: Client, d: dict, s: dict, cast: list[dict] | None = None) -> dict:
     """One picture at full detail. Sprint 4: the judge first describes what it SEES, answers the plan's yes/no
     questions, and says whether any face is visible; the code (not the judge's own ok) fails the picture on any wrong
-    answer, a missing answer, or a face. A judge error fails the picture (it is redrawn), never passes it."""
+    answer, a missing answer, or a face. A judge error fails the picture (it is redrawn), never passes it.
+    Sprint 5: the BLIND pass also names the main subject from the cast (wrong or made-up craft = fail), answers every
+    cast rule (yes/no/absent; anything but the expected answer or 'absent' fails) and reports any vehicle, machine,
+    animal or building that matches no cast item (a made-up spacecraft fails)."""
+    cast = cast or []
     small = s["img"].with_suffix(".check.jpg")
     Image.open(s["img"]).convert("RGB").resize((576, 1008)).save(small, quality=88)
     facts = "\n".join(f"- {f['claim']}" for f in d.get("facts", []))
     dns = "\n".join(f"- {x}" for x in d.get("do_not_show", [])) or "- (none listed)"
-    checks = s.get("checks") or []
+    checks = list(s.get("checks") or [])
+    n_shot = len(checks)
+    for c in cast:      # cast rules: "If <thing> is in the picture: <question>" (absent = fine)
+        for r in c.get("rules", []):
+            checks.append({"q": f"If a {c['name']} ({c['id']}) is in the picture: {r['q']}", "expect": r["expect"],
+                           "cast": c["id"]})
     qs = "\n".join(f"{n + 1}. {c['q']}" for n, c in enumerate(checks)) or "(none)"
+    roster = cast_text(cast) or "(none)"
     prompt = f"""You are a strict fact-checker for one picture in an animated Short "{d['title']}".
 The full narration: {' '.join(d['narration'])}
 The narrator is saying, while this picture is on screen: "{s['sentence']}"
@@ -371,7 +477,8 @@ It must NOT show: {s.get('must_not_show', '')}
 Step 1, `seen`: describe plainly what is actually in the picture (main subject, what it is doing, where it is: in
 space / on a surface / in water / indoors; any vehicle and whether it stands on the ground; any people, what they
 wear, whether their faces are visible; any text or symbols). Describe, do not assume it matches the plan.
-Step 2, `answers`: answer each question from what you SEE, by number:
+Step 2, `answers`: answer each question from what you SEE, by number (yes / no / absent when the question is about
+something that is not in the picture):
 {qs}
 Step 3, `face`: true if any human face is clearly visible (eyes, nose or mouth recognisable), whoever it is.
 Step 4, `ok`: false if ANY of these is true:
@@ -386,22 +493,32 @@ Otherwise ok=true (stylised 3D animation is the intended look). When ok=false gi
 corrected scene description of 25-60 words that avoids the problem and states what really happened.
 Return JSON only: {{"seen": "...", "answers": [{{"n": 1, "answer": "yes"}}], "face": false, "ok": true, "problem": "...", "fix": "..."}}"""
     # Pass A, BLIND (Sprint 4 run 2): told what a picture "must" show, the judge saw a landed lunar module as "docked
-    # in space". So it first sees only the picture and neutral questions, with no narration or intended content.
+    # in space". So it first sees only the picture, the cast roster and neutral questions, never the intended content.
     blind_prompt = f"""Look at this picture and report only what is visibly there. You are not told what it is meant
 to show; do not guess a story.
-`seen`: describe plainly the main subject, what it rests on or floats in (ground / a planet or moon surface / water /
-empty space with nothing below it / indoors), any people and whether faces are visible, any text or symbols.
-`answers`: answer each question strictly from what you see, by number:
+`seen`: describe plainly the main subject (its shape, colours, parts), what it rests on or floats in (ground / a planet
+or moon surface / water / empty space with nothing below it / indoors), any people and whether faces are visible, any
+text or symbols.
+These are the only real things this video may show, with how each REALLY looks:
+{roster}
+`main`: the id of the listed thing that the picture's main subject IS (it must match that description in shape and
+parts, not just the kind of thing), "other" if the main subject is a vehicle, machine, animal, building or person
+that matches none of them (for example an invented spacecraft), or "none" if the picture has no such main subject
+(a landscape, sky, an everyday object, hands).
+`unknown_thing`: true if ANY vehicle, spacecraft, machine, animal or building in the picture matches none of the
+descriptions above (an invented or wrong craft counts; people, sky, planets, ground and plain everyday objects do not).
+`answers`: answer each question strictly from what you see, by number (yes / no / absent when it asks about a thing
+that is not in the picture):
 {qs}
 `face`: true if any human face is clearly visible (eyes, nose or mouth recognisable).
 `ok`: false if the picture shows text, letters, symbols, a deformed or garbled subject, or is blurry; else true.
-Return JSON only: {{"seen": "...", "answers": [{{"n": 1, "answer": "yes"}}], "face": false, "ok": true, "problem": "..."}}"""
+Return JSON only: {{"seen": "...", "main": "A", "unknown_thing": false, "answers": [{{"n": 1, "answer": "yes"}}], "face": false, "ok": true, "problem": "..."}}"""
 
     def ask(p):
         last = ""
         for _ in range(2):
             try:
-                return cli.json_step("anim_check", p, ONE_SCHEMA, images=[small], max_tokens=1200), ""
+                return cli.json_step("anim_check", p, ONE_SCHEMA, images=[small], max_tokens=1500), ""
             except Exception as e:
                 last = str(e)[:120]
                 time.sleep(15)
@@ -416,29 +533,45 @@ Return JSON only: {{"seen": "...", "answers": [{{"n": 1, "answer": "yes"}}], "fa
     v["blind"] = b
     got = {int(a["n"]): a["answer"] for a in v.get("answers", [])}
     gotb = {int(a["n"]): a["answer"] for a in b.get("answers", [])}
-    wrong = [c for n, c in enumerate(checks) if got.get(n + 1) != c["expect"] or gotb.get(n + 1) != c["expect"]]
+
+    def fine(n, c, ans):
+        a = ans.get(n + 1)
+        if n >= n_shot:                       # cast rule: the expected answer, or the thing is absent
+            return a in (c["expect"], "absent")
+        return a == c["expect"] or (c["expect"] == "no" and a == "absent")
+    wrong = [(n, c) for n, c in enumerate(checks) if not fine(n, c, got) or not fine(n, c, gotb)]
     reasons = []
     if v.get("face") or b.get("face"):
         reasons.append("a human face is visible")
     if b.get("ok") is False:
         reasons.append("blind check: " + (b.get("problem") or "text/garbled/blurry"))
+    want = s.get("subject") or "none"
+    main = str(b.get("main") or "").strip().upper().rstrip(".")
+    item = s.get("cast_item")
+    if want != "none" and item and main != want.upper():
+        reasons.append(f"blind reviewer did not recognise the {item['name']} (saw main subject {main or '?'}: "
+                       f"{b.get('seen', '')[:140]})")
+    if b.get("unknown_thing"):
+        reasons.append("blind reviewer sees a vehicle/machine/animal/building that matches nothing real in this story")
     reasons += [f"'{c['q']}' should be {c['expect']}, judge saw {got.get(n + 1, 'no answer')}, "
-                f"blind saw {gotb.get(n + 1, 'no answer')}" for n, c in enumerate(checks) if c in wrong]
+                f"blind saw {gotb.get(n + 1, 'no answer')}" for n, c in wrong]
     if reasons:
         v["model_ok"] = v.get("ok")
         v["ok"] = False
-        v["problem"] = "; ".join(filter(None, [v.get("problem") if v.get("model_ok") is False else "", *reasons]))[:400]
-        if not v.get("fix"):
-            extra = " ".join(f"It must be clear that the answer to '{c['q']}' is {c['expect']}." for c in wrong)
-            if v.get("face") or b.get("face"):
-                extra += " Show people only from behind, as silhouettes or as hands."
-            v["fix"] = (s["prompt"] + " " + extra).strip()
+        v["problem"] = "; ".join(filter(None, [v.get("problem") if v.get("model_ok") is False else "", *reasons]))[:500]
+        extra = " ".join(f"It must be clear that the answer to '{c['q']}' is {c['expect']}." for _, c in wrong)
+        if item and (main != want.upper() or b.get("unknown_thing")):
+            extra += f" Draw the real {item['name']} exactly: {item['looks']}"
+        if v.get("face") or b.get("face"):
+            extra += " Show people only from behind, as silhouettes or as hands."
+        base = v.get("fix") if v.get("model_ok") is False and v.get("fix") else s["prompt"]
+        v["fix"] = (base + " " + extra).strip()
     return v
 
 
-def check_images(cli: Client, d: dict, shots: list[dict], out: Path, tag: str) -> list[dict]:
+def check_images(cli: Client, d: dict, shots: list[dict], out: Path, tag: str, cast: list[dict] | None = None) -> list[dict]:
     with ThreadPoolExecutor(max_workers=3) as pool:
-        return list(pool.map(lambda s: check_one(cli, d, s), shots))
+        return list(pool.map(lambda s: check_one(cli, d, s, cast), shots))
 
 
 def _unused_sheet_check(cli: Client, d: dict, shots: list[dict], out: Path, tag: str) -> list[dict]:
@@ -485,18 +618,100 @@ def soft_frames(video: Path, overlay_edges: list[int] | None = None) -> list[flo
     return bad[:60]
 
 
+# ------------------------------------------------------------------ sound kit (Sprint 5, from claude/sound-sprint)
+def load_kit(channel: str) -> dict:
+    """{role: [{name, path}]} from lab/assets/sound/<channel>/kit.json (empty dict when the channel has no kit)."""
+    f = SOUND / channel / "kit.json"
+    if not f.exists():
+        return {}
+    kit: dict = {}
+    for x in json.loads(f.read_text()):
+        if x.get("status") in ("ok", "weak") and (SOUND / channel / x["file"]).exists():
+            kit.setdefault(x["role"], []).append({"name": x["name"], "path": SOUND / channel / x["file"]})
+    return kit
+
+
+_DEC: dict = {}
+
+
+def decode(path: Path) -> np.ndarray:
+    """Mono float32 at 48 kHz (ffmpeg decodes the Opus kit files)."""
+    if path not in _DEC:
+        raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-ac", "1", "-ar", str(audio.RATE), "-f", "f32le",
+                              "-"], capture_output=True, check=True).stdout
+        _DEC[path] = np.frombuffer(raw, np.float32).copy()
+    return _DEC[path]
+
+
+def kit_track(kit: dict, cues: list[dict], total: float, bed: str = "", bed_db: float = -5.0) -> np.ndarray:
+    """Bed (looped under the whole Short) + one-shots. cues: {name, t, db, peak (align the loudest moment to t),
+    max_s}. Kit files are already levelled (one-shots -18 LUFS momentary, beds -30 LUFS)."""
+    R = audio.RATE
+    buf = np.zeros(int(total * R) + R, np.float32)
+    by = {x["name"]: x for role in kit.values() for x in role}
+    if bed and bed in by:
+        b = decode(by[bed]["path"])
+        reps = int(math.ceil(len(buf) / max(1, len(b))))
+        bb = np.tile(b, reps)[: len(buf)] * (10 ** (bed_db / 20))
+        k = min(len(bb), int(0.6 * R))
+        bb[:k] *= np.linspace(0.3, 1, k, dtype=np.float32)
+        buf += bb
+    for c in cues:
+        x = by.get(c["name"])
+        if not x:
+            continue
+        snd = decode(x["path"]).copy()
+        if c.get("max_s"):
+            snd = snd[: int(c["max_s"] * R)]
+            k = min(len(snd), int(0.15 * R))
+            snd[-k:] *= np.linspace(1, 0, k, dtype=np.float32)
+        snd *= 10 ** (c.get("db", 0.0) / 20)
+        off = 0
+        if c.get("peak"):
+            env = np.convolve(np.abs(snd), np.ones(480) / 480, "same")
+            off = int(np.argmax(env[: int(1.5 * R)] if len(env) > int(1.5 * R) else env))
+        s0 = int(c["t"] * R) - off
+        if s0 < 0:
+            snd, s0 = snd[-s0:], 0
+        e = min(len(buf), s0 + len(snd))
+        if e > s0:
+            buf[s0:e] += snd[: e - s0]
+    return buf[: int(total * R)]
+
+
 # ------------------------------------------------------------------ main
+def prepare(d: dict, channel: str) -> list[str]:
+    """Growth-sprint hooks on the script (Sprint 5): sentence 1 is the spoken question (also the on-screen question),
+    the last sentence is the channel's 4-word follow line, 45-65 words in total. Raises on a script that breaks them."""
+    sents = [x.strip() for x in d["narration"] if x.strip()]
+    cta = CTA.get(channel)
+    sents = [x for x in sents if not re.match(r"(?i)follow\b", x)]
+    if cta:
+        sents.append(cta)
+    errs = []
+    if not sents[0].endswith("?"):
+        errs.append(f"sentence 1 must be the spoken question, got {sents[0]!r}")
+    if len(sents[0].split()) > 12:
+        errs.append("the opening question must be at most 12 words")
+    n = sum(len(x.split()) for x in sents)
+    if not WORDS[0] <= n <= WORDS[1]:
+        errs.append(f"narration must be {WORDS[0]}-{WORDS[1]} words including the follow line, got {n}")
+    if errs:
+        raise SystemExit("script breaks the hook rules: " + "; ".join(errs))
+    d.setdefault("screen_question", sents[0])
+    return sents
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--input", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--channel", default="")
     ap.add_argument("--voice", default="lux:storyteller",
-                    help="lux:storyteller (Sprint 4 default; falls back to Kokoro af_heart if LuxTTS fails), "
-                         "a Kokoro voice, or gemini:<Name>")
+                    help="lux:storyteller (default; falls back to Kokoro af_heart if LuxTTS fails), a Kokoro voice, "
+                         "or gemini:<Name>")
     ap.add_argument("--speed", type=float, default=1.15)
-    ap.add_argument("--endcard", action="store_true",
-                    help="overlay the channel end card (off by default: Sprint 4 Shorts loop the last line into the first)")
+    ap.add_argument("--no-endcard", action="store_true", help="no compact end card (Sprint 5 default: 0.5 s card)")
     a = ap.parse_args()
     d = json.loads(Path(a.input).read_text())
     a.channel = a.channel or d.get("channel") or "escapevelocity"
@@ -505,13 +720,25 @@ def main():
     (out / "clips").mkdir(parents=True, exist_ok=True)
     cli = Client(out, max_usd=0.05)     # LunaRoute only (zero cost); any paid call would trip this
     t0 = time.time()
-    sentences = [s.strip() for s in d["narration"]]
+    sentences = prepare(d, a.channel)
+    d["narration"] = sentences
 
-    # 1. voice + timings
+    # 1. voice + timings; the voice speed is refitted so the Short lands inside 15-28 s
     voice, lux_error = a.voice, ""
     if voice.startswith("lux:"):
         try:
-            v24, timings = lux_voice(sentences, d.get("spoken", {}), out)
+            sp = 1.05
+            for _ in range(3):
+                v24, timings = lux_voice(sentences, d.get("spoken", {}), out, sp)
+                secs = len(v24) / 24000 + 0.3
+                if SECONDS[0] + 0.5 <= secs <= SECONDS[1] - 0.5:
+                    break
+                tgt = SECONDS[1] - 1.5 if secs > SECONDS[1] - 0.5 else SECONDS[0] + 1.5
+                nsp = round(min(1.35, max(0.9, sp * secs / tgt)), 3)
+                print(f"voice {secs:.1f} s at speed {sp}: re-voicing at {nsp}", flush=True)
+                if nsp == sp:
+                    break
+                sp = nsp
         except Exception as e:      # the Short still renders, in the channel's Kokoro voice; the report says why
             full = Path("/tmp/last_cmd_error.txt")
             full = full.read_text() if full.exists() else str(e)
@@ -528,19 +755,25 @@ def main():
         v24, timings = audio.build_voice(paras, voice, gap=0.08)
         (out / "voice_model.txt").write_text(f"kokoro {voice}" + (f" (LuxTTS failed: {lux_error})" if lux_error else "") + "\n")
     # loop ending: a short tail so the last line runs straight back into the first
-    total = len(v24) / 24000 + (0.5 if a.endcard else 0.25)
+    total = len(v24) / 24000 + 0.3
     N = int(math.ceil(total * FPS))
 
-    # 2. plan
-    pl = plan(cli, d, timings)
+    # 2. cast + plan
+    cast = cast_step(cli, d)
+    by_id = {c["id"]: c for c in cast}
+    kit = load_kit(a.channel)
+    pl = plan(cli, d, timings, cast, kit)
 
-    # 3. draw every shot (LunaRoute, 4 at a time)
+    # 3. draw every shot (LunaRoute, 2 at a time)
     shots = []
-    for i, (t, sp) in enumerate(zip(timings, pl["sentences"])):
-        for j, sh_ in enumerate(sp["shots"][:3]):
+    for i, (t, sp_) in enumerate(zip(timings, pl["sentences"])):
+        for j, sh_ in enumerate(sp_["shots"][:3]):
             shots.append({"si": i, "sentence": t["text"], "prompt": sh_["prompt"], "must_not_show": sh_.get("must_not_show", ""),
                           "key_fact": sh_.get("key_fact", ""), "checks": sh_.get("checks", []),
+                          "subject": sh_.get("subject", "none"), "cast_item": by_id.get(sh_.get("subject", "")),
+                          "action": sh_.get("action", ""), "motion": sh_.get("motion", "drift"), "fx": sh_.get("fx", "none"),
                           "img": out / "img" / f"s{i}_{j}.png"})
+
     def draw(s):
         try:
             animate.generate(image_prompt(s), s["img"])
@@ -553,11 +786,11 @@ def main():
     if not shots_ok:
         raise RuntimeError("LunaRoute drew no pictures")
 
-    # 4. vision check, redraw failures once with the judge's fix, check those again
+    # 4. vision check, redraw failures up to twice with the judge's fix
     log, redo_count, check_all = [], 0, []
     pending = shots_ok
-    for rnd in (1, 2, 3):          # check, then up to two redraw rounds for failures
-        verdicts = check_images(cli, d, pending, out, str(rnd))
+    for rnd in (1, 2, 3):
+        verdicts = check_images(cli, d, pending, out, str(rnd), cast)
         bad = [(s, v) for s, v in zip(pending, verdicts) if not v.get("ok")]
         log += [{"round": rnd, "shot": s["img"].name, "problem": v.get("problem"), "fix": v.get("fix")} for s, v in bad]
         check_all += [{"round": rnd, "shot": s["img"].name, "verdict": v} for s, v in zip(pending, verdicts)]
@@ -574,12 +807,12 @@ def main():
         with ThreadPoolExecutor(max_workers=2) as pool:
             list(pool.map(lambda sv: draw(sv[0]), bad))
         pending = [s for s, _ in bad if not s.get("still_bad")]
-    redo = [None] * redo_count
     keep = [s for s in shots if not s.get("still_bad")]
     if not keep:
         raise RuntimeError("every picture failed the check")
 
-    # 5. timeline: each sentence window split over its kept shots (a sentence with none borrows the previous shot)
+    # 5. timeline: each sentence window split over its kept shots (a sentence with none borrows the previous shot,
+    # with a different move so the reuse does not look frozen)
     clips, prev = [], None
     for i, t in enumerate(timings):
         start = 0.0 if i == 0 else t["start"]
@@ -587,11 +820,17 @@ def main():
         mine = [s for s in keep if s["si"] == i] or ([prev] if prev else [keep[0]])
         step = (end - start) / len(mine)
         for k, s in enumerate(mine):
-            clips.append({"shot": s, "from": start + k * step, "len": step})
+            clips.append({"shot": s, "from": start + k * step, "len": step, "si": i})
         prev = mine[-1]
+    last_move = ""
     for j, c in enumerate(clips):
         name = f"c{j:02d}.mp4"
-        animate.render_clip(c["shot"]["img"], c["len"] + 0.2, animate.MOVES[j % len(animate.MOVES)], out / "clips" / name)
+        mv = c["shot"].get("motion") or "drift"
+        if mv == last_move or c["shot"] is (clips[j - 1]["shot"] if j else None):
+            mv = [m for m in ("pull_back", "orbit_left", "push_in", "crane_up", "orbit_right") if m != last_move][j % 4]
+        c["move"], last_move = mv, mv
+        animate.render_clip(c["shot"]["img"], c["len"] + 0.2, mv, out / "clips" / name, fx=c["shot"].get("fx", "none"),
+                            seed=j)
         c["name"] = name
     props_clips = [{"src": f"broll/{out.name}/{c['name']}", "from": int(round(c["from"] * FPS)),
                     "to": int(round((c["from"] + c["len"]) * FPS)), "move": -1} for c in clips]
@@ -600,44 +839,81 @@ def main():
         x["to"] = y["from"]
 
     # 6. hook question, callouts, captions, end card, sound
-    hook = None
-    if d.get("screen_question"):   # big on-screen question from frame 0 (study: visible inside the first 1.5 s)
-        hook = {"t": d["screen_question"].upper(), "to": min(N - 1, int(2.2 * FPS))}
+    # the question is on screen from frame 0 until it has been said (at least 2 s, at most 3.5 s)
+    q_end = timings[0]["end"]
+    hook = {"t": d["screen_question"].upper(), "to": min(N - 1, int(round(min(3.5, max(2.0, q_end + 0.25)) * FPS)))}
     callouts = []
-    for t, sp in zip(timings, pl["sentences"]):
-        txt = (sp.get("callout") or "").strip()
-        if (not txt or len(txt) > 22 or txt.upper() in BANNED_CALLOUTS or "follow" in t["text"].lower()
+    for si, (t, sp_) in enumerate(zip(timings, pl["sentences"])):
+        txt = (sp_.get("callout") or "").strip()
+        if (si == 0 or not txt or len(txt) > 22 or txt.upper() in BANNED_CALLOUTS or "follow" in t["text"].lower()
                 or not (re.search(r"\d", txt) or any(w[:1].isupper() for w in txt.split()))):
             continue
-        cw = _norm(sp.get("callout_word") or "")
-        w = next((w for w in t["words"] if _norm(w["text"]) == cw), None) or t["words"][0]
+        cw = _norm(sp_.get("callout_word") or "")
+        digits = re.sub(r"\D", "", txt)
+        w = next((w for w in t["words"] if cw and _norm(w["text"]) == cw), None)
+        if w is None and digits:      # never fall back to the sentence's first word: the number would show early
+            w = next((w for w in t["words"] if digits[:3] and digits[:3] in re.sub(r"\D", "", w["text"])), None)
+        if w is None:
+            w = next((w for w in t["words"] if _norm(txt.split()[0]) == _norm(w["text"])), None)
+        if w is None:
+            continue
         f0 = int(w["start"] * FPS)
-        if hook and f0 < hook["to"]:
+        if f0 < hook["to"]:
             f0 = hook["to"]        # never cover the hook question
             if f0 >= int(t["end"] * FPS):
                 continue
         callouts.append({"t": txt.upper(), "from": f0, "to": min(int(t["end"] * FPS) + 12, f0 + 75)})
     events = audio.caption_events(timings, max_words=3)
-    if a.endcard:
-        e0 = max(int(timings[-1]["start"] * FPS), N - int(endcard.SECONDS * FPS))
-        ec = endcard.layout(a.channel, endcard.default_question(a.channel), e0, N)
+    ec, e0 = None, N
+    if not a.no_endcard:
+        lastw = timings[-1]["words"]
+        fi = next((i for i, w in enumerate(lastw) if _norm(w["text"]) == "follow"), None)
+        e0 = int(lastw[fi]["start"] * FPS) - 3 if fi is not None else N - 15
+        e0 = max(e0, N - int(endcard.COMPACT_SECONDS * FPS))
+        ec = endcard.layout(a.channel, endcard.default_question(a.channel), e0, N, compact=True)
+    starts = {int(round(t["start"] * FPS)) for t in timings[1:]}
+    if kit:
+        tr = [x["name"] for x in kit.get("transition", [])]
+        hits = [x["name"] for x in kit.get("hit", [])]
+        cues = []
+        for k, c in enumerate(props_clips[1:]):
+            if c["from"] >= e0 or not tr:
+                continue
+            big = any(abs(c["from"] - s0) <= 2 for s0 in starts)   # sentence cut: full transition; inside: softer
+            cues.append({"name": tr[k % len(tr)], "t": c["from"] / FPS, "db": -3.0 if big else -9.0, "peak": True,
+                         "max_s": 1.6})
+        for k, c in enumerate(callouts):
+            if hits:
+                cues.append({"name": hits[k % len(hits)], "t": c["from"] / FPS, "db": -4.0, "max_s": 1.8})
+        for t, sp_ in zip(timings, pl["sentences"]):
+            fo = sp_.get("foley") or ""
+            if fo and any(fo == x["name"] for x in kit.get("foley", [])):
+                cues.append({"name": fo, "t": t["start"] + 0.1, "db": -7.0, "max_s": max(0.5, t["end"] - t["start"])})
+        beds = [x["name"] for x in kit.get("bed", [])]
+        bed = pl.get("bed") if pl.get("bed") in beds else (beds[0] if beds else "")
+        sfx = kit_track(kit, cues, total, bed)
+        sound = {"kit": a.channel, "bed": bed, "cues": [{k: v for k, v in c.items() if k != "peak"} for c in cues]}
     else:
-        e0, ec = N, None
-    cues = [{"kind": "whoosh", "t": c["from"] / FPS, "level": -21.0} for c in props_clips[1:] if c["from"] < e0]
-    cues += [{"kind": "hit", "t": c["from"] / FPS, "level": -18.0} for c in callouts]
-    sfx = audio.sfx_track(cues, total)
+        cues = [{"kind": "whoosh", "t": c["from"] / FPS, "level": -21.0} for c in props_clips[1:] if c["from"] < e0]
+        cues += [{"kind": "hit", "t": c["from"] / FPS, "level": -18.0} for c in callouts]
+        sfx = audio.sfx_track(cues, total)
+        sound = {"kit": None}
     ln = audio.mix(v24, sfx, total, out / "mix.wav")
 
     props = {"frames": N, "clips": props_clips, "captions": events, "callouts": callouts,
-             "accent": accent(a.channel), "seed": d["id"], "cap": {"y": 1300, "size": 84}}
+             "accent": accent(a.channel), "seed": d["id"], "cap": {"y": 1300, "size": 84}, "hook": hook}
     if ec:
         props["endcard"] = ec
-    if hook:
-        props["hook"] = hook
     (out / "props.json").write_text(json.dumps(props))
-    (out / "plan.json").write_text(json.dumps({"plan": pl, "check_log": log, "check_all": check_all,
+    (out / "plan.json").write_text(json.dumps({"cast": cast, "plan": pl, "check_log": log, "check_all": check_all,
+                                               "sound": sound,
                                                "shots": [{"img": s["img"].name, "prompt": image_prompt(s),
-                                                          "kept": not s.get("still_bad")} for s in shots]}, indent=1))
+                                                          "subject": s.get("subject"), "motion": s.get("motion"),
+                                                          "fx": s.get("fx"), "kept": not s.get("still_bad")}
+                                                         for s in shots],
+                                               "clips": [{"name": c["name"], "img": c["shot"]["img"].name, "move": c["move"],
+                                                          "fx": c["shot"].get("fx")} for c in clips]},
+                                              indent=1, default=str))
     (out / "timings.json").write_text(json.dumps(timings, indent=1))
 
     # 7. render
@@ -650,7 +926,7 @@ def main():
     shutil.copyfile(FONT, MOTION / "public/fonts/Poppins-ExtraBold.ttf")
     shutil.copyfile(LAB / "assets/grain.png", MOTION / "public/grain.png")
     silent = out / "silent.mp4"
-    tr = time.time()
+    tr0 = time.time()
     sh([NPX, "remotion", "render", "src/Root.tsx", "Broll", silent, f"--props={out / 'props.json'}",
         f"--frames=0-{N - 1}", f"--concurrency={min(4, os.cpu_count() or 1)}", "--codec=h264", "--crf=18",
         "--pixel-format=yuv420p", "--log=error", "--overwrite"], cwd=MOTION)
@@ -661,14 +937,20 @@ def main():
     secs = N / FPS
     sh(["ffmpeg", "-y", "-v", "error", "-i", final, "-vf", f"fps=2,scale=216:-1,tile=8x{int(math.ceil(secs * 2 / 8))}",
         "-frames:v", "1", "-q:v", "3", out / "sheet.jpg"])
-    soft = soft_frames(final, ([hook["to"]] if hook else []) + [x for c in callouts for x in (c["from"], c["to"])])
-    report = {"title": d["title"], "seconds": round(secs, 2), "words": sum(len(s.split()) for s in sentences),
-              "first_word_s": round(timings[0]["words"][0]["start"], 2), "hook_question": hook["t"] if hook else None,
+    soft = soft_frames(final, [hook["to"]] + [x for c in callouts for x in (c["from"], c["to"])])
+    words = sum(len(s.split()) for s in sentences)
+    report = {"title": d["title"], "channel": a.channel, "seconds": round(secs, 2), "words": words,
+              "length_ok": WORDS[0] <= words <= WORDS[1] and SECONDS[0] <= secs <= SECONDS[1],
+              "first_word_s": round(timings[0]["words"][0]["start"], 2), "hook_question": hook["t"],
+              "hook_until_s": round(hook["to"] / FPS, 2), "question_said_by_s": round(q_end, 2),
               "endcard": bool(ec), "soft_or_blank_frames_s": soft,
-              "shots_drawn": len(shots), "redrawn": len(redo),
+              "cast": [c["name"] for c in cast], "shots_drawn": len(shots), "redrawn": redo_count,
               "dropped": len(shots) - len(keep), "clips": len(props_clips), "avg_clip_s": round(secs / len(props_clips), 2),
+              "moves": [c["move"] for c in clips], "fx": [c["shot"].get("fx") for c in clips],
               "callouts": [c["t"] for c in callouts], "lufs": ln["I"], "voice": (out / "voice_model.txt").read_text().strip(),
-              "render_s": round(time.time() - tr, 1), "total_s": round(time.time() - t0, 1), "model_usd": round(cli.spent(), 4)}
+              "sound": {"kit": sound.get("kit"), "bed": sound.get("bed"), "cues": len(sound.get("cues", cues))},
+              "render_s": round(time.time() - tr0, 1), "total_s": round(time.time() - t0, 1),
+              "total_min": round((time.time() - t0) / 60, 1), "model_usd": round(cli.spent(), 4)}
     (out / "report.json").write_text(json.dumps(report, indent=1))
     print(json.dumps(report, indent=1))
 

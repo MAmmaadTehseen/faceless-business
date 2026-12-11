@@ -17,6 +17,14 @@ CFG = REPO / "lab/assets/endcard.json"
 FONT = REPO / "assets/fonts/ofl/Poppins-ExtraBold.ttf"
 BOX = {"x": 70, "y": 540, "w": 820, "h": 710}
 SECONDS = 2.0
+# Growth sprint A (2026-12-11): the full ~2 s card broke the loop (end retention 3-20% on explain Shorts). Shorts now
+# close on a compact card (no logo, no handles: the follow line + the comment question) for at most 0.5 s, so the
+# last line runs straight back into the first. layout(..., compact=True).
+COMPACT_SECONDS = 0.5
+# a slim banner over the top chip (text zone, never over a picture: sample run 48700041957's judge blocked a compact
+# card that sat on the chant picture); the comment question is shown only when the box is tall enough for it
+COMPACT_BOX = {"x": 56, "y": 96, "w": 968, "h": 96}          # explain: over the channel chip, above the head plate
+CHANT_COMPACT_BOX = {"x": 140, "y": 110, "w": 800, "h": 100}  # chant: over the series chip, above the word card
 
 
 @lru_cache(maxsize=None)
@@ -63,8 +71,48 @@ def question_ok(q: str) -> bool:
 CHANT_BOX = {"x": 70, "y": 808, "w": 820, "h": 700}   # chant: under the roundup list (judge: the card hid 'chuva'/'مطر')
 
 
-def layout(key: str, question: str, start: int, end: int, box: dict | None = None) -> dict:
+def _check_inside(texts: list[dict], BOX: dict) -> None:
+    for t in texts:   # every text inside the card with a margin, no two touching
+        b = ink(t["t"], t["x"], t["y"], t["size"], t["anchor"])
+        if not (b["x"] >= BOX["x"] + 12 and b["x"] + b["w"] <= BOX["x"] + BOX["w"] - 12 and
+                b["y"] >= BOX["y"] + 12 and b["y"] + b["h"] <= BOX["y"] + BOX["h"] - 12):
+            raise ValueError(f"end card text {t['t']!r} outside the card")
+
+
+def compact_layout(key: str, question: str, start: int, end: int, box: dict | None = None) -> dict:
+    """The short closing card: 'FOLLOW • SUBSCRIBE • COMMENT' and the comment question on one small plate, no logo,
+    no handles, all text visible from its first frame (it is on screen for at most COMPACT_SECONDS)."""
+    c = json.loads(CFG.read_text())[key]
+    B = box or COMPACT_BOX
+    cx = B["x"] + B["w"] / 2
+    texts = []
+    head = "FOLLOW • SUBSCRIBE • COMMENT"
+    hs = _fit(head, B["w"] - 80, range(52, 31, -2))
+    if hs is None:
+        raise ValueError("end card headline does not fit")
+    banner = B["h"] < 200
+    texts.append({"id": "ec_head", "t": head, "x": round(cx, 1),
+                  "y": round(B["y"] + B["h"] / 2 + hs * 0.36 if banner else B["y"] + 30 + hs, 1), "size": hs,
+                  "fill": "text", "anchor": "middle", "from": start})
+    q = (question or "").strip()
+    if question_ok(q) and not banner:
+        r = _wrap2(f"“{q}”", B["w"] - 100, range(46, 29, -2))
+        if r is None:
+            raise ValueError(f"end card question {q!r} does not fit")
+        qs, lines = r
+        y0 = B["y"] + 30 + hs + 24
+        for i, ln in enumerate(lines):
+            texts.append({"id": f"ec_q{i}", "t": ln, "x": round(cx, 1), "y": round(y0 + qs + i * qs * 1.15, 1), "size": qs,
+                          "fill": "accent", "anchor": "middle", "from": start})
+    _check_inside(texts, B)
+    return {"from": start, "to": end, "box": B, "logo": None, "texts": texts, "marks": [], "accent": c["accent"],
+            "compact": True}
+
+
+def layout(key: str, question: str, start: int, end: int, box: dict | None = None, compact: bool = False) -> dict:
     """Props for the end card shown on frames [start, end). Raises ValueError when something cannot fit."""
+    if compact:
+        return compact_layout(key, question, start, end, box)
     c = json.loads(CFG.read_text())[key]
     BOX = box or globals()["BOX"]
     cx = BOX["x"] + BOX["w"] / 2
@@ -99,11 +147,7 @@ def layout(key: str, question: str, start: int, end: int, box: dict | None = Non
         add(f"ec_r{i}", handle, BOX["x"] + 180, y, s, "text", "start", delay=8 + 3 * i)
     hub = "Read more: hub.ammaad.online"
     add("ec_hub", hub, cx, y0 + len(rows) * 66 + 10, _fit(hub, BOX["w"] - 120, range(34, 25, -2)) or 26, "muted", delay=8 + 3 * len(rows))
-    for t in texts:   # every text inside the card with a margin, no two touching
-        b = ink(t["t"], t["x"], t["y"], t["size"], t["anchor"])
-        if not (b["x"] >= BOX["x"] + 12 and b["x"] + b["w"] <= BOX["x"] + BOX["w"] - 12 and
-                b["y"] >= BOX["y"] + 12 and b["y"] + b["h"] <= BOX["y"] + BOX["h"] - 12):
-            raise ValueError(f"end card text {t['t']!r} outside the card")
+    _check_inside(texts, BOX)
     return {"from": start, "to": end, "box": BOX, "logo": {"src": c["logo"], "cx": cx, "cy": BOX["y"] + 130, "r": 92},
             "texts": texts, "marks": marks, "accent": c["accent"]}
 

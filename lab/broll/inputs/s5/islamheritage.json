@@ -1,0 +1,42 @@
+{
+ "id": "islamheritage-2026-12-11-lab-anim-djenne",
+ "channel": "islamheritage",
+ "title": "How Do You Look After The World's Largest Mud Building? 🕌 #islamicheritage",
+ "topic": "Great Mosque of Djenné replastering",
+ "narration": [
+  "How do you look after the world's largest mud building?",
+  "This is the Great Mosque of Djenné, in Mali, rebuilt in 1907.",
+  "Its walls are sun-baked mud bricks coated in mud plaster.",
+  "Rain wears the plaster away, so every year the whole town replasters it by hand.",
+  "The palm-wood beams sticking out of the walls are their scaffolding."
+ ],
+ "facts": [
+  {
+   "claim": "The Great Mosque of Djenné in Mali is often described as the largest mud-brick (adobe) building in the world; the present building was completed in 1907."
+  },
+  {
+   "claim": "Its walls are built of sun-baked mud bricks and coated with a smooth mud plaster."
+  },
+  {
+   "claim": "Rain erodes the plaster, so each year the people of Djenné replaster the mosque by hand in a festival (the Crépissage)."
+  },
+  {
+   "claim": "Bundles of palm wood (toron) stick out of the walls and serve as permanent scaffolding for the replastering."
+  },
+  {
+   "claim": "The mosque is part of the Old Towns of Djenné, a UNESCO World Heritage Site since 1988."
+  }
+ ],
+ "spoken": {
+  "Djenné": "Jennay",
+  "1907": "nineteen oh seven",
+  "palm-wood": "palm wood"
+ },
+ "do_not_show": [
+  "any visible human face (people only from behind, far away, or as hands)",
+  "any prophet or companion of the Prophet, or any religious figure",
+  "Arabic calligraphy, text, signs or symbols",
+  "a stone, marble or tiled mosque with domes, or Ottoman pencil-thin minarets (Djenné is smooth earth-brown mud with three box towers topped by cone pinnacles and ostrich-egg finials)",
+  "people praying inside the mosque"
+ ]
+}

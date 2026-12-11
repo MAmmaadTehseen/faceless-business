@@ -1,0 +1,40 @@
+{
+ "id": "howitworksdrawn-2026-12-11-lab-anim-microwave",
+ "channel": "howitworksdrawn",
+ "title": "How Does A Microwave Heat Food Without Fire? 🔥 #howitworks",
+ "topic": "How a microwave oven heats food",
+ "narration": [
+  "How does a microwave heat food without any flame?",
+  "Inside, a magnetron fires invisible waves at 2.45 gigahertz.",
+  "The metal walls bounce them around the box.",
+  "The waves flip water molecules in the food billions of times a second.",
+  "That jostling becomes heat, and the food warms up.",
+  "The turntable spins to even out hot and cold spots."
+ ],
+ "facts": [
+  {
+   "claim": "A microwave oven's magnetron produces microwaves, usually at 2.45 gigahertz."
+  },
+  {
+   "claim": "The metal walls of the cooking chamber reflect the microwaves around inside it."
+  },
+  {
+   "claim": "The oscillating field makes water molecules in food rotate back and forth billions of times a second; this motion becomes heat (dielectric heating)."
+  },
+  {
+   "claim": "The waves form a pattern of hot and cold spots, so a turntable rotates the food to heat it more evenly."
+  },
+  {
+   "claim": "There is no flame or burning inside a microwave oven."
+  }
+ ],
+ "spoken": {
+  "2.45": "two point four five"
+ },
+ "do_not_show": [
+  "flames, fire or glowing coals inside the microwave",
+  "labels, text, numbers or a display with digits",
+  "wavy symbol lines or lightning icons drawn in the air",
+  "any visible human face (hands only)"
+ ]
+}

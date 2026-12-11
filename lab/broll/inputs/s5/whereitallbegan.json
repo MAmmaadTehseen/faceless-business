@@ -1,0 +1,35 @@
+{
+ "id": "whereitallbegan-2026-12-11-lab-anim-sandwich",
+ "channel": "whereitallbegan",
+ "title": "Why Is A Sandwich Called A Sandwich? 🥪 #historyfacts",
+ "topic": "Origin of the word sandwich",
+ "narration": [
+  "Why is a sandwich called a sandwich?",
+  "Blame John Montagu, the 4th Earl of Sandwich, in 1700s England.",
+  "The story goes he asked for meat between two slices of bread.",
+  "So he could eat with one hand and never leave the card table.",
+  "By 1762, London gentlemen were already ordering a Sandwich by name."
+ ],
+ "facts": [
+  {
+   "claim": "John Montagu, 4th Earl of Sandwich (1718-1792), was an English statesman; the sandwich is named after him."
+  },
+  {
+   "claim": "A popular 1760s account says he asked for meat between slices of bread so he would not have to leave the gaming table."
+  },
+  {
+   "claim": "In 1762 the historian Edward Gibbon wrote of seeing leading men at a London club supping on cold meat or 'a Sandwich'."
+  }
+ ],
+ "spoken": {
+  "4th": "fourth",
+  "1700s": "seventeen hundreds",
+  "1762": "seventeen sixty-two"
+ },
+ "do_not_show": [
+  "the face of John Montagu or any visible human face (show hands, backs, silhouettes)",
+  "modern sliced supermarket bread, plastic wrap, a modern sub roll or a modern deli",
+  "modern clothes or electric lights (this is 1760s England: candles, wigs, frock coats)",
+  "a beach or the Sandwich Islands"
+ ]
+}

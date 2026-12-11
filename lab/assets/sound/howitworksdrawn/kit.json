@@ -1,0 +1,130 @@
+[
+ {
+  "name": "transition_whoosh_spin",
+  "role": "transition",
+  "status": "ok",
+  "file": "transition_whoosh_spin.ogg",
+  "z": 3.29,
+  "source": {
+   "source": "earshot",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "request": "a spinning whoosh, 0.8 s"
+  }
+ },
+ {
+  "name": "transition_swish",
+  "role": "transition",
+  "status": "ok",
+  "file": "transition_swish.ogg",
+  "z": 3.34,
+  "source": {
+   "source": "openverse",
+   "title": "processed swish, swoosh, whoosh",
+   "creator": "MadMaxSFX",
+   "landing_url": "https://freesound.org/people/MadMaxSFX/sounds/327990",
+   "licence_short": "CC0 1.0"
+  }
+ },
+ {
+  "name": "transition_ratchet",
+  "role": "transition",
+  "status": "ok",
+  "file": "transition_ratchet.ogg",
+  "z": 4.97,
+  "source": {
+   "source": "earshot",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "request": "a ratchet wrench turning, 0.8 s"
+  }
+ },
+ {
+  "name": "hit_metal_clank",
+  "role": "hit",
+  "status": "ok",
+  "file": "hit_metal_clank.ogg",
+  "z": 2.64,
+  "source": {
+   "source": "earshot",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "request": "a pot clanging"
+  }
+ },
+ {
+  "name": "hit_pop",
+  "role": "hit",
+  "status": "ok",
+  "file": "hit_pop.ogg",
+  "z": 3.52,
+  "source": {
+   "source": "openverse",
+   "title": "Pop (made by DuffyBro)",
+   "creator": "DuffyBro",
+   "landing_url": "https://freesound.org/people/DuffyBro/sounds/319107",
+   "licence_short": "CC0 1.0"
+  }
+ },
+ {
+  "name": "bed_workshop",
+  "role": "bed",
+  "status": "ok",
+  "file": "bed_workshop.ogg",
+  "z": 4.28,
+  "source": {
+   "source": "earshot",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "request": "a busy workshop ambience, loop"
+  }
+ },
+ {
+  "name": "bed_water_flow",
+  "role": "bed",
+  "status": "ok",
+  "file": "bed_water_flow.ogg",
+  "z": 4.26,
+  "source": {
+   "source": "earshot",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "request": "a babbling brook, loop"
+  }
+ },
+ {
+  "name": "foley_gears",
+  "role": "foley",
+  "status": "ok",
+  "file": "foley_gears.ogg",
+  "z": 3.01,
+  "source": {
+   "source": "openverse",
+   "title": "RZ67.wav",
+   "creator": "mmaruska",
+   "landing_url": "https://freesound.org/people/mmaruska/sounds/180176",
+   "licence_short": "CC0 1.0"
+  }
+ },
+ {
+  "name": "foley_switch_click",
+  "role": "foley",
+  "status": "ok",
+  "file": "foley_switch_click.ogg",
+  "z": 2.64,
+  "source": {
+   "source": "openverse",
+   "title": "Light Switch Click On and Off",
+   "creator": "SomeoneCool15",
+   "landing_url": "https://freesound.org/people/SomeoneCool15/sounds/423512",
+   "licence_short": "CC0 1.0"
+  }
+ },
+ {
+  "name": "foley_faucet",
+  "role": "foley",
+  "status": "ok",
+  "file": "foley_faucet.ogg",
+  "z": 4.51,
+  "source": {
+   "source": "earshot",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "request": "water running from a faucet, 3 s"
+  }
+ }
+]

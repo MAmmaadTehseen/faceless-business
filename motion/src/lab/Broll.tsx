@@ -150,7 +150,7 @@ export const Broll: React.FC<BrollProps> = (p) => {
         <Grain frame={f} seed={p.seed} opacity={0.05} />
         {p.hook ? <HookView h={p.hook} f={f} accent={p.accent} /> : null}
         {p.callouts.map((c, i) => <CalloutView key={i} c={c} f={f} accent={p.accent} />)}
-        {!p.endcard || f < p.endcard.from ? <Captions events={p.captions} frame={f} y={p.cap.y} size={p.cap.size} /> : null}
+        {!p.endcard || p.endcard.compact || f < p.endcard.from ? <Captions events={p.captions} frame={f} y={p.cap.y} size={p.cap.size} /> : null}
         {p.endcard ? <EndCard e={p.endcard} f={f} fillOf={(c) => (c === "accent" ? p.accent : c === "muted" ? C.muted : C.text)} /> : null}
       </svg>
     </AbsoluteFill>

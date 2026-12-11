@@ -1,0 +1,38 @@
+{
+ "id": "worldinnumbers-2026-12-11-lab-anim-tshirt-water",
+ "channel": "worldinnumbers",
+ "title": "How Much Water Goes Into One T-Shirt? 👕 #worldfacts",
+ "topic": "Water footprint of one cotton T-shirt",
+ "narration": [
+  "How much water goes into one cotton T-shirt?",
+  "It starts in a cotton field, where the plants drink all season.",
+  "Most goes on irrigation, before the cotton is even picked.",
+  "Then it is spun, dyed and sewn.",
+  "Add it all up: about 2,700 litres for a single shirt.",
+  "Enough drinking water for one person for two and a half years."
+ ],
+ "facts": [
+  {
+   "claim": "WWF estimates that making one cotton T-shirt takes about 2,700 litres of water."
+  },
+  {
+   "claim": "WWF: 2,700 litres is enough for one person to drink for about two and a half years."
+  },
+  {
+   "claim": "Most of cotton's water footprint comes from growing the plant, much of it irrigation water, before processing (Water Footprint Network)."
+  },
+  {
+   "claim": "After picking, cotton fibre is spun into yarn, woven or knitted, dyed and sewn into the shirt."
+  }
+ ],
+ "spoken": {
+  "2,700": "two thousand seven hundred",
+  "T-shirt": "tee shirt"
+ },
+ "do_not_show": [
+  "numbers, labels, charts or text anywhere",
+  "water pouring out of a T-shirt as a magic trick or a T-shirt made of water",
+  "faces of farm or factory workers (show hands, backs or far away figures)",
+  "a cotton plant drawn as a flower bush with pink petals instead of white fluffy cotton bolls"
+ ]
+}

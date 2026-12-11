@@ -1,0 +1,134 @@
+[
+ {
+  "name": "transition_air",
+  "role": "transition",
+  "status": "ok",
+  "file": "transition_air.ogg",
+  "z": 2.55,
+  "source": {
+   "source": "openverse",
+   "title": "Deep Whoosh #1",
+   "creator": "Kinoton",
+   "landing_url": "https://freesound.org/people/Kinoton/sounds/351256",
+   "licence_short": "CC0 1.0"
+  }
+ },
+ {
+  "name": "transition_cloth",
+  "role": "transition",
+  "status": "ok",
+  "file": "transition_cloth.ogg",
+  "z": 4.06,
+  "source": {
+   "source": "openverse",
+   "title": "Clothing rustles",
+   "creator": "trettfilms",
+   "landing_url": "https://freesound.org/people/trettfilms/sounds/128233",
+   "licence_short": "CC0 1.0"
+  }
+ },
+ {
+  "name": "transition_page",
+  "role": "transition",
+  "status": "ok",
+  "file": "transition_page.ogg",
+  "z": 2.81,
+  "source": {
+   "source": "earshot",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "request": "a page of a book turning"
+  }
+ },
+ {
+  "name": "hit_soft_thud",
+  "role": "hit",
+  "status": "ok",
+  "file": "hit_soft_thud.ogg",
+  "z": 2.7,
+  "source": {
+   "source": "openverse",
+   "title": "CINDER BLOCK THUD IN GRASS.wav",
+   "creator": "djouppi10",
+   "landing_url": "https://freesound.org/people/djouppi10/sounds/150491",
+   "licence_short": "CC0 1.0"
+  }
+ },
+ {
+  "name": "hit_sand",
+  "role": "hit",
+  "status": "ok",
+  "file": "hit_sand.ogg",
+  "z": 4.6,
+  "source": {
+   "source": "earshot",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "request": "landing on dirt"
+  }
+ },
+ {
+  "name": "bed_desert_wind",
+  "role": "bed",
+  "status": "ok",
+  "file": "bed_desert_wind.ogg",
+  "z": 2.66,
+  "source": {
+   "source": "earshot",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "request": "a soft desert wind, loop"
+  }
+ },
+ {
+  "name": "bed_water_birds",
+  "role": "bed",
+  "status": "ok",
+  "file": "bed_water_birds.ogg",
+  "z": 3.33,
+  "source": {
+   "source": "earshot",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "request": "a babbling brook, loop"
+  }
+ },
+ {
+  "name": "foley_steps_stone",
+  "role": "foley",
+  "status": "ok",
+  "file": "foley_steps_stone.ogg",
+  "z": 3.0,
+  "source": {
+   "source": "openverse",
+   "title": "Footsteps Stone (1).wav",
+   "creator": "Wdomino",
+   "landing_url": "https://freesound.org/people/Wdomino/sounds/517118",
+   "licence_short": "CC0 1.0"
+  }
+ },
+ {
+  "name": "foley_market_murmur",
+  "role": "foley",
+  "status": "ok",
+  "file": "foley_market_murmur.ogg",
+  "z": 2.75,
+  "source": {
+   "source": "openverse",
+   "title": "market ext busy on big open street second hand clothing medium active crowd close and nearby vendors shout in Logandan2 +distant bassy traffic Kampala, Uganda, Africa 2016.wav",
+   "creator": "kyles",
+   "landing_url": "https://freesound.org/people/kyles/sounds/407150",
+   "licence_short": "CC0 1.0"
+  }
+ },
+ {
+  "name": "foley_birds",
+  "role": "foley",
+  "status": "ok",
+  "file": "foley_birds.ogg",
+  "z": 3.6,
+  "source": {
+   "source": "openverse",
+   "title": "Birds Chirping on a Tree 2",
+   "creator": "freelibras",
+   "landing_url": "https://freesound.org/people/freelibras/sounds/327445",
+   "licence_short": "CC0 1.0"
+  }
+ }
+]

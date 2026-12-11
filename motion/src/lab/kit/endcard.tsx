@@ -7,8 +7,8 @@ import { C, FONT, clamp01, prog, rgba } from "./core";
 type Box = { x: number; y: number; w: number; h: number };
 type ETxt = { id: string; t: string; x: number; y: number; size: number; fill: string; anchor: "start" | "middle"; from: number };
 type Mark = { kind: "youtube" | "instagram" | "facebook"; x: number; y: number; s: number; from: number };
-export type EndCardProps = { from: number; to: number; box: Box; logo: { src: string; cx: number; cy: number; r: number };
-  texts: ETxt[]; marks: Mark[]; accent: string };
+export type EndCardProps = { from: number; to: number; box: Box; logo: { src: string; cx: number; cy: number; r: number } | null;
+  texts: ETxt[]; marks: Mark[]; accent: string; compact?: boolean };
 
 const outExpo = (t: number): number => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * clamp01(t)));
 
@@ -49,22 +49,27 @@ const PlatformMark: React.FC<{ m: Mark }> = ({ m }) => {
 
 export const EndCard: React.FC<{ e: EndCardProps; f: number; fillOf: (c: string) => string }> = ({ e, f, fillOf }) => {
   if (f < e.from || f >= e.to) return null;
-  const a = outExpo(prog(f, e.from, 12));
+  // compact card (growth sprint A): on screen <= 0.5 s, so it pops in over 4 frames and its text is solid at once
+  const a = outExpo(prog(f, e.from, e.compact ? 4 : 12));
   const b = e.box, cx = b.x + b.w / 2, cy = b.y + b.h / 2;
   const bob = 4 * Math.sin((f - e.from) / 9);
   const L = e.logo;
   return (
     <g transform={`translate(${cx} ${cy}) scale(${0.92 + 0.08 * a}) translate(${-cx} ${-cy})`}>{/* opaque from its first frame: never see-through over other text */}
       <rect x={b.x} y={b.y} width={b.w} height={b.h} rx={36} fill={C.ink} stroke={e.accent} strokeWidth={5} />
-      <defs><clipPath id="eclogo"><circle cx={L.cx} cy={L.cy + bob} r={L.r} /></clipPath></defs>
-      <circle cx={L.cx} cy={L.cy + bob} r={L.r + 8} fill={e.accent} opacity={0.9} />
-      <image href={staticFile(L.src)} x={L.cx - L.r} y={L.cy + bob - L.r} width={L.r * 2} height={L.r * 2} clipPath="url(#eclogo)" />
+      {L ? (
+        <g>
+          <defs><clipPath id="eclogo"><circle cx={L.cx} cy={L.cy + bob} r={L.r} /></clipPath></defs>
+          <circle cx={L.cx} cy={L.cy + bob} r={L.r + 8} fill={e.accent} opacity={0.9} />
+          <image href={staticFile(L.src)} x={L.cx - L.r} y={L.cy + bob - L.r} width={L.r * 2} height={L.r * 2} clipPath="url(#eclogo)" />
+        </g>
+      ) : null}
       {e.marks.map((m, i) => {
         const u = outExpo(prog(f, m.from, 8));
         return <g key={i} opacity={clamp01(0.3 + u)} transform={`translate(${(1 - u) * -30} 0)`}><PlatformMark m={m} /></g>;
       })}
       {e.texts.map((t) => {
-        const u = outExpo(prog(f, t.from, 8));
+        const u = e.compact ? 1 : outExpo(prog(f, t.from, 8));
         return (
           <text key={t.id} x={t.x} y={t.y} fontFamily={FONT} fontWeight={800} fontSize={t.size} fill={fillOf(t.fill)} textAnchor={t.anchor}
             opacity={clamp01(0.3 + u)} stroke={C.ink} strokeWidth={4} paintOrder="stroke" strokeLinejoin="round">{t.t}</text>
