@@ -28,7 +28,8 @@ jobs:
       fail-fast: false
       max-parallel: 3
       matrix:
-        style: [3d, cartoon, pictures]
+        # "[style:3d]" / "[style:cartoon]" / "[style:pictures]" in the head commit message samples only that style
+        style: ${{ fromJSON(contains(github.event.head_commit.message, '[style:3d]') && '["3d"]' || contains(github.event.head_commit.message, '[style:cartoon]') && '["cartoon"]' || contains(github.event.head_commit.message, '[style:pictures]') && '["pictures"]' || '["3d","cartoon","pictures"]') }}
     env:
       CH: worldinnumbers
       LAB_STYLE: ${{ matrix.style }}

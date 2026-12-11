@@ -557,13 +557,14 @@ def judge(cli, out, d, facts, rules, sources_on_screen: bool = True) -> dict:
         max_tokens=1500)
 
 
-def run(a) -> dict:
+def run(a, res: dict | None = None) -> dict:
     key, did = a.channel, a.id
     cfg, text = brief(key)
     strict = bool(cfg.get("strict_sources"))
     out = LAB / "out" / f"explain-{did}"
     cli = Client(out, max_usd=a.max_usd)
-    res: dict = {"id": did, "channel": key, "started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "rejected": []}
+    res = res if res is not None else {}   # filled in place: main() keeps it when a later step raises
+    res.update({"id": did, "channel": key, "started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "rejected": []})
     uf = HERE / f"used_{key}.json"
     used = [x.lower() for x in (json.loads(uf.read_text()) if uf.exists() else [])]
     import suggest   # lab/kit/suggest.py: viewer ideas from comments (skipped quietly without Supabase env)
@@ -734,10 +735,14 @@ def main():
     out = LAB / "out" / f"explain-{a.id}"
     out.mkdir(parents=True, exist_ok=True)
     t0 = time.time()
+    partial: dict = {}
     try:
-        res = run(a)
+        res = run(a, partial)
     except (BudgetExceeded, StepFailed, Exception) as e:  # fail loudly, but always write result.json
-        res = {"id": a.id, "channel": a.channel, "pass": False, "error": f"{type(e).__name__}: {e}",
+        # keep what the run already knew (style pick/log, first judge) so a failed repair still shows why
+        keep = {k: partial[k] for k in ("topic", "style_pick", "style_log", "style", "style_fallback", "judge",
+                                        "checks_pass", "checks_failed", "first_try", "rejected", "build_seconds") if k in partial}
+        res = {"id": a.id, "channel": a.channel, **keep, "pass": False, "error": f"{type(e).__name__}: {e}",
                "trace": traceback.format_exc()[-2000:]}
     costs = json.loads((out / "costs.json").read_text()) if (out / "costs.json").exists() else []
     res["usd"] = round(sum(c.get("usd", 0) for c in costs), 4)
