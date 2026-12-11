@@ -40,18 +40,36 @@ const livery = (key: string, bands: [number, number, "q" | "qi" | "b" | "g"][], 
     g.globalAlpha = 1;
   }, { srgb: true });
 
+/** Shared skin relief: stringers (vertical ribs), ring frames, weld seams and faint panel noise. */
+const panelBump = () => canvasTex("panel-bump", 512, 1024, (g, w, h) => {
+  g.fillStyle = "rgb(128,128,128)";
+  g.fillRect(0, 0, w, h);
+  for (let x = 0; x < w; x += 8) { g.fillStyle = "rgb(150,150,150)"; g.fillRect(x, 0, 2, h); g.fillStyle = "rgb(118,118,118)"; g.fillRect(x + 2, 0, 1, h); }
+  for (let y = 0; y < h; y += 52) { g.fillStyle = "rgb(176,176,176)"; g.fillRect(0, y, w, 4); g.fillStyle = "rgb(96,96,96)"; g.fillRect(0, y + 4, w, 2); }
+  for (let y = 26; y < h; y += 104) { g.fillStyle = "rgb(110,110,110)"; g.fillRect(0, y, w, 1); }
+  const img = g.getImageData(0, 0, w, h);
+  let a = 12345;
+  for (let i = 0; i < img.data.length; i += 4) {
+    a = (a * 1103515245 + 12345) & 0x7fffffff;
+    const n = ((a >> 16) & 15) - 7;
+    img.data[i] += n; img.data[i + 1] += n; img.data[i + 2] += n;
+  }
+  g.putImageData(img, 0, 0);
+}, { repeat: true });
+
 const mats = () => {
-  const m = (map?: THREE.Texture, color = "#ffffff", rough = 0.55, metal = 0.05) =>
-    new THREE.MeshStandardMaterial({ map: map ?? null, color, roughness: rough, metalness: metal });
+  const bump = panelBump();
+  const m = (map?: THREE.Texture, color = "#ffffff", rough = 0.55, metal = 0.05, relief = 0) =>
+    new THREE.MeshStandardMaterial({ map: map ?? null, color, roughness: rough, metalness: metal, bumpMap: relief ? bump : null, bumpScale: relief });
   return {
-    sic: m(livery("sic", [[0, 0.06, "q"], [0.42, 0.5, "qi"], [0.8, 1, "q"]])),
-    inter: m(livery("inter", [])),
-    sii: m(livery("sii", [[0.0, 0.03, "g"]])),
-    cone: m(livery("cone", [])),
-    ivb: m(livery("ivb", [[0.55, 1, "q"]])),
+    sic: m(livery("sic", [[0, 0.06, "q"], [0.42, 0.5, "qi"], [0.8, 1, "q"]]), "#ffffff", 0.5, 0.05, 1.2),
+    inter: m(livery("inter", []), "#ffffff", 0.5, 0.05, 1.6),
+    sii: m(livery("sii", [[0.0, 0.03, "g"]]), "#ffffff", 0.5, 0.05, 0.9),
+    cone: m(livery("cone", []), "#ffffff", 0.5, 0.05, 1.6),
+    ivb: m(livery("ivb", [[0.55, 1, "q"]]), "#ffffff", 0.5, 0.05, 1.0),
     iu: m(livery("iu", [[0.1, 0.9, "g"]])),
-    sla: m(livery("sla", [], "#E3E5E8"), "#ffffff", 0.45, 0.2),
-    sm: m(livery("sm", [[0.05, 0.18, "g"], [0.6, 0.7, "g"]], "#D9DCDF"), "#ffffff", 0.35, 0.55),
+    sla: m(livery("sla", [], "#E3E5E8"), "#ffffff", 0.45, 0.2, 0.8),
+    sm: m(livery("sm", [[0.05, 0.18, "g"], [0.6, 0.7, "g"]], "#D9DCDF"), "#ffffff", 0.32, 0.6, 0.7),
     bpc: m(undefined, "#F1F1EE", 0.6),
     cmSilver: m(undefined, "#C9CDD2", 0.25, 0.85),
     heat: m(undefined, "#5A4636", 0.9, 0.05),
@@ -77,8 +95,8 @@ const bellGeo = (rt: number, re: number, len: number) => {
   return new THREE.LatheGeometry(pts, 32);
 };
 
-const Cyl: React.FC<{ r0: number; r1: number; y0: number; y1: number; mat: THREE.Material; seg?: number }> = ({ r0, r1, y0, y1, mat, seg = 48 }) => (
-  <mesh position={[0, (y0 + y1) / 2, 0]} material={mat}>
+const Cyl: React.FC<{ r0: number; r1: number; y0: number; y1: number; mat: THREE.Material; seg?: number }> = ({ r0, r1, y0, y1, mat, seg = 64 }) => (
+  <mesh position={[0, (y0 + y1) / 2, 0]} material={mat} castShadow receiveShadow>
     <cylinderGeometry args={[r1, r0, y1 - y0, seg, 1, false]} />
   </mesh>
 );
@@ -155,6 +173,19 @@ export const CSM: React.FC<{ base: number; bpc?: boolean; les?: boolean; engine?
           <boxGeometry args={[0.4, 0.7, 0.4]} />
         </mesh>
       ))}
+      {engine ? (
+        <group position={[1.9, base + 0.9, 0]}>
+          <mesh position={[0.85, -0.85, 0]} rotation={[0, 0, Math.PI / 4]} material={m.cmSilver} castShadow><cylinderGeometry args={[0.06, 0.06, 2.4, 8]} /></mesh>
+          <group position={[1.75, -1.75, 0]} rotation={[0, 0, -Math.PI / 4]}>
+            <mesh material={m.black} castShadow><boxGeometry args={[0.35, 0.3, 0.35]} /></mesh>
+            {[[-0.42, -0.42], [0.42, -0.42], [-0.42, 0.42], [0.42, 0.42]].map(([a, b], k) => (
+              <mesh key={k} position={[0.28, a, b]} rotation={[0, 0, -Math.PI / 2]} material={m.cmSilver} castShadow>
+                <cylinderGeometry args={[0.4, 0.16, 0.2, 18, 1, true]} />
+              </mesh>
+            ))}
+          </group>
+        </group>
+      ) : null}
       {/* command module: heat shield below, cone above */}
       <mesh position={[0, smTop + 0.12, 0]} material={m.heat}><cylinderGeometry args={[1.95, 1.95, 0.24, 40]} /></mesh>
       <mesh position={[0, smTop + 0.24 + 1.6, 0]} material={bpc ? m.bpc : m.cmSilver}><cylinderGeometry args={[0.42, 1.95, 3.2, 40]} /></mesh>
@@ -215,4 +246,17 @@ export const Canopy: React.FC<{ r: number }> = ({ r }) => {
       <sphereGeometry args={[r, 40, 12, 0, Math.PI * 2, 0, 1.15]} />
     </mesh>
   );
+};
+
+
+/** Ref callback: every lit mesh under the group casts and receives soft shadows (plumes and particles stay out). */
+export const shadowRef = (g: THREE.Object3D | null): void => {
+  if (!g) return;
+  g.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (mesh.isMesh && (mesh.material as THREE.Material).type === "MeshStandardMaterial") {
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+    }
+  });
 };

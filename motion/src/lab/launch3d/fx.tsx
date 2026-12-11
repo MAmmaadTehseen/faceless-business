@@ -2,6 +2,7 @@
 // All shaders take plain uniforms set every frame from the shot's pure-function timeline.
 import React, { useMemo } from "react";
 import * as THREE from "three";
+import { useThree } from "@react-three/fiber";
 import { V3 } from "./util";
 
 // ------------------------------------------------------------------ camera-facing particles
@@ -9,28 +10,32 @@ export type Part = { p: V3; s: number; c: V3; a: number; r?: number };
 
 const BB_VS = `
 attribute vec3 center; attribute vec2 corner; attribute float size; attribute vec4 pcolor; attribute float rot;
-varying vec2 vUv; varying vec4 vColor;
+varying vec2 vUv; varying vec4 vColor; varying vec2 vQ;
 void main(){
   vec4 mv = modelViewMatrix * vec4(center, 1.0);
   float c = cos(rot), s = sin(rot);
   vec2 q = vec2(c*corner.x - s*corner.y, s*corner.x + c*corner.y);
   mv.xy += q * size;
   gl_Position = projectionMatrix * mv;
-  vUv = corner * 0.5 + 0.5; vColor = pcolor;
+  vUv = corner * 0.5 + 0.5; vColor = pcolor; vQ = q;
 }`;
 const BB_FS = `
-uniform sampler2D map; varying vec2 vUv; varying vec4 vColor;
+uniform sampler2D map; uniform vec3 lightV; uniform float shade; varying vec2 vUv; varying vec4 vColor; varying vec2 vQ;
 void main(){
   vec4 t = texture2D(map, vUv);
   float a = vColor.a * t.a;
   if (a < 0.004) discard;
-  gl_FragColor = vec4(vColor.rgb * t.rgb, a);
+  // each puff lit like a soft sphere: bright towards the sun, shadowed away from it
+  vec3 n = vec3(vQ, sqrt(max(0.0, 1.0 - dot(vQ, vQ))));
+  float dif = mix(1.0, 0.42 + 0.78 * max(dot(n, lightV), 0.0) + 0.12 * (1.0 - n.z), shade);
+  gl_FragColor = vec4(vColor.rgb * t.rgb * dif, a);
+  gl_FragColor.rgb = pow(max(gl_FragColor.rgb, vec3(0.0)), vec3(2.2));
 }`;
 
 /** Up to `cap` billboards; sorted back-to-front when not additive. Positions are world space. */
-export const Billboards: React.FC<{ parts: Part[]; cap: number; map: THREE.Texture; additive?: boolean; cam?: V3; order?: number }> = ({
-  parts, cap, map, additive = false, cam, order = 0,
-}) => {
+export const Billboards: React.FC<{ parts: Part[]; cap: number; map: THREE.Texture; additive?: boolean; cam?: V3; order?: number;
+  light?: V3; shade?: number }> = ({ parts, cap, map, additive = false, cam, order = 0, light, shade = 0 }) => {
+  const camera = useThree((st) => st.camera);
   const geo = useMemo(() => {
     const g = new THREE.BufferGeometry();
     const corner = new Float32Array(cap * 8);
@@ -50,9 +55,11 @@ export const Billboards: React.FC<{ parts: Part[]; cap: number; map: THREE.Textu
     return g;
   }, [cap]);
   const mat = useMemo(() => new THREE.ShaderMaterial({
-    vertexShader: BB_VS, fragmentShader: BB_FS, uniforms: { map: { value: map } }, transparent: true, depthWrite: false,
+    vertexShader: BB_VS, fragmentShader: BB_FS, uniforms: { map: { value: map }, lightV: { value: new THREE.Vector3(0, 0, 1) }, shade: { value: 0 } }, transparent: true, depthWrite: false,
     blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
   }), [map, additive]);
+  mat.uniforms.shade.value = light ? shade : 0;
+  if (light) mat.uniforms.lightV.value.set(...light).normalize().transformDirection(camera.matrixWorldInverse);
   let list = parts.length > cap ? parts.slice(0, cap) : parts;
   if (!additive && cam) {
     const d = (q: Part) => (q.p[0] - cam[0]) ** 2 + (q.p[1] - cam[1]) ** 2 + (q.p[2] - cam[2]) ** 2;
@@ -99,6 +106,7 @@ void main(){
   float a = power * body * (0.55 + 0.75 * n) * soot;
   vec3 col = mix(cCore, cTail, smoothstep(0.0, 0.85, vY + 0.15 * (n - 0.5)));
   gl_FragColor = vec4(col * a, a);
+  gl_FragColor.rgb = pow(max(gl_FragColor.rgb, vec3(0.0)), vec3(2.2));
 }`;
 
 /** Cone from the nozzle (y=0) down to y=-len, widening from r0 to r1. Lives in the parent's local space. */
@@ -134,6 +142,7 @@ void main(){
   float s = max(dot(d, normalize(sunDir)), 0.0);
   c += sunCol * (pow(s, 6.0) * 0.35 + pow(s, 90.0) * 0.8 + smoothstep(1.0 - sunSize, 1.0, s) * 2.0);
   gl_FragColor = vec4(c, 1.0);
+  gl_FragColor.rgb = pow(max(gl_FragColor.rgb, vec3(0.0)), vec3(2.2));
 }`;
 
 export const SkyDome: React.FC<{ top: V3; hor: V3; low: V3; sunDir: V3; sunCol?: V3; sunSize?: number; radius?: number; center: V3 }> = ({
@@ -164,6 +173,7 @@ const SP_FS = `
 uniform vec3 cA; uniform float rA; uniform mat3 rotA; uniform sampler2D texA; uniform sampler2D cloudA; uniform float atmoA; uniform float onA;
 uniform vec3 cB; uniform float rB; uniform mat3 rotB; uniform sampler2D texB; uniform sampler2D hgtB; uniform sampler2D detB; uniform float onB;
 uniform float bumpB; uniform float detScale; uniform float detAmt;
+uniform sampler2D patchC; uniform sampler2D patchH; uniform vec4 patchR; uniform float patchOn; uniform float patchBump; uniform vec2 patchPx;
 uniform vec3 sunDir; uniform float stars; uniform float starScale; uniform float exposure; uniform float earthshine;
 varying vec3 vW;
 const float PI = 3.14159265;
@@ -232,6 +242,18 @@ void main(){
     vec3 bn = rotB * n;
     vec2 uv = sph(bn);
     vec3 alb = tex(texB, uv).rgb;
+    float pw = 0.0; vec2 puv = vec2(0.0); float phx = 0.0, phy = 0.0;
+    if (patchOn > 0.5) {
+      puv = (uv - patchR.xy) / (patchR.zw - patchR.xy);
+      vec2 edge = min(puv, 1.0 - puv);
+      pw = smoothstep(0.0, 0.06, min(edge.x, edge.y));
+      if (pw > 0.0) {
+        alb = mix(alb, texture2D(patchC, puv).rgb, pw);
+        float p0 = texture2D(patchH, puv).r;
+        phx = texture2D(patchH, puv + vec2(patchPx.x, 0.0)).r - p0;
+        phy = texture2D(patchH, puv + vec2(0.0, patchPx.y)).r - p0;
+      }
+    }
     // relief from the height map: slope along longitude/latitude, plus tiled craters for close views
     vec2 e = vec2(1.0/1024.0, 1.0/512.0);
     float h0 = texture2D(hgtB, uv).r;
@@ -244,7 +266,7 @@ void main(){
     float dy = texture2D(detB, duv + vec2(0.0, ed.y)).r - d0;
     vec3 up = abs(bn.y) > 0.99 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0);
     vec3 east = normalize(cross(up, n)); vec3 north = cross(n, east);
-    vec3 pn = normalize(n - bumpB * (hx * east + hy * north) - detAmt * (dx * east + dy * north));
+    vec3 pn = normalize(n - bumpB * (1.0 - pw) * (hx * east + hy * north) - pw * patchBump * (phx * east + phy * north) - detAmt * (dx * east + dy * north));
     float l = max(dot(pn, L), 0.0);
     float ln = max(dot(n, L), 0.0);
     vec3 c = alb * (l * 1.35 + 0.012) * smoothstep(-0.02, 0.06, dot(n, L) + 0.03);
@@ -252,10 +274,12 @@ void main(){
     col = c;
   }
   gl_FragColor = vec4(col * exposure, 1.0);
+  gl_FragColor.rgb = pow(max(gl_FragColor.rgb, vec3(0.0)), vec3(2.2));
 }`;
 
 export type BodySpec = { c: V3; r: number; rot?: THREE.Matrix3; tex: THREE.Texture | null; clouds?: THREE.Texture | null; atmo?: number;
-  hgt?: THREE.Texture | null; det?: THREE.Texture | null; bump?: number; detScale?: number; detAmt?: number };
+  hgt?: THREE.Texture | null; det?: THREE.Texture | null; bump?: number; detScale?: number; detAmt?: number;
+  patch?: { c: THREE.Texture | null; h: THREE.Texture | null; rect: [number, number, number, number]; bump: number; px: [number, number] } };
 
 const blank = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1);
 blank.needsUpdate = true;
@@ -268,7 +292,8 @@ export const SpaceBackdrop: React.FC<{ center: V3; A?: BodySpec; B?: BodySpec; s
       cA: { value: new THREE.Vector3() }, rA: { value: 1 }, rotA: { value: new THREE.Matrix3() }, texA: { value: blank }, cloudA: { value: blank },
       atmoA: { value: 0 }, onA: { value: 0 },
       cB: { value: new THREE.Vector3() }, rB: { value: 1 }, rotB: { value: new THREE.Matrix3() }, texB: { value: blank }, hgtB: { value: blank },
-      detB: { value: blank }, onB: { value: 0 }, bumpB: { value: 0 }, detScale: { value: 64 }, detAmt: { value: 0 },
+      detB: { value: blank }, onB: { value: 0 }, patchC: { value: blank }, patchH: { value: blank }, patchR: { value: new THREE.Vector4() },
+      patchOn: { value: 0 }, patchBump: { value: 0 }, patchPx: { value: new THREE.Vector2(0.001, 0.001) }, bumpB: { value: 0 }, detScale: { value: 64 }, detAmt: { value: 0 },
       sunDir: { value: new THREE.Vector3(1, 0, 0) }, stars: { value: 0 }, starScale: { value: 300 }, exposure: { value: 1 }, earthshine: { value: 0 },
     },
   }), []);
@@ -283,6 +308,9 @@ export const SpaceBackdrop: React.FC<{ center: V3; A?: BodySpec; B?: BodySpec; s
     u.cB.value.set(...B.c); u.rB.value = B.r; u.rotB.value = B.rot ?? new THREE.Matrix3();
     u.texB.value = B.tex ?? blank; u.hgtB.value = B.hgt ?? blank; u.detB.value = B.det ?? blank;
     u.bumpB.value = B.bump ?? 0; u.detScale.value = B.detScale ?? 64; u.detAmt.value = B.detAmt ?? 0;
+    const P = B.patch;
+    u.patchOn.value = P && P.c && P.h ? 1 : 0;
+    if (P && P.c && P.h) { u.patchC.value = P.c; u.patchH.value = P.h; u.patchR.value.set(...P.rect); u.patchBump.value = P.bump; u.patchPx.value.set(...P.px); }
   }
   u.sunDir.value.set(...sun);
   u.stars.value = stars; u.starScale.value = starScale; u.exposure.value = exposure; u.earthshine.value = earthshine;
@@ -336,6 +364,7 @@ void main(){
     c += vec3(0.75, 0.8, 0.85) * (ring * 0.7 + foam * 0.5);
   }
   gl_FragColor = vec4(c, 1.0);
+  gl_FragColor.rgb = pow(max(gl_FragColor.rgb, vec3(0.0)), vec3(2.2));
 }`;
 
 export const Ocean: React.FC<{ t: number; deep: V3; skyHor: V3; skyTop: V3; glowDir: V3; glowCol: V3; splash: V3; splashT: number }> = (p) => {

@@ -70,6 +70,46 @@
      "credit": "NASA's Scientific Visualization Studio, LRO LOLA team"
     }
    ]
+  },
+  {
+   "name": "moon_patch_color",
+   "file": "moon_patch_color.jpg",
+   "quality": 90,
+   "crop_lonlat": [
+    30,
+    90,
+    -22,
+    22
+   ],
+   "sources": [
+    {
+     "url": "https://svs.gsfc.nasa.gov/vis/a000000/a004700/a004720/lroc_color_poles_16k.tif",
+     "licence": "NASA Scientific Visualization Studio, CGI Moon Kit (LRO LROC WAC colour mosaic, 16k), public domain NASA imagery",
+     "credit": "NASA's Scientific Visualization Studio, LRO LROC team",
+     "note": "~400 MB source; sha256 recorded per run in manifest.json, not pinned (too large to pre-download)"
+    }
+   ]
+  },
+  {
+   "name": "moon_patch_height",
+   "file": "moon_patch_height.jpg",
+   "gray": true,
+   "bits16": true,
+   "quality": 95,
+   "crop_lonlat": [
+    30,
+    90,
+    -22,
+    22
+   ],
+   "sources": [
+    {
+     "url": "https://svs.gsfc.nasa.gov/vis/a000000/a004700/a004720/ldem_16_uint.tif",
+     "licence": "NASA Scientific Visualization Studio, CGI Moon Kit (LRO LOLA elevation, 16 pixels/degree), public domain NASA imagery",
+     "credit": "NASA's Scientific Visualization Studio, LRO LOLA team",
+     "note": "sha256 recorded per run in manifest.json"
+    }
+   ]
   }
  ],
  "procedural": [

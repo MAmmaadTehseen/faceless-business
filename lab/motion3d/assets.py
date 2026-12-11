@@ -23,7 +23,7 @@ REPO = HERE.parents[1]
 UA = {"User-Agent": "Mozilla/5.0 (compatible; lab-asset-fetch/1.0)"}
 
 
-def fetch(url: str, dst: Path, tries: int = 2, max_time: int = 150) -> str:
+def fetch(url: str, dst: Path, tries: int = 2, max_time: int = 900) -> str:
     """curl with a hard deadline per attempt (a slow NASA server once hung urllib for 15+ minutes)."""
     import subprocess
     last = ""
@@ -70,6 +70,17 @@ def main() -> None:
             raise SystemExit(f"no source worked for {item['name']}")
         src, p, sha = got
         im = Image.open(p)
+        crop = item.get("crop_lonlat")
+        if crop:     # equirectangular map centred on 0 deg longitude: cut out a high-resolution patch
+            lon0, lon1, lat0, lat1 = crop
+            W0, H0 = im.size
+            box = (round((lon0 + 180) / 360 * W0), round((90 - lat1) / 180 * H0), round((lon1 + 180) / 360 * W0), round((90 - lat0) / 180 * H0))
+            im = im.crop(box)
+        if item.get("bits16"):   # 16-bit elevation -> 8-bit, stretched over this patch only
+            import numpy as np
+            arr = np.asarray(im, dtype=np.float64)
+            lo, hi = np.percentile(arr, 0.3), np.percentile(arr, 99.7)
+            im = Image.fromarray(np.clip((arr - lo) / max(hi - lo, 1) * 255, 0, 255).astype(np.uint8), "L")
         im = im.convert("L" if item.get("gray") else "RGB")
         w, h = item.get("size", im.size)
         if im.size != (w, h):

@@ -12,8 +12,12 @@ import { EndCard, EndCardProps } from "./kit/endcard";
 import { CalloutView, Captions } from "./Broll";
 import { SHOTS, Tex } from "./launch3d/shots";
 import { useTex } from "./launch3d/util";
+import { Post } from "./launch3d/look";
 
 type Shot = { kind: string; from: number; to: number };
+// bloom per shot: strong on engine fire, gentle in space so the Moon and Earth stay crisp
+const BLOOM: Record<string, number> = { ignition: 0.75, tower: 0.7, ascent: 0.65, staging: 0.7, orbit: 0.45, translunar: 0.35,
+  lunarorbit: 0.3, earthrise: 0.35, splashdown: 0.45 };
 type Callout = { t: string; from: number; to: number };
 export type Launch3DProps = {
   frames: number; seed: string; accent: string; shots: Shot[]; captions: CapEvent[]; callouts: Callout[];
@@ -26,6 +30,7 @@ export const Launch3D: React.FC<Launch3DProps> = (p) => {
   const tex: Tex = {
     earth: useTex("launch3d/earth_day.jpg"), clouds: useTex("launch3d/earth_clouds.jpg"),
     moon: useTex("launch3d/moon_color.jpg"), moonH: useTex("launch3d/moon_height.jpg"),
+    patchC: useTex("launch3d/moon_patch_color.jpg"), patchH: useTex("launch3d/moon_patch_height.jpg"),
   };
   const idx = Math.max(0, p.shots.findIndex((s) => f >= s.from && f < s.to));
   const s = p.shots[idx] ?? p.shots[p.shots.length - 1];
@@ -35,9 +40,10 @@ export const Launch3D: React.FC<Launch3DProps> = (p) => {
   const overlay = p.overlay !== false;
   return (
     <AbsoluteFill style={{ backgroundColor: "#000" }}>
-      <ThreeCanvas width={W} height={H} flat gl={{ antialias: true, preserveDrawingBuffer: true, powerPreference: "high-performance" }}
+      <ThreeCanvas width={W} height={H} flat shadows="soft" gl={{ antialias: true, preserveDrawingBuffer: true, powerPreference: "high-performance" }}
         camera={{ fov: 45, near: 0.3, far: 20000, position: [0, 0, 10] }}>
         {Shot ? <Shot key={`${idx}`} f={lf} len={s.to - s.from} tex={tex} /> : null}
+        <Post frame={f} bloom={BLOOM[s.kind] ?? 0.5} warm={s.kind === "splashdown" ? 0.6 : 1} />
       </ThreeCanvas>
       {flash > 0 ? <AbsoluteFill style={{ backgroundColor: "#fff", opacity: flash }} /> : null}
       {overlay ? (
@@ -53,7 +59,7 @@ export const Launch3D: React.FC<Launch3DProps> = (p) => {
           <rect x={0} y={0} width={W} height={380} fill="url(#l3top)" />
           <rect x={0} y={1150} width={W} height={770} fill="url(#l3bot)" />
           <Vignette strength={0.28} />
-          <Grain frame={f} seed={p.seed} opacity={0.04} />
+          <Grain frame={f} seed={p.seed} opacity={0.015} />
           {p.callouts.map((c, i) => <CalloutView key={i} c={c} f={f} accent={p.accent} />)}
           {!p.endcard || f < p.endcard.from ? <Captions events={p.captions} frame={f} y={p.cap.y} size={p.cap.size} /> : null}
           {p.endcard ? <EndCard e={p.endcard} f={f} fillOf={(c) => (c === "accent" ? p.accent : c === "muted" ? C.muted : C.text)} /> : null}
