@@ -78,8 +78,9 @@ const Seaside: React.FC<Set3DProps & { ink: string }> = ({ set, weather, frame, 
       ))}
       <Lighthouse p={[set === "kiosk" ? 10 : 18, 3.0, -55]} s={1.05} ink={ink} />
       {set === "kiosk" || set === "rocks" ? (
-        <mesh position={[0, sandY - 0.5, -2]} receiveShadow>
-          <boxGeometry args={[60, 1, 14]} />
+        // deep + tall so the frame bottom is always sand (look check 48784321711 showed sky under a 1-unit slab)
+        <mesh position={[0, sandY - 10, 6]} receiveShadow>
+          <boxGeometry args={[80, 20, 30]} />
           <meshToonMaterial color={set === "rocks" ? "#B9A88C" : pal.sand ?? "#F2D49B"} />
         </mesh>
       ) : null}
@@ -168,9 +169,14 @@ const Kitchen: React.FC<Set3DProps & { ink: string }> = ({ set, frame, pal, ink 
           <P k="box" c={pal.counter ?? "#4C6F7E"} ink={ink} p={[0, wy(1400) - 0.12, -0.1]} s={[16, 0.24, 2.9]} />
           <P k="box" c={pal.counter_front ?? "#33505E"} ink={ink} p={[0, (wy(1400) - 0.24 + floorY) / 2, -0.15]} s={[16, wy(1400) - 0.24 - floorY, 2.7]} />
           {[-4.5, -1.5, 1.5, 4.5].map((x, i) => (
-            <P key={i} k="box" c="#2A4452" noOutline p={[x, (wy(1400) + floorY) / 2 - 0.1, 1.21]} s={[2.6, 3.2, 0.04]} />
+            <group key={i}>
+              <P k="box" c="#3B5D6C" ink={ink} ol={0.015} p={[x, (wy(1400) + floorY) / 2 - 0.1, 1.23]} s={[2.6, 3.2, 0.06]} />
+              <P k="box" c="#C9D3DA" ink={ink} ol={0.015} p={[x + (i % 2 ? -1.0 : 1.0), (wy(1400) + floorY) / 2 + 1.0, 1.3]} s={[0.12, 0.6, 0.1]} />
+            </group>
           ))}
-          <P k="box" c="#1C2A3A" noOutline p={[wx(230), wy(1400) + 0.005, -0.1]} s={[2.0, 0.02, 1.6]} />
+          {/* steel sink under the tap: rim + dark basin, so the drip has somewhere to land */}
+          <P k="box" c="#AEB9C3" ink={ink} p={[wx(230), wy(1400) + 0.03, -0.1]} s={[2.3, 0.08, 1.8]} />
+          <P k="box" c="#55626E" noOutline p={[wx(230), wy(1400) + 0.075, -0.1]} s={[1.9, 0.02, 1.4]} />
           {[-0.6, 0.6].map((x, i) => <P key={`b${i}`} k="cyl" a={[0.5, 0.5]} c="#14181F" noOutline p={[x, wy(1400) + 0.02, -0.2]} s={[0.9, 0.03, 0.9]} />)}
           <P k="box" c={pal.wood ?? "#6B4E3A"} ink={ink} p={[wx(875), wy(990) - 0.09, -0.9]} s={[3.8, 0.18, 1.4]} />
           {[1.8, 4.8].map((x, i) => <P key={`s${i}`} k="box" c="#4A3628" ink={ink} p={[x, wy(990) - 0.4, -1.4]} s={[0.12, 0.6, 0.3]} />)}
@@ -194,8 +200,12 @@ const Kitchen: React.FC<Set3DProps & { ink: string }> = ({ set, frame, pal, ink 
           <P k="box" c="#6B4530" ink={ink} p={[3.2, wy(1440) + 1.4, -1.0]} s={[2.0, 2.4, 0.2]} />
         </group>
       ) : null}
-      <hemisphereLight args={["#5D6FA8", "#141A2E", 1.15]} />
+      <hemisphereLight args={["#7083BE", "#1C2238", 1.35]} />
       <pointLight position={[moonX, moonY, 2]} intensity={25} distance={30} decay={1.4} color="#BFD0FF" />
+      {/* warm night-light over the stove: separates the cast from the blue wall (3D look check, run 48784321711) */}
+      <pointLight position={[wx(560), wy(1080), 2.2]} intensity={22} distance={11} decay={1.6} color="#FFC27A" />
+      {/* soft camera-side fill so faces never sink into the wall colour */}
+      <directionalLight position={[0, 2, 20]} intensity={0.55} color="#E8ECFF" />
     </group>
   );
 };

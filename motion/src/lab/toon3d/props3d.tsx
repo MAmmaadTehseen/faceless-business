@@ -16,9 +16,9 @@ const Kiosk: React.FC<Prop3DProps> = ({ st, ink, pal, h, w }) => {
         <P key={i} k="box" c={i % 2 ? "#FFFFFF" : pal.accent ?? "#E5533D"} noOutline p={[-Wd / 2 + (i + 0.5) * (Wd / stripes), H * 0.26, 0.56]} s={[Wd / stripes, H * 0.48, 0.02]} />
       ))}
       <P k="box" c={pal.wood_dark ?? "#7C5233"} ink={ink} p={[0, H * 0.564 - 0.04, 0.05]} s={[Wd * 1.08, 0.08, 1.25]} />
-      {[-1, 1].map((s) => <P key={s} k="cyl" a={[0.5, 0.5]} c={pal.wood_dark ?? "#7C5233"} ink={ink} p={[s * Wd * 0.46, H * 0.75, 0.45]} s={[0.07, H * 0.4, 0.07]} />)}
+      {[-1, 1].map((s) => <P key={s} k="cyl" a={[0.5, 0.5]} c={pal.wood_dark ?? "#7C5233"} ink={ink} p={[s * Wd * 0.46, H * 0.85, 0.45]} s={[0.07, H * 0.58, 0.07]} />)}
       {Array.from({ length: stripes }, (_, i) => (
-        <P key={`a${i}`} k="box" c={i % 2 ? "#FFFFFF" : pal.accent ?? "#E5533D"} ink={ink} p={[-Wd * 0.56 + (i + 0.5) * (Wd * 1.12 / stripes), H * 0.96, 0.35]} r={[0.35, 0, 0]}
+        <P key={`a${i}`} k="box" c={i % 2 ? "#FFFFFF" : pal.accent ?? "#E5533D"} ink={ink} p={[-Wd * 0.56 + (i + 0.5) * (Wd * 1.12 / stripes), H * 1.14, 0.35]} r={[0.35, 0, 0]}
           s={[Wd * 1.12 / stripes, 0.06, 1.0]} ol={0.015} />
       ))}
     </group>
