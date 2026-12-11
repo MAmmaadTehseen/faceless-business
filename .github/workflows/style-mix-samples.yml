@@ -111,7 +111,12 @@ jobs:
           t0=$(date +%s)
           # "[topic:apollo]" pins a topic the free models passed before (run 48753315322), to test the renderer, not topic luck
           TOPIC="${{ contains(github.event.head_commit.message, '[topic:apollo]') && 'Apollo 11: cost in 1969 vs movie Avatar budget (2009)' || '' }}"
-          python lab/explain/daily.py --channel "$CH" --id "$RID" --max-usd 0.60 ${TOPIC:+--topic "$TOPIC"}
+          if [ "${{ contains(github.event.head_commit.message, '[fixture]') }}" = true ]; then
+            # renderer-only test on a saved checked Short (World in Numbers "Japan vs UK hours"), same fallback + judge
+            python lab/explain/styles/fixture.py --data lab/explain/act-hours.json --style "${{ matrix.style }}" --id "$RID"
+          else
+            python lab/explain/daily.py --channel "$CH" --id "$RID" --max-usd 0.60 ${TOPIC:+--topic "$TOPIC"}
+          fi
           code=$?
           echo "make_s_${{ matrix.style }} $(( $(date +%s) - t0 )) exit $code" | tee -a /tmp/timing.txt
           R="lab/out/explain-$RID/result.json"
