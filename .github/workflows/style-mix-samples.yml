@@ -1,0 +1,139 @@
+name: style-mix-samples
+# Style mix (owner decision 2026-12-11): one World in Numbers explain Short per visual style through the REAL daily
+# engine (topic -> checked facts -> beats -> style renderer -> automatic checks -> judge), with the style forced by
+# LAB_STYLE. NEVER posts: no publish step, no Supabase/YouTube/Meta secrets, no git push. Runs only on pushes to
+# branch claude/style-mix. The Claude API has no credit until ~2026-12-14, so for these samples every Anthropic step is
+# routed to LunaRoute with the engine's own LAB_STEP_<NAME> overrides (glm-5.3 text, glm-5.3-vision judge); the
+# production config (lab/kit/llm_config.json) is untouched and no ANTHROPIC_API_KEY is given to this job.
+# The "Pick style" + "Style extras" steps are the template for daily-shorts.yml on main (install only what the
+# picked style needs, so classic/cartoon slots keep today's run time).
+run-name: style-mix samples ${{ github.run_id }}
+on:
+  push:
+    branches: [claude/style-mix]
+concurrency:
+  group: style-mix-samples
+  cancel-in-progress: true
+permissions:
+  contents: read
+env:
+  TTS_BACKEND: kokoro
+  PYTHON_DOTENV_DISABLED: "1"
+jobs:
+  sample:
+    if: ${{ !contains(github.event.head_commit.message, '[no-samples]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        style: [3d, cartoon, pictures]
+    env:
+      CH: worldinnumbers
+      LAB_STYLE: ${{ matrix.style }}
+      LUNAROUTE_API_KEY: ${{ secrets.LUNAROUTE_API_KEY }}
+      LUNAROUTE_BASE_URL: ${{ vars.LUNAROUTE_BASE_URL || 'https://gw.lunaroute.com' }}
+      HF_HOME: ${{ github.workspace }}/.hf
+      # samples only: Anthropic steps -> LunaRoute (thinking is turned off for rerouted steps by lab/kit/llm.py)
+      LAB_STEP_FACTS: lunaroute:glm-5.3
+      LAB_STEP_VERIFY: lunaroute:glm-5.3
+      LAB_STEP_JUDGE: lunaroute:glm-5.3-vision
+      LAB_STEP_REPAIR: lunaroute:glm-5.3
+      LAB_STEP_BEATS_FB: lunaroute:glm-5.3
+      LAB_STEP_TOPIC_FB: lunaroute:glm-5.3
+      LAB_STEP_ICON_FB: lunaroute:glm-5.3
+      LAB_STEP_MAX_TOKENS_FACTS: "6000"
+      LAB_STEP_MAX_TOKENS_VERIFY: "6000"
+      LAB_STEP_RETRIES_JUDGE: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm, cache-dependency-path: motion/package-lock.json }
+      - name: Pick style (same picker as production; LAB_STYLE forces it here)
+        id: pick
+        run: |
+          S=$(python lab/explain/styles/pick.py --channel "$CH")
+          echo "style=$S" >> "$GITHUB_OUTPUT"; echo "picked style: $S"
+      - name: System packages
+        timeout-minutes: 25
+        run: |
+          for i in 1 2 3 4; do
+            sudo timeout 300 apt-get update -qq && sudo timeout 600 apt-get install -y -qq --fix-missing ffmpeg fonts-dejavu-core espeak-ng libfribidi0 libraqm0 \
+              fonts-noto-core && break
+            echo "apt retry $i"; sleep 30
+          done
+      - name: Python packages
+        run: |
+          t0=$(date +%s)
+          pip install -r requirements.txt
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install kokoro soundfile fonttools
+          echo "base_install_s $(( $(date +%s) - t0 ))" | tee -a /tmp/timing.txt
+      - name: Style extras (only what the picked style needs)
+        continue-on-error: true   # a failed install makes the style unavailable -> classic, logged in result.json
+        env:
+          S: ${{ steps.pick.outputs.style }}
+        run: |
+          t0=$(date +%s)
+          case "$S" in
+            pictures) pip install torchvision --index-url https://download.pytorch.org/whl/cpu
+                      pip install transformers opencv-python-headless scipy ;;
+            3d) echo "3d: npm deps (three, @react-three/fiber, @remotion/three) come with motion/package.json once claude/motion3d-explain is merged" ;;
+            *) echo "no extras for $S" ;;
+          esac
+          echo "extras_install_s_$S $(( $(date +%s) - t0 ))" | tee -a /tmp/timing.txt
+      - uses: actions/cache@v4
+        with:
+          path: .hf
+          key: style-mix-hf-${{ matrix.style }}-v1
+      - name: Remotion
+        working-directory: motion
+        run: |
+          mkdir -p public/fonts && cp ../assets/fonts/ofl/Poppins-ExtraBold.ttf public/fonts/ && cp ../lab/assets/NotoNaskhArabic-Bold.ttf public/fonts/ || true
+          npm ci
+          npx remotion browser ensure
+          npx tsc --noEmit -p .
+      - name: Offline tests (explain engine + style picker; no network, no model)
+        run: python lab/explain/test_offline.py
+      - name: Make, check and judge (publishing OFF)
+        id: make
+        run: |
+          set +e
+          RID="$CH-style-${{ matrix.style }}-${{ github.run_id }}"
+          echo "rid=$RID" >> "$GITHUB_OUTPUT"
+          t0=$(date +%s)
+          python lab/explain/daily.py --channel "$CH" --id "$RID" --max-usd 0.60
+          code=$?
+          echo "make_s_${{ matrix.style }} $(( $(date +%s) - t0 )) exit $code" | tee -a /tmp/timing.txt
+          R="lab/out/explain-$RID/result.json"
+          if [ -f "$R" ]; then
+            python -c "import json,sys;r=json.load(open(sys.argv[1]));print(json.dumps({k:r.get(k) for k in ('pass','style','style_fallback','style_pick','style_log','build_seconds','seconds','usd','checks_failed','judge','error')},indent=1))" "$R"
+          fi
+          cp /tmp/timing.txt "lab/out/explain-$RID/timing.txt" 2>/dev/null || true
+          O="lab/out/explain-$RID"
+          if [ -f "$O/final.mp4" ]; then
+            mkdir -p "$O/frames" && ffmpeg -y -v error -i "$O/final.mp4" -vf "fps=1,scale=540:-1" "$O/frames/f%02d.jpg"
+          fi
+          exit 0   # a sample that fails the judge is still a result to look at
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: style-${{ matrix.style }}-${{ github.run_id }}
+          retention-days: 7
+          if-no-files-found: ignore
+          path: |
+            lab/out/explain-${{ steps.make.outputs.rid }}/final.mp4
+            lab/out/explain-${{ steps.make.outputs.rid }}/sheet.jpg
+            lab/out/explain-${{ steps.make.outputs.rid }}/frame0.png
+            lab/out/explain-${{ steps.make.outputs.rid }}/frames/
+            lab/out/explain-${{ steps.make.outputs.rid }}/*.json
+            lab/out/explain-${{ steps.make.outputs.rid }}/timing.txt
+            lab/out/explain-${{ steps.make.outputs.rid }}/style-*/*.json
+            lab/out/explain-${{ steps.make.outputs.rid }}/style-*/*.log
+            lab/out/explain-${{ steps.make.outputs.rid }}/style-*/*.txt
+            lab/out/explain-${{ steps.make.outputs.rid }}/style-*/sheet.jpg
+            lab/out/explain-${{ steps.make.outputs.rid }}/style-*/img/
+            lab/explain/${{ steps.make.outputs.rid }}.json

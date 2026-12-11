@@ -495,6 +495,10 @@ def main():
                     help="lux:storyteller (Sprint 4 default; falls back to Kokoro af_heart if LuxTTS fails), "
                          "a Kokoro voice, or gemini:<Name>")
     ap.add_argument("--speed", type=float, default=1.15)
+    ap.add_argument("--voice-wav", default="",
+                    help="style-mix: a ready narration (24 kHz wav) shared with the other styles; skips TTS")
+    ap.add_argument("--timings", default="",
+                    help="style-mix: word timings for --voice-wav ([{id, text, start, end, words: [{text, start, end}]}])")
     ap.add_argument("--endcard", action="store_true",
                     help="overlay the channel end card (off by default: Sprint 4 Shorts loop the last line into the first)")
     a = ap.parse_args()
@@ -507,9 +511,18 @@ def main():
     t0 = time.time()
     sentences = [s.strip() for s in d["narration"]]
 
-    # 1. voice + timings
+    # 1. voice + timings (style-mix passes the shared channel narration: lab/explain/styles/pictures.py)
     voice, lux_error = a.voice, ""
-    if voice.startswith("lux:"):
+    if a.voice_wav:
+        import soundfile as sf
+        v24, sr = sf.read(a.voice_wav, dtype="float32")
+        if sr != 24000:
+            raise RuntimeError(f"--voice-wav must be 24 kHz, got {sr}")
+        timings = json.loads(Path(a.timings).read_text())
+        sentences = [t["text"].strip() for t in timings]
+        voice = "shared"
+        (out / "voice_model.txt").write_text(f"shared narration {a.voice_wav}\n")
+    elif voice.startswith("lux:"):
         try:
             v24, timings = lux_voice(sentences, d.get("spoken", {}), out)
         except Exception as e:      # the Short still renders, in the channel's Kokoro voice; the report says why
@@ -523,7 +536,7 @@ def main():
         v24 = gemini_voice(sentences, out, voice.split(":", 1)[1])
         v24 = v24 / max(1e-6, float(np.abs(v24).max())) * 0.89
         timings = timings_from_whisper(sentences, v24)
-    elif not voice.startswith("lux:"):   # Kokoro: exact word timings come with the audio
+    elif not voice.startswith(("lux:", "shared")):   # Kokoro: exact word timings come with the audio
         paras = [{"id": f"s{i}", "text": s, "speed": a.speed} for i, s in enumerate(sentences)]
         v24, timings = audio.build_voice(paras, voice, gap=0.08)
         (out / "voice_model.txt").write_text(f"kokoro {voice}" + (f" (LuxTTS failed: {lux_error})" if lux_error else "") + "\n")

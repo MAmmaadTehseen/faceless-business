@@ -30,6 +30,8 @@ from llm import BudgetExceeded, Client, StepFailed, validate  # noqa: E402
 sys.path.insert(0, str(HERE))
 import importlib.util  # noqa: E402
 import humanize  # noqa: E402  (lab/explain/humanize.py: caption/script hygiene)
+import styles  # noqa: E402  (lab/explain/styles: classic / cartoon / pictures / 3d renderers behind one interface)
+from styles.pick import pick as pick_style  # noqa: E402
 
 _spec = importlib.util.spec_from_file_location("explain_build", HERE / "build.py")
 EB = importlib.util.module_from_spec(_spec)
@@ -539,12 +541,14 @@ def checked_icon(cli, name, what, out: Path, res: dict, key: str = "", looks: st
     return None
 
 
-def judge(cli, out, d, facts, rules) -> dict:
+def judge(cli, out, d, facts, rules, sources_on_screen: bool = True) -> dict:
+    where = ("The named sources are shown on screen under the picture ('Source: ...') and listed in the description."
+             if sources_on_screen else "The named sources are listed in the description.")
     return cli.json_step("judge", (
         "You judge a 9:16 YouTube Short from its one-frame-per-second contact sheet (first image, timestamps top-left) and "
         f"its frame 0 (second image). Channel: {d['channel_name']}. Title: {d['title']}. Narration: "
         + " ".join(b["say"] for b in d["beats"]) + "\nChecked facts: " + "; ".join(f["claim"] for f in facts) +
-        "\nThe named sources are shown on screen under the picture ('Source: ...') and listed in the description." +
+        "\n" + where +
         f"\n{rules}\nScore 0-100 for professional quality and clarity for a scrolling viewer; 75 is good enough to publish. "
         "blocking = defects that must stop release: overlapping, cropped or unreadable text; a picture or chart that shows "
         "something different from what is said or misleads (wrong country highlighted, bars in the wrong order of size); "
@@ -610,7 +614,12 @@ def run(a) -> dict:
     res.update({"topic": topic["topic"], "data_file": f"lab/explain/{did}.json", "facts": len(facts),
                 "suggestion": topic.get("from_suggestion") or None})
     rules = "Channel rules:\n" + (HERE / "channels" / key / "beliefs.md").read_text()
-    build_and_judge(cli, out, d, facts, rules, res)
+    # visual style for this slot (lab/explain/styles/pick.py): deterministic per (channel, date, slot), gated by the
+    # owner's settings; topic, facts, checks and the judge below are the same for every style
+    sp = pick_style(key, slot=getattr(a, "slot", None) or None, force=getattr(a, "style", None) or None)
+    res["style_pick"] = {k: sp[k] for k in ("style", "why", "weights", "date", "slot", "index")}
+    print(f"style: {sp['style']} ({sp['why']}; weights {sp['weights']})", flush=True)
+    build_and_judge(cli, out, d, facts, rules, res, sp["style"], a.max_usd)
     if not res["pass"]:
         # ONE automatic repair round: the judge's blocking items and failed checks go back to the script step, the
         # Short is rebuilt, re-checked and re-judged once. A second failure skips the day (never published).
@@ -626,7 +635,10 @@ def run(a) -> dict:
             raise StepFailed(f"layout after repair: {errs[:4]}")
         (HERE / f"{did}.json").write_text(json.dumps(d, indent=1, ensure_ascii=False))
         res["repaired"] = True
-        build_and_judge(cli, out, d, facts, rules, res)
+        # the repair round keeps the style that actually rendered the first try (classic after a fallback);
+        # LAB_STYLE_REPAIR=classic switches the repair round to the classic look
+        again = os.environ.get("LAB_STYLE_REPAIR", "").strip() or res.get("style", "classic")
+        build_and_judge(cli, out, d, facts, rules, res, again, a.max_usd)
     return res
 
 
@@ -665,22 +677,28 @@ def verify_places(d: dict, res: dict) -> None:
         res.setdefault("places", []).append(log)
 
 
-def build_and_judge(cli, out, d, facts, rules, res) -> None:
+def build_and_judge(cli, out, d, facts, rules, res, style: str = "classic", max_usd: float = 0.60) -> None:
     verify_places(d, res)
-    if os.environ.get("LAB_ACTING") == "1":   # acting scenes (lab/explain/acting.py): free LunaRoute planner, off by default
-        import acting
-        d["acting"] = acting.plan(d, out, max_usd=cli.max_usd)
-        res["acting_planner"] = d["acting"].get("planner")
+    d.pop("acting", None)
     (HERE / f"{d['id']}.json").write_text(json.dumps(d, indent=1, ensure_ascii=False))
     t0 = time.time()
-    p = subprocess.run([sys.executable, str(HERE / "build.py"), d["id"], "all"], capture_output=True, text=True)
+    job = styles.Job(id=d["id"], channel=d["channel"], data=d, cfg=EB.channel_cfg(d["channel"]), out=out, max_usd=max_usd,
+                     timeout_s=float(os.environ.get("LAB_STYLE_TIMEOUT_S", "2400")))
+    try:
+        r = styles.render_with_fallback(style, job, res, cli)   # unavailable/crash/failed checks -> classic, logged
+    except Exception as e:   # classic itself failed to build: same as before
+        res["build_seconds"] = round(res.get("build_seconds", 0) + time.time() - t0, 1)
+        raise StepFailed(f"build failed: {str(e)[-1500:]}") from None
     res["build_seconds"] = round(res.get("build_seconds", 0) + time.time() - t0, 1)
-    if p.returncode:
-        raise StepFailed(f"build failed: {(p.stderr or p.stdout)[-1500:]}")
-    checks = json.loads((out / "checks.json").read_text())
+    res["style"] = r.style
+    res["style_fallback"] = r.style != style
+    if r.meta.get("planner"):
+        res["acting_planner"] = r.meta["planner"]
+    (HERE / f"{d['id']}.json").write_text(json.dumps(d, indent=1, ensure_ascii=False))
+    checks = r.checks
     res["checks_pass"] = bool(checks["_all_ok"])
     res["checks_failed"] = {k: v["value"] for k, v in checks.items() if not k.startswith("_") and not v["ok"]}
-    res["judge"] = judge(cli, out, d, facts, rules)
+    res["judge"] = judge(cli, out, d, facts, rules, sources_on_screen=r.style in ("classic", "cartoon"))
     res["pass"] = bool(res["checks_pass"] and res["judge"]["score"] >= 75 and not res["judge"]["blocking"])
 
 
@@ -709,6 +727,9 @@ def main():
     ap.add_argument("--id", required=True)
     ap.add_argument("--max-usd", type=float, default=0.60)
     ap.add_argument("--topic", default="")
+    ap.add_argument("--style", default=os.environ.get("LAB_STYLE", ""),
+                    help="classic | cartoon | pictures | 3d | auto (default: the picker in lab/explain/styles/pick.py)")
+    ap.add_argument("--slot", default=os.environ.get("LAB_SLOT", ""), help="am | pm | eve (default: from the UTC hour)")
     a = ap.parse_args()
     out = LAB / "out" / f"explain-{a.id}"
     out.mkdir(parents=True, exist_ok=True)

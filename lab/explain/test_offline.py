@@ -224,3 +224,30 @@ yrs = {"title": "Japan vs UK hours", "hook_title": "x", "description": "x.", "ha
 errs = DY.beats_check("worldinnumbers", EB.channel_cfg("worldinnumbers"), [{"claim": "Japan 1,611 and UK 1,524 hours."}], None)(yrs)
 assert any("year on screen" in e for e in errs) and any("say the year" in e for e in errs)
 print("judge-block fixes ok")
+
+# style mix (lab/explain/styles/pick.py): exact shares, never the same non-classic style twice in a row, gates
+import datetime as _dt  # noqa: E402
+from styles import pick as SP  # noqa: E402
+W = {"3d": 0.5, "cartoon": 0.3, "pictures": 0.2}
+cyc = SP.cycle(W)
+assert sorted(cyc) == sorted(["3d"] * 5 + ["cartoon"] * 3 + ["pictures"] * 2), cyc
+assert all(cyc[i] != cyc[i - 1] for i in range(len(cyc))), cyc   # also across the wrap-around
+ALL = ["classic", "3d", "cartoon", "pictures"]
+days = [_dt.date(2026, 12, 1) + _dt.timedelta(days=k) for k in range(20)]
+seq = [SP.pick("worldinnumbers", dd, sl, weights=W, live=ALL, use_settings=False, force="auto")["style"]
+       for dd in days for sl in SP.SLOTS]
+assert all(x != y for x, y in zip(seq, seq[1:])), seq
+assert abs(seq.count("3d") / len(seq) - 0.5) < 0.05 and abs(seq.count("pictures") / len(seq) - 0.2) < 0.05
+assert SP.pick("worldinnumbers", days[0], "am", weights=W, live=ALL, use_settings=False, force="auto") == \
+       SP.pick("worldinnumbers", days[0], "am", weights=W, live=ALL, use_settings=False, force="auto")
+# nothing is live by default: production stays classic until the owner sets explain_styles_live
+assert {SP.pick("worldinnumbers", dd, "pm", weights=W, use_settings=False, force="auto")["style"] for dd in days} == {"classic"}
+# only cartoon live: cartoon keeps its 30 %, the rest goes to classic
+eff = SP.effective_weights("worldinnumbers", W, ["cartoon"])
+assert eff == {"cartoon": 0.3, "classic": 0.7}, eff
+# Islam Heritage never gets a style that draws people, even when forced
+assert {SP.pick("islamheritage", dd, sl, weights=W, live=ALL, use_settings=False, force="auto")["style"]
+        for dd in days for sl in SP.SLOTS} == {"classic"}
+assert SP.pick("islamheritage", days[0], "am", live=ALL, use_settings=False, force="cartoon")["style"] == "classic"
+assert SP.pick("worldinnumbers", days[0], "am", live=ALL, use_settings=False, force="pictures")["style"] == "pictures"
+print("style mix ok")

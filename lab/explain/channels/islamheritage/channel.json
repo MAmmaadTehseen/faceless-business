@@ -4,6 +4,11 @@
   "handle": "islamheritagedaily",
   "instagram_handle": "islamheritage.daily",
   "format": "lab_shorts",
+  "explain_styles": {
+    "no_people": true,
+    "disabled": ["3d", "cartoon", "pictures"],
+    "why": "never depict prophets, companions or faces of real people: classic look only (style-mix 2026-12-11)"
+  },
   "tagline": "Islamic history, scholars, places and good manners, told with sources.",
   "niche_keywords": [
     "islamic history",
