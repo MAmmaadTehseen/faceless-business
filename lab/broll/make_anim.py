@@ -296,8 +296,10 @@ Verified facts:
 Known wrong pictures for this story:
 {dns}
 
-List the CAST: every real thing the pictures will need to show (3-8 items): vehicles, spacecraft, machines, animals,
-buildings, places, tools, and any named real person. For each:
+List the CAST: the real physical things the pictures will need to show (3-6 items): vehicles, spacecraft, machines,
+animals, buildings, tools, food or objects, and any named real person. Never list weather, processes, materials,
+settings or groups of anonymous people as cast items (rain, a market square, workers): those are scene details. Each
+item must look clearly different from the others. For each:
 - `id`: one capital letter (A, B, C ...);
 - `name`: what it is, exactly (e.g. "Apollo lunar module 'Aquarius'", "peacock mantis shrimp", "Great Mosque of Djenne");
 - `looks`: 20-45 words describing how it REALLY looks (shape, colours, materials, parts, size, era) so an image model
@@ -420,7 +422,8 @@ def contact_sheet(tiles: list[Path], labels: list[str], dst: Path) -> Path:
 
 ONE_SCHEMA = {"type": "object", "required": ["seen", "face", "answers", "ok"], "properties": {
     "seen": {"type": "string", "minLength": 20}, "face": {"type": "boolean"},
-    "main": {"type": "string"}, "unknown_thing": {"type": "boolean"},
+    "main": {"type": "string"}, "unknown_thing": {"type": "boolean"}, "present": {"type": "array", "items": {"type": "string"}},
+    "blank_face": {"type": "boolean"},
     "answers": {"type": "array", "items": {"type": "object", "required": ["n", "answer"], "properties": {
         "n": {"type": "number"}, "answer": {"type": "string", "enum": ["yes", "no", "absent"]}}}},
     "ok": {"type": "boolean"}, "problem": {"type": "string"}, "fix": {"type": "string"}}}
@@ -440,7 +443,7 @@ def image_prompt(s: dict) -> str:
     if s.get("key_fact"):
         p += f". Accuracy: {s['key_fact'].rstrip('. ')}"
     if s.get("must_not_show"):
-        p += f". Avoid: {s['must_not_show'].rstrip('. ')}; any visible human face"
+        p += f". Avoid: {s['must_not_show'].rstrip('. ')}; any visible human face; portraits or paintings of people"
     return p
 
 
@@ -505,6 +508,9 @@ These are the only real things this video may show, with how each REALLY looks:
 parts, not just the kind of thing), "other" if the main subject is a vehicle, machine, animal, building or person
 that matches none of them (for example an invented spacecraft), or "none" if the picture has no such main subject
 (a landscape, sky, an everyday object, hands).
+`present`: ids of ALL listed things visible anywhere in the picture.
+`blank_face`: true if any person has a blank, black, smeared, hidden-in-shadow-on-purpose or missing face while
+facing the camera (a person seen from behind is fine).
 `unknown_thing`: true if ANY vehicle, spacecraft, machine, animal or building in the picture matches none of the
 descriptions above (an invented or wrong craft counts; people, sky, planets, ground and plain everyday objects do not).
 `answers`: answer each question strictly from what you see, by number (yes / no / absent when it asks about a thing
@@ -512,7 +518,7 @@ that is not in the picture):
 {qs}
 `face`: true if any human face is clearly visible (eyes, nose or mouth recognisable).
 `ok`: false if the picture shows text, letters, symbols, a deformed or garbled subject, or is blurry; else true.
-Return JSON only: {{"seen": "...", "main": "A", "unknown_thing": false, "answers": [{{"n": 1, "answer": "yes"}}], "face": false, "ok": true, "problem": "..."}}"""
+Return JSON only: {{"seen": "...", "main": "A", "present": ["A"], "blank_face": false, "unknown_thing": false, "answers": [{{"n": 1, "answer": "yes"}}], "face": false, "ok": true, "problem": "..."}}"""
 
     def ask(p):
         last = ""
@@ -534,36 +540,48 @@ Return JSON only: {{"seen": "...", "main": "A", "unknown_thing": false, "answers
     got = {int(a["n"]): a["answer"] for a in v.get("answers", [])}
     gotb = {int(a["n"]): a["answer"] for a in b.get("answers", [])}
 
-    def fine(n, c, ans):
-        a = ans.get(n + 1)
-        if n >= n_shot:                       # cast rule: the expected answer, or the thing is absent
-            return a in (c["expect"], "absent")
-        return a == c["expect"] or (c["expect"] == "no" and a == "absent")
-    wrong = [(n, c) for n, c in enumerate(checks) if not fine(n, c, got) or not fine(n, c, gotb)]
+    # Sprint 5 round 2: round 1 dropped 7 of 11 pictures on fragile "yes" details ("is the sandwich being handed
+    # over?") and on overlapping cast items. HARD (either judge): a forbidden thing seen (expect "no" answered "yes"),
+    # a face, a blank face, text/garbled, a thing matching nothing real, a main subject that is "other". SOFT: an
+    # expected "yes" fails only when BOTH judges miss it; the intended subject must be among the blind `present` ids.
+    def bad(n, c):
+        a1, a2 = got.get(n + 1), gotb.get(n + 1)
+        if c["expect"] == "no":
+            return "yes" in (a1, a2)
+        if n >= n_shot:                       # cast rule expecting yes: absent is fine; both must say no to fail
+            return a1 == "no" and a2 == "no"
+        return a1 != "yes" and a2 != "yes"
+    wrong = [(n, c) for n, c in enumerate(checks) if bad(n, c)]
     reasons = []
     if v.get("face") or b.get("face"):
         reasons.append("a human face is visible")
+    if b.get("blank_face"):
+        reasons.append("a person faces the camera with a blank or blacked-out face (show them from behind)")
     if b.get("ok") is False:
         reasons.append("blind check: " + (b.get("problem") or "text/garbled/blurry"))
-    want = s.get("subject") or "none"
+    want = (s.get("subject") or "none").upper()
     main = str(b.get("main") or "").strip().upper().rstrip(".")
+    present = {str(x).strip().upper() for x in b.get("present") or []} | {main}
     item = s.get("cast_item")
-    if want != "none" and item and main != want.upper():
+    if want != "NONE" and item and want not in present:
         reasons.append(f"blind reviewer did not recognise the {item['name']} (saw main subject {main or '?'}: "
                        f"{b.get('seen', '')[:140]})")
+    if main == "OTHER":
+        reasons.append("blind reviewer: the main subject matches nothing real in this story (invented or wrong)")
     if b.get("unknown_thing"):
         reasons.append("blind reviewer sees a vehicle/machine/animal/building that matches nothing real in this story")
     reasons += [f"'{c['q']}' should be {c['expect']}, judge saw {got.get(n + 1, 'no answer')}, "
                 f"blind saw {gotb.get(n + 1, 'no answer')}" for n, c in wrong]
+    v["hard_fail"] = bool(reasons)
     if reasons:
         v["model_ok"] = v.get("ok")
         v["ok"] = False
         v["problem"] = "; ".join(filter(None, [v.get("problem") if v.get("model_ok") is False else "", *reasons]))[:500]
         extra = " ".join(f"It must be clear that the answer to '{c['q']}' is {c['expect']}." for _, c in wrong)
-        if item and (main != want.upper() or b.get("unknown_thing")):
+        if item and (want not in present or main == "OTHER" or b.get("unknown_thing")):
             extra += f" Draw the real {item['name']} exactly: {item['looks']}"
-        if v.get("face") or b.get("face"):
-            extra += " Show people only from behind, as silhouettes or as hands."
+        if v.get("face") or b.get("face") or b.get("blank_face"):
+            extra += " Show people only from behind, as silhouettes or as hands; no portraits or paintings of people."
         base = v.get("fix") if v.get("model_ok") is False and v.get("fix") else s["prompt"]
         v["fix"] = (base + " " + extra).strip()
     return v
@@ -780,54 +798,88 @@ def main():
         except Exception as e:      # one failed picture must not sink the Short: the timeline reuses a neighbour
             print(f"draw failed {s['img'].name}: {e}", flush=True)
             s["still_bad"] = True
-    with ThreadPoolExecutor(max_workers=2) as pool:
+    with ThreadPoolExecutor(max_workers=3) as pool:
         list(pool.map(draw, shots))
     shots_ok = [s for s in shots if not s.get("still_bad")]
     if not shots_ok:
         raise RuntimeError("LunaRoute drew no pictures")
 
-    # 4. vision check, redraw failures up to twice with the judge's fix
+    # 4. vision check; a failed picture is redrawn as TWO candidates from the judge's fix (Sprint 5 round 2: one
+    # redraw per round left whole sentences without a picture), up to two redraw rounds; the first passing candidate
+    # of each slot is kept
+    for g, s in enumerate(shots):
+        s["g"] = g
     log, redo_count, check_all = [], 0, []
     pending = shots_ok
+    passed: set[int] = set()
     for rnd in (1, 2, 3):
         verdicts = check_images(cli, d, pending, out, str(rnd), cast)
+        for s, v in zip(pending, verdicts):
+            s["ok"] = bool(v.get("ok"))
+            if s["ok"]:
+                passed.add(s["g"])
         bad = [(s, v) for s, v in zip(pending, verdicts) if not v.get("ok")]
         log += [{"round": rnd, "shot": s["img"].name, "problem": v.get("problem"), "fix": v.get("fix")} for s, v in bad]
         check_all += [{"round": rnd, "shot": s["img"].name, "verdict": v} for s, v in zip(pending, verdicts)]
-        if not bad:
-            break
-        if rnd == 3:
-            for s, _ in bad:
-                s["still_bad"] = True
-            break
+        for s, _ in bad:
+            s["still_bad"] = True
+        todo, seen = [], set()
         for s, v in bad:
-            s["prompt"] = v.get("fix") or s["prompt"]
-            s["img"] = s["img"].with_name(s["img"].stem.split("_r")[0] + f"_r{rnd}.png")
-        redo_count += len(bad)
-        with ThreadPoolExecutor(max_workers=2) as pool:
-            list(pool.map(lambda sv: draw(sv[0]), bad))
-        pending = [s for s, _ in bad if not s.get("still_bad")]
-    keep = [s for s in shots if not s.get("still_bad")]
+            if s["g"] in passed or s["g"] in seen:
+                continue
+            seen.add(s["g"])
+            todo.append((s, v))
+        if not todo or rnd == 3:
+            break
+        fresh = []
+        for s, v in todo:
+            for tag in ("a", "b"):
+                n = {k: x for k, x in s.items() if k not in ("still_bad", "ok")}
+                n["prompt"] = v.get("fix") or s["prompt"]
+                n["img"] = s["img"].with_name(s["img"].stem.split("_r")[0] + f"_r{rnd}{tag}.png")
+                fresh.append(n)
+        redo_count += len(fresh)
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            list(pool.map(draw, fresh))
+        shots += fresh
+        pending = [s for s in fresh if not s.get("still_bad")]
+        if not pending:
+            break
+    keep, used = [], set()
+    for s in sorted(shots, key=lambda x: (x["si"], x["g"])):
+        if s.get("ok") and not s.get("still_bad") and s["g"] not in used:
+            used.add(s["g"])
+            keep.append(s)
+        elif s.get("ok"):
+            s["still_bad"] = True       # a second passing candidate of the same slot is not used
     if not keep:
         raise RuntimeError("every picture failed the check")
 
-    # 5. timeline: each sentence window split over its kept shots (a sentence with none borrows the previous shot,
-    # with a different move so the reuse does not look frozen)
-    clips, prev = [], None
+    # 5. timeline: each sentence window split over its kept shots. A sentence with none borrows the nearest kept
+    # picture (previous, else next). No picture is held longer than MAX_HOLD: a longer clip is cut into parts with
+    # different camera moves (a punch-in cut on the same picture reads as a new shot, never a frozen frame).
+    MAX_HOLD = 2.4
+    clips = []
     for i, t in enumerate(timings):
         start = 0.0 if i == 0 else t["start"]
         end = timings[i + 1]["start"] if i + 1 < len(timings) else total
-        mine = [s for s in keep if s["si"] == i] or ([prev] if prev else [keep[0]])
+        mine = [s for s in keep if s["si"] == i]
+        if not mine:
+            near = sorted(keep, key=lambda s: (abs(s["si"] - i), s["si"] > i))
+            mine = near[:1]
         step = (end - start) / len(mine)
         for k, s in enumerate(mine):
-            clips.append({"shot": s, "from": start + k * step, "len": step, "si": i})
-        prev = mine[-1]
+            parts = max(1, math.ceil(step / MAX_HOLD - 1e-6))
+            for q in range(parts):
+                clips.append({"shot": s, "from": start + k * step + q * step / parts, "len": step / parts, "si": i,
+                              "part": q})
     last_move = ""
+    alt = ("pull_back", "orbit_left", "push_in", "crane_up", "orbit_right", "spin")
     for j, c in enumerate(clips):
         name = f"c{j:02d}.mp4"
         mv = c["shot"].get("motion") or "drift"
-        if mv == last_move or c["shot"] is (clips[j - 1]["shot"] if j else None):
-            mv = [m for m in ("pull_back", "orbit_left", "push_in", "crane_up", "orbit_right") if m != last_move][j % 4]
+        if c["part"] or mv == last_move or (j and c["shot"] is clips[j - 1]["shot"]):
+            mv = [m for m in alt if m != last_move][(j + c["part"]) % 5]
         c["move"], last_move = mv, mv
         animate.render_clip(c["shot"]["img"], c["len"] + 0.2, mv, out / "clips" / name, fx=c["shot"].get("fx", "none"),
                             seed=j)
@@ -837,6 +889,12 @@ def main():
     props_clips[-1]["to"] = N
     for x, y in zip(props_clips, props_clips[1:]):
         x["to"] = y["from"]
+    # small reviewable copies of every picture (the artifact stays small)
+    (out / "img_small").mkdir(exist_ok=True)
+    for s in shots:
+        if s["img"].exists():
+            Image.open(s["img"]).convert("RGB").resize((384, 672)).save(
+                out / "img_small" / (s["img"].stem + ("_KEPT" if s in keep else "") + ".jpg"), quality=80)
 
     # 6. hook question, callouts, captions, end card, sound
     # the question is on screen from frame 0 until it has been said (at least 2 s, at most 3.5 s)
@@ -944,8 +1002,9 @@ def main():
               "first_word_s": round(timings[0]["words"][0]["start"], 2), "hook_question": hook["t"],
               "hook_until_s": round(hook["to"] / FPS, 2), "question_said_by_s": round(q_end, 2),
               "endcard": bool(ec), "soft_or_blank_frames_s": soft,
-              "cast": [c["name"] for c in cast], "shots_drawn": len(shots), "redrawn": redo_count,
-              "dropped": len(shots) - len(keep), "clips": len(props_clips), "avg_clip_s": round(secs / len(props_clips), 2),
+              "cast": [c["name"] for c in cast], "slots": len({s["g"] for s in shots}), "slots_kept": len(keep),
+              "shots_drawn": len(shots), "redrawn": redo_count, "pictures_used": len({id(c["shot"]) for c in clips}),
+              "sentences_without_own_picture": [i for i in range(len(timings)) if not any(s["si"] == i for s in keep)], "clips": len(props_clips), "avg_clip_s": round(secs / len(props_clips), 2),
               "moves": [c["move"] for c in clips], "fx": [c["shot"].get("fx") for c in clips],
               "callouts": [c["t"] for c in callouts], "lufs": ln["I"], "voice": (out / "voice_model.txt").read_text().strip(),
               "sound": {"kit": sound.get("kit"), "bed": sound.get("bed"), "cues": len(sound.get("cues", cues))},

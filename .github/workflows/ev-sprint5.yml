@@ -81,4 +81,4 @@ jobs:
             lab/out/s5-${{ matrix.input }}/job_time.json
             lab/out/s5-${{ matrix.input }}/voice_model.txt
             lab/out/s5-${{ matrix.input }}/lux_error.txt
-            lab/out/s5-${{ matrix.input }}/img/*.png
+            lab/out/s5-${{ matrix.input }}/img_small/
