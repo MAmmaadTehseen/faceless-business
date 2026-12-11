@@ -338,6 +338,11 @@ def layout(acting: dict, beat_frames: list[tuple[int, int]], seed: str, overlay_
                         frac = 0.18
                     if n == 2 and j == 0 and face == -1:
                         frac = 0.82
+                taken = [q.get("x2", q["x"]) for q in actors if not q.get("extra")]
+                if act not in SEATED and any(abs(frac * pw - q) < 0.24 * pw for q in taken):   # never two actors on one spot
+                    free = [f for f in ((0.26, 0.74, 0.5) if n == 1 else (0.3, 0.7, 0.5)) if all(abs(f * pw - q) >= 0.24 * pw for q in taken)]
+                    if free:
+                        frac = free[0]
                 x = frac * pw
                 x2 = None
                 if act in MOVING or a.get("enter") != "none" or a.get("exit") != "none":
@@ -389,12 +394,16 @@ def layout(acting: dict, beat_frames: list[tuple[int, int]], seed: str, overlay_
                 elif kind == "door":
                     props.append({"kind": "door", "x": round(x, 1), "y": 1150, "mode": mode if mode in ("open", "opening", "closing", "closed") else "opening"})
                 elif kind == "calendar":
-                    props.append({"kind": "calendar", "x": round(x, 1), "y": 960 if ob else 800, "k": 1})
+                    props.append({"kind": "calendar", "x": round(0.84 * pw if n == 2 else x, 1), "y": 1000 if ob else 800, "k": 1 if n == 1 else 0.6})
                 elif kind == "bulb":
                     props.append({"kind": "bulb", "x": round(x, 1), "y": 930 if ob else 700, "mode": "off" if mode == "off" else "on"})
                 elif kind == "thermometer":
                     props.append({"kind": "thermometer", "x": round(x, 1), "y": 1170, "mode": mode if mode in ("rise", "fall", "low", "high") else "rise", "z": "front"})
-                elif kind in ("coins", "boxes", "chart", "bricks", "bed", "fire", "table"):
+                elif kind == "bricks":   # the wall stands right beside whoever strikes or touches it
+                    st = next((q for q in actors if q["action"] in ("strike", "strike_fail", "point", "work")), None)
+                    bx = (st["x"] + st["face"] * 0.24 * pw) if st else x
+                    props.append({"kind": "bricks", "x": round(min(max(bx, 0.1 * pw), 0.9 * pw), 1), "y": GROUND - 60})
+                elif kind in ("coins", "boxes", "chart", "bed", "fire", "table"):
                     props.append({"kind": kind, "x": round(x, 1), "y": GROUND - 70 if kind in ("coins", "fire") else GROUND - 60,
                                   "items": p.get("items") or ["computer"], "trend": p.get("trend", "up"), "z": "front" if kind in ("coins", "fire") else "back"})
             # a split panel's label floats just above its main actor's head (never over the centred overlay card)

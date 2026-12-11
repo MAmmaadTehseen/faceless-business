@@ -469,7 +469,7 @@ export const poseFor = (action: string, t: number, seed: number, travelled = 0, 
     }
     case "cheer": {
       const j = Math.abs(Math.sin(t * Math.PI * 1.8));
-      p.bob = -70 * j; p.aF = [112 + 8 * Math.sin(t * 8), 176]; p.aB = [-112 - 8 * Math.sin(t * 8), -176]; p.eyes = "happy"; p.mouth = 0.8; p.smile = 1;
+      p.bob = -70 * j; p.aF = [128 + 8 * Math.sin(t * 8), 168]; p.aB = [-128 - 8 * Math.sin(t * 8), -168]; p.eyes = "happy"; p.mouth = 0.8; p.smile = 1;
       p.lF = [12 * j, -10 * j]; p.lB = [-12 * j, -30 * j]; p.fx = ["sparkle"];
       break;
     }

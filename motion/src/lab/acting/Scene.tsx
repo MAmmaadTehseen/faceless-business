@@ -62,7 +62,7 @@ const PropView: React.FC<{ p: PropP; t: number; dur: number; w: number; accent: 
       const open = p.mode === "opening" ? clamp01(t / 0.8) : p.mode === "closing" ? 1 - clamp01(t / 0.8) : p.mode === "open" ? 1 : 0;
       return <Door x={p.x} base={p.y} open={open} u={u} />;
     }
-    case "calendar": return <Calendar x={p.x} y={p.y} t={t} accent={accent} />;
+    case "calendar": return <g transform={`translate(${p.x} ${p.y}) scale(${k}) translate(${-p.x} ${-p.y})`}><Calendar x={p.x} y={p.y} t={t} accent={accent} /></g>;
     case "thermometer": {
       const lv = p.mode === "fall" ? [0.85, 0.2] : p.mode === "low" ? [0.15, 0.25] : p.mode === "high" ? [0.85, 0.95] : [0.15, 0.9];
       return <Thermometer x={p.x} y={p.y} t={t} dur={dur} from={lv[0]} to={lv[1]} />;
