@@ -404,6 +404,8 @@ export const ShotTranslunar: React.FC<SP> = ({ f, len, tex }) => {
         B={{ c: scl(dir, dMoon), r: 1737, tex: tex.moon, hgt: tex.moonH, det, bump: 6, detScale: 40, detAmt: 0.8, rot: moonRot }} />
       <hemisphereLight args={["#0A0D14", "#1A1E28", 0.35]} />
       <directionalLight position={scl(sun, 300)} intensity={3.6} color="#FFF8F0" />
+      {/* soft fill from behind the camera (earthlight) so the coasting spacecraft reads against black space */}
+      <directionalLight position={[-60, 60, 300]} intensity={1.1} color="#A9C2FF" />
       <group rotation={[-Math.PI / 2, 0, 0.04 * t]}>
         <CSM base={-6} engine />
       </group>
@@ -416,7 +418,7 @@ export const ShotLunarOrbit: React.FC<SP> = ({ f, len, tex }) => {
   const t = f / 30, u = f / len;
   const sun: V3 = norm([0.7, 0.26, 0.66]);
   const camPos: V3 = [12 - 2 * u, 5, 27 - 3 * u];
-  const cam: Cam = { pos: camPos, look: [0, -7, -10], fov: 50, roll: 0.06, near: 0.3, far: 20000 };
+  const cam: Cam = { pos: camPos, look: [-1, -9, -6], fov: 50, roll: 0.06, near: 0.3, far: 20000 };
   const rot = bodyRot(0.6, 0.55 - 0.03 * t);
   const det = craterTex();
   return (
