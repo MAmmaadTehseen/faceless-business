@@ -1,6 +1,6 @@
 name: toon-samples
 # Wordless cartoon pilot (Crab Watch, Night Kettle) samples on GitHub: free GLM beat sheet -> code validator -> render
-# -> checks -> Opus vision judge (>= 75) -> one repair round. NEVER posts, never writes the database, never pushes.
+# -> checks -> vision judge (>= 75; free GLM vision while the Claude API has no credit) -> one repair round. NEVER posts, never writes the database, never pushes.
 # Runs only on branch claude/toon-pilot-1fbc1b, only when the head commit message contains "[samples]".
 run-name: toon samples ${{ github.run_id }}
 on:
@@ -29,6 +29,12 @@ jobs:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       LUNAROUTE_API_KEY: ${{ secrets.LUNAROUTE_API_KEY }}
       LUNAROUTE_BASE_URL: ${{ vars.LUNAROUTE_BASE_URL || 'https://gw.lunaroute.com' }}
+      # TESTING ONLY (Claude API out of credit, owner 2026-12-11): every Anthropic step runs on free LunaRoute.
+      # Same pass mark (judge >= 75). Never used for posting; the best samples get the real Opus judge later.
+      LAB_STEP_TOON_STORY_FB: lunaroute:glm-5.3
+      LAB_STEP_TOON_REPAIR: lunaroute:glm-5.3
+      LAB_STEP_TOON_JUDGE: lunaroute:glm-5.3-vision
+      LAB_NO_THINKING: toon_story_fb,toon_repair,toon_judge
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
