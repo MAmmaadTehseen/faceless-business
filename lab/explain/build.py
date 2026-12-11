@@ -819,6 +819,14 @@ def schedule(sp, timings: list[dict]) -> dict:
              "cap": {"y": CAP["y"], "size": CAP["size"], "gap": CAP["gap"]}, "mode": "video", "arabic": any(t["ar"] for t in L.texts),
              "theme": THEMES[CHANNEL_THEME.get(d["channel"], "flat")]}
     props["progress"] = {"y": 1500, "starts": [a for a, _ in beat_frames]}
+    if d.get("acting"):   # acting scenes (lab/explain/acting.py): a cartoon cast acts each sentence, visuals become overlays
+        import acting
+        narrow = [len(sc.get("panels") or []) == 2 for sc in d["acting"]["scenes"]]
+        ovs = acting.overlays(parts, L.texts, text_box, narrow)
+        for part, ov in zip(parts, ovs):
+            if ov:
+                part["ovl"] = ov
+        props["acting"] = acting.layout(d["acting"], beat_frames, d["id"], ovs)
     import endcard   # lab/kit/endcard.py: logo, follow/subscribe/comment, question, handles, hub link
     lastw = timings[-1]["words"]
     fi = next((i for i, w in enumerate(lastw) if _norm(w["text"]) == "follow"), None)

@@ -11,6 +11,7 @@ import { EndCard, EndCardProps } from "./kit/endcard";
 import { People, Pose } from "./explain/People";
 import { OrbitRing, Planet, SpaceSky } from "./kit/space";
 import { StarField, makeStars } from "./kit/world";
+import { ActingLayer, ActingP } from "./acting/Scene";
 
 const AR_FONT = "Noto Naskh Arabic Bold";
 type Box = { x: number; y: number; w: number; h: number };
@@ -23,7 +24,10 @@ export type ExplainProps = {
   frames: number; seed: string; accent: string; accent2: string; bg: string; chip: Box & { from?: number }; head: Box; stage: Box;
   texts: Txt[]; parts: Part[]; icons: Record<string, { shapes: Shape[] }>; captions: CapEvent[]; cap: { y: number; size: number; gap?: number };
   mode: string; arabic: boolean; theme?: Theme; endcard?: EndCardProps; progress?: { y: number; starts: number[] };
+  // acting scenes (lab/explain/acting.py): a cartoon cast acts every sentence; each part becomes a pop-up overlay (ovl)
+  acting?: ActingP;
 };
+type Ovl = { tx: number; ty: number; s: number; plate: Box; bare?: boolean };
 const th = (p: ExplainProps): Theme => p.theme ?? FLAT;
 
 /** easeOutExpo: entrances land fast and settle (claude-remotion-skill motion rules). */
@@ -121,11 +125,12 @@ const Plate: React.FC<{ b: Box; rim?: string; r?: number; o?: number; t?: Theme 
 const PartView: React.FC<{ part: Part; p: ExplainProps; f: number }> = ({ part, p, f }) => {
   const lf = f - part.from;
   const S = p.stage;
+  if (p.acting && part.type === "people") return null;   // the cast acts it instead
   switch (part.type) {
     case "hook":
     case "icon": {
       // growth sprint A: the hook subject moves from frame 0 (punch-in, sway and a pulsing ring), never a still card
-      const hk = part.type === "hook" && !part.variant;
+      const hk = part.type === "hook" && !part.variant && !p.acting;
       const bx = part.box, hcx = bx.x + bx.w / 2, hcy = bx.y + bx.h / 2;
       const punch = hk ? 1.1 - 0.1 * outExpo(prog(lf, 0, 16)) : 1;
       const sway = hk ? 4 * Math.sin(f / 7) : 0;
@@ -134,7 +139,7 @@ const PartView: React.FC<{ part: Part; p: ExplainProps; f: number }> = ({ part, 
         <g>
           {hk ? <circle cx={hcx} cy={hcy} r={bx.w * (0.5 + 0.16 * ring)} fill="none" stroke={rgba(p.accent, 0.45 * (1 - ring))} strokeWidth={10} /> : null}
           <g transform={hk ? `translate(${hcx} ${hcy}) rotate(${sway}) scale(${punch}) translate(${-hcx} ${-hcy})` : undefined}>
-            {part.namecard ? <Plate b={part.box} rim={p.accent} o={0.75} t={th(p)} /> : <Icon p={p} name={part.icon} b={part.box} f={f} />}
+            {part.namecard ? <Plate b={part.box} rim={p.accent} o={0.75} t={th(p)} /> : p.acting ? null : <Icon p={p} name={part.icon} b={part.box} f={f} />}
           </g>
           {part.badge ? (() => {
             const bd = part.badge, a = easeOutBack(prog(f, Math.max(part.from, 4), 10)), t = p.texts.find((x) => x.id.endsWith("badge") && x.from === part.from);
@@ -459,11 +464,21 @@ export const Explain: React.FC<ExplainProps> = (p) => {
         <defs>
           <radialGradient id="blob"><stop offset="0" stopColor={p.accent} stopOpacity={0.16} /><stop offset="1" stopColor={p.accent} stopOpacity={0} /></radialGradient>
           <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#000" stopOpacity={0} /><stop offset="1" stopColor="#000" stopOpacity={0.35} /></linearGradient>
+          <linearGradient id="topdim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#000" stopOpacity={0.45} /><stop offset="1" stopColor="#000" stopOpacity={0} /></linearGradient>
         </defs>
-        <Backdrop p={p} f={f} />
-        {th(p).blob ? blobs.map((b, i) => <circle key={i} cx={b.x} cy={b.y} r={b.r} fill="url(#blob)" />) : null}
-        <rect x={0} y={0} width={W} height={H} fill="url(#shade)" />
-        <LowerScene p={p} f={f} />
+        {p.acting ? (
+          <g>
+            <ActingLayer a={p.acting} f={f} accent={p.accent} accent2={p.accent2} />
+            <rect x={0} y={0} width={W} height={470} fill="url(#topdim)" />
+          </g>
+        ) : (
+          <g>
+            <Backdrop p={p} f={f} />
+            {th(p).blob ? blobs.map((b, i) => <circle key={i} cx={b.x} cy={b.y} r={b.r} fill="url(#blob)" />) : null}
+            <rect x={0} y={0} width={W} height={H} fill="url(#shade)" />
+            <LowerScene p={p} f={f} />
+          </g>
+        )}
         {/* channel chip: only after the hook beat (growth sprint A: no logo/title card in the first 1.5 s) */}
         {f >= (p.chip.from ?? 0) ? (
           <g>
@@ -476,6 +491,28 @@ export const Explain: React.FC<ExplainProps> = (p) => {
         {p.texts.filter((t) => !t.own && t.box !== "stage" && f >= t.from && f < t.to).map((t, i) => <TextItem key={`${t.id}-${i}`} t={t} p={p} f={f} />)}
       </svg>
       {/* the stage (pictures and their text) drifts very slowly for the whole Short: vendored Remocn Drift */}
+      {p.acting ? (
+      <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{ position: "absolute", inset: 0 }}>
+        {[...(prevPart ? [prevPart] : []), ...cur].map((part, i) => {
+          const o = part.ovl as Ovl | undefined;
+          if (!o) return null;
+          const isPrev = part === prevPart;
+          const a = isPrev ? 1 - prog(f, cur[0].from, 8) : easeOutBack(prog(f, part.from, 9));
+          const pcx = o.plate.x + o.plate.w / 2, pcy = o.plate.y + o.plate.h / 2;
+          const sc = isPrev ? 1 : 0.7 + 0.3 * a;
+          const txt = p.texts.filter((t) => !t.own && t.box === "stage" && t.from >= part.from && t.from < part.to && f >= t.from && f < t.to);
+          return (
+            <g key={`o${part.from}-${i}`} opacity={clamp01(isPrev ? a : 0.3 + a)}
+              transform={`translate(${o.tx} ${o.ty}) scale(${o.s}) translate(${pcx} ${pcy}) scale(${sc}) translate(${-pcx} ${-pcy})`}>
+              {o.bare ? null : <rect x={o.plate.x + 14} y={o.plate.y + 16} width={o.plate.w} height={o.plate.h} rx={40} fill={rgba("#000000", 0.35)} />}
+              {o.bare ? null : <rect x={o.plate.x} y={o.plate.y} width={o.plate.w} height={o.plate.h} rx={40} fill={rgba(C.ink, 0.86)} stroke={p.accent} strokeWidth={10} />}
+              <PartView part={part} p={p} f={f} />
+              {txt.map((t, j) => <TextItem key={`${t.id}-${j}`} t={t} p={p} f={f} />)}
+            </g>
+          );
+        })}
+      </svg>
+      ) : (
       <Drift grow={0.02}>
       <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
         {prevPart ? (
@@ -501,6 +538,7 @@ export const Explain: React.FC<ExplainProps> = (p) => {
         {p.texts.filter((t) => !t.own && t.box === "stage" && f >= t.from && f < t.to).map((t, i) => <TextItem key={`${t.id}-${i}`} t={t} p={p} f={f} />)}
       </svg>
       </Drift>
+      )}
       <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{ position: "absolute", inset: 0 }}>
         {p.endcard ? <EndCard e={p.endcard} f={f} fillOf={(c) => fillOf(c, p)} /> : null}
         <ExplainCaptions events={p.captions} frame={f} y={p.cap.y} size={p.cap.size} gap={p.cap.gap ?? 38} />
