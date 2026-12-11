@@ -284,10 +284,14 @@ cut-away or close-up of exactly that step. Things that only orbit never land; a 
 five-pointed shape; animals have their real anatomy. Never draw symbols, icons, emoji, diagrams with labels or text.
 `key_fact`: one plain sentence of the fact this shot must get right (what really happened / correct shape or era).
 `must_not_show`: the most likely wrong thing in that shot (take it from the known wrong pictures when one applies).
-`checks`: 2-4 yes/no questions a strict reviewer answers by LOOKING at the finished picture, each with the answer it
-must have (`expect`), covering the key fact and the must-not-show, e.g. {{"q": "Is any spacecraft standing on the
-Moon's surface?", "expect": "no"}}, {{"q": "Is a honeybee the one dancing on the comb?", "expect": "yes"}},
-{{"q": "Is a person's face visible?", "expect": "no"}}.
+`checks`: 2-4 yes/no questions a strict reviewer answers by LOOKING at the finished picture WITHOUT being told what
+it should show, each with the answer it must have (`expect`), covering the key fact and the must-not-show. Each
+question asks about ONE visible thing in neutral words and never contains the answer (bad: "Is the lunar module
+shown docked in space, not on the Moon?"; good: {{"q": "Is any spacecraft resting on ground or a surface?",
+"expect": "no"}}, {{"q": "Is the animal on the honeycomb an insect?", "expect": "yes"}}, {{"q": "Is any human
+face visible?", "expect": "no"}}).
+IN SPACE: a craft that is in space must be described with black starry space all around and BELOW it and nothing
+under it (image models put spacecraft on the ground by default).
 Consecutive shots must differ (different subject, angle or distance). Never ask for text, logos or faces.
 For each sentence also give `callout`: 1-3 words shown big when said, the key NUMBER with unit or a NAME exactly as
 in the sentence (empty when none; never a call to action like follow/subscribe), and `callout_word`: the spoken word where it pops.
@@ -379,30 +383,52 @@ Step 4, `ok`: false if ANY of these is true:
 Otherwise ok=true (stylised 3D animation is the intended look). When ok=false give `problem` (short) and `fix`: a
 corrected scene description of 25-60 words that avoids the problem and states what really happened.
 Return JSON only: {{"seen": "...", "answers": [{{"n": 1, "answer": "yes"}}], "face": false, "ok": true, "problem": "...", "fix": "..."}}"""
-    v = None
-    for k in range(2):
-        try:
-            v = cli.json_step("anim_check", prompt, ONE_SCHEMA, images=[small], max_tokens=1200)
-            break
-        except Exception as e:
-            err = str(e)[:120]
-            time.sleep(15)
+    # Pass A, BLIND (Sprint 4 run 2): told what a picture "must" show, the judge saw a landed lunar module as "docked
+    # in space". So it first sees only the picture and neutral questions, with no narration or intended content.
+    blind_prompt = f"""Look at this picture and report only what is visibly there. You are not told what it is meant
+to show; do not guess a story.
+`seen`: describe plainly the main subject, what it rests on or floats in (ground / a planet or moon surface / water /
+empty space with nothing below it / indoors), any people and whether faces are visible, any text or symbols.
+`answers`: answer each question strictly from what you see, by number:
+{qs}
+`face`: true if any human face is clearly visible (eyes, nose or mouth recognisable).
+`ok`: false if the picture shows text, letters, symbols, a deformed or garbled subject, or is blurry; else true.
+Return JSON only: {{"seen": "...", "answers": [{{"n": 1, "answer": "yes"}}], "face": false, "ok": true, "problem": "..."}}"""
+
+    def ask(p):
+        last = ""
+        for _ in range(2):
+            try:
+                return cli.json_step("anim_check", p, ONE_SCHEMA, images=[small], max_tokens=1200), ""
+            except Exception as e:
+                last = str(e)[:120]
+                time.sleep(15)
+        return None, last
+
+    b, err = ask(blind_prompt)
+    if b is None:
+        return {"ok": False, "problem": f"blind check error (fails closed): {err}", "fix": ""}
+    v, err = ask(prompt)
     if v is None:
-        return {"ok": False, "problem": f"check error (fails closed): {err}", "fix": ""}
+        return {"ok": False, "problem": f"check error (fails closed): {err}", "fix": "", "blind": b}
+    v["blind"] = b
     got = {int(a["n"]): a["answer"] for a in v.get("answers", [])}
-    wrong = [c for n, c in enumerate(checks) if got.get(n + 1) != c["expect"]]
+    gotb = {int(a["n"]): a["answer"] for a in b.get("answers", [])}
+    wrong = [c for n, c in enumerate(checks) if got.get(n + 1) != c["expect"] or gotb.get(n + 1) != c["expect"]]
     reasons = []
-    if v.get("face"):
+    if v.get("face") or b.get("face"):
         reasons.append("a human face is visible")
-    reasons += [f"'{c['q']}' should be {c['expect']}, judge saw {got.get(n + 1, 'no answer')}"
-                for n, c in enumerate(checks) if c in wrong]
+    if b.get("ok") is False:
+        reasons.append("blind check: " + (b.get("problem") or "text/garbled/blurry"))
+    reasons += [f"'{c['q']}' should be {c['expect']}, judge saw {got.get(n + 1, 'no answer')}, "
+                f"blind saw {gotb.get(n + 1, 'no answer')}" for n, c in enumerate(checks) if c in wrong]
     if reasons:
         v["model_ok"] = v.get("ok")
         v["ok"] = False
         v["problem"] = "; ".join(filter(None, [v.get("problem") if v.get("model_ok") is False else "", *reasons]))[:400]
         if not v.get("fix"):
             extra = " ".join(f"It must be clear that the answer to '{c['q']}' is {c['expect']}." for c in wrong)
-            if v.get("face"):
+            if v.get("face") or b.get("face"):
                 extra += " Show people only from behind, as silhouettes or as hands."
             v["fix"] = (s["prompt"] + " " + extra).strip()
     return v
@@ -434,7 +460,7 @@ Return JSON only: {{"tiles": [{{"tile": n, "ok": true/false, "problem": "...", "
     return [by.get(i + 1, {"ok": True}) for i in range(len(shots))]
 
 
-def soft_frames(video: Path) -> list[float]:
+def soft_frames(video: Path, overlay_edges: list[int] | None = None) -> list[float]:
     """Every frame of the final video: times (s) of frames that are blank (near black/white) or much blurrier than
     their neighbours (sharpness < 35% of the median within +-0.5 s). Measured on the picture band between the
     callouts and the captions (y 660-1140) so burned-in text cannot hide a blurred picture."""
@@ -445,11 +471,14 @@ def soft_frames(video: Path) -> list[float]:
     fr = np.frombuffer(raw, np.uint8).reshape(-1, h, w)[:, 165:285, :]
     sharp = np.array([cv2.Laplacian(f, cv2.CV_32F).var() for f in fr])
     mean = fr.reshape(len(fr), -1).mean(axis=1)
+    # a big text overlay (hook, callout) appearing or leaving changes the band's sharpness while the picture stays
+    # the same: the relative test skips +-15 frames around those edges (the blank test still runs there)
+    near = {f for e in (overlay_edges or []) for f in range(e - 15, e + 16)}
     bad = []
     for i in range(len(fr)):
         lo, hi = max(0, i - 15), min(len(fr), i + 16)
         med = float(np.median(sharp[lo:hi]))
-        if mean[i] < 8 or mean[i] > 245 or (med > 1 and sharp[i] < 0.35 * med):
+        if mean[i] < 8 or mean[i] > 245 or (i not in near and med > 1 and sharp[i] < 0.35 * med):
             bad.append(round(i / FPS, 2))
     return bad[:60]
 
@@ -482,8 +511,11 @@ def main():
         try:
             v24, timings = lux_voice(sentences, d.get("spoken", {}), out)
         except Exception as e:      # the Short still renders, in the channel's Kokoro voice; the report says why
-            lux_error = str(e)[:300]
-            print(f"LuxTTS failed, using Kokoro af_heart: {lux_error}", flush=True)
+            full = Path("/tmp/last_cmd_error.txt")
+            full = full.read_text() if full.exists() else str(e)
+            (out / "lux_error.txt").write_text(full)
+            print("LuxTTS failed, using Kokoro af_heart. Last lines:\n" + "\n".join(full.splitlines()[-25:]), flush=True)
+            lux_error = (full.strip().splitlines() or ["?"])[-1][:300]
             voice = "af_heart"
     if voice.startswith("gemini:"):
         v24 = gemini_voice(sentences, out, voice.split(":", 1)[1])
@@ -627,7 +659,7 @@ def main():
     secs = N / FPS
     sh(["ffmpeg", "-y", "-v", "error", "-i", final, "-vf", f"fps=2,scale=216:-1,tile=8x{int(math.ceil(secs * 2 / 8))}",
         "-frames:v", "1", "-q:v", "3", out / "sheet.jpg"])
-    soft = soft_frames(final)
+    soft = soft_frames(final, ([hook["to"]] if hook else []) + [x for c in callouts for x in (c["from"], c["to"])])
     report = {"title": d["title"], "seconds": round(secs, 2), "words": sum(len(s.split()) for s in sentences),
               "first_word_s": round(timings[0]["words"][0]["start"], 2), "hook_question": hook["t"] if hook else None,
               "endcard": bool(ec), "soft_or_blank_frames_s": soft,

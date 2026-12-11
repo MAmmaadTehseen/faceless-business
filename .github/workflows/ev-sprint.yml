@@ -162,6 +162,11 @@ jobs:
           /tmp/luxenv/bin/pip install -q --force-reinstall --no-deps torch torchaudio --index-url https://download.pytorch.org/whl/cpu
       - uses: actions/cache@v4
         with: { path: .hf, key: anim-hf-v2 }
+      - name: LuxTTS smoke test (one sentence, full error in the log)
+        continue-on-error: true
+        run: |
+          echo '["Bees give directions by dancing."]' > /tmp/lux1.json
+          /tmp/luxenv/bin/python lab/broll/lux_say.py --ref lab/assets/voices/storyteller.wav --text /tmp/lux1.json --out /tmp/lux1
       - name: Remotion
         working-directory: motion
         run: npm ci && npx remotion browser ensure
@@ -179,6 +184,7 @@ jobs:
             lab/out/anim-${{ matrix.input }}/costs.json
             lab/out/anim-${{ matrix.input }}/timings.json
             lab/out/anim-${{ matrix.input }}/voice_model.txt
+            lab/out/anim-${{ matrix.input }}/lux_error.txt
             lab/out/anim-${{ matrix.input }}/check_*.jpg
             lab/out/anim-${{ matrix.input }}/img/
 
