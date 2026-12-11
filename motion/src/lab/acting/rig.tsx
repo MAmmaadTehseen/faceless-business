@@ -14,6 +14,9 @@ export type Hair = "short" | "bob" | "long" | "bun" | "bald" | "curly" | "spiky"
 export type Look = {
   body: BodyType; skin: string; hair: Hair; hairColor: string; outfit: Outfit; top: string; bottom: string;
   shoe?: string; tie?: string; glasses?: boolean; hat?: "none" | "cap" | "hardhat";
+  // faceless (Islam Heritage, round 4): a plain head with no eyes, nose or mouth, the convention for respectful
+  // depictions; nobody shown can be taken for a real person
+  faceless?: boolean;
 };
 
 export const SKIN: Record<string, string> = {
@@ -134,6 +137,10 @@ export const Held: React.FC<{ item: string; at: P; ang: number; k: number; flame
           {[0, 1, 2].map((i) => <circle key={i} cx={-20 + i * 20} cy={-10 - ((t * 60 + i * 20) % 60)} r={6} fill={rgba("#FFFFFF", 0.7)} />)}
         </g>
       );
+    case "knife":
+      return <g transform={tr}><rect x={-7} y={-40} width={14} height={46} rx={5} fill="#3A2A1E" /><path d="M-6 -40 L6 -40 L4 -130 Q 0 -140 -6 -128 Z" fill="#D8DEE8" stroke="#9AA6BB" strokeWidth={3} /></g>;
+    case "spoon":
+      return <g transform={tr}><rect x={-6} y={-120} width={12} height={130} rx={5} fill="#A0703F" /><ellipse cx={0} cy={-130} rx={18} ry={26} fill="#A0703F" /></g>;
     case "tool":
       return <g transform={tr}><rect x={-8} y={-90} width={16} height={90} rx={6} fill="#7A8699" /><rect x={-34} y={-120} width={68} height={36} rx={8} fill="#4A5568" /></g>;
     case "watch":
@@ -254,7 +261,7 @@ export const Character: React.FC<{ look: Look; pose: Pose; x: number; y: number;
         <circle cx={hd[0]} cy={hd[1]} r={R} fill={skin} />
         <path d={`M${hd[0] - R} ${hd[1]} A ${R} ${R} 0 0 0 ${hd[0] - R * 0.1} ${hd[1] + R} A ${R * 1.2} ${R * 1.2} 0 0 1 ${hd[0] - R} ${hd[1]} Z`} fill={skinD} opacity={0.45} />
         {/* nose */}
-        <ellipse cx={hd[0] + R * 0.86} cy={hd[1] + R * 0.18} rx={R * 0.16} ry={R * 0.13} fill={skinD} />
+        {look.faceless ? null : <ellipse cx={hd[0] + R * 0.86} cy={hd[1] + R * 0.18} rx={R * 0.16} ry={R * 0.13} fill={skinD} />}
         {/* hair */}
         <HairShape style={look.hair} c={hair} cx={hd[0]} cy={hd[1]} R={R} />
         {look.hat === "cap" ? (
@@ -265,7 +272,7 @@ export const Character: React.FC<{ look: Look; pose: Pose; x: number; y: number;
             <rect x={hd[0] - R * 1.2} y={hd[1] - R * 0.4} width={R * 2.4} height={R * 0.2} rx={R * 0.1} fill="#E0A800" /></g>
         ) : null}
         {/* eyes */}
-        {ex.map((xx, i) => {
+        {look.faceless ? null : ex.map((xx, i) => {
           const cx = hd[0] + xx, cy = hd[1] + ey;
           const browY = cy - R * 0.34 - 10 * p.brow;
           return (
@@ -286,10 +293,10 @@ export const Character: React.FC<{ look: Look; pose: Pose; x: number; y: number;
             </g>
           );
         })}
-        {look.glasses ? <line x1={hd[0] + ex[0] + R * 0.25} y1={hd[1] + ey} x2={hd[0] + ex[1] - R * 0.25} y2={hd[1] + ey} stroke="#1B2232" strokeWidth={R * 0.05} /> : null}
-        <ellipse cx={hd[0] + R * 0.62} cy={hd[1] + R * 0.36} rx={R * 0.16} ry={R * 0.1} fill="#F0647A" opacity={0.45} />
+        {look.glasses && !look.faceless ? <line x1={hd[0] + ex[0] + R * 0.25} y1={hd[1] + ey} x2={hd[0] + ex[1] - R * 0.25} y2={hd[1] + ey} stroke="#1B2232" strokeWidth={R * 0.05} /> : null}
+        {look.faceless ? null : <ellipse cx={hd[0] + R * 0.62} cy={hd[1] + R * 0.36} rx={R * 0.16} ry={R * 0.1} fill="#F0647A" opacity={0.45} />}
         {/* mouth: open amount + smile */}
-        {(() => {
+        {look.faceless ? null : (() => {
           const mx = hd[0] + R * 0.3, my = hd[1] + R * 0.5;
           const w = R * 0.24;
           if (p.mouth > 0.1) {
@@ -359,6 +366,16 @@ const Fx: React.FC<{ kind: string; at: P; R: number; t: number; accent: string }
     const u = (t * 0.9) % 1;
     return <path d={`M${x - R * 0.9} ${y - R * 0.6 + u * R * 0.8} q 14 22 0 32 q -14 -10 0 -32 Z`} fill="#7FD3FF" opacity={1 - u} />;
   }
+  if (kind === "tears") {
+    return (
+      <g>
+        {[0, 1].map((i) => {
+          const u = ((t * 0.8 + i * 0.5) % 1);
+          return <path key={i} d={`M${x + R * 0.42} ${y + R * 0.12 + u * R * 0.7} q 10 16 0 24 q -10 -8 0 -24 Z`} fill="#7FD3FF" opacity={1 - u * 0.8} />;
+        })}
+      </g>
+    );
+  }
   if (kind === "question")
     return <text x={x + R * 0.7} y={y - R * 1.3 - 10 * Math.sin(t * 4)} fontFamily="Poppins ExtraBold" fontWeight={800} fontSize={R * 0.9} fill={accent} stroke="#0B1220" strokeWidth={10} paintOrder="stroke">?</text>;
   if (kind === "exclaim")
@@ -385,7 +402,8 @@ const Fx: React.FC<{ kind: string; at: P; R: number; t: number; accent: string }
 
 // ---------------------------------------------------------------- actions
 export const ACTIONS = ["idle", "walk", "run", "type", "write", "point", "point_up", "wave", "carry", "lift", "sit", "cheer", "watch",
-  "yawn", "sleep", "talk", "phone", "call", "drink", "think", "shrug", "strike", "strike_fail", "read", "work", "gasp", "stretch", "nod"] as const;
+  "yawn", "sleep", "talk", "phone", "call", "drink", "think", "shrug", "strike", "strike_fail", "read", "work", "gasp", "stretch", "nod",
+  "chop", "stir", "cry", "look_up", "clap", "listen"] as const;
 export type Action = (typeof ACTIONS)[number];
 export const SEATED = new Set<string>(["type", "write", "sleep", "sit"]);
 
@@ -543,6 +561,28 @@ export const poseFor = (action: string, t: number, seed: number, travelled = 0, 
       p.eyes = "wide"; p.mouth = 0.7 * k; p.smile = 0; p.aF = [30 * k, 120 * k + 10]; p.aB = [24 * k, 110 * k]; p.bob = -24 * Math.max(0, Math.sin(Math.min(t, 0.5) * Math.PI * 2)); p.brow = 1; p.fx = ["exclaim"];
       break;
     }
+    case "chop": {   // cutting food on a counter in front: the knife hand goes up and down, eyes on the board
+      const k = Math.abs(Math.sin(t * 7 + seed));
+      p.aF = [56 + 10 * k, 96 + 34 * k]; p.aB = [44, 92]; p.holdF = "knife"; p.lean = 8; p.head = 14; p.lookY = 0.8; p.look = 0.7; p.brow = -0.2;
+      break;
+    }
+    case "stir":
+      p.aF = [50 + 6 * Math.sin(t * 5), 96 + 10 * Math.cos(t * 5)]; p.aB = [36, 90]; p.holdF = "spoon"; p.lean = 6; p.head = 12; p.lookY = 0.7; p.look = 0.6;
+      break;
+    case "cry":   // watery eyes and tears; the hands stay low so the face is never covered
+      p.eyes = "sleepy"; p.brow = -0.9; p.smile = -0.7; p.aF = [18, 40 + 6 * Math.sin(t * 2)]; p.aB = [14, 36]; p.head = 6 + 3 * Math.sin(t * 5); p.fx = ["tears"];
+      break;
+    case "look_up":
+      p.head = -18; p.lookY = -1; p.look = 0.6 + 0.2 * Math.sin(t * 0.9); p.aF = [14, 22]; p.smile = 0.5; p.brow = 0.6;
+      break;
+    case "clap": {   // hands meet in front of the chest, well below the face
+      const k = Math.abs(Math.sin(t * 8));
+      p.aF = [40, 70 + 22 * k]; p.aB = [44, 74 + 22 * k]; p.eyes = "happy"; p.smile = 1; p.bob = -4 * k;
+      break;
+    }
+    case "listen":
+      p.head = 6 * Math.max(0, Math.sin(t * 2.2)); p.look = 0.9; p.smile = 0.5; p.aF = [10, 16]; p.aB = [-6, -2];
+      break;
     default:
       break;
   }

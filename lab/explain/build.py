@@ -661,13 +661,17 @@ def make_spec(did: str) -> types.SimpleNamespace:
     sp.ID = f"explain-{did}"
     sp.COMPOSITION = "Explain"
     sp.VOICE = cfg["voice"]["kokoro"]
+    lux = os.environ.get("EXPLAIN_VOICE") == "lux"
+    if lux:   # round 4 acting samples: LuxTTS cloning our designed storyteller voice (lab/explain/luxvoice.py)
+        sp.VOICE = "lux-storyteller"
     sp.SEED = did
     sp.FPS = FPS
     sp.SUBS = {}
     sp.CAP = CAP
     sp.data, sp.cfg = d, cfg
     sp.eb = sys.modules[__name__]
-    paras = [{"id": f"b{i}", "text": b["say"].strip(), "speed": float(d.get("speed", VOICE_SPEED.get(cfg["voice"]["kokoro"], 1.08)))} for i, b in enumerate(d["beats"])]
+    base = float(os.environ.get("LUX_SPEED", "1.0")) if lux else float(d.get("speed", VOICE_SPEED.get(cfg["voice"]["kokoro"], 1.08)))
+    paras = [{"id": f"b{i}", "text": b["say"].strip(), "speed": base} for i, b in enumerate(d["beats"])]
     sp.paragraphs = lambda: paras
     sp.schedule = lambda timings: schedule(sp, timings)
     tags = [h.lstrip("#") for h in d.get("hashtags", [])]
@@ -819,14 +823,15 @@ def schedule(sp, timings: list[dict]) -> dict:
              "cap": {"y": CAP["y"], "size": CAP["size"], "gap": CAP["gap"]}, "mode": "video", "arabic": any(t["ar"] for t in L.texts),
              "theme": THEMES[CHANNEL_THEME.get(d["channel"], "flat")]}
     props["progress"] = {"y": 1500, "starts": [a for a, _ in beat_frames]}
-    if d.get("acting"):   # acting scenes (lab/explain/acting.py): a cartoon cast acts each sentence, visuals become overlays
+    cards = []
+    if d.get("acting"):   # acting scenes (lab/explain/acting.py): a cartoon cast acts each sentence, visuals become cards
         import acting
-        narrow = [len(sc.get("panels") or []) == 2 for sc in d["acting"]["scenes"]]
-        ovs = acting.overlays(parts, L.texts, text_box, narrow)
-        for part, ov in zip(parts, ovs):
-            if ov:
-                part["ovl"] = ov
-        props["acting"] = acting.layout(d["acting"], beat_frames, d["id"], ovs)
+        theme = CHANNEL_THEME.get(d["channel"], "flat")
+        cards, bottoms = acting.cards(d, parts, beat_frames, timings, sys.modules[__name__], accent, d.get("accent2") or "#F5F7FA", theme)
+        props["acting"] = acting.layout(d["acting"], beat_frames, d["id"], bottoms, timings, faceless=d["channel"] in acting.FACELESS_CHANNELS)
+        props["acting"]["cards"] = cards
+        if acting.tint(theme):
+            props["acting"]["tint"] = acting.tint(theme)
     import endcard   # lab/kit/endcard.py: logo, follow/subscribe/comment, question, handles, hub link
     lastw = timings[-1]["words"]
     fi = next((i for i, w in enumerate(lastw) if _norm(w["text"]) == "follow"), None)
@@ -841,7 +846,13 @@ def schedule(sp, timings: list[dict]) -> dict:
     cues = [{"t": 0.0, "kind": "tick"}]
     for s0, _ in beat_frames[1:]:
         cues.append({"t": T(s0 + 2), "kind": "whoosh", "dur": 0.22, "seed": s0 % 7})
-    for p in parts:
+    if d.get("acting"):   # hits on the frames the cards reveal a number/answer; foley per scene (soundkit.py)
+        hits = sorted({e["at"] for c in cards if c for e in c["els"] if e["k"] in ("bar", "stamp", "badge") or e.get("count")})
+        cues += [{"t": T(h + 1), "kind": "hit", "level": -16.0} for h in hits]
+        for sc, (s0, s1) in zip(d["acting"]["scenes"], beat_frames):
+            cues.append({"t": T(s0), "kind": "scene", "dur": (s1 - s0) / FPS, "actions": [a["action"] for pn in sc["panels"] for a in pn["actors"]],
+                         "sets": [pn["set"] for pn in sc["panels"]]})
+    for p in parts if not d.get("acting") else []:
         if p["type"] in ("bignum", "verdict"):
             cues.append({"t": T(p["from"] + 8), "kind": "hit", "level": -16.0})
         if p["type"] in ("compare", "scale"):
@@ -912,11 +923,38 @@ def judge_images(out: Path) -> None:
     Image.open(out / "frame0.png").convert("RGB").resize((540, 960), Image.LANCZOS).save(out / "frame0_judge.jpg", quality=88)
 
 
+def _patch_audio(sp, out: Path) -> None:
+    """Round 4: the channel sound kit replaces synthesised SFX (soundkit.py); EXPLAIN_VOICE=lux swaps the narrator."""
+    import soundkit
+    synth = kit.audio.sfx_track
+    if not getattr(synth, "_kit", False):
+        f = lambda cues, total: soundkit.track(cues, total, sp.data["channel"], synth)  # noqa: E731
+        f._kit = True
+        kit.audio.sfx_track = f
+    (out / "sound_kit.txt").write_text(str(soundkit.kit_dir(sp.data["channel"]) or "none (synthesised SFX)") + "\n")
+    if sp.VOICE == "lux-storyteller" and not getattr(kit.audio.build_voice, "_lux", False):
+        import luxvoice
+        kokoro_voice, kokoro_build = sp.cfg["voice"]["kokoro"], kit.audio.build_voice
+
+        def bv(paragraphs, voice, gap=0.12):
+            try:
+                res = luxvoice.build_voice(paragraphs, voice, gap)
+                (out / "voice_model.txt").write_text(luxvoice.LAST["model"] + "\n")
+                return res
+            except Exception as e:   # noqa: BLE001  (never lose the Short over the voice)
+                (out / "voice_model.txt").write_text(f"kokoro {kokoro_voice} (LuxTTS failed: {str(e)[:600]})\n")
+                ps = [{**q, "speed": VOICE_SPEED.get(kokoro_voice, 1.1) * q.get("speed", 1.0)} for q in paragraphs]
+                return kokoro_build(ps, kokoro_voice, gap)
+        bv._lux = True
+        kit.audio.build_voice = bv
+
+
 def main():
     did, cmd, *rest = sys.argv[1:]
     sp = make_spec(did)
     out = LAB / "out" / sp.ID
     out.mkdir(parents=True, exist_ok=True)
+    _patch_audio(sp, out)
     if cmd in ("validate", "all"):
         errs = layout_errors(sp.data, sp.cfg)
         print(json.dumps({"layout_errors": errs, "words": sum(len(p["text"].split()) for p in sp.paragraphs())}, indent=1))

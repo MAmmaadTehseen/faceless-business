@@ -6,7 +6,7 @@ import { clamp01, mix, rgba } from "../kit/core";
 import { WALL_Y } from "./sets";
 
 export const PROPS = ["clock", "train", "door", "calendar", "thermometer", "bulb", "coins", "car", "bus", "boxes", "table", "chart",
-  "bricks", "bed", "fire", "computer", "phone", "cup"] as const;
+  "bricks", "bed", "fire", "computer", "phone", "cup", "screen", "rocket", "fountain", "shelf", "newspaper"] as const;
 
 export const WallClock: React.FC<{ x: number; y: number; r: number; mode: string; t: number; u: number }> = ({ x, y, r, mode, t, u }) => {
   // spin: hours fly by (the minute hand turns once a second); tick: a real clock with a ticking second hand
@@ -236,5 +236,90 @@ export const Chair: React.FC<{ seat: number; sofa?: boolean; accent: string }> =
       <rect x={-110} y={-22} width={200} height={14} rx={7} fill="#2A3040" />
     </g>
   );
+
+// ------------------------------------------------------------------------ round 4 props
+/** a big wall screen (mission control): a dotted path arcs from a planet towards a moon, a blinking dot travels along it */
+export const Screen: React.FC<{ x: number; y: number; w: number; t: number; accent: string }> = ({ x, y, w, t, accent }) => {
+  const h = w * 0.5, k = clamp01(t / 3);
+  const P = (u: number): [number, number] => [x - w * 0.36 + w * 0.72 * u, y + h * 0.3 - Math.sin(u * Math.PI) * h * 0.5];
+  const [dx, dy] = P(0.1 + 0.8 * k);
+  return (
+    <g>
+      <rect x={x - w / 2 - 14} y={y - h / 2 - 14} width={w + 28} height={h + 28} rx={16} fill="#1B2232" />
+      <rect x={x - w / 2} y={y - h / 2} width={w} height={h} rx={8} fill="#0A1A33" />
+      {Array.from({ length: 7 }).map((_, i) => <line key={i} x1={x - w / 2 + (i + 1) * w / 8} y1={y - h / 2} x2={x - w / 2 + (i + 1) * w / 8} y2={y + h / 2} stroke={rgba("#3FA7FF", 0.15)} strokeWidth={2} />)}
+      <circle cx={x - w * 0.36} cy={y + h * 0.3} r={h * 0.16} fill="#2E86DE" /><path d={`M${x - w * 0.42} ${y + h * 0.26} q 20 -14 40 0 q 10 20 -10 30 Z`} fill="#3E9A4C" />
+      <circle cx={x + w * 0.36} cy={y + h * 0.3} r={h * 0.08} fill="#C9CFD9" />
+      {Array.from({ length: 24 }).map((_, i) => { const [px, py] = P(0.1 + 0.8 * (i / 23)); return <circle key={i} cx={px} cy={py} r={3} fill={rgba("#F5F7FA", i / 23 <= k ? 0.9 : 0.25)} />; })}
+      <circle cx={dx} cy={dy} r={9 + 3 * Math.sin(t * 8)} fill={accent} />
+    </g>
+  );
+};
+
+/** a rocket on a far launch pad; mode launch = it rises with a flame after 0.6 s, otherwise it stands */
+export const Rocket: React.FC<{ x: number; base: number; t: number; mode: string; k?: number }> = ({ x, base, t, mode, k = 1 }) => {
+  const up = mode === "launch" ? Math.pow(Math.max(0, t - 0.6), 2) * 160 : 0;
+  return (
+    <g>
+      <rect x={x - 70 * k} y={base - 520 * k} width={18 * k} height={520 * k} fill="#5A6478" />
+      {Array.from({ length: 10 }).map((_, i) => <line key={i} x1={x - 70 * k} y1={base - i * 52 * k} x2={x - 52 * k} y2={base - (i + 1) * 52 * k} stroke="#8E9AAF" strokeWidth={4} />)}
+      <g transform={`translate(${x} ${base - up}) scale(${k})`}>
+        {mode === "launch" && t > 0.6 ? <path d={`M-30 0 Q 0 ${120 + 30 * Math.sin(t * 30)} 30 0 Z`} fill="#FF9F1C" /> : null}
+        {mode === "launch" && t > 0.6 ? Array.from({ length: 6 }).map((_, i) => <circle key={i} cx={(i - 2.5) * 40} cy={up + 10} r={40 + up * 0.08} fill={rgba("#E6E9F0", 0.8)} />) : null}
+        <path d="M-36 0 L-36 -380 Q 0 -500 36 -380 L36 0 Z" fill="#F5F7FA" />
+        <path d="M-36 -40 L-80 20 L-36 0 Z M36 -40 L80 20 L36 0 Z" fill="#C0392B" />
+        <rect x={-36} y={-300} width={72} height={30} fill="#1B2232" /><circle cx={0} cy={-200} r={16} fill="#7FB8E6" />
+      </g>
+    </g>
+  );
+};
+
+/** a courtyard fountain (stone basin, rising water) */
+export const Fountain: React.FC<{ x: number; base: number; t: number }> = ({ x, base, t }) => (
+  <g>
+    <ellipse cx={x} cy={base - 20} rx={210} ry={40} fill="#B8A07A" />
+    <rect x={x - 210} y={base - 90} width={420} height={70} fill="#C9B38A" /><ellipse cx={x} cy={base - 90} rx={210} ry={36} fill="#5FA8C8" />
+    <rect x={x - 22} y={base - 230} width={44} height={140} fill="#C9B38A" /><ellipse cx={x} cy={base - 230} rx={80} ry={18} fill="#B8A07A" />
+    {[-1, 1].map((d) => <path key={d} d={`M${x} ${base - 250} q ${d * 70} ${-60 - 6 * Math.sin(t * 9)} ${d * 120} 150`} fill="none" stroke={rgba("#BDE9FF", 0.85)} strokeWidth={8} strokeLinecap="round" />)}
+  </g>
+);
+
+/** a tall bookshelf full of book spines */
+export const Shelf: React.FC<{ x: number; base: number; seed?: number }> = ({ x, base, seed = 0 }) => (
+  <g>
+    <rect x={x - 170} y={base - 640} width={340} height={640} fill="#6B4423" />
+    {[0, 1, 2, 3].map((r) => (
+      <g key={r}>
+        <rect x={x - 156} y={base - 620 + r * 155} width={312} height={140} fill="#4A2E14" />
+        {Array.from({ length: 9 }).map((_, i) => {
+          const hh = 100 + ((i * 37 + r * 13 + seed) % 36);
+          return <rect key={i} x={x - 150 + i * 34} y={base - 480 + r * 155 - hh} width={28} height={hh} fill={["#C0392B", "#2E86DE", "#3E9A4C", "#F2C14E", "#7E57C2", "#E8833A"][(i + r + seed) % 6]} />;
+        })}
+      </g>
+    ))}
+  </g>
+);
+
+/** a worktop in front of a standing cook (character units, like Desk): cutting board + onion halves, or a pot on a hob */
+export const Worktop: React.FC<{ top: number; hx: number; t: number; what: "board" | "pot" }> = ({ top, hx, t, what }) => (
+  <g>
+    <rect x={hx - 120} y={top} width={460} height={34} rx={8} fill="#E6E9F0" />
+    <rect x={hx - 100} y={top + 34} width={420} height={-top - 34} fill="#7C8BA6" />
+    <rect x={hx - 80} y={top + 70} width={170} height={-top - 120} rx={6} fill={rgba("#000", 0.08)} />
+    <rect x={hx + 110} y={top + 70} width={170} height={-top - 120} rx={6} fill={rgba("#000", 0.08)} />
+    {what === "board" ? (
+      <g>
+        <rect x={hx - 70} y={top - 18} width={260} height={18} rx={6} fill="#C8915A" />
+        <path d={`M${hx + 40} ${top - 18} a 44 44 0 0 1 88 0 Z`} fill="#E8D3A8" stroke="#B98C4E" strokeWidth={5} />
+        {[0, 1, 2].map((i) => <rect key={i} x={hx - 50 + i * 26 + ((t * 30) % 6)} y={top - 30} width={16} height={12} rx={4} fill="#F1E2C0" />)}
+      </g>
+    ) : (
+      <g>
+        <rect x={hx - 30} y={top - 120} width={200} height={120} rx={14} fill="#4A5568" />
+        {[0, 1, 2].map((i) => <path key={i} d={`M${hx + 20 + i * 50} ${top - 130} q ${10 * Math.sin(t * 3 + i)} -30 0 -60`} stroke={rgba("#FFFFFF", 0.5)} strokeWidth={8} fill="none" strokeLinecap="round" />)}
+      </g>
+    )}
+  </g>
+);
 
 export const _unused = WALL_Y;
