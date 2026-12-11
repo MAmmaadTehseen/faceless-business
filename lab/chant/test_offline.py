@@ -101,4 +101,9 @@ nat = [e["who"] for e in ev if e["kind"] == "native"]
 echo = [e["who"] for e in ev if e["kind"] == "echo"]
 assert len(nat) == 3 and all(a != b for a, b in zip(nat, echo)) and all(nat[i] != nat[i + 1] for i in range(2))
 assert [e["kind"] for e in B.plan(fx)][:3] == ["en", "en", "en"] and len(B.plan(fx)) == 23   # classic unchanged
+# a quiz word must differ from English and between the languages (run 48739996889: 'piano' in es/pt)
+assert daily.guess3_weak("piano", [{"native": "piano"}, {"native": "piano"}, {"native": "بيانو"}])
+assert daily.guess3_weak("cafe", [{"native": "café"}, {"native": "кофе"}, {"native": "咖啡"}])
+assert daily.guess3_weak("goat", [{"native": "chèvre"}, {"native": "chevre"}, {"native": "коза"}])
+assert daily.guess3_weak("goat", [{"native": "बकरी"}, {"native": "коза"}, {"native": "ماعز"}]) is None
 print("guess3 variant tests ok")

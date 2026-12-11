@@ -49,6 +49,20 @@ def pick_langs(run_id: str, counts: dict | None = None, n: int = 5) -> list[tupl
     return [x for x in POOL if x[0] in chosen]
 
 
+def guess3_weak(word: str, langs: list[dict]) -> str | None:
+    """guess3 is a quiz: a word spelled the same as the English one, or the same in two of the three languages, gives the
+    viewer nothing to guess (sample run 48739996889: 'piano' was 'piano' in English, Spanish and Portuguese). Free; the
+    next word is tried."""
+    import unicodedata
+    plain = lambda s: "".join(ch for ch in unicodedata.normalize("NFKD", str(s)) if not unicodedata.combining(ch)).casefold().strip()  # noqa: E731
+    nat = [plain(x.get("native", "")) for x in langs]
+    if plain(word) in nat:
+        return f"guess3: '{word}' is spelled the same as English in one language; nothing to guess"
+    if len(set(nat)) < len(nat):
+        return f"guess3: '{word}' is spelled the same in two languages; nothing to guess"
+    return None
+
+
 def names() -> str:
     n = [x for _, x in LANGS]
     return ", ".join(n[:-1]) + " and " + n[-1]
@@ -257,6 +271,8 @@ def run(args) -> dict:
     for word in ([args.word] if args.word else pick_words(cli, args)):
         try:
             langs = checked_words(cli, word, result)
+            if variant == "guess3" and (why := guess3_weak(word, langs)):
+                raise StepFailed(why)
             try:
                 trial = {**json.loads((HERE / "water.json").read_text()), "id": wid, "word": word, "languages": langs, "bpm": args.bpm,
                          "variant": variant}
