@@ -5,15 +5,44 @@
   "instagram_handle": "aishift.daily",
   "format": "lab_shorts",
   "tagline": "What just changed in AI tools, and how to use it, from the official source.",
-  "niche_keywords": ["AI tools", "Claude", "ChatGPT", "Gemini", "AI agents", "AI how to", "AI updates"],
-  "voice": {"kokoro": "am_puck", "lang": "a"},
-  "style": {
-    "accent": [190, 242, 100],
-    "bg": [11, 13, 16],
-    "fonts": {"caption": "Poppins-ExtraBold.ttf", "headline": "Poppins-ExtraBold.ttf"}
+  "niche_keywords": [
+    "AI tools",
+    "Claude",
+    "ChatGPT",
+    "Gemini",
+    "AI agents",
+    "AI how to",
+    "AI updates"
+  ],
+  "voice": {
+    "kokoro": "am_puck",
+    "lang": "a"
   },
-  "footage": {"providers": []},
-  "schedule": {"days": ["every 2 days"], "utc_hour": 14},
+  "style": {
+    "accent": [
+      190,
+      242,
+      100
+    ],
+    "bg": [
+      11,
+      13,
+      16
+    ],
+    "fonts": {
+      "caption": "Poppins-ExtraBold.ttf",
+      "headline": "Poppins-ExtraBold.ttf"
+    }
+  },
+  "footage": {
+    "providers": []
+  },
+  "schedule": {
+    "days": [
+      "every 2 days"
+    ],
+    "utc_hour": 14
+  },
   "post_every_days": 2,
   "daily_short_hour_utc": 14,
   "max_youtube_per_day": 1,
@@ -22,5 +51,20 @@
   "category_id": "28",
   "primary_sources_only": true,
   "youtube_url": "https://www.youtube.com/@aishiftdaily",
-  "description_footer": "Independent channel, not affiliated with any AI company. Facts come only from the companies' own pages (linked). Narration is AI-generated."
+  "description_footer": "Independent channel, not affiliated with any AI company. Facts come only from the companies' own pages (linked). Narration is AI-generated.",
+  "length": {
+    "words": [
+      50,
+      75
+    ],
+    "target": "60-70",
+    "beats": [
+      4,
+      8
+    ],
+    "seconds": [
+      18,
+      30
+    ]
+  }
 }

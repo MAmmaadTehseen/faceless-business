@@ -41,7 +41,7 @@ humanize = DX.humanize
 KEY = "aishift"
 HUB = "https://hub.ammaad.online/go/"
 OUT = REPO / "out" / "aishift"
-CTA_YT = "Follow for AI updates you can actually use."
+CTA_YT = "Follow for AI updates."   # growth sprint A: spoken follow line <= 4 words
 NOT_AFFILIATED = "Independent channel, not affiliated with any AI company."
 ALLOWED_PARTS = {"hook", "icon", "bignum", "compare", "quote", "takeaway"}
 BRAND_WORDS = {"CLAUDE", "CHATGPT", "GPT", "OPENAI", "ANTHROPIC", "GEMINI", "GOOGLE", "CODEX", "DEEPMIND", "COPILOT",

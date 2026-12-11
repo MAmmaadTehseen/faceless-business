@@ -46,6 +46,10 @@ TAIL = 9                       # frames after the last word: short, so the last 
 def length_mode(cfg: dict) -> dict:
     """Script/length targets per channel (growth sprint A, report item 4): Shorts are 45-65 words / 15-28 s; channels
     with channel.json "story": true (islamheritage, whereitallbegan) tell 60-90 s sourced stories."""
+    if cfg.get("length"):   # per-channel override (aishift: news + one how-to step needs ~60-75 words)
+        L = cfg["length"]
+        return {"story": False, "words": tuple(L["words"]), "target": L["target"], "beats": tuple(L["beats"]),
+                "seconds": tuple(L["seconds"])}
     if cfg.get("story"):
         return {"story": True, "words": (190, 250), "target": "200-240", "beats": (8, 16), "seconds": (60, 90)}
     return {"story": False, "words": (45, 65), "target": "50-60", "beats": (4, 8), "seconds": (15, 28)}

@@ -151,7 +151,7 @@ def beats_fixture():
                        "visual": {"type": "quote", "text": "The watch app is rolling out to Pro and Max plans", "ref": "Anthropic changelog"}},
                       {"say": "You ask a question from your wrist and get a short answer back.",
                        "visual": {"type": "icon", "icon": "watch", "label": "Ask from your wrist"}},
-                      {"say": "Open the Claude app on your watch to try it. Follow for AI updates you can actually use.",
+                      {"say": "Open the Claude app on your watch to try it. Follow for AI updates.",
                        "visual": {"type": "takeaway", "text": "Ask Claude from your wrist"}}]}
 
 
