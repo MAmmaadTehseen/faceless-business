@@ -1000,6 +1000,7 @@ class Sim:
             self.err(where, f"{n} must be holding {p} to put it on")
             return 0.3
         on = a.get("on") or n
+        t_start = t0
         if not self.is_actor(on) or on not in self.actors:
             self.err(where, f"wear: 'on' must be a character, got {on!r}")
             return 0.3
@@ -1025,7 +1026,7 @@ class Sim:
         st["held"] = None
         self.cue(t0 + 0.45, "pop")
         self.focus.append((t0, t0 + d, [n, p] + ([on] if on != n else [])))
-        return d
+        return d + (t0 - t_start)
 
     def v_eat(self, a, where, t0):
         n = self._actor(a, "actor", where)
