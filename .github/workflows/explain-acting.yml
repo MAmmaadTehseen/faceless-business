@@ -81,6 +81,13 @@ jobs:
               fonts-noto-core && break
             echo "apt retry $i"; sleep 30
           done
+          if ! command -v ffmpeg >/dev/null; then   # apt mirrors failed twice on 2026-12-11: static ffmpeg + ffprobe instead
+            curl -fsSL --retry 5 https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz -o /tmp/ff.tar.xz
+            mkdir -p /tmp/ff && tar -xJf /tmp/ff.tar.xz -C /tmp/ff --strip-components=1
+            sudo cp /tmp/ff/ffmpeg /tmp/ff/ffprobe /usr/local/bin/
+            sudo timeout 600 apt-get install -y -qq -o Acquire::Retries=5 --fix-missing fonts-dejavu-core espeak-ng libfribidi0 libraqm0 fonts-noto-core || true
+          fi
+          ffmpeg -version | head -1
       - name: Python packages
         if: steps.want.outputs.go == '1'
         run: |
