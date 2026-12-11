@@ -136,7 +136,8 @@ const PartView: React.FC<{ part: Part; p: ExplainProps; f: number }> = ({ part, 
           <g transform={hk ? `translate(${hcx} ${hcy}) rotate(${sway}) scale(${punch}) translate(${-hcx} ${-hcy})` : undefined}>
             {part.namecard ? <Plate b={part.box} rim={p.accent} o={0.75} t={th(p)} /> : <Icon p={p} name={part.icon} b={part.box} f={f} />}
           </g>
-          {part.badge ? (() => {
+          {/* the sticker leaves with its beat: it never fades under the next beat's label (run 48739996889, 0:03) */}
+          {part.badge && f < part.to ? (() => {
             const bd = part.badge, a = easeOutBack(prog(f, Math.max(part.from, 4), 10)), t = p.texts.find((x) => x.id.endsWith("badge") && x.from === part.from);
             const bcx = bd.x + bd.w / 2, bcy = bd.y + bd.h / 2;
             return (
@@ -176,7 +177,7 @@ const PartView: React.FC<{ part: Part; p: ExplainProps; f: number }> = ({ part, 
           })}
           <rect x={cx - 180 * u} y={part.y + 34} width={360 * u} height={12} rx={6} fill={p.accent} />
           <rect x={cx - 180 + sweep} y={part.y + 34} width={36 * u} height={12} rx={6} fill={rgba("#FFFFFF", 0.55)} />
-          {vt ? (
+          {vt && f < part.to ? (   /* leaves with its beat, like stage text: never a ghost number under the next picture */
             <g transform={`translate(${vt.x} ${cy}) rotate(${tilt}) scale(${zoom}) translate(${-vt.x} ${-cy})`}>
               <text x={vt.x} y={vt.y} fontFamily={FONT} fontWeight={800} fontSize={vt.size} fill={fillOf(vt.fill, p)} textAnchor="middle"
                 stroke={C.ink} strokeWidth={8} strokeLinejoin="round" paintOrder="stroke">{vt.t}</text>
