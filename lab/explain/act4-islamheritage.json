@@ -1,0 +1,1130 @@
+{
+ "id": "act4-islamheritage",
+ "channel": "islamheritage",
+ "channel_name": "Islam Heritage Daily",
+ "topic": "Al-Qarawiyyin in Fez, founded in 859, the oldest existing university still operating",
+ "format": "any",
+ "title": "World's Oldest University: Founded by a Woman in 859 📜 #islamichistory",
+ "description": "Al-Qarawiyyin in Fez, Morocco, was founded in 859 CE by Fatima al-Fihri, a merchant's daughter from Kairouan. UNESCO and Guinness World Records recognize it as the oldest existing, continually operating degree-granting university in the world. Incorporated into Morocco's state university system in 1963, it still operates today.\n\nSources:\n- Encyclopaedia Britannica: https://www.britannica.com/topic/University-of-al-Qarawiyyin\n- UNESCO: https://whc.unesco.org/en/list/170/\n- Wikipedia: https://en.wikipedia.org/wiki/University_of_al-Qarawiyyin",
+ "hashtags": [
+  "#shorts",
+  "#islamichistory",
+  "#alQarawiyyin",
+  "#fez",
+  "#morocco",
+  "#fatimaalfihri"
+ ],
+ "sources": [
+  {
+   "name": "Encyclopaedia Britannica",
+   "url": "https://www.britannica.com/topic/University-of-al-Qarawiyyin",
+   "publisher": "Britannica"
+  },
+  {
+   "name": "UNESCO",
+   "url": "https://whc.unesco.org/en/list/170/",
+   "publisher": "UNESCO"
+  },
+  {
+   "name": "Wikipedia",
+   "url": "https://en.wikipedia.org/wiki/University_of_al-Qarawiyyin",
+   "publisher": "Wikipedia"
+  }
+ ],
+ "hook_title": "The Oldest University Was Her Idea",
+ "beats": [
+  {
+   "say": "The world's oldest university was founded by a woman.",
+   "visual": {
+    "type": "hook",
+    "icon": "mosque",
+    "badge": "859 CE"
+   }
+  },
+  {
+   "say": "This is al-Qarawiyyin, a mosque-school in Fez, Morocco. Its whole story begins with a merchant's daughter.",
+   "visual": {
+    "type": "icon",
+    "icon": "mosque",
+    "label": "Al-Qarawiyyin, Fez, Morocco"
+   }
+  },
+  {
+   "say": "Fez, in Morocco, is where the school still stands today. This city has been its home ever since 859.",
+   "visual": {
+    "type": "map",
+    "countries": [
+     "Morocco"
+    ],
+    "label": "Fez, Morocco, home of al-Qarawiyyin",
+    "place": null
+   }
+  },
+  {
+   "say": "Her name was Fatima al-Fihri. She was the daughter of a merchant, and her family came from Kairouan.",
+   "visual": {
+    "type": "icon",
+    "icon": "kufic",
+    "label": "Fatima al-Fihri, the founder"
+   }
+  },
+  {
+   "say": "Kairouan lies in today's Tunisia, far to the east of Fez, where Fatima would later found her school.",
+   "visual": {
+    "type": "map",
+    "countries": [
+     "Tunisia"
+    ],
+    "label": "Kairouan, Tunisia, the founder's home city",
+    "place": null
+   }
+  },
+  {
+   "say": "According to Encyclopaedia Britannica, she founded this mosque-school in the year 859 CE. From that year, it never stopped.",
+   "visual": {
+    "type": "bignum",
+    "value": "859 CE",
+    "label": "Founded by Fatima al-Fihri"
+   }
+  },
+  {
+   "say": "From Tunisia to Morocco, her school touched two lands. Fez is where it took root in 859.",
+   "visual": {
+    "type": "map",
+    "countries": [
+     "Morocco",
+     "Tunisia"
+    ],
+    "label": "From Kairouan to Fez, the founder's process",
+    "place": null
+   }
+  },
+  {
+   "say": "So the popular claim is not a legend. UNESCO and Guinness World Records both confirm it as fact.",
+   "visual": {
+    "type": "verdict",
+    "stamp": "FACT",
+    "claim": "Al-Qarawiyyin is the world's oldest operating university."
+   }
+  },
+  {
+   "say": "In 1963, al-Qarawiyyin was incorporated into Morocco's modern state university system. That is how it still grants degrees today.",
+   "visual": {
+    "type": "bignum",
+    "value": "1963",
+    "label": "Joined Morocco's state university system"
+   }
+  },
+  {
+   "say": "Today it still operates in Fez, Morocco, as a degree-granting university, more than eleven hundred years after its founding.",
+   "visual": {
+    "type": "map",
+    "countries": [
+     "Morocco"
+    ],
+    "label": "Fez, Morocco, still operating today",
+    "place": null
+   }
+  },
+  {
+   "say": "The mosque-school still stands in Fez today. The same institution, founded in 859, still operates.",
+   "visual": {
+    "type": "icon",
+    "icon": "kufic",
+    "label": "Al-Qarawiyyin, in Kufic script"
+   }
+  },
+  {
+   "say": "A university founded by a merchant's daughter in 859 still teaches today. Follow for more heritage.",
+   "visual": {
+    "type": "takeaway",
+    "text": "Founded in 859, still teaching today."
+   }
+  }
+ ],
+ "icons": {
+  "mosque": {
+   "shapes": [
+    {
+     "t": "ellipse",
+     "fill": "#000000",
+     "opacity": 0.35,
+     "cx": 100,
+     "cy": 183,
+     "rx": 75,
+     "ry": 10
+    },
+    {
+     "t": "path",
+     "fill": "#4FC3F7",
+     "d": "M58 122 L142 122 L142 176 L58 176 Z"
+    },
+    {
+     "t": "path",
+     "fill": "#E1F5FE",
+     "d": "M58 122 L142 122 L142 128 L58 128 Z"
+    },
+    {
+     "t": "path",
+     "fill": "#FFFFFF",
+     "d": "M66 122 C66 96 78 78 100 78 C122 78 134 96 134 122 Z"
+    },
+    {
+     "t": "path",
+     "fill": "#B3E5FC",
+     "d": "M66 122 C66 100 74 84 86 79 C78 92 74 106 74 122 Z"
+    },
+    {
+     "t": "rect",
+     "fill": "#FFFFFF",
+     "x": 128,
+     "y": 44,
+     "w": 14,
+     "h": 132
+    },
+    {
+     "t": "rect",
+     "fill": "#B3E5FC",
+     "x": 128,
+     "y": 44,
+     "w": 6,
+     "h": 132
+    },
+    {
+     "t": "rect",
+     "fill": "#4FC3F7",
+     "x": 123,
+     "y": 88,
+     "w": 24,
+     "h": 10,
+     "rx": 3
+    },
+    {
+     "t": "path",
+     "fill": "#4FC3F7",
+     "d": "M135 34 C128 34 122 28 122 20 C122 14 126 9 132 8 C129 10 127 14 127 17 C127 22 131 26 136 26 L138 26 C139 30 138 34 135 34 Z"
+    },
+    {
+     "t": "path",
+     "fill": "#FFFFFF",
+     "d": "M86 176 L86 150 C86 142 92 136 100 136 C108 136 114 142 114 150 L114 176 Z"
+    },
+    {
+     "t": "path",
+     "fill": "#29B6F6",
+     "d": "M100 78 L100 122 L66 122 C66 96 78 78 100 78 Z",
+     "opacity": 0.25
+    },
+    {
+     "t": "circle",
+     "fill": "#FFFFFF",
+     "cx": 128,
+     "cy": 52,
+     "r": 7,
+     "anim": "pulse"
+    },
+    {
+     "t": "path",
+     "fill": "none",
+     "stroke": "#0D47A1",
+     "sw": 5,
+     "d": "M58 176 L58 122 L66 122 C66 96 78 78 100 78 C122 78 134 96 134 122 L142 122 L142 176 Z M58 176 L142 176 M128 176 L128 88 M123 88 L153 88 M128 88 L128 58 M112 30 C112 18 122 8 135 8"
+    }
+   ]
+  },
+  "kufic": {
+   "shapes": [
+    {
+     "t": "rect",
+     "fill": "#1B1B4B",
+     "x": 12,
+     "y": 30,
+     "w": 176,
+     "h": 140,
+     "rx": 16
+    },
+    {
+     "t": "ellipse",
+     "fill": "#000000",
+     "opacity": 0.25,
+     "cx": 100,
+     "cy": 158,
+     "rx": 78,
+     "ry": 8
+    },
+    {
+     "t": "rect",
+     "fill": "#2E2E6E",
+     "x": 12,
+     "y": 30,
+     "w": 176,
+     "h": 10,
+     "rx": 5
+    },
+    {
+     "t": "rect",
+     "fill": "#E8B423",
+     "x": 30,
+     "y": 62,
+     "w": 140,
+     "h": 9
+    },
+    {
+     "t": "rect",
+     "fill": "#E8B423",
+     "x": 30,
+     "y": 62,
+     "w": 9,
+     "h": 52
+    },
+    {
+     "t": "rect",
+     "fill": "#E8B423",
+     "x": 161,
+     "y": 62,
+     "w": 9,
+     "h": 70
+    },
+    {
+     "t": "path",
+     "fill": "#E8B423",
+     "d": "M 52 71 L 52 100 L 74 100 L 74 114 L 61 114 L 61 127 L 70 127 L 70 136 L 48 136 L 48 71 Z"
+    },
+    {
+     "t": "rect",
+     "fill": "#E8B423",
+     "x": 84,
+     "y": 71,
+     "w": 24,
+     "h": 9
+    },
+    {
+     "t": "rect",
+     "fill": "#E8B423",
+     "x": 99,
+     "y": 71,
+     "w": 9,
+     "h": 65
+    },
+    {
+     "t": "rect",
+     "fill": "#E8B423",
+     "x": 118,
+     "y": 100,
+     "w": 30,
+     "h": 9
+    },
+    {
+     "t": "rect",
+     "fill": "#E8B423",
+     "x": 139,
+     "y": 100,
+     "w": 9,
+     "h": 36
+    },
+    {
+     "t": "path",
+     "fill": "#E8B423",
+     "d": "M 118 127 L 130 127 L 130 136 L 118 136 Z"
+    },
+    {
+     "t": "rect",
+     "fill": "#B7890F",
+     "x": 30,
+     "y": 106,
+     "w": 9,
+     "h": 8
+    },
+    {
+     "t": "rect",
+     "fill": "#B7890F",
+     "x": 99,
+     "y": 127,
+     "w": 9,
+     "h": 9
+    },
+    {
+     "t": "rect",
+     "fill": "#B7890F",
+     "x": 139,
+     "y": 128,
+     "w": 9,
+     "h": 8
+    },
+    {
+     "t": "rect",
+     "fill": "#B7890F",
+     "x": 52,
+     "y": 129,
+     "w": 9,
+     "h": 7
+    },
+    {
+     "t": "rect",
+     "fill": "#F7DA6E",
+     "x": 31,
+     "y": 63,
+     "w": 90,
+     "h": 3,
+     "anim": "pulse"
+    },
+    {
+     "t": "rect",
+     "fill": "#F7DA6E",
+     "x": 100,
+     "y": 72,
+     "w": 3,
+     "h": 30
+    },
+    {
+     "t": "rect",
+     "fill": "none",
+     "stroke": "#8A6508",
+     "sw": 4,
+     "x": 30,
+     "y": 62,
+     "w": 140,
+     "h": 70
+    }
+   ]
+  }
+ },
+ "facts": [
+  {
+   "claim": "The al-Qarawiyyin mosque-school in Fez, Morocco, was founded in 859 CE by Fatima al-Fihri, a merchant's daughter from Kairouan.",
+   "source_name": "Encyclopaedia Britannica",
+   "source_url": "https://www.britannica.com/topic/University-of-al-Qarawiyyin"
+  },
+  {
+   "claim": "In 1963 al-Qarawiyyin was incorporated into Morocco's modern state university system, and it still operates today.",
+   "source_name": "Wikipedia",
+   "source_url": "https://en.wikipedia.org/wiki/University_of_al-Qarawiyyin"
+  },
+  {
+   "claim": "According to UNESCO and Guinness World Records, al-Qarawiyyin is the oldest existing, continually operating degree-granting university in the world.",
+   "source_name": "UNESCO",
+   "source_url": "https://whc.unesco.org/en/list/170/"
+  }
+ ],
+ "quran": null,
+ "accent2": "#F59E0B",
+ "end_question": "Which fact surprised you most?",
+ "acting": {
+  "cast": [
+   {
+    "id": "f1",
+    "body": "regular",
+    "skin": "tan",
+    "hair": "headscarf",
+    "hair_color": "black",
+    "outfit": "dress",
+    "top": "maroon",
+    "bottom": "beige",
+    "glasses": false,
+    "hat": "none",
+    "who": "merchant's daughter figure (founder stand-in)"
+   },
+   {
+    "id": "m1",
+    "body": "broad",
+    "skin": "brown",
+    "hair": "short",
+    "hair_color": "black",
+    "outfit": "overalls",
+    "top": "light_blue",
+    "bottom": "grey",
+    "glasses": false,
+    "hat": "none",
+    "who": "builder"
+   },
+   {
+    "id": "s1",
+    "body": "slim",
+    "skin": "fair",
+    "hair": "curly",
+    "hair_color": "brown",
+    "outfit": "tshirt",
+    "top": "teal",
+    "bottom": "navy",
+    "glasses": false,
+    "hat": "none",
+    "who": "student"
+   },
+   {
+    "id": "s2",
+    "body": "tall",
+    "skin": "dark",
+    "hair": "short",
+    "hair_color": "black",
+    "outfit": "hoodie",
+    "top": "green",
+    "bottom": "black",
+    "glasses": false,
+    "hat": "none",
+    "who": "student"
+   },
+   {
+    "id": "t1",
+    "body": "regular",
+    "skin": "light",
+    "hair": "bun",
+    "hair_color": "grey",
+    "outfit": "jacket",
+    "top": "beige",
+    "bottom": "brown",
+    "glasses": true,
+    "hat": "none",
+    "who": "teacher"
+   }
+  ],
+  "scenes": [
+   {
+    "beat": 1,
+    "acts_out": "A woman points and directs while builders carry materials into a courtyard and a student walks in.",
+    "time": "day",
+    "panels": [
+     {
+      "set": "courtyard",
+      "label": "",
+      "actors": [
+       {
+        "id": "f1",
+        "action": "point",
+        "place": "center",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": true
+       },
+       {
+        "id": "m1",
+        "action": "carry",
+        "place": "left",
+        "facing": "right",
+        "enter": "from_left",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       },
+       {
+        "id": "s1",
+        "action": "walk",
+        "place": "right",
+        "facing": "right",
+        "enter": "from_right",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       }
+      ],
+      "props": [
+       {
+        "kind": "fountain",
+        "mode": "",
+        "place": "center",
+        "items": [],
+        "trend": "up"
+       }
+      ],
+      "extras": "none"
+     }
+    ],
+    "camera": "push_in"
+   },
+   {
+    "beat": 2,
+    "acts_out": "A merchant's daughter walks through a Fez street toward a building site where a worker carries bricks.",
+    "time": "day",
+    "panels": [
+     {
+      "set": "street",
+      "label": "",
+      "actors": [
+       {
+        "id": "f1",
+        "action": "walk",
+        "place": "left",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       },
+       {
+        "id": "m1",
+        "action": "carry",
+        "place": "right",
+        "facing": "left",
+        "enter": "from_right",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       }
+      ],
+      "props": [
+       {
+        "kind": "bricks",
+        "mode": "",
+        "place": "center",
+        "items": [],
+        "trend": "up"
+       }
+      ],
+      "extras": "none"
+     }
+    ],
+    "camera": "pan_right"
+   },
+   {
+    "beat": 3,
+    "acts_out": "Students read and write in the same courtyard as a builder works, while the clock spins hours into night.",
+    "time": "day_to_night",
+    "panels": [
+     {
+      "set": "courtyard",
+      "label": "",
+      "actors": [
+       {
+        "id": "s1",
+        "action": "read",
+        "place": "left",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       },
+       {
+        "id": "s2",
+        "action": "write",
+        "place": "right",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       },
+       {
+        "id": "m1",
+        "action": "work",
+        "place": "center",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "back",
+        "speaks": false
+       }
+      ],
+      "props": [
+       {
+        "kind": "clock",
+        "mode": "spin",
+        "place": "center",
+        "items": [],
+        "trend": "up"
+       }
+      ],
+      "extras": "none"
+     }
+    ],
+    "camera": "hold"
+   },
+   {
+    "beat": 4,
+    "acts_out": "A woman walks beside her father figure who carries a merchant's box through a busy street.",
+    "time": "day",
+    "panels": [
+     {
+      "set": "street",
+      "label": "",
+      "actors": [
+       {
+        "id": "f1",
+        "action": "walk",
+        "place": "center",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       },
+       {
+        "id": "m1",
+        "action": "carry",
+        "place": "left",
+        "facing": "right",
+        "enter": "none",
+        "exit": "to_right",
+        "row": "front",
+        "speaks": false
+       }
+      ],
+      "props": [
+       {
+        "kind": "boxes",
+        "mode": "",
+        "place": "right",
+        "items": [],
+        "trend": "up"
+       }
+      ],
+      "extras": "none"
+     }
+    ],
+    "camera": "pull_out"
+   },
+   {
+    "beat": 5,
+    "acts_out": "A family walks east across hills toward the horizon at sunset, travelling far from home.",
+    "time": "sunset",
+    "panels": [
+     {
+      "set": "nature",
+      "label": "",
+      "actors": [
+       {
+        "id": "f1",
+        "action": "walk",
+        "place": "left",
+        "facing": "right",
+        "enter": "none",
+        "exit": "to_right",
+        "row": "front",
+        "speaks": false
+       },
+       {
+        "id": "m1",
+        "action": "walk",
+        "place": "right",
+        "facing": "left",
+        "enter": "none",
+        "exit": "none",
+        "row": "back",
+        "speaks": false
+       }
+      ],
+      "props": [],
+      "extras": "none"
+     }
+    ],
+    "camera": "pan_left"
+   },
+   {
+    "beat": 6,
+    "acts_out": "The founder works and lifts materials to build the school, continuing as day turns to night.",
+    "time": "day_to_night",
+    "panels": [
+     {
+      "set": "courtyard",
+      "label": "",
+      "actors": [
+       {
+        "id": "f1",
+        "action": "work",
+        "place": "center",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       },
+       {
+        "id": "m1",
+        "action": "lift",
+        "place": "right",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       },
+       {
+        "id": "s1",
+        "action": "carry",
+        "place": "left",
+        "facing": "right",
+        "enter": "from_left",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       }
+      ],
+      "props": [
+       {
+        "kind": "bricks",
+        "mode": "",
+        "place": "left",
+        "items": [],
+        "trend": "up"
+       },
+       {
+        "kind": "fountain",
+        "mode": "",
+        "place": "center",
+        "items": [],
+        "trend": "up"
+       }
+      ],
+      "extras": "none"
+     }
+    ],
+    "camera": "push_in"
+   },
+   {
+    "beat": 7,
+    "acts_out": "Side by side: she leaves her homeland on foot, and in the second panel the school is built in Fez.",
+    "time": "day",
+    "panels": [
+     {
+      "set": "nature",
+      "label": "TUNISIA",
+      "actors": [
+       {
+        "id": "f1",
+        "action": "walk",
+        "place": "center",
+        "facing": "right",
+        "enter": "none",
+        "exit": "to_right",
+        "row": "front",
+        "speaks": false
+       }
+      ],
+      "props": [],
+      "extras": "none"
+     },
+     {
+      "set": "courtyard",
+      "label": "MOROCCO",
+      "actors": [
+       {
+        "id": "m1",
+        "action": "work",
+        "place": "center",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       },
+       {
+        "id": "s1",
+        "action": "carry",
+        "place": "right",
+        "facing": "right",
+        "enter": "from_right",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       }
+      ],
+      "props": [
+       {
+        "kind": "bricks",
+        "mode": "",
+        "place": "center",
+        "items": [],
+        "trend": "up"
+       }
+      ],
+      "extras": "none"
+     }
+    ],
+    "camera": "pan_right"
+   },
+   {
+    "beat": 8,
+    "acts_out": "A teacher points up at records on the shelf while students listen and nod in agreement.",
+    "time": "day",
+    "panels": [
+     {
+      "set": "library",
+      "label": "",
+      "actors": [
+       {
+        "id": "t1",
+        "action": "point_up",
+        "place": "center",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": true
+       },
+       {
+        "id": "s1",
+        "action": "listen",
+        "place": "left",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       },
+       {
+        "id": "s2",
+        "action": "nod",
+        "place": "right",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       }
+      ],
+      "props": [
+       {
+        "kind": "shelf",
+        "mode": "",
+        "place": "left",
+        "items": [],
+        "trend": "up"
+       },
+       {
+        "kind": "shelf",
+        "mode": "",
+        "place": "right",
+        "items": [],
+        "trend": "up"
+       }
+      ],
+      "extras": "none"
+     }
+    ],
+    "camera": "push_in"
+   },
+   {
+    "beat": 9,
+    "acts_out": "The school becomes modern: a teacher writes on the board while students type, a degree system at work.",
+    "time": "day",
+    "panels": [
+     {
+      "set": "classroom",
+      "label": "",
+      "actors": [
+       {
+        "id": "t1",
+        "action": "write",
+        "place": "center",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       },
+       {
+        "id": "s1",
+        "action": "type",
+        "place": "left",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       },
+       {
+        "id": "s2",
+        "action": "type",
+        "place": "right",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       }
+      ],
+      "props": [
+       {
+        "kind": "clock",
+        "mode": "tick",
+        "place": "center",
+        "items": [],
+        "trend": "up"
+       }
+      ],
+      "extras": "none"
+     }
+    ],
+    "camera": "hold"
+   },
+   {
+    "beat": 10,
+    "acts_out": "Students still walk in and read in the same courtyard as calendar pages flip past the founding year.",
+    "time": "day",
+    "panels": [
+     {
+      "set": "courtyard",
+      "label": "",
+      "actors": [
+       {
+        "id": "s1",
+        "action": "walk",
+        "place": "left",
+        "facing": "right",
+        "enter": "from_left",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       },
+       {
+        "id": "s2",
+        "action": "read",
+        "place": "right",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       },
+       {
+        "id": "t1",
+        "action": "talk",
+        "place": "center",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "back",
+        "speaks": false
+       }
+      ],
+      "props": [
+       {
+        "kind": "fountain",
+        "mode": "",
+        "place": "center",
+        "items": [],
+        "trend": "up"
+       },
+       {
+        "kind": "calendar",
+        "mode": "",
+        "place": "right",
+        "items": [],
+        "trend": "up"
+       }
+      ],
+      "extras": "none"
+     }
+    ],
+    "camera": "pull_out"
+   },
+   {
+    "beat": 11,
+    "acts_out": "The founder figure points at the still-standing courtyard while a teacher talks and a student listens.",
+    "time": "sunset",
+    "panels": [
+     {
+      "set": "courtyard",
+      "label": "",
+      "actors": [
+       {
+        "id": "f1",
+        "action": "point",
+        "place": "left",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       },
+       {
+        "id": "t1",
+        "action": "talk",
+        "place": "center",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "back",
+        "speaks": false
+       },
+       {
+        "id": "s1",
+        "action": "listen",
+        "place": "right",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       }
+      ],
+      "props": [
+       {
+        "kind": "fountain",
+        "mode": "",
+        "place": "center",
+        "items": [],
+        "trend": "up"
+       }
+      ],
+      "extras": "none"
+     }
+    ],
+    "camera": "hold"
+   },
+   {
+    "beat": 12,
+    "acts_out": "A teacher points up as students read and write, a university founded in 859 still teaching today.",
+    "time": "day",
+    "panels": [
+     {
+      "set": "library",
+      "label": "",
+      "actors": [
+       {
+        "id": "t1",
+        "action": "point_up",
+        "place": "center",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": true
+       },
+       {
+        "id": "s1",
+        "action": "read",
+        "place": "left",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       },
+       {
+        "id": "s2",
+        "action": "write",
+        "place": "right",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       }
+      ],
+      "props": [
+       {
+        "kind": "shelf",
+        "mode": "",
+        "place": "left",
+        "items": [],
+        "trend": "up"
+       },
+       {
+        "kind": "shelf",
+        "mode": "",
+        "place": "right",
+        "items": [],
+        "trend": "up"
+       }
+      ],
+      "extras": "none"
+     }
+    ],
+    "camera": "push_in"
+   }
+  ],
+  "planner": "model"
+ }
+}

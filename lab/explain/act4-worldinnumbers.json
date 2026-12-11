@@ -1,0 +1,655 @@
+{
+ "id": "act4-worldinnumbers",
+ "channel": "worldinnumbers",
+ "channel_name": "World in Numbers",
+ "topic": "McDonald's daily customers vs population of Canada",
+ "format": "Size Matters",
+ "title": "McDonald's customers vs all of Canada 🍔 #worldfacts",
+ "description": "In 2023, McDonald's served about 69 million customers every day worldwide. Canada's population that same year was about 40 million people. Source: Wikipedia (McDonald's; Demographics of Canada).\n\nSources:\n- Wikipedia (McDonald's): https://en.wikipedia.org/wiki/McDonald%27s\n- Wikipedia (Demographics of Canada): https://en.wikipedia.org/wiki/Demographics_of_Canada",
+ "hashtags": [
+  "#shorts",
+  "#mcdonalds",
+  "#canada",
+  "#worldfacts",
+  "#comparisons"
+ ],
+ "sources": [
+  {
+   "name": "Wikipedia (McDonald's)",
+   "url": "https://en.wikipedia.org/wiki/McDonald%27s",
+   "publisher": "Wikipedia"
+  },
+  {
+   "name": "Wikipedia (Demographics of Canada)",
+   "url": "https://en.wikipedia.org/wiki/Demographics_of_Canada",
+   "publisher": "Wikipedia"
+  }
+ ],
+ "hook_title": "McDonald's serves more than Canada",
+ "beats": [
+  {
+   "say": "Every day, 69 million people eat at McDonald's.",
+   "visual": {
+    "type": "hook",
+    "icon": "burger",
+    "badge": "69 million"
+   }
+  },
+  {
+   "say": "In 2023, Canada had about 40 million people in total.",
+   "visual": {
+    "type": "compare",
+    "unit": "million people, 2023",
+    "year": "2023",
+    "a": {
+     "label": "McDonald's",
+     "value": 69,
+     "display": "69 million"
+    },
+    "b": {
+     "label": "Canada",
+     "value": 40,
+     "display": "40 million"
+    }
+   }
+  },
+  {
+   "say": "Put the two side by side, and the burgers win, almost two to one.",
+   "visual": {
+    "type": "scale",
+    "unit": "million people, 2023",
+    "a": {
+     "label": "Canada, population",
+     "value": 40,
+     "display": "40 million",
+     "icon": "maple"
+    },
+    "b": {
+     "label": "McDonald's, customers",
+     "value": 69,
+     "display": "69 million",
+     "icon": "burger"
+    }
+   }
+  },
+  {
+   "say": "For every person in Canada, 1.7 customers were served.",
+   "visual": {
+    "type": "bignum",
+    "value": "1.7",
+    "label": "McDonald's customers per Canadian, 2023"
+   }
+  },
+  {
+   "say": "In 2023, McDonald's served a Canada every single day. Follow for more comparisons.",
+   "visual": {
+    "type": "takeaway",
+    "text": "In 2023, McDonald's served a Canada every day"
+   }
+  }
+ ],
+ "icons": {
+  "burger": {
+   "label": "Big Mac style burger",
+   "shapes": [
+    {
+     "t": "ellipse",
+     "fill": "#000000",
+     "opacity": 0.35,
+     "cx": 100,
+     "cy": 182,
+     "rx": 72,
+     "ry": 12
+    },
+    {
+     "t": "path",
+     "fill": "#F2A73B",
+     "d": "M30 78 C30 48 60 32 100 32 C140 32 170 48 170 78 L170 88 L30 88 Z"
+    },
+    {
+     "t": "path",
+     "fill": "#D98A26",
+     "d": "M30 82 C30 90 52 96 100 96 C148 96 170 90 170 82 L170 88 L30 88 Z"
+    },
+    {
+     "t": "ellipse",
+     "fill": "#F8C24A",
+     "cx": 100,
+     "cy": 80,
+     "rx": 70,
+     "ry": 12
+    },
+    {
+     "t": "ellipse",
+     "fill": "#FFFFFF",
+     "opacity": 0.85,
+     "cx": 58,
+     "cy": 52,
+     "rx": 10,
+     "ry": 5
+    },
+    {
+     "t": "ellipse",
+     "fill": "#FFFFFF",
+     "opacity": 0.85,
+     "cx": 100,
+     "cy": 42,
+     "rx": 10,
+     "ry": 5
+    },
+    {
+     "t": "ellipse",
+     "fill": "#FFFFFF",
+     "opacity": 0.85,
+     "cx": 142,
+     "cy": 54,
+     "rx": 10,
+     "ry": 5
+    },
+    {
+     "t": "ellipse",
+     "fill": "#FFFFFF",
+     "opacity": 0.85,
+     "cx": 80,
+     "cy": 68,
+     "rx": 9,
+     "ry": 5
+    },
+    {
+     "t": "ellipse",
+     "fill": "#FFFFFF",
+     "opacity": 0.85,
+     "cx": 122,
+     "cy": 68,
+     "rx": 9,
+     "ry": 5
+    },
+    {
+     "t": "path",
+     "fill": "#7BC043",
+     "d": "M28 92 L44 78 L58 96 L74 80 L90 98 L108 80 L124 98 L140 80 L154 96 L166 80 L172 92 C172 104 140 112 100 112 C60 112 28 104 28 92 Z"
+    },
+    {
+     "t": "rect",
+     "fill": "#6B3E1E",
+     "x": 30,
+     "y": 108,
+     "w": 140,
+     "h": 22,
+     "rx": 11
+    },
+    {
+     "t": "path",
+     "fill": "#F9C93C",
+     "d": "M24 128 L172 128 L164 140 L172 148 C172 158 150 158 148 150 C146 160 118 160 118 150 L84 150 C84 162 52 162 52 150 C50 158 28 158 28 148 L24 136 Z"
+    },
+    {
+     "t": "ellipse",
+     "fill": "#E0A94F",
+     "cx": 100,
+     "cy": 140,
+     "rx": 66,
+     "ry": 14
+    },
+    {
+     "t": "path",
+     "fill": "#7BC043",
+     "d": "M28 152 L44 138 L58 156 L74 140 L90 158 L108 140 L124 158 L140 140 L154 156 L166 140 L172 152 C172 164 140 172 100 172 C60 172 28 164 28 152 Z",
+     "anim": "bob"
+    },
+    {
+     "t": "rect",
+     "fill": "#6B3E1E",
+     "x": 30,
+     "y": 166,
+     "w": 140,
+     "h": 20,
+     "rx": 10
+    },
+    {
+     "t": "rect",
+     "fill": "#55301A",
+     "x": 30,
+     "y": 180,
+     "w": 140,
+     "h": 12,
+     "rx": 6
+    },
+    {
+     "t": "path",
+     "fill": "none",
+     "stroke": "#5A3A14",
+     "sw": 5,
+     "d": "M30 78 C30 48 60 32 100 32 C140 32 170 48 170 78 L170 90 C170 96 150 100 150 100 L150 110 L150 128 L172 128 L172 150 C172 162 100 192 100 192 C100 192 28 172 28 150 L28 128 L50 128 L50 110 C50 110 30 96 30 90 Z"
+    }
+   ]
+  },
+  "maple": {
+   "shapes": [
+    {
+     "t": "ellipse",
+     "fill": "#000000",
+     "opacity": 0.35,
+     "cx": 100,
+     "cy": 188,
+     "rx": 62,
+     "ry": 10
+    },
+    {
+     "t": "rect",
+     "fill": "#8A0E1A",
+     "x": 96,
+     "y": 176,
+     "w": 8,
+     "h": 16,
+     "rx": 3
+    },
+    {
+     "t": "path",
+     "fill": "#E0232E",
+     "d": "M100 15 L108 38 L120 30 L118 52 L138 46 L134 68 L160 62 L154 84 L176 84 L166 102 L182 112 L160 116 L168 134 L146 128 L146 150 L128 138 L100 186 L72 138 L54 150 L54 128 L32 134 L40 116 L18 112 L34 102 L24 84 L46 84 L40 62 L66 68 L62 46 L82 52 L80 30 L92 38 Z",
+     "anim": "bob"
+    },
+    {
+     "t": "path",
+     "fill": "#B01020",
+     "d": "M100 15 L108 38 L120 30 L118 52 L138 46 L134 68 L160 62 L154 84 L176 84 L166 102 L182 112 L160 116 L168 134 L146 128 L146 150 L128 138 L100 186 Z"
+    },
+    {
+     "t": "polygon",
+     "fill": "#FF6B6B",
+     "opacity": 0.75,
+     "points": "100 15 92 38 80 30 82 52 62 46 66 68 40 62 46 84 24 84 34 102 100 58",
+     "anim": "none"
+    },
+    {
+     "t": "path",
+     "fill": "none",
+     "stroke": "#5A0E12",
+     "sw": 5,
+     "d": "M100 15 L108 38 L120 30 L118 52 L138 46 L134 68 L160 62 L154 84 L176 84 L166 102 L182 112 L160 116 L168 134 L146 128 L146 150 L128 138 L100 186 L72 138 L54 150 L54 128 L32 134 L40 116 L18 112 L34 102 L24 84 L46 84 L40 62 L66 68 L62 46 L82 52 L80 30 L92 38 Z"
+    }
+   ]
+  }
+ },
+ "facts": [
+  {
+   "claim": "In 2023, McDonald's served about 69 million customers every day worldwide.",
+   "source_name": "Wikipedia (McDonald's)",
+   "source_url": "https://en.wikipedia.org/wiki/McDonald%27s"
+  },
+  {
+   "claim": "In 2023, Canada's population was about 40 million people.",
+   "source_name": "Wikipedia (Demographics of Canada)",
+   "source_url": "https://en.wikipedia.org/wiki/Demographics_of_Canada"
+  },
+  {
+   "claim": "So every single day in 2023, McDonald's served more customers than there were people in Canada that year — 69 million versus 40 million.",
+   "source_name": "Derived from McDonald's (Wikipedia) and Statistics Canada figures above",
+   "source_url": "https://en.wikipedia.org/wiki/McDonald%27s"
+  }
+ ],
+ "quran": null,
+ "accent2": "#f59e0b",
+ "end_question": "Which number surprised you more?",
+ "acting": {
+  "cast": [
+   {
+    "id": "ana",
+    "body": "slim",
+    "skin": "brown",
+    "hair": "ponytail",
+    "hair_color": "black",
+    "outfit": "tshirt",
+    "top": "red",
+    "bottom": "navy",
+    "glasses": false,
+    "hat": "none",
+    "who": ""
+   },
+   {
+    "id": "ben",
+    "body": "broad",
+    "skin": "tan",
+    "hair": "short",
+    "hair_color": "dark_brown",
+    "outfit": "hoodie",
+    "top": "green",
+    "bottom": "grey",
+    "glasses": false,
+    "hat": "none",
+    "who": ""
+   },
+   {
+    "id": "cleo",
+    "body": "regular",
+    "skin": "fair",
+    "hair": "bob",
+    "hair_color": "blonde",
+    "outfit": "jacket",
+    "top": "light_blue",
+    "bottom": "black",
+    "glasses": false,
+    "hat": "none",
+    "who": ""
+   },
+   {
+    "id": "dev",
+    "body": "tall",
+    "skin": "dark",
+    "hair": "curly",
+    "hair_color": "black",
+    "outfit": "shirt_tie",
+    "top": "white",
+    "bottom": "beige",
+    "glasses": true,
+    "hat": "none",
+    "who": ""
+   },
+   {
+    "id": "emi",
+    "body": "kid",
+    "skin": "medium",
+    "hair": "spiky",
+    "hair_color": "brown",
+    "outfit": "tshirt",
+    "top": "yellow",
+    "bottom": "blue",
+    "glasses": false,
+    "hat": "none",
+    "who": ""
+   }
+  ],
+  "scenes": [
+   {
+    "beat": 1,
+    "acts_out": "A huge steady stream of people pours down a city street and into the restaurant door, more and more filling the frame as we zoom out.",
+    "time": "day",
+    "panels": [
+     {
+      "set": "street",
+      "label": "MCDONALD'S",
+      "actors": [
+       {
+        "id": "ana",
+        "action": "walk",
+        "place": "left",
+        "facing": "right",
+        "enter": "from_left",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       },
+       {
+        "id": "ben",
+        "action": "walk",
+        "place": "center",
+        "facing": "right",
+        "enter": "from_left",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       },
+       {
+        "id": "cleo",
+        "action": "carry",
+        "place": "right",
+        "facing": "right",
+        "enter": "from_left",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       }
+      ],
+      "props": [
+       {
+        "kind": "door",
+        "mode": "open",
+        "place": "right",
+        "items": [],
+        "trend": "up"
+       }
+      ],
+      "extras": "crowd"
+     }
+    ],
+    "camera": "pull_out"
+   },
+   {
+    "beat": 2,
+    "acts_out": "On a train platform a whole population of everyday Canadians boards and waits, people flowing in from every side.",
+    "time": "day",
+    "panels": [
+     {
+      "set": "station",
+      "label": "CANADA",
+      "actors": [
+       {
+        "id": "dev",
+        "action": "walk",
+        "place": "left",
+        "facing": "right",
+        "enter": "from_left",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       },
+       {
+        "id": "emi",
+        "action": "wave",
+        "place": "center",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       },
+       {
+        "id": "ana",
+        "action": "phone",
+        "place": "right",
+        "facing": "left",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       }
+      ],
+      "props": [],
+      "extras": "commuters"
+     }
+    ],
+    "camera": "pan_right"
+   },
+   {
+    "beat": 3,
+    "acts_out": "Two matching panels of people walking to eat: a short Canada line on the left, a much longer McDonald's crowd on the right.",
+    "time": "sunset",
+    "panels": [
+     {
+      "set": "street",
+      "label": "CANADA",
+      "actors": [
+       {
+        "id": "dev",
+        "action": "walk",
+        "place": "center",
+        "facing": "right",
+        "enter": "from_left",
+        "exit": "to_right",
+        "row": "front",
+        "speaks": false
+       }
+      ],
+      "props": [],
+      "extras": "none"
+     },
+     {
+      "set": "street",
+      "label": "MCDONALD'S",
+      "actors": [
+       {
+        "id": "ben",
+        "action": "walk",
+        "place": "left",
+        "facing": "right",
+        "enter": "from_left",
+        "exit": "to_right",
+        "row": "front",
+        "speaks": false
+       },
+       {
+        "id": "cleo",
+        "action": "walk",
+        "place": "center",
+        "facing": "right",
+        "enter": "from_left",
+        "exit": "to_right",
+        "row": "front",
+        "speaks": false
+       },
+       {
+        "id": "emi",
+        "action": "walk",
+        "place": "right",
+        "facing": "right",
+        "enter": "from_left",
+        "exit": "to_right",
+        "row": "front",
+        "speaks": false
+       }
+      ],
+      "props": [],
+      "extras": "crowd"
+     }
+    ],
+    "camera": "hold"
+   },
+   {
+    "beat": 4,
+    "acts_out": "One Canadian sits relaxing at home while, next door, customers keep streaming to the counter one after another.",
+    "time": "night",
+    "panels": [
+     {
+      "set": "home",
+      "label": "CANADA",
+      "actors": [
+       {
+        "id": "dev",
+        "action": "sit",
+        "place": "center",
+        "facing": "left",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       }
+      ],
+      "props": [],
+      "extras": "none"
+     },
+     {
+      "set": "street",
+      "label": "MCDONALD'S",
+      "actors": [
+       {
+        "id": "ben",
+        "action": "walk",
+        "place": "left",
+        "facing": "right",
+        "enter": "from_left",
+        "exit": "to_right",
+        "row": "front",
+        "speaks": false
+       },
+       {
+        "id": "ana",
+        "action": "walk",
+        "place": "center",
+        "facing": "right",
+        "enter": "from_left",
+        "exit": "to_right",
+        "row": "front",
+        "speaks": false
+       }
+      ],
+      "props": [
+       {
+        "kind": "door",
+        "mode": "open",
+        "place": "right",
+        "items": [],
+        "trend": "up"
+       }
+      ],
+      "extras": "crowd"
+     }
+    ],
+    "camera": "push_in"
+   },
+   {
+    "beat": 5,
+    "acts_out": "Both panels show the same thing: a full country's worth of people walking through doors, day turning to night as it repeats every day.",
+    "time": "day_to_night",
+    "panels": [
+     {
+      "set": "courtyard",
+      "label": "CANADA",
+      "actors": [
+       {
+        "id": "cleo",
+        "action": "walk",
+        "place": "center",
+        "facing": "right",
+        "enter": "from_left",
+        "exit": "to_right",
+        "row": "front",
+        "speaks": true
+       }
+      ],
+      "props": [],
+      "extras": "crowd"
+     },
+     {
+      "set": "street",
+      "label": "MCDONALD'S",
+      "actors": [
+       {
+        "id": "ben",
+        "action": "carry",
+        "place": "left",
+        "facing": "right",
+        "enter": "from_left",
+        "exit": "to_right",
+        "row": "front",
+        "speaks": false
+       },
+       {
+        "id": "emi",
+        "action": "walk",
+        "place": "right",
+        "facing": "right",
+        "enter": "from_left",
+        "exit": "to_right",
+        "row": "front",
+        "speaks": false
+       }
+      ],
+      "props": [
+       {
+        "kind": "door",
+        "mode": "opening",
+        "place": "right",
+        "items": [],
+        "trend": "up"
+       }
+      ],
+      "extras": "crowd"
+     }
+    ],
+    "camera": "pull_out"
+   }
+  ],
+  "planner": "model"
+ }
+}

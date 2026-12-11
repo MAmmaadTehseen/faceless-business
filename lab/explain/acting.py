@@ -244,7 +244,12 @@ def clean(plan: dict, d: dict) -> dict:
                      for p in (pn.get("props") or [])[:2] if isinstance(p, dict) and p.get("kind") in PROPS
                      and (p["kind"] not in PROP_NEEDS or re.search(PROP_NEEDS[p["kind"]], say, re.I))]
             label = re.sub(r"[^A-Z0-9 &'-]", "", str(pn.get("label") or "").upper())[:12].strip()
-            panels.append({"set": _pick(pn.get("set"), SETS, "office"), "label": label, "actors": actors, "props": props,
+            st = _pick(pn.get("set"), SETS, "office")
+            if st == "courtyard" and d.get("channel") != "islamheritage":   # run4 r3 put Canada in an Islamic courtyard
+                st = "street"
+            if st == "moon" and not re.search(r"(?i)moon|lunar|apollo|crater", say):
+                st = "nature"
+            panels.append({"set": st, "label": label, "actors": actors, "props": props,
                            "extras": _pick(pn.get("extras"), ["none", "commuters", "workers", "crowd"], "none")})
         if not panels:
             panels = fb["scenes"][i]["panels"]
@@ -609,6 +614,7 @@ def cards(d: dict, parts: list[dict], beat_frames: list[tuple[int, int]], timing
         r = fit(text, width, lines, range(top, MIN_TXT - 1, -2))
         if r is None:
             text = shorten(text, width, lines, range(top, MIN_TXT - 1, -2))
+            text = re.sub(r"(?i)(\s+(of|the|a|an|and|or|to|in|on|for|with|by|at|from|as|is|was))+$", "", text).strip(" ,;:-")
             r = fit(text, width, lines, range(top, MIN_TXT - 1, -2)) or (MIN_TXT, eb.wrap(text, MIN_TXT, width)[:lines])
         return r
 
@@ -663,7 +669,8 @@ def cards(d: dict, parts: list[dict], beat_frames: list[tuple[int, int]], timing
             card_at = at
         elif tp in ("compare", "scale"):
             a, b = v.get("a") or {}, v.get("b") or {}
-            head = " · ".join(x for x in (str(v.get("unit") or "").strip(), str(v.get("year") or "").strip()) if x)
+            unit, yr = str(v.get("unit") or "").strip(), str(v.get("year") or "").strip()
+            head = " · ".join(x for x in (unit, "" if yr and yr in unit else yr) if x)   # run4 r3: "million people, 2023 · 2023"
             if head:
                 hs, hl = fit48(head, CARD_TEXT_W, 1, 52)
                 y += hs * 0.8
@@ -769,10 +776,13 @@ def cards(d: dict, parts: list[dict], beat_frames: list[tuple[int, int]], timing
             part["ovl"] = {"tx": round(540 - s * (clip["x"] + clip["w"] / 2), 1), "ty": round(y - s * clip["y"], 1), "s": round(s, 4),
                            "plate": clip}
             y += mh
-            ls, ll = fit48(str(v.get("label") or ", ".join(v.get("countries") or [])), CARD_TEXT_W, 1, 52)
-            y += ls * 1.05
-            els.append({"k": "text", "t": ll[0], "x": 540, "y": round(y, 1), "size": ls, "fill": txt, "anchor": "middle", "at": start})
-            box_w = max(mw, tw(ll[0], ls))
+            # two lines (run4 r3 cut "OK is understood across dozens of" to one line)
+            ls, ll = fit48(str(v.get("label") or ", ".join(v.get("countries") or [])), CARD_TEXT_W, 2, 52)
+            box_w = mw
+            for ln in ll:
+                y += ls * 1.12
+                els.append({"k": "text", "t": ln, "x": 540, "y": round(y, 1), "size": ls, "fill": txt, "anchor": "middle", "at": start})
+                box_w = max(box_w, tw(ln, ls))
             y += ls * 0.3
             mp = i
         else:   # people (acted by the cast), icon without label: no card

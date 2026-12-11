@@ -1,0 +1,666 @@
+{
+ "id": "act4-escapevelocity",
+ "channel": "escapevelocity",
+ "channel_name": "Escape Velocity",
+ "topic": "Apollo 11 mission control: how young the flight controllers who guided the first Moon landing were",
+ "format": "any",
+ "title": "Apollo 11 Mission Control: average age 26 🌕 #space",
+ "description": "Apollo 11's Moon landing was guided by Houston flight controllers averaging just 26 years old. Gene Kranz, the flight director, was only 35.\n\nSources:\n- Smithsonian National Air and Space Museum: https://airandspace.si.edu/collection-objects/apollo-11-mission-control-nrm\n- NASA: https://www.nasa.gov/mission/apollo-11/\n- Wikipedia: https://en.wikipedia.org/wiki/Gene_Kranz\n- Wikipedia: https://en.wikipedia.org/wiki/Stephen_Bales",
+ "hashtags": [
+  "#shorts",
+  "#space",
+  "#apollo11",
+  "#moonlanding",
+  "#nasa",
+  "#spacehistory"
+ ],
+ "sources": [
+  {
+   "name": "Smithsonian National Air and Space Museum",
+   "url": "https://airandspace.si.edu/collection-objects/apollo-11-mission-control-nrm",
+   "publisher": "Smithsonian"
+  },
+  {
+   "name": "NASA",
+   "url": "https://www.nasa.gov/mission/apollo-11/",
+   "publisher": "NASA"
+  },
+  {
+   "name": "Wikipedia",
+   "url": "https://en.wikipedia.org/wiki/Gene_Kranz",
+   "publisher": "Wikipedia"
+  },
+  {
+   "name": "Wikipedia",
+   "url": "https://en.wikipedia.org/wiki/Stephen_Bales",
+   "publisher": "Wikipedia"
+  }
+ ],
+ "hook_title": "Apollo 11: guided by 26-year-olds",
+ "beats": [
+  {
+   "say": "Apollo 11's flight controllers averaged just 26.",
+   "visual": {
+    "type": "hook",
+    "icon": "mission_control",
+    "badge": "avg age 26"
+   }
+  },
+  {
+   "say": "The average flight controller in Houston was just 26, says the Smithsonian.",
+   "visual": {
+    "type": "bignum",
+    "value": "26",
+    "label": "average age of Apollo 11 flight controllers"
+   }
+  },
+  {
+   "say": "Flight director Gene Kranz was 35. Steve Bales, who called GO on the 1202 alarm, was 26.",
+   "visual": {
+    "type": "compare",
+    "unit": "age in July 1969",
+    "year": "",
+    "a": {
+     "label": "Gene Kranz",
+     "value": 35,
+     "display": "35"
+    },
+    "b": {
+     "label": "Steve Bales",
+     "value": 26,
+     "display": "26"
+    }
+   }
+  },
+  {
+   "say": "On 20 July 1969, they talked Apollo 11 down onto the Moon.",
+   "visual": {
+    "type": "people",
+    "left": "talk",
+    "right": "listen",
+    "label": "Bales calls GO, Kranz listens"
+   }
+  },
+  {
+   "say": "The first Moon landing was guided by 26-year-olds. Follow for more space.",
+   "visual": {
+    "type": "takeaway",
+    "text": "Apollo 11: guided by 26-year-olds"
+   }
+  }
+ ],
+ "icons": {
+  "mission_control": {
+   "label": "Apollo Mission Control",
+   "shapes": [
+    {
+     "t": "ellipse",
+     "fill": "#000000",
+     "opacity": 0.35,
+     "cx": 100,
+     "cy": 188,
+     "rx": 82,
+     "ry": 8
+    },
+    {
+     "t": "rect",
+     "fill": "#232B36",
+     "x": 18,
+     "y": 22,
+     "w": 164,
+     "h": 158,
+     "rx": 8
+    },
+    {
+     "t": "rect",
+     "fill": "#10151D",
+     "x": 18,
+     "y": 22,
+     "w": 164,
+     "h": 158,
+     "rx": 8,
+     "stroke": "#0A0E14",
+     "sw": 5
+    },
+    {
+     "t": "rect",
+     "fill": "#0B2E14",
+     "x": 42,
+     "y": 34,
+     "w": 116,
+     "h": 34,
+     "rx": 4
+    },
+    {
+     "t": "path",
+     "fill": "#39FF6A",
+     "opacity": 0.85,
+     "d": "M50 62 C70 40 130 40 150 62 Z",
+     "anim": "pulse"
+    },
+    {
+     "t": "rect",
+     "fill": "#3A4452",
+     "x": 26,
+     "y": 84,
+     "w": 148,
+     "h": 18,
+     "rx": 3
+    },
+    {
+     "t": "rect",
+     "fill": "#27303C",
+     "x": 26,
+     "y": 84,
+     "w": 34,
+     "h": 18,
+     "rx": 3
+    },
+    {
+     "t": "rect",
+     "fill": "#39FF6A",
+     "x": 34,
+     "y": 88,
+     "w": 10,
+     "h": 8,
+     "rx": 1
+    },
+    {
+     "t": "rect",
+     "fill": "#39FF6A",
+     "x": 70,
+     "y": 88,
+     "w": 10,
+     "h": 8,
+     "rx": 1
+    },
+    {
+     "t": "rect",
+     "fill": "#39FF6A",
+     "x": 106,
+     "y": 88,
+     "w": 10,
+     "h": 8,
+     "rx": 1
+    },
+    {
+     "t": "rect",
+     "fill": "#39FF6A",
+     "x": 142,
+     "y": 88,
+     "w": 10,
+     "h": 8,
+     "rx": 1
+    },
+    {
+     "t": "rect",
+     "fill": "#3A4452",
+     "x": 26,
+     "y": 126,
+     "w": 148,
+     "h": 18,
+     "rx": 3
+    },
+    {
+     "t": "rect",
+     "fill": "#27303C",
+     "x": 140,
+     "y": 126,
+     "w": 34,
+     "h": 18,
+     "rx": 3
+    },
+    {
+     "t": "rect",
+     "fill": "#39FF6A",
+     "x": 148,
+     "y": 130,
+     "w": 10,
+     "h": 8,
+     "rx": 1,
+     "anim": "pulse"
+    },
+    {
+     "t": "rect",
+     "fill": "#39FF6A",
+     "x": 112,
+     "y": 130,
+     "w": 10,
+     "h": 8,
+     "rx": 1
+    },
+    {
+     "t": "rect",
+     "fill": "#39FF6A",
+     "x": 76,
+     "y": 130,
+     "w": 10,
+     "h": 8,
+     "rx": 1
+    },
+    {
+     "t": "rect",
+     "fill": "#39FF6A",
+     "x": 40,
+     "y": 130,
+     "w": 10,
+     "h": 8,
+     "rx": 1
+    },
+    {
+     "t": "circle",
+     "fill": "#F2C99B",
+     "cx": 58,
+     "cy": 160,
+     "r": 9
+    },
+    {
+     "t": "polygon",
+     "fill": "#F5F5F5",
+     "points": "44 180 72 180 66 168 50 168"
+    },
+    {
+     "t": "polygon",
+     "fill": "#1A1F2B",
+     "points": "58 169 62 169 61 180 59 180"
+    },
+    {
+     "t": "circle",
+     "fill": "#F2C99B",
+     "cx": 142,
+     "cy": 160,
+     "r": 9
+    },
+    {
+     "t": "polygon",
+     "fill": "#F5F5F5",
+     "points": "128 180 156 180 150 168 134 168"
+    },
+    {
+     "t": "polygon",
+     "fill": "#B01E24",
+     "points": "142 169 146 169 145 180 143 180"
+    },
+    {
+     "t": "path",
+     "fill": "#F2C99B",
+     "opacity": 0.55,
+     "d": "M138 152 C144 150 150 152 151 156 L138 156 Z"
+    }
+   ]
+  }
+ },
+ "facts": [
+  {
+   "claim": "The average age of the Apollo 11 flight controllers in Mission Control was about 26 years old.",
+   "source_name": "Smithsonian National Air and Space Museum",
+   "source_url": "https://airandspace.si.edu/collection-objects/apollo-11-mission-control-nrm"
+  },
+  {
+   "claim": "Apollo 11 landed on the Moon on 20 July 1969, guided from Mission Control in Houston, Texas.",
+   "source_name": "NASA",
+   "source_url": "https://www.nasa.gov/mission/apollo-11/"
+  },
+  {
+   "claim": "Gene Kranz, the flight director for the Apollo 11 landing, was 35 years old in July 1969, having been born on 17 August 1933.",
+   "source_name": "Wikipedia",
+   "source_url": "https://en.wikipedia.org/wiki/Gene_Kranz"
+  },
+  {
+   "claim": "Steve Bales, the guidance officer who made the 'GO' call on the 1202 alarm during the Apollo 11 descent, was 26 years old during the landing.",
+   "source_name": "Wikipedia",
+   "source_url": "https://en.wikipedia.org/wiki/Stephen_Bales"
+  }
+ ],
+ "quran": null,
+ "accent2": "#fbbf24",
+ "end_question": "Could you do that job at 26?",
+ "acting": {
+  "cast": [
+   {
+    "id": "kranz",
+    "body": "broad",
+    "skin": "fair",
+    "hair": "short",
+    "hair_color": "grey",
+    "outfit": "shirt_tie",
+    "top": "white",
+    "bottom": "navy",
+    "glasses": false,
+    "hat": "none",
+    "who": "Gene Kranz, older flight director"
+   },
+   {
+    "id": "bales",
+    "body": "slim",
+    "skin": "light",
+    "hair": "short",
+    "hair_color": "brown",
+    "outfit": "shirt_tie",
+    "top": "light_blue",
+    "bottom": "grey",
+    "glasses": true,
+    "hat": "none",
+    "who": "Steve Bales, young controller"
+   },
+   {
+    "id": "young1",
+    "body": "regular",
+    "skin": "tan",
+    "hair": "curly",
+    "hair_color": "black",
+    "outfit": "shirt_tie",
+    "top": "white",
+    "bottom": "black",
+    "glasses": false,
+    "hat": "none",
+    "who": "young controller 1"
+   },
+   {
+    "id": "young2",
+    "body": "tall",
+    "skin": "brown",
+    "hair": "bun",
+    "hair_color": "dark_brown",
+    "outfit": "dress",
+    "top": "teal",
+    "bottom": "teal",
+    "glasses": false,
+    "hat": "none",
+    "who": "young controller 2"
+   },
+   {
+    "id": "young3",
+    "body": "kid",
+    "skin": "medium",
+    "hair": "spiky",
+    "hair_color": "red",
+    "outfit": "tshirt",
+    "top": "yellow",
+    "bottom": "navy",
+    "glasses": false,
+    "hat": "none",
+    "who": "young controller 3"
+   }
+  ],
+  "scenes": [
+   {
+    "beat": 1,
+    "acts_out": "A row of very young-looking controllers sit typing at mission control consoles, their faces lit by the big flight-path screen.",
+    "time": "night",
+    "panels": [
+     {
+      "set": "control",
+      "label": "",
+      "actors": [
+       {
+        "id": "bales",
+        "action": "type",
+        "place": "left",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       },
+       {
+        "id": "young1",
+        "action": "type",
+        "place": "center",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       },
+       {
+        "id": "young2",
+        "action": "look_up",
+        "place": "right",
+        "facing": "left",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       }
+      ],
+      "props": [
+       {
+        "kind": "screen",
+        "mode": "flight path",
+        "place": "right",
+        "items": [],
+        "trend": "up"
+       }
+      ],
+      "extras": "none"
+     }
+    ],
+    "camera": "push_in"
+   },
+   {
+    "beat": 2,
+    "acts_out": "A young controller stands and points at the big screen while other fresh-faced controllers listen at their consoles.",
+    "time": "day",
+    "panels": [
+     {
+      "set": "control",
+      "label": "",
+      "actors": [
+       {
+        "id": "young1",
+        "action": "point",
+        "place": "left",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": true
+       },
+       {
+        "id": "young3",
+        "action": "listen",
+        "place": "center",
+        "facing": "left",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       },
+       {
+        "id": "young2",
+        "action": "call",
+        "place": "right",
+        "facing": "left",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       }
+      ],
+      "props": [
+       {
+        "kind": "screen",
+        "mode": "flight path",
+        "place": "right",
+        "items": [],
+        "trend": "up"
+       }
+      ],
+      "extras": "none"
+     }
+    ],
+    "camera": "pan_left"
+   },
+   {
+    "beat": 3,
+    "acts_out": "Two side-by-side panels: greying Kranz stands at his console, while the young Bales speaks into his headset at another console.",
+    "time": "day",
+    "panels": [
+     {
+      "set": "control",
+      "label": "KRANZ 35",
+      "actors": [
+       {
+        "id": "kranz",
+        "action": "talk",
+        "place": "center",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       }
+      ],
+      "props": [
+       {
+        "kind": "screen",
+        "mode": "flight path",
+        "place": "right",
+        "items": [],
+        "trend": "up"
+       }
+      ],
+      "extras": "none"
+     },
+     {
+      "set": "control",
+      "label": "BALES 26",
+      "actors": [
+       {
+        "id": "bales",
+        "action": "call",
+        "place": "center",
+        "facing": "left",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       }
+      ],
+      "props": [
+       {
+        "kind": "screen",
+        "mode": "flight path",
+        "place": "left",
+        "items": [],
+        "trend": "up"
+       }
+      ],
+      "extras": "none"
+     }
+    ],
+    "camera": "hold"
+   },
+   {
+    "beat": 4,
+    "acts_out": "Bales speaks the call at his console while Kranz listens intently beside him, both staring at the big flight-path screen.",
+    "time": "night",
+    "panels": [
+     {
+      "set": "control",
+      "label": "",
+      "actors": [
+       {
+        "id": "bales",
+        "action": "talk",
+        "place": "left",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": true
+       },
+       {
+        "id": "kranz",
+        "action": "listen",
+        "place": "center",
+        "facing": "left",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       },
+       {
+        "id": "young2",
+        "action": "look_up",
+        "place": "right",
+        "facing": "left",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       }
+      ],
+      "props": [
+       {
+        "kind": "screen",
+        "mode": "flight path",
+        "place": "right",
+        "items": [],
+        "trend": "up"
+       }
+      ],
+      "extras": "none"
+     }
+    ],
+    "camera": "tilt_down"
+   },
+   {
+    "beat": 5,
+    "acts_out": "The whole young team of controllers stands up waving at the camera as the camera pulls back over mission control.",
+    "time": "night",
+    "panels": [
+     {
+      "set": "control",
+      "label": "",
+      "actors": [
+       {
+        "id": "bales",
+        "action": "wave",
+        "place": "left",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": true
+       },
+       {
+        "id": "young1",
+        "action": "wave",
+        "place": "center",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       },
+       {
+        "id": "young2",
+        "action": "wave",
+        "place": "right",
+        "facing": "left",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       }
+      ],
+      "props": [
+       {
+        "kind": "screen",
+        "mode": "flight path",
+        "place": "right",
+        "items": [],
+        "trend": "up"
+       }
+      ],
+      "extras": "none"
+     }
+    ],
+    "camera": "pull_out"
+   }
+  ],
+  "planner": "model"
+ }
+}

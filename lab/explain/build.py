@@ -595,10 +595,13 @@ def part_geometry(L: Layout, i: int, v: dict, d: dict, show: tuple[int, int], ta
             L.text(f"b{i}y{j}", yr, lx + 50, y - 4 + 20, 58 if n <= 4 else 50, "accent", "start", show=(fr, show[1]))
             ywid = tw(yr, 58 if n <= 4 else 50)
             p["label"] = shorten(p["label"], TEXT_X1 - (lx + 50) - 10, 1, range(40, 27, -2))
+            if not str(p.get("label") or "").strip():   # a year with no label (run4 r3 islamheritage IndexError)
+                L.errors.append(f"{what}: point {j + 1} needs a label")
+                continue
             sz = fit(p["label"], TEXT_X1 - (lx + 50 + ywid + 30) - 10, 1, range(44, 27, -2))
-            if sz is None:
+            if sz is None or not sz[1]:
                 sz2 = fit(p["label"], TEXT_X1 - (lx + 50) - 10, 1, range(40, 27, -2))
-                if sz2 is None or n == 5 and step < 120:
+                if sz2 is None or not sz2[1] or n == 5 and step < 120:
                     L.errors.append(f"{what}: point label {p['label']!r} is too long; max ~22 characters")
                     sz2 = (28, [p["label"]])
                 L.text(f"b{i}l{j}", sz2[1][0], lx + 50, y + 16 + 20 + sz2[0], sz2[0], "text", "start", show=(fr, show[1]))

@@ -199,6 +199,10 @@ def pick_topics(cli, key, text, used, suggestions=()) -> list[dict]:
     angle = (" Prefer topics with a real story: a named person or place, a problem and a surprising twist." if mode["story"] else
              " Prefer topics with a built-in surprise angle the facts can prove: 'how many X fit in Y', 'X vs Y', "
              "'what if', 'bigger than', 'the real reason'; avoid news and step-by-step process topics.")
+    if os.environ.get("LAB_ACTING") == "1":   # the cartoon cast is people only (run4 r3: a cat topic with no cat on screen)
+        angle += (" Every sentence will be acted out by a cartoon cast of PEOPLE in everyday sets (office, street, home, "
+                  "kitchen, factory, classroom, library, station, mission control): pick topics whose story people can "
+                  "act out; no topics about animals, insects or images people would have to be shown.")
     got = step_fb(cli, "topic", (
         f"{text}\n\nPick 5 topics for today's {length} Short on this channel, best first.{angle} Each must be one specific, "
         "surprising, well-documented thing (a named place, object, animal, event, word or person) whose key facts are "
@@ -601,7 +605,7 @@ def judge(cli, out, d, facts, rules) -> dict:
         "something different from what is said or misleads (wrong country highlighted, bars in the wrong order of size); "
         "numbers that contradict each other or the facts; broken or empty frames; anything breaking the channel rules above. "
         "Empty list if none. Do not list taste. notes: at most 80 words."), JUDGE, images=[out / "sheet_judge.jpg", out / "frame0_judge.jpg"],
-        max_tokens=1500)
+        max_tokens=4000)   # the free judge hit 1500 on 2 of 6 samples (run4 r3)
 
 
 def run(a) -> dict:

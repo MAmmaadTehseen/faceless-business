@@ -1,0 +1,509 @@
+{
+ "id": "act4-hiddenpowers",
+ "channel": "hiddenpowers",
+ "channel_name": "Hidden Powers",
+ "topic": "Phantom vibration: feeling your phone buzz in your pocket when it did not",
+ "format": "any",
+ "title": "89% of people feel a phone buzz that never happened 🧠 #psychology",
+ "description": "Phantom vibration syndrome makes people feel their phone buzzing when it is not. Surveys of medical residents and college students show just how common it is.\n\nSources:\n- Wikipedia: https://en.wikipedia.org/wiki/Phantom_vibration_syndrome",
+ "hashtags": [
+  "#shorts",
+  "#psychology",
+  "#brain",
+  "#illusion",
+  "#phones"
+ ],
+ "sources": [
+  {
+   "name": "Wikipedia",
+   "url": "https://en.wikipedia.org/wiki/Phantom_vibration_syndrome",
+   "publisher": "Wikipedia"
+  }
+ ],
+ "hook_title": "89% feel buzzes that never happened",
+ "beats": [
+  {
+   "say": "89% of us feel phone buzzes that never happened.",
+   "visual": {
+    "type": "hook",
+    "icon": "phone",
+    "badge": "89%"
+   }
+  },
+  {
+   "say": "In one 2010 survey, 68% of medical residents felt their phone vibrate when it hadn't.",
+   "visual": {
+    "type": "bignum",
+    "value": "68%",
+    "label": "medical residents felt phantom vibrations"
+   }
+  },
+  {
+   "say": "College students topped them: a later survey put it at 89%.",
+   "visual": {
+    "type": "compare",
+    "unit": "felt phantom vibrations",
+    "year": "2010",
+    "a": {
+     "label": "Medical residents",
+     "value": 68,
+     "display": "68%"
+    },
+    "b": {
+     "label": "College students",
+     "value": 89,
+     "display": "89%"
+    }
+   }
+  },
+  {
+   "say": "It's called phantom vibration syndrome, and researchers have debated whether it counts as a hallucination.",
+   "visual": {
+    "type": "people",
+    "left": "stand",
+    "right": "listen",
+    "label": "is it a hallucination? debated"
+   }
+  },
+  {
+   "say": "So next time your pocket buzzes, check first. Follow for more powers.",
+   "visual": {
+    "type": "takeaway",
+    "text": "Your brain can invent a buzz that never happened"
+   }
+  }
+ ],
+ "icons": {
+  "phone": {
+   "label": "smartphone vibrating in pocket",
+   "shapes": [
+    {
+     "t": "ellipse",
+     "fill": "#000000",
+     "opacity": 0.35,
+     "cx": 100,
+     "cy": 178,
+     "rx": 70,
+     "ry": 10
+    },
+    {
+     "t": "rect",
+     "fill": "#3E2C6E",
+     "x": 42,
+     "y": 38,
+     "w": 116,
+     "h": 140,
+     "rx": 24,
+     "ry": 24
+    },
+    {
+     "t": "rect",
+     "fill": "#6C4FE0",
+     "x": 48,
+     "y": 44,
+     "w": 104,
+     "h": 128,
+     "rx": 20,
+     "ry": 20
+    },
+    {
+     "t": "rect",
+     "fill": "#1A1035",
+     "x": 56,
+     "y": 54,
+     "w": 88,
+     "h": 92,
+     "rx": 12,
+     "ry": 12
+    },
+    {
+     "t": "rect",
+     "fill": "#6C4FE0",
+     "x": 56,
+     "y": 150,
+     "w": 88,
+     "h": 16,
+     "rx": 10,
+     "ry": 10
+    },
+    {
+     "t": "rect",
+     "fill": "#2A1B4E",
+     "x": 86,
+     "y": 146,
+     "w": 28,
+     "h": 8,
+     "rx": 6,
+     "ry": 6
+    },
+    {
+     "t": "path",
+     "fill": "#4A2FA8",
+     "opacity": 0.55,
+     "d": "M118 44 C142 44 152 54 152 76 L152 140 C152 162 142 172 118 172 C138 168 144 158 144 140 L144 76 C144 58 138 48 118 44 Z"
+    },
+    {
+     "t": "path",
+     "fill": "#8F73F0",
+     "opacity": 0.6,
+     "d": "M56 60 C56 54 60 50 66 50 L74 50 C70 52 68 56 68 60 L68 140 C68 144 70 148 74 150 L66 150 C60 150 56 146 56 140 Z"
+    },
+    {
+     "t": "path",
+     "fill": "none",
+     "stroke": "#FF5FA8",
+     "sw": 6,
+     "anim": "pulse",
+     "d": "M28 70 C18 82 18 108 28 122"
+    },
+    {
+     "t": "path",
+     "fill": "none",
+     "stroke": "#FF8FC2",
+     "sw": 5,
+     "opacity": 0.7,
+     "anim": "pulse",
+     "d": "M14 60 C0 78 0 114 14 132"
+    },
+    {
+     "t": "path",
+     "fill": "none",
+     "stroke": "#FF5FA8",
+     "sw": 6,
+     "anim": "pulse",
+     "d": "M172 70 C182 82 182 108 172 122"
+    },
+    {
+     "t": "path",
+     "fill": "none",
+     "stroke": "#FF8FC2",
+     "sw": 5,
+     "opacity": 0.7,
+     "anim": "pulse",
+     "d": "M186 60 C200 78 200 114 186 132"
+    },
+    {
+     "t": "rect",
+     "fill": "none",
+     "stroke": "#241245",
+     "sw": 5,
+     "x": 44,
+     "y": 40,
+     "w": 112,
+     "h": 136,
+     "rx": 23,
+     "ry": 23
+    }
+   ]
+  }
+ },
+ "facts": [
+  {
+   "claim": "Phantom vibration syndrome is the perception that your phone is vibrating in your pocket when it is not.",
+   "source_name": "Wikipedia",
+   "source_url": "https://en.wikipedia.org/wiki/Phantom_vibration_syndrome"
+  },
+  {
+   "claim": "In one often-cited 2010 survey of medical residents, about 68 percent reported feeling phantom phone vibrations.",
+   "source_name": "Wikipedia",
+   "source_url": "https://en.wikipedia.org/wiki/Phantom_vibration_syndrome"
+  },
+  {
+   "claim": "A later survey of college students put the figure even higher, at around 89 percent.",
+   "source_name": "Wikipedia",
+   "source_url": "https://en.wikipedia.org/wiki/Phantom_vibration_syndrome"
+  },
+  {
+   "claim": "The first study of the effect was published in 2010, and researchers have debated whether it counts as a hallucination.",
+   "source_name": "Wikipedia",
+   "source_url": "https://en.wikipedia.org/wiki/Phantom_vibration_syndrome"
+  }
+ ],
+ "quran": null,
+ "accent2": "#3DF0C6",
+ "end_question": "Have you felt a phantom buzz?",
+ "acting": {
+  "cast": [
+   {
+    "id": "maya",
+    "body": "slim",
+    "skin": "brown",
+    "hair": "ponytail",
+    "hair_color": "black",
+    "outfit": "jacket",
+    "top": "teal",
+    "bottom": "black",
+    "glasses": true,
+    "hat": "none",
+    "who": "office worker"
+   },
+   {
+    "id": "dev",
+    "body": "regular",
+    "skin": "tan",
+    "hair": "short",
+    "hair_color": "dark_brown",
+    "outfit": "labcoat",
+    "top": "light_blue",
+    "bottom": "navy",
+    "glasses": false,
+    "hat": "none",
+    "who": "resident"
+   },
+   {
+    "id": "ines",
+    "body": "tall",
+    "skin": "light",
+    "hair": "bun",
+    "hair_color": "brown",
+    "outfit": "labcoat",
+    "top": "white",
+    "bottom": "grey",
+    "glasses": true,
+    "hat": "none",
+    "who": "resident"
+   },
+   {
+    "id": "sam",
+    "body": "kid",
+    "skin": "dark",
+    "hair": "curly",
+    "hair_color": "black",
+    "outfit": "hoodie",
+    "top": "orange",
+    "bottom": "blue",
+    "glasses": false,
+    "hat": "cap",
+    "who": "student"
+   },
+   {
+    "id": "lucy",
+    "body": "regular",
+    "skin": "fair",
+    "hair": "bob",
+    "hair_color": "blonde",
+    "outfit": "tshirt",
+    "top": "purple",
+    "bottom": "beige",
+    "glasses": false,
+    "hat": "none",
+    "who": "student"
+   }
+  ],
+  "scenes": [
+   {
+    "beat": 1,
+    "acts_out": "On a busy street, Maya suddenly pulls her phone from her pocket and stares at its blank screen - no buzz ever came.",
+    "time": "day",
+    "panels": [
+     {
+      "set": "street",
+      "label": "",
+      "actors": [
+       {
+        "id": "maya",
+        "action": "phone",
+        "place": "center",
+        "facing": "left",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": true
+       }
+      ],
+      "props": [],
+      "extras": "commuters"
+     }
+    ],
+    "camera": "push_in"
+   },
+   {
+    "beat": 2,
+    "acts_out": "In an office at night, two medical residents feel a buzz, grab their phones, look - nothing - and puzzle over the empty screen.",
+    "time": "night",
+    "panels": [
+     {
+      "set": "office",
+      "label": "",
+      "actors": [
+       {
+        "id": "dev",
+        "action": "phone",
+        "place": "left",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       },
+       {
+        "id": "ines",
+        "action": "think",
+        "place": "right",
+        "facing": "left",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       }
+      ],
+      "props": [
+       {
+        "kind": "table",
+        "mode": "",
+        "place": "center",
+        "items": [],
+        "trend": "up"
+       }
+      ],
+      "extras": "none"
+     }
+    ],
+    "camera": "hold"
+   },
+   {
+    "beat": 3,
+    "acts_out": "Two side-by-side panels: a resident in an office checks a silent phone; a student in a classroom checks a silent phone - the students do it ",
+    "time": "day",
+    "panels": [
+     {
+      "set": "office",
+      "label": "RESIDENTS",
+      "actors": [
+       {
+        "id": "dev",
+        "action": "phone",
+        "place": "center",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       }
+      ],
+      "props": [
+       {
+        "kind": "table",
+        "mode": "",
+        "place": "left",
+        "items": [],
+        "trend": "up"
+       }
+      ],
+      "extras": "none"
+     },
+     {
+      "set": "classroom",
+      "label": "STUDENTS",
+      "actors": [
+       {
+        "id": "sam",
+        "action": "phone",
+        "place": "center",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       },
+       {
+        "id": "lucy",
+        "action": "phone",
+        "place": "right",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       }
+      ],
+      "props": [],
+      "extras": "none"
+     }
+    ],
+    "camera": "pan_left"
+   },
+   {
+    "beat": 4,
+    "acts_out": "In a library, a researcher points up to the name of the syndrome while two colleagues debate it - one talks, one thinks, hand on chin.",
+    "time": "day",
+    "panels": [
+     {
+      "set": "library",
+      "label": "",
+      "actors": [
+       {
+        "id": "ines",
+        "action": "point_up",
+        "place": "left",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": true
+       },
+       {
+        "id": "dev",
+        "action": "talk",
+        "place": "center",
+        "facing": "left",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       },
+       {
+        "id": "maya",
+        "action": "think",
+        "place": "right",
+        "facing": "left",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       }
+      ],
+      "props": [
+       {
+        "kind": "shelf",
+        "mode": "",
+        "place": "center",
+        "items": [],
+        "trend": "up"
+       }
+      ],
+      "extras": "none"
+     }
+    ],
+    "camera": "pull_out"
+   },
+   {
+    "beat": 5,
+    "acts_out": "At a station, Maya feels a buzz in her pocket, takes out her phone and checks the screen before reacting; the takeaway plays over her.",
+    "time": "sunset",
+    "panels": [
+     {
+      "set": "station",
+      "label": "",
+      "actors": [
+       {
+        "id": "maya",
+        "action": "phone",
+        "place": "center",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": true
+       }
+      ],
+      "props": [],
+      "extras": "commuters"
+     }
+    ],
+    "camera": "push_in"
+   }
+  ],
+  "planner": "model"
+ }
+}

@@ -1,0 +1,1196 @@
+{
+ "id": "act4-whereitallbegan",
+ "channel": "whereitallbegan",
+ "channel_name": "Where It All Began",
+ "topic": "The origin of the word OK: a joke abbreviation in an 1839 Boston newspaper",
+ "format": "any",
+ "title": "OK started as a misspelled joke in 1839 📜 #etymology",
+ "description": "The word OK was born on March 23, 1839, as a joke abbreviation for 'oll korrect' in the Boston Morning Post. Here is how a printing fad became the most recognized word on Earth.\n\nSources:\n- Encyclopedia Britannica: https://www.britannica.com/story/what-is-the-origin-of-ok\n- Smithsonian Magazine: https://www.smithsonianmag.com/history/ok-history-of-words-greatest-success-story-180961673/\n- Wikipedia (O.K.): https://en.wikipedia.org/wiki/OK\n- Wikipedia (Allen Walker Read): https://en.wikipedia.org/wiki/Allen_Walker_Read",
+ "hashtags": [
+  "#shorts",
+  "#etymology",
+  "#history",
+  "#historyfacts",
+  "#words",
+  "#language"
+ ],
+ "sources": [
+  {
+   "name": "Encyclopedia Britannica",
+   "url": "https://www.britannica.com/story/what-is-the-origin-of-ok",
+   "publisher": "Britannica"
+  },
+  {
+   "name": "Smithsonian Magazine",
+   "url": "https://www.smithsonianmag.com/history/ok-history-of-words-greatest-success-story-180961673/",
+   "publisher": "Smithsonian"
+  },
+  {
+   "name": "Wikipedia (O.K.)",
+   "url": "https://en.wikipedia.org/wiki/OK",
+   "publisher": "Wikipedia"
+  },
+  {
+   "name": "Wikipedia (Allen Walker Read)",
+   "url": "https://en.wikipedia.org/wiki/Allen_Walker_Read",
+   "publisher": "Wikipedia"
+  }
+ ],
+ "hook_title": "OK began as a newspaper joke",
+ "beats": [
+  {
+   "say": "OK, the world's most recognized word, began as a newspaper joke.",
+   "visual": {
+    "type": "hook",
+    "icon": "newspaper",
+    "badge": "1839"
+   }
+  },
+  {
+   "say": "On March 23, 1839, the Boston Morning Post printed OK as a joke abbreviation for 'oll korrect'.",
+   "visual": {
+    "type": "quote",
+    "text": "OK, a joke abbreviation for 'oll korrect'",
+    "ref": "Boston Morning Post, 1839"
+   }
+  },
+  {
+   "say": "In the late 1830s, abbreviating phrases was a passing fad among young, educated Boston and New York newspaper writers.",
+   "visual": {
+    "type": "map",
+    "countries": [
+     "United States"
+    ],
+    "label": "An abbreviating fad hits Boston and New York",
+    "place": null
+   }
+  },
+  {
+   "say": "The joke should have died with the fad, but history had other plans for those two letters.",
+   "visual": {
+    "type": "timeline",
+    "points": [
+     {
+      "year": "1830",
+      "label": "The fad begins"
+     },
+     {
+      "year": "1839",
+      "label": "OK is printed"
+     },
+     {
+      "year": "1840",
+      "label": "OK goes nationwide"
+     }
+    ]
+   }
+  },
+  {
+   "say": "Most of those clever abbreviations simply vanished within a few years, but OK got a second life.",
+   "visual": {
+    "type": "icon",
+    "icon": "newspaper",
+    "label": "A fad that should have died"
+   }
+  },
+  {
+   "say": "In 1840, American politics rescued the joke from the fading newspaper fad.",
+   "visual": {
+    "type": "icon",
+    "icon": "campaign_badge",
+    "label": "An election revives a joke"
+   }
+  },
+  {
+   "say": "Supporters of President Martin Van Buren formed OK Clubs around his nickname, Old Kinderhook.",
+   "visual": {
+    "type": "people",
+    "left": "talk",
+    "right": "wave",
+    "label": "Van Buren fans in OK Clubs"
+   }
+  },
+  {
+   "say": "That campaign popularized the two letters nationwide in a single year, 1840.",
+   "visual": {
+    "type": "map",
+    "countries": [
+     "United States"
+    ],
+    "label": "OK spreads nationwide in 1840",
+    "place": null
+   }
+  },
+  {
+   "say": "Some early scholars insisted OK came from the Choctaw word 'okeh', meaning 'it is so'.",
+   "visual": {
+    "type": "quote",
+    "text": "Some argued OK came from Choctaw 'okeh', 'it is so'",
+    "ref": "Early scholars"
+   }
+  },
+  {
+   "say": "For decades the debate raged on, until the etymologist Allen Walker Read finally traced OK's documented origin.",
+   "visual": {
+    "type": "bignum",
+    "value": "1960s",
+    "label": "When Read settled decades of debate"
+   }
+  },
+  {
+   "say": "In research published in the 1960s, Read pinned OK's origin to that 1839 Boston Morning Post.",
+   "visual": {
+    "type": "verdict",
+    "stamp": "FACT",
+    "claim": "OK was born in 1839 as a joke abbreviation"
+   }
+  },
+  {
+   "say": "Today OK is among the most widely recognized words on Earth, understood across dozens of languages.",
+   "visual": {
+    "type": "map",
+    "countries": [
+     "United States",
+     "United Kingdom",
+     "Japan",
+     "Brazil"
+    ],
+    "label": "OK is understood across dozens of languages",
+    "place": null
+   }
+  },
+  {
+   "say": "So a misspelled newspaper joke became the world's word. Follow for more origins.",
+   "visual": {
+    "type": "takeaway",
+    "text": "OK: a newspaper joke gone worldwide"
+   }
+  }
+ ],
+ "icons": {
+  "newspaper": {
+   "label": "19th-century folded broadsheet newspaper",
+   "shapes": [
+    {
+     "t": "ellipse",
+     "fill": "#000000",
+     "opacity": 0.25,
+     "cx": 100,
+     "cy": 188,
+     "rx": 74,
+     "ry": 9
+    },
+    {
+     "t": "rect",
+     "fill": "#F4E9C8",
+     "x": 28,
+     "y": 22,
+     "w": 144,
+     "h": 160,
+     "rx": 3
+    },
+    {
+     "t": "path",
+     "fill": "#E3D5A8",
+     "d": "M100 22 L172 22 L172 182 L100 176 Z"
+    },
+    {
+     "t": "rect",
+     "fill": "#F9F2DC",
+     "x": 30,
+     "y": 24,
+     "w": 138,
+     "h": 42
+    },
+    {
+     "t": "rect",
+     "fill": "#2B2620",
+     "x": 36,
+     "y": 30,
+     "w": 128,
+     "h": 26,
+     "rx": 2
+    },
+    {
+     "t": "rect",
+     "fill": "#F4E9C8",
+     "x": 42,
+     "y": 40,
+     "w": 116,
+     "h": 6
+    },
+    {
+     "t": "rect",
+     "fill": "#2B2620",
+     "x": 36,
+     "y": 60,
+     "w": 128,
+     "h": 3
+    },
+    {
+     "t": "rect",
+     "fill": "#2B2620",
+     "x": 36,
+     "y": 68,
+     "w": 128,
+     "h": 2
+    },
+    {
+     "t": "rect",
+     "fill": "#8A7A55",
+     "x": 36,
+     "y": 78,
+     "w": 56,
+     "h": 4,
+     "anim": "none"
+    },
+    {
+     "t": "rect",
+     "fill": "#8A7A55",
+     "x": 108,
+     "y": 78,
+     "w": 56,
+     "h": 4
+    },
+    {
+     "t": "rect",
+     "fill": "#8A7A55",
+     "x": 36,
+     "y": 90,
+     "w": 58,
+     "h": 3
+    },
+    {
+     "t": "rect",
+     "fill": "#8A7A55",
+     "x": 108,
+     "y": 90,
+     "w": 58,
+     "h": 3
+    },
+    {
+     "t": "rect",
+     "fill": "#8A7A55",
+     "x": 36,
+     "y": 99,
+     "w": 58,
+     "h": 3
+    },
+    {
+     "t": "rect",
+     "fill": "#8A7A55",
+     "x": 108,
+     "y": 99,
+     "w": 58,
+     "h": 3
+    },
+    {
+     "t": "rect",
+     "fill": "#8A7A55",
+     "x": 36,
+     "y": 108,
+     "w": 58,
+     "h": 3
+    },
+    {
+     "t": "rect",
+     "fill": "#8A7A55",
+     "x": 108,
+     "y": 108,
+     "w": 58,
+     "h": 3
+    },
+    {
+     "t": "rect",
+     "fill": "#8A7A55",
+     "x": 36,
+     "y": 117,
+     "w": 58,
+     "h": 3
+    },
+    {
+     "t": "rect",
+     "fill": "#8A7A55",
+     "x": 108,
+     "y": 117,
+     "w": 58,
+     "h": 3
+    },
+    {
+     "t": "rect",
+     "fill": "#8A7A55",
+     "x": 36,
+     "y": 126,
+     "w": 58,
+     "h": 3
+    },
+    {
+     "t": "rect",
+     "fill": "#8A7A55",
+     "x": 108,
+     "y": 126,
+     "w": 58,
+     "h": 3
+    },
+    {
+     "t": "rect",
+     "fill": "#8A7A55",
+     "x": 36,
+     "y": 135,
+     "w": 58,
+     "h": 3
+    },
+    {
+     "t": "rect",
+     "fill": "#8A7A55",
+     "x": 108,
+     "y": 135,
+     "w": 58,
+     "h": 3
+    },
+    {
+     "t": "rect",
+     "fill": "#8A7A55",
+     "x": 36,
+     "y": 144,
+     "w": 58,
+     "h": 3
+    },
+    {
+     "t": "rect",
+     "fill": "#8A7A55",
+     "x": 108,
+     "y": 144,
+     "w": 58,
+     "h": 3
+    },
+    {
+     "t": "rect",
+     "fill": "#8A7A55",
+     "x": 36,
+     "y": 153,
+     "w": 58,
+     "h": 3
+    },
+    {
+     "t": "rect",
+     "fill": "#8A7A55",
+     "x": 108,
+     "y": 153,
+     "w": 58,
+     "h": 3
+    },
+    {
+     "t": "rect",
+     "fill": "#8A7A55",
+     "x": 36,
+     "y": 162,
+     "w": 58,
+     "h": 3
+    },
+    {
+     "t": "rect",
+     "fill": "#8A7A55",
+     "x": 108,
+     "y": 162,
+     "w": 58,
+     "h": 3
+    },
+    {
+     "t": "rect",
+     "fill": "#8A7A55",
+     "x": 36,
+     "y": 170,
+     "w": 40,
+     "h": 3
+    },
+    {
+     "t": "rect",
+     "fill": "#8A7A55",
+     "x": 108,
+     "y": 170,
+     "w": 40,
+     "h": 3
+    },
+    {
+     "t": "path",
+     "fill": "none",
+     "stroke": "#C9B787",
+     "sw": 3,
+     "d": "M100 22 L100 176"
+    },
+    {
+     "t": "rect",
+     "fill": "none",
+     "stroke": "#2B2620",
+     "sw": 5,
+     "x": 28,
+     "y": 22,
+     "w": 144,
+     "h": 160,
+     "rx": 3
+    }
+   ]
+  },
+  "campaign_badge": {
+   "label": "political campaign rosette badge with OK",
+   "shapes": [
+    {
+     "t": "ellipse",
+     "fill": "#1a1a2e",
+     "opacity": 0.45,
+     "cx": 100,
+     "cy": 178,
+     "rx": 58,
+     "ry": 10
+    },
+    {
+     "t": "polygon",
+     "fill": "#D62828",
+     "points": "78,120 68,185 88,172 100,190 106,135"
+    },
+    {
+     "t": "polygon",
+     "fill": "#A61B1B",
+     "points": "78,120 68,185 88,172 92,158 86,124"
+    },
+    {
+     "t": "polygon",
+     "fill": "#00509D",
+     "points": "122,120 132,185 112,172 100,190 96,136"
+    },
+    {
+     "t": "polygon",
+     "fill": "#003B75",
+     "points": "122,120 132,185 112,172 108,158 114,124"
+    },
+    {
+     "t": "circle",
+     "fill": "#E63946",
+     "cx": 100,
+     "cy": 82,
+     "r": 62,
+     "stroke": "#1D3557",
+     "sw": 5
+    },
+    {
+     "t": "path",
+     "fill": "#C1121F",
+     "d": "M100,20 A62,62 0 0 1 162,82 L162,82 A62,62 0 0 1 100,144 Z"
+    },
+    {
+     "t": "circle",
+     "fill": "#F1FAEE",
+     "cx": 100,
+     "cy": 82,
+     "r": 48
+    },
+    {
+     "t": "path",
+     "fill": "#D8E2DC",
+     "d": "M100,34 A48,48 0 0 1 148,82 L100,82 Z"
+    },
+    {
+     "t": "circle",
+     "fill": "#1D3557",
+     "cx": 84,
+     "cy": 82,
+     "r": 17
+    },
+    {
+     "t": "circle",
+     "fill": "#F1FAEE",
+     "cx": 84,
+     "cy": 82,
+     "r": 9
+    },
+    {
+     "t": "path",
+     "fill": "#1D3557",
+     "d": "M110,68 L110,96 L122,96 L135,68 L126,68 L119,84 L116,68 Z"
+    },
+    {
+     "t": "path",
+     "fill": "#1D3557",
+     "d": "M108,100 L112,100 L109,112 Z",
+     "opacity": 0
+    },
+    {
+     "t": "path",
+     "fill": "#FFFFFF",
+     "opacity": 0.7,
+     "d": "M52,60 A62,62 0 0 1 80,32 L90,44 A48,48 0 0 0 60,68 Z"
+    },
+    {
+     "t": "circle",
+     "fill": "none",
+     "stroke": "#1D3557",
+     "sw": 4,
+     "cx": 84,
+     "cy": 82,
+     "r": 17
+    },
+    {
+     "t": "circle",
+     "fill": "none",
+     "stroke": "#1D3557",
+     "sw": 4,
+     "cx": 100,
+     "cy": 82,
+     "r": 48
+    },
+    {
+     "t": "circle",
+     "fill": "#FFD700",
+     "cx": 100,
+     "cy": 26,
+     "r": 7,
+     "anim": "pulse"
+    },
+    {
+     "t": "circle",
+     "fill": "#FFD700",
+     "cx": 55,
+     "cy": 40,
+     "r": 5,
+     "anim": "pulse"
+    }
+   ]
+  }
+ },
+ "facts": [
+  {
+   "claim": "The word OK was born on March 23, 1839, as a joke abbreviation for 'oll korrect' in the Boston Morning Post.",
+   "source_name": "Encyclopedia Britannica",
+   "source_url": "https://www.britannica.com/story/what-is-the-origin-of-ok"
+  },
+  {
+   "claim": "In the late 1830s, abbreviating phrases was a passing fad among young, educated Boston and New York newspaper writers.",
+   "source_name": "Smithsonian Magazine",
+   "source_url": "https://www.smithsonianmag.com/history/ok-history-of-words-greatest-success-story-180961673/"
+  },
+  {
+   "claim": "The abbreviation was popularized nationwide in 1840 by supporters of President Martin Van Buren, who formed OK Clubs around his nickname 'Old Kinderhook'.",
+   "source_name": "Encyclopedia Britannica",
+   "source_url": "https://www.britannica.com/story/what-is-the-origin-of-ok"
+  },
+  {
+   "claim": "The Choctaw word 'okeh', meaning 'it is so', was proposed as the origin by some early scholars, but the Boston newspaper explanation is the one documented in writing.",
+   "source_name": "Wikipedia (O.K.)",
+   "source_url": "https://en.wikipedia.org/wiki/OK"
+  },
+  {
+   "claim": "The etymologist Allen Walker Read traced OK's documented origin to the 1839 Boston Morning Post in research published in the 1960s, settling decades of debate.",
+   "source_name": "Wikipedia (Allen Walker Read)",
+   "source_url": "https://en.wikipedia.org/wiki/Allen_Walker_Read"
+  },
+  {
+   "claim": "OK is now among the most widely recognized words on Earth, understood across dozens of languages with the same meaning.",
+   "source_name": "Wikipedia (O.K.)",
+   "source_url": "https://en.wikipedia.org/wiki/OK"
+  }
+ ],
+ "quran": null,
+ "accent2": "#38BDF8",
+ "end_question": "Which fake origin did you believe?",
+ "acting": {
+  "cast": [
+   {
+    "id": "mara",
+    "body": "regular",
+    "skin": "medium",
+    "hair": "bob",
+    "hair_color": "black",
+    "outfit": "shirt_tie",
+    "top": "light_blue",
+    "bottom": "navy",
+    "glasses": true,
+    "hat": "none",
+    "who": "journalist, lead narrator figure"
+   },
+   {
+    "id": "tom",
+    "body": "slim",
+    "skin": "fair",
+    "hair": "curly",
+    "hair_color": "brown",
+    "outfit": "shirt_tie",
+    "top": "white",
+    "bottom": "grey",
+    "glasses": false,
+    "hat": "none",
+    "who": "young newspaper writer"
+   },
+   {
+    "id": "june",
+    "body": "tall",
+    "skin": "brown",
+    "hair": "ponytail",
+    "hair_color": "dark_brown",
+    "outfit": "dress",
+    "top": "yellow",
+    "bottom": "navy",
+    "glasses": false,
+    "hat": "none",
+    "who": "another young writer"
+   },
+   {
+    "id": "vic",
+    "body": "broad",
+    "skin": "tan",
+    "hair": "short",
+    "hair_color": "black",
+    "outfit": "tshirt",
+    "top": "red",
+    "bottom": "blue",
+    "glasses": false,
+    "hat": "cap",
+    "who": "campaign supporter"
+   },
+   {
+    "id": "prof",
+    "body": "regular",
+    "skin": "light",
+    "hair": "bald",
+    "hair_color": "grey",
+    "outfit": "jacket",
+    "top": "brown",
+    "bottom": "beige",
+    "glasses": true,
+    "hat": "none",
+    "who": "etymologist reader/scholar"
+   }
+  ],
+  "scenes": [
+   {
+    "beat": 1,
+    "acts_out": "Mara laughs and points while reading a funny paper at a desk beside a busy office.",
+    "time": "day",
+    "panels": [
+     {
+      "set": "office",
+      "label": "",
+      "actors": [
+       {
+        "id": "mara",
+        "action": "point",
+        "place": "center",
+        "facing": "left",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": true
+       }
+      ],
+      "props": [
+       {
+        "kind": "table",
+        "mode": "",
+        "place": "left",
+        "items": [],
+        "trend": "up"
+       }
+      ],
+      "extras": "workers"
+     }
+    ],
+    "camera": "push_in"
+   },
+   {
+    "beat": 2,
+    "acts_out": "Tom writes the joke on paper at his desk while June leans in reading over his shoulder.",
+    "time": "day",
+    "panels": [
+     {
+      "set": "office",
+      "label": "",
+      "actors": [
+       {
+        "id": "tom",
+        "action": "write",
+        "place": "left",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       },
+       {
+        "id": "june",
+        "action": "read",
+        "place": "right",
+        "facing": "left",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       }
+      ],
+      "props": [
+       {
+        "kind": "table",
+        "mode": "",
+        "place": "left",
+        "items": [],
+        "trend": "up"
+       }
+      ],
+      "extras": "none"
+     }
+    ],
+    "camera": "hold"
+   },
+   {
+    "beat": 3,
+    "acts_out": "Two young writers busily scribble abbreviations side by side, one panel labeled BOSTON, one labeled NEW YORK.",
+    "time": "day",
+    "panels": [
+     {
+      "set": "office",
+      "label": "BOSTON",
+      "actors": [
+       {
+        "id": "tom",
+        "action": "write",
+        "place": "center",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       }
+      ],
+      "props": [],
+      "extras": "none"
+     },
+     {
+      "set": "office",
+      "label": "NEW YORK",
+      "actors": [
+       {
+        "id": "june",
+        "action": "write",
+        "place": "center",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       }
+      ],
+      "props": [],
+      "extras": "none"
+     }
+    ],
+    "camera": "pan_right"
+   },
+   {
+    "beat": 4,
+    "acts_out": "Mara walks out through a closing office door as the fad day ends, but turns and points forward with purpose.",
+    "time": "sunset",
+    "panels": [
+     {
+      "set": "office",
+      "label": "",
+      "actors": [
+       {
+        "id": "mara",
+        "action": "point",
+        "place": "center",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       }
+      ],
+      "props": [
+       {
+        "kind": "door",
+        "mode": "closing",
+        "place": "left",
+        "items": [],
+        "trend": "up"
+       }
+      ],
+      "extras": "none"
+     }
+    ],
+    "camera": "pull_out"
+   },
+   {
+    "beat": 5,
+    "acts_out": "Old papers sit unread while Tom tosses pages away walking left, but June picks one paper up and reads it, giving OK its second life.",
+    "time": "day_to_night",
+    "panels": [
+     {
+      "set": "street",
+      "label": "",
+      "actors": [
+       {
+        "id": "tom",
+        "action": "walk",
+        "place": "right",
+        "facing": "left",
+        "enter": "none",
+        "exit": "to_left",
+        "row": "front",
+        "speaks": false
+       },
+       {
+        "id": "june",
+        "action": "read",
+        "place": "left",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       }
+      ],
+      "props": [
+       {
+        "kind": "boxes",
+        "mode": "",
+        "place": "center",
+        "items": [],
+        "trend": "up"
+       }
+      ],
+      "extras": "none"
+     }
+    ],
+    "camera": "pan_left"
+   },
+   {
+    "beat": 6,
+    "acts_out": "On the street, Vic talks energetically with hand gestures to a listening crowd, pulling the joke back into public life.",
+    "time": "day",
+    "panels": [
+     {
+      "set": "street",
+      "label": "",
+      "actors": [
+       {
+        "id": "vic",
+        "action": "talk",
+        "place": "center",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": true
+       },
+       {
+        "id": "mara",
+        "action": "listen",
+        "place": "right",
+        "facing": "left",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       }
+      ],
+      "props": [],
+      "extras": "crowd"
+     }
+    ],
+    "camera": "push_in"
+   },
+   {
+    "beat": 7,
+    "acts_out": "Vic waves a club flyer and talks while Tom nods along, both gathering outside a meeting door.",
+    "time": "day",
+    "panels": [
+     {
+      "set": "street",
+      "label": "",
+      "actors": [
+       {
+        "id": "vic",
+        "action": "talk",
+        "place": "left",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       },
+       {
+        "id": "tom",
+        "action": "nod",
+        "place": "right",
+        "facing": "left",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       }
+      ],
+      "props": [
+       {
+        "kind": "door",
+        "mode": "open",
+        "place": "center",
+        "items": [],
+        "trend": "up"
+       }
+      ],
+      "extras": "none"
+     }
+    ],
+    "camera": "hold"
+   },
+   {
+    "beat": 8,
+    "acts_out": "Commuters walk and wave papers across the street as OK travels from town to town, extras bustling everywhere.",
+    "time": "day",
+    "panels": [
+     {
+      "set": "street",
+      "label": "",
+      "actors": [
+       {
+        "id": "vic",
+        "action": "walk",
+        "place": "left",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       },
+       {
+        "id": "june",
+        "action": "wave",
+        "place": "right",
+        "facing": "left",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       }
+      ],
+      "props": [],
+      "extras": "commuters"
+     }
+    ],
+    "camera": "pan_right"
+   },
+   {
+    "beat": 9,
+    "acts_out": "Prof points up insisting while explaining to June, who thinks with a hand on her chin.",
+    "time": "day",
+    "panels": [
+     {
+      "set": "library",
+      "label": "",
+      "actors": [
+       {
+        "id": "prof",
+        "action": "point_up",
+        "place": "left",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": true
+       },
+       {
+        "id": "june",
+        "action": "think",
+        "place": "right",
+        "facing": "left",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       }
+      ],
+      "props": [
+       {
+        "kind": "shelf",
+        "mode": "",
+        "place": "center",
+        "items": [],
+        "trend": "up"
+       }
+      ],
+      "extras": "none"
+     }
+    ],
+    "camera": "push_in"
+   },
+   {
+    "beat": 10,
+    "acts_out": "Prof walks deep into the tall library shelves, tracing the origin in old papers while others read around him.",
+    "time": "night",
+    "panels": [
+     {
+      "set": "library",
+      "label": "",
+      "actors": [
+       {
+        "id": "prof",
+        "action": "walk",
+        "place": "center",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       },
+       {
+        "id": "mara",
+        "action": "read",
+        "place": "left",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       }
+      ],
+      "props": [
+       {
+        "kind": "shelf",
+        "mode": "",
+        "place": "right",
+        "items": [],
+        "trend": "up"
+       }
+      ],
+      "extras": "none"
+     }
+    ],
+    "camera": "pull_out"
+   },
+   {
+    "beat": 11,
+    "acts_out": "Prof points at the old Boston newspaper while Mara listens closely, the documented page lying on the table.",
+    "time": "day",
+    "panels": [
+     {
+      "set": "library",
+      "label": "",
+      "actors": [
+       {
+        "id": "prof",
+        "action": "point",
+        "place": "left",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": true
+       },
+       {
+        "id": "mara",
+        "action": "listen",
+        "place": "right",
+        "facing": "left",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       }
+      ],
+      "props": [
+       {
+        "kind": "table",
+        "mode": "",
+        "place": "center",
+        "items": [],
+        "trend": "up"
+       }
+      ],
+      "extras": "none"
+     }
+    ],
+    "camera": "push_in"
+   },
+   {
+    "beat": 12,
+    "acts_out": "Around the world panels: people nod, wave and talk over phones in different places, all understanding the same word.",
+    "time": "day",
+    "panels": [
+     {
+      "set": "street",
+      "label": "USA",
+      "actors": [
+       {
+        "id": "vic",
+        "action": "talk",
+        "place": "center",
+        "facing": "left",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       }
+      ],
+      "props": [],
+      "extras": "commuters"
+     },
+     {
+      "set": "kitchen",
+      "label": "BRAZIL",
+      "actors": [
+       {
+        "id": "june",
+        "action": "wave",
+        "place": "center",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       }
+      ],
+      "props": [],
+      "extras": "none"
+     }
+    ],
+    "camera": "pan_left"
+   },
+   {
+    "beat": 13,
+    "acts_out": "Mara waves goodbye to the viewer outside the office while Tom, holding the old paper, walks off into the sunset.",
+    "time": "day_to_sunset",
+    "panels": [
+     {
+      "set": "street",
+      "label": "",
+      "actors": [
+       {
+        "id": "mara",
+        "action": "wave",
+        "place": "left",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false
+       },
+       {
+        "id": "tom",
+        "action": "walk",
+        "place": "right",
+        "facing": "left",
+        "enter": "none",
+        "exit": "to_left",
+        "row": "front",
+        "speaks": false
+       }
+      ],
+      "props": [],
+      "extras": "none"
+     }
+    ],
+    "camera": "pull_out"
+   }
+  ],
+  "planner": "model"
+ }
+}
