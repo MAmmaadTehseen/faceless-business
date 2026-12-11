@@ -1,6 +1,10 @@
 """lab/kit/llm.py: step client for lab Shorts. One config maps each step to provider:model.
 
-- Config lab/kit/llm_config.json; env LAB_STEP_<NAME>=provider:model overrides one step.
+- Config lab/kit/llm_config.json; env LAB_STEP_<NAME>=provider:model overrides one step. A step that the env
+  override routes to lunaroute runs with thinking disabled (structured output; GLM thinks itself to max_tokens).
+  Env LAB_STEP_MAX_TOKENS_<NAME>=N raises that step's token ceiling to at least N (never lowers it), and
+  LAB_STEP_RETRIES_<NAME>=N repeats a failed call (HTTP error, timeout, max_tokens, empty reply) up to N times.
+  Used by hold mode (daily-shorts.yml, lab_hold_mode) when Claude is unavailable; verdict thresholds are unchanged.
 - Providers: anthropic (api.anthropic.com) and lunaroute (LUNAROUTE_BASE_URL). Never falls back.
 - Prompted JSON, local schema validation, exactly one repair call, then raises.
 - Every call (including the repair and failed HTTP attempts) is logged to <out>/costs.json with
@@ -127,7 +131,8 @@ class Client:
         if not key:
             raise StepFailed(f"{prov} key missing from environment for step {step!r}")
         body = {"model": model, "max_tokens": max_tokens, "messages": [{"role": "user", "content": content}]}
-        if step in self.cfg.get("thinking_disabled", []):
+        if step in self.cfg.get("thinking_disabled", []) or (
+                prov == "lunaroute" and os.environ.get(f"LAB_STEP_{step.upper()}")):
             body["thinking"] = {"type": "disabled"}
         req = urllib.request.Request(base.rstrip("/") + "/v1/messages", json.dumps(body).encode(), {
             "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json",
@@ -144,6 +149,20 @@ class Client:
 
     def call(self, step: str, prompt: str, images: list[Path] | None = None, max_tokens: int = 2000,
              attempt: str = "main") -> str:
+        floor = os.environ.get(f"LAB_STEP_MAX_TOKENS_{step.upper()}", "")
+        if floor.isdigit():
+            max_tokens = max(max_tokens, int(floor))
+        retries = os.environ.get(f"LAB_STEP_RETRIES_{step.upper()}", "")
+        retries = int(retries) if retries.isdigit() else 0
+        for n in range(retries + 1):
+            try:
+                return self._call_once(step, prompt, images, max_tokens, attempt if n == 0 else f"{attempt}-retry{n}")
+            except StepFailed:
+                if n >= retries:
+                    raise
+                print(f"{step}: call failed, retry {n + 1} of {retries}", flush=True)
+
+    def _call_once(self, step: str, prompt: str, images: list[Path] | None, max_tokens: int, attempt: str) -> str:
         prov, model = self.route(step)
         pin, pout = self._price(prov, model)
         est_in = len(prompt) / 3.5 + 1600 * len(images or [])
