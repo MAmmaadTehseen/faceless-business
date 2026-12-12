@@ -476,6 +476,14 @@ INST = {"marimba": marimba, "pluck": pluck, "reed": reed, "tuba": tuba, "pizz": 
 def motif(spec: dict) -> np.ndarray:
     beat = spec.get("beat", 0.18)
     notes = spec["notes"]
+    sm = _sampler()
+    si = SAMPLED_MOTIF.get(spec["inst"])
+    if sm and si and sm.available(si):   # the character's little tune on a real instrument
+        x = np.zeros(int((len(notes) * beat + 1.5) * RATE))
+        for i, m in enumerate(notes):
+            if m:
+                add_at(x, int(i * beat * RATE), sm.play(si, m, beat * (2.5 if i == len(notes) - 1 else 1.3), 0.9))
+        return x
     inst = INST[spec["inst"]]
     x = np.zeros(int((len(notes) * beat + 1.2) * RATE))
     for i, m in enumerate(notes):
@@ -528,6 +536,63 @@ def underscore(music: dict, total: float, stops: list[float]) -> np.ndarray:
     return x * g
 
 
+def _sampler():
+    try:
+        import sampler   # lab/toon/sampler.py (VSCO-2 CE, CC0)
+        return sampler
+    except Exception:   # noqa: BLE001 - no samples, no scipy: the synthesised instruments are used
+        return None
+
+
+def scored(score: dict, total: float, stops: list[float]) -> np.ndarray | None:
+    """The series theme on real instruments (owner 2026-12-13: "work on the tunes"): melody, harmony arpeggios, bass
+    on 1 and 3, a sparkle on every other bar; the second time round the sparkle doubles the tune an octave up. The
+    music stops dead on every shocked take and comes back (same as the synth underscore). None = samples missing."""
+    sm = _sampler()
+    parts = {k: score[k] for k in ("melody_inst", "chord_inst", "bass_inst", "sparkle_inst")}
+    if not sm or not all(sm.available(v) for v in parts.values()):
+        return None
+    q = 60 / score["bpm"]
+    bars, chords = score["melody"], score["chords"]
+    x = np.zeros(int((total + 3) * RATE))
+    t, i = 0.0, 0
+    while t < total:
+        b = i % len(bars)
+        loop = i // len(bars)
+        ch = chords[b % len(chords)]
+        at = t
+        for m, beats in bars[b]:
+            if m:
+                add_at(x, int(at * RATE), sm.play(parts["melody_inst"], m, beats * q * 0.95, 0.85))
+                if loop % 2 == 1:
+                    add_at(x, int(at * RATE), sm.play(parts["sparkle_inst"], m + 12, beats * q, 0.35))
+            at += beats * q
+        for k in range(8):   # harmony: eighth-note arpeggio up and down the chord
+            n = ch[1:][[0, 1, 2, 1][k % 4]] + 12
+            add_at(x, int((t + k * q / 2) * RATE), sm.play(parts["chord_inst"], n, q * 0.9, 0.32 if k % 2 else 0.4))
+        for k, off in ((0, 0), (2, 7)):
+            add_at(x, int((t + k * q) * RATE), sm.play(parts["bass_inst"], ch[0] + off, q * 1.6, 0.9))
+        if b % 2 == 0:
+            add_at(x, int(t * RATE), sm.play(parts["sparkle_inst"], ch[1] + 24, q * 2, 0.4))
+        t += 4 * q
+        i += 1
+    x = x[: int(total * RATE)]
+    g = np.ones(len(x))
+    for st in stops:
+        a, b = int(st * RATE), int((st + 1.1) * RATE)
+        g[a:b] = 0
+        c = int((st + 1.6) * RATE)
+        if b < len(g):
+            g[b:c] = np.minimum(g[b:c], np.linspace(0, 1, len(g[b:c])))
+    fade = int(0.8 * RATE)
+    g[-fade:] *= np.linspace(1, 0, fade)
+    return x * g
+
+
+SAMPLED_MOTIF = {"tuba": "tuba", "pluck": "harp", "celesta": "glock", "glock": "glock", "reed": "clarinet",
+                 "pizz": "violin_pizz", "bass": "cello_pizz", "marimba": "marimba", "chip": "glock"}
+
+
 def ambience(kind: str, weather: str, total: float, rng) -> np.ndarray:
     n = int(total * RATE)
     t = np.arange(n) / RATE
@@ -568,13 +633,82 @@ def _db(x: float) -> float:
     return 10 ** (x / 20)
 
 
+# ------------------------------------------------------------------ recorded character sounds (sound kit)
+# kit_voice type -> expression -> kit slots (tried in order; the first one present is used). Expressions with no
+# entry stay silent for that character (a dog does not 'hmm'); missing kits fall back to the synthesised grunt.
+KIT_VOICES = {
+    "boy": {"happy": ["boy_laugh"], "shocked": ["boy_gasp"], "scared": ["boy_gasp"], "angry": ["boy_hey"], "determined": ["boy_hey"],
+            "sad": ["boy_aww"], "smug": ["boy_laugh"], "dizzy": ["boy_aww"]},
+    "bigkid": {"happy": ["kid_taunt", "boy_laugh"], "smug": ["kid_taunt", "boy_laugh"], "shocked": ["boy_gasp"], "scared": ["boy_gasp"],
+               "angry": ["boy_hey"], "determined": ["boy_hey"], "sad": ["boy_aww"], "dizzy": ["boy_aww"]},
+    "girl": {"happy": ["girl_giggle", "girl_cheer"], "shocked": ["girl_gasp"], "scared": ["girl_gasp"], "sad": ["girl_cry"],
+             "smug": ["girl_giggle"], "angry": ["girl_gasp"], "determined": ["girl_cheer"]},
+    "man": {"happy": ["man_laugh"], "shocked": ["man_gasp"], "scared": ["man_gasp"], "suspicious": ["man_hmm"], "smug": ["man_laugh"],
+            "sleepy": ["oldman_snore", "oldman_yawn"], "angry": ["man_hmm"]},
+    "woman": {"happy": ["woman_laugh"], "shocked": ["woman_gasp"], "scared": ["woman_gasp"], "smug": ["woman_laugh"]},
+    "oldman": {"happy": ["oldman_chuckle"], "smug": ["oldman_chuckle"], "sleepy": ["oldman_snore", "oldman_yawn"],
+               "shocked": ["man_gasp"], "scared": ["man_gasp"], "suspicious": ["man_hmm"]},
+    "dog": {"happy": ["dog_bark_happy", "dog_pant"], "shocked": ["dog_bark_alert"], "angry": ["dog_growl", "dog_bark_alert"],
+            "determined": ["dog_bark_alert"], "sad": ["dog_whine"], "scared": ["dog_whine"], "suspicious": ["dog_sniff"],
+            "smug": ["dog_pant"], "dizzy": ["dog_whine"], "neutral": ["dog_pant"]},
+    "cat": {"happy": ["cat_purr", "cat_meow"], "neutral": ["cat_meow"], "smug": ["cat_meow_annoyed", "cat_purr"],
+            "angry": ["cat_hiss"], "shocked": ["cat_hiss"], "scared": ["cat_hiss"], "suspicious": ["cat_meow_annoyed"],
+            "sad": ["cat_meow"], "sleepy": ["cat_purr"], "determined": ["cat_meow_annoyed"]},
+}
+KIT_SFX = {"splash": "splash", "smash": "smash_ceramic", "hiss": "hose_spray"}
+
+
+def kit_dir(series_key: str) -> Path | None:
+    import os
+    root = os.environ.get("TOON_KIT")
+    if not root:
+        return None
+    for cand in (Path(root) / "kits" / series_key, Path(root) / series_key):
+        if cand.is_dir():
+            return cand
+    return None
+
+
+def kit_clip(series_key: str, slot: str) -> np.ndarray | None:
+    d = kit_dir(series_key)
+    if not d or not (d / f"{slot}.wav").exists():
+        return None
+    y, sr = sf.read(str(d / f"{slot}.wav"), always_2d=True, dtype="float64")
+    y = y.mean(axis=1)
+    if sr != RATE:
+        y = np.interp(np.linspace(0, len(y) - 1, int(len(y) * RATE / sr)), np.arange(len(y)), y)
+    return y
+
+
+def kit_voice(series: dict, actor: str, expr: str, rng) -> np.ndarray | None:
+    c = series["cast"].get(actor, {})
+    kind = c.get("kit_voice") or {"dog": "dog", "cat": "cat"}.get(c.get("rig", ""))
+    if not kind or kind not in KIT_VOICES:
+        return None
+    for slot in KIT_VOICES[kind].get(expr, []):
+        y = kit_clip(series["key"], slot)
+        if y is not None:
+            shift = c.get("kit_pitch", 1.0)   # the same recording a touch higher/lower per character (two kids, one kit)
+            if abs(shift - 1) > 1e-3:
+                y = np.interp(np.arange(0, len(y) - 1, shift), np.arange(len(y)), y)
+            return y
+    return np.zeros(1) if kit_dir(series["key"]) else None   # kit present, no fitting sound: silence beats a synth grunt
+
+
 def render_cue(c: dict, series: dict, rng) -> tuple[np.ndarray, str]:
     k = c["kind"]
     cast = series["cast"]
     a = c.get("actor")
     rig = cast[a]["rig"] if a in cast else ""
     if k == "grunt":
+        kv = kit_voice(series, a, c.get("expr", "neutral"), rng) if a in cast else None
+        if kv is not None:
+            return kv, "grunt"
         return grunt(c.get("expr", "neutral"), cast[a]["voice"], rig, rng, c.get("dur", 1.0)), "grunt"
+    if k in KIT_SFX:
+        y = kit_clip(series["key"], KIT_SFX[k])
+        if y is not None:
+            return y, k if k in LEVEL else "sfx"
     if k == "motif":
         return motif(cast[a]["motif"]), "motif"
     if k == "step":
@@ -602,14 +736,23 @@ def render_cue(c: dict, series: dict, rng) -> tuple[np.ndarray, str]:
     return fn(), bus
 
 
-def build(cues: list[dict], series: dict, weather: str, total: float, out_wav: Path, seed: int = 0) -> dict:
+def build(cues: list[dict], series: dict, weather: str, total: float, out_wav: Path, seed: int = 0, set_key: str | None = None) -> dict:
     rng = np.random.default_rng(seed)
     n = int(total * RATE)
     stops = [c["t"] for c in cues if c["kind"] == "stab"]
     mix = np.zeros(n + RATE)
-    bed = underscore(series["music"], total, stops)
+    bed = scored(series["score"], total, stops) if series.get("score") else None
+    if bed is None:
+        bed = underscore(series["music"], total, stops)
     mix[: len(bed)] += norm(bed) * _db(LEVEL["bed"])
-    amb = ambience(series["music"].get("ambience", ""), weather, total, rng)
+    amb = None
+    bed_slot = series.get("sets", {}).get(set_key or "", {}).get("kit_bed")
+    if bed_slot:
+        y = kit_clip(series["key"], bed_slot)
+        if y is not None and len(y):
+            amb = np.tile(y, int(np.ceil(n / len(y))) + 1)[:n]
+    if amb is None:
+        amb = ambience(series["music"].get("ambience", ""), weather, total, rng)
     mix[: len(amb)] += norm(amb) * _db(LEVEL["ambience"])
     duck = np.ones(n + RATE)
     voices_at = []

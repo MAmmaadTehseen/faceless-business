@@ -1,5 +1,5 @@
 name: toon-samples
-# Wordless cartoon pilot (Crab Watch, Night Kettle) samples on GitHub: free GLM beat sheet -> code validator -> render
+# Wordless 3D cartoon samples (Leo & Mia, Biscuit & Pepper; Crab Watch / Night Kettle = test bed) on GitHub: free GLM beat sheet -> code validator -> render
 # -> checks -> vision judge (>= 75; free GLM vision while the Claude API has no credit) -> one repair round. NEVER posts, never writes the database, never pushes.
 # Runs only on branch claude/toon-pilot-1fbc1b, only when the head commit message contains "[samples]".
 run-name: toon samples ${{ github.run_id }}
@@ -11,7 +11,48 @@ concurrency:
   cancel-in-progress: false
 permissions:
   contents: read
+  actions: read
+env:
+  # the cartoon sound kit (character voices, beds, foley; lab/sound/kits_toon.json) from a "[kit]" run of this workflow;
+  # empty = no kit (synthesised voices). Set after each kit build.
+  TOON_KIT_RUN: ""
 jobs:
+  kit:
+    # "[kit]" in the commit message: build the cartoon sound kits (earshot renders + Openverse CC0/PDM, every clip
+    # listened to and kept only when it matches its description). Nothing is posted.
+    if: contains(github.event.head_commit.message, '[kit]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      EARSHOT_COMMIT: 7a7f7c5c70d4a763a1eca4b3666af7c77e313f97
+      EARSHOT_HOME: ${{ github.workspace }}/.earshot
+      EARSHOT_THREADS: "4"
+      NUMBA_CACHE_DIR: ${{ github.workspace }}/.earshot/numba
+      PYTHON_DOTENV_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: ffmpeg
+        run: |
+          which ffmpeg || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null; }
+          ffmpeg -version | head -1
+      - name: Packages
+        run: |
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q "earshot[listen] @ git+https://github.com/Leonxlnx/earshot@${EARSHOT_COMMIT}" pyloudnorm requests soundfile scipy
+      - uses: actions/cache@v4
+        with: { path: .earshot, key: "earshot-${{ env.EARSHOT_COMMIT }}-v1" }
+      - name: Listening models
+        run: earshot doctor --fetch && earshot doctor | tail -5
+      - name: Build kits
+        run: python lab/sound/kit.py --spec lab/sound/kits_toon.json --out lab/out/toonkit
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: toon-kits
+          retention-days: 30
+          path: lab/out/toonkit/
   look3d:
     # "[3d]" in the commit message: render saved/hand-written episodes in 3D (no model calls) to check the look
     if: contains(github.event.head_commit.message, '[3d]')
@@ -42,6 +83,17 @@ jobs:
           npm ci
           npm install --no-save three@0.187.0 @react-three/fiber@9.8.2 @remotion/three@4.0.547
           npx remotion browser ensure
+      - uses: actions/cache@v4
+        with: { path: lab/out/vsco, key: "vsco-440300901d-v1" }
+      - name: Instruments + sound kit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pip install -q scipy soundfile
+          python lab/toon/sampler.py --fetch || echo "::warning::instrument samples missing (synth music)"
+          if [ -n "$TOON_KIT_RUN" ]; then
+            gh run download "$TOON_KIT_RUN" -n toon-kits -D lab/out/toonkit && echo "TOON_KIT=$PWD/lab/out/toonkit" >> $GITHUB_ENV || echo "::warning::sound kit missing"
+          fi
       - name: Render in 3D
         run: |
           set +e
@@ -117,6 +169,17 @@ jobs:
           npx remotion browser ensure
       - name: Offline tests
         run: python lab/toon/test_offline.py || echo "::warning::toon offline tests failed"
+      - uses: actions/cache@v4
+        with: { path: lab/out/vsco, key: "vsco-440300901d-v1" }
+      - name: Instruments + sound kit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pip install -q scipy soundfile
+          python lab/toon/sampler.py --fetch || echo "::warning::instrument samples missing (synth music)"
+          if [ -n "$TOON_KIT_RUN" ]; then
+            gh run download "$TOON_KIT_RUN" -n toon-kits -D lab/out/toonkit && echo "TOON_KIT=$PWD/lab/out/toonkit" >> $GITHUB_ENV || echo "::warning::sound kit missing"
+          fi
       - name: Make the sample (nothing is posted)
         run: |
           set +e

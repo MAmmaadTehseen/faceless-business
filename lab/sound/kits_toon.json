@@ -1,0 +1,797 @@
+{
+ "_doc": "Cartoon sound kits (lab/sound/kit.py, same builder as the explainer kits): character voices (role voice, one-shots up to 2.2 s), ambience beds and foley for the two new 3D cartoon series. Voices are mapped to characters by lab/toon/sound.py (cast 'kit_voice' + expression). Openverse items only CC0/PDM; earshot renders are free for any use.",
+ "levels": {
+  "bed_lufs": -30.0,
+  "bed_peak_db": -8.0,
+  "oneshot_mlufs": -18.0,
+  "oneshot_peak_db": -3.0,
+  "bed_seconds": 30
+ },
+ "verify": {
+  "keep_z": 2.5,
+  "weak_z": 2.0
+ },
+ "channels": {
+  "leomia": {
+   "theme": "family cartoon: kids, parents, a dog; playground, yard, living room",
+   "slots": [
+    {
+     "name": "boy_laugh",
+     "role": "voice",
+     "verify": "a young boy laughing",
+     "cands": [
+      {
+       "earshot": "a young boy laughing happily, 1.5 s"
+      },
+      {
+       "openverse": "boy laughing"
+      },
+      {
+       "openverse": "child laugh"
+      }
+     ]
+    },
+    {
+     "name": "boy_gasp",
+     "role": "voice",
+     "verify": "a child gasping in surprise",
+     "cands": [
+      {
+       "earshot": "a child gasping in surprise"
+      },
+      {
+       "openverse": "child gasp"
+      },
+      {
+       "openverse": "kid gasp"
+      }
+     ]
+    },
+    {
+     "name": "boy_hey",
+     "role": "voice",
+     "verify": "a boy shouting angrily",
+     "cands": [
+      {
+       "earshot": "a boy shouting hey angrily"
+      },
+      {
+       "openverse": "boy shout"
+      },
+      {
+       "openverse": "kid yell"
+      }
+     ]
+    },
+    {
+     "name": "boy_aww",
+     "role": "voice",
+     "verify": "a child sighing sadly",
+     "cands": [
+      {
+       "earshot": "a child sighing sadly, aww"
+      },
+      {
+       "openverse": "child sigh"
+      },
+      {
+       "openverse": "kid aww"
+      }
+     ]
+    },
+    {
+     "name": "girl_giggle",
+     "role": "voice",
+     "verify": "a little girl giggling",
+     "cands": [
+      {
+       "earshot": "a little girl giggling, 1.5 s"
+      },
+      {
+       "openverse": "girl giggle"
+      },
+      {
+       "openverse": "little girl laugh"
+      }
+     ]
+    },
+    {
+     "name": "girl_gasp",
+     "role": "voice",
+     "verify": "a little girl gasping",
+     "cands": [
+      {
+       "earshot": "a little girl gasping in surprise"
+      },
+      {
+       "openverse": "girl gasp"
+      }
+     ]
+    },
+    {
+     "name": "girl_cry",
+     "role": "voice",
+     "verify": "a little girl whimpering sadly",
+     "cands": [
+      {
+       "earshot": "a little girl whimpering sadly"
+      },
+      {
+       "openverse": "girl whimper"
+      },
+      {
+       "openverse": "child whimper"
+      }
+     ]
+    },
+    {
+     "name": "girl_cheer",
+     "role": "voice",
+     "verify": "a little girl cheering yay",
+     "cands": [
+      {
+       "earshot": "a little girl cheering yay"
+      },
+      {
+       "openverse": "girl cheer"
+      },
+      {
+       "openverse": "kids yay"
+      }
+     ]
+    },
+    {
+     "name": "kid_taunt",
+     "role": "voice",
+     "verify": "a boy laughing mockingly",
+     "cands": [
+      {
+       "earshot": "a boy laughing mockingly, ha ha"
+      },
+      {
+       "openverse": "mocking laugh kid"
+      },
+      {
+       "openverse": "boy mocking laugh"
+      }
+     ]
+    },
+    {
+     "name": "man_laugh",
+     "role": "voice",
+     "verify": "a man laughing heartily",
+     "cands": [
+      {
+       "earshot": "a man laughing heartily, 1.5 s"
+      },
+      {
+       "openverse": "man laughing"
+      },
+      {
+       "openverse": "male laugh"
+      }
+     ]
+    },
+    {
+     "name": "man_gasp",
+     "role": "voice",
+     "verify": "a man gasping in surprise",
+     "cands": [
+      {
+       "earshot": "a man gasping in surprise, whoa"
+      },
+      {
+       "openverse": "man gasp"
+      },
+      {
+       "openverse": "male gasp"
+      }
+     ]
+    },
+    {
+     "name": "man_hmm",
+     "role": "voice",
+     "verify": "a man saying hmm thoughtfully",
+     "cands": [
+      {
+       "earshot": "a man going hmm, thinking"
+      },
+      {
+       "openverse": "man hmm"
+      },
+      {
+       "openverse": "hmm male"
+      }
+     ]
+    },
+    {
+     "name": "woman_laugh",
+     "role": "voice",
+     "verify": "a woman laughing",
+     "cands": [
+      {
+       "earshot": "a woman laughing warmly, 1.5 s"
+      },
+      {
+       "openverse": "woman laughing"
+      },
+      {
+       "openverse": "female laugh"
+      }
+     ]
+    },
+    {
+     "name": "woman_gasp",
+     "role": "voice",
+     "verify": "a woman gasping",
+     "cands": [
+      {
+       "earshot": "a woman gasping in surprise"
+      },
+      {
+       "openverse": "woman gasp"
+      },
+      {
+       "openverse": "female gasp"
+      }
+     ]
+    },
+    {
+     "name": "oldman_snore",
+     "role": "voice",
+     "verify": "an old man snoring",
+     "cands": [
+      {
+       "earshot": "an old man snoring loudly, 2 s"
+      },
+      {
+       "openverse": "man snoring"
+      },
+      {
+       "openverse": "snore"
+      }
+     ]
+    },
+    {
+     "name": "oldman_yawn",
+     "role": "voice",
+     "verify": "a man yawning",
+     "cands": [
+      {
+       "earshot": "a man yawning, 2 s"
+      },
+      {
+       "openverse": "yawn"
+      },
+      {
+       "openverse": "man yawn"
+      }
+     ]
+    },
+    {
+     "name": "oldman_chuckle",
+     "role": "voice",
+     "verify": "an old man chuckling",
+     "cands": [
+      {
+       "earshot": "an old man chuckling softly"
+      },
+      {
+       "openverse": "old man laugh"
+      },
+      {
+       "openverse": "elderly laugh"
+      }
+     ]
+    },
+    {
+     "name": "dog_bark_happy",
+     "role": "voice",
+     "verify": "a dog barking happily",
+     "cands": [
+      {
+       "earshot": "a medium dog barking happily twice"
+      },
+      {
+       "openverse": "dog bark happy"
+      },
+      {
+       "openverse": "dog barking"
+      }
+     ]
+    },
+    {
+     "name": "dog_bark_alert",
+     "role": "voice",
+     "verify": "a dog barking sharply",
+     "cands": [
+      {
+       "earshot": "a dog barking sharply once, alert"
+      },
+      {
+       "openverse": "dog bark single"
+      },
+      {
+       "openverse": "dog bark"
+      }
+     ]
+    },
+    {
+     "name": "dog_whine",
+     "role": "voice",
+     "verify": "a dog whining",
+     "cands": [
+      {
+       "earshot": "a dog whining sadly, 1.5 s"
+      },
+      {
+       "openverse": "dog whine"
+      },
+      {
+       "openverse": "dog whimper"
+      }
+     ]
+    },
+    {
+     "name": "dog_growl",
+     "role": "voice",
+     "verify": "a dog growling",
+     "cands": [
+      {
+       "earshot": "a small dog growling"
+      },
+      {
+       "openverse": "dog growl"
+      }
+     ]
+    },
+    {
+     "name": "dog_pant",
+     "role": "voice",
+     "verify": "a dog panting",
+     "cands": [
+      {
+       "earshot": "a dog panting happily, 1.5 s"
+      },
+      {
+       "openverse": "dog panting"
+      }
+     ]
+    },
+    {
+     "name": "dog_sniff",
+     "role": "voice",
+     "verify": "a dog sniffing",
+     "cands": [
+      {
+       "earshot": "a dog sniffing curiously"
+      },
+      {
+       "openverse": "dog sniffing"
+      }
+     ]
+    },
+    {
+     "name": "splash",
+     "role": "foley",
+     "verify": "water splashing",
+     "cands": [
+      {
+       "earshot": "a big splash of water hitting someone"
+      },
+      {
+       "openverse": "water splash"
+      }
+     ]
+    },
+    {
+     "name": "smash_ceramic",
+     "role": "foley",
+     "verify": "a ceramic jar smashing",
+     "cands": [
+      {
+       "earshot": "a ceramic jar smashing on the floor"
+      },
+      {
+       "openverse": "ceramic break"
+      },
+      {
+       "openverse": "pottery smash"
+      }
+     ]
+    },
+    {
+     "name": "hose_spray",
+     "role": "foley",
+     "verify": "water spraying from a hose",
+     "cands": [
+      {
+       "earshot": "a garden hose spraying water, 1.5 s"
+      },
+      {
+       "openverse": "hose spray"
+      },
+      {
+       "openverse": "water spray"
+      }
+     ]
+    },
+    {
+     "name": "bed_playground",
+     "role": "bed",
+     "verify": "children playing far away in a playground",
+     "cands": [
+      {
+       "earshot": "children playing far away in a playground, gentle"
+      },
+      {
+       "openverse": "playground ambience"
+      },
+      {
+       "openverse": "children playing distant"
+      }
+     ]
+    },
+    {
+     "name": "bed_yard",
+     "role": "bed",
+     "verify": "birds singing in a quiet garden",
+     "cands": [
+      {
+       "earshot": "birds singing in a quiet suburban garden"
+      },
+      {
+       "openverse": "garden birds ambience"
+      }
+     ]
+    },
+    {
+     "name": "bed_living",
+     "role": "bed",
+     "verify": "a quiet living room with a ticking clock",
+     "cands": [
+      {
+       "earshot": "a quiet living room, a clock ticking softly"
+      },
+      {
+       "openverse": "room tone clock"
+      }
+     ]
+    }
+   ]
+  },
+  "pets": {
+   "theme": "pet cartoon: a dog, a cat, grandpa and a teenager at home",
+   "slots": [
+    {
+     "name": "dog_bark_happy",
+     "role": "voice",
+     "verify": "a dog barking happily",
+     "cands": [
+      {
+       "earshot": "a medium dog barking happily twice"
+      },
+      {
+       "openverse": "dog bark happy"
+      },
+      {
+       "openverse": "dog barking"
+      }
+     ]
+    },
+    {
+     "name": "dog_bark_alert",
+     "role": "voice",
+     "verify": "a dog barking sharply",
+     "cands": [
+      {
+       "earshot": "a dog barking sharply once, alert"
+      },
+      {
+       "openverse": "dog bark single"
+      },
+      {
+       "openverse": "dog bark"
+      }
+     ]
+    },
+    {
+     "name": "dog_whine",
+     "role": "voice",
+     "verify": "a dog whining",
+     "cands": [
+      {
+       "earshot": "a dog whining sadly, 1.5 s"
+      },
+      {
+       "openverse": "dog whine"
+      },
+      {
+       "openverse": "dog whimper"
+      }
+     ]
+    },
+    {
+     "name": "dog_growl",
+     "role": "voice",
+     "verify": "a dog growling",
+     "cands": [
+      {
+       "earshot": "a small dog growling"
+      },
+      {
+       "openverse": "dog growl"
+      }
+     ]
+    },
+    {
+     "name": "dog_pant",
+     "role": "voice",
+     "verify": "a dog panting",
+     "cands": [
+      {
+       "earshot": "a dog panting happily, 1.5 s"
+      },
+      {
+       "openverse": "dog panting"
+      }
+     ]
+    },
+    {
+     "name": "dog_sniff",
+     "role": "voice",
+     "verify": "a dog sniffing",
+     "cands": [
+      {
+       "earshot": "a dog sniffing curiously"
+      },
+      {
+       "openverse": "dog sniffing"
+      }
+     ]
+    },
+    {
+     "name": "cat_meow",
+     "role": "voice",
+     "verify": "a cat meowing",
+     "cands": [
+      {
+       "earshot": "a cat meowing once, friendly"
+      },
+      {
+       "openverse": "cat meow"
+      },
+      {
+       "openverse": "meow"
+      }
+     ]
+    },
+    {
+     "name": "cat_meow_annoyed",
+     "role": "voice",
+     "verify": "an annoyed cat meow",
+     "cands": [
+      {
+       "earshot": "an annoyed cat meowing, grumpy"
+      },
+      {
+       "openverse": "angry cat meow"
+      },
+      {
+       "openverse": "cat complaining"
+      }
+     ]
+    },
+    {
+     "name": "cat_hiss",
+     "role": "voice",
+     "verify": "a cat hissing",
+     "cands": [
+      {
+       "earshot": "a cat hissing angrily"
+      },
+      {
+       "openverse": "cat hiss"
+      }
+     ]
+    },
+    {
+     "name": "cat_purr",
+     "role": "voice",
+     "verify": "a cat purring",
+     "cands": [
+      {
+       "earshot": "a cat purring, 2 s"
+      },
+      {
+       "openverse": "cat purr"
+      },
+      {
+       "openverse": "purring"
+      }
+     ]
+    },
+    {
+     "name": "girl_giggle",
+     "role": "voice",
+     "verify": "a little girl giggling",
+     "cands": [
+      {
+       "earshot": "a little girl giggling, 1.5 s"
+      },
+      {
+       "openverse": "girl giggle"
+      },
+      {
+       "openverse": "little girl laugh"
+      }
+     ]
+    },
+    {
+     "name": "girl_gasp",
+     "role": "voice",
+     "verify": "a little girl gasping",
+     "cands": [
+      {
+       "earshot": "a little girl gasping in surprise"
+      },
+      {
+       "openverse": "girl gasp"
+      }
+     ]
+    },
+    {
+     "name": "woman_laugh",
+     "role": "voice",
+     "verify": "a woman laughing",
+     "cands": [
+      {
+       "earshot": "a woman laughing warmly, 1.5 s"
+      },
+      {
+       "openverse": "woman laughing"
+      },
+      {
+       "openverse": "female laugh"
+      }
+     ]
+    },
+    {
+     "name": "woman_gasp",
+     "role": "voice",
+     "verify": "a woman gasping",
+     "cands": [
+      {
+       "earshot": "a woman gasping in surprise"
+      },
+      {
+       "openverse": "woman gasp"
+      },
+      {
+       "openverse": "female gasp"
+      }
+     ]
+    },
+    {
+     "name": "oldman_snore",
+     "role": "voice",
+     "verify": "an old man snoring",
+     "cands": [
+      {
+       "earshot": "an old man snoring loudly, 2 s"
+      },
+      {
+       "openverse": "man snoring"
+      },
+      {
+       "openverse": "snore"
+      }
+     ]
+    },
+    {
+     "name": "oldman_yawn",
+     "role": "voice",
+     "verify": "a man yawning",
+     "cands": [
+      {
+       "earshot": "a man yawning, 2 s"
+      },
+      {
+       "openverse": "yawn"
+      },
+      {
+       "openverse": "man yawn"
+      }
+     ]
+    },
+    {
+     "name": "oldman_chuckle",
+     "role": "voice",
+     "verify": "an old man chuckling",
+     "cands": [
+      {
+       "earshot": "an old man chuckling softly"
+      },
+      {
+       "openverse": "old man laugh"
+      },
+      {
+       "openverse": "elderly laugh"
+      }
+     ]
+    },
+    {
+     "name": "splash",
+     "role": "foley",
+     "verify": "water splashing",
+     "cands": [
+      {
+       "earshot": "a big splash of water hitting someone"
+      },
+      {
+       "openverse": "water splash"
+      }
+     ]
+    },
+    {
+     "name": "smash_ceramic",
+     "role": "foley",
+     "verify": "a ceramic jar smashing",
+     "cands": [
+      {
+       "earshot": "a ceramic jar smashing on the floor"
+      },
+      {
+       "openverse": "ceramic break"
+      },
+      {
+       "openverse": "pottery smash"
+      }
+     ]
+    },
+    {
+     "name": "hose_spray",
+     "role": "foley",
+     "verify": "water spraying from a hose",
+     "cands": [
+      {
+       "earshot": "a garden hose spraying water, 1.5 s"
+      },
+      {
+       "openverse": "hose spray"
+      },
+      {
+       "openverse": "water spray"
+      }
+     ]
+    },
+    {
+     "name": "bed_living",
+     "role": "bed",
+     "verify": "a quiet living room with a ticking clock",
+     "cands": [
+      {
+       "earshot": "a quiet living room, a clock ticking softly"
+      },
+      {
+       "openverse": "room tone clock"
+      }
+     ]
+    },
+    {
+     "name": "bed_yard",
+     "role": "bed",
+     "verify": "birds singing in a quiet garden",
+     "cands": [
+      {
+       "earshot": "birds singing in a quiet suburban garden"
+      },
+      {
+       "openverse": "garden birds ambience"
+      }
+     ]
+    }
+   ]
+  }
+ }
+}
