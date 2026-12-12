@@ -67,7 +67,9 @@ jobs:
         if: env.SKIP != '1'
         run: |
           START=$(date +%s)
-          python lab/broll/make_anim.py --input lab/broll/inputs/s5/${{ matrix.input }}.json --out lab/out/s5-${{ matrix.input }}
+          IN=lab/broll/inputs/s6/${{ matrix.input }}.json   # sprint 6: the drawability gate takes the first input that passes
+          [ -f lab/broll/inputs/s6/${{ matrix.input }}-alt.json ] && IN="$IN lab/broll/inputs/s6/${{ matrix.input }}-alt.json"
+          python lab/broll/make_anim.py --input $IN --out lab/out/s5-${{ matrix.input }}
           echo "{\"job_render_min\": $(( ($(date +%s) - START) / 60 ))}" > lab/out/s5-${{ matrix.input }}/job_time.json
       - uses: actions/upload-artifact@v4
         if: always() && env.SKIP != '1'
@@ -85,3 +87,48 @@ jobs:
             lab/out/s5-${{ matrix.input }}/voice_model.txt
             lab/out/s5-${{ matrix.input }}/lux_error.txt
             lab/out/s5-${{ matrix.input }}/img_small/
+            lab/out/s5-${{ matrix.input }}/gate.json
+            lab/out/s5-${{ matrix.input }}/gate/**/*.jpg
+
+  # sprint 6: the drawability test on its own (no voice, no render): known good and bad subjects
+  gate:
+    if: ${{ contains(github.event.head_commit.message, '[gate]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      LUNAROUTE_API_KEY: ${{ secrets.LUNAROUTE_API_KEY }}
+      LUNAROUTE_BASE_URL: ${{ vars.LUNAROUTE_BASE_URL || 'https://gw.lunaroute.com' }}
+      PYTHON_DOTENV_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q numpy pillow
+      - run: python lab/broll/drawable.py --topics lab/broll/inputs/s6/gate.json --out lab/out/gate
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: gate, retention-days: 14, path: "lab/out/gate/**/*.json\nlab/out/gate/**/*.jpg" }
+
+  # sprint 6: the production topic pick for the pictures style, every channel (facts, voice and render are not run)
+  pick:
+    if: ${{ contains(github.event.head_commit.message, '[pick]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        input: [escapevelocity, worldinnumbers, howitworksdrawn, hiddenpowers, whereitallbegan, islamheritage]
+    env:
+      LUNAROUTE_API_KEY: ${{ secrets.LUNAROUTE_API_KEY }}
+      LUNAROUTE_BASE_URL: ${{ vars.LUNAROUTE_BASE_URL || 'https://gw.lunaroute.com' }}
+      PYTHON_DOTENV_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q -r requirements.txt
+      - run: python lab/broll/drawable.py --pick ${{ matrix.input }} --out lab/out/pick-${{ matrix.input }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "pick-${{ matrix.input }}", retention-days: 14, path: "lab/out/pick-${{ matrix.input }}/**/*.json\nlab/out/pick-${{ matrix.input }}/**/*.jpg" }

@@ -1,0 +1,54 @@
+[
+ {
+  "topic": "The peacock mantis shrimp's punch",
+  "expect": "fail"
+ },
+ {
+  "topic": "Apollo 13's command module and lunar module around the Moon",
+  "expect": "fail"
+ },
+ {
+  "topic": "How a microwave oven's magnetron heats food",
+  "expect": "fail"
+ },
+ {
+  "topic": "How a Geneva drive or watch escapement ticks",
+  "expect": "fail"
+ },
+ {
+  "topic": "Saturn's rings are raining onto the planet",
+  "expect": "pass"
+ },
+ {
+  "topic": "Why a cat's eyes glow in the dark",
+  "expect": "pass"
+ },
+ {
+  "topic": "What a burning candle really burns: wax vapour",
+  "expect": "pass"
+ },
+ {
+  "topic": "Why a barn owl flies silently",
+  "expect": "pass"
+ },
+ {
+  "topic": "Water footprint of one cotton T-shirt",
+  "expect": "pass"
+ },
+ {
+  "topic": "The axolotl regrows its legs",
+  "expect": "fail or close"
+ },
+ {
+  "topic": "Origin of the word sandwich",
+  "expect": "pass"
+ },
+ {
+  "topic": "Great Mosque of Djenné replastering",
+  "expect": "pass"
+ },
+ {
+  "topic": "Voyager 1 spacecraft",
+  "expect": "pass with NASA photos"
+ }
+]

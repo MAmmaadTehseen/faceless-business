@@ -1,0 +1,37 @@
+{
+ "id": "hiddenpowers-2026-12-13-lab-anim-cat-eyes",
+ "channel": "hiddenpowers",
+ "title": "Why Do A Cat's Eyes Glow In The Dark? 🐈 #animalfacts",
+ "topic": "Why a cat's eyes glow in the dark",
+ "narration": [
+  "Why do a cat's eyes glow in the dark?",
+  "They make no light of their own.",
+  "Behind each retina is a shiny layer that works like a mirror.",
+  "It bounces light back for a second chance to be seen.",
+  "So the glow is just your torch, coming back at you.",
+  "Humans have no such mirror, so cats win at night."
+ ],
+ "facts": [
+  {
+   "claim": "A cat's eyes do not produce light; the glow is light reflected by the tapetum lucidum, a shiny layer behind the retina.",
+   "source_url": "https://vcahospitals.com/know-your-pet/why-do-pet-s-eyes-glow-in-the-dark"
+  },
+  {
+   "claim": "The tapetum acts like a mirror and bounces light back for a second chance at the light-sensing cells, which helps a cat see in dim light.",
+   "source_url": "https://www.npr.org/2008/10/31/96414364/why-do-animals-eyes-glow-in-the-dark"
+  },
+  {
+   "claim": "Human eyes have no tapetum lucidum.",
+   "source_url": "https://en.wikipedia.org/wiki/Tapetum_lucidum"
+  }
+ ],
+ "spoken": {},
+ "do_not_show": [
+  "light beams or lasers shooting out of the cat's eyes",
+  "a cut-away of an eyeball, anatomy drawing or a glass mirror inside an eye",
+  "more than two eyes, eyes of different size, extra legs or tails",
+  "a cartoon or smiling cat, clothes on the cat",
+  "a wild big cat (tiger, leopard, lion) instead of a pet cat",
+  "a human face"
+ ]
+}

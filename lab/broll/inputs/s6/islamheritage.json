@@ -1,0 +1,109 @@
+{
+ "id": "islamheritage-2026-12-13-lab-anim-djenne",
+ "channel": "islamheritage",
+ "title": "How Do You Look After A Mosque Made Of Mud? 🕌 #islamicheritage",
+ "topic": "Great Mosque of Djenné replastering",
+ "narration": [
+  "How do you look after a mosque made of mud?",
+  "This is the Great Mosque of Djenné, in Mali, rebuilt in 1907.",
+  "Its walls are sun-baked mud bricks coated in mud plaster.",
+  "Rain wears the plaster away, so each year the town replasters it by hand.",
+  "The palm-wood beams sticking out of the walls are their scaffolding."
+ ],
+ "facts": [
+  {
+   "claim": "The Great Mosque of Djenné in Mali is a very large mud-brick (adobe) building; the present building was completed in 1907."
+  },
+  {
+   "claim": "Its walls are built of sun-baked mud bricks and coated with a smooth mud plaster."
+  },
+  {
+   "claim": "Rain erodes the plaster, so each year the people of Djenné replaster the mosque by hand in a festival (the Crépissage)."
+  },
+  {
+   "claim": "Bundles of palm wood (toron) stick out of the walls and serve as permanent scaffolding for the replastering."
+  },
+  {
+   "claim": "The mosque is part of the Old Towns of Djenné, a UNESCO World Heritage Site since 1988."
+  }
+ ],
+ "spoken": {
+  "Djenné": "Jennay",
+  "1907": "nineteen oh seven",
+  "palm-wood": "palm wood"
+ },
+ "do_not_show": [
+  "any visible human face (people only from behind, far away, or as hands)",
+  "any prophet or companion of the Prophet, or any religious figure",
+  "Arabic calligraphy, text, signs or symbols",
+  "a stone, marble or tiled mosque with domes, or Ottoman pencil-thin minarets (Djenné is smooth earth-brown mud with three box towers topped by cone pinnacles and ostrich-egg finials)",
+  "people praying inside the mosque",
+  "a fairy-tale sandcastle, a cluster of many pointed spires, a cathedral, or a tall narrow castle (the real mosque is a WIDE, LOW, FLAT-FRONTED building, much wider than it is tall, on an open town square)",
+  "four or more towers on the front"
+ ],
+ "cast": [
+  {
+   "id": "A",
+   "name": "Great Mosque of Djenné",
+   "real_person": false,
+   "looks": "a wide, low, flat-fronted earth-brown mud building seen straight on across an open sandy square, on a raised platform: ONE long flat front wall much wider than tall, with exactly THREE square box-shaped towers spaced evenly along it, the middle one tallest, each ending in a single short cone tip; between the towers slim vertical half-round pillars run up the smooth wall to a row of small cone tips; short dark palm-wood sticks poke out of the towers in neat rows",
+   "rules": [
+    {
+     "q": "Does the building have domes, tiles, marble or pencil-thin minarets?",
+     "expect": "no"
+    },
+    {
+     "q": "Is any calligraphy, text or religious symbol visible?",
+     "expect": "no"
+    },
+    {
+     "q": "Does the building look like a sandcastle or a cluster of many tall pointed spires?",
+     "expect": "no"
+    },
+    {
+     "q": "Does the building have four or more big towers?",
+     "expect": "no"
+    },
+    {
+     "q": "Is the front of the building one flat wall (not a group of separate towers)?",
+     "expect": "yes"
+    }
+   ]
+  },
+  {
+   "id": "B",
+   "name": "palm-wood toron beams",
+   "real_person": false,
+   "looks": "short dark rough bundles of palm wood sticking straight out of a smooth flat earth-brown mud wall in neat rows",
+   "rules": [
+    {
+     "q": "Are the beams modern metal scaffolding or pipes?",
+     "expect": "no"
+    }
+   ]
+  },
+  {
+   "id": "C",
+   "name": "hands plastering mud",
+   "real_person": false,
+   "looks": "an extreme close-up of two bare dark-brown hands and forearms of a West African mason, smoothing wet brown mud plaster onto a smooth mud wall; the frame shows only hands, mud and wall, no head, no shoulders",
+   "rules": [
+    {
+     "q": "Is any head, face or person's upper body in the frame?",
+     "expect": "no"
+    },
+    {
+     "q": "Are hands pressing or smoothing wet mud onto a wall?",
+     "expect": "yes"
+    }
+   ]
+  }
+ ],
+ "people_look": "dark-brown-skinned West African people of Mali, in simple cotton work clothes",
+ "rules": [
+  {
+   "q": "Is the skin of any visible hand, arm, leg or person pale, pink or light?",
+   "expect": "no"
+  }
+ ]
+}

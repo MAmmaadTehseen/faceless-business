@@ -43,6 +43,7 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
 import time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -58,7 +59,9 @@ from PIL import Image, ImageDraw, ImageFont  # noqa: E402
 
 import animate  # noqa: E402
 import audio  # noqa: E402
+import drawable  # noqa: E402
 import endcard  # noqa: E402
+import superlatives  # noqa: E402
 from llm import Client  # noqa: E402
 
 FPS = 30
@@ -102,10 +105,11 @@ PLAN_SCHEMA = {"type": "object", "required": ["sentences"], "properties": {
         "callout": {"type": "string"}, "callout_word": {"type": "string"}, "foley": {"type": "string"}}}},
     "bed": {"type": "string"}}}
 
-CAST_SCHEMA = {"type": "object", "required": ["cast"], "properties": {"cast": {"type": "array", "items": {
+CAST_SCHEMA = {"type": "object", "required": ["cast"], "properties": {"people_look": {"type": "string"}, "cast": {"type": "array", "items": {
     "type": "object", "required": ["id", "name", "looks", "rules"], "properties": {
         "id": {"type": "string", "minLength": 1}, "name": {"type": "string", "minLength": 2},
         "looks": {"type": "string", "minLength": 15}, "real_person": {"type": "boolean"},
+        "spacecraft": {"type": "boolean"}, "nasa_query": {"type": "string"},
         "rules": {"type": "array", "items": {"type": "object", "required": ["q", "expect"], "properties": {
             "q": {"type": "string", "minLength": 8}, "expect": {"type": "string", "enum": ["yes", "no"]}}}}}}}}}
 
@@ -307,13 +311,20 @@ item must look clearly different from the others. For each:
   draws the real thing and a reviewer can recognise it (e.g. "squat gold-foil-wrapped descent stage on four thin
   spider legs with round footpads, grey angular ascent stage with a triangular window on top");
 - `real_person`: true for a real, named person (never drawn with a visible face);
+- `spacecraft`: true for a specific real spacecraft, rocket, station, telescope or rover: it is shown with real NASA
+  photos, never drawn; then `nasa_query` = the search words for NASA's photo archive;
 - `rules`: 1-3 yes/no questions a reviewer answers by LOOKING at a picture that shows this thing, with the answer it
   must have (`expect`), catching the wrong versions image models draw: the wrong state (e.g. {{"q": "Is the lunar
   module standing on or touching any ground or surface?", "expect": "no"}} when it never landed), the wrong era,
   the wrong shape or parts, a face on a real person ({{"q": "Is this person's face visible?", "expect": "no"}}).
   Questions are neutral and never contain their answer.
-Return JSON only: {{"cast": [{{"id": "A", "name": "...", "looks": "...", "real_person": false, "rules": [{{"q": "...", "expect": "no"}}]}}]}}"""
-    return cli.json_step("anim_cast", prompt, CAST_SCHEMA, max_tokens=4000)["cast"]
+Also `people_look`: one line on how the hands, skin and clothes of any people in this story really look (the place and
+time of the story, e.g. "dark-brown-skinned West African townspeople in Malian cotton clothes"), or "" if it does not
+matter.
+Return JSON only: {{"people_look": "", "cast": [{{"id": "A", "name": "...", "looks": "...", "real_person": false, "rules": [{{"q": "...", "expect": "no"}}]}}]}}"""
+    o = cli.json_step("anim_cast", prompt, CAST_SCHEMA, max_tokens=4000)
+    d.setdefault("people_look", o.get("people_look", ""))
+    return o["cast"]
 
 
 def cast_text(cast: list[dict]) -> str:
@@ -380,6 +391,10 @@ show, each with `expect`, covering the key fact and the must-not-show; neutral, 
 SHAPES: never turn a shape or number word into a literal object. IN SPACE: a craft in space has black starry space
 all around and BELOW it and nothing under it; a craft that flew past or around a moon or planet without landing is
 drawn high above it (the body a distant ball or a thin curved edge far below), never over a flat surface close under it.
+REAL PHOTOS: a shot whose subject is a spacecraft from the cast uses a real NASA photo of it: write the prompt as a plain
+view of that craft, without an action it cannot have in a photo.
+ONE CLEAR OBJECT: prefer one simple, whole, correctly built object per picture over piles and complicated rigs (one shirt
+lying flat, not a rack of shirts on hangers); the model fuses and doubles crowded parts.
 INSIDE A MACHINE: show the real inside at its real size (a microwave's cooking chamber is a small box with a glass
 turntable), never a room, a factory or a second machine inside it.
 The LAST sentence is the follow line: it reuses the first picture, so give it one simple shot of the main subject.
@@ -428,7 +443,7 @@ def contact_sheet(tiles: list[Path], labels: list[str], dst: Path) -> Path:
 ONE_SCHEMA = {"type": "object", "required": ["seen", "face", "answers", "ok"], "properties": {
     "seen": {"type": "string", "minLength": 20}, "face": {"type": "boolean"},
     "main": {"type": "string"}, "unknown_thing": {"type": "boolean"}, "present": {"type": "array", "items": {"type": "string"}},
-    "blank_face": {"type": "boolean"},
+    "blank_face": {"type": "boolean"}, "broken": {"type": "boolean"}, "broken_why": {"type": "string"},
     "below": {"type": "string", "enum": ["nothing", "distant", "near", "on", "n/a"]},
     "answers": {"type": "array", "items": {"type": "object", "required": ["n", "answer"], "properties": {
         "n": {"type": "number"}, "answer": {"type": "string", "enum": ["yes", "no", "absent"]}}}},
@@ -445,6 +460,10 @@ def never_lands(c: dict) -> bool:
     return bool(craft) and any(r.get("expect") == "no" and _LAND.search(r.get("q", "")) for r in c.get("rules", []))
 
 
+_PEOPLE = re.compile(r"(?i)\b(hands?|arms?|forearms?|fingers?|feet|foot|legs?|people|person|crowd|townspeople|men|women|man|woman|"
+                     r"workers?|villagers?|figures?|silhouettes?|builders?|masons?|gentlem[ae]n)\b")
+
+
 def image_prompt(s: dict) -> str:
     """What the image model gets: the scene plus the subject's real looks (cast), the action, the shot's key fact and
     do-not-show note (Sprint 4 + 5)."""
@@ -459,6 +478,8 @@ def image_prompt(s: dict) -> str:
                   "small distant ball or thin curved edge far away")
     if s.get("action"):
         p += f". Caught mid-action: {s['action'].rstrip('. ')}, dynamic, with motion in the scene"
+    if s.get("people_look") and _PEOPLE.search(p):
+        p += f". All people, hands and skin: {s['people_look'].rstrip('. ')}"
     if s.get("key_fact"):
         p += f". Accuracy: {s['key_fact'].rstrip('. ')}"
     if s.get("must_not_show"):
@@ -489,6 +510,8 @@ def check_one(cli: Client, d: dict, s: dict, cast: list[dict] | None = None) -> 
             checks.append({"q": f"If a {c['name']} ({c['id']}) is in the picture: does it stand on, touch, or hover "
                                 f"low over a ground or moon surface (a surface spreading close under it)?",
                            "expect": "no", "cast": c["id"]})
+    for r in d.get("rules", []):     # rules for every picture of this Short (e.g. skin tone of the people of that place)
+        checks.append({"q": r["q"], "expect": r["expect"], "cast": ""})
     qs = "\n".join(f"{n + 1}. {c['q']}" for n, c in enumerate(checks)) or "(none)"
     roster = cast_text(cast) or "(none)"
     prompt = f"""You are a strict fact-checker for one picture in an animated Short "{d['title']}".
@@ -541,12 +564,16 @@ space or sky), "distant" (a planet or moon far below, its curved edge or whole b
 (it stands or rests on ground or a surface); "n/a" when the main subject is not a vehicle.
 `unknown_thing`: true if ANY vehicle, spacecraft, machine, animal or building in the picture matches none of the
 descriptions above (an invented or wrong craft counts; people, sky, planets, ground and plain everyday objects do not).
+`broken`: look hard for drawing faults a viewer would laugh at: any object doubled, fused with another or built
+impossibly (two hangers in one shirt, a third sleeve, a glass with two rims, a spout growing out of a wall), a hand with
+too many or too few fingers, an arm or leg belonging to nobody, a person with wrong limbs. true if there is one, and say
+which in `broken_why`; false if everything is built as in real life.
 `answers`: answer each question strictly from what you see, by number (yes / no / absent when it asks about a thing
 that is not in the picture):
 {qs}
 `face`: true if any human face is clearly visible (eyes, nose or mouth recognisable).
 `ok`: false if the picture shows text, letters, symbols, a deformed or garbled subject, or is blurry; else true.
-Return JSON only: {{"seen": "...", "main": "A", "present": ["A"], "below": "nothing", "blank_face": false, "unknown_thing": false, "answers": [{{"n": 1, "answer": "yes"}}], "face": false, "ok": true, "problem": "..."}}"""
+Return JSON only: {{"seen": "...", "main": "A", "present": ["A"], "below": "nothing", "blank_face": false, "unknown_thing": false, "broken": false, "broken_why": "", "answers": [{{"n": 1, "answer": "yes"}}], "face": false, "ok": true, "problem": "..."}}"""
 
     def ask(p):
         last = ""
@@ -585,6 +612,8 @@ Return JSON only: {{"seen": "...", "main": "A", "present": ["A"], "below": "noth
         reasons.append("a human face is visible")
     if b.get("blank_face"):
         reasons.append("a person faces the camera with a blank or blacked-out face (show them from behind)")
+    if b.get("broken"):
+        reasons.append("drawing fault: " + (b.get("broken_why") or "doubled or fused parts"))
     if b.get("ok") is False:
         reasons.append("blind check: " + (b.get("problem") or "text/garbled/blurry"))
     want = (s.get("subject") or "none").upper()
@@ -746,6 +775,8 @@ def prepare(d: dict, channel: str) -> list[str]:
     errs = []
     if not sents[0].endswith("?"):
         errs.append(f"sentence 1 must be the spoken question, got {sents[0]!r}")
+    stale = superlatives.undated(sents + [d.get("title", "")] + [f["claim"] for f in d.get("facts", [])], d.get("checked_claims"))
+    errs += [f"record/superlative without a date or a checked source (may be out of date): {x!r}" for x in stale]
     if len(sents[0].split()) > 12:
         errs.append("the opening question must be at most 12 words")
     n = sum(len(x.split()) for x in sents)
@@ -759,7 +790,9 @@ def prepare(d: dict, channel: str) -> list[str]:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--input", required=True)
+    ap.add_argument("--input", required=True, nargs="+",
+                    help="one Short, or several in order of preference: the first whose subject passes the drawability test is made")
+    ap.add_argument("--no-gate", action="store_true", help="skip the drawability test (the caller already ran it)")
     ap.add_argument("--out", required=True)
     ap.add_argument("--channel", default="")
     ap.add_argument("--voice", default="lux:storyteller",
@@ -768,14 +801,31 @@ def main():
     ap.add_argument("--speed", type=float, default=1.15)
     ap.add_argument("--no-endcard", action="store_true", help="no end card (round 5 default: full-frame card for the last 1.6 s)")
     a = ap.parse_args()
-    d = json.loads(Path(a.input).read_text())
-    a.channel = a.channel or d.get("channel") or "escapevelocity"
     out = Path(a.out).resolve()
     (out / "img").mkdir(parents=True, exist_ok=True)
     (out / "clips").mkdir(parents=True, exist_ok=True)
     cli = Client(out, max_usd=0.05)     # LunaRoute only (zero cost); any paid call would trip this
     t0 = time.time()
-    sentences = prepare(d, a.channel)
+    # 0. drawability gate: a subject the image model cannot draw truthfully never becomes a Short (exit 3, so the caller
+    # falls back to another topic or style)
+    d, gate = None, []
+    for f in a.input:
+        x = json.loads(Path(f).read_text())
+        sentences = prepare(x, a.channel or x.get("channel") or "escapevelocity")
+        if a.no_gate:
+            d = x
+            break
+        g = drawable.test_topic(cli, x.get("topic") or x["title"], out / "gate" / Path(f).stem,
+                                " ".join(sentences) + " Facts: " + " ".join(c["claim"] for c in x.get("facts", [])))
+        gate.append(g)
+        (out / "gate.json").write_text(json.dumps(gate, indent=1, ensure_ascii=False))
+        if g["ok"]:
+            d = x
+            break
+    if d is None:
+        print("no input passed the drawability test: " + " | ".join(g["why"] for g in gate), flush=True)
+        sys.exit(3)
+    a.channel = a.channel or d.get("channel") or "escapevelocity"
     d["narration"] = sentences
 
     # 1. voice + timings; the voice speed is refitted so the Short lands inside 15-28 s
@@ -832,11 +882,32 @@ def main():
             shots.append({"si": i, "sentence": t["text"], "prompt": sh_["prompt"], "must_not_show": sh_.get("must_not_show", ""),
                           "key_fact": sh_.get("key_fact", ""), "checks": sh_.get("checks", []),
                           "subject": sh_.get("subject", "none"), "cast_item": by_id.get(sh_.get("subject", "")),
+                          "people_look": d.get("people_look", ""),
                           "action": sh_.get("action", ""), "motion": sh_.get("motion", "drift"), "fx": sh_.get("fx", "none"),
                           "img": out / "img" / f"s{i}_{j}.png"})
 
+    nasa_pool: dict = {}
+    nasa_lock = threading.Lock()
+    credits: dict = {}
+
+    def nasa_photo(s):
+        """A real NASA photo of this spacecraft, each used once; none left = the shot fails (it is never drawn)."""
+        c = s["cast_item"]
+        with nasa_lock:
+            if c["id"] not in nasa_pool:
+                nasa_pool[c["id"]] = drawable.nasa_images(cli, c["name"], c.get("nasa_query") or c["name"], c["looks"],
+                                                          out / "nasa", want=6)
+            if not nasa_pool[c["id"]]:
+                raise RuntimeError(f"no more checked NASA photos of {c['name']}")
+            got = nasa_pool[c["id"]].pop(0)
+        shutil.copyfile(got["path"], s["img"])
+        s["credit"] = got["credit"]
+        credits[s["img"].name] = {k: got[k] for k in ("nasa_id", "title", "credit")}
+
     def draw(s):
         try:
+            if (s.get("cast_item") or {}).get("spacecraft"):
+                return nasa_photo(s)
             animate.generate(image_prompt(s), s["img"])
         except Exception as e:      # one failed picture must not sink the Short: the timeline reuses a neighbour
             print(f"draw failed {s['img'].name}: {e}", flush=True)
@@ -1079,7 +1150,8 @@ def main():
               "first_word_s": round(timings[0]["words"][0]["start"], 2), "hook_question": hook["t"],
               "hook_until_s": round(hook["to"] / FPS, 2), "question_said_by_s": round(q_end, 2),
               "endcard": bool(ec), "soft_or_blank_frames_s": soft,
-              "cast": [c["name"] for c in cast], "slots": len({s["g"] for s in shots}), "slots_kept": len(keep),
+              "cast": [c["name"] for c in cast], "gate": [{"topic": g["topic"], "ok": g["ok"], "why": g["why"]} for g in gate],
+              "image_credits": [v for k, v in credits.items() if any(s["img"].name == k for s in keep)], "slots": len({s["g"] for s in shots}), "slots_kept": len(keep),
               "shots_drawn": len(shots), "redrawn": redo_count, "pictures_used": len({id(c["shot"]) for c in clips}),
               "sentences_without_own_picture": [i for i in range(len(timings)) if i != cta_i and not any(s["si"] == i for s in keep)], "clips": len(props_clips), "avg_clip_s": round(secs / len(props_clips), 2),
               "moves": [c["move"] for c in clips], "fx": [c["shot"].get("fx") for c in clips],

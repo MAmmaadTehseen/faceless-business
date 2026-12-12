@@ -1,0 +1,41 @@
+{
+ "id": "escapevelocity-2026-12-13-lab-anim-saturn-rings",
+ "channel": "escapevelocity",
+ "title": "Why Is Saturn Losing Its Rings? 🪐 #space",
+ "topic": "Saturn's rings are raining onto the planet",
+ "narration": [
+  "Why is Saturn slowly losing its rings?",
+  "The rings look solid, but they are billions of pieces of ice.",
+  "Some are fine dust, others are as big as a house.",
+  "Sunlight gives the finest grains an electric charge.",
+  "Then Saturn pulls them in, as a rain of icy dust.",
+  "In 2018, NASA estimated the rings could vanish in 300 million years."
+ ],
+ "facts": [
+  {
+   "claim": "Saturn's rings are made mostly of water ice, in pieces from tiny dust-sized icy grains to chunks as big as a house.",
+   "source_url": "https://science.nasa.gov/saturn/facts/"
+  },
+  {
+   "claim": "Ultraviolet sunlight and tiny meteoroid strikes electrically charge the finest ring grains; they then feel Saturn's magnetic field and gravity pulls them into its upper atmosphere ('ring rain').",
+   "source_url": "https://science.nasa.gov/solar-system/planets/saturn/nasa-research-reveals-saturn-is-losing-its-rings-at-worst-case-scenario-rate/"
+  },
+  {
+   "claim": "In 2018 NASA-led research estimated that ring rain alone could drain the whole ring system in about 300 million years.",
+   "source_url": "https://science.nasa.gov/solar-system/planets/saturn/nasa-research-reveals-saturn-is-losing-its-rings-at-worst-case-scenario-rate/"
+  }
+ ],
+ "spoken": {
+  "2018": "twenty eighteen",
+  "300": "three hundred"
+ },
+ "do_not_show": [
+  "any spacecraft, satellite, telescope, astronaut or rocket",
+  "Jupiter, or a planet with bands and no rings, instead of Saturn",
+  "lightning bolts, electric arcs or glowing symbols for the electric charge",
+  "liquid raindrops or an umbrella: the 'rain' is fine icy dust falling onto Saturn's cloud tops",
+  "rings drawn as a solid metal or glass disc in a close-up",
+  "more than one ringed planet in the same picture",
+  "a house or a building floating in space"
+ ]
+}

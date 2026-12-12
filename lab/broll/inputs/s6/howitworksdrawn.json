@@ -1,0 +1,36 @@
+{
+ "id": "howitworksdrawn-2026-12-13-lab-anim-candle",
+ "channel": "howitworksdrawn",
+ "title": "What Is A Candle Really Burning? 🕯️ #howitworks",
+ "topic": "What a burning candle really burns: wax vapour",
+ "narration": [
+  "What is a candle really burning?",
+  "First, the flame's heat melts the wax into a clear pool.",
+  "The wick soaks that liquid up, like a paper towel.",
+  "At the top, the liquid wax turns into hot gas.",
+  "That gas is what burns, not the wick itself.",
+  "Blow it out, and the white smoke is wax, still drifting away."
+ ],
+ "facts": [
+  {
+   "claim": "A candle flame's heat melts the wax near the wick; the liquid wax is drawn up the wick by capillary action.",
+   "source_url": "https://home.howstuffworks.com/question267.htm"
+  },
+  {
+   "claim": "At the flame the liquid wax evaporates, and this wax vapour is what burns; the wick itself is mostly protected.",
+   "source_url": "https://inchemistry.acs.org/atomic-news/shining-light-on-candles.html"
+  },
+  {
+   "claim": "The stream of white smoke after a candle is blown out is paraffin vapour condensed into a visible form.",
+   "source_url": "https://home.howstuffworks.com/question267.htm"
+  }
+ ],
+ "do_not_show": [
+  "a whole house or room on fire, or anything burning except the candle's own small flame",
+  "two flames on one wick, or a flame that floats away from the wick",
+  "a flame under the candle or inside the wax",
+  "labels, arrows or diagrams",
+  "a flame still burning in the blown-out sentence (only a thin ribbon of white smoke rises from the wick)",
+  "a person's face blowing the candle"
+ ]
+}
