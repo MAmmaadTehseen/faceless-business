@@ -877,7 +877,12 @@ def main():
     cast = cast_step(cli, d)
     by_id = {c["id"]: c for c in cast}
     kit = load_kit(a.channel)
-    pl = plan(cli, d, timings, cast, kit)
+    try:
+        pl = plan(cli, d, timings, cast, kit)
+    except Exception as e:      # the gateway now and then cuts a long JSON reply: one fresh try
+        print(f"plan failed once ({str(e)[:160]}), trying again", flush=True)
+        time.sleep(20)
+        pl = plan(cli, d, timings, cast, kit)
 
     # 3. draw every shot (LunaRoute, 2 at a time)
     # round 3: the follow line reuses the hook picture (a loop back to the start), so it is not drawn; round 2 drew a

@@ -33,7 +33,8 @@
   "a flame still burning in the blown-out sentence (only a thin ribbon of white smoke rises from the wick)",
   "a person's face blowing the candle",
   "the wick drawn as a thick rope, braid or cord running down the side or outside of the candle (a candle wick is ONE short thin dark string standing straight up from the middle of the wax pool, as long as a fingernail)",
-  "two wicks, a frayed hairy wick or a wick as wide as the flame"
+  "two wicks, a frayed hairy wick or a wick as wide as the flame",
+  "two flames side by side or a flame split into two tongues (one candle has ONE teardrop flame)"
  ],
  "cast": [
   {
@@ -48,6 +49,10 @@
     },
     {
      "q": "Does the candle have more than one wick?",
+     "expect": "no"
+    },
+    {
+     "q": "Are there two or more flames, or a flame split into two tongues?",
      "expect": "no"
     }
    ]

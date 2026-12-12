@@ -242,7 +242,8 @@ Return JSON only: {{"answers": [{{"n": 1, "answer": "yes"}}]}}""", FEAT_SCHEMA, 
 {s['name']}. They use different distances and poses on purpose; ignore that, the light, the background, size,
 wear, colour shade and how many of them there are. `same`: false
 if the subject itself changes between pictures in a way one real {s['name']} could not: different body plan, number or
-shape of limbs, claws, towers, rings or parts, a different species, object or building. `differences`: list them, or
+shape of limbs, claws, towers, rings or parts, a different species, object or building. Two different individuals of
+the same species (another fur pattern or colour, like two different tabby cats) are the SAME. `differences`: list them, or
 "none". Return JSON only.""", SAME_SCHEMA, images=[_sheet(paths, out / f"{slug}_sheet.jpg")], max_tokens=700)
         good = 0
         for i, (b, why) in enumerate(reads):

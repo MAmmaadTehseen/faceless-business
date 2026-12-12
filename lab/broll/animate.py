@@ -190,7 +190,9 @@ def render_clip(img: Path, seconds: float, move: str, dst: Path, strength: float
     rgb = np.asarray(src)
     dp = depth(img)
     dp = cv2.resize(dp, (ow, oh), interpolation=cv2.INTER_LINEAR)
-    dp = cv2.GaussianBlur(dp, (0, 0), 6)   # soft depth: fewer tearing artefacts at object edges
+    # soft depth: fewer tearing artefacts at object edges. Sprint 6: sigma 6 folded steep depth edges over themselves
+    # during strong crane/fall moves (a barn owl's face showed twice); sigma 22 keeps the parallax without the fold
+    dp = cv2.GaussianBlur(dp, (0, 0), 22)
     n = max(2, int(round(seconds * FPS)))
     ys, xs = np.mgrid[0:H, 0:W].astype(np.float32)
     cx, cy = W / 2, H / 2
