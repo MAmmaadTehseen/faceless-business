@@ -816,7 +816,8 @@ def main():
             d = x
             break
         g = drawable.test_topic(cli, x.get("topic") or x["title"], out / "gate" / Path(f).stem,
-                                " ".join(sentences) + " Facts: " + " ".join(c["claim"] for c in x.get("facts", [])))
+                                " ".join(sentences) + " Facts: " + " ".join(c["claim"] for c in x.get("facts", [])) +
+                                (" How the real things look: " + cast_text(x["cast"]) if x.get("cast") else ""))
         gate.append(g)
         (out / "gate.json").write_text(json.dumps(gate, indent=1, ensure_ascii=False))
         if g["ok"]:

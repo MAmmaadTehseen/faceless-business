@@ -4,7 +4,7 @@ Seven rounds of prompts could not make qwen-image-2512 draw a mantis shrimp twic
 a real magnetron. So the question is asked BEFORE a topic is used: the topic's main subject is drawn three times
 (whole, close-up, in action) and judged blind; a topic whose subject fails is dropped and the next one is tried.
 
-  subjects   one text call: the 1-2 things most pictures must show, their kind, real looks, yes/no features
+  subjects   one text call: the thing most pictures must show, its kind, real looks, yes/no features
   kind rule  hidden machine insides, abstract ideas and the inside of a body are refused without drawing; a specific
              spacecraft/rocket is only allowed with real NASA photos (nasa_images below), never drawn
   draw       three pictures per subject, no hints about typical mistakes
@@ -28,6 +28,7 @@ import argparse
 import json
 import re
 import sys
+import time
 import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -98,28 +99,42 @@ VIEWS = (("whole", "the whole subject seen clearly from the side or front, filli
          ("action", "caught in the middle of {action}"))
 
 
+def ask(cli: Client, *a, **kw):
+    """json_step with two more tries: the gateway sometimes sends an empty reply."""
+    for k in range(3):
+        try:
+            return cli.json_step(*a, **kw)
+        except StepFailed:
+            if k == 2:
+                raise
+            time.sleep(6 * (k + 1))
+
+
 def subjects(cli: Client, topic: str, context: str = "") -> list[dict]:
-    """The 1-2 things most pictures of this topic must show."""
+    """The ONE thing most pictures of this topic must show (a list, so a caller may add more)."""
     def check(o):
-        n = len(o["subjects"])
-        errs = [] if 1 <= n <= 2 else ["give 1 or 2 subjects"]
-        return errs + [f"{s['name']}: give 3-4 features" for s in o["subjects"] if not 2 <= len(s["features"]) <= 5]
-    return cli.json_step("draw_subjects", f"""A vertical Short will be made of pictures drawn by an image model.
+        errs = [] if len(o["subjects"]) == 1 else ["give exactly 1 subject"]
+        return errs + [f"{s['name']}: give 2-4 features" for s in o["subjects"] if not 2 <= len(s["features"]) <= 4]
+    return ask(cli, "draw_subjects", f"""A vertical Short will be made of pictures drawn by an image model.
 Topic: {topic}
 {('Narration and facts: ' + context) if context else ''}
-Name the 1 or 2 physical things that MOST of its pictures must show to explain it honestly. If the explanation depends
-on a hidden part (a component inside a machine, a layer inside a body, a molecule), and cannot be told with outside
-views, that hidden part IS the subject. A normal, visible scene tells most everyday stories: then the visible thing is
-the subject. For each:
+Name the ONE physical thing that most of its pictures must show. How to choose:
+- If the story can be told with views from OUTSIDE (glowing cat eyes in the dark; a candle flame, its wax and smoke; a
+  planet and its rings; a field, a shirt), the subject is that visible thing: the cat, the candle, the planet.
+- Only if the topic itself is about a part nobody can see without opening something (a magnetron, a lock's pins, a gear
+  train inside a watch, a heart valve), that hidden part is the subject (kind machine_inside or body_inside).
+- Never choose a process, a light effect, a person's portrait, a number, or a comparison object.
+For it give:
 - `name`: its exact name; `kind`: one of {', '.join(KINDS)} (common_animal only for animals everybody knows from
   thousands of photos: cat, owl, elephant; a mantis shrimp or an axolotl is unusual_animal; any specific craft that
-  flew in space or any rocket is spacecraft_rocket);
+  flew in space or any rocket is spacecraft_rocket; a famous specific building is named_landmark);
 - `looks`: 25-45 words on how it really looks (shape, colours, materials, number and position of parts);
-- `parts`: the visible parts with their count and position that make a drawing right or wrong (e.g. "eight legs, two
-  eyes on top, no claws");
-- `action`: what it does in this story, 3-8 words, visible from outside;
+- `parts`: the visible parts with their count and position that make a drawing right or wrong (e.g. "four legs, two
+  forward-facing eyes, one tail");
+- `action`: what it does in this story, 3-8 words, a plain visible moment;
 - `nasa_query`: only for spacecraft_rocket: the search words for NASA's photo archive, else "";
-- `features`: 3-4 neutral yes/no questions about visible parts and shape with the true answer (`expect`).
+- `features`: 2-4 neutral yes/no questions about its basic build that hold in ANY correct picture of it (never about
+  pose, size, wear, background or how many of it there are), with the true answer (`expect`).
 Return JSON only.""", SUBJ_SCHEMA, max_tokens=2500, check=check)["subjects"]
 
 
@@ -164,33 +179,37 @@ def test_subject(cli: Client, s: dict, out: Path) -> dict:
         with ThreadPoolExecutor(max_workers=3) as pool:
             paths = list(pool.map(draw, VIEWS))
         small = [_small(p) for p in paths]
-        blind = [cli.json_step("draw_blind", """Look at this picture. You are not told what it should be.
+        blind = [ask(cli, "draw_blind", """Look at this picture. You are not told what it should be.
 `name`: the most exact name you would give the main subject (species, landmark, planet, object).
 `parts`: describe the main subject part by part, only what is visible: overall shape, how many of each part (legs, claws,
 towers, rings, wheels, handles), where each part is attached, colours, what it is doing.
-`impossible`: true if anything is deformed, fused, duplicated, in the wrong place or could not exist (say what in `why`).
+`impossible`: true only for a fault in how the subject is BUILT: a deformed, fused, doubled, missing or misplaced part (say
+which in `why`). Studio backgrounds, dramatic light, an object shown on its own, a stylised 3D look, an unusual pose, flame
+shape or size are NOT faults.
 `text`: true if any letters, numbers or symbols are visible.
 Return JSON only.""", BLIND_SCHEMA, images=[x], max_tokens=1200) for x in small]
         listing = "\n".join(f"{i + 1}. called \"{b['name']}\"; described: {b['parts']}" + (f" (odd: {b.get('why')})" if b["impossible"]
                                                                                        else "") for i, b in enumerate(blind))
-        m = cli.json_step("draw_match", f"""A reviewer who did not know the subject described three pictures. They should
+        m = ask(cli, "draw_match", f"""A reviewer who did not know the subject described three pictures. They should
 show: {s['name']}. The real thing: {s['looks']} Parts that must be right: {s['parts']}
 {listing}
 For each picture: `same_thing`: true if the reviewer's name means this subject, or the plain everyday word for it, or
 for a close-up a part of it ("mud tower with wooden beams" for a mud mosque is fine; another species, another planet or
 another kind of object is not). `parts_right`: false when a described part could not belong to the real thing: a wrong
-limb, claw, tower or ring count, a part in the wrong place, the wrong body plan. Use what you know of the real thing,
+limb, claw, tower or ring count, a part in the wrong place, the wrong body plan. A normal variant (another shade,
+another style of the same object) or the reviewer's loose wording is not a wrong part. Use what you know of the real thing,
 not only the text above; a part that is simply not visible is fine. `why`: short.
 Return JSON only, exactly {len(blind)} pictures.""", MATCH_SCHEMA, max_tokens=1500,
                           check=lambda o: [] if len(o["pictures"]) == len(blind) else [f"give {len(blind)} pictures"])
         by = {int(x["n"]): x for x in m["pictures"]}
         qs = "\n".join(f"{i + 1}. {f['q']}" for i, f in enumerate(s["features"]))
-        feats = [cli.json_step("draw_features", f"""This picture should show: {s['name']}. Answer each question only from
+        feats = [ask(cli, "draw_features", f"""This picture should show: {s['name']}. Answer each question only from
 what you see, by number: yes, no, or unclear when that part is outside the frame or hidden.
 {qs}
 Return JSON only: {{"answers": [{{"n": 1, "answer": "yes"}}]}}""", FEAT_SCHEMA, images=[x], max_tokens=600) for x in small]
-        same = cli.json_step("draw_same", f"""Three pictures side by side, each meant to show the same kind of thing:
-{s['name']}. They use different distances and poses on purpose; ignore that, the light and the background. `same`: false
+        same = ask(cli, "draw_same", f"""Three pictures side by side, each meant to show the same kind of thing:
+{s['name']}. They use different distances and poses on purpose; ignore that, the light, the background, size,
+wear, colour shade and how many of them there are. `same`: false
 if the subject itself changes between pictures in a way one real {s['name']} could not: different body plan, number or
 shape of limbs, claws, towers, rings or parts, a different species, object or building. `differences`: list them, or
 "none". Return JSON only.""", SAME_SCHEMA, images=[_sheet(paths, out / f"{slug}_sheet.jpg")], max_tokens=700)
@@ -208,7 +227,7 @@ shape of limbs, claws, towers, rings or parts, a different species, object or bu
                 why.append("impossible: " + str(b.get("why", ""))[:160])
             if b["text"]:
                 why.append("text in the picture")
-            if wrong:
+            if len(wrong) >= (1 if s["kind"] in STRICT else 2):
                 why.append("wrong features: " + "; ".join(wrong)[:160])
             good += not why
             res["pictures"].append({"img": paths[i].name, "blind": b["name"], "ok": not why, "why": why})
@@ -223,7 +242,7 @@ shape of limbs, claws, towers, rings or parts, a different species, object or bu
 
 
 def test_topic(cli: Client, topic: str, out: Path, context: str = "") -> dict:
-    """Every main subject of the topic must be drawable."""
+    """The main subject of the topic must be drawable."""
     r = {"topic": topic, "ok": False, "subjects": []}
     try:
         subs = subjects(cli, topic, context)
