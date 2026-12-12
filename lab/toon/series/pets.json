@@ -528,27 +528,27 @@
  "episodes": [
   {
    "id": "vacuum",
-   "seed": "Zoe switches on the vacuum and walks off with her phone. Pepper and Biscuit, sworn rivals, end up hiding in the same cardboard box, then team up to switch it off. Grandpa sleeps through all of it.",
    "set": "living",
-   "weather": "sun"
+   "weather": "sun",
+   "seed": "SETUP: Pepper owns the sofa; Biscuit begs to come up; she glares. TRY 1: Zoe (on her phone) switches the vacuum on and wanders off. TRY 2: Both pets panic and flee to the same cardboard box, face to face. TRY 3: Pepper points at the vacuum; Biscuit sneaks to it and switches it off. TWIST: Pepper takes the sofa back and Biscuit sits next to her for the first time. BUTTON: Grandpa Sal, who slept through everything, snores on."
   },
   {
    "id": "sausage",
-   "seed": "Pepper uses a sausage to lure Biscuit into knocking the cookie jar off the counter; Biscuit eats the sausage AND the biscuits, Pepper gets the blame.",
    "set": "living",
-   "weather": "evening"
+   "weather": "evening",
+   "seed": "SETUP: Biscuit drools at the cookie jar on the floor by the TV; Pepper lies on the sofa with a sausage. TRY 1: Pepper throws the sausage at the jar; the jar breaks. TRY 2: Biscuit eats the sausage and the dog biscuits. TRY 3: Grandpa Sal walks in at the noise; Pepper points at Biscuit, smug. TWIST: Biscuit gives Grandpa the big eyes; Grandpa is happy with Biscuit and angry at Pepper. BUTTON: Pepper sad on the sofa, Biscuit happy."
   },
   {
    "id": "cushion",
-   "seed": "Pepper's throne (the cushion on the sofa) is taken by Biscuit. Every trick to get it back fails, until Grandpa sits on both of them.",
    "set": "living",
-   "weather": "evening"
+   "weather": "evening",
+   "seed": "SETUP: Pepper sleeps on her cushion on the sofa; Biscuit jumps up and steals the cushion. TRY 1: Pepper hisses; Biscuit happy. TRY 2: Pepper throws the yarn ball across the room; Biscuit chases it, then comes back to the cushion. TRY 3: Pepper hides behind the box and pounces; Biscuit slips. TWIST: Grandpa Sal walks in and sits on the sofa, on the cushion. BUTTON: Pepper and Biscuit, side by side on the floor, suspicious of each other, then both sad."
   },
   {
    "id": "hose",
-   "seed": "Biscuit wants to play with the hose; Pepper hates water. Every time Pepper hides, Biscuit 'finds' her with the spray. Zoe takes a photo of a soaked, furious cat and finally looks up from her phone.",
    "set": "yard",
-   "weather": "sun"
+   "weather": "sun",
+   "seed": "SETUP: Biscuit wants to play with the hose by the porch; Pepper hates water. TRY 1: Biscuit switches the hose on; the burst soaks Pepper. TRY 2: Pepper hides behind the box; Biscuit runs round and switches the hose on again: soaked. TRY 3: Pepper jumps onto the bench; soaked a third time. TWIST: Pepper grabs the hose and soaks Biscuit, who loves it. BUTTON: Zoe looks up from her phone, shocked; Pepper smug and dripping, Biscuit celebrating."
   }
  ],
  "score": {

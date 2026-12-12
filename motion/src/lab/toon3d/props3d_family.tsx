@@ -210,7 +210,7 @@ const Cushion: React.FC<Prop3DProps> = ({ ink, h, w }) => (
 );
 
 export const PROPS3D_FAMILY: Record<string, React.FC<Prop3DProps>> = {
-  beanie: Beanie, cap: Cap, bald_cap: BaldCap, ball: Ball, ice_cream: IceCream, cupcake: Cupcake, hose: Hose,
+  beanie: Beanie, cap: Cap, bald_cap: BaldCap, bald_cap_2: BaldCap, bald_cap_3: BaldCap, ball: Ball, ice_cream: IceCream, cupcake: Cupcake, hose: Hose,
   family_bucket: Bucket, frisbee: Frisbee, flower: Flower, family_sign: Sign, box: Box,
   sausage: Sausage, yarn: Yarn, vacuum: Vacuum, vase: Vase, cookie_jar: CookieJar, newspaper: Newspaper, cushion: Cushion,
 };

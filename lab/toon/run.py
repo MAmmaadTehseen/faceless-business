@@ -188,10 +188,14 @@ def story_prompt(S: dict, seed: dict, used: list[dict]) -> str:
     return (f"You write one episode of a wordless cartoon Short (20-40 seconds, {fmt}) as a beat sheet that a code "
             f"animation engine will act out exactly.\n\n{bible(S)}\n\n{GRAMMAR}\n\n{COMEDY}\n\n"
             f"ALREADY USED GAGS (never repeat them):\n{u}\n\n{example_for(S['key'])}\n\n"
-            f"THIS EPISODE'S PREMISE: {seed['seed']}\nUse set '{seed.get('set')}' and weather '{seed.get('weather')}'.\n"
+            + (f"THIS EPISODE'S OUTLINE (written by the show's head writer; stage it beat for beat, keep its twist and "
+               f"button, change only what the engine cannot show): {seed['seed']}\n"
+               if "SETUP:" in seed["seed"] else f"THIS EPISODE'S PREMISE: {seed['seed']}\n")
+            + f"Use set '{seed.get('set')}' and weather '{seed.get('weather')}'.\n"
             f"First, in 'twists', write three different possible twists/payoffs for this premise (one line each: what the "
-            f"viewer SEES and why it is funny), then build the episode on the funniest one that the engine can show.\n"
-            f"Write 6-8 beats totalling 22-30 seconds. Use at most 3 characters and at most 3 props (clutter hides the "
+            f"viewer SEES and why it is funny), then build the episode on the funniest one that the engine can show"
+            f"{' (with an outline: its own twist first)' if 'SETUP:' in seed['seed'] else ''}.\n"
+            f"Write 6-8 beats totalling 22-30 seconds. Use at most {4 if wide else 3} characters and at most 3 props (clutter hides the "
             f"joke on a phone). Put every character and prop the episode uses in start.")
 
 

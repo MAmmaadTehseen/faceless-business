@@ -130,7 +130,7 @@ jobs:
       matrix:
         include:
           - { series: leomia, episode: beanie }
-          - { series: leomia, episode: hose }
+          - { series: leomia, episode: baldcap }
           - { series: pets, episode: vacuum }
           - { series: pets, episode: sausage }
     env:
