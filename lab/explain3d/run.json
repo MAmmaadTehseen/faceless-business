@@ -1,14 +1,9 @@
 {
  "mode": "stills",
- "channels": [
-  "escapevelocity",
-  "worldinnumbers",
-  "howitworksdrawn",
-  "hiddenpowers",
-  "whereitallbegan",
-  "islamheritage"
- ],
+ "channels": ["escapevelocity", "hiddenpowers", "howitworksdrawn", "worldinnumbers"],
+ "chunks": 3,
  "prep_run": "",
- "contract": "howitworksdrawn",
- "note": "r3 stills: macro-real bees, historic PBR sets for WIAB, generic object library, filmic cast"
+ "voice_run": "",
+ "contract": "",
+ "note": "r4 stills 1: no people; new pad, macro meadow, glowing waggle dance, cut-away trap, 100 glasses"
 }

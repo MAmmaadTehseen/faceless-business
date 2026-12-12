@@ -9,18 +9,20 @@ job = {"id", "channel", "data" (checked Short: title, hook_title, beats[{say, vi
        "max_usd", "fps": 30, "size": [1080, 1920]}
 
 Steps (all inside job["out"]):
-  1. scene plan: lab/explain3d/plan.py on the free LunaRoute model (step "plan3d", lab/kit/llm.Client(out) so every
-     call logs to <out>/costs.json). Every shot must quote its beat; shots that add anything are rejected and that beat
-     falls back to a calm generic shot of the channel (plan.GENERIC). Without LUNAROUTE_API_KEY the generic plan is used.
+  1. suitability + scene plan: lab/explain3d/plan.py. 3D tells stories of THINGS (space, machines, nature, objects,
+     amounts); there are no human characters. A topic whose beats cannot all be acted by the library raises NotFor3D at
+     once (no render time spent), and the caller renders its other style. plan.suits_3d(script, channel) gives the same
+     answer for free when a style is being picked. The plan itself uses the free LunaRoute model (step "plan3d",
+     lab/kit/llm.Client(out), so every call logs to <out>/costs.json), or the rules alone without a key.
   2. timeline (lab/explain3d/make.py timeline): shots cut on the sentences, callouts on the spoken word, 2-3 word
      captions, the question hook (hidden once the question is spoken), the channel end card.
   3. sound: the channel sound kit under the shared voice (make.mix_sound, -14 LUFS). If that fails the video is
      returned silent and the caller muxes job["mix_wav"].
   4. assets (CC0/PD, pinned + checksummed fetchers) + Remotion bundle + one render of the Explain3D composition on
-     CPU WebGL (--gl=swangle), concurrency = CPU count.
+     CPU WebGL (--gl=swangle), concurrency = CPU count. The render gets what is left of job["timeout_s"] (2400 s).
 Returns {"video": final.mp4} (or {"silent": silent.mp4}) and {"meta": {...}}.
 
-Runtime on a 4-core GitHub runner: see out/motion3d/explain-r1/report.md (render minutes per sample).
+Minutes per Short: meta["render_s"] and meta["total_s"].
 Needs node 22 + `npm ci` in motion/ (done here if node_modules is missing) and ffmpeg.
 """
 from __future__ import annotations
@@ -72,10 +74,9 @@ def ensure_runtime(props: dict, log: Path) -> None:
     _run([NPX, "remotion", "browser", "ensure"], cwd=MOTION, timeout=900, log=log)
     kinds = {s["kind"] for s in props["shots"]}
     if "stage" in kinds:
-        _run([sys.executable, E3D / "fetch.py"], timeout=1800, log=log)
-    if kinds & {"stage", "p3d"}:          # the cast (stage actors and crowds) and the historic scenes
-        _run([sys.executable, LAB / "people3d" / "fetch_assets.py"], timeout=1800, log=log)
-    if "rocket" in kinds or any((s.get("thing") or {}).get("kind") == "globe" for s in props["shots"]):
+        n = props["needs"]
+        _run([sys.executable, E3D / "fetch.py", "--only", ",".join(n["models"] + n["tex"] + n["hdr"])], timeout=1800, log=log)
+    if props["needs"].get("img"):         # NASA Earth and Moon maps
         _run([sys.executable, HERE / "assets.py"], timeout=1800, log=log)
 
 
@@ -101,7 +102,7 @@ def render_style(job: dict) -> dict:
     narration = [t["text"] for t in timings]
     script = {"id": job["id"], "title": d.get("title", ""), "hook": d.get("hook_title") or d.get("title", ""), "narration": narration}
 
-    # 1. plan (free LunaRoute; generic plan without a key)
+    # 1. suitability + plan (raises planner.NotFor3D: the caller falls back to another style)
     use_llm = bool(os.environ.get("LUNAROUTE_API_KEY"))
     pl = planner.plan(script, channel, out, use_llm=use_llm, sample=False, max_usd=float(job.get("max_usd") or 0.0))
 
@@ -136,12 +137,12 @@ def render_style(job: dict) -> dict:
     tr = time.time()
     _run([NPX, "remotion", "render", b, "Explain3D", silent, f"--props={out / 'props.json'}", f"--gl={gl}",
           f"--concurrency={max(1, min(4, os.cpu_count() or 2))}", "--codec=h264", "--crf=17", "--pixel-format=yuv420p",
-          "--timeout=300000", "--log=error", "--overwrite"], cwd=MOTION, timeout=float(job.get("timeout_s") or 3000), log=log)
+          "--timeout=300000", "--log=error", "--overwrite"], cwd=MOTION, timeout=max(300.0, float(job.get("timeout_s") or 2400) - (time.time() - t0)), log=log)
     render_s = time.time() - tr
     meta = {"planner": pl["planner"], "plan_sources": [x["source"] for x in pl["beats"]], "plan_rejected": len(pl["rejected"]),
-            "plan_error": pl.get("error"), "frames": N, "render_s": round(render_s, 1), "total_s": round(time.time() - t0, 1),
+            "plan_error": pl.get("error"), "plan_missing": pl.get("missing"), "frames": N, "render_s": round(render_s, 1), "total_s": round(time.time() - t0, 1),
             "sound": "explain3d soundkit" if mix else f"caller mix ({sound_err})",
-            "shots": [{k: x.get(k) for k in ("kind", "set", "scene", "rocket", "thing", "actors", "crowd", "shows")} for x in shots]}
+            "shots": [{k: x.get(k) for k in ("name", "kind", "shows", "from", "to")} for x in shots]}
     (out / "meta3d.json").write_text(json.dumps(meta, indent=1))
     if not mix:
         return {"silent": str(silent), "meta": meta}

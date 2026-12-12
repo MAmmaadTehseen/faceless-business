@@ -17,9 +17,9 @@ import { useThree } from "@react-three/fiber";
 import { Billboards, Ocean, Part, Plume, SkyDome, SpaceBackdrop, bodyRot } from "./fx";
 import { Canopy, CMOnly, CSM, F1, J2_II, J2_IVB, R1, S, SIC, Upper, Y, shadowRef } from "./Saturn";
 import { Env, ShadowSun } from "./look";
-import { Truss, armBeams } from "./Truss";
+import { Truss, armBeams, towerBeams } from "./Truss";
 import {
-  V3, add, clamp, craterTex, easeIn, easeInOut, easeOut, glowTex, groundTex, h1, mixn, n1, norm, puffTex, sat, scl, shake, smooth, vlerp,
+  V3, add, canvasTex, clamp, craterTex, easeIn, easeInOut, easeOut, glowTex, groundTex, h1, mixn, n1, norm, puffTex, sat, scl, shake, smooth, vlerp,
 } from "./util";
 
 export type Tex = { earth: THREE.Texture | null; clouds: THREE.Texture | null; moon: THREE.Texture | null; moonH: THREE.Texture | null;
@@ -87,84 +87,123 @@ const flameTail: V3 = [1.0, 0.42, 0.1];
 const j2Core: V3 = [0.75, 0.82, 1.0];
 const j2Tail: V3 = [0.3, 0.38, 0.95];
 
+// ================================================================== the launch site (Kennedy Space Center, Pad 39A)
+/** Ground of the Cape around the pad: concrete apron, crawlerway, service roads, scrub, lagoons and a beach line. */
+const capeTex = () => canvasTex("cape", 2048, 2048, (g, w) => {
+  const k = w / 2048;                                            // 1 px = 1.5 m: the picture covers 3 km, pad in the middle
+  g.scale(k, k);
+  g.fillStyle = "rgb(88,104,62)"; g.fillRect(0, 0, 2048, 2048);
+  for (let i = 0; i < 5200; i++) {
+    const x = h1(i, 1) * 2048, y = h1(i, 2) * 2048, r = 4 + 26 * h1(i, 3) ** 2;
+    g.fillStyle = ["rgba(58,78,42,0.45)", "rgba(124,126,80,0.35)", "rgba(70,92,50,0.5)", "rgba(168,158,116,0.22)"][i % 4];
+    g.beginPath(); g.ellipse(x, y, r * 1.5, r, h1(i, 4) * 3, 0, 7); g.fill();
+  }
+  const water = (x: number, y: number, rx: number, ry: number, a: number) => {
+    g.fillStyle = "rgb(178,168,128)"; g.beginPath(); g.ellipse(x, y, rx + 7, ry + 7, a, 0, 7); g.fill();
+    g.fillStyle = "rgb(70,108,128)"; g.beginPath(); g.ellipse(x, y, rx, ry, a, 0, 7); g.fill();
+  };
+  water(520, 640, 210, 90, 0.3); water(1560, 560, 260, 80, -0.2); water(1500, 1480, 190, 120, 0.5); water(380, 1500, 240, 100, -0.4); water(760, 300, 180, 50, 0.1); water(1240, 250, 150, 44, 0);
+  g.strokeStyle = "rgb(176,164,132)"; g.lineWidth = 34; g.beginPath(); g.moveTo(1024, 1024); g.lineTo(1024, 2048); g.stroke();       // crawlerway
+  g.strokeStyle = "rgb(120,136,84)"; g.lineWidth = 9; g.stroke();
+  g.strokeStyle = "rgb(120,120,118)"; g.lineWidth = 8;
+  g.beginPath(); g.moveTo(0, 980); g.lineTo(2048, 1060); g.stroke();
+  g.beginPath(); g.ellipse(1024, 1024, 190, 160, 0, 0, 7); g.stroke();
+  g.fillStyle = "rgb(158,154,146)"; g.beginPath(); g.ellipse(1024, 1024, 118, 100, 0, 0, 7); g.fill();                             // concrete apron
+  g.fillStyle = "rgb(186,181,170)"; g.fillRect(964, 964, 120, 120);
+  g.strokeStyle = "rgba(90,88,84,0.6)"; g.lineWidth = 1.5;
+  for (let i = -4; i <= 4; i++) { g.beginPath(); g.moveTo(1024 + i * 24, 924); g.lineTo(1024 + i * 24, 1124); g.moveTo(906, 1024 + i * 24); g.lineTo(1142, 1024 + i * 24); g.stroke(); }
+}, { srgb: true });
+const Cape: React.FC<{ y: number; hor: V3 }> = ({ y, hor }) => (
+  <group position={[0, y, 0]}>
+    <mesh position={[0, -0.4, 0]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[60000, 60000]} /><meshStandardMaterial color={new THREE.Color(hor[0] * 0.42, hor[1] * 0.5, hor[2] * 0.58)} roughness={0.6} /></mesh>
+    <mesh rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[3072, 3072]} /><meshStandardMaterial map={capeTex()} roughness={1} /></mesh>
+  </group>
+);
+/** The launch umbilical tower: red lattice column with floors, beside the rocket. */
+const TOWER_X = -23.5;
+const Tower: React.FC<{ y0: number }> = ({ y0 }) => {
+  const col = useMemo(() => towerBeams(0, 0, 5.6, 118, 8.4, 0.62), []);
+  const inner = useMemo(() => towerBeams(0, 0, 2.2, 118, 8.4, 0.4), []);
+  return (
+    <group position={[TOWER_X, y0, 0]}>
+      <Truss beams={col} color="#C23A1C" />
+      <Truss beams={inner} color="#8F2A16" />
+      {Array.from({ length: 14 }, (_, i) => <mesh key={i} position={[0, 8.4 * (i + 1), 0]}><boxGeometry args={[11.6, 0.45, 11.6]} /><meshStandardMaterial color="#9C341C" roughness={0.8} /></mesh>)}
+      <mesh position={[0, 121, 0]}><boxGeometry args={[7, 5, 7]} /><meshStandardMaterial color="#B63A1E" roughness={0.8} /></mesh>
+      <Truss beams={armBeams(19, 2.4, 2.6, 0.35)} color="#8F2A16" position={[-9, 124, 0]} />
+    </group>
+  );
+};
+const Arm: React.FC<{ y: number; swing: number; len?: number }> = ({ y, swing, len = 13 }) => {
+  const b = useMemo(() => armBeams(len, 2.6, 2.6, 0.34), [len]);
+  return <Truss beams={b} color="#C23A1C" position={[TOWER_X + 5.6, y, 0]} rotationY={swing} />;
+};
+
 // ================================================================== A. ignition
+/** The whole vehicle on its pad: five engines light, fire bursts out under the launcher and white steam boils out to
+ *  both sides while the rocket is still held down; the camera creeps in and tilts up. */
 export const ShotIgnition: React.FC<SP> = ({ f, len }) => {
   const t = f / 30, u = f / len;
-  const eC = smooth(0.1, 0.38, t), eA = smooth(0.3, 0.58, t), eB = smooth(0.48, 0.76, t);
-  const pw = [eC, eA, eB, eA, eB];
-  const total = (eC + 2 * eA + 2 * eB) / 5;
-  const sh = shake(t, 0.04 + 0.32 * total, 3);
-  const cam: Cam = { pos: [31 - 6 * easeInOut(u) + sh[0], -5.2 + 2.0 * u + sh[1], 2.5 + 1.2 * u], look: [0, -3.2 + 3 * u + sh[1] * 0.5, 0],
-    fov: 44 - 3 * u, roll: sh[2], far: 6000 };
+  const t0 = 0.12;
+  const pw = smooth(t0, t0 + 0.4, t);
+  const sh = shake(t, 0.05 + 0.25 * pw, 3);
+  const GY = -19;                                                // ground level under the launcher platform
+  const e = easeInOut(u);
+  const cam: Cam = { pos: [34 - 8 * e + sh[0], -12 + 4 * e + sh[1], 118 - 14 * e], look: [-3, 25 + 9 * e + sh[1] * 0.5, 0], fov: 58, roll: sh[2], far: 40000 };
   const puff = puffTex(), glow = glowTex();
+  const fire = gen(150, (i) => {                                  // flame jets leaving the trench on both sides
+    const side = i % 2 ? 1 : -1, per = 0.62, ph = (t / per + h1(i, 2)) % 1, age = ph * per;
+    const a = (h1(i, 3) - 0.5);
+    return { p: [side * (4 + age * 62), GY + 4 + a * 5 - age * 2 + 9 * ph * ph, (h1(i, 5) - 0.5) * 12 + 3], s: 3.2 + ph * 8, c: [1, 0.72 - 0.34 * ph, 0.3 - 0.2 * ph], a: pw * 0.6 * (1 - ph) ** 1.3, r: h1(i, 4) * 6 };
+  });
+  const core = gen(50, (i) => {                                   // fire straight under the engines
+    const per = 0.3, ph = (t / per + h1(i, 12)) % 1;
+    return { p: [(h1(i, 13) - 0.5) * 9, -6 - ph * 11, (h1(i, 14) - 0.5) * 9 + 2], s: 2.6 + ph * 3.4, c: [1, 0.86 - 0.3 * ph, 0.5 - 0.3 * ph], a: pw * 0.55 * (1 - ph * 0.6) };
+  });
+  const steam = gen(420, (i) => {
+    const b = t0 + 0.1 + (i / 420) * 3.2, age = t - b;
+    if (age < 0) return null;
+    const side = i % 2 ? 1 : -1;
+    const k = 1 - Math.exp(-0.95 * age);
+    const x = side * (9 + (26 + 34 * h1(i, 1)) * k);
+    const lit = Math.exp(-age * 1.7) * pw * 0.8 * (1 - 0.6 * k);
+    const g = 0.8 + h1(i, 2) * 0.16;
+    return { p: [x, GY + 3 + age * (3 + h1(i, 3) * 7) + h1(i, 4) * 5 * k, (h1(i, 5) - 0.5) * 34 * (0.3 + k) + 4], s: 3.4 + age * 6.5 + h1(i, 6) * 3,
+      c: [mixn(g, 1.2, lit), mixn(g, 0.78, lit), mixn(g, 0.45, lit)], a: 0.88 * smooth(0, 0.14, age), r: h1(i, 7) * 6 + age * 0.3 * (h1(i, 9) - 0.5) };
+  });
+  const ice = gen(90, (i) => {
+    const b = t0 + 0.1 + h1(i, 1) * 2, age = t - b;
+    if (age < 0 || age > 2.6) return null;
+    const a = h1(i, 2) * TAU, y0 = 12 + h1(i, 3) * 60, r = R1 * S + 0.3 + age * (1 + h1(i, 4) * 2);
+    return { p: [Math.cos(a) * r, y0 - 4.9 * age * age - 2 * age, Math.sin(a) * r], s: 0.3 + h1(i, 5) * 0.5, c: [0.95, 0.98, 1], a: 0.9 };
+  });
+  const hor: V3 = [0.8, 0.86, 0.93];
   const exits = F1.map((p) => [p[0] * S, p[1] * S, p[2] * S] as V3);
-  const fire = gen(170, (i) => {
-    const k = i % 5, j = Math.floor(i / 5);
-    if (pw[k] < 0.04) return null;
-    const per = 0.42, ph = (t / per + h1(j, k + 1)) % 1, age = ph * per;
-    const a = h1(j, k + 9) * TAU, sp = 0.6 + age * 9;
-    const e = exits[k];
-    return { p: [e[0] + Math.cos(a) * sp, e[1] - 1 - age * 38, e[2] + Math.sin(a) * sp], s: 1.4 + age * 10, c: [1.0, 0.55 + 0.4 * (1 - ph), 0.22],
-      a: pw[k] * 0.42 * (1 - ph), r: h1(j, k) * 6 };
-  });
-  const smoke = gen(300, (i) => {
-    const b = 0.32 + (i / 300) * 2.4, age = t - b;
-    if (age < 0) return null;
-    const th = h1(i, 1) * TAU, r0 = 6.5 + h1(i, 2) * 3.5;
-    const k = 1 - Math.exp(-1.1 * age);
-    const out = (5 + h1(i, 4) * 9) * k * 1.7, up = (6 + h1(i, 5) * 10) * k * 1.25 + age * 1.6;
-    const lit = Math.exp(-age * 2.2) * Math.min(1, total) * 0.55;
-    const grey = 0.5 + h1(i, 8) * 0.12;
-    return { p: [Math.cos(th) * (r0 + out), -9.5 + h1(i, 3) * 2 + up, Math.sin(th) * (r0 + out)], s: 1.7 + age * 4.6 + h1(i, 6) * 1.4,
-      c: [mixn(grey + 0.25, 1.2, lit), mixn(grey * 0.98 + 0.25, 0.82, lit), mixn(grey * 0.96 + 0.24, 0.58, lit)], a: 0.82 * smooth(0, 0.12, age) * (1 - smooth(2.3, 3.1, age)),
-      r: h1(i, 7) * 6 + age * 0.4 * (h1(i, 9) - 0.5) };
-  });
-  const ice = gen(46, (i) => {
-    const b = 0.25 + h1(i, 1) * 1.8, age = t - b;
-    if (age < 0 || age > 2) return null;
-    const a = h1(i, 2) * TAU, y0 = 4 + h1(i, 3) * 16;
-    const r = R1 * S + 0.3 + age * (1 + h1(i, 4) * 2);
-    return { p: [Math.cos(a) * r, y0 - 4.9 * age * age, Math.sin(a) * r], s: 0.12 + h1(i, 5) * 0.3, c: [0.92, 0.96, 1.0], a: 0.9, r: age * 9 };
-  });
-  const trench = gen(190, (i) => {      // exhaust leaving the flame trench sideways, rolling toward the camera
-    const b = 0.42 + (i / 190) * 2.2, age = t - b;
-    if (age < 0) return null;
-    const side = i % 3 === 0 ? -1 : 1;
-    const k = 1 - Math.exp(-0.9 * age);
-    const x = side * (9 + 30 * k * (0.7 + h1(i, 1) * 0.6));
-    const lit = Math.exp(-age * 2.0) * Math.min(1, total) * 0.6;
-    const g = 0.55 + h1(i, 2) * 0.15;
-    return { p: [x, -15 + age * (2 + h1(i, 3) * 4) + h1(i, 4) * 3, (h1(i, 5) - 0.5) * 16 + side * age * 2], s: 2.8 + age * 5 + h1(i, 6) * 2,
-      c: [mixn(g + 0.22, 1.2, lit), mixn(g * 0.98 + 0.22, 0.8, lit), mixn(g * 0.95 + 0.2, 0.55, lit)], a: 0.85 * smooth(0, 0.1, age), r: h1(i, 7) * 6 };
-  });
-  const flare = exits.map((e, k) => ({ p: [e[0], e[1] - 1.5, e[2]] as V3, s: 5 + 2 * pw[k], c: [1, 0.75, 0.45] as V3, a: pw[k] * 0.4 }));
   return (
     <>
       <Rig c={cam} />
-      <SkyDome center={cam.pos} top={[0.24, 0.44, 0.78]} hor={[0.8, 0.86, 0.93]} low={[0.32, 0.3, 0.28]} sunDir={SUN_FL} />
-      <Env {...ENV_DAY} sun={SUN_FL} intensity={0.4} />
-      <hemisphereLight args={["#9DB8DA", "#4A3F35", 0.3]} />
-      <ShadowSun dir={SUN_FL} target={[0, 2, 0]} intensity={2.2} size={30} />
-      <pointLight position={[0, -9, 0]} intensity={5000 * total} color="#FFB27A" decay={2} distance={0} />
-      <pointLight position={[0, -12, 6]} intensity={1800 * total} color="#FFC090" decay={2} distance={0} />
-      <group ref={shadowRef} position={[0, n1(t * 30, 5) * 0.04 * total, 0]} scale={S}>
+      <Fog color={[0.6, 0.71, 0.84]} near={400} far={14000} />
+      <SkyDome center={cam.pos} top={[0.2, 0.42, 0.8]} hor={hor} low={[0.5, 0.56, 0.55]} sunDir={SUN_FL} radius={15000} />
+      <Env {...ENV_DAY} sun={SUN_FL} intensity={0.45} />
+      <hemisphereLight args={["#9DB8DA", "#4A3F35", 0.35]} />
+      <ShadowSun dir={SUN_FL} target={[0, 30, 0]} intensity={2.5} size={72} />
+      <pointLight position={[0, -13, 8]} intensity={16000 * pw} color="#FFA860" decay={2} distance={0} />
+      <group ref={shadowRef} position={[0, n1(t * 30, 5) * 0.05 * pw, 0]} scale={S}>
         <SIC />
         <Upper />
-        {F1.map((p, k) => (
-          <Plume key={k} pos={p} r0={1.75} r1={3.6} len={26} power={pw[k] * 0.6} t={t} core={flameCore} tail={flameTail} dark={1} tailFade={0.45} />
-        ))}
+        {F1.map((p, k) => <Plume key={k} pos={p} r0={1.8} r1={3.2} len={15} power={pw * 1.1} t={t} core={flameCore} tail={flameTail} dark={0.6} tailFade={0.5} />)}
       </group>
-      {/* mobile launcher deck around the flame hole (the camera looks out of the opening on +x) */}
-      <mesh position={[0, -4.75, 15.75]}><boxGeometry args={[48, 7.5, 16.5]} /><meshStandardMaterial color="#3B3D41" roughness={0.85} /></mesh>
-      <mesh position={[0, -4.75, -15.75]}><boxGeometry args={[48, 7.5, 16.5]} /><meshStandardMaterial color="#3B3D41" roughness={0.85} /></mesh>
-      <mesh position={[-15.75, -4.75, 0]}><boxGeometry args={[16.5, 7.5, 15]} /><meshStandardMaterial color="#34363A" roughness={0.85} /></mesh>
-      {[0, 1, 2, 3].map((k) => {
-        const a = k * Math.PI / 2;
-        return <mesh key={k} position={[Math.cos(a) * 6.4, -0.3, Math.sin(a) * 6.4]}><boxGeometry args={[1.4, 1.6, 1.4]} /><meshStandardMaterial color="#2A2B2E" /></mesh>;
-      })}
-      <mesh position={[0, -24, 0]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[400, 400]} /><meshStandardMaterial color="#6E6A63" roughness={1} /></mesh>
-      <Billboards parts={[...smoke, ...trench, ...ice]} cap={680} map={puff} cam={cam.pos} order={6} light={SUN_FL} shade={1} />
-      <Billboards parts={[...fire, ...flare]} cap={190} map={glow} additive order={7} />
+      <Tower y0={-3.5} />
+      {[[26, 0.02], [47, 0.03], [70, 0.02], [86, 0]].map(([y, sw], i) => <Arm key={i} y={y} swing={sw + (i === 3 ? 0.6 * easeInOut(u) : 0)} />)}
+      {/* the launcher platform with the flame opening, on four legs */}
+      <mesh position={[0, -6.5, 14]}><boxGeometry args={[70, 6, 12]} /><meshStandardMaterial color="#8B8F94" roughness={0.8} /></mesh>
+      <mesh position={[0, -6.5, -14]}><boxGeometry args={[70, 6, 12]} /><meshStandardMaterial color="#7C8085" roughness={0.8} /></mesh>
+      <mesh position={[-22, -6.5, 0]}><boxGeometry args={[26, 6, 17]} /><meshStandardMaterial color="#8B8F94" roughness={0.8} /></mesh>
+      <mesh position={[22, -6.5, 0]}><boxGeometry args={[26, 6, 17]} /><meshStandardMaterial color="#8B8F94" roughness={0.8} /></mesh>
+      {[[-29, 13], [29, 13], [-29, -13], [29, -13]].map(([x, z], k) => <mesh key={k} position={[x, -14, z]}><boxGeometry args={[5, 11, 5]} /><meshStandardMaterial color="#6B7076" roughness={0.8} /></mesh>)}
+      <Cape y={GY} hor={hor} />
+      <Billboards parts={[...steam, ...ice]} cap={520} map={puff} cam={cam.pos} order={6} light={SUN_FL} shade={0.9} />
+      <Billboards parts={[...fire, ...core, ...exits.map((p, k) => ({ p: [p[0], p[1] - 2, p[2]] as V3, s: 6 + k * 0.2, c: [1, 0.8, 0.5] as V3, a: pw * 0.4 })), { p: [0, GY + 7, 8], s: 34, c: [1, 0.6, 0.28], a: 0.4 * pw }]} cap={220} map={glow} additive order={7} />
     </>
   );
 };
@@ -172,11 +211,11 @@ export const ShotIgnition: React.FC<SP> = ({ f, len }) => {
 // ================================================================== B. clearing the tower
 export const ShotTower: React.FC<SP> = ({ f, len }) => {
   const t = f / 30, u = f / len;
-  const yb = 68 + 15 * t + 4.5 * t * t;
+  const yb = 42 + 15 * t + 4.5 * t * t;
   const rz = -0.012 * t;
   const sh = shake(t, 0.18, 8);
   const pos: V3 = [0, yb, 0];
-  const cam: Cam = { pos: [-22 + sh[0], 104 + sh[1], 50], look: [1.5, yb + 26 - 14 * easeInOut(u), 0], fov: 60, roll: sh[2] - 0.03, far: 9000 };
+  const cam: Cam = { pos: [46 + sh[0], 96 + 22 * easeInOut(u) + sh[1], 86], look: [-4, yb + 34 - 10 * easeInOut(u), 0], fov: 62, roll: sh[2] - 0.02, far: 40000 };
   const puff = puffTex(), glow = glowTex();
   const base = rocketPt(pos, rz, [0, -5.7, 0]);
   const fire = gen(150, (i) => {
@@ -199,12 +238,12 @@ export const ShotTower: React.FC<SP> = ({ f, len }) => {
     const a = h1(i, 1) * TAU, r = 3 + h1(i, 2) * 8;
     return { p: [Math.cos(a) * r, y, Math.sin(a) * r], s: 10 + (base[1] - y) * 0.18, c: [1.15, 0.78, 0.5], a: 0.35, r: h1(i, 3) * 6 };
   });
-  const arm = useMemo(() => armBeams(17, 3, 3.2, 0.35), []);
   const swing = 0.35 + 0.75 * easeOut(u);
   return (
     <>
       <Rig c={cam} />
-      <SkyDome center={cam.pos} top={[0.22, 0.42, 0.78]} hor={[0.78, 0.85, 0.93]} low={[0.4, 0.42, 0.36]} sunDir={SUN_FL} />
+      <Fog color={[0.58, 0.7, 0.85]} near={600} far={16000} />
+      <SkyDome center={cam.pos} top={[0.22, 0.42, 0.78]} hor={[0.78, 0.85, 0.93]} low={[0.5, 0.58, 0.6]} sunDir={SUN_FL} radius={15000} />
       <Env {...ENV_DAY} sun={SUN_FL} intensity={0.4} />
       <hemisphereLight args={["#A9C3E2", "#5A5245", 0.3]} />
       <ShadowSun dir={SUN_FL} target={[0, yb + 40, 0]} intensity={2.2} size={75} />
@@ -215,10 +254,10 @@ export const ShotTower: React.FC<SP> = ({ f, len }) => {
         {F1.map((p, k) => <Plume key={k} pos={p} r0={1.8} r1={5.5} len={58} power={1.1} t={t} core={flameCore} tail={flameTail} dark={0.8} tailFade={0.3} />)}
         <Plume pos={[0, -5.7, 0]} r0={5} r1={16} len={75} power={0.32} t={t * 0.7} core={[1, 0.85, 0.6]} tail={[1, 0.5, 0.2]} tailFade={0.2} seg={32} />
       </group>
-      {/* swing arms pulling back, red like the real launch umbilical tower */}
-      <Truss beams={arm} color="#B4401E" position={[-19, 100, 2]} rotationY={swing} />
-      <Truss beams={arm} color="#B4401E" position={[-19, 81, 2]} rotationY={swing * 1.1} />
-      <mesh position={[0, -2, 0]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[6000, 6000]} /><meshStandardMaterial map={groundTexRep(60)} roughness={1} /></mesh>
+      {/* the launch tower, its arms swung clear */}
+      <Tower y0={-3.5} />
+      {[47, 70, 86, 100].map((y, i) => <Arm key={i} y={y} swing={0.5 + swing * (0.9 + 0.1 * i)} />)}
+      <Cape y={-19} hor={[0.78, 0.85, 0.93]} />
       <Billboards parts={[...ground, ...column]} cap={400} map={puff} cam={cam.pos} order={4} light={SUN_FL} shade={1} />
       <Billboards parts={[...fire, { p: add(base, [0, -6, 0]), s: 30, c: [1, 0.8, 0.5], a: 0.7 }]} cap={160} map={glow} additive order={7} />
     </>
@@ -385,16 +424,16 @@ export const ShotOrbit: React.FC<SP> = ({ f, len, tex }) => {
   const d = 50 - 9 * u;
   const camPos: V3 = [Math.sin(yaw) * d, 9 + 7 * u, Math.cos(yaw) * d];
   const cam: Cam = { pos: camPos, look: [0, -3, 0], fov: 46, roll: -0.12, near: 0.5, far: 20000 };
-  const sun: V3 = norm([-0.75, 0.38, 0.55]);
+  const sun: V3 = norm([-0.45, 0.5, 0.75]);
   const er = bodyRot(1.95 + t * 0.012, -0.5 + t * 0.006);
   return (
     <>
       <Rig c={cam} />
-      <SpaceBackdrop center={cam.pos} sun={sun} stars={0.5} starScale={260}
+      <SpaceBackdrop center={cam.pos} sun={sun} stars={0.6} starScale={260} exposure={1.35}
         A={{ c: [0, -(6371 + 190), 700], r: 6371, tex: tex.earth, clouds: tex.clouds, atmo: 1.2, rot: er }} />
-      <Env top={[0, 0, 0.01]} hor={[0.2, 0.35, 0.6]} bottom={[0.25, 0.4, 0.7]} sun={sun} intensity={0.55} />
-      <hemisphereLight args={["#0B0F1A", "#4C6FA8", 0.3]} />
-      <ShadowSun dir={sun} target={[0, 0, 0]} intensity={3.4} size={30} />
+      <Env top={[0, 0, 0.01]} hor={[0.2, 0.35, 0.6]} bottom={[0.25, 0.4, 0.7]} sun={sun} intensity={1.0} />
+      <hemisphereLight args={["#0B0F1A", "#7FA4DC", 0.9]} />
+      <ShadowSun dir={sun} target={[0, 0, 0]} intensity={4.2} size={30} />
       {/* S-IVB + IU + SLA + CSM lying nearly horizontal, nose ahead (-z) */}
       <group ref={shadowRef} rotation={[-Math.PI / 2 + 0.22, 0.4, 0]} scale={S}>
         <group position={[0, -92, 0]}>
@@ -410,7 +449,7 @@ export const ShotOrbit: React.FC<SP> = ({ f, len, tex }) => {
 export const ShotTranslunar: React.FC<SP> = ({ f, len, tex }) => {
   const t = f / 30, u = f / len;
   const dMoon = 16000 * Math.pow(0.27, easeIn(u));
-  const sun: V3 = norm([0.9, 0.18, -0.4]);
+  const sun: V3 = norm([0.75, 0.3, 0.35]);
   const camPos: V3 = [-4 + 1 * u, 3.6, 25 - 4 * u];
   const look: V3 = [0.5, 2.8, -20];
   const cam: Cam = { pos: camPos, look, fov: 46, roll: 0.04, near: 0.3, far: 20000 };
@@ -420,13 +459,13 @@ export const ShotTranslunar: React.FC<SP> = ({ f, len, tex }) => {
   return (
     <>
       <Rig c={cam} />
-      <SpaceBackdrop center={cam.pos} sun={sun} stars={0.9} starScale={340} earthshine={0.35}
+      <SpaceBackdrop center={cam.pos} sun={sun} stars={0.9} starScale={340} exposure={1.3} earthshine={0.35}
         B={{ c: scl(dir, dMoon), r: 1737, tex: tex.moon, hgt: tex.moonH, det, bump: 6, detScale: 40, detAmt: 0.8, rot: moonRot }} />
-      <Env top={[0.01, 0.01, 0.02]} hor={[0.04, 0.05, 0.08]} bottom={[0.12, 0.18, 0.3]} sun={sun} intensity={0.6} />
+      <Env top={[0.01, 0.01, 0.02]} hor={[0.04, 0.05, 0.08]} bottom={[0.12, 0.18, 0.3]} sun={sun} intensity={1.0} />
       <hemisphereLight args={["#0A0D14", "#1A1E28", 0.2]} />
       <ShadowSun dir={sun} target={[0, 0, 2]} intensity={3.6} size={12} />
       {/* soft fill from behind the camera (earthlight) so the coasting spacecraft reads against black space */}
-      <directionalLight position={[-60, 60, 300]} intensity={1.1} color="#A9C2FF" />
+      <directionalLight position={[-60, 60, 300]} intensity={1.9} color="#A9C2FF" />
       <group ref={shadowRef} rotation={[-Math.PI / 2, 0, 0.04 * t]}>
         <CSM base={-6} engine />
       </group>
@@ -445,16 +484,74 @@ export const ShotLunarOrbit: React.FC<SP> = ({ f, len, tex }) => {
   return (
     <>
       <Rig c={cam} />
-      <SpaceBackdrop center={cam.pos} sun={sun} stars={0.35} starScale={300}
+      <SpaceBackdrop center={cam.pos} sun={sun} stars={0.35} starScale={300} exposure={1.45}
         B={{ c: [0, -(1737 + 110), 0], r: 1737, tex: tex.moon, hgt: tex.moonH, det, bump: 14, detScale: 420, detAmt: 1.6, rot, patch: patchOf(tex, 16) }} />
-      <Env top={[0.0, 0.0, 0.01]} hor={[0.12, 0.12, 0.12]} bottom={[0.35, 0.34, 0.33]} sun={sun} intensity={0.6} />
-      <hemisphereLight args={["#05070C", "#3A3A3C", 0.25]} />
-      <ShadowSun dir={sun} target={[0, 0, 2]} intensity={3.6} size={12} />
+      <Env top={[0.0, 0.0, 0.01]} hor={[0.12, 0.12, 0.12]} bottom={[0.35, 0.34, 0.33]} sun={sun} intensity={1.0} />
+      <hemisphereLight args={["#05070C", "#8A8A8C", 0.9]} />
+      <ShadowSun dir={sun} target={[0, 0, 2]} intensity={4.2} size={12} />
       <group ref={shadowRef} rotation={[-Math.PI / 2, 0, 0.1 + 0.05 * t]}>
         <CSM base={-6} engine />
       </group>
     </>
   );
+};
+
+// ================================================================== G2. the orbits add up
+/** The whole Moon: the spacecraft circles it and leaves one glowing ring per revolution, `n` rings by the end (ten for
+ *  Apollo 8). Ring spacing and spacecraft size are exaggerated so a viewer can count them. */
+export const ShotLunarCircles: React.FC<SP> = ({ f, len, tex }) => {
+  const t = f / 30, u = f / len, n = 10;
+  const sun: V3 = norm([-0.55, 0.35, 0.8]);
+  const e = easeInOut(u);
+  const el = 0.42, az = 0.35 - 0.25 * e, d = 33 - 3 * e;
+  const cam: Cam = { pos: [Math.sin(az) * Math.cos(el) * d, Math.sin(el) * d, Math.cos(az) * Math.cos(el) * d], look: [0, 0.6, 0], fov: 46, near: 0.3, far: 20000 };
+  const R = 4.6;
+  const rings = useMemo(() => Array.from({ length: n }, (_, i) => {
+    const c = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: new THREE.Color().setHSL(0.52 + 0.012 * i, 0.9, 0.62).multiplyScalar(1.5) }));
+    c.frustumCulled = false;
+    return c;
+  }), []);
+  const rev = Math.min(n - 0.001, n * Math.pow(sat((t + 0.15) / Math.max(0.5, len / 30 - 0.35)), 0.9));
+  const at = (k: number, a: number): V3 => {
+    const r = R + 0.75 + 0.26 * k, tilt = 0.16;
+    return [Math.cos(a) * r, Math.sin(a) * r * Math.sin(tilt), -Math.sin(a) * r * Math.cos(tilt)];
+  };
+  rings.forEach((m, k) => {
+    const g = sat(rev - k);
+    m.visible = g > 0.005;
+    if (!m.visible) return;
+    const pts = Array.from({ length: Math.max(3, Math.ceil(72 * g)) + 1 }, (_, i) => new THREE.Vector3(...at(k, (i / Math.max(3, Math.ceil(72 * g))) * g * TAU + 0.9)));
+    m.geometry.dispose();
+    m.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), Math.max(8, Math.ceil(110 * g)), 0.045, 6);
+  });
+  const k = Math.floor(rev), a = (rev - k) * TAU + 0.9;
+  const p = at(k, a), p2 = at(k, a + 0.05);
+  const dir = new THREE.Vector3(p2[0] - p[0], p2[1] - p[1], p2[2] - p[2]).normalize();
+  const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+  return (
+    <>
+      <Rig c={cam} />
+      <SpaceBackdrop center={cam.pos} sun={sun} stars={0.8} starScale={300} exposure={1} />
+      <Env top={[0.01, 0.01, 0.02]} hor={[0.1, 0.12, 0.16]} bottom={[0.1, 0.1, 0.12]} sun={sun} intensity={1} />
+      <directionalLight position={scl(sun, 100)} intensity={3.4} color="#FFF6EA" />
+      <hemisphereLight args={["#202838", "#20242C", 0.5]} />
+      <MoonBall r={R} tex={tex} />
+      {rings.map((m, i) => <primitive key={i} object={m} />)}
+      <group position={p} quaternion={q} scale={0.13}><CSM base={-6} engine={false} /></group>
+      <Billboards parts={[{ p, s: 1.1, c: [0.7, 0.9, 1], a: 0.5 }]} cap={2} map={glowTex()} additive order={7} />
+    </>
+  );
+};
+/** A solid Moon (depth-correct, so orbits pass behind it): the NASA colour map with relief from the height map. */
+const MoonBall: React.FC<{ r: number; tex: Tex }> = ({ r, tex }) => {
+  const m = useMemo(() => {
+    const c = tex.moon?.clone() ?? null;
+    if (c) { c.colorSpace = THREE.SRGBColorSpace; c.needsUpdate = true; }
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(r, 96, 64), new THREE.MeshStandardMaterial({ map: c, bumpMap: tex.moonH, bumpScale: 6, roughness: 1 }));
+    ball.rotation.y = -Math.PI / 2;
+    return ball;
+  }, [r, tex.moon, tex.moonH]);
+  return <primitive object={m} />;
 };
 
 // ================================================================== H. Earthrise
@@ -552,7 +649,7 @@ export const ShotSplashdown: React.FC<SP> = ({ f, len }) => {
 
 export const SHOTS: Record<string, React.FC<SP>> = {
   ignition: ShotIgnition, tower: ShotTower, ascent: ShotAscent, staging: ShotStaging, orbit: ShotOrbit,
-  translunar: ShotTranslunar, lunarorbit: ShotLunarOrbit, earthrise: ShotEarthrise, splashdown: ShotSplashdown,
+  translunar: ShotTranslunar, lunarorbit: ShotLunarOrbit, lunarcircles: ShotLunarCircles, earthrise: ShotEarthrise, splashdown: ShotSplashdown,
 };
 // keep tree-shaking honest for helpers used only in some shots
 export const _unused = { vlerp, clamp, toV };

@@ -1,61 +1,50 @@
-// Explain3D.tsx: 3D explain Shorts (3D sprint 1, 2026-12-11). Each beat of a checked script is one or two shots from
-// the Explain3D library (sets + cast with actions + acting objects, lab/explain3d/plan.py), the Launch3D NASA shot
-// library (rocket shots) or the People3D historic scenes. Cinematic look: HDRI light, soft key, AO, depth of field,
-// filmic tone map, grain. On top: the question hook title in the first seconds, small callouts on the spoken word,
-// 2-3 word burned captions and the channel end card.
-import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
-import { AbsoluteFill, continueRender, delayRender, useCurrentFrame } from "remotion";
+// Explain3D.tsx: 3D explain Shorts. Each beat of a checked script is one or two shots from the Explain3D library
+// (sets + objects that ACT, lab/explain3d/plan.py) or the Launch3D NASA rocket shots. No human characters (round 4).
+// Cinematic look: image-based light, one soft key, AO, depth of field, filmic tone map, grain. On top: the question hook
+// title in the first seconds, small callouts on the spoken word, 2-3 word burned captions and the channel end card.
+// The 3D picture is drawn at `rs` (2/3 = 720x1280) and scaled up; type, captions and the end card stay at 1080x1920.
+import React, { useMemo } from "react";
+import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { ThreeCanvas } from "@remotion/three";
-import { useFrame, useThree } from "@react-three/fiber";
+import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { C, FONT, W, H, clamp01, easeOutBack, prog, rgba, textW } from "./kit/core";
 import { CapEvent, useKitFont } from "./kit/text";
 import { Vignette } from "./kit/world";
 import { EndCard, EndCardProps } from "./kit/endcard";
 import { Callout, CalloutView, Captions } from "./Broll";
-import { Assets, useAssets } from "./people3d/stage";
-import { SCENES } from "./People3D";
 import { SHOTS, Tex } from "./launch3d/shots";
-import { useTex } from "./launch3d/util";
 import { Post } from "./launch3d/look";
-import { CamRig, CamSpec, Cine, Hdri, Key, V3, camAt } from "./explain3d/look";
+import { CamOut, CamRig, CamSpec, Cine, Hdri, Key, V3, camAt } from "./explain3d/look";
 import { MORE_CAM, MORE_SETS, MORE_THINGS } from "./explain3d/more";
-import {
-  ActorSpec, Book, CastView, Clock, Dance, Flight, Lib, Needs, SETS, Screen, Tank, ThingP, Toilet, Trap, actCast, actCrowd, beeFlightPos,
-  makeCast, useCrowd, useLib,
-} from "./explain3d/lib";
+import { Dance, Flight, MeadowSky, danceCam, flightCam, meadow } from "./explain3d/nature";
+import { Trap, cutaway, trapCam } from "./explain3d/machine";
+import { Water, waterCam, waterSet } from "./explain3d/water";
+import { Lib, Needs, SETS, SetDef, ThingP, useLib } from "./explain3d/lib";
 
-type Thing = { kind: string; mode?: string; text?: string; reveal?: number };
+type Thing = { kind: string; mode?: string; text?: string };
 export type E3Shot = {
-  from: number; to: number; kind: "stage" | "rocket" | "p3d";
-  set?: string; cam?: string; framing?: string; actors?: ActorSpec[]; thing?: Thing; crowd?: { n: number; grow?: boolean };
-  rocket?: string; scene?: string; p3cam?: string; badge?: string;
+  from: number; to: number; kind: "stage" | "rocket";
+  set?: string; cam?: string; framing?: string; thing?: Thing; rocket?: string; flash?: number;
 };
 export type Explain3DProps = {
   frames: number; seed: string; accent: string; shots: E3Shot[]; captions: CapEvent[]; callouts: Callout[];
   hook?: { text: string; from: number; to: number }; endcard?: EndCardProps; cap: { y: number; size: number };
-  words: [number, number][]; needs: Needs; ao?: boolean; post?: number; debug?: string;
+  needs: Needs; rs?: number;
 };
 
-const THINGS: Record<string, React.FC<ThingP>> = { toilet: Toilet, trap: Trap, dance: Dance, flight: Flight, clock: Clock, tank: Tank, book: Book, screen: Screen,
-  ...MORE_THINGS };
-// the library's sets: lib.tsx + more.tsx (more.tsx's oldstreet replaces the game-asset one)
-const ALL_SETS = { ...SETS, ...MORE_SETS };
-// subject point (relative to the thing's position) and a comfortable camera distance per acting object
-const THING_CAM: Record<string, { off: V3; dist: number; height: number }> = {
-  toilet: { off: [0, 0.5, 0], dist: 2.2, height: 0.5 }, trap: { off: [0, 0.8, 0], dist: 3.2, height: 0.15 },
-  dance: { off: [0, 0, 0], dist: 1.55, height: 0.05 }, clock: { off: [0, 1.15, 0], dist: 3.6, height: 0.2 },
-  tank: { off: [0, 0.75, 0], dist: 2.6, height: 0.35 }, book: { off: [0, 0.85, 0], dist: 1.5, height: 0.75 },
-  screen: { off: [0, 0, 0], dist: 4.5, height: -0.6 },
-  ...MORE_CAM,
+const THINGS: Record<string, React.FC<ThingP>> = { dance: Dance, flight: Flight, trap: Trap, water: Water, ...MORE_THINGS };
+const ALL_SETS: Record<string, (L: Lib, mode: string) => SetDef> = { ...SETS, ...MORE_SETS, meadow, cutaway, waterworld: waterSet };
+// objects that direct their own camera (the picture is the explanation); every other object uses the planner's move
+const THING_CAMFN: Record<string, (t: number, D: number, mode: string, seed: number) => CamOut> = {
+  dance: danceCam, flight: flightCam, trap: trapCam, water: waterCam,
 };
-// where each acting object stands in each set (otherwise the set's thing slot)
-const THING_AT: Record<string, V3> = { trap: [0, 0, 0], tank: [0, 0, 0] };
 
-const Exposure: React.FC<{ v: number }> = ({ v }) => {
+const Exposure: React.FC<{ v: number; tone: "agx" | "neutral" }> = ({ v, tone }) => {
   const gl = useThree((s) => s.gl);
-  gl.toneMapping = THREE.AgXToneMapping;
+  gl.toneMapping = tone === "neutral" ? THREE.NeutralToneMapping : THREE.AgXToneMapping;
   gl.toneMappingExposure = v;
+  gl.localClippingEnabled = true;
   return null;
 };
 const Bg: React.FC<{ color: string; fog?: [string, number, number]; sky: boolean }> = ({ color, fog, sky }) => {
@@ -65,162 +54,61 @@ const Bg: React.FC<{ color: string; fog?: [string, number, number]; sky: boolean
   return null;
 };
 
-
-// ThreeCanvas renders (advance) when the FRAME changes; assets that finish loading later only commit React, so a still
-// (or the first frame after a canvas mounts) would keep the empty first paint. Advance after every commit of the shot
-// and hold the frame (delayRender) until that first real paint has happened.
-const Advance: React.FC = () => {
-  const advance = useThree((s) => s.advance);
-  const [h] = useState(() => delayRender("explain3d first paint", { timeoutInMilliseconds: 240000 }));
-  const done = useRef(false);
-  useLayoutEffect(() => {
-    advance(performance.now());
-    if (!done.current) { done.current = true; continueRender(h); }
-  });
-  return null;
-};
-
-// debug probe (black-frame hunt): after the frame's render, read back the centre pixel and report what the scene holds
-const Probe: React.FC<{ tag: string }> = ({ tag }) => {
-  const gl = useThree((s) => s.gl);
-  const scene = useThree((s) => s.scene);
-  const camera = useThree((s) => s.camera);
-  useFrame(() => {
-    const ctx = gl.getContext();
-    const px = new Uint8Array(4);
-    gl.setRenderTarget(null);
-    ctx.readPixels(Math.floor(ctx.drawingBufferWidth / 2), Math.floor(ctx.drawingBufferHeight / 2), 1, 1, ctx.RGBA, ctx.UNSIGNED_BYTE, px);
-    let meshes = 0;
-    scene.traverse((o) => { if ((o as THREE.Mesh).isMesh) meshes++; });
-    console.warn(`[probe ${tag}] px=${Array.from(px).join(",")} buf=${ctx.drawingBufferWidth}x${ctx.drawingBufferHeight} meshes=${meshes} ` +
-      `children=${scene.children.length} cam=${camera.position.toArray().map((v) => v.toFixed(2)).join(",")} calls=${gl.info.render.calls} ` +
-      `tris=${gl.info.render.triangles} env=${!!scene.environment} err=${ctx.getError()}`);
-  }, 5);
-  return null;
-};
-const Cube: React.FC = () => (
-  <>
-    <ambientLight intensity={1} />
-    <mesh position={[0, 0, 0]}><boxGeometry args={[2, 2, 2]} /><meshBasicMaterial color="red" /></mesh>
-  </>
-);
-
-const StageShot: React.FC<{ L: Lib; s: E3Shot; f: number; words: [number, number][]; accent: string; ao: boolean; post: number }> = ({ L, s, f, words, accent, ao, post }) => {
-  const set = useMemo(() => (ALL_SETS[s.set ?? "studio"] ?? ALL_SETS.studio)(L), [L, s.set]);
-  const cast = useMemo(() => makeCast(L, s.actors ?? []), [L, s.actors]);
-  const crowd = useCrowd(L, s.crowd?.n ?? 0, s.from % 7);
+const StageShot: React.FC<{ L: Lib; s: E3Shot; f: number; accent: string }> = ({ L, s, f, accent }) => {
+  const thing = s.thing;
+  const mode = thing?.mode ?? "";
+  const set = useMemo(() => (ALL_SETS[s.set ?? "studio"] ?? ALL_SETS.studio)(L, mode), [L, s.set, mode]);
   const t = (f - s.from) / 30;
   const D = Math.max(0.5, (s.to - s.from) / 30);
   const vt = f / 30;
-  const thing = s.thing;
-  const tAt: V3 = thing ? (THING_AT[thing.kind] ?? set.slots.thing) : set.slots.thing;
-  // the lead actor's facing late in the shot (poses are pure functions of time): the camera looks at faces, not backs
-  let leadRy: number | null = null;
-  if (cast.length) {
-    actCast(cast[0], set.slots, D * 0.75, D, words, vt, thing ? tAt : undefined);
-    leadRy = (cast[0].A.group.rotation.y * 180) / Math.PI;
-  }
-  for (const m of cast) actCast(m, set.slots, t, D, words, vt, thing ? tAt : undefined);
-  if (crowd.length) actCrowd(crowd, set.slots.path, t, D, !!s.crowd?.grow);
-  // camera: subject = the acting object, else the first actor (chest height), else the set's subject
-  let at: V3 = set.subject;
-  let dist = set.cam.dist, height = set.cam.height;
-  if (thing && THING_CAM[thing.kind]) {
-    const tc = THING_CAM[thing.kind];
-    at = [tAt[0] + tc.off[0], tAt[1] + tc.off[1], tAt[2] + tc.off[2]];
-    dist = tc.dist; height = tc.height;
-    if (cast.length) {   // keep the person in the frame too: aim between them
-      const p = cast[0].A.group.position;
-      at = [(at[0] + p.x) / 2, Math.max(1.0, (at[1] + 1.25) / 2), (at[2] + p.z) / 2];
-      dist = Math.max(dist, 3.3);
-      if (thing.kind === "screen") { at = [tAt[0], tAt[1] - 0.9, tAt[2]]; dist = 6.2; }
-    }
-  } else if (cast.length) {
-    const p = cast[0].A.group.position;
-    const walking = ["walk", "carry"].includes(cast[0].action);
-    const close = s.framing === "close";
-    at = walking ? [0, 1.15, p.z] : [p.x, close ? 1.45 : 1.25, p.z];
-    if (cast[0].action === "sit") at = [p.x, 0.95, p.z];
-    if (walking) dist = Math.max(dist, 4.5);
-  }
-  // camera azimuth: from the side the lead actor faces (3/4 front; profile for hands-on work at a fixture), kept
-  // within the open side of indoor sets (rooms have no front wall) and within 90 degrees outdoors
-  let az = set.cam.az;
-  if (leadRy !== null && thing?.kind !== "flight") {
-    const off: Record<string, number> = { work: 55, flush: 65, walk: 40, carry: 40, walk_in: 25, sit: 15, point: 30 };
-    const side0 = (s.from / 30) % 2 > 1 ? -1 : 1;
-    let want = leadRy + side0 * (off[cast[0].action] ?? 20);
-    while (want - set.cam.az > 180) want -= 360;
-    while (want - set.cam.az < -180) want += 360;
-    const lim = set.sky ? 90 : 60;
-    az = Math.max(set.cam.az - lim, Math.min(set.cam.az + lim, want));
-  }
-  if (thing?.kind === "flight") {
-    const b = beeFlightPos(t, D, thing.mode === "far");
-    at = [b.x, b.y, b.z];
-    dist = 1.4; height = 0.15;
-  }
-  const k = s.framing === "wide" ? 1.45 : s.framing === "close" ? 0.62 : 1.0;
-  const minPeople = cast.length && !thing ? 2.4 : 0;   // never a face close-up of the low-poly cast
-  const minD = thing && MORE_CAM[thing.kind] ? 0.45 : thing?.kind === "dance" ? 0.75 : 1.7;
-  const spec: CamSpec = { move: s.cam ?? "dolly_in", at, dist: Math.max(minD, minPeople, dist * k), height, az,
-    side: (s.from / 30) % 2 > 1 ? -1 : 1, fov: thing?.kind === "dance" ? 34 : 38 };
-  if (s.cam === "low") spec.height = -0.5;
-  const c = camAt(spec, t / D, vt, s.from);
-  if (cast.length) {
-    const p = cast[0].A.group.position;
-    c.focus = c.pos.distanceTo(new THREE.Vector3(p.x, 1.4, p.z));
+  const at: V3 = set.slots.thing;
+  const fn = thing ? THING_CAMFN[thing.kind] : undefined;
+  let c: CamOut;
+  if (fn) c = fn(t, D, mode, s.from);
+  else {
+    const tc = thing ? MORE_CAM[thing.kind] : undefined;
+    const subj: V3 = tc ? [at[0] + tc.off[0], at[1] + tc.off[1], at[2] + tc.off[2]] : set.subject;
+    const k = s.framing === "wide" ? 1.3 : s.framing === "close" ? 0.8 : 1.0;
+    const spec: CamSpec = { move: s.cam ?? "dolly_in", at: subj, dist: Math.max(0.45, (tc?.dist ?? set.cam.dist) * k * 1.25), height: tc?.height ?? set.cam.height,
+      az: set.cam.az, side: (s.from / 30) % 2 > 1 ? -1 : 1, fov: 38 };
+    c = camAt(spec, t / D, vt, s.from);
   }
   const T = thing ? THINGS[thing.kind] : null;
-  const reveal = thing?.reveal != null ? (thing.reveal - s.from) / 30 : 0;
+  const outdoor = s.set === "meadow";
   return (
     <>
-      <Exposure v={set.exposure} />
+      <Exposure v={set.exposure} tone={set.tone ?? "agx"} />
       <Bg color={set.bg} fog={set.fog} sky={!!set.sky} />
       <Hdri tex={L.hdr[set.hdr] ?? null} intensity={set.env} background={!!set.sky} bgIntensity={set.bgIntensity ?? 0.9} blur={set.bgBlur ?? 0.02} />
       <hemisphereLight args={["#ffffff", "#40362c", 0.15]} />
-      <Key dir={set.key.dir} target={[c.look.x, 0.8, c.look.z]} intensity={set.key.int} color={set.key.color} span={Math.max(4, c.focus * 1.4)} />
+      <Key dir={set.key.dir} target={[c.look.x, outdoor ? 1.8 : c.look.y, outdoor ? 0 : c.look.z]} intensity={set.key.int} color={set.key.color}
+        span={outdoor ? 8 : Math.max(0.8, c.focus * 0.85)} />
       {(set.practicals ?? []).map((p, i) => <pointLight key={i} position={p.pos} color={p.color} intensity={p.int} distance={p.dist} decay={2} />)}
       <primitive object={set.group} />
-      <CastView cast={cast} />
-      <CastView cast={crowd} />
-      {T ? <T L={L} t={t} D={D} mode={thing?.mode ?? ""} at={tAt} accent={accent} vt={vt} reveal={reveal} text={thing?.text ?? ""} /> : null}
+      {outdoor ? <MeadowSky cam={c.pos} set={set} vt={vt} /> : null}
+      {T ? <T L={L} t={t} D={D} mode={mode} at={at} accent={accent} vt={vt} reveal={0} text={thing?.text ?? ""} /> : null}
       <CamRig c={c} />
-      <Cine frame={f} o={{ focus: c.focus, aperture: set.dof ? 0.0022 / set.dof : 0.0022, warm: set.warm ?? 1, ao, level: post }} />
- 
-      <Advance />
+      <Cine frame={f} o={{ focus: c.focus, blur: (set.blur ?? 1) * (set.dof ? 1 / set.dof : 1), warm: set.warm ?? 1, ao: set.ao, sat: set.sat, con: set.con,
+        aoRadius: s.set === "comb" ? 0.05 : s.set === "tabletop" ? 0.1 : 0.3 }} />
     </>
   );
 };
 
-const P3DShot: React.FC<{ A: Assets | null; s: E3Shot; f: number; post: number }> = ({ A, s, f, post }) => {
-  const S = SCENES[s.scene ?? "cafe"];
-  const t = (f - s.from) / 30;
-  const D = (s.to - s.from) / 30;
-  const u = clamp01((f - s.from) / Math.max(1, s.to - s.from - 1));
-  return A && S ? (
-    <>
-      <Exposure v={1.0} />
-      <S A={A} t={t} D={D} cam={s.p3cam ?? ""} u={u} />
-      <Cine frame={f} o={{ focus: 3.0, aperture: 0.0016, warm: 1.2, ao: false, level: post }} />
- 
-      <Advance />
-    </>
-  ) : null;
-};
+// bloom per rocket shot: strong on engine fire, gentle in space so the Moon and Earth stay crisp
+const BLOOM: Record<string, number> = { ignition: 0.5, tower: 0.6, ascent: 0.6, staging: 0.7, orbit: 0.45, translunar: 0.35, lunarorbit: 0.3,
+  lunarcircles: 0.35, earthrise: 0.35, splashdown: 0.45 };
 
-const RocketCanvas: React.FC<{ Shot: React.FC<{ f: number; len: number; tex: Tex }>; f: number; s: E3Shot }> = ({ Shot, f, s }) => {
-  const tex: Tex = {
-    earth: useTex("launch3d/earth_day.jpg"), clouds: useTex("launch3d/earth_clouds.jpg"),
-    moon: useTex("launch3d/moon_color.jpg"), moonH: useTex("launch3d/moon_height.jpg"),
-    patchC: useTex("launch3d/moon_patch_color.jpg"), patchH: useTex("launch3d/moon_patch_height.jpg"),
-  };
+/** A camera shutter: white flash and the photo's frame closing around the picture, on the spoken word. */
+const Shutter: React.FC<{ f: number; at: number; to: number }> = ({ f, at, to }) => {
+  if (f < at || f >= to) return null;
+  const k = f - at, fl = Math.max(0, 1 - k / 7), e = easeOutBack(clamp01(k / 10));
+  const m = 60 + (1 - e) * 200, y0 = 330 + (1 - e) * 160, y1 = 1250 - (1 - e) * 160;
+  const L = 90, c = (x: number, y: number, sx: number, sy: number) => `M${x + sx * L} ${y} L${x} ${y} L${x} ${y + sy * L}`;
   return (
-    <ThreeCanvas width={W} height={H} flat shadows="percentage" gl={{ antialias: true, preserveDrawingBuffer: true }}
-      camera={{ fov: 45, near: 0.3, far: 20000, position: [0, 0, 10] }}>
-      <Shot f={f - s.from} len={s.to - s.from} tex={tex} />
-      <Post frame={f} bloom={0.5} />
-    </ThreeCanvas>
+    <g>
+      <path d={[c(m, y0, 1, 1), c(W - m, y0, -1, 1), c(m, y1, 1, -1), c(W - m, y1, -1, -1)].join(" ")} fill="none" stroke="#fff" strokeWidth={9} strokeLinecap="round" opacity={0.95} />
+      <rect x={0} y={0} width={W} height={H} fill="#fff" opacity={0.85 * fl * fl} />
+    </g>
   );
 };
 
@@ -251,24 +139,34 @@ const Hook: React.FC<{ h: { text: string; from: number; to: number }; f: number;
   );
 };
 
+const rocketTex = (L: Lib): Tex => ({
+  earth: L.img["raw:launch3d/earth_day.jpg"] ?? null, clouds: L.img["raw:launch3d/earth_clouds.jpg"] ?? null,
+  moon: L.img["raw:launch3d/moon_color.jpg"] ?? null, moonH: L.img["raw:launch3d/moon_height.jpg"] ?? null,
+  patchC: L.img["raw:launch3d/moon_patch_color.jpg"] ?? null, patchH: L.img["raw:launch3d/moon_patch_height.jpg"] ?? null,
+});
+
 export const Explain3D: React.FC<Explain3DProps> = (p) => {
   useKitFont();
   const f = useCurrentFrame();
-  const p3 = useAssets();
-  const L = useLib(p3, p.needs);
+  const L = useLib(p.needs);
   const idx = Math.max(0, p.shots.findIndex((s) => f >= s.from && f < s.to));
   const s = p.shots[idx] ?? p.shots[p.shots.length - 1];
   const RocketShot = s.kind === "rocket" ? SHOTS[s.rocket ?? "orbit"] : null;
+  const rs = p.rs ?? 2 / 3;
   const endOn = p.endcard && f >= p.endcard.from;
   return (
     <AbsoluteFill style={{ backgroundColor: "#000" }}>
-      {s.kind === "rocket" && RocketShot ? (
-        <RocketCanvas key={`r${idx}`} Shot={RocketShot} f={f} s={s} />
+      {/* a canvas mounts only when every asset is loaded, so the first paint of a shot is already complete */}
+      {!L ? null : s.kind === "rocket" && RocketShot ? (
+        <ThreeCanvas key={`r${idx}`} width={W} height={H} flat shadows="percentage" dpr={rs} gl={{ antialias: false, preserveDrawingBuffer: true }}
+          camera={{ fov: 45, near: 0.3, far: 20000, position: [0, 0, 10] }}>
+          <RocketShot f={f - s.from} len={s.to - s.from} tex={rocketTex(L)} />
+          <Post frame={f} bloom={BLOOM[s.rocket ?? ""] ?? 0.5} />
+        </ThreeCanvas>
       ) : (
-        <ThreeCanvas key={`s${idx}`} width={W} height={H} shadows="soft" dpr={1} gl={{ antialias: true, preserveDrawingBuffer: true }}
+        <ThreeCanvas key={`s${idx}`} width={W} height={H} shadows="soft" dpr={rs} gl={{ antialias: false, preserveDrawingBuffer: true }}
           camera={{ fov: 38, near: 0.05, far: 900, position: [0, 1.5, 5] }}>
-          {p.debug === "cube" ? <Cube /> : s.kind === "p3d" ? <P3DShot A={p3} s={s} f={f} post={p.post ?? 2} /> : L ? <StageShot L={L} s={s} f={f} words={p.words} accent={p.accent} ao={p.ao !== false} post={p.post ?? 2} /> : null}
-          {p.debug ? <Probe tag={`${p.debug} f${f} ${s.kind} L=${!!L} p3=${!!p3}`} /> : null}
+          <StageShot L={L} s={s} f={f} accent={p.accent} />
         </ThreeCanvas>
       )}
       <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{ position: "absolute", inset: 0 }}>
@@ -283,6 +181,7 @@ export const Explain3D: React.FC<Explain3DProps> = (p) => {
         <rect x={0} y={0} width={W} height={420} fill="url(#e3top)" />
         <rect x={0} y={1150} width={W} height={770} fill="url(#e3bot)" />
         <Vignette strength={0.18} />
+        {s.flash != null && !endOn ? <Shutter f={f} at={s.flash} to={s.to} /> : null}
         {p.hook && !endOn ? <Hook h={p.hook} f={f} accent={p.accent} /> : null}
         {!endOn ? p.callouts.map((c, i) => <CalloutView key={i} c={c} f={f} accent={p.accent} />) : null}
         {!endOn ? <Captions events={p.captions} frame={f} y={p.cap.y} size={p.cap.size} /> : null}

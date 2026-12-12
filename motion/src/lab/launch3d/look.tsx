@@ -4,11 +4,10 @@
 import React, { useMemo } from "react";
 import * as THREE from "three";
 import { useFrame, useThree } from "@react-three/fiber";
-import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
-import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
-import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
+import { CopyShader } from "three/examples/jsm/shaders/CopyShader.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
+import { halfBloom, postTargets, renderTo } from "../explain3d/look";
 import { V3 } from "./util";
 
 // ------------------------------------------------------------------ environment light (PMREM of a gradient sky)
@@ -109,23 +108,23 @@ export const Post: React.FC<{ frame: number; bloom?: number; threshold?: number;
   const camera = useThree((s) => s.camera);
   const size = useThree((s) => s.size);
   const comp = useMemo(() => {
-    const w = size.width, h = size.height;
-    const rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 2 });
-    const c = new EffectComposer(gl, rt);
-    c.setPixelRatio(gl.getPixelRatio());
-    c.setSize(w, h);
-    c.addPass(new RenderPass(scene, camera));
-    const bp = new UnrealBloomPass(new THREE.Vector2(w, h), bloom, 0.6, threshold);
-    c.addPass(bp);
-    const gp = new ShaderPass(GRADE);
-    c.addPass(gp);
-    c.addPass(new OutputPass());
-    return { c, bp, gp };
+    const pr = gl.getPixelRatio();
+    const w = Math.round(size.width * pr), h = Math.round(size.height * pr);
+    const out = new OutputPass();
+    out.renderToScreen = true;
+    return { t: postTargets(w, h, 4), bp: halfBloom(w, h, bloom, 0.6, threshold), cp: new ShaderPass(CopyShader), gp: new ShaderPass(GRADE), out };
   }, [gl, scene, camera, size.width, size.height]); // eslint-disable-line react-hooks/exhaustive-deps
   comp.bp.strength = bloom;
   comp.bp.threshold = threshold;
   comp.gp.uniforms.time.value = frame;
   comp.gp.uniforms.warm.value = warm;
-  useFrame(() => { comp.c.render(); }, 1);
+  useFrame(() => {
+    const { scene: S, a, b } = comp.t;
+    renderTo(gl, scene, camera, S);
+    comp.cp.render(gl, b, S, 0, false);
+    comp.bp.render(gl, a, b, 0, false);          // adds the bloom onto b
+    comp.gp.render(gl, a, b, 0, false);
+    comp.out.render(gl, b, a, 0, false);
+  }, 1);
   return null;
 };

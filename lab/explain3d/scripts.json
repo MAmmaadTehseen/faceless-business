@@ -1,5 +1,5 @@
 {
- "_note": "Checked scripts for the 3D sprint 1 samples (2026-12-11). Sentence 0 is the spoken question hook; every later sentence is supported by a listed fact with its source. 45-65 words each. The last sentence is the channel's follow line.",
+ "_note": "Checked scripts for the 3D samples (round 4, 2026-12-13). Sentence 0 is the spoken question hook; every later sentence is supported by a listed fact with its source. 45-65 words each. The last sentence is the channel's follow line. whereitallbegan and islamheritage are kept as tests of the planner's refusal (people stories and Islamic content are not for 3D).",
  "escapevelocity": {
   "id": "escapevelocity-3d1-apollo8",
   "title": "Apollo 8: The First Humans to Leave Earth Orbit",
@@ -27,28 +27,29 @@
   ]
  },
  "worldinnumbers": {
-  "id": "worldinnumbers-3d1-eight-billion",
-  "title": "When Did the World Reach 8 Billion People?",
-  "hook": "When did we hit 8 billion?",
+  "id": "worldinnumbers-3d4-100-glasses",
+  "title": "How Much of Earth's Water Can We Actually Drink?",
+  "hook": "How much can we drink?",
   "narration": [
-   "When did the world reach eight billion people?",
-   "The United Nations marked the day: November 15, 2022.",
-   "Only eleven years earlier, in 2011, the count had passed seven billion.",
-   "Around 1804, the whole world held about one billion people.",
+   "How much of Earth's water can we actually drink?",
+   "Picture all of it as one hundred glasses.",
+   "About ninety-seven are salt water.",
+   "Only about three are fresh, and two of those are frozen in ice.",
+   "That leaves less than one glass, and most of it is underground.",
    "Follow for one world number every day."
   ],
   "facts": [
    {
-    "claim": "The UN projected the world population would reach 8 billion on 15 November 2022 and marked it as the Day of Eight Billion.",
-    "source": "https://www.un.org/en/dayof8billion"
+    "claim": "About 97.5% of the water on Earth is salt water and 2.5% is fresh water.",
+    "source": "https://en.wikipedia.org/wiki/Water_distribution_on_Earth"
    },
    {
-    "claim": "The UN marked the world population reaching 7 billion on 31 October 2011.",
-    "source": "https://www.un.org/en/development/desa/population/publications/pdf/popfacts/PopFacts_2011-1.pdf"
+    "claim": "Glaciers, ice and snow hold about 1.76% of all water on Earth (about 69% of the fresh water).",
+    "source": "https://en.wikipedia.org/wiki/Water_distribution_on_Earth"
    },
    {
-    "claim": "World population reached about 1 billion around 1804.",
-    "source": "https://www.un.org/en/global-issues/population"
+    "claim": "Fresh groundwater is about 0.76% of all water on Earth (30.1% of the fresh water); rivers and lakes hold far less.",
+    "source": "https://en.wikipedia.org/wiki/Water_distribution_on_Earth"
    }
   ]
  },

@@ -3,7 +3,7 @@
   prep    checked script (lab/explain3d/scripts.json) -> lux-storyteller narration + word timings -> scene plan
           (plan.py, free LunaRoute) -> shot timeline, hook title, callouts on the spoken word, 2-3 word captions,
           end card -> channel sound kit mix (-14 LUFS) -> props.json
-  stills  one half-size still per shot (fast visual check) + stills_sheet.jpg
+  stills  one real frame per second of the whole Short (one browser) + stills_sheet.jpg
   render  one slice of the frames (parallel GitHub jobs): --chunk k --chunks n
   join    concatenate the slices, mux the mix, 1-fps contact sheet
 
@@ -37,28 +37,20 @@ MOTION = REPO / "motion"
 NPX = shutil.which("npx") or "npx"
 FONT = REPO / "assets/fonts/ofl/Poppins-ExtraBold.ttf"
 
-# PBR textures of the historic house kit (motion/src/lab/explain3d/more.tsx house())
-HOUSES = ["plaster", "timber", "roof_tiles", "cobble", "castle_wall", "oak_planks"]
-SET_NEEDS = {
-    "office": (["desk", "laptop", "notepads", "lamp", "chair", "plant", "plant2", "cabinet", "wall_clock"], ["floor_laminate", "wall_beige"], "office"),
-    "home": (["sofa", "coffee_table", "armchair", "bookshelf", "plant", "lamp", "vase"], ["floor_parquet", "wall_beige"], "home"),
-    "bathroom": (["plant2"], [], "home"),
-    "workshop": (["table", "crate", "bookshelf", "jug", "lantern", "bowl"], ["floor_oldwood", "wall_beige"], "oldroom"),
-    "street": (["street_lamp"], ["ground_asphalt", "floor_concrete", "wall_brick"], "street"),
-    "oldstreet": (["barrel", "crate", "lantern"], HOUSES, "courtyard"),
-    "nature": (["fern", "shrub"], ["ground_grass"], "nature"),
-    "courtyard": (["brass_pot", "lantern", "plant", "plant2", "vase"], ["floor_sandstone", "wall_sandstone"], "courtyard"),
-    "hall": (["plant2"], ["floor_concrete", "wall_beige", "wood_table"], "office"),
-    "comb": ([], [], "home"),
-    "studio": ([], [], "lab"),
-    "tabletop": ([], ["wood_table"], "home"),
-    "bakery": (["croissant", "buns", "oil_lamp", "barrel", "crate"], ["oak_planks", "plaster", "timber"], "oldroom"),
-    "market": (["croissant", "buns", "barrel", "crate"], HOUSES, "courtyard"),
-    "citywall": (["lantern"], HOUSES, "nature"),
-    "paris": (["croissant", "street_lamp"], HOUSES, "street"),
-    "cafe": (["chair", "plant", "plant2", "tea_set"], ["floor_parquet", "wall_beige"], "home"),
-}
-THING_NEEDS = {"clock": ["elephant"], "book": ["table"], "bulb": ["bulb"], "food": ["croissant", "buns"]}
+# set -> (models, PBR textures, HDRI); acting object -> extra models; rocket shots -> NASA images (raw: linearised in the shader)
+SET_NEEDS = {"meadow": ([], [], "nature"), "comb": ([], [], "home"), "cutaway": ([], [], "home"), "waterworld": ([], [], "lab"),
+             "tabletop": ([], ["wood_table"], "home"), "studio": ([], [], "lab"),
+             "workshop": (["table", "crate", "bookshelf", "jug", "lantern", "bowl"], ["floor_oldwood", "wall_beige"], "oldroom")}
+THING_NEEDS = {"bulb": ["bulb"]}
+EARTH = "launch3d/earth_day.jpg"
+NASA = [f"raw:launch3d/{k}.jpg" for k in ("earth_day", "earth_clouds", "moon_color", "moon_height", "moon_patch_color", "moon_patch_height")]
+FOLEY_SET = {"meadow": "nature", "cutaway": "bathroom", "waterworld": "bathroom"}
+# relative render cost per shot (seconds per frame on a runner, measured; used only to cut equal slices)
+COST = {"default": 1.0}
+try:
+    COST.update(json.loads((HERE / "cost.json").read_text()))
+except FileNotFoundError:
+    pass
 
 
 def sh(cmd, cwd=None, timeout=7200) -> float:
@@ -104,15 +96,22 @@ def prep(channel: str, out: Path, use_llm: bool) -> None:
     sentences = script["narration"]
     nw = len(" ".join(sentences).split())
     assert 45 <= nw <= 65, f"{channel}: {nw} words (45-65)"
-    v24, timings = voice(sentences, channel, out)
-    lead_in = 0.3
-    v24 = np.concatenate([np.zeros(int(lead_in * audio.TTS_RATE), np.float32), v24])
-    for t in timings:
-        t["start"] += lead_in
-        t["end"] += lead_in
-        for w in t["words"]:
-            w["start"] = round(w["start"] + lead_in, 3)
-            w["end"] = round(w["end"] + lead_in, 3)
+    old = out / "voice_in"                              # the narration of an earlier prep run: reused when the text is the same
+    if (old / "voice24.wav").exists() and [t["text"] for t in json.loads((old / "timings.json").read_text())] == sentences:
+        import soundfile as sf
+        v24, _ = sf.read(old / "voice24.wav", dtype="float32")
+        timings = json.loads((old / "timings.json").read_text())
+        shutil.copyfile(old / "voice_model.txt", out / "voice_model.txt")
+    else:
+        v24, timings = voice(sentences, channel, out)
+        lead_in = 0.3
+        v24 = np.concatenate([np.zeros(int(lead_in * audio.TTS_RATE), np.float32), v24])
+        for t in timings:
+            t["start"] += lead_in
+            t["end"] += lead_in
+            for w in t["words"]:
+                w["start"] = round(w["start"] + lead_in, 3)
+                w["end"] = round(w["end"] + lead_in, 3)
     speech_end = timings[-1]["end"]
     total = speech_end + 1.6                            # end card holds after the last word
     N = int(math.ceil(total * FPS))
@@ -121,13 +120,15 @@ def prep(channel: str, out: Path, use_llm: bool) -> None:
     pl = planner.plan(script, channel, out, use_llm)
     props, shots, callouts = timeline(script, channel, timings, pl, N)
     ln = mix_sound(shots, callouts, total, channel, v24, out / "mix.wav")
+    import soundfile as sf
+    sf.write(out / "voice24.wav", v24, audio.TTS_RATE)  # mix() removes its own copy; the contract job and later runs read this one
     (out / "props.json").write_text(json.dumps(props))
     (out / "timings.json").write_text(json.dumps(timings, indent=1))
     rep = {"channel": channel, "title": script["title"], "words": nw, "seconds": round(N / FPS, 2), "frames": N, "lufs": ln["I"],
            "voice": (out / "voice_model.txt").read_text() if (out / "voice_model.txt").exists() else "?",
            "sound_kit": str(soundkit.kit_dir(channel)), "planner": pl["planner"], "plan_sources": [b["source"] for b in pl["beats"]],
-           "plan_rejected": len(pl["rejected"]), "plan_error": pl.get("error"),
-           "shots": [{k: x.get(k) for k in ("kind", "set", "scene", "rocket", "cam", "thing", "actors", "crowd", "shows", "from", "to")} for x in shots],
+           "plan_rejected": len(pl["rejected"]), "plan_error": pl.get("error"), "plan_missing": pl.get("missing"),
+           "shots": [{k: x.get(k) for k in ("name", "kind", "set", "rocket", "cam", "thing", "shows", "label", "from", "to")} for x in shots],
            "prep_s": round(time.time() - t0, 1)}
     (out / "report.json").write_text(json.dumps(rep, indent=1))
     print(json.dumps(rep, indent=1))
@@ -152,15 +153,23 @@ def timeline(script: dict, channel: str, timings: list[dict], pl: dict, N: int, 
         for j, sh_ in enumerate(b["shots"]):
             x = json.loads(json.dumps(sh_))
             x["from"], x["to"] = bounds[j], bounds[j + 1]
-            th = x.get("thing")
-            if th and th.get("word"):
-                th["reveal"] = word_frame(timings[b["beat"]], th["word"]) or x["from"]
+            if x.get("rocket") == "earthrise":           # "photographed": the shutter closes on the word
+                f = word_frame(timings[b["beat"]], "photograph")
+                if f is not None and x["from"] <= f < x["to"] - 20:
+                    x["flash"] = f
             if x.get("label"):
                 f = word_frame(timings[b["beat"]], x["label_word"])
                 if f is not None:
                     callouts.append({"t": x["label"], "from": f, "to": min(f + 60, int(timings[b["beat"]]["end"] * FPS) + 12)})
             shots.append(x)
     shots = [x for x in shots if x["to"] > x["from"]]
+    merged: list[dict] = []
+    for x in shots:                                     # the same shot twice in a row plays on instead of restarting
+        if merged and merged[-1]["name"] == x["name"] and x["kind"] == "rocket":
+            merged[-1]["to"] = x["to"]
+        else:
+            merged.append(x)
+    shots = merged
     events = audio.caption_events(timings, max_words=3)
     hook_to = min(int((timings[0]["end"] + 0.35) * FPS), int(2.8 * FPS))
     hook = {"text": script["hook"], "from": 0, "to": max(hook_to, 60)}
@@ -173,21 +182,21 @@ def timeline(script: dict, channel: str, timings: list[dict], pl: dict, N: int, 
     speech_end = timings[-1]["end"]
     e0 = max(int(speech_end * FPS) - int(0.4 * FPS), N - int(endcard.SECONDS * FPS))
     ec = endcard.layout(channel, endcard.default_question(channel), e0, N)
-    models, tex, hdr = set(), set(), set()
+    models, tex, hdr, img = set(), set(), set(), set()
     for x in shots:
-        if x["kind"] != "stage":
+        if x["kind"] == "rocket":
+            img |= set(NASA)
             continue
         m_, t_, h = SET_NEEDS[x["set"]]
+        th = x.get("thing") or {}
         models |= set(m_); tex |= set(t_); hdr.add(h)
-        models |= set(THING_NEEDS.get((x.get("thing") or {}).get("kind", ""), []))
-        if any(a["action"] == "carry" for a in x.get("actors", [])):
-            models.add("box")
+        models |= set(THING_NEEDS.get(th.get("kind", ""), []))
+        if th.get("kind") == "globe" or th.get("mode") == "pour":
+            img.add(EARTH)
     if accent is None:
         accent = json.loads((LAB / "assets/endcard.json").read_text())[channel]["accent"]
-    words = [[w["start"], w["end"]] for t in timings for w in t["words"]]
     props = {"frames": N, "seed": script["id"], "accent": accent, "shots": shots, "captions": events, "callouts": callouts, "hook": hook,
-             "endcard": ec, "cap": {"y": 1340, "size": 80}, "words": words,
-             "needs": {"models": sorted(models), "tex": sorted(tex), "hdr": sorted(hdr)}}
+             "endcard": ec, "cap": {"y": 1340, "size": 80}, "needs": {"models": sorted(models), "tex": sorted(tex), "hdr": sorted(hdr), "img": sorted(img)}}
     return props, shots, callouts
 
 
@@ -196,10 +205,10 @@ def mix_sound(shots: list, callouts: list, total: float, channel: str, v24, path
     import soundkit
     cues = [{"kind": "whoosh", "t": x["from"] / FPS, "level": -20.0, "seed": j} for j, x in enumerate(shots[1:])]
     cues += [{"kind": "hit", "t": c["from"] / FPS, "level": -19.0} for c in callouts]
-    cues += [{"kind": "hit", "t": x["thing"]["reveal"] / FPS, "level": -19.0} for x in shots if (x.get("thing") or {}).get("reveal")]
+    cues += [{"kind": "hit", "t": x["flash"] / FPS, "level": -17.0} for x in shots if x.get("flash")]
     for x in shots:
-        sets = {x.get("set") or ("space" if x["kind"] == "rocket" else x.get("scene", ""))}
-        acts = {a["action"] for a in x.get("actors", [])} | ({"walk"} if x.get("crowd") else set())
+        sets = {"space"} if x["kind"] == "rocket" else {FOLEY_SET.get(x["set"], x["set"])}
+        acts = {"flush"} if (x.get("thing") or {}).get("mode") in ("flush", "pour", "hundred") else set()
         cues.append({"kind": "scene", "t": x["from"] / FPS, "dur": (x["to"] - x["from"]) / FPS, "actions": sorted(acts), "sets": sorted(sets)})
     os.environ.setdefault("EXPLAIN_SOUNDKIT", str(HERE / "sound"))
     sfx = soundkit.track(cues, total, channel, audio.sfx_track)
@@ -221,59 +230,46 @@ def bundle(out: Path) -> Path:
     return b
 
 
-def stills(out: Path) -> None:
+def stills(out: Path, fps: float = 1.0) -> None:
+    """A fast preview: one real frame per second of the whole Short (one browser), as a labelled sheet."""
     from PIL import Image, ImageDraw
     props = json.loads((out / "props.json").read_text())
     b = bundle(out)
-    gl = os.environ.get("REMOTION_GL", "swangle")
     (out / "stills").mkdir(exist_ok=True)
-    times = []
-    for i, s in enumerate(props["shots"]):
-        fr = s["from"] + int((s["to"] - s["from"]) * 0.6)
-        try:
-            dt = sh([NPX, "remotion", "still", b, "Explain3D", out / "stills" / f"{i:02d}.jpg", f"--props={out / 'props.json'}",
-                     f"--frame={fr}", f"--gl={gl}", "--scale=0.5", "--timeout=300000", "--log=error", "--image-format=jpeg"], cwd=MOTION, timeout=900)
-            times.append(round(dt, 1))
-        except subprocess.CalledProcessError as e:
-            print(f"still {i} failed: {e}", flush=True)
-            times.append(None)
-    ims = sorted((out / "stills").glob("*.jpg"))
-    if ims:
-        tw, th = 270, 480
-        cols = min(6, len(ims))
-        sheet = Image.new("RGB", (tw * cols, (th + 34) * math.ceil(len(ims) / cols)), (12, 12, 16))
-        dr = ImageDraw.Draw(sheet)
-        for i, p in enumerate(ims):
-            x, y = (i % cols) * tw, (i // cols) * (th + 34)
-            sheet.paste(Image.open(p).convert("RGB").resize((tw, th)), (x, y + 34))
-            s = props["shots"][int(p.stem)]
-            dr.text((x + 6, y + 8), f"{p.stem} {s.get('set') or s.get('rocket') or s.get('scene')} {(s.get('thing') or {}).get('kind', '')}", fill=(230, 230, 230))
-        sheet.save(out / "stills_sheet.jpg", quality=88)
-    (out / "stills_times.json").write_text(json.dumps(times))
-    # debug variants of shot 0: post level 0/1/2 and AO off, with the browser console captured
-    if os.environ.get("STILL_VARIANTS"):
-        p3i = next((i for i, x in enumerate(props["shots"]) if x["kind"] == "p3d"), None)
-        variants = [("post0", {"post": 0, "debug": "post0"}, 0), ("post2", {"post": 2, "debug": "post2"}, 0)]
-        if p3i is not None:
-            variants += [("p3d_post0", {"post": 0, "debug": "p3d0"}, p3i), ("p3d_post2", {"post": 2, "debug": "p3d2"}, p3i)]
-        for name, patch, si in variants:
-            s = props["shots"][si]
-            fr = s["from"] + int((s["to"] - s["from"]) * 0.6)
-            pp = out / f"props_{name}.json"
-            pp.write_text(json.dumps({**props, **patch}))
-            r = subprocess.run([NPX, "remotion", "still", str(b), "Explain3D", str(out / "stills" / f"v_{name}.jpg"), f"--props={pp}",
-                                f"--frame={fr}", f"--gl={gl}", "--scale=0.5", "--timeout=300000", "--log=verbose", "--image-format=jpeg"],
-                               cwd=MOTION, capture_output=True, text=True, timeout=900)
-            lines = [x for x in (r.stdout + r.stderr).splitlines() if re.search(r"probe|rror|WebGL|GL_|shader|warn|exception", x, re.I)]
-            print(f"--- variant {name} exit {r.returncode}", *lines[:40], sep="\n", flush=True)
+    N = props["frames"]
+    frames = [int((k + 0.5) * FPS / fps) for k in range(int(N / FPS * fps)) if int((k + 0.5) * FPS / fps) < N]
+    (out / "frames.json").write_text(json.dumps(frames))
+    sh(["node", HERE / "stills.mjs", MOTION, b, out / "props.json", out / "frames.json", out / "stills"], cwd=MOTION)
+    tw, th, cols = 324, 576, 6
+    sheet = Image.new("RGB", (tw * cols, (th + 30) * math.ceil(len(frames) / cols)), (12, 12, 16))
+    dr = ImageDraw.Draw(sheet)
+    for i, fr in enumerate(frames):
+        p = out / "stills" / f"{fr:05d}.jpg"
+        if not p.exists():
+            continue
+        x, y = (i % cols) * tw, (i // cols) * (th + 30)
+        sheet.paste(Image.open(p).convert("RGB").resize((tw, th)), (x, y + 30))
+        s = next((q for q in props["shots"] if q["from"] <= fr < q["to"]), props["shots"][-1])
+        dr.text((x + 6, y + 8), f"{fr / FPS:.1f}s {s['name']}", fill=(230, 230, 230))
+    sheet.save(out / "stills_sheet.jpg", quality=90)
+
+
+def slices(props: dict, chunks: int) -> list[tuple[int, int]]:
+    """Frame ranges of about equal render cost."""
+    c = np.ones(props["frames"])
+    for x in props["shots"]:
+        c[x["from"]:x["to"]] = COST.get(x["name"], COST["default"])
+    cum = np.concatenate([[0], np.cumsum(c)])
+    cuts = [int(np.searchsorted(cum, cum[-1] * k / chunks)) for k in range(chunks + 1)]
+    cuts[0], cuts[-1] = 0, props["frames"]
+    return [(cuts[k], cuts[k + 1] - 1) for k in range(chunks)]
 
 
 def render(out: Path, chunk: int, chunks: int, conc: int) -> None:
     props = json.loads((out / "props.json").read_text())
-    N = props["frames"]
     b = bundle(out)
     gl = os.environ.get("REMOTION_GL", "swangle")
-    f0, f1 = N * chunk // chunks, N * (chunk + 1) // chunks - 1
+    f0, f1 = slices(props, chunks)[chunk]
     tr = time.time()
     sh([NPX, "remotion", "render", b, "Explain3D", out / f"chunk_{chunk}.mp4", f"--props={out / 'props.json'}", f"--gl={gl}",
         f"--frames={f0}-{f1}", f"--concurrency={conc}", "--codec=h264", "--crf=17", "--pixel-format=yuv420p", "--timeout=300000",
