@@ -3,6 +3,8 @@
 // height; the head plate and captions sit on top). u = night amount 0 (day) .. 0.5 (sunset) .. 1 (night).
 import React from "react";
 import { mix, rand, rgba } from "../kit/core";
+import { SETS3, Set3 } from "./sets3";
+import { CLOSEUPS, CloseupView } from "./closeups";
 import { Control, Courtyard, Foreground, Kitchen, Library, Moon } from "./sets2";
 
 export const SETS = ["office", "street", "home", "factory", "classroom", "nature", "station", "kitchen", "control", "library", "courtyard"] as const;
@@ -108,9 +110,14 @@ const Plant: React.FC<{ x: number; y: number; t: number; k?: number }> = ({ x, y
 );
 
 // -------------------------------------------------------------------------------------------- the sets
-type SetArgs = { kind: string; id: string; w: number; u: number; t: number; seed: string; accent: string; wallTint?: string };
+type SetArgs = { kind: string; id: string; w: number; u: number; t: number; seed: string; accent: string; wallTint?: string; text?: string; dur?: number; top?: number };
 
-export const SetView: React.FC<SetArgs> = (a) => (
+export const SetView: React.FC<SetArgs> = (a) => (CLOSEUPS as readonly string[]).includes(a.kind) ? (
+  <CloseupView kind={a.kind} id={a.id} w={a.w} t={a.t} dur={a.dur ?? 3} top={a.top ?? 480} text={a.text} seed={a.seed} accent={a.accent} />
+) : SETS3.has(a.kind) ? (
+  <Set3 kind={a.kind} w={a.w} u={a.u} t={a.t} seed={a.seed} accent={a.accent} text={a.text}
+    sky={<Sky id={`s3${a.id}`} x={-200} y={0} w={a.w + 400} h={1200} u={a.u} t={a.t} seed={a.seed} />} />
+) : (
   <g>
     <SetBack {...a} />
     <Foreground kind={a.kind} w={a.w} u={a.u} t={a.t} seed={a.seed} accent={a.accent} />

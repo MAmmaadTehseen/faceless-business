@@ -8,11 +8,11 @@ import { SetView } from "./sets";
 import { Bed, Boxes, Bricks, Bulb, Calendar, Car, Chair, Chart, Coins, Desk, Door, Fire, Fountain, Rocket, Screen, Shelf, Table, Thermometer, Train, WallClock, Worktop } from "./props";
 
 export type ActorP = { id: string; look: Look; action: string; x: number; x2?: number; face: 1 | -1; s: number; ground: number; delay?: number;
-  seat?: "chair" | "sofa" | "none"; desk?: "computer" | "paper" | "none"; extra?: boolean;
+  seat?: "chair" | "sofa" | "none"; desk?: "computer" | "paper" | "none"; extra?: boolean; sign?: string;
   // round 4 lip sync: the narration word intervals (scene seconds) when this actor is the speaker
   talk?: [number, number][] };
 export type PropP = { kind: string; x: number; y: number; mode?: string; k?: number; items?: string[]; col?: string; dir?: number; trend?: string; z?: "back" | "front"; from?: number; to?: number };
-export type PanelP = { set: string; x: number; w: number; label?: string; labelSize?: number; labelX?: number; labelY?: number; actors: ActorP[]; props: PropP[]; wall?: string };
+export type PanelP = { set: string; x: number; w: number; label?: string; labelSize?: number; labelX?: number; labelY?: number; actors: ActorP[]; props: PropP[]; wall?: string; text?: string; top?: number; labelFill?: string };
 export type SceneP = { from: number; to: number; u0: number; u1: number; panels: PanelP[]; camera: string; focus: [number, number]; seed: string; divTop?: number };
 export type ActingP = { scenes: SceneP[]; fade?: number };
 
@@ -49,6 +49,7 @@ const ActorView: React.FC<{ a: ActorP; t: number; accent: string; u: number }> =
   } else if (["talk", "point", "call", "point_up"].includes(action)) {
     pose.mouth = 0;   // not the speaker: the mouth stays closed (nobody mouths words they are not saying)
   }
+  if (a.sign) pose.sign = a.sign;
   const seated = SEATED.has(a.action);
   const cook = a.action === "chop" || a.action === "stir";
   const cref = cook ? joints(a.look, poseFor(a.action, 0, 0)) : null;
@@ -103,11 +104,11 @@ const PropView: React.FC<{ p: PropP; t: number; dur: number; w: number; accent: 
 const camera = (kind: string, u: number): { k: number; dx: number; dy: number } => {
   const e = u * u * (3 - 2 * u);
   switch (kind) {
-    case "push_in": return { k: 1 + 0.1 * e, dx: 0, dy: 0 };
-    case "pull_out": return { k: 1.12 - 0.12 * e, dx: 0, dy: 0 };
-    case "pan_left": return { k: 1.08, dx: 50 - 100 * e, dy: 0 };
-    case "pan_right": return { k: 1.08, dx: -50 + 100 * e, dy: 0 };
-    case "tilt_down": return { k: 1.06, dx: 0, dy: 40 - 60 * e };
+    case "push_in": return { k: 1 + 0.06 * e, dx: 0, dy: 0 };
+    case "pull_out": return { k: 1.06 - 0.06 * e, dx: 0, dy: 0 };
+    case "pan_left": return { k: 1.05, dx: 26 - 52 * e, dy: 0 };
+    case "pan_right": return { k: 1.05, dx: -26 + 52 * e, dy: 0 };
+    case "tilt_down": return { k: 1.05, dx: 0, dy: 40 - 40 * e };
     default: return { k: 1.03 + 0.02 * Math.sin(u * Math.PI), dx: 0, dy: 0 };
   }
 };
@@ -124,7 +125,7 @@ const PanelView: React.FC<{ pn: PanelP; sc: SceneP; f: number; accent: string; i
       <defs><clipPath id={`pc-${id}`}><rect x={pn.x} y={0} width={pn.w} height={1920} /></clipPath></defs>
       <g clipPath={`url(#pc-${id})`}>
         <g transform={`translate(${pn.x} 0)`}>
-          <SetView kind={pn.set} id={id} w={pn.w} u={u} t={t} seed={`${sc.seed}-${idx}`} accent={accent} wallTint={pn.wall} />
+          <SetView kind={pn.set} id={id} w={pn.w} u={u} t={t} seed={`${sc.seed}-${idx}`} accent={accent} wallTint={pn.wall} text={pn.text} dur={dur} top={pn.top} />
           {back.map((p, i) => <PropView key={`b${i}`} p={p} t={t} dur={dur} w={pn.w} accent={accent} u={u} seed={i} />)}
           {actors.map((a) => <ActorView key={a.id} a={a} t={t} accent={accent} u={u} />)}
           {front.map((p, i) => <PropView key={`f${i}`} p={p} t={t} dur={dur} w={pn.w} accent={accent} u={u} seed={i} />)}
@@ -156,7 +157,7 @@ const SplitChrome: React.FC<{ sc: SceneP; f: number; accent: string; accent2: st
         const size = pn.labelSize ?? 50, w = pn.label.length * size * 0.68 + 48, cx = pn.labelX ?? pn.x + pn.w / 2, x = cx - w / 2, y = pn.labelY ?? 900;
         return (
           <g key={`l${i}`} opacity={a} transform={`translate(0 ${(1 - a) * 20})`}>
-            <rect x={x} y={y - size} width={w} height={size * 1.4} rx={size * 0.7} fill={i === 0 ? accent : accent2} stroke="#0B1220" strokeWidth={6} />
+            <rect x={x} y={y - size} width={w} height={size * 1.4} rx={size * 0.7} fill={pn.labelFill ?? (i === 0 ? accent : accent2)} stroke="#0B1220" strokeWidth={6} />
             <text x={cx} y={y + size * 0.2} textAnchor="middle" fontFamily="Poppins ExtraBold" fontWeight={800} fontSize={size} fill="#0B1220">{pn.label}</text>
           </g>
         );

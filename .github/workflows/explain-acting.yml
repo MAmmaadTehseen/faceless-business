@@ -10,7 +10,7 @@ run-name: explain acting ${{ inputs.mode }} ${{ github.run_id }}
 on:
   workflow_dispatch:
     inputs:
-      mode: { description: "fresh | rerender", default: fresh, type: string }
+      mode: { description: "fresh | rerender | preview (stills only, no voice)", default: fresh, type: string }
       channels: { description: "comma list (empty = all six)", default: "", type: string }
       replan: { description: "rerender: plan the scenes again (true) or keep the saved plan (false)", default: "true", type: string }
       free: { description: "route Anthropic steps to LunaRoute (true) or use the production config (false)", default: "true", type: string }
@@ -36,7 +36,7 @@ jobs:
           - { channel: howitworksdrawn, topic: "Why cutting an onion makes you cry: the gas syn-propanethial-S-oxide that stings your eyes" }
           - { channel: hiddenpowers, topic: "Phantom vibration: feeling your phone buzz in your pocket when it did not" }
           - { channel: whereitallbegan, topic: "The origin of the word OK: a joke abbreviation in an 1839 Boston newspaper" }
-          - { channel: islamheritage, topic: "Al-Qarawiyyin in Fez, founded in 859, the oldest existing university still operating" }
+          - { channel: islamheritage, topic: "Al-Qarawiyyin in Fez: begun as a mosque in 859, a university since 1963" }
     env:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       LUNAROUTE_API_KEY: ${{ secrets.LUNAROUTE_API_KEY }}
@@ -92,10 +92,11 @@ jobs:
         if: steps.want.outputs.go == '1'
         run: |
           pip install -r requirements.txt
+          if [ "${{ inputs.mode }}" = preview ]; then pip install soundfile fonttools scipy num2words; exit 0; fi
           pip install torch --index-url https://download.pytorch.org/whl/cpu
           pip install kokoro soundfile fonttools faster-whisper num2words scipy
       - name: LuxTTS narrator in its own venv (falls back to Kokoro if this fails)
-        if: steps.want.outputs.go == '1'
+        if: steps.want.outputs.go == '1' && inputs.mode != 'preview'
         continue-on-error: true
         run: |
           git clone --depth 1 https://github.com/ysharma3501/LuxTTS /tmp/LuxTTS
@@ -139,8 +140,16 @@ jobs:
           mkdir -p "$o"
           t0=$(date +%s)
           if [ "${{ inputs.mode }}" = rerender ] && [ -f "lab/explain/$RID.json" ]; then
-            if [ "${{ inputs.replan }}" = true ]; then python lab/explain/acting.py "$RID" --max-usd 0.05 || echo "replan failed, keeping the saved plan"; fi
-            python lab/explain/build.py "$RID" all; echo "build exit $?"
+            # facts checked again, all rules, build, checks and the judge; a plan marked "directed" is kept
+            if [ "${{ inputs.replan }}" = true ]; then python - "$RID" <<'PY'
+          import json, sys
+          p = f"lab/explain/{sys.argv[1]}.json"; d = json.load(open(p)); d.pop("directed", None); json.dump(d, open(p, "w"), indent=1, ensure_ascii=False)
+          PY
+            fi
+            python lab/explain/daily.py --data --id "$RID" --max-usd 0.60
+            echo "daily exit $? (1 = did not pass checks/judge; still a sample)"
+          elif [ "${{ inputs.mode }}" = preview ]; then
+            python lab/explain/build.py "$RID" preview; echo "preview exit $?"
           else
             python lab/explain/daily.py --channel "$CH" --id "$RID" --topic "$TOPIC" --max-usd 0.60
             echo "daily exit $? (1 = did not pass checks/judge; still a sample)"
@@ -161,6 +170,7 @@ jobs:
           path: |
             lab/out/explain-act4-*/final.mp4
             lab/out/explain-act4-*/frame0.png
+            lab/out/explain-act4-*/preview.jpg
             lab/out/explain-act4-*/sheet.jpg
             lab/out/explain-act4-*/sheet2.jpg
             lab/out/explain-act4-*/frames/

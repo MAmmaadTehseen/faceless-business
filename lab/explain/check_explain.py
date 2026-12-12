@@ -54,7 +54,8 @@ def run(sp, out: Path) -> dict:
     ok("wpm_150-200", 150 <= stats["wpm_all"] <= 200, stats["wpm_all"])
     ok("max_pause_<=0.6s", stats["max_pause_excl_verdict_gap"] <= 0.6, stats["max_pause_excl_verdict_gap"])
     lo, hi = eb.length_mode(sp.cfg)["seconds"]   # growth sprint A: 15-28 s; story channels 60-90 s
-    ok(f"length_{lo}-{hi}s", lo <= stats["seconds"] <= hi, stats["seconds"])
+    hi = eb.length_mode(sp.cfg).get("max", hi)   # acting Shorts aim at 18-35 s and fail above 40 s
+    ok(f"length_{lo}-{hi:g}s", lo <= stats["seconds"] <= hi, stats["seconds"])
     ok("hook_said_<=4s", stats["hook_end_s"] <= 4.0, stats["hook_end_s"])
     ok("every_beat_>=1.6s", min(stats["beat_seconds"]) >= 1.6, stats["beat_seconds"])
     ok("layout_no_errors", not stats["layout_errors"], stats["layout_errors"][:4])

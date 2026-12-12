@@ -223,7 +223,8 @@ def get_facts(cli, key, text, topic, strict, objections=None, prev=None) -> dict
          "plain sentence with a concrete number, size or date; source_name = a reliable named source (encyclopaedia, "
          "museum, university, official statistics, UNESCO, NASA); source_url = the exact page on that source that states "
          "it (prefer an English Wikipedia or Britannica article URL that really exists). Only settled facts that any "
-         "encyclopaedia agrees on; round numbers the way the source does." + extra)
+         "encyclopaedia agrees on; round numbers the way the source does. Avoid superlatives and records (largest, oldest, most powerful, "
+         "still the record): they go stale; if one is essential, state the year it was true inside the fact." + extra)
     if objections:
         p += ("\n\nYour last facts were:\n" + json.dumps(prev, ensure_ascii=False) + "\nFact checkers objected:\n" +
               json.dumps(objections, ensure_ascii=False) + "\nRemove or correct every doubted fact; keep only what is certain.")
@@ -236,6 +237,31 @@ def get_facts(cli, key, text, topic, strict, objections=None, prev=None) -> dict
             e.append("at least 2 facts must give a measured quantity (size, speed, count, distance, %), not only a year")
         return e
     return cli.json_step("facts", p, FACTS_SCHEMA, max_tokens=3000, check=fcheck)
+
+
+# superlatives and records go stale: "Saturn V is the most powerful rocket NASA ever flew" (SLS passed it in 2022) and
+# "Apollo 13 still holds the distance record" (Artemis II passed it on 6 April 2026) both reached a sample
+SUPERLATIVE = re.compile(r"\b(?:the|world'?s|its|ever|still|is|was)\s+(?:\w+\s+)?(?:most\s+\w+|largest|biggest|smallest|oldest|newest|fastest|slowest|farthest|furthest|"
+                         r"tallest|longest|shortest|deepest|heaviest|hottest|coldest|highest|lowest|strongest|brightest|richest|busiest)\b|"
+                         r"\brecord[- ](?:holder|breaking|high|low)\b|\b(?:holds?|held|set|still)\s+(?:the|a)\s+(?:\w+\s+)?record\b|\bnever been (?:beaten|matched|passed)\b|"
+                         r"\bthan any(?: other)?\b|\bthe only \w+", re.I)
+DATED = re.compile(r"\b(?:1[0-9]|20)\d\d\b")
+
+
+def superlative_errors(d: dict) -> list[str]:
+    """A superlative or record on screen, in the title or spoken needs a year in the same sentence, or it goes."""
+    texts = [(k, d.get(k) or "") for k in ("hook_title", "title")] + [("description", (d.get("description") or "").split("\n\nSources:")[0])]
+    for i, b in enumerate(d.get("beats") or []):
+        v = b.get("visual") or {}
+        texts.append((f"beat {i + 1}", b.get("say", "")))
+        texts += [(f"beat {i + 1} card", f"{v[k]} {v.get('year', '')}") for k in ("text", "label", "claim", "unit") if isinstance(v.get(k), str)]
+    errs = []
+    for where, t in texts:
+        for sent in re.split(r"(?<=[.?!])\s+", t):
+            m = SUPERLATIVE.search(sent)
+            if m and not DATED.search(sent):
+                errs.append(f"{where}: {m.group(0)!r} is a superlative/record with no date; records go stale: give the year it was true, or drop the claim")
+    return errs
 
 
 def check_facts(cli, topic, facts, rules, result) -> list[dict]:
@@ -256,6 +282,10 @@ def check_facts(cli, topic, facts, rules, result) -> list[dict]:
             "For each numbered fact answer agree=true only if it is correct as stated, settled (no serious dispute) and "
             "fairly attributed to that kind of source (Wikipedia, Britannica and official statistics count as reliable); numbers must "
             "match the established figure (rounding is fine); a claim that mixes two definitions (land vs total area) is wrong. "
+            f"Today is {time.strftime('%d %B %Y', time.gmtime())}. Superlatives and records ('most powerful', 'farthest', 'largest', 'oldest', 'still the "
+            "record', 'the only') go stale: agree=false unless the fact itself gives the date it was true or you are certain it holds today "
+            "(Saturn V is no longer NASA's most powerful rocket: SLS passed it in 2022; Apollo 13 no longer holds the crewed distance record: "
+            "Artemis II passed it on 6 April 2026). "
             "If unsure, agree=false. Short note.\n" + "\n".join(lines)), VSCHEMA, max_tokens=5000 if step == "verify2" else 3000)["items"]
         if sorted(x["n"] for x in items) != list(range(1, len(facts) + 1)):
             raise StepFailed(f"{step} did not check every fact")
@@ -459,6 +489,7 @@ def beats_check(key, cfg, facts, q, icon_names=None):
         if o.get("accent2") and not re.fullmatch(r"#[0-9A-Fa-f]{6}", o["accent2"]):
             errs.append("accent2 must be #RRGGBB")
         errs += metric_errors(o, facts)
+        errs += superlative_errors(o)
         if key == "worldinnumbers":
             for i, b in enumerate(o.get("beats") or []):
                 v = b.get("visual") or {}
@@ -693,6 +724,31 @@ def run(a) -> dict:
     return res
 
 
+def run_data(a) -> dict:
+    """A Short from a committed data file (lab/explain/<id>.json): the facts go through both checkers again, every number,
+    superlative and layout rule runs, then build, automatic checks and the judge. No repair, nothing written by a model."""
+    d = json.loads((HERE / f"{a.id}.json").read_text())
+    key = d["channel"]
+    cfg, _ = brief(key)
+    out = LAB / "out" / f"explain-{a.id}"
+    cli = Client(out, max_usd=a.max_usd)
+    res: dict = {"id": a.id, "channel": key, "topic": d["topic"], "started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+    rules = "Channel rules:\n" + (HERE / "channels" / key / "beliefs.md").read_text()
+    facts = [{**f, "_page": fetch_text(f["source_url"])} for f in d["facts"]]
+    res["sources_loaded"] = {f["source_url"]: f["_page"] is not None for f in facts}
+    try:
+        res["fact_doubts"] = check_facts(cli, {"topic": d["topic"]}, facts, rules, res)
+    except StepFailed as e:
+        res["fact_doubts"] = [{"by": "checker", "note": str(e)[:300]}]
+    facts = d["facts"]
+    errs = number_errors(d, facts, d.get("quran")) + superlative_errors(d) + titles.title_errors(d["title"], key) + EB.layout_errors(d, cfg)
+    if errs:
+        raise StepFailed(f"data file: {errs[:8]}")
+    build_and_judge(cli, out, d, facts, rules, res)
+    res["pass"] = bool(res["pass"] and not res["fact_doubts"])
+    return res
+
+
 def geocode(name: str, country_name: str) -> tuple[float, float] | None:
     """OpenStreetMap Nominatim lookup (one request, generic client name). None when unreachable or not found."""
     import urllib.parse
@@ -730,7 +786,9 @@ def verify_places(d: dict, res: dict) -> None:
 
 def build_and_judge(cli, out, d, facts, rules, res) -> None:
     verify_places(d, res)
-    if os.environ.get("LAB_ACTING") == "1":   # acting scenes (lab/explain/acting.py): free LunaRoute planner, off by default
+    if d.get("directed") and d.get("acting"):   # a hand-directed plan in the data file is kept
+        res["acting_planner"] = "directed"
+    elif os.environ.get("LAB_ACTING") == "1":   # acting scenes (lab/explain/acting.py): free LunaRoute planner, off by default
         import acting
         d["acting"] = acting.plan(d, out, max_usd=cli.max_usd)
         res["acting_planner"] = d["acting"].get("planner")
@@ -770,7 +828,8 @@ def repair(cli, key, cfg, text, d, facts, q, res) -> dict:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--channel", required=True)
+    ap.add_argument("--channel", default="")
+    ap.add_argument("--data", action="store_true", help="build the committed data file lab/explain/<id>.json instead of writing a new script")
     ap.add_argument("--id", required=True)
     ap.add_argument("--max-usd", type=float, default=0.60)
     ap.add_argument("--topic", default="")
@@ -779,7 +838,10 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     t0 = time.time()
     try:
-        res = run(a)
+        if not a.data and a.channel not in FORMATS:
+            raise StepFailed(f"unknown channel {a.channel!r}")
+        res = run_data(a) if a.data else run(a)
+        a.channel = a.channel or res["channel"]
     except (BudgetExceeded, StepFailed, Exception) as e:  # fail loudly, but always write result.json
         res = {"id": a.id, "channel": a.channel, "pass": False, "error": f"{type(e).__name__}: {e}",
                "trace": traceback.format_exc()[-2000:]}

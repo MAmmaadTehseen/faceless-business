@@ -43,9 +43,16 @@ TAIL = 9                       # frames after the last word: short, so the last 
                                # (growth sprint A 2026-12-11; was 24 + a 2 s end card)
 
 
+ACTING_MAX_S = 40.0            # hard stop for acting Shorts: nothing longer is ever rendered
+
+
 def length_mode(cfg: dict) -> dict:
-    """Script/length targets per channel (growth sprint A, report item 4): Shorts are 45-65 words / 15-28 s; channels
+    """Acting Shorts (LAB_ACTING=1): always 18-35 s. Run 4 rendered two 78 s samples because channel.json "story": true asked
+    for 60-90 s here and every length check read the same mode; a held cartoon scene does not carry a minute.
+    Otherwise: script/length targets per channel (growth sprint A, report item 4): Shorts are 45-65 words / 15-28 s; channels
     with channel.json "story": true (islamheritage, whereitallbegan) tell 60-90 s sourced stories."""
+    if os.environ.get("LAB_ACTING") == "1":
+        return {"story": False, "acting": True, "words": (50, 84), "target": "58-74", "beats": (4, 8), "seconds": (18, 35), "max": ACTING_MAX_S}
     if cfg.get("story"):
         return {"story": True, "words": (190, 250), "target": "200-240", "beats": (8, 16), "seconds": (60, 90)}
     return {"story": False, "words": (45, 65), "target": "50-60", "beats": (4, 8), "seconds": (15, 28)}
@@ -684,6 +691,8 @@ def _norm(s: str) -> str:
 
 def make_spec(did: str) -> types.SimpleNamespace:
     d = load(did)
+    if d.get("acting"):
+        os.environ["LAB_ACTING"] = "1"   # the acting length limits apply to every acting data file, whatever the caller set
     cfg = channel_cfg(d["channel"])
     sp = types.SimpleNamespace()
     sp.ID = f"explain-{did}"
@@ -700,6 +709,10 @@ def make_spec(did: str) -> types.SimpleNamespace:
     sp.eb = sys.modules[__name__]
     base = float(os.environ.get("LUX_SPEED", "1.0")) if lux else float(d.get("speed", VOICE_SPEED.get(cfg["voice"]["kokoro"], 1.08)))
     paras = [{"id": f"b{i}", "text": b["say"].strip(), "speed": base} for i, b in enumerate(d["beats"])]
+    if d.get("acting"):   # a number said as the very last word of a beat stays readable: a short breath before the cut
+        for i in range(1, len(paras)):
+            if re.search(r"\d\S*\s*$", paras[i - 1]["text"]):
+                paras[i]["lead"] = 0.28
     sp.paragraphs = lambda: paras
     sp.schedule = lambda timings: schedule(sp, timings)
     tags = [h.lstrip("#") for h in d.get("hashtags", [])]
@@ -857,7 +870,8 @@ def schedule(sp, timings: list[dict]) -> dict:
         theme = CHANNEL_THEME.get(d["channel"], "flat")
         cards, bottoms = acting.cards(d, parts, beat_frames, timings, sys.modules[__name__], accent, d.get("accent2") or "#F5F7FA", theme)
         acting.period_fix(d["acting"], d)   # saved plans too (rerender without a replan)
-        props["acting"] = acting.layout(d["acting"], beat_frames, d["id"], bottoms, timings, faceless=d["channel"] in acting.FACELESS_CHANNELS)
+        props["acting"] = acting.layout(d["acting"], beat_frames, d["id"], bottoms, timings, faceless=d["channel"] in acting.FACELESS_CHANNELS,
+                                         colours=d.pop("_colours", None), channel=d["channel"])
         props["acting"]["cards"] = cards
         if acting.tint(theme):
             props["acting"]["tint"] = acting.tint(theme)
@@ -978,6 +992,36 @@ def _patch_audio(sp, out: Path) -> None:
         kit.audio.build_voice = bv
 
 
+def preview(sp, out: Path) -> None:
+    """Layout proof without narration (nominal word timings): 3 stills per beat -> preview.jpg. Cheap, for art direction."""
+    t, timings = 0.1, []
+    for p in sp.paragraphs():
+        ws = []
+        for w in p["text"].split():
+            n = 0.2 + 0.035 * len(w)
+            ws.append({"text": w, "start": round(t, 3), "end": round(t + n, 3)})
+            t += n + 0.02
+        timings.append({"id": p["id"], "text": p["text"], "start": ws[0]["start"], "end": ws[-1]["end"], "words": ws})
+        t += 0.15
+    sch = sp.schedule(timings)
+    props = sch["props"]
+    props["captions"] = kit.audio.caption_events(timings, None, width_fn=kit.cap_width_fn(CAP["size"], CAP["gap"], CAP["pad"]))
+    (out / "props.json").write_text(json.dumps(props))
+    assets()
+    frs = []
+    for s0, s1 in [(q["from"], q["to"]) for q in props["acting"]["scenes"]]:
+        frs += [s0 + int((s1 - s0) * k) for k in (0.25, 0.6, 0.94)]
+    kit.stills(sp, out, frs, 0.4)
+    from PIL import Image
+    ims = [Image.open(out / "st" / f"f{f:04d}.png").convert("RGB") for f in frs]
+    w, h = ims[0].size
+    cols = 9
+    sheet = Image.new("RGB", (w * cols, h * -(-len(ims) // cols)))
+    for i, im in enumerate(ims):
+        sheet.paste(im, (i % cols * w, i // cols * h))
+    sheet.save(out / "preview.jpg", quality=85)
+
+
 def main():
     did, cmd, *rest = sys.argv[1:]
     sp = make_spec(did)
@@ -1015,6 +1059,11 @@ def main():
                 p["speed"] = round(min(1.35, p["speed"] * k), 3)
             print(f"re-voicing at speed {sp.paragraphs()[0]['speed']} (wpm {st['wpm_all']}, {st['seconds']} s)", flush=True)
             st = kit.build_audio(sp, out)
+        top = length_mode(sp.cfg).get("max")
+        if top and st["seconds"] > top:   # fail before the render, so a long file can never exist
+            raise SystemExit(f"too long: {st['seconds']} s of narration, the limit is {top:.0f} s; cut the script")
+    if cmd == "preview":
+        preview(sp, out)
     if cmd == "stills":
         assets()
         scale, frs = 0.5, []

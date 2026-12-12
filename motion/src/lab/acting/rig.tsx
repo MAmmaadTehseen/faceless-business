@@ -9,11 +9,13 @@ import React from "react";
 import { clamp01, mix, rgba } from "../kit/core";
 
 export type BodyType = "slim" | "regular" | "broad" | "tall" | "kid";
-export type Outfit = "shirt_tie" | "suit" | "tshirt" | "hoodie" | "overalls" | "labcoat" | "dress" | "jacket";
+export type Outfit = "shirt_tie" | "suit" | "tshirt" | "hoodie" | "overalls" | "labcoat" | "dress" | "jacket"
+  // round 5 period and traditional clothes: frock (1800s tailcoat + cravat), gown (long dress with a collar), robe (long plain robe)
+  | "frock" | "gown" | "robe";
 export type Hair = "short" | "bob" | "long" | "bun" | "bald" | "curly" | "spiky" | "headscarf" | "ponytail";
 export type Look = {
   body: BodyType; skin: string; hair: Hair; hairColor: string; outfit: Outfit; top: string; bottom: string;
-  shoe?: string; tie?: string; glasses?: boolean; hat?: "none" | "cap" | "hardhat";
+  shoe?: string; tie?: string; glasses?: boolean; hat?: "none" | "cap" | "hardhat" | "tophat" | "bonnet" | "kufi";
   // faceless (Islam Heritage, round 4): a plain head with no eyes, nose or mouth, the convention for respectful
   // depictions; nobody shown can be taken for a real person
   faceless?: boolean;
@@ -41,7 +43,7 @@ export type Pose = {
   bob: number; seat: number; lean: number; head: number;
   aF: [number, number]; aB: [number, number]; lF: [number, number]; lB: [number, number];
   eyes: Eyes; look: number; lookY: number; mouth: number; smile: number; brow: number;
-  holdF?: string; holdB?: string; fx?: string[]; flame?: number; page?: number;
+  holdF?: string; holdB?: string; fx?: string[]; flame?: number; page?: number; sign?: string;
 };
 
 const rad = (d: number) => (d * Math.PI) / 180;
@@ -68,7 +70,7 @@ export const joints = (look: Look, p: Pose) => {
 };
 
 // ---------------------------------------------------------------- held items (drawn at a hand, along the forearm)
-export const Held: React.FC<{ item: string; at: P; ang: number; k: number; flame?: number; page?: number; t: number }> = ({ item, at, ang, k, flame = 0, page = 0, t }) => {
+export const Held: React.FC<{ item: string; at: P; ang: number; k: number; flame?: number; page?: number; t: number; text?: string }> = ({ item, at, ang, k, flame = 0, page = 0, t, text }) => {
   const tr = `translate(${at[0]} ${at[1]}) rotate(${-ang + 90}) scale(${k})`;
   switch (item) {
     case "phone":
@@ -107,6 +109,21 @@ export const Held: React.FC<{ item: string; at: P; ang: number; k: number; flame
           <path d="M0 -10 L90 -30 L90 40 L0 60 Z" fill="#FFFFFF" stroke="#2E86DE" strokeWidth={8} />
           {[0, 1, 2].map((i) => <line key={i} x1={14} y1={-4 + i * 18} x2={74} y2={-16 + i * 18} stroke="#9AA6BB" strokeWidth={5} />)}
           {page > 0 ? <path d={`M0 -10 L${90 - 180 * page} -30 L${90 - 180 * page} 40 L0 60 Z`} fill="#EEF3FA" stroke="#2E86DE" strokeWidth={5} /> : null}
+        </g>
+      );
+    case "newspaper":   // a broadsheet held open in both hands
+      return (
+        <g transform={`translate(${at[0] + 10} ${at[1] + 70}) scale(${k}) rotate(${2 * Math.sin(t * 2)})`}>
+          <path d="M0 -130 L-120 -150 L-120 60 L0 80 Z" fill="#E6D5AC" stroke="#8C7B5C" strokeWidth={5} /><path d="M0 -130 L120 -150 L120 60 L0 80 Z" fill="#F3E6C6" stroke="#8C7B5C" strokeWidth={5} />
+          <path d="M14 -104 L106 -120 L106 -90 L14 -74 Z M-14 -104 L-106 -120 L-106 -90 L-14 -74 Z" fill="#4A3214" />
+          {[0, 1, 2, 3, 4].map((i) => <path key={i} d={`M14 ${-52 + i * 22} L106 ${-68 + i * 22} M-14 ${-52 + i * 22} L-106 ${-68 + i * 22}`} stroke="#8C7B5C" strokeWidth={6} />)}
+        </g>
+      );
+    case "sign":   // a placard on a pole; the character may be mirrored, so the text is drawn by Character
+      return (
+        <g transform={`translate(${at[0]} ${at[1]})`}>
+          <rect x={-8} y={-260} width={16} height={330} fill="#8B5A2B" />
+          <rect x={-150} y={-420} width={300} height={170} rx={10} fill="#F3E6C6" stroke="#B03A2E" strokeWidth={12} />
         </g>
       );
     case "box":
@@ -182,8 +199,10 @@ export const Character: React.FC<{ look: Look; pose: Pose; x: number; y: number;
   const bot = look.bottom, botD = mix(bot, "#0B1220", 0.25);
   const shoe = look.shoe ?? "#2B2B33";
   const shortSleeve = look.outfit === "tshirt" || look.outfit === "overalls";
-  const kidShorts = look.body === "kid" && look.outfit !== "dress";
-  const dress = look.outfit === "dress";
+  const kidShorts = look.body === "kid" && look.outfit !== "dress" && look.outfit !== "robe" && look.outfit !== "gown" && look.outfit !== "frock";
+  const longWear = look.outfit === "robe" || look.outfit === "gown";
+  const dress = look.outfit === "dress" || (longWear && p.seat < 0.5);
+  const frock = look.outfit === "frock";
   const R = D.head;
   const hd = J.head;
   const headRot = p.head * 0.6 + p.lean * 0.3;
@@ -232,13 +251,15 @@ export const Character: React.FC<{ look: Look; pose: Pose; x: number; y: number;
           const L = D.torso;   // unrotated torso length (the group is rotated by the lean)
           const yt = J.hip[1] - L - 6, yb = J.hip[1] + 24;
           const x0 = J.hip[0] - tw / 2;
-          const coatLen = look.outfit === "labcoat" ? 150 : dress ? 170 : 0;
+          const coatLen = look.outfit === "labcoat" ? 150 : longWear && dress ? D.legU + D.legL - 70 : dress ? 170 : 0, flare = look.outfit === "gown" ? 70 : 30;
+          const sway = longWear ? 14 * Math.sin(rad(p.lF[0]) * 3) : 0;
           return (
             <g>
-              {dress ? <path d={`M${x0 + 10} ${yb - 60} L${x0 - 30} ${yb + coatLen} L${x0 + tw + 30} ${yb + coatLen} L${x0 + tw - 10} ${yb - 60} Z`} fill={top} /> : null}
+              {dress ? <path d={`M${x0 + 10} ${yb - 60} L${x0 - flare + sway} ${yb + coatLen} Q ${x0 + tw / 2 + sway} ${yb + coatLen + 18} ${x0 + tw + flare + sway} ${yb + coatLen} L${x0 + tw - 10} ${yb - 60} Z`} fill={top} /> : null}
               {look.outfit === "labcoat" ? <path d={`M${x0} ${yb - 40} L${x0 - 10} ${yb + coatLen} L${x0 + tw + 10} ${yb + coatLen} L${x0 + tw} ${yb - 40} Z`} fill="#F5F7FA" /> : null}
               <rect x={x0} y={yt} width={tw} height={yb - yt} rx={tw * 0.36} fill={look.outfit === "labcoat" ? "#F5F7FA" : look.outfit === "overalls" ? top : look.outfit === "suit" || look.outfit === "jacket" ? top : top} />
               {D.belly ? <ellipse cx={J.hip[0] + tw * 0.28} cy={yb - (yb - yt) * 0.38} rx={D.belly * 2.2} ry={(yb - yt) * 0.33} fill={look.outfit === "labcoat" ? "#F5F7FA" : top} /> : null}
+              {frock ? <path d={`M${x0} ${yb - 60} L${x0 - 26} ${yb + 190} L${x0 + tw * 0.42} ${yb + 170} L${x0 + tw * 0.5} ${yb - 60} Z`} fill={topD} /> : null}
               {/* shade on the far side */}
               <rect x={x0} y={yt + 20} width={tw * 0.22} height={yb - yt - 40} rx={tw * 0.11} fill="#000" opacity={0.12} />
               {look.outfit === "shirt_tie" || look.outfit === "suit" || look.outfit === "labcoat" ? (
@@ -250,6 +271,16 @@ export const Character: React.FC<{ look: Look; pose: Pose; x: number; y: number;
                   {look.outfit === "suit" ? <rect x={x0} y={yb - 40} width={tw} height={40} rx={18} fill={topD} /> : null}
                 </g>
               ) : null}
+              {frock ? (   // waistcoat, two rows of buttons, white cravat
+                <g>
+                  <path d={`M${J.hip[0] + 4} ${yt + 6} L${J.hip[0] + tw * 0.46} ${yt + 40} L${J.hip[0] + tw * 0.42} ${yb - 14} L${J.hip[0] + 10} ${yb - 14} Z`} fill="#D9C3A0" />
+                  {[0, 1, 2, 3].map((i) => <circle key={i} cx={J.hip[0] + tw * 0.2} cy={yt + 110 + i * 44} r={7} fill="#5A3A22" />)}
+                  <path d={`M${J.hip[0] + 2} ${yt - 8} L${J.hip[0] + 74} ${yt - 8} L${J.hip[0] + 66} ${yt + 36} L${J.hip[0] + 40} ${yt + 84} L${J.hip[0] + 14} ${yt + 36} Z`} fill="#FFFFFF" stroke="#C9CFD9" strokeWidth={4} />
+                </g>
+              ) : null}
+              {look.outfit === "gown" ? <path d={`M${x0 + 8} ${yt + 20} Q ${J.hip[0] + 20} ${yt + 90} ${x0 + tw - 4} ${yt + 18} L${J.hip[0] + 50} ${yt - 8} H${J.hip[0] - 30} Z`} fill="#FFFFFF" opacity={0.92} /> : null}
+              {look.outfit === "gown" ? <rect x={x0 + 4} y={yb - 74} width={tw - 8} height={26} rx={12} fill={topD} /> : null}
+              {look.outfit === "robe" ? <path d={`M${J.hip[0] + 34} ${yt + 6} V ${yb + (dress ? coatLen - 30 : 0)}`} stroke={mix(top, "#FFFFFF", 0.45)} strokeWidth={12} strokeLinecap="round" /> : null}
               {look.outfit === "overalls" ? (
                 <g>
                   <rect x={x0 + 26} y={yt + (yb - yt) * 0.42} width={tw - 52} height={(yb - yt) * 0.58} rx={20} fill={bot} />
@@ -260,7 +291,7 @@ export const Character: React.FC<{ look: Look; pose: Pose; x: number; y: number;
               ) : null}
               {look.outfit === "hoodie" ? <rect x={J.hip[0] - 50} y={yb - 110} width={120} height={60} rx={20} fill={topD} /> : null}
               {look.outfit === "jacket" ? <rect x={J.hip[0] + 30} y={yt + 10} width={10} height={yb - yt - 20} fill={topD} /> : null}
-              {!dress && look.outfit !== "overalls" && look.outfit !== "labcoat" ? <rect x={x0 + 6} y={yb - 26} width={tw - 12} height={26} rx={10} fill={bot} /> : null}
+              {!dress && look.outfit !== "overalls" && look.outfit !== "labcoat" && !frock && !longWear ? <rect x={x0 + 6} y={yb - 26} width={tw - 12} height={26} rx={10} fill={bot} /> : null}
             </g>
           );
         })()}
@@ -282,6 +313,14 @@ export const Character: React.FC<{ look: Look; pose: Pose; x: number; y: number;
         ) : look.hat === "hardhat" ? (
           <g><path d={`M${hd[0] - R * 1.02} ${hd[1] - R * 0.28} Q ${hd[0] - R} ${hd[1] - R * 1.3} ${hd[0]} ${hd[1] - R * 1.24} Q ${hd[0] + R} ${hd[1] - R * 1.3} ${hd[0] + R * 1.02} ${hd[1] - R * 0.28} Z`} fill="#FFC300" />
             <rect x={hd[0] - R * 1.2} y={hd[1] - R * 0.4} width={R * 2.4} height={R * 0.2} rx={R * 0.1} fill="#E0A800" /></g>
+        ) : look.hat === "tophat" ? (
+          <g><path d={`M${hd[0] - R * 0.78} ${hd[1] - R * 0.62} L${hd[0] - R * 0.84} ${hd[1] - R * 1.72} Q ${hd[0]} ${hd[1] - R * 1.86} ${hd[0] + R * 0.84} ${hd[1] - R * 1.72} L${hd[0] + R * 0.78} ${hd[1] - R * 0.62} Z`} fill="#22232B" />
+            <rect x={hd[0] - R * 0.8} y={hd[1] - R * 0.92} width={R * 1.6} height={R * 0.22} fill="#8E2C3A" /><rect x={hd[0] - R * 1.2} y={hd[1] - R * 0.74} width={R * 2.4} height={R * 0.18} rx={R * 0.09} fill="#22232B" /></g>
+        ) : look.hat === "bonnet" ? (
+          <path d={`M${hd[0] + R * 0.5} ${hd[1] - R * 1.18} Q ${hd[0] - R * 1.3} ${hd[1] - R * 1.5} ${hd[0] - R * 1.16} ${hd[1] + R * 0.5} Q ${hd[0] - R * 0.5} ${hd[1] + R * 0.9} ${hd[0] - R * 0.2} ${hd[1] + R * 1.04} Q ${hd[0] - R * 0.75} ${hd[1] + R * 0.1} ${hd[0] - R * 0.35} ${hd[1] - R * 0.5} Q ${hd[0]} ${hd[1] - R * 0.86} ${hd[0] + R * 0.86} ${hd[1] - R * 0.76} Z`} fill="#F3E6C6" stroke="#D3BE8E" strokeWidth={R * 0.05} />
+        ) : look.hat === "kufi" ? (
+          <g><path d={`M${hd[0] - R * 0.98} ${hd[1] - R * 0.4} Q ${hd[0] - R * 0.95} ${hd[1] - R * 1.2} ${hd[0]} ${hd[1] - R * 1.22} Q ${hd[0] + R * 0.95} ${hd[1] - R * 1.2} ${hd[0] + R * 0.98} ${hd[1] - R * 0.4} Q ${hd[0]} ${hd[1] - R * 0.62} ${hd[0] - R * 0.98} ${hd[1] - R * 0.4} Z`} fill="#F7F3E8" />
+            <path d={`M${hd[0] - R * 0.97} ${hd[1] - R * 0.5} Q ${hd[0]} ${hd[1] - R * 0.74} ${hd[0] + R * 0.97} ${hd[1] - R * 0.5}`} stroke="#CDBE98" strokeWidth={R * 0.07} fill="none" /></g>
         ) : null}
         {/* eyes */}
         {look.faceless ? null : ex.map((xx, i) => {
@@ -330,6 +369,7 @@ export const Character: React.FC<{ look: Look; pose: Pose; x: number; y: number;
       {limb(J.shoulder, J.eF, J.hF, top === "#F5F7FA" && look.outfit === "labcoat" ? "#F5F7FA" : look.outfit === "labcoat" ? "#F5F7FA" : top, shortSleeve ? skin : look.outfit === "labcoat" ? "#F5F7FA" : top, D.limb)}
       {p.holdF && p.holdF !== "box" && p.holdF !== "watch" ? <Held item={p.holdF} at={J.hF} ang={holdAng(J.eF, J.hF)} k={look.body === "kid" ? 0.75 : 1} t={t} flame={p.flame} page={p.page} /> : null}
       {hand(J.hF)}
+      {p.holdF === "sign" && p.sign ? <text transform={`translate(${J.hF[0]} ${J.hF[1] - 312}) scale(${face} 1)`} textAnchor="middle" fontFamily="Poppins ExtraBold" fontWeight={800} fontSize={Math.min(110, 400 / Math.max(2, p.sign.length))} fill="#23407A">{p.sign}</text> : null}
       {p.holdF === "watch" ? <Held item="watch" at={[J.hF[0] - (J.hF[0] - J.eF[0]) * 0.22, J.hF[1] - (J.hF[1] - J.eF[1]) * 0.22]} ang={0} k={1.3} t={t} /> : null}
       {(p.fx ?? []).map((k) => <Fx key={k} kind={k} at={[hd[0], hd[1]]} R={R} t={t} accent={accent} />)}
     </g>
@@ -383,13 +423,16 @@ const Fx: React.FC<{ kind: string; at: P; R: number; t: number; accent: string }
   if (kind === "tears") {
     return (
       <g>
-        {[0, 1].map((i) => {
-          const u = ((t * 0.8 + i * 0.5) % 1);
-          return <path key={i} d={`M${x + R * 0.42} ${y + R * 0.12 + u * R * 0.7} q 10 16 0 24 q -10 -8 0 -24 Z`} fill="#7FD3FF" opacity={1 - u * 0.8} />;
+        {[-0.1, 0.5].map((ex) => <path key={ex} d={`M${x + R * ex} ${y + R * 0.16} q ${R * 0.05} ${R * 0.35} 0 ${R * 0.75}`} stroke="#7FD3FF" strokeWidth={R * 0.1} fill="none" opacity={0.75} strokeLinecap="round" />)}
+        {[0, 1, 2, 3].map((i) => {   // round 5: tears from both eyes, big enough to read on a phone
+          const u = ((t * 0.9 + i * 0.27) % 1);
+          return <path key={i} d={`M${x + R * (i % 2 ? 0.5 : -0.1)} ${y + R * (0.14 + u * 1.15)} q ${R * 0.17} ${R * 0.24} 0 ${R * 0.34} q ${-R * 0.17} ${-R * 0.1} 0 ${-R * 0.34} Z`} fill="#7FD3FF" stroke="#2E86DE" strokeWidth={4} opacity={1 - u * 0.7} />;
         })}
       </g>
     );
   }
+  if (kind === "buzz")
+    return <g>{[-1, 1].map((s) => [0, 1].map((i) => <path key={`${s}${i}`} d={`M${x + s * (R * 1.2 + i * 34)} ${y + R * 3.2} q ${s * 22} 40 0 80`} fill="none" stroke={accent} strokeWidth={14} strokeLinecap="round" opacity={0.5 + 0.5 * Math.sin(t * 20 - i * 2)} />))}</g>;
   if (kind === "question")
     return <text x={x + R * 0.7} y={y - R * 1.3 - 10 * Math.sin(t * 4)} fontFamily="Poppins ExtraBold" fontWeight={800} fontSize={R * 0.9} fill={accent} stroke="#0B1220" strokeWidth={10} paintOrder="stroke">?</text>;
   if (kind === "exclaim")
@@ -417,7 +460,8 @@ const Fx: React.FC<{ kind: string; at: P; R: number; t: number; accent: string }
 // ---------------------------------------------------------------- actions
 export const ACTIONS = ["idle", "walk", "run", "type", "write", "point", "point_up", "wave", "carry", "lift", "sit", "cheer", "watch",
   "yawn", "sleep", "talk", "phone", "call", "drink", "think", "shrug", "strike", "strike_fail", "read", "work", "gasp", "stretch", "nod",
-  "chop", "stir", "cry", "look_up", "clap", "listen", "eat"] as const;
+  "chop", "stir", "cry", "look_up", "clap", "listen", "eat",
+  "rub_eyes", "pocket", "hold_sign", "laugh", "read_paper"] as const;
 export type Action = (typeof ACTIONS)[number];
 export const SEATED = new Set<string>(["type", "write", "sleep", "sit"]);
 
@@ -592,6 +636,29 @@ export const poseFor = (action: string, t: number, seed: number, travelled = 0, 
       break;
     case "cry":   // watery eyes and tears; the hands stay low so the face is never covered
       p.eyes = "sleepy"; p.brow = -0.9; p.smile = -0.7; p.aF = [18, 40 + 6 * Math.sin(t * 2)]; p.aB = [14, 36]; p.head = 6 + 3 * Math.sin(t * 5); p.fx = ["tears"];
+      break;
+    case "rub_eyes": {   // a hand wipes the streaming eyes, then drops so the wet face is seen
+      const u = (t % 2.2) / 2.2, k = u < 0.55 ? Math.sin((u / 0.55) * Math.PI) : 0;
+      p.eyes = k > 0.25 ? "closed" : "sleepy"; p.brow = -0.9; p.smile = -0.7; p.head = 10 + 4 * Math.sin(t * 6); p.fx = ["tears"];
+      p.aF = [24 + 30 * k, 60 + 108 * k + 8 * Math.sin(t * 14) * k]; p.aB = [14, 36];
+      break;
+    }
+    case "pocket": {   // feels a buzz: the hand goes to the pocket, then the phone comes out and shows nothing
+      const out = clamp01((t - 1.0) / 0.4);
+      p.aF = [-6 + 38 * out, 10 + 108 * out]; p.holdF = out > 0.3 ? "phone" : undefined; p.look = 0.6; p.lookY = out > 0.3 ? 0.7 : 1; p.head = 12; p.brow = 0.8;
+      p.smile = -0.3; p.fx = t < 1.0 ? ["buzz"] : ["question"]; p.bob = t < 1.0 ? 3 * Math.sin(t * 50) : 0;
+      break;
+    }
+    case "hold_sign":
+      p.aF = [72 + 4 * Math.sin(t * 5 + seed), 120 + 5 * Math.sin(t * 5 + seed)]; p.holdF = "sign"; p.mouth = 0.2 + 0.5 * Math.abs(Math.sin(t * 6 + seed)); p.smile = 1; p.brow = 0.5;
+      p.bob = -16 * Math.abs(Math.sin(t * 5 + seed));
+      break;
+    case "laugh":
+      p.eyes = "happy"; p.smile = 1; p.mouth = 0.45 + 0.35 * Math.abs(Math.sin(t * 10 + seed)); p.head = -10 + 5 * Math.sin(t * 10 + seed); p.bob = -9 * Math.abs(Math.sin(t * 10 + seed)); p.lean = -4;
+      p.aF = [26, 96 + 5 * Math.sin(t * 10)]; p.aB = [-8, 20];
+      break;
+    case "read_paper":
+      p.aF = [38, 112]; p.aB = [32, 108]; p.holdF = "newspaper"; p.head = 10; p.lookY = 0.7; p.look = 0.7 + 0.4 * Math.sin(t * 2.5);
       break;
     case "look_up":
       p.head = -18; p.lookY = -1; p.look = 0.6 + 0.2 * Math.sin(t * 0.9); p.aF = [14, 22]; p.smile = 0.5; p.brow = 0.6;

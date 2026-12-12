@@ -18,6 +18,9 @@ each number, bar and stamp on the frame the narration says it (word timings; nev
 never covers a face; a speaker's mouth follows the narration words (lip sync), everyone else breathes and blinks;
 four more sets (kitchen, mission control, library, courtyard) and a filled floor in front of every set; Islam Heritage
 characters are faceless and never prophets, companions, religious figures or named real people.
+
+Round 5 (2026-12-13): acting Shorts are 18-35 s; one colour per compared thing (chart bar, number, label); close-ups and
+period/place sets; clothes of the time; no set more than twice; heads stay clear of cards through the camera move.
 """
 from __future__ import annotations
 
@@ -31,11 +34,26 @@ HERE = Path(__file__).resolve().parent
 LAB = HERE.parent
 sys.path[:0] = [str(LAB / "kit")]
 
-SETS = ["office", "street", "home", "factory", "classroom", "nature", "station", "kitchen", "control", "library", "courtyard", "moon"]
+SETS = ["office", "street", "home", "factory", "classroom", "nature", "station", "kitchen", "control", "library", "courtyard", "moon",
+        "printshop", "oldstreet", "diner", "medina", "studyhall",
+        "onion_closeup", "cells_closeup", "gas_closeup", "eye_closeup", "lander", "alarm_closeup", "newspaper_closeup", "pocket_closeup"]
+# round 5: full-panel close-ups that act by themselves (no cast needed; motion/src/lab/acting/closeups.tsx)
+CLOSEUPS = {"onion_closeup", "cells_closeup", "gas_closeup", "eye_closeup", "lander", "alarm_closeup", "newspaper_closeup", "pocket_closeup"}
+TEXT_SETS = {"alarm_closeup", "newspaper_closeup", "oldstreet"}
+# a close-up only where the sentence is about exactly that thing
+SET_NEEDS = {"onion_closeup": r"onion", "cells_closeup": r"cells?\b|enzyme", "gas_closeup": r"enzyme|acid|\bgas\b", "eye_closeup": r"\beyes?\b|cornea|tears?\b",
+             "lander": r"moon|lunar|lander", "alarm_closeup": r"alarm", "newspaper_closeup": r"newspaper|print|published|\bpost\b|headline|article",
+             "pocket_closeup": r"buzz|vibrat|phantom", "diner": r"mcdonald|burger|restaurant|eats?\b|fed|feed|serv|customers?|meals?", "printshop": r"newspaper|print|writer|editor|press|book|journal|joke|abbrev"}
 SET_DOC = {"office": "open-plan office with desks", "street": "city street", "home": "living room", "factory": "factory floor",
            "classroom": "classroom with a blackboard", "nature": "outdoors, hills and trees", "station": "train platform",
            "kitchen": "home kitchen with a worktop", "control": "mission control room with consoles",
            "library": "library with tall bookshelves", "courtyard": "historic courtyard with arches and tiles",
+           "printshop": "1800s newspaper print room with a hand press (old history only)", "oldstreet": "1800s brick street with gas lamps; panel text = banner words (old history only)",
+           "diner": "a burger restaurant with a counter", "medina": "old sandstone town with a minaret (Islamic history)", "studyhall": "old arched study hall with lamps and rugs (Islamic history)",
+           "onion_closeup": "CLOSE-UP, no actors: hands cut a big onion, gas rises", "cells_closeup": "CLOSE-UP, no actors: a knife breaks plant cells, an enzyme gets out",
+           "gas_closeup": "CLOSE-UP, no actors: one enzyme makes an acid, a second turns it into gas", "eye_closeup": "CLOSE-UP, no actors: a face whose eyes sting and water",
+           "lander": "FULL VIEW, no actors: a lunar lander going down to the Moon on its engine", "alarm_closeup": "CLOSE-UP, no actors: a spacecraft computer flashing an alarm; panel text = the code",
+           "newspaper_closeup": "CLOSE-UP, no actors: hands hold a front page; panel text = MASTHEAD|date|word|meaning", "pocket_closeup": "CLOSE-UP, no actors: a still phone in a pocket while the brain pictures it buzzing",
            "moon": "the lunar surface with craters, Earth in the black sky and a lander (people there wear space helmets)"}
 ACTIONS = {
     "walk": "walks (use enter/exit to come in or leave)", "run": "runs", "type": "sits at a desk typing on a computer",
@@ -49,6 +67,8 @@ ACTIONS = {
     "stretch": "stretches arms up, relieved", "nod": "nods, agreeing", "idle": "stands (only for a second, background person)",
     "chop": "chops food on a cutting board at a worktop", "stir": "stirs a pot on the hob", "cry": "has watery eyes, tears run",
     "look_up": "looks up at the sky or a big screen", "clap": "claps, applauding", "listen": "listens and nods slightly",
+    "rub_eyes": "wipes streaming eyes, tears run", "pocket": "feels a buzz in the pocket, takes the phone out, nothing there", "hold_sign": "holds up a placard (actor sign = its words, max 12 letters)",
+    "laugh": "laughs at a joke", "read_paper": "reads a big open newspaper",
 }
 SEATED = {"type", "write", "sleep", "sit"}
 MOVING = {"walk", "run", "carry"}
@@ -60,6 +80,8 @@ DRAMA = {
     "cheer": r"celebrat|cheer|\bwon\b|\bwin|success|record|landed|victory|hooray|made it",
     "clap": r"celebrat|applau|clap|success|landed|record|ovation",
     "cry": r"\bcr(y|ies|ied)\b|tear|sad|weep|sting|eyes water|irritat",
+    "rub_eyes": r"\bcr(y|ies|ied)\b|tears?\b|weep|sting|eyes water|irritat",
+    "laugh": r"joke|funny|laugh|silly|humou?r|prank",
     "strike_fail": r"fail|won'?t|doesn'?t|not light|nothing|never light|no flame",
     "yawn": r"sleep|tired|night|rest|bed|yawn|exhaust",
     "sleep": r"sleep|tired|night|rest|bed|nap|asleep",
@@ -90,7 +112,8 @@ TIMES = {"day": (0.0, 0.05), "sunset": (0.45, 0.5), "night": (0.95, 1.0), "day_t
 SKIN = ["light", "fair", "medium", "tan", "brown", "dark"]
 BODIES = ["slim", "regular", "broad", "tall", "kid"]
 HAIRS = ["short", "bob", "long", "bun", "bald", "curly", "spiky", "headscarf", "ponytail"]
-OUTFITS = ["shirt_tie", "suit", "tshirt", "hoodie", "overalls", "labcoat", "dress", "jacket"]
+OUTFITS = ["shirt_tie", "suit", "tshirt", "hoodie", "overalls", "labcoat", "dress", "jacket", "frock", "gown", "robe"]
+HATS = ["none", "cap", "hardhat", "tophat", "bonnet", "kufi"]
 COLOURS = {"white": "#F5F7FA", "black": "#2A2D36", "navy": "#2E3A59", "grey": "#7A8699", "red": "#D64545", "blue": "#2E86DE",
            "light_blue": "#7FB8E6", "green": "#3E9A4C", "teal": "#1F9E9E", "yellow": "#F2C14E", "orange": "#E8833A",
            "purple": "#7E57C2", "pink": "#E86A9A", "brown": "#8B5A2B", "beige": "#D9C3A0", "maroon": "#8E2C3A"}
@@ -100,32 +123,34 @@ FACELESS_CHANNELS = {"islamheritage"}
 CHANNEL_NOTES = {
     "islamheritage": ("Everyone is an anonymous ordinary person (students, readers, builders, travellers, traders). NEVER show a prophet, "
                       "a companion of the Prophet, any religious figure, any named real person, worship or prayer. Figures are drawn "
-                      "faceless automatically. Prefer courtyard, library, street and nature sets; no modern office for old history."),
+                      "faceless automatically. Use medina, studyhall, courtyard and library; no modern office for old history."),
     "escapevelocity": ("Space topics are acted by the people on Earth: mission control (set control with the 'screen' prop), people "
                        "looking up at the night sky (nature, time night, look_up), a launch watched from far away (rocket prop, mode "
-                       "launch only when the sentence is about a launch). Never draw astronauts' faces as real people."),
-    "whereitallbegan": ("History is acted by plain everyday people (no costumes, no famous people's faces): writing and reading papers "
-                        "(office/library), talking in the street, travelling."),
-    "howitworksdrawn": "Food and home topics use the kitchen set (chop, stir, cry when the sentence says eyes water); machines use factory/workshop.",
-    "hiddenpowers": "Brain and body effects are acted by ordinary people in everyday places (phone, look, think, gasp only when surprised).",
-    "worldinnumbers": "Comparisons between countries: two side-by-side panels with the same everyday action (work, commute, sleep, shop).",
+                       "launch only when the sentence is about a launch), a landing with the lander view, people on the Moon with the moon set. "
+                       "NEVER use mission control in more than 2 scenes. Never draw astronauts' faces as real people."),
+    "whereitallbegan": ("History is acted by plain people of that time, dressed for it automatically before 1900 (no famous people's faces): printshop for "
+                        "newspapers and writers, oldstreet for crowds and elections, newspaper_closeup for the printed page, library for reading."),
+    "howitworksdrawn": "Food and home topics use the kitchen set (chop, stir, rub_eyes when the sentence says eyes sting or water) and the close-ups for "
+                        "anything too small to see; a factory is only for real factories, never for chemistry inside a cell.",
+    "hiddenpowers": "Brain and body effects are acted by ordinary people in everyday places (pocket, phone, look, think, gasp only when surprised).",
+    "worldinnumbers": "Restaurants and eating use the diner set. Comparisons between countries: two side-by-side panels with the same everyday action (work, commute, sleep, shop).",
 }
 
 CAST_SCHEMA = {"type": "object", "required": ["id", "body", "skin", "hair", "outfit", "top", "bottom"], "properties": {
     "id": {"type": "string"}, "who": {"type": "string"}, "body": {"type": "string", "enum": BODIES}, "skin": {"type": "string", "enum": SKIN},
     "hair": {"type": "string", "enum": HAIRS}, "hair_color": {"type": "string", "enum": list(HAIR_COLOURS)},
     "outfit": {"type": "string", "enum": OUTFITS}, "top": {"type": "string", "enum": list(COLOURS)}, "bottom": {"type": "string", "enum": list(COLOURS)},
-    "glasses": {"type": "boolean"}, "hat": {"type": "string", "enum": ["none", "cap", "hardhat"]}}}
+    "glasses": {"type": "boolean"}, "hat": {"type": "string", "enum": HATS}}}
 ACTOR_SCHEMA = {"type": "object", "required": ["id", "action"], "properties": {
     "id": {"type": "string"}, "action": {"type": "string", "enum": list(ACTIONS)},
     "place": {"type": "string", "enum": ["left", "center", "right"]}, "facing": {"type": "string", "enum": ["left", "right"]},
     "enter": {"type": "string", "enum": ["none", "from_left", "from_right"]}, "exit": {"type": "string", "enum": ["none", "to_left", "to_right"]},
-    "row": {"type": "string", "enum": ["front", "back"]}, "speaks": {"type": "boolean"}}}
+    "row": {"type": "string", "enum": ["front", "back"]}, "speaks": {"type": "boolean"}, "sign": {"type": "string"}}}
 PROP_SCHEMA = {"type": "object", "required": ["kind"], "properties": {
     "kind": {"type": "string", "enum": list(PROPS)}, "mode": {"type": "string"}, "place": {"type": "string", "enum": ["left", "center", "right"]},
     "items": {"type": "array", "items": {"type": "string"}}, "trend": {"type": "string"}}}
 PANEL_SCHEMA = {"type": "object", "required": ["set", "actors"], "properties": {
-    "set": {"type": "string", "enum": SETS}, "label": {"type": "string"},
+    "set": {"type": "string", "enum": SETS}, "label": {"type": "string"}, "text": {"type": "string"},
     "actors": {"type": "array", "items": ACTOR_SCHEMA}, "props": {"type": "array", "items": PROP_SCHEMA},
     "extras": {"type": "string", "enum": ["none", "commuters", "workers", "crowd"]}}}
 SCHEMA = {"type": "object", "required": ["cast", "scenes"], "properties": {
@@ -165,7 +190,7 @@ Props (optional, at most 2 per panel):
 Cameras: {', '.join(CAMERAS)}. Times: {', '.join(TIMES)}.
 
 Rules:
-1. Every scene has at least one actor doing a MOVING action that matches the sentence (not idle, not just standing).
+1. Every scene (except a CLOSE-UP set, which acts by itself) has at least one actor doing a MOVING action that matches the sentence (not idle, not just standing).
    Working hours -> people typing at desks while a clock spins and the sky goes dark; commuting -> people walking
    to a train; leaving work -> people walking out (exit). Pick the most literal everyday action for the words.
 2. A sentence that compares two places, people or things -> 2 panels side by side, each with a SHORT uppercase label
@@ -173,7 +198,8 @@ Rules:
    One subject -> 1 panel. Max 3 actors per panel, never two actors on the same place.
 3. Define a cast of 2-5 people. Reuse the same cast id whenever the same person appears again. Ordinary modern
    people: no costumes, no national dress, no flags, no stereotypes; vary body, skin, hair and colours.
-4. Consecutive scenes must differ (another set, camera, action or framing). Use time day_to_night for long hours or
+4. Consecutive scenes must use DIFFERENT sets, and no set appears in more than 2 scenes. Use a CLOSE-UP set whenever the
+   sentence is about exactly that thing. Panel "text" only for sets that ask for it, only words from the narration. Use time day_to_night for long hours or
    the end of a day.
 5. NEVER add drama, a feeling or an outcome the sentence does not state: gasp, cheer, clap, cry, strike_fail, shrug, yawn,
    sleep and watch only when the sentence itself says that (surprise, celebration, tears, failure, doubt, tiredness, time).
@@ -195,14 +221,14 @@ def clean_cast(c: dict, i: int) -> dict:
             "skin": _pick(c.get("skin"), SKIN, SKIN[i % len(SKIN)]), "hair": _pick(c.get("hair"), HAIRS, "short"),
             "hair_color": _pick(c.get("hair_color"), HAIR_COLOURS, "black"), "outfit": _pick(c.get("outfit"), OUTFITS, "shirt_tie"),
             "top": _pick(c.get("top"), COLOURS, "white"), "bottom": _pick(c.get("bottom"), COLOURS, "navy"),
-            "glasses": bool(c.get("glasses")), "hat": _pick(c.get("hat"), ["none", "cap", "hardhat"], "none"), "who": str(c.get("who", ""))[:60]}
+            "glasses": bool(c.get("glasses")), "hat": _pick(c.get("hat"), HATS, "none"), "who": str(c.get("who", ""))[:60]}
 
 
 def _calm(action: str, say: str) -> str:
     """An emotional/outcome action the sentence does not state becomes a neutral one (owner rule: no added drama)."""
     rx = DRAMA.get(action)
     if rx and not re.search(rx, say, re.I):
-        return {"gasp": "look_up", "cheer": "nod", "clap": "nod", "cry": "think", "strike_fail": "strike", "yawn": "stretch",
+        return {"gasp": "look_up", "cheer": "nod", "clap": "nod", "cry": "think", "rub_eyes": "think", "laugh": "nod", "strike_fail": "strike", "yawn": "stretch",
                 "sleep": "sit", "watch": "talk", "shrug": "think"}.get(action, "talk")
     return action
 
@@ -238,22 +264,36 @@ def clean(plan: dict, d: dict) -> dict:
                                "facing": _pick(a.get("facing"), ["left", "right"], "right"),
                                "enter": _pick(a.get("enter"), ["none", "from_left", "from_right"], "none"),
                                "exit": _pick(a.get("exit"), ["none", "to_left", "to_right"], "none"),
-                               "row": _pick(a.get("row"), ["front", "back"], "front"), "speaks": bool(a.get("speaks"))})
+                               "row": _pick(a.get("row"), ["front", "back"], "front"), "speaks": bool(a.get("speaks")),
+                               "sign": str(a.get("sign") or "")[:12].upper() if _words_ok(str(a.get("sign") or ""), d) else ""})
             props = [{"kind": p["kind"], "mode": str(p.get("mode") or ""), "place": _pick(p.get("place"), ["left", "center", "right"], "right"),
                       "items": [x for x in (p.get("items") or []) if x in ("computer", "phone", "cup")], "trend": _pick(p.get("trend"), ["up", "down", "flat"], "up")}
                      for p in (pn.get("props") or [])[:2] if isinstance(p, dict) and p.get("kind") in PROPS
                      and (p["kind"] not in PROP_NEEDS or re.search(PROP_NEEDS[p["kind"]], say, re.I))]
             label = re.sub(r"[^A-Z0-9 &'-]", "", str(pn.get("label") or "").upper())[:12].strip()
             st = _pick(pn.get("set"), SETS, "office")
+            if st in SET_NEEDS and not re.search(SET_NEEDS[st], say, re.I):
+                st = {"diner": "street", "printshop": "library", "lander": "nature"}.get(st, "home")
+            if st in CLOSEUPS:
+                actors, props = [], []
+            if st not in ("street", "nature", "station", "oldstreet", "medina"):
+                pass
+            else:   # run4 r8b: a door standing on the pavement, a calendar hanging in the sky
+                props = [p for p in props if p["kind"] not in ("door", "calendar", "shelf", "bed", "thermometer")]
+            txt = str(pn.get("text") or "")[:70] if st in TEXT_SETS else ""
+            if txt and not _words_ok(txt, d):   # on-screen words come from the script, nothing else
+                txt = ""
             if st == "courtyard" and d.get("channel") != "islamheritage":   # run4 r3 put Canada in an Islamic courtyard
                 st = "street"
             if st == "moon" and not re.search(r"(?i)moon|lunar|apollo|crater", say):
                 st = "nature"
-            panels.append({"set": st, "label": label, "actors": actors, "props": props,
+            panels.append({"set": st, "label": label, "text": txt, "actors": actors, "props": props,
                            "extras": _pick(pn.get("extras"), ["none", "commuters", "workers", "crowd"], "none")})
         if not panels:
             panels = fb["scenes"][i]["panels"]
         for pn in panels:   # rule 1 in code: somebody moves in every panel
+            if pn["set"] in CLOSEUPS:
+                continue
             if not pn["actors"]:
                 c = cast[0] if cast else clean_cast({"id": "p0"}, 0)
                 if not cast:
@@ -272,14 +312,75 @@ def clean(plan: dict, d: dict) -> dict:
     if not cast:
         cast = [clean_cast({"id": "p0"}, 0)]
     out = {"cast": cast, "scenes": scenes}
+    recipes(out, d)
+    vary_sets(out, d)
     period_fix(out, d)
     return out
 
 
+def _words_ok(text: str, d: dict) -> bool:
+    """Every word of an on-screen text is said in the narration or stated in the checked facts."""
+    src = " ".join([b.get("say", "") for b in d.get("beats") or []] + [f.get("claim", "") for f in d.get("facts") or []]).lower()
+    have = set(re.findall(r"[a-z0-9]+", src))
+    return all(w in have for w in re.findall(r"[a-z0-9]+", text.lower()))
+
+
+# sentences whose subject no standing cast can show: the matching close-up is used whatever the planner chose (once each)
+RECIPES = [
+    (r"\b(cut|cuts|cutting|slic\w+|chop\w*)\b", "onion", "onion_closeup"),
+    (r"\b(cells?|lets? an enzyme)\b", "onion", "cells_closeup"),
+    (r"\b(acids?|second enzyme)\b", "onion", "gas_closeup"),
+    (r"\b(stings?|stinging|cornea|nerves?)\b", "onion", "eye_closeup"),
+    (r"\b(toward|towards|down|descen\w+|landed|landing|lands?)\b.*\b(moon|lunar)\b", "apollo|lander|moon", "lander"),
+    (r"\balarm\b.*\b\d{3,4}\b|\b\d{3,4}\b.*\balarm\b", "apollo|lander|spacecraft", "alarm_closeup"),
+]
+
+
+def recipes(acting: dict, d: dict) -> None:
+    topic = " ".join([d.get("topic", ""), d.get("title", "")] + [b.get("say", "") for b in d.get("beats") or []])
+    used = {pn["set"] for sc in acting["scenes"] for pn in sc["panels"]}
+    last = len(acting["scenes"]) - 1
+    for i, sc in enumerate(acting["scenes"]):
+        say = d["beats"][i]["say"]
+        if i == last or any(pn["set"] in CLOSEUPS for pn in sc["panels"]):
+            continue
+        for rx, about, kind in RECIPES:
+            if kind not in used and re.search(rx, say, re.I) and re.search(about, topic, re.I):
+                num = re.search(r"\b\d{3,4}\b", say)
+                sc["panels"] = [{"set": kind, "label": "", "text": num.group(0) if kind == "alarm_closeup" and num else "", "actors": [], "props": [], "extras": "none"}]
+                used.add(kind)
+                break
+
+
+ALT_SETS = {"escapevelocity": ["control", "nature", "home", "library"], "worldinnumbers": ["street", "diner", "station", "nature", "home", "office"],
+            "howitworksdrawn": ["kitchen", "home", "classroom", "library"], "hiddenpowers": ["street", "office", "classroom", "home", "station", "library"],
+            "whereitallbegan": ["printshop", "oldstreet", "library", "nature", "street"], "islamheritage": ["courtyard", "medina", "studyhall", "library"]}
+
+
+def vary_sets(acting: dict, d: dict) -> None:
+    """In place (run4 r6: every Apollo scene was the same control room): no set in more than 2 scenes or twice in a row."""
+    alts = ALT_SETS.get(d.get("channel", ""), ["street", "home", "office", "nature"])
+    count: dict[str, int] = {}
+    prev = None
+    for i, sc in enumerate(acting["scenes"]):
+        if len(sc["panels"]) == 1:
+            pn = sc["panels"][0]
+            st, seated = pn["set"], any(a["action"] in SEATED or a["action"] in ("chop", "stir") for a in pn["actors"])
+            if st not in CLOSEUPS and (count.get(st, 0) >= 2 or st == prev) and not (seated and st == "kitchen"):
+                say = d["beats"][i]["say"]
+                ok = [x for x in alts if x != prev and count.get(x, 0) < 2 and x != st and (x not in SET_NEEDS or re.search(SET_NEEDS[x], say, re.I))]
+                if ok:
+                    pn["set"] = min(ok, key=lambda x: count.get(x, 0))
+                    pn["props"] = [p for p in pn["props"] if p["kind"] not in ("screen", "shelf", "door")]
+        for st in {pn["set"] for pn in sc["panels"]}:
+            count[st] = count.get(st, 0) + 1
+        prev = sc["panels"][0]["set"] if len(sc["panels"]) == 1 else None
+
+
 # run4 r4: a 9th-century founder was drawn at an office computer and on a modern street with fire hydrants. Old history
 # stays in period sets: no modern rooms, screens, phones or computers before 1900 (Islam Heritage always).
-PERIOD_SETS = {"courtyard", "library", "nature"}
-MODERN_ACTIONS = {"phone": "read", "call": "talk", "type": "write"}
+PERIOD_SETS = {"courtyard", "library", "nature", "printshop", "oldstreet", "medina", "studyhall"}
+MODERN_ACTIONS = {"phone": "read", "call": "talk", "type": "write", "pocket": "idle"}
 
 
 def _years(text: str) -> list[int]:
@@ -292,6 +393,8 @@ def _old_history(say: str, channel: str, era: int | None) -> bool:
         return False
     if channel == "islamheritage":
         return True
+    if re.search(r"(?i)\b(today|nowadays|these days|you|your)\b", say):   # "you still say it today" is not 1839
+        return False
     return channel == "whereitallbegan" and ((bool(years) and max(years) < 1900) or (not years and era is not None and era < 1900))
 
 
@@ -304,17 +407,45 @@ def period_fix(acting: dict, d: dict) -> None:
         say = d["beats"][i]["say"] if i < len(d.get("beats") or []) else ""
         if not _old_history(say, ch, era):
             continue
+        sc["period"] = True
         for pn in sc["panels"]:
+            if pn["set"] in CLOSEUPS:
+                continue
             if pn["set"] not in PERIOD_SETS:
                 pn["set"] = "library" if any(a["action"] in ("read", "write", "type") for a in pn["actors"]) else \
-                    ("courtyard" if ch == "islamheritage" else "nature")
+                    ("medina" if ch == "islamheritage" else "oldstreet")
             for a in pn["actors"]:
                 a["action"] = MODERN_ACTIONS.get(a["action"], a["action"])
             pn["props"] = [p for p in pn.get("props") or [] if p["kind"] not in ("screen", "train", "car", "bus", "rocket", "chart", "table", "clock")]
-            if pn["set"] == "nature":   # run4 r6: a door standing alone in a field
+            if pn["set"] in ("nature", "oldstreet", "medina"):   # run4 r6: a door standing alone in a field
                 pn["props"] = [p for p in pn["props"] if p["kind"] not in ("door", "shelf", "fountain")]
             if pn.get("extras") == "commuters":
                 pn["extras"] = "crowd"
+
+
+def period_look(lk: dict, c: dict, i: int, channel: str) -> dict:
+    """Clothes of the time for scenes set before 1900 (run4 r8a: hoodies and jeans at an 1840 election)."""
+    woman = c["hair"] in ("bob", "long", "bun", "ponytail", "headscarf") or c["outfit"] in ("dress", "gown")
+    lk = {k: v for k, v in lk.items() if k != "tie"}
+    if channel == "islamheritage":
+        lk.update({"outfit": "robe", "hat": "none" if woman else "kufi"})
+        if woman:
+            lk.update({"hair": "headscarf", "hairColor": COLOURS[["beige", "teal", "maroon"][i % 3]]})
+        if lk["top"] in (COLOURS["black"], COLOURS["navy"]):
+            lk["top"] = COLOURS["beige"]
+        lk["shoe"] = "#6B4423"
+        return lk
+    cols = ["#2E3A59", "#5A3A22", "#2F4A3A", "#6B2C3A", "#4A4450"]
+    if woman:
+        lk.update({"outfit": "gown", "hat": "bonnet", "top": ["#6B7FB0", "#A85C6A", "#5F8A6B", "#8A6FA8"][i % 4]})
+        if lk["hair"] in ("long", "ponytail", "bob"):
+            lk["hair"] = "bun"
+    else:
+        lk.update({"outfit": "frock", "hat": "tophat" if i % 2 == 0 else "none", "top": cols[i % len(cols)], "bottom": "#B8AE98" if i % 2 else "#4A4450"})
+        if lk["hair"] == "spiky":
+            lk["hair"] = "short"
+    lk["shoe"] = "#1B1410"
+    return lk
 
 
 # ------------------------------------------------------------------ keyword planner (used when the model call fails)
@@ -397,6 +528,8 @@ def _check(o: dict, d: dict) -> list[str]:
         except (IndexError, ValueError, TypeError):
             say = ""
         for pn in s.get("panels") or []:
+            if pn.get("set") in CLOSEUPS:
+                continue
             if not pn.get("actors"):
                 e.append(f"beat {s.get('beat')}: a panel has no actors; every panel needs a moving actor")
             elif all(a.get("action") == "idle" for a in pn["actors"]):
@@ -438,18 +571,37 @@ _EXTRA_LOOKS = [
 ]
 
 
-def _height_units(act: str, body: str) -> float:
+# the camera moves of Scene.tsx: (largest zoom about y = 1100, smallest vertical shift). A zoom lifts heads towards the card.
+CAM = {"push_in": (1.06, 0), "pull_out": (1.06, 0), "pan_left": (1.05, 0), "pan_right": (1.05, 0), "tilt_down": (1.05, 0), "hold": (1.05, 0)}
+
+
+def _highest(limit: float, cam: str) -> float:
+    """The smallest y (before the camera move) that never rises above `limit` on screen during the move."""
+    k, dy = CAM.get(cam, (1.06, 0))
+    return 1100 - (1100 - limit + dy) / k
+
+
+def _height_units(act: str, body: str, look: dict | None = None) -> float:
     """How far above the feet the highest point (hair, or raised hands) reaches, in character units."""
     h = 1010 if body == "tall" else 700 if body == "kid" else 960
     if act in SEATED:
         h *= 0.8
     if act in RAISED:
         h += 170
+    lk = look or {}
+    if lk.get("hat") == "tophat":
+        h += 85
+    elif lk.get("hair") in ("curly", "bun", "spiky") or lk.get("hat", "none") != "none" or lk.get("helmet"):
+        h += 45
+    if act == "hold_sign":
+        h = max(h, 1160)
+    if act in ("think", "pocket", "gasp"):   # the question mark beside the head
+        h += 70
     return h
 
 
 def layout(acting: dict, beat_frames: list[tuple[int, int]], seed: str, card_bottoms: list[float | None],
-           timings: list[dict] | None = None, faceless: bool = False) -> dict:
+           timings: list[dict] | None = None, faceless: bool = False, colours: dict | None = None, channel: str = "") -> dict:
     cast = {c["id"]: c for c in acting["cast"]}
     scenes = []
     for i, sc in enumerate(acting["scenes"][:len(beat_frames)]):
@@ -459,6 +611,11 @@ def layout(acting: dict, beat_frames: list[tuple[int, int]], seed: str, card_bot
         words = (timings[i]["words"] if timings and i < len(timings) else []) or []
         talk = [[round(w["start"] - f0 / 30, 3), round(w["end"] - f0 / 30, 3)] for w in words]
         panels = []
+        cam = sc.get("camera", "push_in")
+        if n == 2 and cam in ("pan_left", "pan_right"):
+            cam = "push_in"
+        # heads stay under the card (and under the label pills of a split) during the whole camera move
+        head_top = _highest((cb if cb is not None else TOPS) + HEAD_CLEAR + (92 if n == 2 and any(p.get("label") for p in sc["panels"]) else 0), cam)
         for j, pn in enumerate(sc["panels"]):
             pw = W // n
             px = j * pw
@@ -471,13 +628,19 @@ def layout(acting: dict, beat_frames: list[tuple[int, int]], seed: str, card_bot
                 s = s0 * (0.8 if back else 1.0)
                 g = GROUND - (80 if back else 0) + (k % 2) * (18 if not back else 0)
                 act = a["action"]
-                if cb is not None:   # a card above: the actor shrinks so the card never covers the face or raised hands
-                    s = max(0.36, min(s, (g - cb - HEAD_CLEAR) / _height_units(act, c["body"])))
+                lk = look(c, faceless)
+                if sc.get("period"):
+                    lk = period_look(lk, c, next((q for q, cc in enumerate(acting["cast"]) if cc["id"] == c["id"]), k), channel)
+                # the actor shrinks so no card ever covers the face, hat or raised hands
+                s = max(0.3, min(s, (g - head_top) / _height_units("cheer" if act in RAISED else act, c["body"], lk)))
                 frac = {"left": 0.27, "center": 0.5, "right": 0.73}[a.get("place", "center")]
                 if n == 2:   # comparisons: actors stand towards the outer edges
                     frac = {"left": 0.3, "center": 0.36, "right": 0.5}[a.get("place", "center")] if j == 0 else \
                         {"left": 0.5, "center": 0.64, "right": 0.7}[a.get("place", "center")]
-                if len(front) > 1 and a in front and a.get("place", "center") == "center":
+                trio = n == 1 and len(front) == 3 and len({q.get("place", "center") for q in front}) == 3
+                if trio and a in front:
+                    frac = {"left": 0.2, "center": 0.5, "right": 0.8}[a.get("place", "center")]
+                elif len(front) > 1 and a in front and a.get("place", "center") == "center":
                     frac = [0.3, 0.7, 0.5][front.index(a) % 3] if n == 1 else frac
                 face = 1 if a.get("facing", "right") == "right" else -1
                 if act in SEATED or act in ("chop", "stir"):   # the desk/worktop goes on the facing side: keep it inside the panel
@@ -501,6 +664,8 @@ def layout(acting: dict, beat_frames: list[tuple[int, int]], seed: str, card_bot
                 if act in MOVING or a.get("enter") != "none" or a.get("exit") != "none":
                     if act not in MOVING:
                         act = "walk"
+                    if a.get("enter") in ("from_left", "from_right") and n == 1:   # come in from the nearer side: nobody walks across the others
+                        a = {**a, "enter": "from_left" if frac < 0.5 else "from_right" if frac > 0.5 else a["enter"]}
                     if a.get("enter") == "from_left":
                         x, x2, face = -180.0, x, 1
                     elif a.get("enter") == "from_right":
@@ -513,7 +678,6 @@ def layout(acting: dict, beat_frames: list[tuple[int, int]], seed: str, card_bot
                         span = 0.34 * pw
                         x = x - face * span / 2
                         x2 = x + face * span
-                lk = look(c, faceless)
                 if pn["set"] == "moon":   # on the Moon: white suit and a clear helmet
                     lk.update({"top": COLOURS["white"], "bottom": COLOURS["white"], "outfit": "tshirt" if lk["outfit"] == "dress" else lk["outfit"],
                                "helmet": True, "tie": None, "hat": "none"})
@@ -521,21 +685,29 @@ def layout(acting: dict, beat_frames: list[tuple[int, int]], seed: str, card_bot
                 ent = {"id": f"{a['id']}{j}", "look": lk, "action": act, "x": round(x, 1), **({"x2": round(x2, 1)} if x2 is not None else {}),
                        "face": face, "s": round(s, 3), "ground": g, "delay": round(0.25 * k, 2) if a.get("enter", "none") != "none" else 0,
                        "seat": "sofa" if pn["set"] == "home" and act == "sit" else "chair"}
+                if act == "hold_sign":
+                    ent["sign"] = a.get("sign") or "YES"
                 if a.get("speaks") and talk and not faceless:
                     ent["talk"] = talk
                 actors.append(ent)
+            # an outstretched arm never goes through a neighbour (run4 r6): whoever points at someone too close just talks
+            for q in actors:
+                if q["action"] == "point" and any(0 < (o.get("x2", o["x"]) - q["x"]) * q["face"] < 470 * q["s"] + 60 for o in actors if o is not q):
+                    q["action"] = "talk"
             # background extras: people walking past behind the cast
             ex = pn.get("extras", "none")
-            if ex != "none" or pn["set"] in ("station", "street") and n == 1:
+            if pn["set"] not in CLOSEUPS and (ex != "none" or pn["set"] in ("station", "street") and n == 1):
                 cnt = {"crowd": 3, "commuters": 3, "workers": 2}.get(ex, 2)
                 for e in range(cnt):
                     el = clean_cast(_EXTRA_LOOKS[(e + i) % len(_EXTRA_LOOKS)], e)
                     dr = 1 if (e + i) % 2 == 0 else -1
                     x0 = -150 - e * 260 if dr > 0 else pw + 150 + e * 260
                     se = s0 * 0.68
-                    if cb is not None:
-                        se = max(0.3, min(se, (GROUND - 150 - cb - HEAD_CLEAR) / 960))
-                    actors.insert(0, {"id": f"x{e}{j}", "look": look(el, faceless), "action": "walk", "x": x0, "x2": x0 + dr * (pw + 600), "face": dr,
+                    elk = look(el, faceless)
+                    if sc.get("period"):
+                        elk = period_look(elk, el, e + 1, channel)
+                    se = max(0.26, min(se, (GROUND - 150 - head_top) / _height_units("walk", el["body"], elk)))
+                    actors.insert(0, {"id": f"x{e}{j}", "look": elk, "action": "walk", "x": x0, "x2": x0 + dr * (pw + 600), "face": dr,
                                       "s": round(se, 3), "ground": GROUND - 150, "delay": 0, "extra": True})
             props = []
             top_free = (cb + 30) if cb is not None else 640   # wall props hang below a card
@@ -587,14 +759,10 @@ def layout(acting: dict, beat_frames: list[tuple[int, int]], seed: str, card_bot
                 props.insert(0, {"kind": "screen", "x": round(pw / 2, 1), "y": round(max(760, top_free + 150), 1), "k": 1.0 if n == 1 else 0.8})
             if pn["set"] == "courtyard" and n == 1 and not any(p["kind"] == "fountain" for p in props):
                 props.insert(0, {"kind": "fountain", "x": round(0.86 * pw, 1), "y": 1200})
-            # a split panel's label floats just above its main actor's head (below any card)
+            # split labels sit in one row right under the card, above every head
             main = next((a for a in actors if not a.get("extra")), None)
-            lx, ly = pw / 2, 900
-            if main:
-                lx = main.get("x2", main["x"])
-                ly = main["ground"] - _height_units(main["action"], "regular") * main["s"] - 40
-            if cb is not None:
-                ly = max(ly, cb + 70)
+            lx = main.get("x2", main["x"]) if main else pw / 2
+            ly = (cb + 78) if cb is not None else 560
             # the label pill fits inside its panel whole (run4 r2 cut "CONTROLLE", "GERMANY" at the frame edge)
             lab = pn.get("label") or ""
             lsize = 50.0
@@ -603,11 +771,11 @@ def layout(acting: dict, beat_frames: list[tuple[int, int]], seed: str, card_bot
             lw = len(lab) * lsize * 0.68 + 48
             lx = min(max(lx, lw / 2 + 16), pw - lw / 2 - 16) if lw < pw - 32 else pw / 2
             panels.append({"set": pn["set"], "x": px, "w": pw, "label": lab, "labelSize": lsize, "labelX": round(px + lx, 1), "labelY": round(ly, 1),
+                           **({"text": pn["text"]} if pn.get("text") else {}), "top": round((cb if cb is not None else 452) + 20 + (92 if n == 2 and lab else 0), 1),
                            "actors": actors, "props": props})
         u0, u1 = TIMES[sc.get("time", "day")]
-        cam = sc.get("camera", "push_in")
-        if n == 2 and cam in ("pan_left", "pan_right"):
-            cam = "push_in"
+        if n == 2:   # the same thing has the same colour in the chart and on its label (run4 r8b had them swapped)
+            paint_labels(panels, colours or {}, d_compare=sc.get("compare"))
         # a split divider starts under the card (run4 r2: the line ran through the card plates)
         scenes.append({"from": f0, "to": f1, "u0": u0, "u1": u1, "panels": panels, "camera": cam, "focus": [540, 1100], "seed": f"{seed}-{i}",
                        "divTop": round(max(452, cb + 24) if cb is not None else 452, 1)})
@@ -631,6 +799,38 @@ TINT = {"storybook": {"fill": "#E9CF9E", "o": 0.22, "blend": "multiply"}, "space
 VERDICT_WORDS = r"^(myth|false|wrong|untrue|fact|true|right|actually|really|no|not|nope|yes|wrong\W*)$"
 
 
+_STOP = {"the", "of", "in", "a", "an", "and", "people", "population", "customers", "all", "total", "average", "age"}
+
+
+def _tok(label) -> set[str]:
+    return {re.sub(r"(ies|s)$", "", w) for w in re.findall(r"[a-z]+", str(label or "").lower().replace("'", "")) if w not in _STOP and len(w) > 1}
+
+
+def entity_colours(d: dict, col_a: str, col_b: str) -> list[tuple[set[str], str, str]]:
+    """[(words naming it, its number's digits, its colour)] for the first pair compared in this Short."""
+    for b in d.get("beats") or []:
+        v = b.get("visual") or {}
+        if v.get("type") in ("compare", "scale") and isinstance(v.get("a"), dict) and isinstance(v.get("b"), dict):
+            return [(_tok(v[k].get("label")), _digits(v[k].get("display")), c) for k, c in (("a", col_a), ("b", col_b))]
+    return []
+
+
+def colour_of(text: str, ents: list, number: str | None = None) -> str | None:
+    """The colour of the one compared thing `text` names (None when it names both or neither)."""
+    hit = [c for words, num, c in ents if words & _tok(text) and (number is None or _digits(number) == num)]
+    return hit[0] if len(hit) == 1 else None
+
+
+def paint_labels(panels: list[dict], ents: list, d_compare=None) -> None:
+    cols = [colour_of(p.get("label", ""), ents) for p in panels]
+    if not ents or not any(cols):
+        return
+    both = [e[2] for e in ents]
+    for i, p in enumerate(panels):   # a label that names neither gets the colour the other one left
+        other = cols[1 - i]
+        p["labelFill"] = cols[i] or (both[0] if other == both[1] else both[1])
+
+
 def _digits(s: str) -> str:
     return re.sub(r"\D", "", str(s or ""))
 
@@ -646,6 +846,13 @@ def _num_at(words: list[tuple[str, int]], target: str) -> int | None:
     return None
 
 
+def _darker(h: str) -> str:
+    c = [int(h[i:i + 2], 16) for i in (1, 3, 5)]
+    lum = (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255
+    k = min(1.0, 0.6 / max(lum, 0.01))
+    return "#" + "".join(f"{round(x * k):02X}" for x in c)
+
+
 def cards(d: dict, parts: list[dict], beat_frames: list[tuple[int, int]], timings: list[dict], eb, accent: str, accent2: str,
           theme: str) -> tuple[list[dict | None], list[float | None]]:
     """One card per beat (or None): screen-pixel plates + elements for acting/Cards.tsx, and each card's bottom y (the
@@ -655,7 +862,11 @@ def cards(d: dict, parts: list[dict], beat_frames: list[tuple[int, int]], timing
     light = st.pop("light")
     txt, muted = st.pop("text"), st.pop("muted")
     num_col = txt if light else accent
-    bar_a, bar_b = accent, ("#4A5060" if light else (accent2 if accent2.upper() != accent.upper() else "#F5F7FA"))
+    bar_a, bar_b = accent, (accent2 if accent2.upper() != accent.upper() else "#F2A33A")
+    if light:   # a pale second colour would vanish on a white plate
+        bar_b = _darker(bar_b)
+    ents = entity_colours(d, bar_a, bar_b)
+    d["_colours"] = ents
     style = {k: st[k] for k in ("fill", "stroke", "sw", "rx", "shadow")}
     tw, fit, shorten = eb.tw, eb.fit, eb.shorten
 
@@ -699,7 +910,7 @@ def cards(d: dict, parts: list[dict], beat_frames: list[tuple[int, int]], timing
             size, ln = fit48(b, 600, 1, 96)
             bw, bh = tw(ln[0], size) + 70, size * 1.4
             els.append({"k": "badge", "cx": 540, "cy": round(TOPS + 20 + bh / 2, 1), "w": round(bw, 1), "h": round(bh, 1), "t": ln[0], "size": size,
-                        "fill": accent, "ink": "#0B1220", "at": max(6, fr)})
+                        "fill": colour_of(str((d["beats"][i] or {}).get("say", "")), ents, str(b)) or accent, "ink": "#0B1220", "at": max(6, fr)})
             out.append({"from": f0, "to": f1, "at": max(6, fr), "box": None, "els": els, "style": style})
             bottoms.append(TOPS + 20 + bh + 10)
             continue
@@ -707,8 +918,9 @@ def cards(d: dict, parts: list[dict], beat_frames: list[tuple[int, int]], timing
             vs, vl = fit48(str(v.get("value", "")), CARD_TEXT_W, 1, 140)
             ls, ll = fit48(str(v.get("label", "")), CARD_TEXT_W, 2, 60)
             at = when(str(v.get("value", "")))
+            nc = colour_of(str(v.get("label", "")), ents) or num_col
             y += vs * 0.78
-            els.append({"k": "text", "t": vl[0], "x": 540, "y": round(y, 1), "size": vs, "fill": num_col, "anchor": "middle", "at": at, "count": True})
+            els.append({"k": "text", "t": vl[0], "x": 540, "y": round(y, 1), "size": vs, "fill": nc, "anchor": "middle", "at": at, "count": True})
             box_w = max(box_w, tw(vl[0], vs))
             for ln in ll:
                 y += ls * 1.22
@@ -730,7 +942,7 @@ def cards(d: dict, parts: list[dict], beat_frames: list[tuple[int, int]], timing
             m = max(va, vb, 1e-9)
             ds = 60
             dw = max(tw(str(a.get("display", "")), ds), tw(str(b.get("display", "")), ds))
-            labs = [fit48(str(o.get("label", "")), 420, 1, 54) for o in (a, b)]
+            labs = [fit48(str(o.get("label", "")), CARD_TEXT_W, 1, 54) for o in (a, b)]   # whole names, never clipped ("Medical")
             lw = max(tw(l[1][0], l[0]) for l in labs)
             inline = lw + 24 + 260 + 20 + dw <= CARD_TEXT_W
             x0 = 540 - CARD_TEXT_W / 2
@@ -750,7 +962,7 @@ def cards(d: dict, parts: list[dict], beat_frames: list[tuple[int, int]], timing
                 bl = max(16.0, bmax * val / m)
                 els.append({"k": "bar", "x": round(bx, 1), "y": round(by, 1), "w": round(bl, 1), "h": 44, "fill": col, "at": at})
                 els.append({"k": "text", "t": str(o.get("display", "")), "x": round(bx + bl + 18, 1), "y": round(by + 22 + ds * 0.36, 1), "size": ds,
-                            "fill": num_col if k == 0 else txt, "anchor": "start", "at": at, "count": True})
+                            "fill": col if not light else txt, "anchor": "start", "at": at, "count": True})
                 y += 14 if inline else 10
             box_w = CARD_TEXT_W
         elif tp == "verdict":
@@ -844,7 +1056,9 @@ def cards(d: dict, parts: list[dict], beat_frames: list[tuple[int, int]], timing
             continue
         assert all(e.get("size", MIN_TXT) >= MIN_TXT for e in els), "card text under 48 px"
         for e in els:   # run4 r4: a number said as the beat's last word was still counting (25 of 26) at the cut
-            e["at"] = max(6, min(e["at"], f1 - 14))   # count-up is 12 frames
+            e["at"] = max(6, min(e["at"], f1 - 16))
+            if e.get("count") and f1 - e["at"] < 30:   # no room to count and be read: the final number at once (run4 r8a ended on 88%)
+                e.pop("count")
         bw = max(420.0, box_w + 2 * PAD + 20)
         box = {"x": round(540 - bw / 2, 1), "y": TOPS, "w": round(bw, 1), "h": round(y + PAD - TOPS, 1)}
         c = {"from": f0, "to": f1, "at": max(6, card_at), "box": box, "els": els, "style": style}
