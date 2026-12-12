@@ -1,0 +1,263 @@
+{
+ "twists": [
+  "The jar breaks and Biscuit stands dazed IN the wreckage while Pepper walks up to inspect it, so when Sal wakes he sees only Pepper beside the crime, and blames the cat.",
+  "Biscuit eats the sausage so fast he headbutts the jar onto the floor, then guiltily pushes Pepper's fish to her as an apology while taking the blame himself.",
+  "Sal wakes mid-plan, sleepwalks past the whole crime scene, grabs the sausage himself and eats it, leaving both pets stunned and outsmarted."
+ ],
+ "title": "The cat set him up. The dog ate the evidence. 🐶",
+ "hook": "Pepper baits Biscuit with a sausage so he'll crash into Grandpa's cookie jar, but the dog wolfs down everything and Pepper is left holding the blame.",
+ "gags": [
+  "sausage bait",
+  "cookie jar crash",
+  "wrong suspect blamed",
+  "apology fish"
+ ],
+ "set": "living",
+ "weather": "evening",
+ "start": {
+  "pepper": "sofa_right",
+  "biscuit": "rug",
+  "sal": "sofa",
+  "sausage": "sofa_right",
+  "cookie_jar": "tv",
+  "fish": "rug"
+ },
+ "beats": [
+  {
+   "what": "Pepper sees the cookie jar and plots",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "smug",
+     "dur": 1.0
+    },
+    {
+     "verb": "camera_zoom",
+     "target": "cookie_jar",
+     "amount": 1.6
+    },
+    {
+     "verb": "grab",
+     "actor": "pepper",
+     "prop": "sausage",
+     "expr": "determined"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "pepper",
+     "to": "right",
+     "gait": "sneak",
+     "expr": "smug"
+    },
+    {
+     "verb": "place",
+     "actor": "pepper",
+     "prop": "sausage",
+     "to": "right"
+    }
+   ]
+  },
+  {
+   "what": "Biscuit smells the sausage and charges",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "shocked",
+     "dur": 0.8
+    },
+    {
+     "verb": "walk_to",
+     "actor": "biscuit",
+     "to": "right",
+     "gait": "run",
+     "expr": "happy"
+    }
+   ]
+  },
+  {
+   "what": "Biscuit inhales the sausage and crashes into the jar",
+   "actions": [
+    {
+     "verb": "eat",
+     "actor": "biscuit",
+     "prop": "sausage",
+     "expr": "happy"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "biscuit",
+     "to": "tv",
+     "gait": "run",
+     "expr": "determined"
+    },
+    {
+     "verb": "slip",
+     "actor": "biscuit"
+    },
+    {
+     "verb": "prop_break",
+     "prop": "cookie_jar",
+     "by": "biscuit"
+    },
+    {
+     "verb": "sfx",
+     "name": "smash"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "dizzy",
+     "dur": 1.2
+    }
+   ]
+  },
+  {
+   "what": "Pepper strolls in to inspect, Sal wakes and blames the cat",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "pepper",
+     "to": "tv",
+     "gait": "sneak",
+     "expr": "suspicious"
+    },
+    {
+     "verb": "react",
+     "actor": "sal",
+     "expr": "shocked",
+     "dur": 0.8
+    },
+    {
+     "verb": "walk_to",
+     "actor": "sal",
+     "to": "right",
+     "expr": "sleepy"
+    },
+    {
+     "verb": "react",
+     "actor": "sal",
+     "expr": "angry",
+     "pose": "point",
+     "dur": 1.4
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "shocked",
+     "dur": 1.2
+    },
+    {
+     "verb": "camera_zoom",
+     "target": "pepper",
+     "amount": 1.8
+    }
+   ]
+  },
+  {
+   "what": "The deadpan hold on the framed cat",
+   "actions": [
+    {
+     "verb": "pause",
+     "dur": 1.2
+    },
+    {
+     "verb": "camera_zoom",
+     "target": "wide"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "sad",
+     "dur": 1.0
+    }
+   ]
+  },
+  {
+   "what": "Guilty Biscuit fetches Pepper's fish as an apology",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "sad",
+     "dur": 0.9
+    },
+    {
+     "verb": "walk_to",
+     "actor": "biscuit",
+     "to": "rug",
+     "gait": "walk",
+     "expr": "sad"
+    },
+    {
+     "verb": "grab",
+     "actor": "biscuit",
+     "prop": "fish"
+    }
+   ]
+  },
+  {
+   "what": "Biscuit delivers the fish beside Pepper",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "biscuit",
+     "to": "tv",
+     "gait": "walk",
+     "expr": "happy"
+    },
+    {
+     "verb": "place",
+     "actor": "biscuit",
+     "prop": "fish",
+     "to": "tv"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "smug",
+     "dur": 1.0
+    }
+   ]
+  },
+  {
+   "what": "Same side: Pepper dines, Biscuit beams, Sal snores",
+   "actions": [
+    {
+     "verb": "eat",
+     "actor": "pepper",
+     "prop": "fish",
+     "expr": "smug"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "happy",
+     "pose": "celebrate",
+     "together": true,
+     "dur": 1.2
+    },
+    {
+     "verb": "sfx",
+     "name": "snore"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "smug",
+     "pose": "sit",
+     "dur": 1.2
+    }
+   ]
+  }
+ ],
+ "description": "Pepper baits Biscuit with a sausage to smash the cookie jar, but Biscuit eats everything and Sal blames the cat. Biscuit makes it up to her with her favourite fish.",
+ "hashtags": [
+  "#cartoon",
+  "#animation",
+  "#comedy",
+  "#catanddog",
+  "#silentcomedy"
+ ]
+}

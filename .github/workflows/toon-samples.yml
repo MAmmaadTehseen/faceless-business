@@ -23,6 +23,7 @@ jobs:
         include:
           - { series: leomia, fixture: leomia_beanie }
           - { series: pets, fixture: pets_vacuum }
+          - { series: pets, fixture: pets_sausage }
     env:
       PYTHON_DOTENV_DISABLED: "1"
       TOON_3D: "1"
