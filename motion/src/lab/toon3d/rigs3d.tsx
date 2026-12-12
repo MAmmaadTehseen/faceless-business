@@ -34,7 +34,10 @@ export const Face: React.FC<{
       <group key={side} position={[x, 0, 0]}>
         <P k="sphere" c={eyeColor} ink={ink} s={[er * 2 * big, er * 2 * big * lid, er * 1.4]} ol={0.022} />
         {lid > 0.15 ? (
-          <P k="sphere" c={ink} noOutline p={[lx * er * 0.45, ly * er * 0.35 * lid, er * 0.62]} s={[er * 2 * pr * big, er * 2 * pr * big * Math.min(1, lid * 1.3), er * 0.3]} />
+          <group>
+            <P k="sphere" c={ink} noOutline p={[lx * er * 0.45, ly * er * 0.35 * lid, er * 0.62]} s={[er * 2 * pr * big, er * 2 * pr * big * Math.min(1, lid * 1.3), er * 0.3]} />
+            <P k="sphere" c="#FFFFFF" e="#FFFFFF" noOutline shadow={false} p={[lx * er * 0.45 - er * 0.14, ly * er * 0.35 * lid + er * 0.16 * lid, er * 0.78]} s={er * 0.26 * big} />
+          </group>
         ) : null}
         {brows ? (
           <P k="box" c={ink} noOutline p={[0, er * (1.35 + lift) * big, er * 0.3]} r={[0, 0, -side * browTilt]} s={[er * 1.7, er * 0.32, er * 0.3]} />

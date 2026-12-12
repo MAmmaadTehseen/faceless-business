@@ -189,7 +189,9 @@
     "pants": "#5A4E44",
     "shoes": "#3A2A20",
     "glasses": "#26201C",
-    "eye": "#FFFFFF"
+    "eye": "#FFFFFF",
+    "build": "round",
+    "moustache": "#E8EAEE"
    },
    "voice": {
     "f0": 105,

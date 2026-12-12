@@ -110,11 +110,57 @@ def noise(seed: int, f: int) -> float:
 
 
 # ------------------------------------------------------------------ simulation
+def stage_entrances(ep: dict, S: dict) -> dict:
+    """Owner 2026-12-13: "if the grandpa is going to get [involved] later, make him [enter] the scene later". A character
+    whose first action comes after beat 1 does not stand around from second one: he starts at the nearest off_ mark
+    and walks (or runs, when far) to his written start mark during the beat before his first action. A character who
+    never acts is left out. The hero and the first rival stay on screen from the start (the conflict in second one)."""
+    import copy
+    beats, start = ep.get("beats"), ep.get("start")
+    if not isinstance(beats, list) or not isinstance(start, dict) or ep.get("set") not in S.get("sets", {}):
+        return ep
+    marks = S["sets"][ep["set"]]["marks"]
+    keep = {S["hero"]} | {next((r for r in S["rivals"] if r in start), None)}
+    first: dict[str, int] = {}
+    for bi, b in enumerate(beats):
+        for a in (b.get("actions") or []) if isinstance(b, dict) else []:
+            if not isinstance(a, dict):
+                continue
+            for k in ("actor", "target", "on", "at", "by"):
+                v = a.get(k)
+                if isinstance(v, str) and v in S["cast"]:
+                    first.setdefault(v, bi)
+    out = copy.deepcopy(ep)
+    for name, m in list(start.items()):
+        if name not in S["cast"] or name in keep or not isinstance(m, str) or m not in marks:
+            continue
+        if name not in first:   # a bystander who never acts: not in the episode
+            if not any(isinstance(v, str) and v == f"on:{name}" for v in start.values()):
+                out["start"].pop(name, None)
+            continue
+        k = first[name]
+        if k == 0:
+            continue
+        x, _, surf = marks[m]
+        offs = [o for o in ("off_left", "off_right") if o in marks and marks[o][2] == surf]
+        if not offs:
+            continue
+        off = min(offs, key=lambda o: abs(marks[o][0] - x))
+        c = S["cast"][name]
+        dist = abs(marks[off][0] - x)
+        gait = "walk" if dist / c["speed"]["walk"] + 0.3 <= 3.2 else "run"
+        out["start"][name] = off
+        acts = out["beats"][k - 1].setdefault("actions", [])
+        acts.append({"verb": "walk_to", "actor": name, "to": m, "gait": gait, "together": True})
+    return out
+
+
 class Sim:
     """Runs the beat sheet against the series' world. Collects errors instead of raising, so the story model
     gets every problem in one repair message."""
 
     def __init__(self, ep: dict, S: dict):
+        ep = stage_entrances(ep, S)
         self.ep, self.S = ep, S
         self.errs: list[str] = []
         self.set = S["sets"].get(ep.get("set"))
@@ -1658,11 +1704,20 @@ def _ground(sim: Sim, a: str, t: float, o: dict) -> float:
 
 
 def portrait_camera(sim: Sim, A: dict, P: dict, S: dict, N: int) -> dict:
-    """The 1080x1920 camera over a landscape stage: always on whoever is ACTING (plus idle neighbours that fit), never
+    return action_camera(sim, A, P, S, N, 1080, 1920, 1.1, 2.3, 0.88, 640, establish=0.0)
+
+
+def landscape_camera(sim: Sim, A: dict, P: dict, S: dict, N: int) -> dict:
+    """The 16:9 episode: an establishing wide shot (the whole set), then medium shots on whoever acts, wide again when
+    the action spreads out (owner 2026-12-13: "the direction is very weak")."""
+    return action_camera(sim, A, P, S, N, W, H, 1.0, 1.75, 0.72, 1100, establish=1.6)
+
+
+def action_camera(sim: Sim, A: dict, P: dict, S: dict, N: int, VW: int, VH: int, Z_MIN: float, Z_MAX: float,
+                  FIT: float, NEAR: float, establish: float) -> dict:
+    """A camera over a landscape stage (the 1080x1920 Short or the 16:9 episode): always on whoever is ACTING (plus idle neighbours that fit), never
     on an average of the whole cast (run 48804442911 sat on an idle child while the joke ran off screen). A new subject
     far away is a hard cut, a near one an ease. The view may be taller than the stage: sky and floor continue in 3D."""
-    VW, VH = 1080, 1920
-    Z_MIN, Z_MAX, FIT = 1.1, 2.3, 0.88
 
     def box(b: str, f: int) -> tuple[float, float, float, float]:
         if b in A:
@@ -1709,7 +1764,7 @@ def portrait_camera(sim: Sim, A: dict, P: dict, S: dict, N: int) -> dict:
         if not keep or not set(want) <= set(keep) or span(keep, f) > widest:
             new = list(want)
             for a in sorted((a for a in A if a not in new and seen(a, f)), key=lambda a: abs(A[a]["x"][f] - A[want[0]]["x"][f]) if want[0] in A else 0):
-                if span(new + [a], f) <= 640:
+                if span(new + [a], f) <= NEAR:
                     new.append(a)
             if set(new) != set(shot):
                 cut = not shot or f - since > 12
@@ -1718,10 +1773,21 @@ def portrait_camera(sim: Sim, A: dict, P: dict, S: dict, N: int) -> dict:
         bx = [box(b, f) for b in keep]
         x0, x1 = min(b[0] for b in bx), max(b[1] for b in bx)
         y0, y1 = min(b[2] for b in bx), max(b[3] for b in bx)
-        z = min(Z_MAX, max(Z_MIN, min(VW * FIT / max(1, x1 - x0), VH * 0.55 / max(1, y1 - y0))))
+        tall = VH > VW
+        z = min(Z_MAX, max(Z_MIN, min(VW * FIT / max(1, x1 - x0), VH * (0.55 if tall else 0.72) / max(1, y1 - y0))))
         x = (x0 + x1) / 2
-        y = (y0 + y1) / 2 - 0.04 * VH / z   # a little above centre: the bottom of a Short is covered by the app's buttons
-        y = min(y, y1 - 0.2 * VH / z)       # feet at or above 70% of the frame
+        if tall:
+            y = (y0 + y1) / 2 - 0.04 * VH / z   # a little above centre: the bottom of a Short is covered by the app's buttons
+            y = min(y, y1 - 0.2 * VH / z)       # feet at or above 70% of the frame
+        else:
+            y = y1 - 0.36 * VH / z               # feet near the bottom third, headroom above
+        if t < establish:                        # the opening: the whole set, so the viewer knows where we are
+            x, y, z = W / 2, H / 2, Z_MIN
+        if not tall:                             # a landscape view stays inside the set
+            hw, hh = VW / 2 / z, VH / 2 / z
+            x, y = min(max(x, hw), W - hw), min(max(y, hh), H - hh)
+        if establish and f == int(establish * FPS):   # out of the opening wide shot: a clean cut in, not a slow zoom
+            cx = None
         if cx is None or (cut and abs(x - cx) * cz > VW * 0.42):
             cx, cy, cz = x, y, z
         else:
@@ -1748,14 +1814,37 @@ def compile_episode(ep: dict, S: dict) -> dict:
     N = int(math.ceil(sim.total * FPS))
     A: dict[str, dict[str, list]] = {}
     cues = list(sim.cues)
+    # direction: whoever is not acting turns to and looks at whoever is (the latest action wins); a turn sticks
+    # for at least 0.4 s so heads do not flicker between two busy characters
+    acting = sorted(((s["t0"], s["t1"], b) for b, segs in sim.segs.items() for s in segs if s.get("t1", 0) > s.get("t0", 0)),
+                    key=lambda x: x[0])
+
+    def watched(a: str, t: float) -> str | None:
+        cur = [b for t0, t1, b in acting if t0 <= t < t1 and b != a]
+        return cur[-1] if cur else None
     for a in sim.actors:
         c = sim.cast(a)
         tr = {k: [] for k in ("x", "y", "r", "sx", "sy", "pose", "expr", "fc", "ph", "blink", "lx", "ly", "z", "gy")}
         prev_ph, prev_pose = 0.0, "idle"
         seed = sum(map(ord, a))
+        turned, turn_since = None, -1.0
         for f in range(N):
             t = f / FPS
             o = _sample_actor(sim, a, t, f, {})
+            busy = any(s["t0"] <= t < s["t1"] for s in sim.segs[a])
+            tgt = watched(a, t)
+            tgt_xy = None
+            if tgt:
+                ob = _sample_actor(sim, tgt, t, f, {})
+                tgt_xy = (ob["x"], ob["y"] - sim.cast(tgt)["h"] * 0.6)
+            if not busy and tgt_xy and not c.get("fixed") and abs(tgt_xy[0] - o["x"]) > 60:
+                want = 1 if tgt_xy[0] > o["x"] else -1
+                if turned != want and t - turn_since >= 0.4:
+                    turned, turn_since = want, t
+            elif busy:
+                turned = None
+            if turned is not None and not busy:
+                o["fc"] = turned
             # hits from thrown props: a sharp squash and recoil on top of whatever the actor is doing
             for hit in sim.hits:
                 if hit["actor"] == a and hit["t"] <= t < hit["t"] + 0.6:
@@ -1773,10 +1862,10 @@ def compile_episode(ep: dict, S: dict) -> dict:
             prev_ph, prev_pose = o["ph"], o["pose"]
             e = _expr_at(sim.exprs[a], t)
             blink = 1 if (e not in ("sleepy", "dizzy") and ((f + seed * 7) % (int(2.6 * FPS) + seed % 23)) < 4) else 0
-            # eyes look at the nearest other character
+            # eyes: on whoever is acting; otherwise on the nearest other character
             lx = ly = 0.0
-            best = None
-            for b in sim.actors:
+            best = (abs(tgt_xy[0] - o["x"]), tgt_xy[0], tgt_xy[1]) if tgt_xy else None
+            for b in ([] if best else sim.actors):
                 if b == a:
                     continue
                 bx = A[b]["x"][f] if b in A else sim.start_pos[b][0]
@@ -2047,7 +2136,7 @@ def compile_episode(ep: dict, S: dict) -> dict:
             cam["z"].append(round(cz, 4))
         return cam
     SW, SH = W, H
-    cam = direct(W, H)
+    cam = landscape_camera(sim, A, P, S, N) if W > H else direct(W, H)
     cam_v = portrait_camera(sim, A, P, S, N) if W > H else None
     cast = [{"id": a, "rig": sim.cast(a)["rig"], "h": sim.cast(a)["h"], "colors": sim.cast(a)["colors"],
              "head": sim.cast(a)["head"]} for a in sim.actors]

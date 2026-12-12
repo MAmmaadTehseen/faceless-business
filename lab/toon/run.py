@@ -124,6 +124,9 @@ PHYSICS (the code checks all of this and rejects violations):
 AUTOMATIC BEHAVIOUR (you get it for free, write around it):
 - A dripping tap drips by itself every 1.7 s unless something covers it (a tea_towel thrown or placed on it) or plugs it (a cork placed at mark 'tap').
 - The toaster's toast flies up whenever the toaster jumps or is shocked. A lamp glows when switched on.
+- ENTRANCES: write "start" as where each character should BE when they first act. Anyone who first acts after beat 1
+  starts off screen and walks in during the beat before (the engine does it); characters who never act are left out.
+  So use only the characters the story needs, and do not give extra characters actions just to keep them busy.
 - A wearable (hat, beanie, cap) can start on someone's head: "start": {{"beanie": "on:mia"}}. Anyone can grab it off the
   wearer's head; "wear" puts a held one on a head (own or "on" someone within reach).
 - A lid placed on food covers it. Whatever stands on a carried prop goes with it. A prop thrown at a character dazes it (stars).
