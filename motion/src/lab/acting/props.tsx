@@ -323,3 +323,29 @@ export const Worktop: React.FC<{ top: number; hx: number; t: number; what: "boar
 );
 
 export const _unused = WALL_Y;
+
+/** simple national flags (stripes, discs, crosses): vertical/horizontal bands, drawn in code */
+const BANDS: Record<string, { v?: string[]; h?: string[]; disc?: [string, string]; cross?: [string, string, string?] }> = {
+  FRANCE: { v: ["#0055A4", "#FFFFFF", "#EF4135"] }, ITALY: { v: ["#009246", "#FFFFFF", "#CE2B37"] }, IRELAND: { v: ["#169B62", "#FFFFFF", "#FF883E"] }, BELGIUM: { v: ["#1A1A1A", "#FAE042", "#ED2939"] },
+  NIGERIA: { v: ["#008751", "#FFFFFF", "#008751"] }, GERMANY: { h: ["#1A1A1A", "#DD0000", "#FFCE00"] }, NETHERLANDS: { h: ["#AE1C28", "#FFFFFF", "#21468B"] }, AUSTRIA: { h: ["#ED2939", "#FFFFFF", "#ED2939"] },
+  POLAND: { h: ["#FFFFFF", "#DC143C"] }, INDONESIA: { h: ["#CE1126", "#FFFFFF"] }, UKRAINE: { h: ["#0057B7", "#FFD700"] }, JAPAN: { disc: ["#FFFFFF", "#BC002D"] }, BANGLADESH: { disc: ["#006A4E", "#F42A41"] },
+  SWEDEN: { cross: ["#006AA7", "#FECC02"] }, FINLAND: { cross: ["#FFFFFF", "#003580"] }, DENMARK: { cross: ["#C60C30", "#FFFFFF"] },
+};
+const LEAF = "M0 -62 L12 -38 L30 -48 L24 -16 L44 -30 L48 -18 L66 -20 L56 2 L64 8 L34 32 L38 44 L6 38 L6 66 L-6 66 L-6 38 L-38 44 L-34 32 L-64 8 L-56 2 L-66 -20 L-48 -18 L-44 -30 L-24 -16 L-30 -48 L-12 -38 Z";
+export const Flag: React.FC<{ x: number; base: number; top: number; t: number; dir: number; k: number; country: string }> = ({ x, base, top, t, dir, k, country }) => {
+  const w = 250 * k, h = 156 * k, b = BANDS[country], sk = 3 * Math.sin(t * 2.6), x0 = dir > 0 ? 8 : -8 - w;
+  const bands = b?.v ?? b?.h ?? [];
+  return (
+    <g transform={`translate(${x} 0)`}>
+      <rect x={-7} y={top - 16} width={14} height={base - top + 16} rx={6} fill="#C9CFDA" stroke="#6C7484" strokeWidth={3} /><circle cy={top - 18} r={13} fill="#E0B040" />
+      <g transform={`translate(0 ${top}) skewY(${dir * sk})`}>
+        {country === "CANADA" ? (
+          <g><rect x={x0} width={w} height={h} fill="#FFFFFF" /><rect x={x0} width={w * 0.25} height={h} fill="#D80621" /><rect x={x0 + w * 0.75} width={w * 0.25} height={h} fill="#D80621" /><path d={LEAF} transform={`translate(${x0 + w / 2} ${h / 2}) scale(${0.95 * k})`} fill="#D80621" /></g>
+        ) : b?.disc ? <g><rect x={x0} width={w} height={h} fill={b.disc[0]} /><circle cx={x0 + w / 2} cy={h / 2} r={h * 0.3} fill={b.disc[1]} /></g>
+          : b?.cross ? <g><rect x={x0} width={w} height={h} fill={b.cross[0]} /><rect x={x0 + w * 0.3} width={h * 0.2} height={h} fill={b.cross[1]} /><rect x={x0} y={h * 0.4} width={w} height={h * 0.2} fill={b.cross[1]} /></g>
+            : bands.map((c, i) => b?.v ? <rect key={i} x={x0 + (w / bands.length) * i} width={w / bands.length + 1} height={h} fill={c} /> : <rect key={i} x={x0} y={(h / bands.length) * i} width={w} height={h / bands.length + 1} fill={c} />)}
+        <rect x={x0} width={w} height={h} fill="none" stroke="#0B1220" strokeWidth={4} opacity={0.5} />
+      </g>
+    </g>
+  );
+};

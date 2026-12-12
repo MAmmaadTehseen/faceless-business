@@ -775,6 +775,11 @@ def head_layout(L: Layout, d: dict, cfg: dict, N: int, chip_from: int = 0):
     """Hook title in the head plate (2 lines max) and the channel chip. The chip (channel name) only appears after the
     hook beat (growth sprint A: no logo or title card in the first 1.5 s; frame 0 is the question and the subject)."""
     r = fit(d["hook_title"].upper(), HEAD["w"] - 80, 2, range(96, 55, -4))
+    two = re.findall(r"[^.!?]+[.!?]+", d["hook_title"].upper())
+    if r and len(two) == 2:   # two sentences: one per line ("HE WAS 26. HE / SAID GO." read badly)
+        two = [x.strip() for x in two]
+        size = next((s for s in range(96, 55, -4) if all(tw(x, s) <= HEAD["w"] - 80 for x in two)), None)
+        r = (size, two) if size else r
     if r is None:
         L.errors.append(f"hook_title {d['hook_title']!r} is too long for two lines; max ~34 characters")
         r = (56, wrap(d["hook_title"].upper(), 56, HEAD["w"] - 80)[:2])
@@ -890,7 +895,7 @@ def schedule(sp, timings: list[dict]) -> dict:
     for s0, _ in beat_frames[1:]:
         cues.append({"t": T(s0 + 2), "kind": "whoosh", "dur": 0.22, "seed": s0 % 7})
     if d.get("acting"):   # hits on the frames the cards reveal a number/answer; foley per scene (soundkit.py)
-        hits = sorted({e["at"] for c in cards if c for e in c["els"] if e["k"] in ("bar", "stamp", "badge") or e.get("count")})
+        hits = sorted({e["at"] for c in cards if c for e in c["els"] if e["k"] in ("bar", "stamp", "badge") or e.get("num")})
         cues += [{"t": T(h + 1), "kind": "hit", "level": -16.0} for h in hits]
         for sc, (s0, s1) in zip(d["acting"]["scenes"], beat_frames):
             cues.append({"t": T(s0), "kind": "scene", "dur": (s1 - s0) / FPS, "actions": [a["action"] for pn in sc["panels"] for a in pn["actors"]],

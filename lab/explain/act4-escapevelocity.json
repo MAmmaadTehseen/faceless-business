@@ -17,7 +17,7 @@
   {
    "name": "Space.com",
    "url": "https://www.space.com/apollo-11-guidance-officer-remembers-moon-landing-drama.html",
-   "publisher": null
+   "publisher": "Space.com"
   },
   {
    "name": "Wikipedia",
@@ -35,7 +35,7 @@
    "publisher": "NASA"
   }
  ],
- "hook_title": "He was 26. He said GO.",
+ "hook_title": "The Moon landing hit an alarm",
  "beats": [
   {
    "say": "One call from a 26-year-old kept a Moon landing going.",
@@ -279,7 +279,7 @@
    {
     "beat": 4,
     "acts_out": "Garman reads his list in a back room",
-    "time": "night",
+    "time": "day",
     "panels": [
      {
       "set": "office",

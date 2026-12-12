@@ -658,7 +658,7 @@ export const poseFor = (action: string, t: number, seed: number, travelled = 0, 
       p.aF = [26, 96 + 5 * Math.sin(t * 10)]; p.aB = [-8, 20];
       break;
     case "read_paper":
-      p.aF = [38, 112]; p.aB = [32, 108]; p.holdF = "newspaper"; p.head = 10; p.lookY = 0.7; p.look = 0.7 + 0.4 * Math.sin(t * 2.5);
+      p.aF = [38, 112]; p.aB = [32, 108]; p.holdF = "newspaper"; p.head = 10; p.smile = 1; p.mouth = 0.25 + 0.3 * Math.abs(Math.sin(t * 8 + seed)); p.lookY = 0.7; p.look = 0.7 + 0.4 * Math.sin(t * 2.5);
       break;
     case "look_up":
       p.head = -18; p.lookY = -1; p.look = 0.6 + 0.2 * Math.sin(t * 0.9); p.aF = [14, 22]; p.smile = 0.5; p.brow = 0.6;

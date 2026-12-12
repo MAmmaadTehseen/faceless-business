@@ -62,7 +62,7 @@ const OldStreet: React.FC<A> = ({ w, u, t, text, sky }) => {
         <g key={i} transform={`translate(${w * k} 1190)`}><rect x={-8} y={-430} width={16} height={430} fill="#23262E" /><path d="M-30 -430 H30 L22 -510 H-22 Z" fill={mix("#E8EDF5", "#FFE08A", lit)} stroke="#23262E" strokeWidth={8} /><path d="M-34 -510 H34 L0 -548 Z" fill="#23262E" />{lit > 0 ? <circle cy={-470} r={90} fill={rgba("#FFE08A", 0.25 * lit)} /> : null}</g>
       ))}
       {text ? (
-        <g transform={`translate(${w / 2} ${745 + 4 * Math.sin(t * 2)})`}>
+        <g transform={`translate(${w / 2} ${600 + 4 * Math.sin(t * 2)})`}>
           <path d={`M${-w * 0.5} -70 L${-w * 0.36} -50 M${w * 0.5} -70 L${w * 0.36} -50`} stroke="#4A2E14" strokeWidth={7} />
           <path d={`M${-w * 0.38} -62 Q 0 ${-34 + 8 * Math.sin(t * 2.4)} ${w * 0.38} -62 V 46 Q 0 ${74 + 8 * Math.sin(t * 2.4)} ${-w * 0.38} 46 Z`} fill="#F3E6C6" stroke="#B03A2E" strokeWidth={12} />
           <text y={30} textAnchor="middle" fontSize={Math.min(84, (w * 1.02) / Math.max(5, text.length))} fill="#23407A" {...FONT}>{text}</text>

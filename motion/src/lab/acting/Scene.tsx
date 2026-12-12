@@ -5,7 +5,7 @@ import React from "react";
 import { W, clamp01, mix, rgba } from "../kit/core";
 import { Character, Look, SEATED, joints, poseFor } from "./rig";
 import { SetView } from "./sets";
-import { Bed, Boxes, Bricks, Bulb, Calendar, Car, Chair, Chart, Coins, Desk, Door, Fire, Fountain, Rocket, Screen, Shelf, Table, Thermometer, Train, WallClock, Worktop } from "./props";
+import { Bed, Boxes, Bricks, Bulb, Calendar, Car, Chair, Chart, Coins, Desk, Door, Fire, Flag, Fountain, Rocket, Screen, Shelf, Table, Thermometer, Train, WallClock, Worktop } from "./props";
 
 export type ActorP = { id: string; look: Look; action: string; x: number; x2?: number; face: 1 | -1; s: number; ground: number; delay?: number;
   seat?: "chair" | "sofa" | "none"; desk?: "computer" | "paper" | "none"; extra?: boolean; sign?: string;
@@ -96,6 +96,7 @@ const PropView: React.FC<{ p: PropP; t: number; dur: number; w: number; accent: 
     case "screen": return <Screen x={p.x} y={p.y} w={(p.k ?? 1) * 560} t={t} accent={accent} />;
     case "rocket": return <Rocket x={p.x} base={p.y} t={t} mode={p.mode ?? "stand"} k={p.k ?? 0.8} />;
     case "fountain": return <Fountain x={p.x} base={p.y} t={t} />;
+    case "flag": return <Flag x={p.x} base={p.y} top={p.from ?? 640} t={t} dir={p.dir ?? 1} k={k} country={p.mode ?? ""} />;
     case "shelf": return <Shelf x={p.x} base={p.y} seed={seed} />;
     default: return null;
   }

@@ -17,12 +17,12 @@
   {
    "name": "McDonald's shareholder letter, May 2025 (SEC filing)",
    "url": "https://www.sec.gov/Archives/edgar/data/63908/000155837025004544/mcd-20250520xdef14a.htm",
-   "publisher": null
+   "publisher": "company filing (SEC)"
   },
   {
    "name": "Statistics Canada",
    "url": "https://www150.statcan.gc.ca/n1/daily-quotidien/250924/dq250924a-eng.htm",
-   "publisher": null
+   "publisher": "Statistics Canada"
   }
  ],
  "hook_title": "McDonald's serves more than Canada",
@@ -45,7 +45,7 @@
    }
   },
   {
-   "say": "Canada's whole population that year: about 42 million.",
+   "say": "Canada had only about 42 million people that year.",
    "visual": {
     "type": "compare",
     "unit": "million people, 2025",

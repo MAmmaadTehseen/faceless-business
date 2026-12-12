@@ -39,7 +39,7 @@ SETS = ["office", "street", "home", "factory", "classroom", "nature", "station",
         "onion_closeup", "cells_closeup", "gas_closeup", "eye_closeup", "lander", "alarm_closeup", "newspaper_closeup", "pocket_closeup"]
 # round 5: full-panel close-ups that act by themselves (no cast needed; motion/src/lab/acting/closeups.tsx)
 CLOSEUPS = {"onion_closeup", "cells_closeup", "gas_closeup", "eye_closeup", "lander", "alarm_closeup", "newspaper_closeup", "pocket_closeup"}
-TEXT_SETS = {"alarm_closeup", "newspaper_closeup", "oldstreet"}
+TEXT_SETS = {"alarm_closeup", "newspaper_closeup", "oldstreet", "pocket_closeup"}
 # a close-up only where the sentence is about exactly that thing
 SET_NEEDS = {"onion_closeup": r"onion", "cells_closeup": r"cells?\b|enzyme", "gas_closeup": r"enzyme|acid|\bgas\b", "eye_closeup": r"\beyes?\b|cornea|tears?\b",
              "lander": r"moon|lunar|lander", "alarm_closeup": r"alarm", "newspaper_closeup": r"newspaper|print|published|\bpost\b|headline|article",
@@ -53,7 +53,7 @@ SET_DOC = {"office": "open-plan office with desks", "street": "city street", "ho
            "onion_closeup": "CLOSE-UP, no actors: hands cut a big onion, gas rises", "cells_closeup": "CLOSE-UP, no actors: a knife breaks plant cells, an enzyme gets out",
            "gas_closeup": "CLOSE-UP, no actors: one enzyme makes an acid, a second turns it into gas", "eye_closeup": "CLOSE-UP, no actors: a face whose eyes sting and water",
            "lander": "FULL VIEW, no actors: a lunar lander going down to the Moon on its engine", "alarm_closeup": "CLOSE-UP, no actors: a spacecraft computer flashing an alarm; panel text = the code",
-           "newspaper_closeup": "CLOSE-UP, no actors: hands hold a front page; panel text = MASTHEAD|date|word|meaning", "pocket_closeup": "CLOSE-UP, no actors: a still phone in a pocket while the brain pictures it buzzing",
+           "newspaper_closeup": "CLOSE-UP, no actors: hands hold a front page; panel text = MASTHEAD|date|word|meaning", "pocket_closeup": "CLOSE-UP, no actors: a still phone in a pocket while the brain pictures it buzzing (panel text = twitch: a leg muscle twitches beside the pocket)",
            "moon": "the lunar surface with craters, Earth in the black sky and a lander (people there wear space helmets)"}
 ACTIONS = {
     "walk": "walks (use enter/exit to come in or leave)", "run": "runs", "type": "sits at a desk typing on a computer",
@@ -333,6 +333,7 @@ RECIPES = [
     (r"\b(stings?|stinging|cornea|nerves?)\b", "onion", "eye_closeup"),
     (r"\b(toward|towards|down|descen\w+|landed|landing|lands?)\b.*\b(moon|lunar)\b", "apollo|lander|moon", "lander"),
     (r"\balarm\b.*\b\d{3,4}\b|\b\d{3,4}\b.*\balarm\b", "apollo|lander|spacecraft", "alarm_closeup"),
+    (r"\btwitch\w*\b", "buzz|vibrat|phantom", "pocket_closeup:twitch"),
 ]
 
 
@@ -347,7 +348,8 @@ def recipes(acting: dict, d: dict) -> None:
         for rx, about, kind in RECIPES:
             if kind not in used and re.search(rx, say, re.I) and re.search(about, topic, re.I):
                 num = re.search(r"\b\d{3,4}\b", say)
-                sc["panels"] = [{"set": kind, "label": "", "text": num.group(0) if kind == "alarm_closeup" and num else "", "actors": [], "props": [], "extras": "none"}]
+                st, _, word = kind.partition(":")
+                sc["panels"] = [{"set": st, "label": "", "text": num.group(0) if kind == "alarm_closeup" and num else word, "actors": [], "props": [], "extras": "none"}]
                 used.add(kind)
                 break
 
@@ -600,6 +602,11 @@ def _height_units(act: str, body: str, look: dict | None = None) -> float:
     return h
 
 
+# countries the Scene can draw a simple flag for (props.tsx FLAG)
+FLAGS = ("CANADA", "JAPAN", "FRANCE", "ITALY", "GERMANY", "IRELAND", "BELGIUM", "POLAND", "INDONESIA", "NIGERIA", "NETHERLANDS", "AUSTRIA", "UKRAINE", "SWEDEN",
+         "FINLAND", "DENMARK", "BANGLADESH")
+
+
 def layout(acting: dict, beat_frames: list[tuple[int, int]], seed: str, card_bottoms: list[float | None],
            timings: list[dict] | None = None, faceless: bool = False, colours: dict | None = None, channel: str = "") -> dict:
     cast = {c["id"]: c for c in acting["cast"]}
@@ -622,6 +629,10 @@ def layout(acting: dict, beat_frames: list[tuple[int, int]], seed: str, card_bot
             s0 = 0.6 if n == 1 else 0.5
             actors = []
             front = [a for a in pn["actors"] if a.get("row", "front") == "front"]
+            # adults share one size: a raised arm shrank only its owner, who then looked like a child (run5 p1)
+            share = min([s0] + [(GROUND - head_top) / _height_units("cheer" if a["action"] in RAISED else a["action"], (cast.get(a["id"]) or {}).get("body", "regular"),
+                                                                   period_look(look(cast[a["id"]], faceless), cast[a["id"]], 0, channel) if sc.get("period") else look(cast[a["id"]], faceless))
+                                for a in front if a["id"] in cast])
             for k, a in enumerate(pn["actors"]):
                 c = cast.get(a["id"]) or clean_cast({"id": a["id"]}, k)
                 back = a.get("row") == "back"
@@ -629,14 +640,20 @@ def layout(acting: dict, beat_frames: list[tuple[int, int]], seed: str, card_bot
                 g = GROUND - (80 if back else 0) + (k % 2) * (18 if not back else 0)
                 act = a["action"]
                 lk = look(c, faceless)
+                if channel == "islamheritage" and c["hair"] in ("bob", "long", "bun", "ponytail", "headscarf"):
+                    lk["hair"] = "headscarf"
                 if sc.get("period"):
                     lk = period_look(lk, c, next((q for q, cc in enumerate(acting["cast"]) if cc["id"] == c["id"]), k), channel)
                 # the actor shrinks so no card ever covers the face, hat or raised hands
-                s = max(0.3, min(s, (g - head_top) / _height_units("cheer" if act in RAISED else act, c["body"], lk)))
+                s = max(0.3, min(s, share * (0.8 if back else 1.0), (g - head_top) / _height_units("cheer" if act in RAISED else act, c["body"], lk)))
                 frac = {"left": 0.27, "center": 0.5, "right": 0.73}[a.get("place", "center")]
                 if n == 2:   # comparisons: actors stand towards the outer edges
                     frac = {"left": 0.3, "center": 0.36, "right": 0.5}[a.get("place", "center")] if j == 0 else \
                         {"left": 0.5, "center": 0.64, "right": 0.7}[a.get("place", "center")]
+                if n == 2 and len(front) == 2 and a in front and front[0].get("place", "center") != front[1].get("place", "center"):
+                    other = front[1 - front.index(a)].get("place", "center")   # two in half a frame: spread, nobody cut at the edge
+                    order = ("left", "center", "right")
+                    frac = 0.26 if order.index(a.get("place", "center")) < order.index(other) else 0.74
                 trio = n == 1 and len(front) == 3 and len({q.get("place", "center") for q in front}) == 3
                 if trio and a in front:
                     frac = {"left": 0.2, "center": 0.5, "right": 0.8}[a.get("place", "center")]
@@ -759,6 +776,11 @@ def layout(acting: dict, beat_frames: list[tuple[int, int]], seed: str, card_bot
                 props.insert(0, {"kind": "screen", "x": round(pw / 2, 1), "y": round(max(760, top_free + 150), 1), "k": 1.0 if n == 1 else 0.8})
             if pn["set"] == "courtyard" and n == 1 and not any(p["kind"] == "fountain" for p in props):
                 props.insert(0, {"kind": "fountain", "x": round(0.86 * pw, 1), "y": 1200})
+            flag = next((f for f in FLAGS if f in (pn.get("label") or "").upper()), None) if n == 2 else None
+            if flag and sum(1 for a in actors if not a.get("extra")) == 1 and pn["set"] not in CLOSEUPS:   # which country is this half? its flag says it
+                at_left = next(a.get("x2", a["x"]) for a in actors if not a.get("extra")) > pw / 2
+                props.append({"kind": "flag", "x": round(40.0 if at_left else pw - 40.0, 1), "y": 1300, "mode": flag, "dir": 1 if at_left else -1, "k": 0.85,
+                              "from": round((cb if cb is not None else 452) + 150, 1)})
             # split labels sit in one row right under the card, above every head
             main = next((a for a in actors if not a.get("extra")), None)
             lx = main.get("x2", main["x"]) if main else pw / 2
@@ -952,7 +974,7 @@ def cards(d: dict, parts: list[dict], beat_frames: list[tuple[int, int]], timing
                 if inline:
                     y += 62
                     els.append({"k": "text", "t": ll[0], "x": round(x0, 1), "y": round(y, 1), "size": ls, "fill": txt, "anchor": "start", "at": start})
-                    bx, by = x0 + lw + 24, y - 40
+                    bx, by = x0 + lw + 24, y - 40   # both bars start on one line
                 else:
                     y += ls * 0.85
                     els.append({"k": "text", "t": ll[0], "x": round(x0, 1), "y": round(y, 1), "size": ls, "fill": txt, "anchor": "start", "at": start})
@@ -1055,10 +1077,10 @@ def cards(d: dict, parts: list[dict], beat_frames: list[tuple[int, int]], timing
             bottoms.append(None)
             continue
         assert all(e.get("size", MIN_TXT) >= MIN_TXT for e in els), "card text under 48 px"
-        for e in els:   # run4 r4: a number said as the beat's last word was still counting (25 of 26) at the cut
+        for e in els:
             e["at"] = max(6, min(e["at"], f1 - 16))
-            if e.get("count") and f1 - e["at"] < 30:   # no room to count and be read: the final number at once (run4 r8a ended on 88%)
-                e.pop("count")
+            if e.pop("count", None):   # no count-up: every frame shows the true number (run4 ended on 88% for 89%; run5 p1 showed a man of "11")
+                e["num"] = True
         bw = max(420.0, box_w + 2 * PAD + 20)
         box = {"x": round(540 - bw / 2, 1), "y": TOPS, "w": round(bw, 1), "h": round(y + PAD - TOPS, 1)}
         c = {"from": f0, "to": f1, "at": max(6, card_at), "box": box, "els": els, "style": style}

@@ -54,7 +54,7 @@
    }
   },
   {
-   "say": "College students went higher. In a 2012 study, it was 89%.",
+   "say": "College students went higher: 89% in a 2012 study.",
    "visual": {
     "type": "compare",
     "unit": "felt a phantom buzz",
@@ -338,38 +338,15 @@
     "time": "day",
     "panels": [
      {
-      "set": "street",
+      "set": "pocket_closeup",
       "label": "",
-      "actors": [
-       {
-        "id": "teal",
-        "action": "pocket",
-        "place": "center",
-        "facing": "right",
-        "enter": "none",
-        "exit": "none",
-        "row": "front",
-        "speaks": false,
-        "sign": ""
-       },
-       {
-        "id": "stu2",
-        "action": "think",
-        "place": "right",
-        "facing": "left",
-        "enter": "none",
-        "exit": "none",
-        "row": "front",
-        "speaks": false,
-        "sign": ""
-       }
-      ],
+      "actors": [],
       "props": [],
       "extras": "none",
-      "text": ""
+      "text": "twitch"
      }
     ],
-    "camera": "push_in"
+    "camera": "hold"
    },
    {
     "beat": 6,

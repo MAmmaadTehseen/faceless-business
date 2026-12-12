@@ -133,7 +133,8 @@ PUBLISHERS = {"wikipedia.org": "Wikipedia", "britannica.com": "Britannica", "nas
               "iucnredlist.org": "IUCN Red List", "royalsociety.org": "Royal Society", "nature.com": "Nature",
               "science.org": "Science", "ons.gov.uk": "ONS", "census.gov": "US Census Bureau", "usgs.gov": "USGS",
               "cia.gov": "CIA World Factbook", "nps.gov": "US National Park Service", "jpl.nasa.gov": "NASA JPL",
-              "loc.gov": "Library of Congress", "smithsonianmag.com": "Smithsonian", "history.com": "History.com"}
+              "loc.gov": "Library of Congress", "smithsonianmag.com": "Smithsonian", "history.com": "History.com", "statcan.gc.ca": "Statistics Canada",
+              "sec.gov": "company filing (SEC)", "space.com": "Space.com", "eurostat.ec.europa.eu": "Eurostat", "bls.gov": "US BLS"}
 
 
 def publisher(url: str) -> str | None:
@@ -403,7 +404,7 @@ def write_beats(cli, key, cfg, text, topic, facts, q, strict) -> dict:
          "end_question: one short question (<= 8 words, ending with '?') that invites a comment about THIS Short, shown "
          "on the end card (e.g. 'Which number surprised you most?'). "
          "hook_title: the big on-screen question or claim shown from the very first frame, <= 34 characters, names the "
-         "subject, surprise first. " + titles.prompt_rules(key) + " description: 1-3 plain sentences, the searchable subject "
+         "subject, surprise first" + (", no digits (a number is never shown before it is said)" if os.environ.get("LAB_ACTING") == "1" else "") + ". " + titles.prompt_rules(key) + " description: 1-3 plain sentences, the searchable subject "
          "in the first one. hashtags: #shorts plus 3-6 relevant ones. accent2: a hex colour for the second option that contrasts with the channel colour "
          f"rgb{tuple(cfg['style']['accent'])} on a dark background.")
     if strict:

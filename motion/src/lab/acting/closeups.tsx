@@ -73,7 +73,7 @@ const Onion: React.FC<{ t: number; dur: number }> = ({ t }) => {
       <Rings x={150} y={-18} rx={74} ry={214} />
       <Gas x={160} y={-170} t={t} h={330} spread={200} />
       {/* left hand holds it, right hand works the knife */}
-      <Hand x={-300} y={-120} rot={152} k={0.95} skin="#8E5A3B" sleeve="#1F9E9E" flip />
+      <Hand x={-300} y={-120} rot={168} k={0.95} skin="#8E5A3B" sleeve="#1F9E9E" flip />
       <g transform={`translate(0 ${-190 + 250 * chop}) rotate(${-5 + 5 * chop} 520 0)`}>
         <path d="M228 -60 L262 -60 L262 182 Q 226 120 228 -60 Z" fill="#AEB8C6" />
         <path d="M222 -150 H 640 V -26 Q 400 34 222 -20 Z" fill="#E3E9F1" stroke="#8C97A8" strokeWidth={6} transform="translate(-30 60)" />
@@ -155,7 +155,7 @@ const Eyes: React.FC<{ t: number; dur: number }> = ({ t, dur }) => {
   const sting = ease((t - 0.5) / 1.0), tear = clamp01((t - Math.min(1.1, dur * 0.35)) / 0.7);
   const skin = "#8E5A3B", dark = mix(skin, "#3A1E10", 0.25), shut = sting * (0.3 + 0.2 * Math.abs(Math.sin(t * 5)));
   return (
-    <g transform={`translate(${5 * Math.sin(t * 21) * sting} 0)`}>
+    <g transform={`translate(${5 * Math.sin(t * 21) * sting} 46) scale(0.9)`}>
       <circle cx={-250} cy={-330} r={120} fill="#1E1A18" />
       <rect x={-90} y={280} width={180} height={300} fill={dark} /><path d="M-330 620 Q -300 400 -90 400 H 90 Q 300 400 330 620 Z" fill="#1F9E9E" />
       <circle cx={-352} cy={10} r={64} fill={dark} /><circle cx={352} cy={10} r={64} fill={dark} />
@@ -228,8 +228,9 @@ const Alarm: React.FC<{ t: number; text: string }> = ({ t, text }) => {
       <rect x={-470} y={-390} width={940} height={800} rx={40} fill="#7C8798" stroke="#4A5366" strokeWidth={12} />
       {[[-430, -350], [430, -350], [-430, 370], [430, 370]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r={14} fill="#4A5366" />)}
       <rect x={-420} y={-330} width={380} height={330} rx={20} fill="#2B3242" />
-      {[0, 1, 2, 3].map((i) => <rect key={i} x={-396 + (i % 2) * 172} y={-306 + Math.floor(i / 2) * 154} width={156} height={132} rx={12} fill={i === 3 ? (on ? "#FFB020" : "#6B4E1C") : "#3E485C"} stroke="#1B2232" strokeWidth={5} />)}
-      <text x={-146} y={-68} textAnchor="middle" fontSize={46} fill={on ? "#2B1A00" : "#C99A4A"} {...FONT}>ALARM</text>
+      {[0, 1].map((i) => <rect key={i} x={-396 + i * 172} y={-306} width={156} height={132} rx={12} fill="#3E485C" stroke="#1B2232" strokeWidth={5} />)}
+      <rect x={-396} y={-152} width={328} height={132} rx={12} fill={on ? "#FFB020" : "#6B4E1C"} stroke="#1B2232" strokeWidth={5} />
+      <text x={-232} y={-60} textAnchor="middle" fontSize={78} fill={on ? "#2B1A00" : "#C99A4A"} {...FONT}>ALARM</text>
       <rect x={0} y={-330} width={420} height={330} rx={20} fill="#0C1410" stroke="#2B3242" strokeWidth={10} />
       <text x={210} y={-244} textAnchor="middle" fontSize={50} fill="#3DDC84" opacity={0.8} {...FONT}>PROGRAM</text>
       <text x={210} y={-70} textAnchor="middle" fontSize={Math.min(168, 640 / code.length)} fill={on ? "#FF5A4E" : "#3DDC84"} {...FONT}>{t > 0.4 ? code : "00"}</text>
@@ -265,28 +266,34 @@ const Newspaper: React.FC<{ t: number; text: string }> = ({ t, text }) => {
 };
 
 /** a jeans pocket with a still, dark phone; the brain above pictures it buzzing */
-const Pocket: React.FC<{ t: number }> = ({ t }) => {
-  const buzz = t > 0.5, sh = buzz ? 7 * Math.sin(t * 60) : 0, tw = Math.max(0, Math.sin(t * 7));
+const Pocket: React.FC<{ t: number; twitch: boolean }> = ({ t, twitch }) => {
+  const buzz = !twitch && t > 0.5, sh = buzz ? 7 * Math.sin(t * 60) : 0, tw = Math.max(0, Math.sin(t * 7)), jump = twitch ? 7 * tw : 0;
   return (
     <g>
-      {/* hip and leg */}
-      <path d="M-560 120 H 120 Q 190 420 170 900 H -560 Z" fill="#3E6BA8" /><rect x={-560} y={96} width={690} height={64} fill="#2F5488" /><rect x={-560} y={-60} width={664} height={170} fill="#E8833A" />
-      <path d="M-330 210 H -20 V 450 Q -20 500 -70 500 H -280 Q -330 500 -330 450 Z" fill="#4879BC" stroke="#F2C14E" strokeWidth={7} strokeDasharray="22 14" />
-      <rect x={-268} y={150} width={186} height={190} rx={22} fill="#1B2232" /><rect x={-252} y={166} width={154} height={60} rx={8} fill="#2E3850" />
-      <path d="M-330 226 H -20 V 360 H -330 Z" fill="#4879BC" /><path d="M-330 226 H -20" stroke="#F2C14E" strokeWidth={7} strokeDasharray="22 14" />
-      <path d={`M60 ${300 - 10 * tw} q 40 ${-16 - 26 * tw} 76 0 q 30 22 62 0`} fill="none" stroke="#FFE66D" strokeWidth={14} strokeLinecap="round" opacity={0.4 + 0.6 * tw} />
-      <Hand x={120 - 40 * ease(t / 1.2)} y={330 - 30 * ease(t / 1.2)} rot={24} k={0.8} skin="#8E5A3B" sleeve="#E8833A" />
+      {/* hip and leg: the pocket sits above the captions */}
+      <path d={`M-620 60 H ${170 + jump} Q ${250 + jump * 2} 330 220 1100 H -620 Z`} fill="#3E6BA8" /><rect x={-620} y={-60} width={800} height={130} fill="#E8833A" /><rect x={-620} y={50} width={796} height={52} fill="#2F5488" />
+      {[-470, -230, 60].map((x) => <rect key={x} x={x} y={42} width={28} height={68} rx={6} fill="#3E6BA8" />)}
+      <path d="M-440 160 H -60 V 400 Q -60 450 -110 450 H -390 Q -440 450 -440 400 Z" fill="#4879BC" />
+      <rect x={-344} y={96} width={188} height={260} rx={24} fill="#1B2232" /><rect x={-328} y={114} width={156} height={220} rx={10} fill="#4A5670" />
+      <path d="M-440 206 H -60 V 400 Q -60 450 -110 450 H -390 Q -440 450 -440 400 Z" fill="#4879BC" stroke="#F2C14E" strokeWidth={7} strokeDasharray="22 14" />
+      <Tag x={-250} y={352} s={66}>{twitch ? "PHONE" : "NO BUZZ"}</Tag>
+      {twitch ? (
+        <g>
+          {[0, 1, 2].map((i) => <path key={i} d={`M${20 + i * 12} ${226 + i * 60 - 8 * tw} q 34 ${-26 - 30 * tw} 64 0 q 30 ${26 + 30 * tw} 64 0`} fill="none" stroke="#FFE66D" strokeWidth={18} strokeLinecap="round" opacity={0.45 + 0.55 * tw} />)}
+          <Tag x={370} y={300} s={84} fill="#FFE66D">TWITCH!</Tag>
+        </g>
+      ) : <Hand x={130 - 50 * ease(t / 1.2)} y={250 - 20 * ease(t / 1.2)} rot={12} k={0.8} skin="#8E5A3B" sleeve="#E8833A" />}
       {/* the brain and its thought */}
       <g transform={`translate(-300 -230) scale(${1 + 0.02 * Math.sin(t * 5)})`}>
         <path d="M-150 40 Q -190 -40 -120 -90 Q -90 -160 -10 -140 Q 60 -180 110 -120 Q 180 -100 160 -20 Q 190 60 110 86 Q 60 140 0 104 Q -70 140 -110 90 Q -150 90 -150 40 Z" fill="#FF9EB5" stroke="#C8577A" strokeWidth={12} />
         <path d="M-10 -136 Q 14 -60 -10 0 M-110 -40 q 40 -20 60 16 M50 -90 q 50 4 50 48 M-80 60 q 40 10 60 -20" stroke="#C8577A" strokeWidth={10} fill="none" strokeLinecap="round" />
-        {[-46, 46].map((x) => <g key={x}><ellipse cx={x} cy={-6} rx={25} ry={32} fill="#FFF" /><circle cx={x + 9} cy={-2} r={14} fill="#0B1220" /></g>)}
-        <ellipse cx={0} cy={56} rx={20} ry={buzz ? 24 : 8} fill="#5A1A22" />
+        {[-46, 46].map((x) => <g key={x}><ellipse cx={x} cy={-6} rx={25} ry={32} fill="#FFF" /><circle cx={x + 9} cy={twitch ? 8 : -2} r={14} fill="#0B1220" /></g>)}
+        <ellipse cx={0} cy={56} rx={20} ry={buzz || twitch ? 24 : 8} fill="#5A1A22" />
       </g>
       {[[-96, -190, 16], [-50, -206, 24]].map(([x, y, r], i) => <circle key={i} cx={x} cy={y} r={r} fill="#FFF" />)}
-      <g><ellipse cx={220} cy={-220} rx={260} ry={172} fill="#FFFFFF" /><g transform={`translate(${220 + sh} -220) rotate(${sh * 0.8})`}><rect x={-58} y={-104} width={116} height={208} rx={20} fill="#1B2232" /><rect x={-46} y={-84} width={92} height={160} rx={8} fill="#7FD3FF" /></g>
+      <g><ellipse cx={220} cy={-220} rx={250} ry={150} fill="#FFFFFF" /><g transform={`translate(${220 + sh} -220) rotate(${sh * 0.8})`}><rect x={-54} y={-98} width={108} height={196} rx={20} fill="#1B2232" /><rect x={-42} y={-80} width={84} height={152} rx={8} fill="#7FD3FF" /></g>
+        {twitch ? <text x={360} y={-176} textAnchor="middle" fontSize={130} fill="#E879F9" {...FONT}>?</text> : null}
         {buzz ? [-1, 1].map((s) => [0, 1].map((i) => <path key={`${s}${i}`} d={`M${220 + s * (92 + i * 44)} -290 q ${s * 34} 70 0 140`} fill="none" stroke="#E879F9" strokeWidth={15} strokeLinecap="round" opacity={0.5 + 0.5 * Math.sin(t * 18 - i * 2)} />)) : null}</g>
-      <Tag x={-176} y={580} s={58}>NO BUZZ</Tag>
     </g>
   );
 };
@@ -311,7 +318,7 @@ export const CloseupView: React.FC<CloseP> = ({ kind, id, w, t, dur, top, text =
       <g transform={`translate(${w / 2} ${cy}) scale(${k})`}>
         {kind === "onion_closeup" ? <Onion t={t} dur={dur} /> : kind === "cells_closeup" ? <Cells t={t} dur={dur} /> : kind === "gas_closeup" ? <GasMaking t={t} dur={dur} />
           : kind === "eye_closeup" ? <Eyes t={t} dur={dur} /> : kind === "alarm_closeup" ? <Alarm t={t} text={text} /> : kind === "newspaper_closeup" ? <Newspaper t={t} text={text} />
-            : <Pocket t={t} />}
+            : <Pocket t={t} twitch={/twitch/i.test(text)} />}
       </g>
     </g>
   );
