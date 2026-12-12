@@ -28,7 +28,7 @@
  "hook_title": "McDonald's serves more than Canada",
  "beats": [
   {
-   "say": "In one day, McDonald's serves more people than live in Canada.",
+   "say": "In one day, McDonald's serves more customers than Canada has people.",
    "visual": {
     "type": "hook",
     "icon": "card",
@@ -63,36 +63,32 @@
    }
   },
   {
-   "say": "So for every person in Canada, that is 1.7 customers.",
+   "say": "So if every Canadian ate there once, McDonald's would still have millions more customers that day.",
    "visual": {
-    "type": "bignum",
-    "value": "1.7",
-    "label": "McDonald's customers per Canadian"
+    "type": "icon",
+    "icon": "card",
+    "namecard": "Every Canadian, and more",
+    "label": "Every Canadian, and more"
    }
   },
   {
-   "say": "That is all of Canada fed in one day, and then over half of it again. Follow for more comparisons.",
+   "say": "One burger chain, one day, more customers than a whole country. Follow for more comparisons.",
    "visual": {
     "type": "takeaway",
-    "text": "All of Canada, and half again"
+    "text": "More customers than Canadians"
    }
   }
  ],
  "icons": {},
  "facts": [
   {
-   "claim": "In 2025, McDonald's told its shareholders that it serves about 70 million customers a day in over 100 countries.",
+   "claim": "In 2025, McDonald's told its shareholders that it serves about 70 million customers a day in over 100 countries (customer visits: one person can visit more than once).",
    "source_name": "McDonald's shareholder letter, May 2025 (SEC filing)",
    "source_url": "https://www.sec.gov/Archives/edgar/data/63908/000155837025004544/mcd-20250520xdef14a.htm"
   },
   {
    "claim": "On 1 July 2025, Canada's population was 41,651,653, about 42 million people.",
    "source_name": "Statistics Canada",
-   "source_url": "https://www150.statcan.gc.ca/n1/daily-quotidien/250924/dq250924a-eng.htm"
-  },
-  {
-   "claim": "In 2025, 70 million daily customers against 41.65 million people is about 1.7 customers for every person in Canada.",
-   "source_name": "computed from the two figures above",
    "source_url": "https://www150.statcan.gc.ca/n1/daily-quotidien/250924/dq250924a-eng.htm"
   }
  ],

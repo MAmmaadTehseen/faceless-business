@@ -642,8 +642,8 @@ def layout(acting: dict, beat_frames: list[tuple[int, int]], seed: str, card_bot
                 lk = look(c, faceless)
                 if channel == "islamheritage" and c["hair"] in ("bob", "long", "bun", "ponytail", "headscarf"):
                     lk["hair"] = "headscarf"
-                    if lk.get("hairColor") in (None, COLOURS["black"], COLOURS.get("dark_brown"), COLOURS.get("brown")) or c["hair"] != "headscarf":
-                        lk["hairColor"] = COLOURS["teal"]   # a black scarf read as loose black hair
+                    if lk.get("hairColor") in set(HAIR_COLOURS.values()) | {None}:   # a black scarf read as loose black hair
+                        lk["hairColor"] = COLOURS[["teal", "beige", "maroon", "green"][k % 4]]
                 if sc.get("period"):
                     lk = period_look(lk, c, next((q for q, cc in enumerate(acting["cast"]) if cc["id"] == c["id"]), k), channel)
                 # the actor shrinks so no card ever covers the face, hat or raised hands

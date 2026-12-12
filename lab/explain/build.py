@@ -712,7 +712,7 @@ def make_spec(did: str) -> types.SimpleNamespace:
     if d.get("acting"):   # a number said as the very last word of a beat stays readable: a short breath before the cut
         for i in range(1, len(paras)):
             if re.search(r"\d\S*\s*$", paras[i - 1]["text"]):
-                paras[i]["lead"] = 0.28
+                paras[i]["lead"] = 0.06   # run5 r1: 0.28 s pushed the pause to 0.78 s (limit 0.6)
     sp.paragraphs = lambda: paras
     sp.schedule = lambda timings: schedule(sp, timings)
     tags = [h.lstrip("#") for h in d.get("hashtags", [])]
@@ -1048,9 +1048,13 @@ def main():
             h0["speed"] = round(min(1.4, h0["speed"] * st["hook_end_s"] / 3.6), 3)
             st = kit.build_audio(sp, out)
         lo, hi = length_mode(sp.cfg)["seconds"]
-        for _ in range(2):
+        hist = []   # (body speed, wpm): run5 r1 a re-voiced Lux Short came out at 219.7 wpm; check the voice really slowed
+        for _ in range(3):
             paras = sp.paragraphs()
             body = paras[1:] or paras
+            hist.append((body[0]["speed"], st["wpm_all"]))
+            with open(out / "voice_speed.txt", "a") as fh:
+                fh.write(f"speed {body[0]['speed']} wpm {st['wpm_all']} seconds {st['seconds']}\n")
             fast = st["wpm_all"] > 194   # production 47365574296: af_aoede at 1.2 spoke 202 wpm; 47670690131: 214.9
             slow = not fast and (st["wpm_all"] < 160 or st["seconds"] > hi)
             short = not fast and not slow and st["seconds"] < lo + 0.3 and st["wpm_all"] > 166   # 45-word script, fast voice
@@ -1060,8 +1064,14 @@ def main():
                 k = max(162 / max(st["wpm_all"], 1), st["seconds"] / (lo + 0.8))
             else:
                 k = 178 / max(st["wpm_all"], 1) if fast else max(178 / max(st["wpm_all"], 1), st["seconds"] / (hi - 2))
+            if len(hist) >= 2 and hist[-1][0] != hist[-2][0]:   # the engine's own answer to the last change decides the next one
+                (s1, w1), (s2, w2) = hist[-2], hist[-1]
+                slope = (w2 - w1) / (s2 - s1)
+                target = 178 if (fast or slow) else max(162, st["wpm_all"] * st["seconds"] / (lo + 0.8))
+                if abs(slope) > 5:
+                    k = (s2 + (target - w2) / slope) / s2
             for p in body:   # the hook keeps its own speed (set above for the 4 s hook rule)
-                p["speed"] = round(min(1.35, p["speed"] * k), 3)
+                p["speed"] = round(min(1.35, max(0.6, p["speed"] * k)), 3)
             print(f"re-voicing at speed {sp.paragraphs()[0]['speed']} (wpm {st['wpm_all']}, {st['seconds']} s)", flush=True)
             st = kit.build_audio(sp, out)
         top = length_mode(sp.cfg).get("max")

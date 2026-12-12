@@ -1,6 +1,6 @@
 # Acting scenes: assets and licences
 
-Everything in `motion/src/lab/acting/` (rig.tsx, sets.tsx, props.tsx, Scene.tsx, Gallery.tsx) is drawn in code for this
+Everything in `motion/src/lab/acting/` (rig.tsx, sets.tsx, sets3.tsx, closeups.tsx, props.tsx, Scene.tsx, Gallery.tsx) is drawn in code for this
 project (own work, same terms as the repository). No third-party images, sprites, fonts or animation data are used.
 
 - Look: follows the Ten Tongues chant kids in `motion/src/lab/ChantR2.tsx` (round head, big eyes, blush, rounded limbs,
