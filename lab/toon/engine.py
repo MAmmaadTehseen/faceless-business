@@ -24,7 +24,7 @@ HERE = Path(__file__).resolve().parent
 FPS = 30
 W, H = 1080, 1920
 
-POSES = ["idle", "walk", "run", "jump", "fall", "push", "pull", "hold", "point", "sneak", "sit", "celebrate", "fly", "lie"]
+POSES = ["idle", "walk", "run", "jump", "fall", "push", "pull", "hold", "point", "sneak", "sit", "celebrate", "fly", "lie", "seat"]   # seat: a person on a sofa/bench (set by the engine, not the writer)
 EXPRS = ["neutral", "happy", "angry", "shocked", "smug", "sleepy", "scared", "determined", "sad", "suspicious", "dizzy"]
 REACT_POSES = ["idle", "point", "celebrate", "sit", "push", "pull", "hold", "sneak", "lie", "jump"]
 SFX = ["boing", "slide_up", "slide_down", "pop", "crash", "smash", "thud", "splash", "drip", "whoosh", "ding", "squeak",
@@ -1819,6 +1819,8 @@ def compile_episode(ep: dict, S: dict) -> dict:
     acting = sorted(((s["t0"], s["t1"], b) for b, segs in sim.segs.items() for s in segs if s.get("t1", 0) > s.get("t0", 0)),
                     key=lambda x: x[0])
 
+    floor_y = max((m["y"] for k, m in sim.marks.items() if m["surf"] != "air" and not k.startswith("off_")), default=H)
+
     def watched(a: str, t: float) -> str | None:
         cur = [b for t0, t1, b in acting if t0 <= t < t1 and b != a]
         return cur[-1] if cur else None
@@ -1831,6 +1833,10 @@ def compile_episode(ep: dict, S: dict) -> dict:
         for f in range(N):
             t = f / FPS
             o = _sample_actor(sim, a, t, f, {})
+            # a person resting on raised furniture (sofa, bench) sits on it, legs over the edge (a model put Grandpa
+            # standing on the sofa, run 49016623390)
+            if c["rig"] in ("kid", "adult") and o["pose"] in ("idle", "sit") and o["y"] < floor_y - 40 and o["r"] == 0:
+                o["pose"] = "seat"
             busy = any(s["t0"] <= t < s["t1"] for s in sim.segs[a])
             tgt = watched(a, t)
             tgt_xy = None

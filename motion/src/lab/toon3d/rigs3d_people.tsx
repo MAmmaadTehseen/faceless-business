@@ -101,7 +101,8 @@ const human = (B: Build): React.FC<Rig3DProps> => ({ col, pose, expr, ph, blink,
   const front = holding ? -8 : raw.fa > 90 ? 180 - raw.fa : raw.fa;
   const mv = MOVING.has(pose);
   const run = pose === "run";
-  const sit = pose === "sit";
+  const seat = pose === "seat";   // on a sofa/bench: hips on the surface, thighs forward, shins hanging over the edge
+  const sit = pose === "sit" || seat;
   const skin = col.skin ?? "#E8B48A";
   const shirt = col.shirt ?? "#4C8BF5";
   const pants = col.pants ?? "#2F3A56";
@@ -112,7 +113,7 @@ const human = (B: Build): React.FC<Rig3DProps> => ({ col, pose, expr, ph, blink,
   const crouch = Math.min(0.08, raw.crouch / 300);
   const bob = mv ? Math.abs(Math.sin(ph)) * (run ? 0.035 : 0.018) : pose === "celebrate" ? Math.abs(Math.sin(frame * 0.5)) * 0.06
     : 0.006 * Math.sin(frame * 0.09);   // breathing
-  const hipY = (sit ? B.legL * 0.42 : B.hip - crouch) + bob;
+  const hipY = (seat ? B.limbW * 1.6 : sit ? B.legL * 0.42 : B.hip - crouch) + bob;
   const LT = B.legL * 0.5, LS = B.legL * 0.46;
   const leg = (side: number) => {
     const sw = mv ? Math.sin(ph + (side > 0 ? 0 : Math.PI)) : 0;
@@ -120,9 +121,10 @@ const human = (B: Build): React.FC<Rig3DProps> => ({ col, pose, expr, ph, blink,
     const knee = sit ? 0 : mv ? -Math.max(0, -Math.cos(ph + (side > 0 ? 0 : Math.PI))) * (run ? 85 : 45) - 4 : pose === "sneak" ? -35 : -4;
     const W1 = B.limbW * (round ? 1.7 : 1.45), W2 = B.limbW * 1.3;
     return (
-      <group key={side} position={[side * B.torsoW * 0.22, hipY, 0]} rotation={sit ? [-Math.PI / 2, 0, 0] : [0, 0, 0]}>
-        <Limb2 a={-90 + thigh} bend={sit ? 0 : knee} L1={LT} L2={LS} w1={W1} w2={W2} c1={pants} c2={pants} ink={ink}>
-          <group rotation={[sit ? Math.PI / 2 : 0, 0, (90 - thigh - knee) * D2R]}>
+      <group key={side} position={[side * B.torsoW * 0.22, hipY, 0]} rotation={seat ? [0, -Math.PI / 2, 0] : sit ? [-Math.PI / 2, 0, 0] : [0, 0, 0]}>
+        {/* seat: the leg plane is turned to face sideways, so "forward" is towards the camera: thigh out, shin down */}
+        <Limb2 a={seat ? 0 : -90 + thigh} bend={seat ? -90 : sit ? 0 : knee} L1={LT} L2={LS} w1={W1} w2={W2} c1={pants} c2={pants} ink={ink}>
+          <group rotation={[sit && !seat ? Math.PI / 2 : 0, 0, (seat ? 90 : 90 - thigh - knee) * D2R]}>
             <P k="sphere" c={shoes} ink={ink} p={[B.limbW * 1.1, -B.limbW * 0.4, 0]} s={[B.limbW * 3.6, B.limbW * 1.7, B.limbW * 2.4]} ol={0.018} />
           </group>
         </Limb2>
