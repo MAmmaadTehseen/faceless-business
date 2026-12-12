@@ -15,7 +15,7 @@ permissions:
 env:
   # the cartoon sound kit (character voices, beds, foley; lab/sound/kits_toon.json) from a "[kit]" run of this workflow;
   # empty = no kit (synthesised voices). Set after each kit build.
-  TOON_KIT_RUN: ""
+  TOON_KIT_RUN: "49022531351"
 jobs:
   kit:
     # "[kit]" in the commit message: build the cartoon sound kits (earshot renders + Openverse CC0/PDM, every clip
