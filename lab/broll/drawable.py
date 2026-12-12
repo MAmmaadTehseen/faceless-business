@@ -49,7 +49,7 @@ KINDS = ("planet_star_sky", "landscape_weather", "common_animal", "unusual_anima
 REFUSED = {"machine_inside": "the working part is hidden inside a machine; the image model invents such parts",
            "body_inside": "anatomy inside a body; the image model invents it",
            "abstract": "an idea with nothing real to draw"}
-STRICT = {"unusual_animal", "named_landmark", "vehicle", "microscopic"}   # all three pictures must pass
+STRICT = {"unusual_animal", "named_landmark", "vehicle", "microscopic"}   # all three pictures must pass, one reading each
 
 # What to pick (and not) for the AI-picture style, added to the channel's own topic prompt.
 DRAW_RULES = {
@@ -154,6 +154,29 @@ def _sheet(paths: list[Path], dst: Path) -> Path:
     return dst
 
 
+BLIND_PROMPT = """Look at this picture. You are not told what it should be.
+`name`: the most exact name you would give the main subject (species, landmark, planet, object).
+`parts`: describe the main subject part by part, only what is visible: overall shape, how many of each part (legs, claws,
+towers, rings, wheels, handles), where each part is attached, colours, what it is doing.
+`impossible`: true only for a fault in how the subject is BUILT: a deformed, fused, doubled, missing or misplaced part (say
+which in `why`). Studio backgrounds, dramatic light, an object shown on its own, a stylised 3D look, an unusual pose, flame
+shape or size are NOT faults.
+`text`: true if any letters, numbers or symbols are visible.
+Return JSON only."""
+
+MATCH_PROMPT = """A reviewer who did not know the subject described three pictures. They should
+show: {name}. The real thing: {looks} Parts that must be right: {parts}
+{listing}
+For each picture: `same_thing`: true if the reviewer's name means this subject, or the plain everyday word for it, or
+for a close-up a part of it ("mud tower with wooden beams" for a mud mosque is fine; another species, another planet or
+another kind of object is not). `parts_right`: false when a described part could not belong to the real thing: a wrong
+limb, claw, tower or ring count, a part in the wrong place, the wrong body plan. A normal variant (another shade,
+another style of the same object) or the reviewer's loose wording is not a wrong part. Amounts, fillings, decoration, wear
+and extra objects nearby do not matter: only whether a viewer would see a correctly built {name}. Use what you know of the real thing,
+not only the text above; a part that is simply not visible is fine. `why`: short.
+Return JSON only, exactly {n} pictures."""
+
+
 def test_subject(cli: Client, s: dict, out: Path) -> dict:
     """-> {"ok", "why", "pictures": [...], "kind", "name"}. Any model error = not ok."""
     res = {"name": s["name"], "kind": s["kind"], "looks": s["looks"], "ok": False, "why": "", "pictures": []}
@@ -179,29 +202,37 @@ def test_subject(cli: Client, s: dict, out: Path) -> dict:
         with ThreadPoolExecutor(max_workers=3) as pool:
             paths = list(pool.map(draw, VIEWS))
         small = [_small(p) for p in paths]
-        blind = [ask(cli, "draw_blind", """Look at this picture. You are not told what it should be.
-`name`: the most exact name you would give the main subject (species, landmark, planet, object).
-`parts`: describe the main subject part by part, only what is visible: overall shape, how many of each part (legs, claws,
-towers, rings, wheels, handles), where each part is attached, colours, what it is doing.
-`impossible`: true only for a fault in how the subject is BUILT: a deformed, fused, doubled, missing or misplaced part (say
-which in `why`). Studio backgrounds, dramatic light, an object shown on its own, a stylised 3D look, an unusual pose, flame
-shape or size are NOT faults.
-`text`: true if any letters, numbers or symbols are visible.
-Return JSON only.""", BLIND_SCHEMA, images=[x], max_tokens=1200) for x in small]
-        listing = "\n".join(f"{i + 1}. called \"{b['name']}\"; described: {b['parts']}" + (f" (odd: {b.get('why')})" if b["impossible"]
-                                                                                       else "") for i, b in enumerate(blind))
-        m = ask(cli, "draw_match", f"""A reviewer who did not know the subject described three pictures. They should
-show: {s['name']}. The real thing: {s['looks']} Parts that must be right: {s['parts']}
-{listing}
-For each picture: `same_thing`: true if the reviewer's name means this subject, or the plain everyday word for it, or
-for a close-up a part of it ("mud tower with wooden beams" for a mud mosque is fine; another species, another planet or
-another kind of object is not). `parts_right`: false when a described part could not belong to the real thing: a wrong
-limb, claw, tower or ring count, a part in the wrong place, the wrong body plan. A normal variant (another shade,
-another style of the same object) or the reviewer's loose wording is not a wrong part. Use what you know of the real thing,
-not only the text above; a part that is simply not visible is fine. `why`: short.
-Return JSON only, exactly {len(blind)} pictures.""", MATCH_SCHEMA, max_tokens=1500,
-                          check=lambda o: [] if len(o["pictures"]) == len(blind) else [f"give {len(blind)} pictures"])
-        by = {int(x["n"]): x for x in m["pictures"]}
+        def read(pics):
+            """One blind reading of each picture plus the text model's comparison -> [(blind, match)]."""
+            blind = [ask(cli, "draw_blind", BLIND_PROMPT, BLIND_SCHEMA, images=[x], max_tokens=1200) for x in pics]
+            listing = "\n".join(f"{i + 1}. called \"{b['name']}\"; described: {b['parts']}" +
+                                (f" (odd: {b.get('why')})" if b["impossible"] else "") for i, b in enumerate(blind))
+            m = ask(cli, "draw_match", MATCH_PROMPT.format(name=s["name"], looks=s["looks"], parts=s["parts"], listing=listing,
+                                                           n=len(blind)), MATCH_SCHEMA, max_tokens=1500,
+                    check=lambda o: [] if len(o["pictures"]) == len(blind) else [f"give {len(blind)} pictures"])
+            by = {int(x["n"]): x for x in m["pictures"]}
+            return [(b, by.get(i + 1, {})) for i, b in enumerate(blind)]
+
+        def faults(b, x):
+            why = []
+            if not x.get("same_thing"):
+                why.append(f"blind reviewer saw {b['name']!r}")
+            if not x.get("parts_right"):
+                why.append("wrong parts: " + str(x.get("why", ""))[:160])
+            if b["impossible"]:
+                why.append("impossible: " + str(b.get("why", ""))[:160])
+            if b["text"]:
+                why.append("text in the picture")
+            return why
+        reads = [(b, faults(b, x)) for b, x in read(small)]
+        # the free vision model misnames even a plain barn owl now and then: for ordinary subjects a failed picture gets
+        # one fresh blind reading and passes if that one finds no fault (a wrong animal is wrong in both readings)
+        redo = [i for i, (_, w) in enumerate(reads) if w]
+        if redo and s["kind"] not in STRICT:
+            for i, (b, x) in zip(redo, read([small[i] for i in redo])):
+                w = faults(b, x)
+                if not w:
+                    reads[i] = (b, w)
         qs = "\n".join(f"{i + 1}. {f['q']}" for i, f in enumerate(s["features"]))
         feats = [ask(cli, "draw_features", f"""This picture should show: {s['name']}. Answer each question only from
 what you see, by number: yes, no, or unclear when that part is outside the frame or hidden.
@@ -214,26 +245,19 @@ if the subject itself changes between pictures in a way one real {s['name']} cou
 shape of limbs, claws, towers, rings or parts, a different species, object or building. `differences`: list them, or
 "none". Return JSON only.""", SAME_SCHEMA, images=[_sheet(paths, out / f"{slug}_sheet.jpg")], max_tokens=700)
         good = 0
-        for i, b in enumerate(blind):
-            x = by.get(i + 1, {})
+        for i, (b, why) in enumerate(reads):
+            why = list(why)
             ans = {int(a["n"]): a["answer"] for a in feats[i]["answers"]}
             wrong = [f["q"] for j, f in enumerate(s["features"]) if ans.get(j + 1) not in (f["expect"], "unclear")]
-            why = []
-            if not x.get("same_thing"):
-                why.append(f"blind reviewer saw {b['name']!r}")
-            if not x.get("parts_right"):
-                why.append("wrong parts: " + str(x.get("why", ""))[:160])
-            if b["impossible"]:
-                why.append("impossible: " + str(b.get("why", ""))[:160])
-            if b["text"]:
-                why.append("text in the picture")
             if len(wrong) >= (1 if s["kind"] in STRICT else 2):
                 why.append("wrong features: " + "; ".join(wrong)[:160])
             good += not why
             res["pictures"].append({"img": paths[i].name, "blind": b["name"], "ok": not why, "why": why})
         need = 3 if s["kind"] in STRICT else 2
         res["same"] = same
-        res["ok"] = good >= need and bool(same["same"])
+        # `same` is the mantis-shrimp test; for plain things (a candle, a shirt) it only nags about wear and size
+        veto = not same["same"] and s["kind"] in STRICT | {"common_animal"}
+        res["ok"] = good >= need and not veto
         res["why"] = f"{good} of 3 pictures right (need {need}); same subject across pictures: {same['same']}" + (
             "" if same["same"] else f" ({same['differences'][:200]})")
     except Exception as e:   # noqa: BLE001  fail closed

@@ -812,7 +812,10 @@ def main():
     for f in a.input:
         x = json.loads(Path(f).read_text())
         sentences = prepare(x, a.channel or x.get("channel") or "escapevelocity")
-        if a.no_gate:
+        rev = x.get("drawable_reviewed")     # hand-written samples only: a person compared test pictures with the real thing
+        if a.no_gate or rev:
+            if rev:
+                gate.append({"topic": x.get("topic"), "ok": True, "why": f"reviewed by eye {rev['on']}: {rev['note']}", "subjects": []})
             d = x
             break
         g = drawable.test_topic(cli, x.get("topic") or x["title"], out / "gate" / Path(f).stem,

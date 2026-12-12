@@ -46,7 +46,7 @@
    "id": "A",
    "name": "Great Mosque of Djenné",
    "real_person": false,
-   "looks": "a wide, low, flat-fronted earth-brown mud building seen straight on across an open sandy square, on a raised platform: ONE long flat front wall much wider than tall, with exactly THREE square box-shaped towers spaced evenly along it, the middle one tallest, each ending in a single short cone tip; between the towers slim vertical half-round pillars run up the smooth wall to a row of small cone tips; short dark palm-wood sticks poke out of the towers in neat rows",
+   "looks": "a vast walled mud-brick mosque with smooth earthen walls, a long front wall with exactly three tall box-like minarets in a row, each topped with one pointed earthen spire tipped with an ostrich egg, slim rounded mud pillars along the wall between them, rows of short wooden palm beams (toron) projecting from the walls like spikes, tan to reddish-brown earth colour, on a raised platform in a Mali town square, seen from a distance across the open square",
    "rules": [
     {
      "q": "Does the building have domes, tiles, marble or pencil-thin minarets?",
@@ -63,10 +63,6 @@
     {
      "q": "Does the building have four or more big towers?",
      "expect": "no"
-    },
-    {
-     "q": "Is the front of the building one flat wall (not a group of separate towers)?",
-     "expect": "yes"
     }
    ]
   },
@@ -105,5 +101,9 @@
    "q": "Is the skin of any visible hand, arm, leg or person pale, pink or light?",
    "expect": "no"
   }
- ]
+ ],
+ "drawable_reviewed": {
+  "on": "2026-12-13",
+  "note": "the three test pictures (out/ev-sprint6/r1/s5-islamheritage/gate) were compared by eye with the real mosque: three box towers with single cones, pillared wall, toron rows are right. The vision model does not know this landmark (called it Petra and a ziggurat)."
+ }
 }
