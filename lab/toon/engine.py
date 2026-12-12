@@ -1847,6 +1847,8 @@ def compile_episode(ep: dict, S: dict) -> dict:
                 x, y = hand_point(anc[1], f, p, anc)
                 r = A[anc[1]]["r"][f] * 0.5
                 front = 1 if Pd["size"] != "big" else 0
+                if Pd["size"] != "big":
+                    A[anc[1]]["carry"][f] = 2   # a small thing in the hand: the 3D people stretch that arm out to it
                 if Pd["size"] == "big":
                     A[anc[1]]["carry"][f] = 1
                     gy0 = anc[3] if len(anc) >= 4 else y

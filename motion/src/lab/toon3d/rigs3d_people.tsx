@@ -28,7 +28,7 @@ const Hair: React.FC<{ style: string; c: string; R: number; ink: string; frame: 
     case "pony":
       return (
         <group>
-          <P k="sphere" c={c} ink={ink} p={[-R * 0.06, R * 0.36, -R * 0.26]} s={[R * 2.1, R * 1.6, R * 1.8]} ol={0.02} />
+          <P k="sphere" c={c} ink={ink} p={[-R * 0.03, R * 0.42, -R * 0.36]} s={[R * 2.04, R * 1.5, R * 1.7]} ol={0.02} />
           <group position={[-R * 1.0, R * 0.25, 0]} rotation={[0, 0, 0.5 + Math.sin(frame * 0.2) * 0.12]}>
             <P k="capsule" a={[1]} c={c} ink={ink} p={[0, -R * 0.45, 0]} s={[R * 0.42, R * 0.45, R * 0.42]} ol={0.02} />
           </group>
@@ -45,7 +45,7 @@ const Hair: React.FC<{ style: string; c: string; R: number; ink: string; frame: 
     case "bun":
       return (
         <group>
-          <P k="sphere" c={c} ink={ink} p={[-R * 0.05, R * 0.36, -R * 0.26]} s={[R * 2.08, R * 1.6, R * 1.8]} ol={0.02} />
+          <P k="sphere" c={c} ink={ink} p={[-R * 0.03, R * 0.42, -R * 0.36]} s={[R * 2.04, R * 1.5, R * 1.7]} ol={0.02} />
           <P k="sphere" c={c} ink={ink} p={[-R * 0.2, R * 1.12, -R * 0.2]} s={R * 0.8} ol={0.02} />
         </group>
       );
@@ -75,8 +75,11 @@ const Hair: React.FC<{ style: string; c: string; R: number; ink: string; frame: 
   }
 };
 
-const human = (B: Build): React.FC<Rig3DProps> => ({ col, pose, expr, ph, blink, look, frame, ink, carry }) => {
-  const ar = poseArms(carry ? "hold" : pose, ph, frame);
+const human = (B: Build): React.FC<Rig3DProps> => ({ col, pose, expr, ph, blink, look, frame, ink, carry, holding }) => {
+  // people face the camera (turned a little towards where they go), so shoulders, hips and ears sit left/right (x)
+  const raw = poseArms(carry ? "hold" : pose, ph, frame);
+  const mirrored = ["push", "pull", "hold", "point", "run", "sneak"].includes(carry ? "hold" : pose) ? raw.ba : raw.ba > 0 ? Math.max(raw.ba, 180 - raw.ba) : -180 - raw.ba;
+  const ar = { ...raw, fa: holding ? 0 : raw.fa > 90 ? 180 - raw.fa : raw.fa, ba: mirrored };
   const mv = MOVING.has(pose);
   const run = pose === "run";
   const sit = pose === "sit";
@@ -92,7 +95,7 @@ const human = (B: Build): React.FC<Rig3DProps> => ({ col, pose, expr, ph, blink,
   const leg = (side: number) => {
     const a = sit ? Math.PI / 2 : swing * side;
     return (
-      <group key={side} position={[0, hipY, side * B.torsoW * 0.22]} rotation={[0, 0, a]}>
+      <group key={side} position={[side * B.torsoW * 0.24, hipY, side * -0.01]} rotation={[0, 0, a]}>
         <P k="capsule" a={[1]} c={pants} ink={ink} p={[0, -B.legL * 0.45, 0]} s={[B.limbW * 1.5, B.legL * 0.32, B.limbW * 1.5]} ol={0.02} />
         <P k="sphere" c={shoes} ink={ink} p={[B.limbW * 0.8, -B.legL + 0.02, 0]} s={[B.limbW * 3.2, B.limbW * 1.6, B.limbW * 2.2]} ol={0.018} />
       </group>
@@ -100,8 +103,8 @@ const human = (B: Build): React.FC<Rig3DProps> => ({ col, pose, expr, ph, blink,
   };
   const torsoY = hipY + B.torsoH / 2;
   const shY = hipY + B.torsoH * 0.88;
-  const arm = (a: number, z: number) => (
-    <group position={[0, shY, z]}>
+  const arm = (a: number, side: number) => (
+    <group position={[side * B.torsoW * 0.46, shY, side > 0 ? B.torsoW * 0.16 : -0.02]}>
       <Limb a={a} L={B.armL} w={B.limbW} c={col.sleeve ?? (col.dress ? skin : shirt)} ink={ink}>
         <P k="sphere" c={skin} ink={ink} s={B.limbW * 2.2} ol={0.018} />
       </Limb>
@@ -113,7 +116,7 @@ const human = (B: Build): React.FC<Rig3DProps> => ({ col, pose, expr, ph, blink,
   const body = (
     <group>
       {leg(-1)}
-      {arm(ar.ba, -B.torsoW * 0.55)}
+      {arm(ar.ba, -1)}
       {/* torso: shirt (or dress) */}
       {col.dress ? (
         <P k="cone" c={col.dress} ink={ink} p={[0, torsoY - 0.02, 0]} s={[B.torsoW * 1.45, B.torsoH * 1.25, B.torsoW * 1.2]} />
@@ -126,7 +129,7 @@ const human = (B: Build): React.FC<Rig3DProps> => ({ col, pose, expr, ph, blink,
       <group position={[0.01, headY, 0]} rotation={[0, 0, tilt]}>
         <P k="sphere" c={skin} ink={ink} s={[R * 2, R * 2, R * 1.9]} />
         <P k="sphere" c={skin} ink={ink} p={[0, -R * 0.1, R * 0.98]} s={[R * 0.32, R * 0.26, R * 0.22]} ol={0.015} />
-        {[-1, 1].map((s) => <P key={s} k="sphere" c={skin} ink={ink} p={[0, -R * 0.05, s * R * 0.95]} s={[R * 0.35, R * 0.45, R * 0.2]} ol={0.015} />)}
+        {[-1, 1].map((s) => <P key={s} k="sphere" c={skin} ink={ink} p={[s * R * 0.98, -R * 0.05, 0]} s={[R * 0.25, R * 0.45, R * 0.3]} ol={0.015} />)}
         <Hair style={col.hair_style ?? "short"} c={col.hair ?? "#3B2A20"} R={R} ink={ink} frame={frame} />
         {col.cheeks ? [-1, 1].map((s) => <P key={`c${s}`} k="sphere" c={col.cheeks!} noOutline op={0.6} p={[s * R * 0.55, -R * 0.3, R * 0.82]} s={[R * 0.3, R * 0.16, R * 0.1]} />) : null}
         <Face expr={expr} blink={blink} look={look} frame={frame} ink={ink} er={R * 0.24} ex={R * 0.38} p={[0, R * 0.12, R * 0.86]} mouthY={R * 0.48} />
@@ -136,7 +139,7 @@ const human = (B: Build): React.FC<Rig3DProps> => ({ col, pose, expr, ph, blink,
           </group>
         ) : null}
       </group>
-      {arm(ar.fa, B.torsoW * 0.55)}
+      {arm(ar.fa, 1)}
     </group>
   );
   void lie;   // lying down: the engine's r track turns the whole actor (rotating here too stood them on their head)
@@ -160,9 +163,15 @@ const quad = (cat: boolean): React.FC<Rig3DProps> => ({ col, pose, expr, ph, bli
   const by = (lie ? 0.16 : 0.34) + hop + (jump ? 0.06 : 0);
   const bodyL = cat ? 0.62 : 0.66, bodyH = cat ? 0.26 : 0.32;
   const legL = lie ? 0.05 : 0.3;
+  // sitting: the body turns by SIT round the rump, which drops to the floor; front legs stay vertical
+  const SIT = 0.6, rump: [number, number] = [-bodyL * 0.4, by], seat: [number, number] = [-0.2, 0.17];
+  const sat = (x: number, y: number): [number, number] => {
+    const dx = x - rump[0], dy = y - rump[1];
+    return [seat[0] + dx * Math.cos(SIT) - dy * Math.sin(SIT), seat[1] + dx * Math.sin(SIT) + dy * Math.cos(SIT)];
+  };
   const leg = (x: number, z: number, k: number, back: boolean) => {
     const sw = mv ? Math.sin(ph * (run ? 1.4 : 1) + k * Math.PI) * (run ? 0.8 : 0.45) : jump ? (back ? -0.6 : 0.6) : 0;
-    const sitBend = sit && back ? -Math.PI / 2.2 : 0;
+    const sitBend = sit ? (back ? Math.PI / 2 - SIT : -SIT) : 0;
     return (
       <group key={k} position={[x, by - bodyH * 0.25, z]} rotation={[0, 0, sw + sitBend]}>
         <P k="capsule" a={[1]} c={k % 2 ? body : dark} ink={ink} p={[0, -legL / 2, 0]} s={[0.07, legL * 0.32, 0.07]} ol={0.02} />
@@ -172,12 +181,11 @@ const quad = (cat: boolean): React.FC<Rig3DProps> => ({ col, pose, expr, ph, bli
   };
   const happy = expr === "happy" || pose === "celebrate";
   const wag = Math.sin(frame * (happy ? 1.1 : cat ? 0.12 : 0.35)) * (happy ? 0.6 : 0.25);
-  const sitTilt = sit ? 0.55 : 0;
-  const hx = bodyL * 0.48, hy = by + bodyH * 0.55 + (sit ? 0.12 : 0);
+  const [hx, hy] = sit ? sat(bodyL * 0.48, by + bodyH * 0.55) : [bodyL * 0.48, by + bodyH * 0.55];
   const R = cat ? 0.17 : 0.19;
   return (
     <group>
-      <group rotation={[0, 0, sitTilt]} position={[sit ? -0.06 : 0, sit ? -0.06 : 0, 0]}>
+      <group position={sit ? [...sat(0, 0), 0] as [number, number, number] : [0, 0, 0]} rotation={[0, 0, sit ? SIT : 0]}>
         {leg(-bodyL * 0.32, -0.11, 0, true)}
         {leg(bodyL * 0.3, -0.11, 1, false)}
         {/* tail */}

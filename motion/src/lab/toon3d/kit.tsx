@@ -1,7 +1,7 @@
 // toon3d/kit.tsx: shared pieces of the 3D cartoon renderer (2026-12-11, owner: "move to 3d").
 // Cel shading (MeshToonMaterial + a 3-step gradient) and an ink outline (inverted hull: the same shape drawn again,
 // slightly bigger, back faces only, in the series ink colour). Units: 1 world unit = 100 px of the 2D layout.
-import React, { useMemo } from "react";
+import React, { createContext, useContext, useMemo } from "react";
 import * as THREE from "three";
 
 let GRAD: THREE.DataTexture | null = null;
@@ -61,6 +61,9 @@ export const geo = (kind: ShapeKind, args: number[] = []): THREE.BufferGeometry 
   return g!;
 };
 
+/** Outline factor for everything inside: actors are scaled up by their height, which also fattened their ink line. */
+export const InkScale = createContext(1);
+
 /** One outlined cel-shaded part. pos/rot/scale like a three object; outline thickness in world units. */
 export const P: React.FC<{
   k: ShapeKind; a?: number[]; c: string; ink?: string; p?: V3; r?: V3; s?: V3 | number; ol?: number; e?: string;
@@ -69,7 +72,8 @@ export const P: React.FC<{
   const g = geo(k, a);
   const sc: V3 = typeof s === "number" ? [s, s, s] : s;
   // outline: grow each axis by the same absolute amount so long thin parts keep an even line
-  const os: V3 = [sc[0] + ol * 2, sc[1] + ol * 2, sc[2] + ol * 2];
+  const o = ol * useContext(InkScale);
+  const os: V3 = [sc[0] + o * 2, sc[1] + o * 2, sc[2] + o * 2];
   return (
     <group position={p} rotation={r}>
       <mesh geometry={g} material={toon(c, e ?? "#000000", op)} scale={sc} castShadow={shadow} receiveShadow />

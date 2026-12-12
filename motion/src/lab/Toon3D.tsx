@@ -20,7 +20,7 @@ import { PROPS3D } from "./toon3d/props3d";
 import { PROPS3D_FAMILY } from "./toon3d/props3d_family";
 import { Set3D, keyLight } from "./toon3d/sets3d";
 import { FAMILY_STAGE, FamilySet } from "./toon3d/sets3d_family";
-import { D2R, setStage, wx, wy } from "./toon3d/kit";
+import { D2R, InkScale, setStage, wx, wy } from "./toon3d/kit";
 
 const FOV = 30;
 /** camera distance that shows exactly `vh` px of the z=0 plane at zoom 1 */
@@ -118,8 +118,10 @@ export const Toon3D: React.FC<ToonProps> = (p) => {
         <group position={[0, H / 2, 0]} rotation={[0, 0, -r * D2R]}>
           <group position={[0, -H / 2, 0]} rotation={[0, yaw, 0]}>
             <group scale={[fc * t.sx[f] * H, t.sy[f] * H, t.sx[f] * H]}>
+              <InkScale.Provider value={FAMILY.has(p.series) ? Math.min(1, 1.9 / H) : 1}>
               <Rig col={c.colors} pose={p.poses[t.pose[f]]} expr={p.exprs[t.expr[f]]} ph={t.ph[f]} blink={t.blink[f] === 1}
-                look={[fc * t.lx[f], t.ly[f]]} frame={frame} ink={ink} h={c.h} carry={t.carry?.[f] === 1} />
+                look={[fc * t.lx[f], t.ly[f]]} frame={frame} ink={ink} h={c.h} carry={t.carry?.[f] === 1} holding={t.carry?.[f] === 2} />
+              </InkScale.Provider>
             </group>
           </group>
         </group>
