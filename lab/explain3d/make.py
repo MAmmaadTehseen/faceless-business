@@ -166,11 +166,18 @@ def timeline(script: dict, channel: str, timings: list[dict], pl: dict, N: int, 
     shots = [x for x in shots if x["to"] > x["from"]]
     merged: list[dict] = []
     for x in shots:                                     # the same shot twice in a row plays on instead of restarting
-        if merged and merged[-1]["name"] == x["name"] and x["kind"] == "rocket":
+        if merged and merged[-1]["name"] == x["name"]:
             merged[-1]["to"] = x["to"]
         else:
             merged.append(x)
     shots = merged
+    for k in range(len(shots) - 1, -1, -1):             # no flash cuts: a shot under 1.1 s gives its time to a neighbour
+        if len(shots) > 1 and shots[k]["to"] - shots[k]["from"] < 33:
+            if k + 1 < len(shots):
+                shots[k + 1]["from"] = shots[k]["from"]
+            else:
+                shots[k - 1]["to"] = shots[k]["to"]
+            del shots[k]
     events = audio.caption_events(timings, max_words=3)
     hook_to = min(int((timings[0]["end"] + 0.35) * FPS), int(2.8 * FPS))
     hook = {"text": script["hook"], "from": 0, "to": max(hook_to, 60)}

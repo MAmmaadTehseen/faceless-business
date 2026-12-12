@@ -167,7 +167,7 @@ export const ShotIgnition: React.FC<SP> = ({ f, len }) => {
     const k = 1 - Math.exp(-0.95 * age);
     const x = side * (9 + (26 + 34 * h1(i, 1)) * k);
     const lit = Math.exp(-age * 3.2) * pw * 0.7 * (1 - 0.6 * k);
-    const g = 0.74 + h1(i, 2) * 0.14;
+    const g = 0.88 + h1(i, 2) * 0.1;
     return { p: [x, GY + 3 + age * (3 + h1(i, 3) * 7) + h1(i, 4) * 5 * k, (h1(i, 5) - 0.5) * 34 * (0.3 + k) + 4], s: 3.4 + age * 6.5 + h1(i, 6) * 3,
       c: [mixn(g, 1.1, lit), mixn(g, 0.74, lit), mixn(g * 1.02, 0.42, lit)], a: 0.88 * smooth(0, 0.14, age), r: h1(i, 7) * 6 + age * 0.3 * (h1(i, 9) - 0.5) };
   });
@@ -202,7 +202,7 @@ export const ShotIgnition: React.FC<SP> = ({ f, len }) => {
       <mesh position={[22, -6.5, 0]}><boxGeometry args={[26, 6, 17]} /><meshStandardMaterial color="#8B8F94" roughness={0.8} /></mesh>
       {[[-29, 13], [29, 13], [-29, -13], [29, -13]].map(([x, z], k) => <mesh key={k} position={[x, -14, z]}><boxGeometry args={[5, 11, 5]} /><meshStandardMaterial color="#6B7076" roughness={0.8} /></mesh>)}
       <Cape y={GY} hor={hor} />
-      <Billboards parts={[...steam, ...ice]} cap={520} map={puff} cam={cam.pos} order={6} light={SUN_FL} shade={0.9} />
+      <Billboards parts={[...steam, ...ice]} cap={520} map={puff} cam={cam.pos} order={6} light={SUN_FL} shade={0.55} />
       <Billboards parts={[...fire, ...core, ...exits.map((p, k) => ({ p: [p[0], p[1] - 2, p[2]] as V3, s: 4 + k * 0.1, c: [1, 0.8, 0.5] as V3, a: pw * 0.25 })), { p: [0, GY + 7, 2], s: 17, c: [1, 0.55, 0.22], a: 0.14 * pw }]} cap={220} map={glow} additive order={5} />
     </>
   );
@@ -450,8 +450,8 @@ export const ShotTranslunar: React.FC<SP> = ({ f, len, tex }) => {
   const t = f / 30, u = f / len;
   const dMoon = 16000 * Math.pow(0.5, easeInOut(u));
   const sun: V3 = norm([0.8, 0.42, 0.5]);
-  const camPos: V3 = [11.5 - 2 * u, 5.4, 19.5 - 2.5 * u];
-  const look: V3 = [0.2, 2.1, 0];
+  const camPos: V3 = [13.5 - 2 * u, 6, 23 - 2.5 * u];
+  const look: V3 = [-1.5, 0.8, 1.0];
   const cam: Cam = { pos: camPos, look, fov: 46, roll: 0.04, near: 0.3, far: 20000 };
   const dir = norm(add(norm([look[0] - camPos[0], look[1] - camPos[1], look[2] - camPos[2]]), [0.0, 0.2, 0]));
   const moonRot = useMemo(() => bodyRot(Math.PI * 0.95, 0.05), []);

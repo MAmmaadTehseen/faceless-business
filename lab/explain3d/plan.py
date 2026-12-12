@@ -57,7 +57,7 @@ CATALOGUE: dict[str, dict] = {
     "translunar": {"kind": "rocket", "topic": APOLLO, "covers": r"\b(?:flew|fly|flying|head\w*|travel\w*|journey\w*|coast\w*|way|trip|sent)\b.*\bmoon\b",
                    "shows": "the spacecraft coasts toward a growing Moon", "rank": 3},
     "lunarcircles": {"kind": "rocket", "topic": APOLLO, "covers": r"\bten (?:times|orbits|revolutions)\b|\b10 (?:times|orbits|revolutions)\b", "also": r"\b(moon|lunar)\b",
-                     "shows": "the spacecraft circles the whole Moon and draws one ring per orbit, ten rings", "rank": 5, "lead": 14},
+                     "shows": "the spacecraft circles the whole Moon and draws one ring per orbit, ten rings", "rank": 5, "lead": 14, "label": "10"},
     "lunarorbit": {"kind": "rocket", "topic": APOLLO, "covers": r"\b(lunar orbit|orbit\w* the moon|circl\w*|around the moon|far side|craters?)\b", "shows": "the spacecraft skims over the Moon's craters", "rank": 2, "close": 2},
     "earthrise": {"kind": "rocket", "topic": APOLLO, "covers": r"\b(earthrise|earth ris\w+|rising earth|saw (?:the )?(?:whole )?earth)\b", "shows": "the Earth rises over the Moon's horizon", "rank": 5, "close": 1},
     "splashdown": {"kind": "rocket", "topic": APOLLO, "covers": r"\b(splash\w*|pacific|parachutes?|returned to earth|came home)\b", "shows": "the capsule lands in the ocean under three parachutes", "rank": 4},
@@ -79,9 +79,9 @@ CATALOGUE: dict[str, dict] = {
     "trap_patent": {"set": "tabletop", "thing": ["document", "stamp", "strap"], "topic": TRAP, "covers": r"\bpatent\w*\b", "shows": "a patent drawing of the S-shaped pipe is sealed with red wax, a lead S-pipe lies on it", "rank": 5},
     # ---- amounts of water
     "water_pour": {"set": "waterworld", "thing": ["water", "pour"], "topic": WATER, "covers": r"\b(earth'?s water|drink)\b", "shows": "a globe of the Earth pours its water into a drinking glass", "rank": 2, "open": 1},
-    "water_hundred": {"set": "waterworld", "thing": ["water", "hundred"], "topic": WATER, "covers": r"\b(?:one |a )?(?:hundred|100) glasses\b", "shows": "a hundred glasses land on a tray and fill with water", "rank": 5},
+    "water_hundred": {"set": "waterworld", "thing": ["water", "hundred"], "topic": WATER, "covers": r"\b(?:one |a )?(?:hundred|100) glasses\b", "shows": "a hundred glasses land on a tray and fill with water", "rank": 5, "label": "100 glasses"},
     "water_salt": {"set": "waterworld", "thing": ["water", "salt"], "topic": WATER + r"(?=[\s\S]*glasses)", "covers": r"\b(?:ninety-seven|97)\b", "also": r"\bsalt\w*\b", "shows": "97 of the glasses turn sea-green with salt on the rim, three stay clear", "rank": 5},
-    "water_fresh": {"set": "waterworld", "thing": ["water", "fresh"], "topic": WATER + r"(?=[\s\S]*glasses)", "covers": r"\btwo\b", "also": r"\b(ice|frozen|glaciers?)\b", "shows": "the three fresh glasses close up; two of them freeze", "rank": 5},
+    "water_fresh": {"set": "waterworld", "thing": ["water", "fresh"], "topic": WATER + r"(?=[\s\S]*glasses)", "covers": r"\btwo\b", "also": r"\b(ice|frozen|glaciers?)\b", "shows": "the three fresh glasses close up; two of them freeze", "rank": 5, "label": "3"},
     "water_ground": {"set": "waterworld", "thing": ["water", "ground"], "topic": WATER, "covers": r"\b(underground|groundwater|aquifers?)\b", "shows": "one glass, not full, drains into a block of earth and fills the rock below", "rank": 5},
     "water_tray": {"set": "waterworld", "thing": ["water", "wide"], "topic": WATER + r"(?=[\s\S]*glasses)", "covers": r"\bglasses\b", "shows": "the tray of a hundred glasses, full", "rank": 0, "close": 1},
 }
@@ -272,6 +272,12 @@ def plan(script: dict, channel: str, out: Path, use_llm: bool = True, sample: bo
         if then and fits(then, beat, i, n):                # a launch is held down, then climbs: both halves are shown
             x = spec(then); x["shows"] = list(_r(CATALOGUE[then]["covers"]).finditer(beat))[-1].group(0)
             shots.append(x)
+        if 0 < i < n - 1 and not any(y.get("label") for y in shots):     # the counted number of a shot, when the model gave none
+            for x in shots:
+                if CATALOGUE[x["name"]].get("label"):
+                    add_label(x, CATALOGUE[x["name"]]["label"], beat)
+                    if x.get("label"):
+                        break
         if g.get("missing") and 0 < i < n - 1:
             result["missing"].append({"beat": i, "missing": str(g["missing"])[:160]})
         prev = shots[-1]["name"]
