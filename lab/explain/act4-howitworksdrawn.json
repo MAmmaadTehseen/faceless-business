@@ -242,16 +242,16 @@
    },
    {
     "beat": 6,
-    "acts_out": "the cook laughs through tears and chops on",
-    "time": "day",
+    "acts_out": "the two friends laugh at the table, wiping the last tears",
+    "time": "day_to_sunset",
     "panels": [
      {
-      "set": "kitchen",
+      "set": "home",
       "label": "",
       "actors": [
        {
         "id": "cook",
-        "action": "chop",
+        "action": "laugh",
         "place": "left",
         "facing": "right",
         "enter": "none",

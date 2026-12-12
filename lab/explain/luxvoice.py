@@ -108,6 +108,29 @@ def _bounds(a: np.ndarray, sr: int) -> tuple[int, int]:
     return (int(loud[0] * win), int((loud[-1] + 1) * win)) if len(loud) else (0, len(a))
 
 
+def _squeeze(a: np.ndarray, sr: int, keep: float = 0.3, longest: float = 0.42) -> np.ndarray:
+    """Lux sometimes leaves a long breath inside a sentence (run5: 0.64-0.8 s, limit 0.6). Quiet runs longer than
+    `longest` are cut to `keep` seconds before the timings are read, so word times stay true to the audio."""
+    win = int(0.01 * sr)
+    n = len(a) // win
+    if n < 3:
+        return a
+    rms = np.sqrt((a[: n * win].reshape(n, win) ** 2).mean(axis=1))
+    quiet = rms < 0.03 * (rms.max() or 1)
+    out, i = [], 0
+    while i < n:
+        j = i
+        while j < n and quiet[j] == quiet[i]:
+            j += 1
+        seg = a[i * win: j * win] if j < n else a[i * win:]
+        if quiet[i] and (j - i) * 0.01 > longest:
+            h = int(keep * sr / 2)
+            seg = np.concatenate([seg[:h], seg[-h:]])
+        out.append(seg)
+        i = j
+    return np.concatenate(out).astype(np.float32)
+
+
 def build_voice(paragraphs: list[dict], voice: str, gap: float = 0.12):
     """Same contract as audio.build_voice. Raises on failure (the caller falls back to Kokoro)."""
     import scipy.signal as ss
@@ -126,6 +149,7 @@ def build_voice(paragraphs: list[dict], voice: str, gap: float = 0.12):
         a = ss.resample_poly(a48, 1, 2).astype(np.float32) if sr == 48000 else a48.astype(np.float32)
         b0, b1 = _bounds(a, TTS_RATE)
         a = a[max(0, b0 - int(0.04 * TTS_RATE)): min(len(a), b1 + int(0.08 * TTS_RATE))].copy()
+        a = _squeeze(a, TTS_RATE)
         k = min(len(a), int(0.03 * TTS_RATE))
         a[-k:] *= np.linspace(1, 0, k, dtype=np.float32)
         dur = len(a) / TTS_RATE
