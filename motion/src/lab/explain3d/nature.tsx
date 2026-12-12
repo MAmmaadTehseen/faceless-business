@@ -10,7 +10,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { CamOut, V3 } from "./look";
 import { Billboards, SkyDome } from "../launch3d/fx";
 import { puffTex } from "../launch3d/util";
-import { Lib, SetDef, ThingP, bx, flapBee, h1, makeBee, plane, sat, shadow, sm, std, tree } from "./lib";
+import { Lib, SetDef, ThingP, bx, flapBee, h1, makeBee, plane, sat, shadow, sm, std } from "./lib";
 
 const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -75,8 +75,8 @@ export const flowerHead = (k: Kind): THREE.BufferGeometry => {
     for (let i = 0; i < n; i++) { const p = mk(i); p.rotateY(((i + off) / n) * Math.PI * 2 + 0.06 * (h1(i, n) - 0.5)); parts.push(p); }
   };
   if (k === "daisy") {
-    ring(17, 0, (i) => petal(0.42, 0.115, 0.03, 0.05 + 0.05 * h1(i, 3), 0.18, "#dfe3cf", "#fffdf6", 0.35));
-    ring(15, 0.5, (i) => petal(0.36, 0.11, 0.06, 0.02 + 0.04 * h1(i, 4), 0.2, "#e6e9d6", "#ffffff", 0.35));
+    ring(17, 0, (i) => petal(0.42, 0.115, 0.03, 0.05 + 0.05 * h1(i, 3), 0.18, "#c9cdb4", "#eeebe0", 0.35));
+    ring(15, 0.5, (i) => petal(0.36, 0.11, 0.06, 0.02 + 0.04 * h1(i, 4), 0.2, "#d2d5c0", "#f4f1e8", 0.35));
     parts.push(...eye(0.13, 0.06, 90, "#d58a08", "#ffc91f"));
   } else if (k === "aster") {
     ring(24, 0, (i) => petal(0.4, 0.07, 0.04, 0.06 + 0.04 * h1(i, 3), 0.2, "#5b2fb0", "#a98bf0", 0.4));
@@ -97,7 +97,7 @@ export const flowerHead = (k: Kind): THREE.BufferGeometry => {
   return g;
 };
 let _pm: THREE.MeshPhysicalMaterial | null = null;
-const petalMat = () => (_pm ??= new THREE.MeshPhysicalMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.55, sheen: 0.5, sheenRoughness: 0.6,
+const petalMat = () => (_pm ??= new THREE.MeshPhysicalMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.55, sheen: 0.15, sheenRoughness: 0.6,
   sheenColor: new THREE.Color("#ffffff") }));
 /** A single flower mesh (hero flowers, icons on the comb). */
 export const flower = (k: Kind, s = 1): THREE.Mesh => {
@@ -143,6 +143,26 @@ const hiveFront = (): THREE.Group => {
   return shadow(g) as THREE.Group;
 };
 
+/** A leafy tree for the far tree line: a crown of soft lobes, lighter at the top. */
+const roundTree = (seed: number, s: number): THREE.Group => {
+  const g = new THREE.Group();
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.05 * s, 0.08 * s, 0.7 * s, 8), std("#5a4632", { roughness: 1 }));
+  trunk.position.y = 0.35 * s; g.add(trunk);
+  const lobes: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < 26; i++) {
+    const a = i * 2.39996 + seed, q = Math.sqrt((i + 0.5) / 26), y = 1 - q * q * 1.25 + 0.2 * (h1(i, seed) - 0.5);
+    const r = (0.2 + 0.1 * h1(i, seed + 7)) * s;
+    const b = new THREE.IcosahedronGeometry(r, 3), bp = b.getAttribute("position") as THREE.BufferAttribute;
+    for (let k = 0; k < bp.count; k++) { const x = bp.getX(k), yy = bp.getY(k), z = bp.getZ(k), n = 1 + 0.12 * Math.sin(x * 9 / s * 3 + i) * Math.sin(yy * 23 / s + z * 19 / s); bp.setXYZ(k, x * n, yy * n, z * n); }
+    b.translate(Math.cos(a) * q * 0.42 * s, (0.95 + 0.42 * y) * s, Math.sin(a) * q * 0.42 * s);
+    lobes.push(tint(b, new THREE.Color("#3f6b2a").lerp(new THREE.Color("#8fb457"), sat(0.45 + 0.5 * y + 0.2 * h1(i, 3))).getStyle()));
+  }
+  const crown = mergeGeometries(lobes, false) as THREE.BufferGeometry;
+  crown.computeVertexNormals();
+  g.add(new THREE.Mesh(crown, std("#ffffff", { vertexColors: true, roughness: 1 })));
+  return g;
+};
+
 export const meadow = (_L: Lib, mode = "near"): SetDef => {
   const g = new THREE.Group();
   const far = mode === "far";
@@ -153,7 +173,7 @@ export const meadow = (_L: Lib, mode = "near"): SetDef => {
     m.scale.set(r, h, r * 0.5); m.position.set(x, -h * 0.25, z); g.add(m);
   };
   for (let i = 0; i < 9; i++) hill(-150 + i * 44, -150 - 30 * h1(i, 2), 60 + 20 * h1(i, 3), 13 + 9 * h1(i, 4), ["#6d9a4c", "#7fa95a", "#5f8d48"][i % 3]);
-  for (let i = 0; i < 12; i++) { const t = tree(i, 4 + 1.6 * h1(i, 5)); t.position.set(-70 + i * 13 + 5 * h1(i, 1), 0, -62 - 14 * h1(i, 6)); g.add(t); }
+  for (let i = 0; i < 16; i++) { const t = roundTree(i, 7 + 4 * h1(i, 5)); t.position.set(-95 + i * 13 + 6 * h1(i, 1), 0, -70 - 26 * h1(i, 6)); g.add(t); }
   // grass: curved blades, dark at the root, light at the tip
   const blade = petal(1, 0.06, 0.0, 0.0, 0.2, "#2c4f16", "#a3c655", 0.9);
   blade.rotateZ(Math.PI / 2);
@@ -213,8 +233,8 @@ export const meadow = (_L: Lib, mode = "near"): SetDef => {
   st.frustumCulled = false;
   g.add(st);
   if (!far) { const hv = hiveFront(); hv.position.set(-7.6, 0, -1.6); hv.rotation.y = 0.75; hv.name = "HIVE"; g.add(hv); }
-  return { group: g, hdr: "nature", bg: "#cfe4f2", fog: ["#c4dbe2", 30, 260], exposure: 0.95, env: 0.75, tone: "neutral", sat: 1.12, con: 0.25, blur: 1.25, ao: false, warm: 1.1,
-    key: { dir: [-0.45, 0.75, 0.6], int: 3.0, color: "#fff1d6" },
+  return { group: g, hdr: "nature", bg: "#cfe4f2", fog: ["#c4dbe2", 30, 260], exposure: 0.82, env: 0.5, tone: "neutral", sat: 1.15, con: 0.25, blur: 0.8, ao: false, warm: 0.7,
+    key: { dir: [-0.45, 0.75, 0.6], int: 2.2, color: "#fff1d6" },
     slots: { work: { x: 0, z: 0, ry: 0 }, stand: [], path: [], thing: [0, 0, 0] },
     subject: [4.4, 3, 0], cam: { dist: 4, height: 0.4, az: 0 } };
 };
@@ -228,12 +248,12 @@ export const MeadowSky: React.FC<{ cam: THREE.Vector3; set: SetDef; vt: number }
   const clouds = useMemo(() => Array.from({ length: 64 }, (_, i) => {
     const k = Math.floor(i / 8), j = i % 8;
     return { p: [-190 + k * 52 + (h1(i, 1) - 0.5) * 46, 62 + 26 * h1(k, 2) + (h1(i, 3) - 0.3) * 13, -320] as V3, s: 12 + 13 * h1(i, 4) * (1 - Math.abs(j - 3.5) / 6),
-      c: [1, 1, 1] as V3, a: 0.62, r: h1(i, 5) * 6 };
+      c: [1.25, 1.27, 1.3] as V3, a: 0.6, r: h1(i, 5) * 6 };
   }), []);
   return (
     <>
       <SkyDome center={[cam.x, cam.y, cam.z]} top={[0.2, 0.45, 0.86]} hor={[0.8, 0.9, 0.98]} low={[0.55, 0.68, 0.5]} sunDir={[-0.5, 0.6, -0.5]} sunCol={[0.5, 0.45, 0.35]} radius={600} />
-      <group position={[cam.x, 0, 0]}><Billboards parts={clouds} cap={64} map={puffTex()} order={-5} light={[-0.4, 0.8, 0.4]} shade={0.45} /></group>
+      <group position={[cam.x, 0, 0]}><Billboards parts={clouds} cap={64} map={puffTex()} order={-5} light={[-0.4, 0.8, 0.4]} shade={0.14} /></group>
     </>
   );
 };
@@ -324,10 +344,10 @@ const WAG = 2 * Math.PI * 12;
 /** A glowing line through points: bright core + soft halo, rebuilt per frame. */
 class Glow {
   g = new THREE.Group(); core: THREE.Mesh; halo: THREE.Mesh;
-  constructor(color: string, private r = 0.0042, bright = 1.8) {
+  constructor(color: string, private r = 0.0042, bright = 1.15) {
     const c = new THREE.Color(color);
-    this.core = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: c.clone().lerp(new THREE.Color("#ffffff"), 0.45).multiplyScalar(bright) }));
-    this.halo = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.42, depthWrite: false }));
+    this.core = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: c.clone().lerp(new THREE.Color("#ffffff"), 0.12).multiplyScalar(bright) }));
+    this.halo = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.38, depthWrite: false }));
     this.g.add(this.halo, this.core);
   }
   set(pts: THREE.Vector3[]): void {
@@ -437,7 +457,7 @@ export const Dance: React.FC<ThingP> = ({ t, D, mode, at, accent }) => {
     x = ORG[0] + dir[0] * s + dir[1] * off; y = ORG[1] + dir[1] * s - dir[0] * off;
     wag = q < 0.62;
     head = wag ? -TH_ANGLE : -TH_ANGLE - Math.PI * sm(0.62, 0.72, q) * (1 - sm(0.92, 1, q));
-    const g1 = sm(0.05 * D, 0.3 * D, t), g2 = sm(0.5 * D, 0.68 * D, t), g3 = sm(0.66 * D, 0.85 * D, t);
+    const g1 = sm(0.05 * D, 0.3 * D, t), g2 = sm(0.44 * D, 0.58 * D, t), g3 = sm(0.58 * D, 0.74 * D, t);
     const Ln = 0.335 * g1;
     m.trail.set([v(ORG[0], ORG[1], Z), v(ORG[0] + dir[0] * Ln * 0.5, ORG[1] + dir[1] * Ln * 0.5, Z), v(ORG[0] + dir[0] * Ln, ORG[1] + dir[1] * Ln, Z)]);
     m.fl.visible = g1 > 0.6;

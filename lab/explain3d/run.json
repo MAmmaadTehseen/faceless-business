@@ -1,9 +1,14 @@
 {
- "mode": "stills",
- "channels": ["escapevelocity", "hiddenpowers", "howitworksdrawn", "worldinnumbers"],
+ "mode": "full",
+ "channels": [
+  "escapevelocity",
+  "hiddenpowers",
+  "howitworksdrawn",
+  "worldinnumbers"
+ ],
  "chunks": 3,
  "prep_run": "",
- "voice_run": "",
- "contract": "",
- "note": "r4 stills 1: no people; new pad, macro meadow, glowing waggle dance, cut-away trap, 100 glasses"
+ "voice_run": "49019093874",
+ "contract": "escapevelocity",
+ "note": "r4 full 1: fixes from stills 1 (ignition haze, lift-off, lit spacecraft, rings in frame, meadow exposure, cooler bathroom, water floor)"
 }

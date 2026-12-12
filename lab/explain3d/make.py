@@ -147,8 +147,9 @@ def timeline(script: dict, channel: str, timings: list[dict], pl: dict, N: int, 
         if k == 2:
             q = b["shots"][1].get("shows", "").split()
             f = word_frame(timings[b["beat"]], q[0]) if q else None
-            if f and s + 30 < f - 3 < e - 30:
-                cut = f - 3
+            lead = b["shots"][1].get("lead", 3)
+            if f and s + 30 < f - lead < e - 30:
+                cut = f - lead
         bounds = [s, cut, e] if k == 2 else [s, e]
         for j, sh_ in enumerate(b["shots"]):
             x = json.loads(json.dumps(sh_))

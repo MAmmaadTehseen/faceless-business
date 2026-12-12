@@ -1,17 +1,16 @@
 # Explain3D library: asset licences
 
-Every asset used by the Explain3D library (3D sprint 1, 2026-12-11). Only free/open assets; no paid assets.
-Binaries are downloaded on the GitHub runner and verified by checksum (lab/explain3d/fetch.py, lab/people3d/fetch_assets.py,
-lab/motion3d/assets.py); the Poly Pizza GLBs are vendored in lab/people3d/glb/ because their CDN refuses runners.
+Every asset the Explain3D library may download (round 4, 2026-12-13). Only free/open assets; no paid assets. No human
+characters: the low-poly cast left the library in round 4. Binaries are downloaded on the GitHub runner and verified by
+checksum (lab/explain3d/fetch.py, lab/motion3d/assets.py); a Short fetches only what its plan needs.
 
 | Source | Licence | Notes |
 |---|---|---|
 | Poly Haven (polyhaven.com/license) | CC0 1.0 | HDRIs, PBR textures, glTF props. No credit required. |
-| Quaternius via Poly Pizza | CC0 1.0 | Rigged characters (with animations) and low-poly props. |
 | NASA imagery (Launch3D textures) | Public domain | See lab/motion3d/ASSETS.json. |
 | Sound kits (lab/explain3d/sound/<channel>/kit.json) | CC0 / PDM (Openverse) or earshot renders (MIT tool, output free) | Per slot source in kit.json. |
 | Narrator: lux-storyteller (lab/assets/voices/storyteller.wav) | LuxTTS Apache 2.0; reference voice designed with Qwen3-TTS VoiceDesign (no real person copied) | |
-| Procedural (code) | own work | Toilet, S-bend trap, bees (shell fur, veined wings), honeycomb, elephant-clock tower, tank, book drawing, screen, arches, trees (leaf cards), flowers, historic houses (PBR kit), market stalls, bread oven, city wall, cafe table, generic objects (vessel, gears, document, plant, bulb socket, balance, hourglass, coin stacks, globe stand, plate). |
+| Procedural (code) | own work | Saturn V, launch tower, pad and Cape ground, bees (shell fur, veined wings), honeycomb, hive, meadow grass and flowers, cut-away toilet, S-trap and sewer, glasses, ice, soil block, trees (leaf cards), generic objects (vessel, gears, document, plant, bulb socket, balance, hourglass, coin stacks, globe stand). |
 
 | Type | Key | Asset | Author | Licence |
 |---|---|---|---|---|
@@ -85,27 +84,3 @@ lab/motion3d/assets.py); the Poly Pizza GLBs are vendored in lab/people3d/glb/ b
 | model | bulb | [lightbulb_01](https://polyhaven.com/a/lightbulb_01) | Josh Dean | CC0 1.0 |
 | model | castle_door | [large_castle_door](https://polyhaven.com/a/large_castle_door) | Tina | CC0 1.0 |
 | model | buns | [hamburger_buns](https://polyhaven.com/a/hamburger_buns) | Alexander Shulha | CC0 1.0 |
-| people3d | char_baker | [Animated Woman (casual)](https://poly.pizza/m/qJ2gsTUBHL) | Quaternius | CC0 1.0 |
-| people3d | char_dress | [Animated Woman (dress)](https://poly.pizza/m/nIItLV9nxS) | Quaternius | CC0 1.0 |
-| people3d | char_worker | [Worker](https://poly.pizza/m/Yg2bQZO6Hj) | Quaternius | CC0 1.0 |
-| people3d | char_king | [King](https://poly.pizza/m/I1gTjmuK2m) | Quaternius | CC0 1.0 |
-| people3d | char_man | [Man](https://poly.pizza/m/HMnuH5geEG) | Quaternius | CC0 1.0 |
-| people3d | croissant | [Croissant](https://poly.pizza/m/xOy52a3rOF) | Quaternius | CC0 1.0 |
-| people3d | market_stand | [Market Stand](https://poly.pizza/m/DGIM5HGISb) | Quaternius | CC0 1.0 |
-| people3d | fantasy_house | [Fantasy House](https://poly.pizza/m/BH2XHWUNmF) | Quaternius | CC0 1.0 |
-| people3d | inn | [Fantasy Inn](https://poly.pizza/m/x3ZcGn3jr4) | Quaternius | CC0 1.0 |
-| people3d | barrel | [Barrel](https://poly.pizza/m/ONdghDBByN) | Quaternius | CC0 1.0 |
-| people3d | crate | [Crate](https://poly.pizza/m/3VGWnZPXmG) | Quaternius | CC0 1.0 |
-| people3d | table_round | [Table Round Small](https://poly.pizza/m/oEArSZykyi) | Quaternius | CC0 1.0 |
-| people3d | chair | [Chair](https://poly.pizza/m/iMNqRzPwwe) | Quaternius | CC0 1.0 |
-| people3d | rolling_pin | [Rolling Pin](https://poly.pizza/m/vDOHKKyBiM) | Kenney | CC0 1.0 |
-| people3d | loaf_round | [Loaf Round](https://poly.pizza/m/4BiXgXnxTY) | Kenney | CC0 1.0 |
-| people3d | bread_roll | [Bread Roll](https://poly.pizza/m/gz6Js1jDsV) | Isa Lousberg (KayKit) | CC0 1.0 |
-| people3d | lantern_hanging | [Hanging Lantern](https://poly.pizza/m/3jzk3YShv1) | Kay Lousberg (KayKit) | CC0 1.0 |
-| people3d | lantern_standing | [Lantern](https://poly.pizza/m/CtHBJ1ufeW) | Kay Lousberg (KayKit) | CC0 1.0 |
-| people3d | tex_wood_table | [Wood Table 001](https://polyhaven.com/a/wood_table_001) | Poly Haven | CC0 1.0 |
-| people3d | tex_planks | [Wooden Planks](https://polyhaven.com/a/wooden_planks) | Poly Haven | CC0 1.0 |
-| people3d | tex_cobble | [Cobblestone Floor 001](https://polyhaven.com/a/cobblestone_floor_001) | Poly Haven | CC0 1.0 |
-| people3d | tex_castle | [Castle Brick 07](https://polyhaven.com/a/castle_brick_07) | Poly Haven | CC0 1.0 |
-| people3d | tex_plaster | [Rough Plaster Brick 05](https://polyhaven.com/a/rough_plasterbrick_05) | Poly Haven | CC0 1.0 |
-| people3d | tex_brick | [Brick Wall 001](https://polyhaven.com/a/brick_wall_001) | Poly Haven | CC0 1.0 |

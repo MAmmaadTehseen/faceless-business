@@ -71,10 +71,10 @@ export const trapLead = (h: number): THREE.Group => {
 
 let _tile: THREE.Texture | null = null, _soil: THREE.Texture | null = null, _flow: THREE.Texture | null = null;
 const tileTex = () => (_tile ??= canvasTex(512, 512, (c) => {
-  c.fillStyle = "#b9c9cc"; c.fillRect(0, 0, 512, 512);
+  c.fillStyle = "#b4cdd0"; c.fillRect(0, 0, 512, 512);
   for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) {
-    const k = 232 + Math.floor(10 * h1(x * 7 + y, 3));
-    c.fillStyle = `rgb(${k - 14},${k},${k})`; c.fillRect(x * 128 + 4, y * 128 + 4, 120, 120);
+    const k = Math.floor(10 * h1(x * 7 + y, 3));
+    c.fillStyle = `rgb(${58 + k},${122 + k},${134 + k})`; c.fillRect(x * 128 + 4, y * 128 + 4, 120, 120);
   }
 }));
 const soilTex = () => (_soil ??= canvasTex(1024, 1024, (c) => {
@@ -108,7 +108,7 @@ export const cutaway = (_L: Lib): SetDef => {
   const g = new THREE.Group();
   const tiles = tileTex().clone(); tiles.wrapS = tiles.wrapT = THREE.RepeatWrapping; tiles.repeat.set(4, 3); tiles.needsUpdate = true;
   g.add(plane(4.8, 3.6, std("#ffffff", { map: tiles, roughness: 0.25 }), 0.3, 1.8, -0.62));
-  g.add(bx(4.8, 0.1, 0.03, std("#e9eef0", { roughness: 0.3 }), 0.3, 0, -0.6));
+  g.add(bx(4.8, 0.1, 0.03, std("#cfdcde", { roughness: 0.3 }), 0.3, 0, -0.6));
   const floorTop = std("#c8b79c", { roughness: 0.45 }), slab = std("#a9a59d", { roughness: 0.9 });
   const gapL = -0.11, gapR = 0.11;
   for (const [x0, x1] of [[-2.1, gapL], [gapR, 2.7]]) {
@@ -132,9 +132,9 @@ export const cutaway = (_L: Lib): SetDef => {
   for (const s of [1, -1]) g.add(bx(4.8, 0.035, 0.03, std("#8c5a45", { roughness: 0.9 }), 0.3, SEWER_Y + s * 0.27 - 0.0175, 0.1));
   g.add(bx(4.8, 0.13, 0.2, std("#3f4a34", { roughness: 0.15 }), 0.3, SEWER_Y - 0.24, 0));
   shadow(g, false, true);
-  return { group: g, hdr: "home", bg: "#20242a", exposure: 1.05, env: 0.75, tone: "neutral", sat: 1.05, con: 0.15, warm: 1.0, blur: 0.5,
-    key: { dir: [-0.5, 0.8, 0.9], int: 2.3, color: "#fff3e2" },
-    practicals: [{ pos: [0.9, -0.5, 1.2], color: "#ffe2bd", int: 1.6, dist: 4 }],
+  return { group: g, hdr: "home", bg: "#20242a", exposure: 0.8, env: 0.42, tone: "neutral", sat: 1.12, con: 0.25, warm: 0.15, blur: 0.45,
+    key: { dir: [-0.5, 0.8, 0.9], int: 1.9, color: "#fffaf2" },
+    practicals: [{ pos: [0.9, -0.5, 1.4], color: "#fff2e0", int: 0.7, dist: 4 }],
     slots: { work: { x: 0, z: 0, ry: 0 }, stand: [], path: [], thing: [0, 0, 0] }, subject: [0.3, -0.3, 0], cam: { dist: 4, height: 0.1, az: 0 } };
 };
 
@@ -158,6 +158,11 @@ const toilet = () => {
   const lever = new THREE.Group(); lever.position.set(-0.4, 0.74, 0.0);
   const bar = bx(0.12, 0.022, 0.018, chrome, 0.05, -0.011, 0.02); const kn = new THREE.Mesh(new THREE.SphereGeometry(0.017, 16, 12), chrome); kn.position.z = 0.015;
   lever.add(bar, kn); g.add(lever);
+  // the lid standing open against the cistern
+  const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.205, 0.205, 0.022, 40), cer); lid.rotation.z = Math.PI / 2 + 0.1; lid.scale.z = 0.9; lid.position.set(-0.225, 0.66, -0.12); g.add(lid);
+  // a paper roll on the wall
+  const roll = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.13, 28), std("#f3efe6", { roughness: 0.95 })); roll.rotation.z = Math.PI / 2; roll.position.set(0.62, 0.56, -0.5); g.add(roll);
+  g.add(bx(0.13, 0.17, 0.004, std("#f3efe6", { roughness: 0.95 }), 0.62, 0.39, -0.436), bx(0.19, 0.016, 0.016, chrome, 0.62, 0.552, -0.5));
   return { g, lever };
 };
 
@@ -200,7 +205,7 @@ export const Trap: React.FC<ThingP> = ({ t, D, mode }) => {
   m.flowM.opacity = m.sheetM.opacity = 0.95 * running;
   m.flowM.visible = m.sheetM.visible = running > 0.01;
   m.ft.offset.y = -t * 2.2;
-  const refill = mode === "flush" ? sm(Math.min(2.1, D * 0.55) * 0.85, Math.min(2.1, D * 0.55) + 0.7, t) : 1;
+  const refill = mode === "flush" ? sm(Math.min(2.1, D * 0.55) * 0.6, Math.min(2.1, D * 0.55) + 0.25, t) : 1;
   const lvl = mode === "flush" && t > 0.4 ? mix(-0.72, LEVEL, refill) : LEVEL;
   const wob = 0.004 * Math.sin(t * 5) * (mode === "gas" ? 1.6 : 1);
   m.clip.constant = lvl + wob;
@@ -238,7 +243,7 @@ export const Trap: React.FC<ThingP> = ({ t, D, mode }) => {
     }
     if (mode === "question") for (let i = 0; i < 46; i++) {          // curling up through the ground under the toilet: will it get in?
       const ph = (h1(i, 17) + t * 0.2) % 1;
-      gas.push({ p: [0.35 - 0.3 * ph + 0.16 * Math.sin(ph * 7 + i * 1.7), SEWER_Y + 0.2 + 1.0 * ph, 0.24], s: 0.06 + 0.08 * h1(i, 18), c: G, a: 0.42 * Math.sin(Math.PI * ph), r: t * 0.5 + i });
+      gas.push({ p: [0.35 - 0.3 * ph + 0.16 * Math.sin(ph * 7 + i * 1.7), SEWER_Y + 0.2 + 1.0 * ph, 0.24], s: 0.06 + 0.08 * h1(i, 18), c: G, a: 0.34 * Math.sin(Math.PI * ph), r: t * 0.5 + i });
     }
   }
   return (
@@ -252,8 +257,8 @@ export const Trap: React.FC<ThingP> = ({ t, D, mode }) => {
 export const trapCam = (t: number, D: number, mode: string, seed: number): CamOut => {
   const u = sat(t / D), e = sm(0, 1, u), side = seed % 2 ? 1 : -1;
   const K: Record<string, [number, number, number, number, number, number]> = {    // x, y, distance: start -> end
-    question: [0.2, -0.75, 3.3, 0.1, -0.15, 3.4], bend: [0.22, -0.2, 3.3, 0.33, -0.5, 2.3], flush: [0.18, -0.02, 3.0, 0.3, -0.42, 2.5],
-    gas: [0.45, -0.8, 2.9, 0.42, -0.5, 2.1], wide: [0.2, -0.25, 3.7, 0.2, -0.22, 4.1],
+    question: [0.12, 0.02, 5.7, 0.1, 0.08, 5.2], bend: [0.14, -0.15, 4.3, 0.28, -0.58, 3.2], flush: [0.14, -0.05, 4.2, 0.27, -0.55, 3.3],
+    gas: [0.36, -0.8, 3.5, 0.36, -0.62, 2.8], wide: [0.15, -0.3, 4.5, 0.15, -0.28, 4.8],
   };
   const k = K[mode] ?? K.wide;
   const x = mix(k[0], k[3], e), y = mix(k[1], k[4], e), d = mix(k[2], k[5], e);

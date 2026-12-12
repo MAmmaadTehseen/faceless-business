@@ -154,7 +154,7 @@ export const ShotIgnition: React.FC<SP> = ({ f, len }) => {
   const fire = gen(150, (i) => {                                  // flame jets leaving the trench on both sides
     const side = i % 2 ? 1 : -1, per = 0.62, ph = (t / per + h1(i, 2)) % 1, age = ph * per;
     const a = (h1(i, 3) - 0.5);
-    return { p: [side * (4 + age * 62), GY + 4 + a * 5 - age * 2 + 9 * ph * ph, (h1(i, 5) - 0.5) * 12 + 3], s: 3.2 + ph * 8, c: [1, 0.72 - 0.34 * ph, 0.3 - 0.2 * ph], a: pw * 0.6 * (1 - ph) ** 1.3, r: h1(i, 4) * 6 };
+    return { p: [side * (4 + age * 62), GY + 4 + a * 5 - age * 2 + 9 * ph * ph, (h1(i, 5) - 0.5) * 12 + 3], s: 3.2 + ph * 8, c: [1, 0.72 - 0.34 * ph, 0.3 - 0.2 * ph], a: pw * 0.5 * (1 - ph) ** 1.6, r: h1(i, 4) * 6 };
   });
   const core = gen(50, (i) => {                                   // fire straight under the engines
     const per = 0.3, ph = (t / per + h1(i, 12)) % 1;
@@ -166,10 +166,10 @@ export const ShotIgnition: React.FC<SP> = ({ f, len }) => {
     const side = i % 2 ? 1 : -1;
     const k = 1 - Math.exp(-0.95 * age);
     const x = side * (9 + (26 + 34 * h1(i, 1)) * k);
-    const lit = Math.exp(-age * 1.7) * pw * 0.8 * (1 - 0.6 * k);
-    const g = 0.8 + h1(i, 2) * 0.16;
+    const lit = Math.exp(-age * 3.2) * pw * 0.7 * (1 - 0.6 * k);
+    const g = 0.74 + h1(i, 2) * 0.14;
     return { p: [x, GY + 3 + age * (3 + h1(i, 3) * 7) + h1(i, 4) * 5 * k, (h1(i, 5) - 0.5) * 34 * (0.3 + k) + 4], s: 3.4 + age * 6.5 + h1(i, 6) * 3,
-      c: [mixn(g, 1.2, lit), mixn(g, 0.78, lit), mixn(g, 0.45, lit)], a: 0.88 * smooth(0, 0.14, age), r: h1(i, 7) * 6 + age * 0.3 * (h1(i, 9) - 0.5) };
+      c: [mixn(g, 1.1, lit), mixn(g, 0.74, lit), mixn(g * 1.02, 0.42, lit)], a: 0.88 * smooth(0, 0.14, age), r: h1(i, 7) * 6 + age * 0.3 * (h1(i, 9) - 0.5) };
   });
   const ice = gen(90, (i) => {
     const b = t0 + 0.1 + h1(i, 1) * 2, age = t - b;
@@ -187,11 +187,11 @@ export const ShotIgnition: React.FC<SP> = ({ f, len }) => {
       <Env {...ENV_DAY} sun={SUN_FL} intensity={0.45} />
       <hemisphereLight args={["#9DB8DA", "#4A3F35", 0.35]} />
       <ShadowSun dir={SUN_FL} target={[0, 30, 0]} intensity={2.5} size={72} />
-      <pointLight position={[0, -13, 8]} intensity={16000 * pw} color="#FFA860" decay={2} distance={0} />
+      <pointLight position={[0, -13, 8]} intensity={3600 * pw} color="#FFA860" decay={2} distance={0} />
       <group ref={shadowRef} position={[0, n1(t * 30, 5) * 0.05 * pw, 0]} scale={S}>
         <SIC />
         <Upper />
-        {F1.map((p, k) => <Plume key={k} pos={p} r0={1.8} r1={3.2} len={15} power={pw * 1.1} t={t} core={flameCore} tail={flameTail} dark={0.6} tailFade={0.5} />)}
+        {F1.map((p, k) => <Plume key={k} pos={p} r0={1.8} r1={3.0} len={14} power={pw * 0.9} t={t} core={flameCore} tail={flameTail} dark={0.6} tailFade={0.5} />)}
       </group>
       <Tower y0={-3.5} />
       {[[26, 0.02], [47, 0.03], [70, 0.02], [86, 0]].map(([y, sw], i) => <Arm key={i} y={y} swing={sw + (i === 3 ? 0.6 * easeInOut(u) : 0)} />)}
@@ -203,7 +203,7 @@ export const ShotIgnition: React.FC<SP> = ({ f, len }) => {
       {[[-29, 13], [29, 13], [-29, -13], [29, -13]].map(([x, z], k) => <mesh key={k} position={[x, -14, z]}><boxGeometry args={[5, 11, 5]} /><meshStandardMaterial color="#6B7076" roughness={0.8} /></mesh>)}
       <Cape y={GY} hor={hor} />
       <Billboards parts={[...steam, ...ice]} cap={520} map={puff} cam={cam.pos} order={6} light={SUN_FL} shade={0.9} />
-      <Billboards parts={[...fire, ...core, ...exits.map((p, k) => ({ p: [p[0], p[1] - 2, p[2]] as V3, s: 6 + k * 0.2, c: [1, 0.8, 0.5] as V3, a: pw * 0.4 })), { p: [0, GY + 7, 8], s: 34, c: [1, 0.6, 0.28], a: 0.4 * pw }]} cap={220} map={glow} additive order={7} />
+      <Billboards parts={[...fire, ...core, ...exits.map((p, k) => ({ p: [p[0], p[1] - 2, p[2]] as V3, s: 4 + k * 0.1, c: [1, 0.8, 0.5] as V3, a: pw * 0.25 })), { p: [0, GY + 7, 2], s: 17, c: [1, 0.55, 0.22], a: 0.14 * pw }]} cap={220} map={glow} additive order={5} />
     </>
   );
 };
@@ -448,12 +448,12 @@ export const ShotOrbit: React.FC<SP> = ({ f, len, tex }) => {
 // ================================================================== F. coast to the Moon
 export const ShotTranslunar: React.FC<SP> = ({ f, len, tex }) => {
   const t = f / 30, u = f / len;
-  const dMoon = 16000 * Math.pow(0.27, easeIn(u));
-  const sun: V3 = norm([0.75, 0.3, 0.35]);
-  const camPos: V3 = [-4 + 1 * u, 3.6, 25 - 4 * u];
-  const look: V3 = [0.5, 2.8, -20];
+  const dMoon = 16000 * Math.pow(0.5, easeInOut(u));
+  const sun: V3 = norm([0.8, 0.42, 0.5]);
+  const camPos: V3 = [11.5 - 2 * u, 5.4, 19.5 - 2.5 * u];
+  const look: V3 = [0.2, 2.1, 0];
   const cam: Cam = { pos: camPos, look, fov: 46, roll: 0.04, near: 0.3, far: 20000 };
-  const dir = norm(add(norm([look[0] - camPos[0], look[1] - camPos[1], look[2] - camPos[2]]), [0.03, 0.17, 0]));
+  const dir = norm(add(norm([look[0] - camPos[0], look[1] - camPos[1], look[2] - camPos[2]]), [0.0, 0.2, 0]));
   const moonRot = useMemo(() => bodyRot(Math.PI * 0.95, 0.05), []);
   const det = craterTex();
   return (
@@ -461,11 +461,11 @@ export const ShotTranslunar: React.FC<SP> = ({ f, len, tex }) => {
       <Rig c={cam} />
       <SpaceBackdrop center={cam.pos} sun={sun} stars={0.9} starScale={340} exposure={1.3} earthshine={0.35}
         B={{ c: scl(dir, dMoon), r: 1737, tex: tex.moon, hgt: tex.moonH, det, bump: 6, detScale: 40, detAmt: 0.8, rot: moonRot }} />
-      <Env top={[0.01, 0.01, 0.02]} hor={[0.04, 0.05, 0.08]} bottom={[0.12, 0.18, 0.3]} sun={sun} intensity={1.0} />
+      <Env top={[0.01, 0.01, 0.02]} hor={[0.04, 0.05, 0.08]} bottom={[0.2, 0.24, 0.32]} sun={sun} intensity={1.3} />
       <hemisphereLight args={["#0A0D14", "#1A1E28", 0.2]} />
       <ShadowSun dir={sun} target={[0, 0, 2]} intensity={3.6} size={12} />
       {/* soft fill from behind the camera (earthlight) so the coasting spacecraft reads against black space */}
-      <directionalLight position={[-60, 60, 300]} intensity={1.9} color="#A9C2FF" />
+      <directionalLight position={[-60, 60, 300]} intensity={0.9} color="#DCE6FF" />
       <group ref={shadowRef} rotation={[-Math.PI / 2, 0, 0.04 * t]}>
         <CSM base={-6} engine />
       </group>
@@ -503,15 +503,15 @@ export const ShotLunarCircles: React.FC<SP> = ({ f, len, tex }) => {
   const t = f / 30, u = f / len, n = 10;
   const sun: V3 = norm([-0.55, 0.35, 0.8]);
   const e = easeInOut(u);
-  const el = 0.42, az = 0.35 - 0.25 * e, d = 33 - 3 * e;
-  const cam: Cam = { pos: [Math.sin(az) * Math.cos(el) * d, Math.sin(el) * d, Math.cos(az) * Math.cos(el) * d], look: [0, 0.6, 0], fov: 46, near: 0.3, far: 20000 };
+  const el = 0.42, az = 0.35 - 0.25 * e, d = 36 - 2 * e;
+  const cam: Cam = { pos: [Math.sin(az) * Math.cos(el) * d, Math.sin(el) * d, Math.cos(az) * Math.cos(el) * d], look: [0, -0.6, 0], fov: 50, near: 0.3, far: 20000 };
   const R = 4.6;
   const rings = useMemo(() => Array.from({ length: n }, (_, i) => {
     const c = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: new THREE.Color().setHSL(0.52 + 0.012 * i, 0.9, 0.62).multiplyScalar(1.5) }));
     c.frustumCulled = false;
     return c;
   }), []);
-  const rev = Math.min(n - 0.001, n * Math.pow(sat((t + 0.15) / Math.max(0.5, len / 30 - 0.35)), 0.9));
+  const rev = Math.min(n - 0.001, n * Math.pow(sat((t + 0.1) / Math.max(0.5, len / 30 - 0.3)), 1.25));
   const at = (k: number, a: number): V3 => {
     const r = R + 0.75 + 0.26 * k, tilt = 0.16;
     return [Math.cos(a) * r, Math.sin(a) * r * Math.sin(tilt), -Math.sin(a) * r * Math.cos(tilt)];
@@ -562,8 +562,8 @@ export const ShotEarthrise: React.FC<SP> = ({ f, len, tex }) => {
   const deg = Math.PI / 180;
   const camPitch = -dip + 0.75 * deg;
   const yaw = 0.25 * deg * u;
-  const elev = -dip + (-0.6 + 2.6 * easeInOut(sat(u * 1.05))) * deg;   // Earth centre above the limb
-  const dirE: V3 = [Math.sin(yaw + 0.7 * deg) * Math.cos(elev), Math.sin(elev), -Math.cos(yaw + 0.7 * deg) * Math.cos(elev)];
+  const elev = -dip + (-0.6 + 2.3 * easeInOut(sat(u * 1.05))) * deg;   // Earth centre above the limb
+  const dirE: V3 = [Math.sin(yaw + 0.12 * deg) * Math.cos(elev), Math.sin(elev), -Math.cos(yaw + 0.12 * deg) * Math.cos(elev)];
   const look: V3 = [Math.sin(yaw), Math.tan(camPitch), -Math.cos(yaw)];
   const cam: Cam = { pos: [0, 0, 0], look, fov: mixn(6.6, 6.0, u), roll: 0, near: 0.3, far: 20000 };
   const sun: V3 = norm([0.78, 0.55, -0.08]);
@@ -575,7 +575,7 @@ export const ShotEarthrise: React.FC<SP> = ({ f, len, tex }) => {
       <Rig c={cam} />
       <SpaceBackdrop center={[0, 0, 0]} sun={sun} stars={0} exposure={1.0}
         A={{ c: scl(dirE, 384400), r: 6371, tex: tex.earth, clouds: tex.clouds, atmo: 1.0, rot: earthRot }}
-        B={{ c: [0, -(R + alt), 0], r: R, tex: tex.moon, hgt: tex.moonH, det, bump: 10, detScale: 420, detAmt: 1.0, rot: moonRot, patch: patchOf(tex, 16) }} />
+        B={{ c: [0, -(R + alt), 0], r: R, tex: tex.moon, hgt: tex.moonH, det, bump: 14, detScale: 110, detAmt: 2.2, rot: moonRot, patch: patchOf(tex, 16) }} />
     </>
   );
 };

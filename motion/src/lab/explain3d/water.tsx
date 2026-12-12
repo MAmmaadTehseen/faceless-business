@@ -18,16 +18,18 @@ const isFresh = (i: number) => FRESH.includes(i);
 
 export const waterSet = (_L: Lib, mode = ""): SetDef => {
   const g = new THREE.Group();
-  const cyc = new THREE.Mesh(new THREE.CylinderGeometry(9, 9, 12, 48, 1, true), std("#17405c", { roughness: 0.95, side: THREE.BackSide }));
-  cyc.position.y = 4;
-  g.add(cyc, plane(30, 30, std("#1d4a66", { roughness: 0.45 }), 0, -0.06, 0, -Math.PI / 2));
+  const cyc = new THREE.Mesh(new THREE.CylinderGeometry(9, 9, 24, 48, 1, true), std("#1f5878", { roughness: 0.95, side: THREE.BackSide }));
+  cyc.position.y = 0;
+  g.add(cyc);
+  if (mode !== "ground") g.add(plane(30, 30, std("#2a6a8c", { roughness: 0.6 }), 0, -0.06, 0, -Math.PI / 2));
   if (mode !== "ground") {
-    const tray = bx(1.72, 0.045, 1.72, std("#e9eef2", { roughness: 0.35 }), 0, -0.05, 0);
+    const tray = bx(1.72, 0.045, 1.72, std("#d5e0e8", { roughness: 0.5 }), 0, -0.05, 0);
     if (mode !== "pour") g.add(tray);
   }
   shadow(g, true, true);
-  return { group: g, hdr: "lab", bg: "#12344c", fog: ["#12344c", 5, 14], exposure: 1.05, env: 0.85, tone: "neutral", sat: 1.1, con: 0.2, warm: 0.7, blur: 0.7,
-    key: { dir: [-0.6, 0.9, 0.5], int: 2.4, color: "#fff6ea" },
+  cyc.castShadow = false;
+  return { group: g, hdr: "lab", bg: "#1a4a66", fog: ["#1a4a66", 6, 18], exposure: 0.92, env: 0.55, tone: "neutral", sat: 1.12, con: 0.22, warm: 0.1, blur: 0.6,
+    key: { dir: [-0.5, 1.1, 0.5], int: 2.3, color: "#ffffff" },
     practicals: [{ pos: [1.4, 1.2, -1.2], color: "#8fd3ff", int: 3, dist: 5 }],
     slots: { work: { x: 0, z: 0, ry: 0 }, stand: [], path: [], thing: [0, 0, 0] }, subject: [0, 0.1, 0], cam: { dist: 3, height: 1, az: 0 } };
 };
@@ -36,8 +38,8 @@ const glassGeo = (r: number, h: number, seg = 22): THREE.BufferGeometry => new T
   [[0, 0], [r * 0.82, 0], [r * 0.86, h * 0.03], [r, h], [r * 0.94, h], [r * 0.8, h * 0.07], [0, h * 0.07]].map(([x, y]) => new THREE.Vector2(x, y)), seg);
 const glassMat = () => new THREE.MeshPhysicalMaterial({ color: "#eaf6fb", roughness: 0.04, transparent: true, opacity: 0.24, side: THREE.DoubleSide, depthWrite: false,
   clearcoat: 1, clearcoatRoughness: 0.02, specularIntensity: 1 });
-const liquidGeo = (r: number, h: number): THREE.BufferGeometry => { const g = new THREE.CylinderGeometry(r * 0.94, r * 0.79, h, 22); g.translate(0, h / 2, 0); return g; };
-const CLEAR = new THREE.Color("#58bdf0"), SALT = new THREE.Color("#0c7468"), ICE = new THREE.Color("#e9f6ff");
+const liquidGeo = (r: number, h: number): THREE.BufferGeometry => { const g = new THREE.CylinderGeometry(r * 0.9, r * 0.76, h, 32); g.translate(0, h / 2, 0); return g; };
+const CLEAR = new THREE.Color("#58bdf0"), SALT = new THREE.Color("#0c7468"), ICE = new THREE.Color("#a5d6f2");
 
 /** 1 big tumbler whose level, colour and ice can be driven (close shots). */
 const tumbler = (r: number, h: number) => {
@@ -49,14 +51,17 @@ const tumbler = (r: number, h: number) => {
   return { g, water, wm };
 };
 
+/** Fill level 0..1 of a tumbler; the surface keeps clear of the tapered glass wall. */
+const level = (w: THREE.Mesh, lv: number): void => { const k = (0.77 + 0.14 * lv) / 0.9; w.scale.set(k, lv, k); };
+
 let _cube: THREE.BufferGeometry | null = null;
 const iceCubes = (r: number, h: number, n: number, seed: number): THREE.Group => {
   _cube ??= new THREE.BoxGeometry(1, 1, 1, 3, 3, 3);
-  const im = new THREE.MeshPhysicalMaterial({ color: "#f3fbff", roughness: 0.22, transparent: true, opacity: 0.88, clearcoat: 1, emissive: "#9fd4f5", emissiveIntensity: 0.16 });
+  const im = new THREE.MeshPhysicalMaterial({ color: "#cdeafc", roughness: 0.12, transparent: true, opacity: 0.9, clearcoat: 1, emissive: "#4fa8dc", emissiveIntensity: 0.28 });
   const g = new THREE.Group();
   for (let i = 0; i < n; i++) {
-    const c = new THREE.Mesh(_cube, im), a = h1(i, seed) * 6.28, q = r * 0.42;
-    c.scale.setScalar(r * 0.72); c.position.set(Math.cos(a) * q, h * (0.2 + 0.72 * (i / Math.max(1, n - 1))), Math.sin(a) * q);
+    const c = new THREE.Mesh(_cube, im), a = h1(i, seed) * 6.28, q = r * 0.3;
+    c.scale.setScalar(r * 0.62); c.position.set(Math.cos(a) * q, h * (0.22 + 0.66 * (i / Math.max(1, n - 1))), Math.sin(a) * q);
     c.rotation.set(h1(i, seed + 1) * 3, h1(i, seed + 2) * 3, h1(i, seed + 3) * 3); c.castShadow = true; g.add(c);
   }
   return g;
@@ -86,11 +91,11 @@ const Tray: React.FC<{ t: number; D: number; mode: string }> = ({ t, D, mode }) 
   for (let i = 0; i < N * N; i++) {
     const c = i % N, r = Math.floor(i / N);
     const order = (r * 0.7 + c * 0.3 + h1(i, 3) * 0.6) / 10;                    // a wave from the back to the front
-    const fill = mode === "hundred" ? sm(order * 0.62, order * 0.62 + 0.22, t / D) : 1;
-    const drop = mode === "hundred" ? 1 - sm(order * 0.5 - 0.1, order * 0.5 + 0.06, t / D) : 0;
-    const salted = isFresh(i) ? 0 : mode === "salt" ? sm(order * 0.55 + 0.03, order * 0.55 + 0.2, t / D) : mode === "fresh" ? 1 : 0;
+    const fill = mode === "hundred" ? sm(order * 0.45, order * 0.45 + 0.2, t / D) : 1;
+    const drop = mode === "hundred" ? 1 - sm(order * 0.34 - 0.14, order * 0.34 + 0.02, t / D) : 0;
+    const salted = isFresh(i) ? 0 : mode === "salt" ? sm(order * 0.38, order * 0.38 + 0.16, t / D) : mode === "fresh" ? 1 : 0;
     const y = 0.5 * drop * drop;
-    const vis = mode === "hundred" ? sm(order * 0.5 - 0.1, order * 0.5 - 0.02, t / D) : 1;
+    const vis = mode === "hundred" ? sm(order * 0.34 - 0.14, order * 0.34 - 0.06, t / D) : 1;
     p.set(gx(c), y, gz(r)); s.setScalar(Math.max(0.001, vis)); M.compose(p, q, s); m.glasses.setMatrixAt(i, M);
     const lv = fill * (isFresh(i) && mode === "fresh" && i === FRESH[2] ? 0.8 : 0.96 + 0.04 * h1(i, 8)) * (1 + 0.012 * Math.sin(t * 4 + i));
     s.set(Math.max(0.001, vis), Math.max(0.001, lv * vis), Math.max(0.001, vis)); p.y = y + GH * 0.07; M.compose(p, q, s); m.water.setMatrixAt(i, M);
@@ -103,7 +108,7 @@ const Tray: React.FC<{ t: number; D: number; mode: string }> = ({ t, D, mode }) 
   if (m.water.instanceColor) m.water.instanceColor.needsUpdate = true;
   const fz = mode === "fresh" ? sm(0.42, 0.62, t / D) : 0;
   m.ices.forEach((c, k) => { c.visible = fz > 0.01; c.scale.set(1, Math.max(0.01, fz), 1); c.position.y = 0.014 + 0.01 * Math.sin(k); });
-  const on = mode === "salt" ? sm(0.62, 0.8, t / D) : mode === "fresh" ? 1 : 0;
+  const on = mode === "salt" ? sm(0.6, 0.74, t / D) : mode === "fresh" ? 1 : 0;
   m.pads.forEach((x) => { x.visible = on > 0.01; x.scale.set(Math.max(0.01, on), 1, Math.max(0.01, on)); });
   return <primitive object={m.g} />;
 };
@@ -126,11 +131,18 @@ const Pour: React.FC<{ L: Lib; t: number; D: number }> = ({ L, t, D }) => {
   }, [L]);
   m.ball.rotation.y = 2.4 + t * 0.5;
   const u = sat((t - 0.1) / (D * 0.95)), lv = 0.06 + 0.8 * u;
-  m.T.water.scale.y = lv;
-  const top = v(PX + 0.07, 0.83), yl = 0.03 + 0.37 * lv;
-  const pts = [top, v(PX + 0.06, 0.75, 0.03), v(PX + 0.015, 0.6, 0.02), v(PX, 0.45, 0.01), v(PX, yl)].map((p, i) => p.add(v(0.004 * Math.sin(t * 9 + i * 2), 0, 0.004 * Math.cos(t * 8 + i))));
+  level(m.T.water, lv);
+  const top = v(PX + 0.05, 0.865), yl = 0.03 + 0.37 * lv;
+  const pts = [top, v(PX + 0.052, 0.76, 0.02), v(PX + 0.02, 0.6, 0.015), v(PX, 0.45, 0.01), v(PX, yl)].map((p, i) => p.add(v(0.004 * Math.sin(t * 9 + i * 2), 0, 0.004 * Math.cos(t * 8 + i))));
   m.stream.geometry.dispose();
-  m.stream.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 28, 0.021 + 0.002 * Math.sin(t * 13), 14);
+  const curve = new THREE.CatmullRomCurve3(pts), sg = new THREE.TubeGeometry(curve, 28, 0.017 + 0.0015 * Math.sin(t * 13), 14);
+  const sp = sg.getAttribute("position") as THREE.BufferAttribute, q = new THREE.Vector3();
+  for (let i = 0; i <= 28; i++) {                                   // wide where it leaves the ocean, thin as it falls
+    const c = curve.getPointAt(i / 28), k = 1 + 2.6 * Math.pow(1 - i / 28, 4) + 0.12 * Math.sin(i * 1.3 - t * 22);
+    for (let j = 0; j <= 14; j++) { q.fromBufferAttribute(sp, i * 15 + j).sub(c).multiplyScalar(k).add(c); sp.setXYZ(i * 15 + j, q.x, q.y, q.z); }
+  }
+  sg.computeVertexNormals();
+  m.stream.geometry = sg;
   m.drops.forEach((d, i) => { const ph = (t * 1.9 + h1(i, 1)) % 1, a = h1(i, 2) * 6.28; d.position.set(PX + Math.cos(a) * 0.1 * ph, yl + 0.13 * ph * (1 - ph) * 2.4, Math.sin(a) * 0.1 * ph); });
   return <primitive object={m.g} />;
 };
@@ -166,7 +178,7 @@ const Ground: React.FC<{ t: number; D: number }> = ({ t, D }) => {
     return { g, T, clip, drops };
   }, []);
   const u = sm(0.3, 0.95, t / D);
-  m.T.water.scale.y = mix(0.78, 0.2, u);
+  level(m.T.water, mix(0.78, 0.2, u));
   m.clip.constant = mix(-0.96, -0.56, u) + 0.004 * Math.sin(t * 3);
   m.drops.forEach((d, i) => {
     const ph = (t * 0.55 + h1(i, 1)) % 1, born = t - ph / 0.55;
@@ -187,9 +199,9 @@ export const waterCam = (t: number, D: number, mode: string, seed: number): CamO
     const pos = look.clone().add(v(Math.sin(az) * Math.cos(el) * d, Math.sin(el) * d, Math.cos(az) * Math.cos(el) * d));
     return { pos, look, fov, focus: d };
   };
-  if (mode === "pour") return at(v(0.05, 0.7), mix(3.2, 2.8, e), 0.12, side * mix(0.25, -0.1, e));
-  if (mode === "ground") return at(v(0, mix(0.0, -0.3, sm(0.2, 0.8, u)), 0.1), mix(2.6, 3.0, e), 0.2, side * mix(0.3, 0.12, e));
-  if (mode === "fresh") { const c = gx(5), z = gz(9); return at(v(c, 0.05, z - 0.02).lerp(v(0, 0, 0), 1 - sm(0, 0.35, u)), mix(5.2, 1.5, sm(0, 0.4, u)), mix(0.75, 0.42, sm(0, 0.4, u)), side * mix(0.1, -0.12, e)); }
-  if (mode === "salt") return at(v(0, 0, 0.06), mix(5.3, 5.0, e), 0.78, side * mix(-0.12, 0.1, e));
-  return at(v(0, 0.02, 0.03), mix(4.9, 5.4, e), mix(0.5, 0.8, e), side * mix(0.35, 0.0, e));
+  if (mode === "pour") return at(v(0.05, 0.94), mix(4.1, 3.8, e), 0.1, side * mix(0.25, -0.1, e));
+  if (mode === "ground") return at(v(0, mix(-0.12, -0.42, sm(0.1, 0.6, u)), 0.1), mix(2.9, 3.3, e), 0.18, side * mix(0.3, 0.12, e));
+  if (mode === "fresh") { const c = gx(5), z = gz(9); return at(v(c, 0.05, z - 0.02).lerp(v(0, 0, 0), 1 - sm(0, 0.35, u)), mix(5.5, 1.5, sm(0, 0.4, u)), mix(0.95, 0.42, sm(0, 0.4, u)), side * mix(0.1, -0.12, e)); }
+  if (mode === "salt") return at(v(0, 0, 0.14), mix(5.7, 5.5, e), 0.98, side * mix(-0.05, 0.04, e));
+  return at(v(0, 0.02, 0.14), mix(5.9, 5.6, e), mix(0.78, 1.0, e), side * mix(0.1, 0.0, e));
 };

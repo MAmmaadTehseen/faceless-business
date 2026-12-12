@@ -47,7 +47,7 @@ WATER = r"\b(earth'?s water|world'?s water|fresh ?water|water on earth)\b"
 CATALOGUE: dict[str, dict] = {
     # ---- space (Saturn V, Apollo command and service module; no lunar lander, no astronauts)
     "ignition": {"kind": "rocket", "topic": APOLLO, "covers": r"\b(launch\w*|lift\w* off|liftoff|ignit\w*|engines?|took off|blast\w*)\b",
-                 "shows": "a Saturn V on its pad beside the red launch tower, engines light, fire and steam burst out", "rank": 3},
+                 "shows": "a Saturn V on its pad beside the red launch tower, engines light, fire and steam burst out", "rank": 3, "then": "tower"},
     "tower": {"kind": "rocket", "topic": APOLLO, "covers": r"\b(launch\w*|lift\w* off|liftoff|climb\w*|saturn v|rocket|took off)\b",
               "shows": "the Saturn V climbs past its launch tower", "rank": 3},
     "ascent": {"kind": "rocket", "topic": APOLLO, "covers": r"\b(climb\w*|rose|sky|saturn v|rocket|soar\w*)\b", "shows": "the rocket climbs into the sky, seen from far away", "rank": 1},
@@ -57,7 +57,7 @@ CATALOGUE: dict[str, dict] = {
     "translunar": {"kind": "rocket", "topic": APOLLO, "covers": r"\b(?:flew|fly|flying|head\w*|travel\w*|journey\w*|coast\w*|way|trip|sent)\b.*\bmoon\b",
                    "shows": "the spacecraft coasts toward a growing Moon", "rank": 3},
     "lunarcircles": {"kind": "rocket", "topic": APOLLO, "covers": r"\bten (?:times|orbits|revolutions)\b|\b10 (?:times|orbits|revolutions)\b", "also": r"\b(moon|lunar)\b",
-                     "shows": "the spacecraft circles the whole Moon and draws one ring per orbit, ten rings", "rank": 5},
+                     "shows": "the spacecraft circles the whole Moon and draws one ring per orbit, ten rings", "rank": 5, "lead": 14},
     "lunarorbit": {"kind": "rocket", "topic": APOLLO, "covers": r"\b(lunar orbit|orbit\w* the moon|circl\w*|around the moon|far side|craters?)\b", "shows": "the spacecraft skims over the Moon's craters", "rank": 2, "close": 2},
     "earthrise": {"kind": "rocket", "topic": APOLLO, "covers": r"\b(earthrise|earth ris\w+|rising earth|saw (?:the )?(?:whole )?earth)\b", "shows": "the Earth rises over the Moon's horizon", "rank": 5, "close": 1},
     "splashdown": {"kind": "rocket", "topic": APOLLO, "covers": r"\b(splash\w*|pacific|parachutes?|returned to earth|came home)\b", "shows": "the capsule lands in the ocean under three parachutes", "rank": 4},
@@ -92,7 +92,7 @@ def spec(name: str) -> dict:
     """Catalogue entry -> the props the composition draws."""
     c = CATALOGUE[name]
     if c.get("kind") == "rocket":
-        return {"name": name, "kind": "rocket", "rocket": name}
+        return {"name": name, "kind": "rocket", "rocket": name, "lead": c.get("lead", 3)}
     th = c["thing"]
     out = {"name": name, "kind": "stage", "set": c["set"], "thing": {"kind": th[0], "mode": th[1]}}
     if len(th) > 2:
@@ -138,9 +138,17 @@ def fits(name: str, beat: str, i: int, n: int) -> bool:
     return bool(m and (not c.get("also") or _r(c["also"]).search(beat)))
 
 
+def allowed(beat: str, i: int, n: int, whole: str) -> list[str]:
+    """Shots that may play under this beat. An opening question uses an opening shot whenever the subject has one."""
+    names = [k for k in CATALOGUE if on_topic(k, whole) and fits(k, beat, i, n)]
+    if i == 0 and any(CATALOGUE[k].get("open") for k in names):
+        names = [k for k in names if CATALOGUE[k].get("open")]
+    return names
+
+
 def rule_choice(beat: str, i: int, n: int, whole: str) -> list[str]:
     """The catalogue shots a beat's own words ask for, best first (used when the model gives nothing valid)."""
-    names = [k for k in CATALOGUE if on_topic(k, whole) and fits(k, beat, i, n)]
+    names = allowed(beat, i, n, whole)
     if i == n - 1:
         return sorted(names, key=lambda k: CATALOGUE[k]["close"])
     if i == 0 and any(CATALOGUE[k].get("open") for k in names):
@@ -183,7 +191,7 @@ def prompt(script: dict, channel: str, whole: str) -> str:
     beats = script["narration"]
     n = len(beats)
     lib = {k: v["shows"] for k, v in CATALOGUE.items() if on_topic(k, whole)}
-    rows = [{"beat": i, "text": t, "shots_allowed": [k for k in lib if fits(k, t, i, n)]} for i, t in enumerate(beats)]
+    rows = [{"beat": i, "text": t, "shots_allowed": allowed(t, i, n, whole)} for i, t in enumerate(beats)]
     rules = [
         "Choose the shot or shots for EVERY beat, only from that beat's shots_allowed, so a viewer with the sound off would still recognise what is said.",
         "Use two shots when the beat says two things that different shots act (in spoken order); otherwise one. Never repeat the same shot in two neighbouring beats.",
@@ -238,7 +246,7 @@ def plan(script: dict, channel: str, out: Path, use_llm: bool = True, sample: bo
         g = got.get(i) or {}
         for sh in (g.get("shots") or [])[: 1 if i in (0, n - 1) else 2]:
             name, q = str(sh.get("shot", "")), str(sh.get("shows", ""))
-            if name not in CATALOGUE or not on_topic(name, whole) or not fits(name, beat, i, n):
+            if name not in allowed(beat, i, n, whole):
                 result["rejected"].append({"beat": i, "why": "shot does not act this beat", "shot": sh}); continue
             if not _n(q) or not supported(q, beat):
                 result["rejected"].append({"beat": i, "why": "shows is not a quote from the beat", "shot": sh}); continue
@@ -260,6 +268,10 @@ def plan(script: dict, channel: str, out: Path, use_llm: bool = True, sample: bo
             for k, q in rule_shots(want or [best], beat, i, n):
                 x = spec(k); x["shows"] = q
                 shots.append(x)
+        then = CATALOGUE[shots[0]["name"]].get("then") if len(shots) == 1 and 0 < i < n - 1 and len(beat.split()) >= 8 else None
+        if then and fits(then, beat, i, n):                # a launch is held down, then climbs: both halves are shown
+            x = spec(then); x["shows"] = list(_r(CATALOGUE[then]["covers"]).finditer(beat))[-1].group(0)
+            shots.append(x)
         if g.get("missing") and 0 < i < n - 1:
             result["missing"].append({"beat": i, "missing": str(g["missing"])[:160]})
         prev = shots[-1]["name"]

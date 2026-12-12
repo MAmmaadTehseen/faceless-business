@@ -82,7 +82,7 @@ const StageShot: React.FC<{ L: Lib; s: E3Shot; f: number; accent: string }> = ({
       <Hdri tex={L.hdr[set.hdr] ?? null} intensity={set.env} background={!!set.sky} bgIntensity={set.bgIntensity ?? 0.9} blur={set.bgBlur ?? 0.02} />
       <hemisphereLight args={["#ffffff", "#40362c", 0.15]} />
       <Key dir={set.key.dir} target={[c.look.x, outdoor ? 1.8 : c.look.y, outdoor ? 0 : c.look.z]} intensity={set.key.int} color={set.key.color}
-        span={outdoor ? 8 : Math.max(0.8, c.focus * 0.85)} />
+        span={outdoor ? 8 : s.set === "waterworld" ? 2.2 : Math.max(0.8, c.focus * 0.85)} />
       {(set.practicals ?? []).map((p, i) => <pointLight key={i} position={p.pos} color={p.color} intensity={p.int} distance={p.dist} decay={2} />)}
       <primitive object={set.group} />
       {outdoor ? <MeadowSky cam={c.pos} set={set} vt={vt} /> : null}
@@ -95,7 +95,7 @@ const StageShot: React.FC<{ L: Lib; s: E3Shot; f: number; accent: string }> = ({
 };
 
 // bloom per rocket shot: strong on engine fire, gentle in space so the Moon and Earth stay crisp
-const BLOOM: Record<string, number> = { ignition: 0.5, tower: 0.6, ascent: 0.6, staging: 0.7, orbit: 0.45, translunar: 0.35, lunarorbit: 0.3,
+const BLOOM: Record<string, number> = { ignition: 0.22, tower: 0.4, ascent: 0.6, staging: 0.7, orbit: 0.45, translunar: 0.35, lunarorbit: 0.3,
   lunarcircles: 0.35, earthrise: 0.35, splashdown: 0.45 };
 
 /** A camera shutter: white flash and the photo's frame closing around the picture, on the spoken word. */
