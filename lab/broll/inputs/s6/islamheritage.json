@@ -39,7 +39,8 @@
   "a stone, marble or tiled mosque with domes, or Ottoman pencil-thin minarets (Djenné is smooth earth-brown mud with three box towers topped by cone pinnacles and ostrich-egg finials)",
   "people praying inside the mosque",
   "a fairy-tale sandcastle, a cluster of many pointed spires, a cathedral, or a tall narrow castle (the real mosque is a WIDE, LOW, FLAT-FRONTED building, much wider than it is tall, on an open town square)",
-  "four or more towers on the front"
+  "four or more towers on the front",
+  "a ladder of bamboo or metal used instead of the wooden stakes in the wall (people climb the stakes themselves)"
  ],
  "cast": [
   {
@@ -70,10 +71,14 @@
    "id": "B",
    "name": "palm-wood toron beams",
    "real_person": false,
-   "looks": "short dark rough bundles of palm wood sticking straight out of a smooth flat earth-brown mud wall in neat rows",
+   "looks": "short straight dark wooden stakes of palm wood, each about an arm's length, sticking straight out of a smooth flat mud wall in neat horizontal rows, like rungs; they are bare sticks, never balls, tufts or bushes",
    "rules": [
     {
      "q": "Are the beams modern metal scaffolding or pipes?",
+     "expect": "no"
+    },
+    {
+     "q": "Are the things sticking out of the wall round balls, tufts or bushes instead of straight wooden sticks?",
      "expect": "no"
     }
    ]

@@ -635,6 +635,10 @@ Return JSON only: {{"seen": "...", "main": "A", "present": ["A"], "below": "noth
         reasons.append("blind reviewer sees a vehicle/machine/animal/building that matches nothing real in this story")
     reasons += [f"'{c['q']}' should be {c['expect']}, judge saw {got.get(n + 1, 'no answer')}, "
                 f"blind saw {gotb.get(n + 1, 'no answer')}" for n, c in wrong]
+    if s.get("credit"):     # a real NASA photo: real markings ("USA") and real hardware are not drawing faults; it only
+        # has to show the right craft and no face
+        reasons = [x for x in reasons if x.startswith(("a human face", "blind reviewer did not"))]
+        v["ok"], v["model_ok"] = True, None
     v["hard_fail"] = bool(reasons)
     if reasons:
         v["model_ok"] = v.get("ok")
@@ -826,6 +830,7 @@ def main():
         if g["ok"]:
             d = x
             break
+    (out / "gate.json").write_text(json.dumps(gate, indent=1, ensure_ascii=False))
     if d is None:
         print("no input passed the drawability test: " + " | ".join(g["why"] for g in gate), flush=True)
         sys.exit(3)

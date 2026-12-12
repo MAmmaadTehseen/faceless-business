@@ -31,6 +31,33 @@
   "a flame under the candle or inside the wax",
   "labels, arrows or diagrams",
   "a flame still burning in the blown-out sentence (only a thin ribbon of white smoke rises from the wick)",
-  "a person's face blowing the candle"
+  "a person's face blowing the candle",
+  "the wick drawn as a thick rope, braid or cord running down the side or outside of the candle (a candle wick is ONE short thin dark string standing straight up from the middle of the wax pool, as long as a fingernail)",
+  "two wicks, a frayed hairy wick or a wick as wide as the flame"
+ ],
+ "cast": [
+  {
+   "id": "A",
+   "name": "white wax pillar candle",
+   "real_person": false,
+   "looks": "a plain white wax pillar candle; ONE short thin dark cotton wick, about a centimetre long, standing straight up from the centre of a shallow pool of clear melted wax on top; a teardrop flame, blue at its base, sits on the wick tip",
+   "rules": [
+    {
+     "q": "Is the wick a thick rope, braid or cord, or does it run down the outside of the candle?",
+     "expect": "no"
+    },
+    {
+     "q": "Does the candle have more than one wick?",
+     "expect": "no"
+    }
+   ]
+  },
+  {
+   "id": "B",
+   "name": "paper towel",
+   "real_person": false,
+   "looks": "one white quilted paper towel sheet with its corner dipped in a shallow dish of water, the water climbing up into the paper as a darker wet patch",
+   "rules": []
+  }
  ]
 }

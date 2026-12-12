@@ -302,6 +302,7 @@ def nasa_images(cli: Client, name: str, query: str, looks: str, out: Path, want:
     except Exception as e:   # noqa: BLE001
         print(f"nasa search failed: {e}", flush=True)
         return []
+    is_rocket = bool(re.search(r"(?i)rocket|launch|saturn v|falcon|starship|booster|\bSLS\b", name))
     found = []
     for it in js.get("collection", {}).get("items", [])[:40]:
         if len(found) >= want:
@@ -338,11 +339,12 @@ def nasa_images(cli: Client, name: str, query: str, looks: str, out: Path, want:
 1. Is this {name}, large enough to recognise on a phone?
 2. Is its most important part cut off by the frame?
 3. Is it a drawing, chart, logo, model on a desk, or a photo of people posing instead of the real thing?
+4. {"Is it a different rocket or vehicle than " + name if is_rocket else "Is the main thing in the photo a launch rocket, a launch pad or another vehicle, with " + name + " itself not visible"}?
 Return JSON only: {{"answers": [{{"n": 1, "answer": "yes"}}]}}""", FEAT_SCHEMA, images=[_small(p)], max_tokens=400)
         except Exception:   # noqa: BLE001
             continue
         a = {int(x["n"]): x["answer"] for x in v["answers"]}
-        if a.get(1) == "yes" and a.get(2) != "yes" and a.get(3) == "no":
+        if a.get(1) == "yes" and a.get(2) != "yes" and a.get(3) == "no" and a.get(4) == "no":
             found.append({"path": str(p), "nasa_id": d.get("nasa_id"), "title": d.get("title", "")[:120],
                           "credit": "Image: NASA" + (f"/{d['center']}" if d.get("center") else "")})
     return found
