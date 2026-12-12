@@ -48,7 +48,7 @@
   "ball": {"size": "small", "h": 70, "w": 70, "what": "a red bouncy ball"},
   "ice_cream": {"size": "small", "h": 110, "w": 60, "edible": true, "what": "a tall strawberry ice-cream cone"},
   "cupcake": {"size": "small", "h": 70, "w": 70, "edible": true, "what": "a cupcake with a candle"},
-  "hose": {"size": "small", "h": 80, "w": 140, "switch": true, "what": "a garden hose with a spray nozzle (switch on: a big spray of water)"},
+  "hose": {"size": "small", "h": 80, "w": 140, "switch": true, "what": "a garden hose; each toggle fires one big burst that soaks the nearest character within 650 px of the hose", "spray": 650},
   "bucket": {"size": "small", "h": 90, "w": 80, "what": "a bucket of water (thrown: soaks whoever it hits)"},
   "frisbee": {"size": "small", "h": 20, "w": 110, "what": "a blue frisbee"},
   "flower": {"size": "small", "h": 120, "w": 50, "what": "a single sunflower"},

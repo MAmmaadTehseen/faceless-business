@@ -180,6 +180,8 @@ def story_prompt(S: dict, seed: dict, used: list[dict]) -> str:
     wide = S.get("stage", [1080, 1920])[0] > S.get("stage", [1080, 1920])[1]
     fmt = ("a 16:9 scene that is ALSO re-shot as a vertical Short: keep the characters of each gag within about 500 px of "
            "each other so the vertical camera can hold them all") if wide else "vertical 9:16"
+    if wide:
+        fmt += "; plan 5-7 short beats and 24-34 s in total; use at most 3-4 characters"
     return (f"You write one episode of a wordless cartoon Short (20-40 seconds, {fmt}) as a beat sheet that a code "
             f"animation engine will act out exactly.\n\n{bible(S)}\n\n{GRAMMAR}\n\n{COMEDY}\n\n"
             f"ALREADY USED GAGS (never repeat them):\n{u}\n\n{example_for(S['key'])}\n\n"
@@ -219,7 +221,7 @@ def _sheet_loop(cli: Client, steps: list[tuple[str, int]], prompt: str, S: dict,
 
 
 def write_story(cli: Client, S: dict, seed: dict, used: list[dict], res: dict) -> dict:
-    return _sheet_loop(cli, [("toon_story", 4), ("toon_story_fb", 2)], story_prompt(S, seed, used), S, used, res,
+    return _sheet_loop(cli, [("toon_story", 6), ("toon_story_fb", 2)], story_prompt(S, seed, used), S, used, res,
                        "story_failures")
 
 

@@ -338,7 +338,8 @@
    "h": 80,
    "w": 140,
    "switch": true,
-   "what": "a garden hose with a spray nozzle (switch on: a big spray of water)"
+   "what": "a garden hose; each toggle fires one big burst that soaks the nearest character within 650 px of the hose",
+   "spray": 650
   }
  },
  "sets": {

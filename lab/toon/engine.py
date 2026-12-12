@@ -1292,7 +1292,17 @@ class Sim:
             if d0 is None:
                 return 0.3
             t0 += d0
-        d = 0.55
+        spray, victim = P.get("spray"), None
+        d = 1.5 if spray else 0.55
+        if spray:
+            hx, hy = self.prop_pos(p, t0)
+            near = sorted((abs(o["x"] - hx), b) for b, o in self.actors.items()
+                          if b != n and not o.get("gone") and not o.get("hidden") and o["surf"] != "air" and self.onscreen(o["x"], o["y"] - 10))
+            if not near or near[0][0] > spray:
+                self.err(where, f"the {p} sprays {spray} px and nobody is that close to it; put its target within {spray} px of the {p} first"
+                         + (f" (nearest: {near[0][1]}, {near[0][0]:.0f} px away)" if near else ""))
+                return 0.3
+            victim = near[0][1]
         if self.busy(n, t0, t0 + d, where):
             return 0.3
         px, _ = self.prop_pos(p, t0)
@@ -1300,6 +1310,16 @@ class Sim:
         self.seg(n, k="toggle", t0=t0, t1=t0 + d, fr=(st["x"], st["y"]), to=(st["x"], st["y"]), facing=facing)
         st["facing"] = facing
         self._expr_opt(a, n, where, t0)
+        if victim:   # one burst: the jet hits the nearest character, who ends up shocked and dripping; it stops by itself
+            self.pstate[p] += [(t0 + 0.25, 2), (t0 + d, 0)]
+            self.cue(t0 + 0.25, "hiss")
+            self.cue(t0 + 0.45, "splash")
+            self.set_expr(victim, t0 + 0.4, "shocked")
+            self.fx.append({"k": "jet", "f0": int((t0 + 0.25) * FPS), "f1": int((t0 + d) * FPS), "x": 0, "y": 0, "a": victim, "p": p})
+            self.add_fx("wet", t0 + 0.45, t0 + d + 4.0, actor=victim)
+            self.events.append((t0 + 0.8, f"{victim} soaked"))
+            self.focus.append((t0, t0 + d, [n, p, victim]))
+            return d + (t0 - t_start)
         self.props[p]["on"] = not self.props[p]["on"]
         self.pstate[p].append((t0 + 0.25, 2 if self.props[p]["on"] else 0))
         self.cue(t0 + 0.25, "click")
@@ -1637,6 +1657,88 @@ def _ground(sim: Sim, a: str, t: float, o: dict) -> float:
     return o["y"]
 
 
+def portrait_camera(sim: Sim, A: dict, P: dict, S: dict, N: int) -> dict:
+    """The 1080x1920 camera over a landscape stage: always on whoever is ACTING (plus idle neighbours that fit), never
+    on an average of the whole cast (run 48804442911 sat on an idle child while the joke ran off screen). A new subject
+    far away is a hard cut, a near one an ease. The view may be taller than the stage: sky and floor continue in 3D."""
+    VW, VH = 1080, 1920
+    Z_MIN, Z_MAX, FIT = 1.1, 2.3, 0.88
+
+    def box(b: str, f: int) -> tuple[float, float, float, float]:
+        if b in A:
+            h = sim.cast(b)["h"]
+            hw = max(sim.cast(b).get("half_w", h * 0.35), h * 0.32) + 12
+            x, y = A[b]["x"][f], A[b]["y"][f]
+            return x - hw, x + hw, y - h * 1.12, y
+        d = S["props"][b]
+        x, y = P[b]["x"][f], P[b]["y"][f]
+        return x - d["w"] * 0.55, x + d["w"] * 0.55, y - d["h"], y
+
+    def seen(b: str, f: int) -> bool:
+        if b in A:
+            return -40 <= A[b]["x"][f] <= W + 40 and A[b]["z"][f] != -1
+        return b in P and P[b]["st"][f] != 9 and -40 <= P[b]["x"][f] <= W + 40
+
+    def span(bs, f: int) -> float:
+        bx = [box(b, f) for b in bs]
+        return max(b[1] for b in bx) - min(b[0] for b in bx)
+
+    widest = VW * FIT / Z_MIN
+    # who acts when: (start, end, names), the actor first
+    acts = [(s["t0"], s["t1"], [a]) for a, segs in sim.segs.items() for s in segs if "t0" in s and "t1" in s]
+    acts += [(t0, t1, list(names)) for t0, t1, names in sim.focus]
+    acts += [(c["t"], c["t"] + 1.2, [c["target"]]) for c in sim.cam if isinstance(c["target"], str) and c["target"] != "wide"]
+    acts.sort(key=lambda x: x[0])
+    cam = {k: [] for k in ("x", "y", "z")}
+    shot: list[str] = []
+    since = 0
+    cx = cy = cz = None
+    for f in range(N):
+        t = f / FPS
+        want: list[str] = []
+        for t0, t1, names in reversed(acts):   # the latest action wins when everybody does not fit
+            if t0 - 0.12 <= t <= t1:
+                for b in names:
+                    if b not in want and seen(b, f) and span(want + [b], f) <= widest:
+                        want.append(b)
+        want = want or [b for b in shot if seen(b, f)] or [a for a in A if seen(a, f)][:1]
+        if not want:
+            want = list(A)[:1]
+        cut = False
+        keep = [b for b in shot if seen(b, f)]
+        if not keep or not set(want) <= set(keep) or span(keep, f) > widest:
+            new = list(want)
+            for a in sorted((a for a in A if a not in new and seen(a, f)), key=lambda a: abs(A[a]["x"][f] - A[want[0]]["x"][f]) if want[0] in A else 0):
+                if span(new + [a], f) <= 640:
+                    new.append(a)
+            if set(new) != set(shot):
+                cut = not shot or f - since > 12
+                shot, since = new, f
+            keep = new
+        bx = [box(b, f) for b in keep]
+        x0, x1 = min(b[0] for b in bx), max(b[1] for b in bx)
+        y0, y1 = min(b[2] for b in bx), max(b[3] for b in bx)
+        z = min(Z_MAX, max(Z_MIN, min(VW * FIT / max(1, x1 - x0), VH * 0.55 / max(1, y1 - y0))))
+        x = (x0 + x1) / 2
+        y = (y0 + y1) / 2 - 0.04 * VH / z   # a little above centre: the bottom of a Short is covered by the app's buttons
+        y = min(y, y1 - 0.2 * VH / z)       # feet at or above 70% of the frame
+        if cx is None or (cut and abs(x - cx) * cz > VW * 0.42):
+            cx, cy, cz = x, y, z
+        else:
+            k = 0.3 if z < cz - 0.02 else 0.16
+            cx, cy, cz = cx + (x - cx) * k, cy + (y - cy) * k, cz + (z - cz) * k
+        sx = sy = 0.0
+        for sh in sim.shakes:
+            if sh["t"] <= t < sh["t"] + sh["dur"]:
+                q = 1 - (t - sh["t"]) / sh["dur"]
+                sx += sh["amp"] * q * noise(1, f) * 0.6
+                sy += sh["amp"] * q * noise(2, f) * 0.6
+        cam["x"].append(round(cx + sx, 1))
+        cam["y"].append(round(cy + sy, 1))
+        cam["z"].append(round(cz, 4))
+    return cam
+
+
 def compile_episode(ep: dict, S: dict) -> dict:
     use_stage(S)
     sim = Sim(ep, S)
@@ -1738,7 +1840,7 @@ def compile_episode(ep: dict, S: dict) -> dict:
                 w = anc[1]
                 hx, hy = sim.cast(w).get("hat", [0, -sim.cast(w)["h"]])
                 fc = 1 if A[w]["fc"][f] >= 0 else -1
-                x, y = A[w]["x"][f] + fc * hx * A[w]["sx"][f], A[w]["y"][f] + hy * A[w]["sy"][f] + Pd["h"] * 0.45
+                x, y = A[w]["x"][f] + fc * hx * A[w]["sx"][f], A[w]["y"][f] + hy * A[w]["sy"][f]
                 r = A[w]["r"][f]
                 front = 1
             elif anc[0] == "held":
@@ -1825,12 +1927,8 @@ def compile_episode(ep: dict, S: dict) -> dict:
                     cues.append({"t": round(t + 0.45, 3), "kind": "drip"})
                 t += period
     def direct(VW: int, VH: int) -> dict:
-        """Camera for an output view VW x VH px over the stage SW x SH px. Landscape series render the episode
-        with the stage view and the Shorts with a 1080x1920 view re-aimed at the action (not a crop)."""
+        """Camera for an output view VW x VH px over the stage SW x SH px."""
         ZM = max(VW / SW, VH / SH)
-        PORTRAIT_ON_WIDE = VH > VW and SW > SH
-        if PORTRAIT_ON_WIDE:   # the whole stage height is mostly sky/wall above the cast: go closer (look check 48795100003)
-            ZM *= 1.3
         # camera: eases to each target, then follows it softly; shakes on impacts
         cam = {k: [] for k in ("x", "y", "z")}
         cx, cy, cz = SW / 2, SH / 2, ZM
@@ -1848,8 +1946,6 @@ def compile_episode(ep: dict, S: dict) -> dict:
             def prop_box(q):
                 pd = S["props"][q]
                 return (P[q]["x"][f] - pd["w"] * 0.55, P[q]["x"][f] + pd["w"] * 0.55, P[q]["y"][f] - pd["h"] - 10, P[q]["y"][f] + 10)
-            if tg == "wide" and PORTRAIT_ON_WIDE:   # a vertical Short cut from a landscape stage frames the cast
-                tg = [x for x in A if -60 <= A[x]["x"][f] <= SW + 60 and A[x]["z"][f] != -1] or "wide"
             if tg == "wide":   # the auto director: during a key action, frame just who/what is involved
                 fo = [fw for fw in sim.focus if fw[0] - 0.15 <= t <= fw[1] + 0.5]
                 if fo:
@@ -1950,7 +2046,7 @@ def compile_episode(ep: dict, S: dict) -> dict:
         return cam
     SW, SH = W, H
     cam = direct(W, H)
-    cam_v = direct(1080, 1920) if W > H else None
+    cam_v = portrait_camera(sim, A, P, S, N) if W > H else None
     cast = [{"id": a, "rig": sim.cast(a)["rig"], "h": sim.cast(a)["h"], "colors": sim.cast(a)["colors"],
              "head": sim.cast(a)["head"]} for a in sim.actors]
     props_meta = [{"id": p, "kind": p, "h": S["props"][p]["h"], "w": S["props"][p]["w"]} for p in P]

@@ -70,17 +70,13 @@ const Cupcake: React.FC<Prop3DProps> = ({ ink, h, w, st, frame }) => {
   );
 };
 
-const Hose: React.FC<Prop3DProps> = ({ ink, h, w, st, frame }) => {
+const Hose: React.FC<Prop3DProps> = ({ ink, h, w }) => {
   const H = h / 100, Wd = w / 100;
-  const on = st === 2;
   return (
     <group>
       <P k="torus" a={[0.18]} c="#3BA55C" ink={ink} p={[-Wd * 0.2, H * 0.3, 0]} r={[Math.PI / 2, 0, 0]} s={[Wd * 0.55, Wd * 0.55, H * 0.4]} ol={0.02} />
       <P k="cyl" a={[0.5, 0.5]} c="#F2B134" ink={ink} p={[Wd * 0.4, H * 0.35, 0]} r={[0, 0, Math.PI / 2]} s={[H * 0.28, Wd * 0.4, H * 0.28]} ol={0.02} />
-      {on ? Array.from({ length: 10 }, (_, i) => {
-        const u = ((frame * 0.09 + i / 10) % 1);
-        return <P key={i} k="sphere" c="#BDE6FA" noOutline op={0.85} p={[Wd * 0.6 + u * 3.2, H * 0.4 + u * 1.2 - u * u * 1.6, (i % 3 - 1) * 0.08]} s={0.1 + u * 0.08} />;
-      }) : null}
+      {/* the water itself is the 2D "jet" effect: it has to reach whoever it hits */}
     </group>
   );
 };

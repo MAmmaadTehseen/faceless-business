@@ -186,6 +186,39 @@ export const Fx: React.FC<{ fx: FxItem; f: number; at: ActorAt; ink: string; pro
         </g>
       );
     }
+    case "jet": {   // water from a hose (p) to the soaked character (a)
+      const from = fx.p && propAt ? propAt(fx.p) : null;
+      if (!A || !from) return null;
+      const x0 = from.x + (A.x > from.x ? 50 : -50), y0 = from.y - 34;
+      const x1 = A.x, y1 = A.y - A.h * 0.6;
+      const mx = (x0 + x1) / 2, my = Math.min(y0, y1) - Math.abs(x1 - x0) * 0.16;
+      const L = Math.abs(x1 - x0) * 1.3 + 200;
+      const d = `M ${x0} ${y0} Q ${mx} ${my} ${x1} ${y1}`;
+      const reach = Math.min(1, (f - fx.f0) / 5);
+      return (
+        <g opacity={fade}>
+          <path d={d} fill="none" stroke={ink} strokeWidth={34} strokeLinecap="round" strokeDasharray={`${L * reach} ${L * 2}`} />
+          <path d={d} fill="none" stroke="#7CCBEF" strokeWidth={26} strokeLinecap="round" strokeDasharray={`${L * reach} ${L * 2}`} />
+          {reach >= 1 ? <path d={d} fill="none" stroke="#E6F7FF" strokeWidth={9} strokeLinecap="round" strokeDasharray="46 34" strokeDashoffset={-f * 26} /> : null}
+          {reach >= 1 ? Array.from({ length: 12 }, (_, i) => {
+            const a = (i / 12) * Math.PI * 2, q = ((f * 0.11 + i * 0.37) % 1);
+            return <circle key={i} cx={x1 + Math.cos(a) * 150 * q} cy={y1 + Math.sin(a) * 110 * q + 70 * q * q} r={15 * (1 - q) + 4} fill="#A9E0F8" stroke={ink} strokeWidth={3} />;
+          }) : null}
+        </g>
+      );
+    }
+    case "wet": {   // dripping after a soaking
+      if (!A) return null;
+      return (
+        <g opacity={fade}>
+          {[-0.2, -0.07, 0.09, 0.22].map((k, i) => {
+            const q = (f * 0.045 + i * 0.29) % 1;
+            const x = A.x + k * A.h, y = A.y - A.h * 0.62 + q * A.h * 0.6;
+            return <path key={i} d={`M ${x} ${y - 20} Q ${x + 12} ${y} ${x} ${y + 8} Q ${x - 12} ${y} ${x} ${y - 20} Z`} fill="#8FD3F4" stroke={ink} strokeWidth={3} opacity={1 - q * 0.6} />;
+          })}
+        </g>
+      );
+    }
     case "drip": {
       const y2 = fx.y2 ?? fx.y + 200;
       const fall = Math.max(0, (u - 0.45) / 0.45);

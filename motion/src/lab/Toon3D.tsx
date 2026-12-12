@@ -111,8 +111,10 @@ export const Toon3D: React.FC<ToonProps> = (p) => {
     const H = c.h / 100;
     const moving = ["walk", "run", "sneak"].includes(p.poses[t.pose[f]]);
     const yaw = c.rig === "tap" ? 0.15 : fc * (moving ? 0.55 : 0.32);
+    // the engine turns an actor round its middle; a tall person lying down would hover, so lower them to the ground
+    const down = c.rig === "kid" || c.rig === "adult" ? Math.abs(Math.sin(r * D2R)) * 0.31 * H : 0;
     return (
-      <group key={c.id} position={[wx(t.x[f]), wy(t.y[f]), z]}>
+      <group key={c.id} position={[wx(t.x[f]), wy(t.y[f]) - down, z]}>
         <group position={[0, H / 2, 0]} rotation={[0, 0, -r * D2R]}>
           <group position={[0, -H / 2, 0]} rotation={[0, yaw, 0]}>
             <group scale={[fc * t.sx[f] * H, t.sy[f] * H, t.sx[f] * H]}>
