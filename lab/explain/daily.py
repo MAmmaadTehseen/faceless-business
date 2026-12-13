@@ -39,6 +39,8 @@ _ksp.loader.exec_module(superlatives)
 _xsp = importlib.util.spec_from_file_location("explain_superlatives", HERE / "superlatives.py")
 xsup = importlib.util.module_from_spec(_xsp)
 _xsp.loader.exec_module(xsup)
+import styles  # noqa: E402  (lab/explain/styles: classic / cartoon / pictures / 3d renderers behind one interface)
+from styles.pick import pick as pick_style  # noqa: E402
 
 _spec = importlib.util.spec_from_file_location("explain_build", HERE / "build.py")
 EB = importlib.util.module_from_spec(_spec)
@@ -666,12 +668,14 @@ def checked_icon(cli, name, what, out: Path, res: dict, key: str = "", looks: st
     return None
 
 
-def judge(cli, out, d, facts, rules) -> dict:
+def judge(cli, out, d, facts, rules, sources_on_screen: bool = True) -> dict:
+    where = ("The named sources are shown on screen under the picture ('Source: ...') and listed in the description."
+             if sources_on_screen else "The named sources are listed in the description.")
     return cli.json_step("judge", (
         "You judge a 9:16 YouTube Short from its one-frame-per-second contact sheet (first image, timestamps top-left) and "
         f"its frame 0 (second image). Channel: {d['channel_name']}. Title: {d['title']}. Narration: "
         + " ".join(b["say"] for b in d["beats"]) + "\nChecked facts: " + "; ".join(f["claim"] for f in facts) +
-        "\nThe named sources are shown on screen under the picture ('Source: ...') and listed in the description." +
+        "\n" + where +
         f"\n{rules}\nScore 0-100 for professional quality and clarity for a scrolling viewer; 75 is good enough to publish. "
         "blocking = defects that must stop release: overlapping, cropped or unreadable text; a picture or chart that shows "
         "something different from what is said or misleads (wrong country highlighted, bars in the wrong order of size); "
@@ -680,13 +684,14 @@ def judge(cli, out, d, facts, rules) -> dict:
         max_tokens=4000)   # the free judge hit 1500 on 2 of 6 samples (run4 r3)
 
 
-def run(a) -> dict:
+def run(a, res: dict | None = None) -> dict:
     key, did = a.channel, a.id
     cfg, text = brief(key)
     strict = bool(cfg.get("strict_sources"))
     out = LAB / "out" / f"explain-{did}"
     cli = Client(out, max_usd=a.max_usd)
-    res: dict = {"id": did, "channel": key, "started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "rejected": []}
+    res = res if res is not None else {}   # filled in place: main() keeps it when a later step raises
+    res.update({"id": did, "channel": key, "started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "rejected": []})
     uf = HERE / f"used_{key}.json"
     used = [x.lower() for x in (json.loads(uf.read_text()) if uf.exists() else [])]
     import suggest   # lab/kit/suggest.py: viewer ideas from comments (skipped quietly without Supabase env)
@@ -755,7 +760,12 @@ def run(a) -> dict:
     res.update({"topic": topic["topic"], "data_file": f"lab/explain/{did}.json", "facts": len(facts),
                 "suggestion": topic.get("from_suggestion") or None})
     rules = "Channel rules:\n" + (HERE / "channels" / key / "beliefs.md").read_text()
-    build_and_judge(cli, out, d, facts, rules, res)
+    # visual style for this slot (lab/explain/styles/pick.py): deterministic per (channel, date, slot), gated by the
+    # owner's settings; topic, facts, checks and the judge below are the same for every style
+    sp = pick_style(key, slot=getattr(a, "slot", None) or None, force=getattr(a, "style", None) or None)
+    res["style_pick"] = {k: sp[k] for k in ("style", "why", "weights", "date", "slot", "index")}
+    print(f"style: {sp['style']} ({sp['why']}; weights {sp['weights']})", flush=True)
+    build_and_judge(cli, out, d, facts, rules, res, sp["style"], a.max_usd)
     if not res["pass"]:
         # ONE automatic repair round: the judge's blocking items and failed checks go back to the script step, the
         # Short is rebuilt, re-checked and re-judged once. A second failure skips the day (never published).
@@ -772,11 +782,14 @@ def run(a) -> dict:
             raise StepFailed(f"layout after repair: {errs[:4]}")
         (HERE / f"{did}.json").write_text(json.dumps(d, indent=1, ensure_ascii=False))
         res["repaired"] = True
-        build_and_judge(cli, out, d, facts, rules, res)
+        # the repair round keeps the style that actually rendered the first try (classic after a fallback);
+        # LAB_STYLE_REPAIR=classic switches the repair round to the classic look
+        again = os.environ.get("LAB_STYLE_REPAIR", "").strip() or res.get("style", "classic")
+        build_and_judge(cli, out, d, facts, rules, res, again, a.max_usd)
     return res
 
 
-def run_data(a) -> dict:
+def run_data(a, res: dict | None = None) -> dict:
     """A Short from a committed data file (lab/explain/<id>.json): the facts go through both checkers again, every number,
     superlative and layout rule runs, then build, automatic checks and the judge. No repair, nothing written by a model."""
     d = json.loads((HERE / f"{a.id}.json").read_text())
@@ -784,7 +797,8 @@ def run_data(a) -> dict:
     cfg, _ = brief(key)
     out = LAB / "out" / f"explain-{a.id}"
     cli = Client(out, max_usd=a.max_usd)
-    res: dict = {"id": a.id, "channel": key, "topic": d["topic"], "started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+    res = res if res is not None else {}
+    res.update({"id": a.id, "channel": key, "topic": d["topic"], "started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())})
     rules = "Channel rules:\n" + (HERE / "channels" / key / "beliefs.md").read_text()
     facts = [{**f, "_page": fetch_text(f["source_url"])} for f in d["facts"]]
     res["sources_loaded"] = {f["source_url"]: f["_page"] is not None for f in facts}
@@ -796,7 +810,10 @@ def run_data(a) -> dict:
     errs = number_errors(d, facts, d.get("quran")) + superlative_errors(d) + titles.title_errors(d["title"], key) + EB.layout_errors(d, cfg)
     if errs:
         raise StepFailed(f"data file: {errs[:8]}")
-    build_and_judge(cli, out, d, facts, rules, res)
+    style = (getattr(a, "style", "") or "classic").strip()
+    if style == "auto":
+        style = pick_style(key, slot=getattr(a, "slot", None) or None, force="auto")["style"]
+    build_and_judge(cli, out, d, facts, rules, res, style, a.max_usd)
     res["pass"] = bool(res["pass"] and not res["fact_doubts"])
     return res
 
@@ -836,24 +853,33 @@ def verify_places(d: dict, res: dict) -> None:
         res.setdefault("places", []).append(log)
 
 
-def build_and_judge(cli, out, d, facts, rules, res) -> None:
+def build_and_judge(cli, out, d, facts, rules, res, style: str = "classic", max_usd: float = 0.60) -> None:
     verify_places(d, res)
-    if d.get("directed") and d.get("acting"):   # a hand-directed plan in the data file is kept
+    if d.get("directed") and d.get("acting"):   # a hand-directed plan in the data file is kept (cartoon style)
         res["acting_planner"] = "directed"
-    elif os.environ.get("LAB_ACTING") == "1":   # acting scenes (lab/explain/acting.py): free LunaRoute planner, off by default
-        import acting
-        d["acting"] = acting.plan(d, out, max_usd=cli.max_usd)
-        res["acting_planner"] = d["acting"].get("planner")
+    else:
+        d.pop("acting", None)
+    if style == "classic" and os.environ.get("LAB_ACTING") == "1":   # old sample switch: acting scenes = cartoon
+        style = "cartoon"
     (HERE / f"{d['id']}.json").write_text(json.dumps(d, indent=1, ensure_ascii=False))
     t0 = time.time()
-    p = subprocess.run([sys.executable, str(HERE / "build.py"), d["id"], "all"], capture_output=True, text=True)
+    job = styles.Job(id=d["id"], channel=d["channel"], data=d, cfg=EB.channel_cfg(d["channel"]), out=out, max_usd=max_usd,
+                     timeout_s=float(os.environ.get("LAB_STYLE_TIMEOUT_S", "2400")))
+    try:
+        r = styles.render_with_fallback(style, job, res, cli)   # unavailable/crash/failed checks -> classic, logged
+    except Exception as e:   # classic itself failed to build: same as before
+        res["build_seconds"] = round(res.get("build_seconds", 0) + time.time() - t0, 1)
+        raise StepFailed(f"build failed: {str(e)[-1500:]}") from None
     res["build_seconds"] = round(res.get("build_seconds", 0) + time.time() - t0, 1)
-    if p.returncode:
-        raise StepFailed(f"build failed: {(p.stderr or p.stdout)[-1500:]}")
-    checks = json.loads((out / "checks.json").read_text())
+    res["style"] = r.style
+    res["style_fallback"] = r.style != style
+    if r.meta.get("planner"):
+        res["acting_planner"] = r.meta["planner"]
+    (HERE / f"{d['id']}.json").write_text(json.dumps(d, indent=1, ensure_ascii=False))
+    checks = r.checks
     res["checks_pass"] = bool(checks["_all_ok"])
     res["checks_failed"] = {k: v["value"] for k, v in checks.items() if not k.startswith("_") and not v["ok"]}
-    res["judge"] = judge(cli, out, d, facts, rules)
+    res["judge"] = judge(cli, out, d, facts, rules, sources_on_screen=r.style in ("classic", "cartoon"))
     res["pass"] = bool(res["checks_pass"] and res["judge"]["score"] >= 75 and not res["judge"]["blocking"])
 
 
@@ -886,18 +912,23 @@ def main():
     ap.add_argument("--max-usd", type=float, default=0.60)
     ap.add_argument("--topic", default="")
     ap.add_argument("--style", default=os.environ.get("LAB_STYLE", ""),
-                    help="pictures = topics are filtered by the drawability test (lab/broll/drawable.py)")
+                    help="classic | cartoon | pictures | 3d | auto (default: the picker in lab/explain/styles/pick.py)")
+    ap.add_argument("--slot", default=os.environ.get("LAB_SLOT", ""), help="am | pm | eve (default: from the UTC hour)")
     a = ap.parse_args()
     out = LAB / "out" / f"explain-{a.id}"
     out.mkdir(parents=True, exist_ok=True)
     t0 = time.time()
+    partial: dict = {}
     try:
         if not a.data and a.channel not in FORMATS:
             raise StepFailed(f"unknown channel {a.channel!r}")
-        res = run_data(a) if a.data else run(a)
+        res = run_data(a, partial) if a.data else run(a, partial)
         a.channel = a.channel or res["channel"]
     except (BudgetExceeded, StepFailed, Exception) as e:  # fail loudly, but always write result.json
-        res = {"id": a.id, "channel": a.channel, "pass": False, "error": f"{type(e).__name__}: {e}",
+        # keep what the run already knew (style pick/log, first judge) so a failed repair still shows why
+        keep = {k: partial[k] for k in ("topic", "style_pick", "style_log", "style", "style_fallback", "judge",
+                                        "checks_pass", "checks_failed", "first_try", "rejected", "build_seconds") if k in partial}
+        res = {"id": a.id, "channel": a.channel, **keep, "pass": False, "error": f"{type(e).__name__}: {e}",
                "trace": traceback.format_exc()[-2000:]}
     costs = json.loads((out / "costs.json").read_text()) if (out / "costs.json").exists() else []
     res["usd"] = round(sum(c.get("usd", 0) for c in costs), 4)
