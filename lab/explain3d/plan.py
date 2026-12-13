@@ -26,7 +26,7 @@ HERE = Path(__file__).resolve().parent
 LAB = HERE.parent
 sys.path[:0] = [str(LAB / "kit")]
 
-# Islam Heritage (strict visual rules, owner 2026-12-13): only scenes of machines and buildings made for it, never a person,
+# Islam Heritage (strict visual rules; added 2026-12-13, awaiting the owner's yes for automatic use): only scenes of machines and buildings made for it, never a person,
 # a face or a religious figure; any script that names one is refused below.
 ONLY_TOPICS = {"islamheritage": "noria_"}
 NEVER = re.compile(r"\b(prophets?|companions?|qur'?an|allah|muhammad|hadith)\b", re.I)
