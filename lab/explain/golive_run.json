@@ -1,9 +1,9 @@
 {
- "note": "go-live round 3: two tries per 3D seed (free JSON failures), LuxTTS comma breaths squeezed harder when a word gap reads over 0.45 s",
+ "note": "go-live round 4: judge told how 3D/pictures captions show the narration (same rubric, same 75), 3D repair keeps the script actable (one retry, else classic), every try's video kept",
  "runs": [
   {"channel": "escapevelocity", "style": "3d"},
   {"channel": "hiddenpowers", "style": "3d"},
   {"channel": "worldinnumbers", "style": "3d"},
-  {"channel": "howitworksdrawn", "style": "cartoon"}
+  {"channel": "whereitallbegan", "style": "cartoon"}
  ]
 }

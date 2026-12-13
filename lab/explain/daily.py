@@ -11,6 +11,7 @@ Nothing is ever published from here. Keys come from the environment only.
 from __future__ import annotations
 
 import argparse
+import shutil
 import os
 import json
 import math
@@ -681,9 +682,12 @@ def checked_icon(cli, name, what, out: Path, res: dict, key: str = "", looks: st
     return None
 
 
-def judge(cli, out, d, facts, rules, sources_on_screen: bool = True) -> dict:
+def judge(cli, out, d, facts, rules, sources_on_screen: bool = True, style: str = "classic") -> dict:
     where = ("The named sources are shown on screen under the picture ('Source: ...') and listed in the description."
              if sources_on_screen else "The named sources are listed in the description.")
+    if style in ("3d", "pictures"):   # how this look shows the narration (context only: same rubric, same 75 bar)
+        where += (" The captions show the narration two or three words at a time, so one frame shows only part of a "
+                  "sentence: read a sentence across its consecutive frames before calling words missing.")
     return cli.json_step("judge", (
         "You judge a 9:16 YouTube Short from its one-frame-per-second contact sheet (first image, timestamps top-left) and "
         f"its frame 0 (second image). Channel: {d['channel_name']}. Title: {d['title']}. Narration: "
@@ -815,6 +819,13 @@ def run(a, res: dict | None = None) -> dict:
         # Short is rebuilt, re-checked and re-judged once. A second failure skips the day (never published).
         res["first_try"] = {k: res[k] for k in ("judge", "checks_pass", "checks_failed")}
         fixed = repair(cli, key, cfg, text, d, facts, q, res, style_rules if res.get("style") == "3d" else "")
+        if res.get("style") == "3d":   # the repaired script must still be actable in 3D; one free retry with the reason
+            ok3, why3 = threed.suits(fixed.get("beats") or [], fixed.get("title", ""), key)
+            if not ok3:
+                fixed2 = repair(cli, key, cfg, text, d, facts, q, res, style_rules +
+                                f"\nYour repair could not be acted in 3D: {why3}. Every beat but the last needs a scene's cue word.")
+                if threed.suits(fixed2.get("beats") or [], fixed2.get("title", ""), key)[0]:
+                    fixed = fixed2
         humanize.clean_data(fixed)
         place_cta(fixed, key)
         d.update({k: fixed[k] for k in ("hook_title", "beats") if k in fixed})
@@ -923,7 +934,12 @@ def build_and_judge(cli, out, d, facts, rules, res, style: str = "classic", max_
     checks = r.checks
     res["checks_pass"] = bool(checks["_all_ok"])
     res["checks_failed"] = {k: v["value"] for k, v in checks.items() if not k.startswith("_") and not v["ok"]}
-    res["judge"] = judge(cli, out, d, facts, rules, sources_on_screen=r.style in ("classic", "cartoon"))
+    res["judge"] = judge(cli, out, d, facts, rules, sources_on_screen=r.style in ("classic", "cartoon"), style=r.style)
+    n = len(res.get("tries") or []) + 1   # every try's video stays for review (the repair round overwrites final.mp4)
+    for src, dst in (("final.mp4", f"final_try{n}_{r.style}.mp4"), ("sheet.jpg", f"sheet_try{n}_{r.style}.jpg")):
+        if (out / src).exists():
+            shutil.copyfile(out / src, out / dst)
+    res.setdefault("tries", []).append({"style": r.style, "score": res["judge"].get("score"), "blocking": res["judge"].get("blocking")})
     res["pass"] = bool(res["checks_pass"] and res["judge"]["score"] >= 75 and not res["judge"]["blocking"])
 
 

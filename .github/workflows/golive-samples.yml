@@ -171,6 +171,8 @@ jobs:
           if-no-files-found: ignore
           path: |
             lab/out/explain-${{ steps.make.outputs.rid }}/final.mp4
+            lab/out/explain-${{ steps.make.outputs.rid }}/final_try*.mp4
+            lab/out/explain-${{ steps.make.outputs.rid }}/sheet_try*.jpg
             lab/out/explain-${{ steps.make.outputs.rid }}/sheet.jpg
             lab/out/explain-${{ steps.make.outputs.rid }}/frame0.png
             lab/out/explain-${{ steps.make.outputs.rid }}/frames/
