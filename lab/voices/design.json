@@ -1,38 +1,57 @@
 {
   "note": "One designed narrator per explain channel (2026-12-13). Qwen3-TTS 1.7B VoiceDesign (Apache 2.0) speaks the reference from a text description only: no real person is copied. LuxTTS (Apache 2.0) then clones that reference. Tentongues keeps its own setup.",
   "hook": "Here is a question almost nobody can answer. Where did it really begin, and why did it take until 1859 for anyone to notice? The answer is hiding in plain sight. In the next twenty seconds, you will see it, step by step. And once you do, you will never look at it the same way again.",
-  "seeds": [11, 23, 37],
-  "run": ["escapevelocity", "worldinnumbers", "howitworksdrawn", "hiddenpowers", "whereitallbegan", "islamheritage"],
+  "seeds": [
+    11,
+    23,
+    37,
+    53
+  ],
+  "run": [
+    "escapevelocity",
+    "worldinnumbers",
+    "howitworksdrawn",
+    "hiddenpowers",
+    "whereitallbegan",
+    "islamheritage"
+  ],
   "channels": {
     "escapevelocity": {
       "label": "woman, early 30s, American, bright and quick, delighted science journalist",
-      "design": "A warm, energetic American woman in her early thirties with a clear, bright mid-range voice. She speaks quickly and with real delight, like a science journalist excited about a rocket launch she just watched. Crisp consonants, natural breaths, friendly and conversational, never shouty, never an announcer.",
-      "ref_text": "Three, two, one, and the engines light. You can feel it in your chest before you hear it. Tonight's launch carries a small probe on a very long trip, and it all starts right here."
+      "design": "A warm, energetic American woman in her early thirties with a clear, bright mid-range voice. Lively but never rushed, like a science journalist telling a friend about a rocket launch she just watched, real delight in her voice. Crisp consonants, a natural breath between sentences, friendly and conversational, never shouty, never an announcer.",
+      "ref_text": "Three, two, one, and the engines light up the whole pad. You can feel it in your chest.",
+      "wpm": 185
     },
     "worldinnumbers": {
       "label": "man, early 30s, American, calm and measured, dry data journalist",
       "design": "A calm, confident American man in his early thirties with a clean, neutral mid-range voice. Measured, even pace, precise articulation, slightly dry and analytical, like a data journalist walking a friend through a chart. Relaxed and natural, no announcer tone, no excitement in the voice.",
-      "ref_text": "Put the two countries side by side and the gap is bigger than you would guess. One number, then the other. Same year, same measure. The difference says a lot about how people live."
+      "ref_text": "Put the two countries side by side, and the gap is bigger than you think. One number, then the other.",
+      "wpm": 172
     },
     "howitworksdrawn": {
       "label": "woman, mid 40s, southern British, warm patient teacher",
-      "design": "A warm, clear British woman in her mid forties with a soft southern English accent. A friendly teacher explaining how something works at the kitchen table: medium pace, patient, smiling, very clear diction, gentle emphasis on the key word, natural and conversational.",
-      "ref_text": "Now, look closely at what happens inside the kettle. The water at the bottom gets hot first, so it rises, and the cooler water sinks to take its place. That little loop is doing all the work."
+      "design": "A warm, clear British woman in her mid forties with a soft southern English accent. A friendly teacher explaining how something works at the kitchen table: relaxed medium pace, patient, smiling, very clear diction, gentle emphasis on the key word, a natural breath between sentences.",
+      "ref_text": "Now, look closely at what happens inside the kettle. The water at the bottom gets hot first.",
+      "wpm": 172
     },
     "hiddenpowers": {
       "label": "woman, early 20s, American, light higher voice, playful and amazed",
-      "design": "A bright, playful young American woman in her early twenties with a light, higher-pitched voice. Quick and curious, full of amazement, lively rising intonation, a smile you can hear, energy kept natural rather than over the top, clear articulation, casual like talking to a friend.",
-      "ref_text": "Okay, try this right now. Stare at the dot for ten seconds and do not blink. Got it? Now look at the wall. See that? Your brain just played a trick on you, and it does it every single day."
+      "design": "A bright, playful young American woman in her early twenties with a light, higher-pitched voice. Curious and amazed, lively rising intonation, a smile you can hear, energy natural rather than over the top, clear articulation and a relaxed natural pace, casual like talking to a friend.",
+      "ref_text": "Okay, try this right now. Stare at the little dot and do not blink. See that? Your brain just tricked you.",
+      "wpm": 188
     },
     "whereitallbegan": {
       "label": "man, 60s, British, slightly gravelly, wry fireside storyteller, slower",
       "design": "An older British man in his sixties with a rich, low, slightly gravelly voice and a gentle wry humour. A seasoned storyteller by the fireside: slow to medium pace, expressive, small dramatic pauses before the reveal, warm and natural, never theatrical shouting.",
-      "ref_text": "It began, as these things often do, with a misunderstanding. A clerk wrote one word in the margin of a ledger, and nobody thought twice about it. Two hundred years later, we are all still saying it."
+      "ref_text": "It began, as these things often do, with a misunderstanding. A clerk wrote one word in a ledger.",
+      "wpm": 160
     },
     "islamheritage": {
       "label": "man, 50s, soft warm baritone, neutral international English, calm and respectful",
       "design": "A calm, gentle man in his fifties with a soft, warm baritone voice and a neutral international English accent. Respectful and humble, unhurried and steady, sincere, like a kind teacher sharing a piece of history with students. Soft-spoken and natural, never theatrical, never preachy.",
-      "ref_text": "In the old city, there is a courtyard where students have gathered for more than a thousand years. They came to read, to ask questions and to learn from one another. The doors are still open today."
+      "ref_text": "In the old city, there is a courtyard where students have gathered for a thousand years. They came to learn.",
+      "wpm": 155
     }
-  }
+  },
+  "ref_max_s": 4.9
 }

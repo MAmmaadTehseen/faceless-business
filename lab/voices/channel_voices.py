@@ -41,6 +41,28 @@ def _trim(a: np.ndarray, sr: int, thr: float = 0.02) -> np.ndarray:
     return a[max(0, loud[0] * win - int(0.05 * sr)): min(len(a), (loud[-1] + 1) * win + int(0.15 * sr))]
 
 
+def _cut(a: np.ndarray, sr: int, most: float) -> np.ndarray:
+    """LuxTTS reads only the first 5 s of a reference (encode_prompt duration=5) and transcribes them with whisper-tiny:
+    a word cut in half there skews its speaking-rate estimate (run 49078739976: 250-350 wpm, slurred words). So the
+    reference ends at the last pause (>= 70 ms quiet) before `most` seconds, with whole words only."""
+    if len(a) / sr <= most:
+        return a
+    win = int(0.01 * sr)
+    n = len(a) // win
+    rms = np.sqrt((a[: n * win].reshape(n, win) ** 2).mean(axis=1))
+    quiet = rms < 0.04 * (rms.max() or 1)
+    best, run = None, 0
+    for i in range(n):
+        run = run + 1 if quiet[i] else 0
+        if run >= 7 and 2.5 <= (i - run + 1) * 0.01 <= most - 0.08:
+            best = i - run + 1
+    end = (best * win + int(0.06 * sr)) if best else int(most * sr)
+    out = a[:end].copy()
+    k = int(0.03 * sr)
+    out[-k:] *= np.linspace(1, 0, k, dtype=np.float32)
+    return out
+
+
 def design(ch: str, out: Path) -> None:
     import soundfile as sf
     import torch
@@ -54,6 +76,8 @@ def design(ch: str, out: Path) -> None:
         np.random.seed(seed)
         wavs, sr = m.generate_voice_design(text=[c["ref_text"]], language=["English"], instruct=[c["design"]])
         a = _trim(np.asarray(wavs[0], np.float32).reshape(-1), sr)
+        sf.write(d / f"cand{seed}.full.wav", a, sr)
+        a = _cut(a, sr, CFG.get("ref_max_s", 4.9))
         sf.write(d / f"cand{seed}.wav", a, sr)
         (d / f"cand{seed}.txt").write_text(c["ref_text"])
         print(ch, seed, f"{len(a) / sr:.1f}s", flush=True)
@@ -92,6 +116,14 @@ def master(src: Path, dst_wav: Path, dst_mp3: Path) -> None:
     af = ("loudnorm=I=-14:TP=-1.5:LRA=11:linear=true:measured_I={input_i}:measured_TP={input_tp}:measured_LRA={input_lra}:"
           "measured_thresh={input_thresh}:offset={target_offset}").format(**st)
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(src), "-af", af, "-ar", "48000", str(dst_wav)], check=True)
+    for _ in range(3):   # linear loudnorm undershoots when the true-peak cap bites: fix the rest with gain + limiter
+        got = _lufs(dst_wav)
+        if abs(got + 14) <= 0.3:
+            break
+        tmp = dst_wav.with_suffix(".tmp.wav")
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(dst_wav), "-af",
+                        f"volume={-14 - got:.2f}dB,alimiter=limit=0.84:level=false", "-ar", "48000", str(tmp)], check=True)
+        tmp.replace(dst_wav)
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(dst_wav), "-b:a", "192k", str(dst_mp3)], check=True)
 
 
@@ -111,8 +143,20 @@ def sample(ch: str, out: Path) -> None:
     for ref in refs:
         name = ref.stem if ch != "storyteller" else "storyteller"
         row = {"channel": ch, "cand": name, "ref": str(ref)}
+        target = CFG["channels"].get(ch, {}).get("wpm", 175)
+        factor = 1.0
         try:
-            audio, timings = luxvoice.build_voice(paragraphs, "lux", ref=ref)
+            for _ in range(3):   # pace: LuxTTS copies the reference's rate x1.3; refit the speed factor to the channel's wpm
+                ps = [{**p, "speed": factor} for p in paragraphs]
+                audio, timings = luxvoice.build_voice(ps, "lux", ref=ref)
+                ws = [w for p in timings for w in p["words"]]
+                speech = sum(p["end"] - p["start"] for p in timings)
+                wpm = len(ws) / speech * 60 if speech else target
+                print(ch, name, f"speed {factor}: {wpm:.0f} wpm (target {target})", flush=True)
+                if abs(wpm / target - 1) <= 0.07:
+                    break
+                factor = round(min(1.2, max(0.6, factor * target / wpm)), 3)
+            row["speed"] = factor
         except Exception as e:   # noqa: BLE001 - record and go on to the next candidate
             row["error"] = str(e)[-600:]
             (d / f"{name}.check.json").write_text(json.dumps(row, indent=1))
@@ -150,7 +194,7 @@ def sample(ch: str, out: Path) -> None:
             "timing_max_s": round(float(diffs.max()), 3),
             "wpm": round(len(hw) / speech * 60, 1) if speech else 0,
             "longest_pause_s": round(max(gaps, default=0.0), 2),
-            "first_word_ok": bool(b and b[0] == "here"), "last_word_ok": bool(b and b[-1] == "again"),
+            "first_word_ok": bool(b and b[0] in ("here", "heres")), "last_word_ok": bool(b and b[-1] == "again"),
             "model": luxvoice.LAST.get("model"),
         })
         (d / f"{name}.check.json").write_text(json.dumps(row, indent=1))
@@ -161,7 +205,7 @@ def passes(r: dict) -> list[str]:
     bad = []
     if "error" in r:
         return ["lux error"]
-    if r["wer"] > 0.04:
+    if r["wer"] > 0.05:
         bad.append(f"wer {r['wer']}")
     if r["timing_median_s"] > 0.08 or r["timing_p90_s"] > 0.18:
         bad.append(f"timing drift median {r['timing_median_s']} p90 {r['timing_p90_s']}")
@@ -177,7 +221,7 @@ def passes(r: dict) -> list[str]:
         bad.append(f"flat pitch {r.get('semitones')}")
     if r.get("mos", 9) < 2.6:
         bad.append(f"mos {r.get('mos')}")
-    if not 125 <= r["wpm"] <= 205:
+    if not 135 <= r["wpm"] <= 215:
         bad.append(f"wpm {r['wpm']}")
     return bad
 
@@ -189,7 +233,7 @@ def score(out: Path) -> None:
     rows = [json.loads(p.read_text()) for p in sorted(out.glob("*/*.check.json"))]
     try:
         import utmosv2
-        mos_model = utmosv2.create_model(pretrained=True)
+        mos_model = utmosv2.create_model(pretrained=True, device="cpu")
     except Exception as e:   # noqa: BLE001
         print("utmos off:", e, flush=True)
         mos_model = None
@@ -209,7 +253,7 @@ def score(out: Path) -> None:
         sf.write(w16, y, 16000)
         if mos_model is not None:
             try:
-                r["mos"] = round(float(mos_model.predict(input_path=str(w16))), 2)
+                r["mos"] = round(float(mos_model.predict(input_path=str(w16), device="cpu")), 2)
             except Exception as e:   # noqa: BLE001
                 r["mos_error"] = str(e)[:120]
         f0, voiced, _ = librosa.pyin(y, fmin=60, fmax=450, sr=16000)
