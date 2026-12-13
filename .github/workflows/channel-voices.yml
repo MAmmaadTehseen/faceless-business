@@ -1,0 +1,115 @@
+name: channel-voices
+# One designed narrator per explain channel (2026-12-13): Qwen VoiceDesign reference -> LuxTTS sample of the same hook
+# -> clarity, caption-timing and loudness checks -> automatic pick. Samples only: NOTHING is posted, no database, no
+# Claude calls. Push to claude/channel-voices with lab/voices/design.json "run" listing the channels to (re)design.
+on:
+  push:
+    branches: ["claude/channel-voices"]
+    paths: ["lab/voices/**", ".github/workflows/channel-voices.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+env:
+  PYTHON_DOTENV_DISABLED: "1"
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      channels: ${{ steps.p.outputs.channels }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: echo "channels=$(python3 -c 'import json;print(json.dumps(json.load(open("lab/voices/design.json"))["run"]))')" >> "$GITHUB_OUTPUT"
+
+  design:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        channel: ${{ fromJson(needs.plan.outputs.channels) }}
+    env: { HF_HOME: "${{ github.workspace }}/.hf" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg sox >/dev/null
+      - run: |
+          pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          pip install -q qwen-tts soundfile numpy
+      - uses: actions/cache@v4
+        with: { path: .hf, key: channel-voices-qwen-v1 }
+      - run: python lab/voices/channel_voices.py design --channel ${{ matrix.channel }} --out out/cv
+      - uses: actions/upload-artifact@v4
+        with: { name: "cv-design-${{ matrix.channel }}", path: out/cv, retention-days: 14 }
+
+  sample:
+    needs: [plan, design]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        channel: ${{ fromJson(needs.plan.outputs.channels) }}
+        include:
+          - channel: storyteller
+    env: { HF_HOME: "${{ github.workspace }}/.hf" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+      - uses: actions/download-artifact@v4
+        if: matrix.channel != 'storyteller'
+        with: { name: "cv-design-${{ matrix.channel }}", path: out/cv }
+      - name: Render env (faster-whisper, same as the explain jobs)
+        run: |
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q soundfile faster-whisper num2words scipy numpy
+      - name: LuxTTS in its own venv (as in production)
+        run: |
+          git clone --depth 1 https://github.com/ysharma3501/LuxTTS /tmp/LuxTTS
+          python -m venv /tmp/luxenv
+          /tmp/luxenv/bin/pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          /tmp/luxenv/bin/pip install -q -r /tmp/LuxTTS/requirements.txt soundfile
+          /tmp/luxenv/bin/pip install -q --force-reinstall --no-deps torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+      - uses: actions/cache@v4
+        with: { path: .hf, key: channel-voices-lux-v1 }
+      - run: python lab/voices/channel_voices.py sample --channel ${{ matrix.channel }} --out out/cv
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "cv-sample-${{ matrix.channel }}", path: out/cv, retention-days: 14 }
+
+  score:
+    needs: sample
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+      - uses: actions/download-artifact@v4
+        with: { pattern: "cv-sample-*", path: out/cv, merge-multiple: true }
+      - name: Packages
+        run: |
+          pip install -q torch torchaudio torchvision --index-url https://download.pytorch.org/whl/cpu
+          pip install -q "git+https://github.com/sarulab-speech/UTMOSv2.git" librosa soundfile speechbrain num2words
+          pip install -q --force-reinstall --no-deps torch torchaudio torchvision --index-url https://download.pytorch.org/whl/cpu
+      - run: python lab/voices/channel_voices.py score --out out/cv
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cv-picks
+          retention-days: 14
+          path: |
+            out/cv/summary.json
+            out/cv/picks/
+            out/cv/*/*.sample.mp3
+            out/cv/*/*.check.json
+            out/cv/*/cand*.wav
+            out/cv/*/cand*.txt
