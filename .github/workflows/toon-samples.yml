@@ -85,6 +85,10 @@ jobs:
           npx remotion browser ensure
       - uses: actions/cache@v4
         with: { path: lab/out/vsco, key: "vsco-440300901d-v1" }
+      - uses: actions/cache@v4
+        with: { path: motion/public/toon3d, key: "toon3d-${{ hashFiles('lab/toon/assets3d.json') }}" }
+      - name: Set dressing (Poly Haven CC0 models + textures, md5-checked)
+        run: python lab/toon/assets3d.py fetch || echo "::warning::set dressing missing (primitive sets)"
       - name: Instruments + sound kit
         env:
           GH_TOKEN: ${{ github.token }}
@@ -171,6 +175,10 @@ jobs:
         run: python lab/toon/test_offline.py || echo "::warning::toon offline tests failed"
       - uses: actions/cache@v4
         with: { path: lab/out/vsco, key: "vsco-440300901d-v1" }
+      - uses: actions/cache@v4
+        with: { path: motion/public/toon3d, key: "toon3d-${{ hashFiles('lab/toon/assets3d.json') }}" }
+      - name: Set dressing (Poly Haven CC0 models + textures, md5-checked)
+        run: python lab/toon/assets3d.py fetch || echo "::warning::set dressing missing (primitive sets)"
       - name: Instruments + sound kit
         env:
           GH_TOKEN: ${{ github.token }}

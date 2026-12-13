@@ -2,6 +2,7 @@
 // h/w in px (/100 = units). st: 0 normal, 1 broken/knocked over, 2 on, 3 being eaten (shrinks), 9 gone.
 import React from "react";
 import { P } from "./kit";
+import { M, useDress } from "./dress";
 import { Prop3DProps } from "./props3d";
 
 const eat = (st: number) => (st === 3 ? 0.55 : 1);
@@ -83,6 +84,15 @@ const Hose: React.FC<Prop3DProps> = ({ ink, h, w }) => {
 
 const Bucket: React.FC<Prop3DProps> = ({ ink, h, w, st }) => {
   const H = h / 100, Wd = w / 100;
+  const lib = useDress();
+  if (lib?.models.bucket) {   // Poly Haven wooden bucket, cel-shaded; water drawn on top
+    return (
+      <group rotation={[0, 0, st === 1 ? 1.4 : 0]}>
+        <M lib={lib} k="bucket" h={H} p={[0, 0, 0]} ink={ink} ol={0.012} />
+        {st !== 1 ? <P k="cyl" a={[0.5, 0.5]} c="#9ED6F5" noOutline p={[0, H * 0.86, 0]} s={[Wd * 0.8, 0.02, Wd * 0.8]} /> : null}
+      </group>
+    );
+  }
   return (
     <group rotation={[0, 0, st === 1 ? 1.4 : 0]}>
       <P k="cyl" a={[0.5, 0.4]} c="#4C8BF5" ink={ink} p={[0, H * 0.5, 0]} s={[Wd, H, Wd]} />
@@ -124,6 +134,14 @@ const Sign: React.FC<Prop3DProps> = ({ ink, h, w }) => {
 
 const Box: React.FC<Prop3DProps> = ({ ink, h, w, st }) => {
   const H = h / 100, Wd = w / 100;
+  const lib = useDress();
+  if (lib?.models.box) {   // Poly Haven cardboard box, long side to the camera, flaps open
+    return (
+      <group rotation={[0, 0, st === 1 ? 0.3 : 0]}>
+        <M lib={lib} k="box" h={Wd} by="z" p={[0, 0, 0]} ry={Math.PI / 2} ink={ink} ol={0.014} />
+      </group>
+    );
+  }
   return (
     <group rotation={[0, 0, st === 1 ? 0.3 : 0]}>
       <P k="box" c="#C99A62" ink={ink} p={[0, H * 0.5, 0]} s={[Wd, H, Wd * 0.8]} />
@@ -164,6 +182,7 @@ const Vacuum: React.FC<Prop3DProps> = ({ ink, h, w, st, frame }) => {
 
 const Vase: React.FC<Prop3DProps> = ({ ink, h, w, st }) => {
   const H = h / 100, Wd = w / 100;
+  const lib = useDress();
   if (st === 1) {
     return (
       <group>
@@ -173,6 +192,7 @@ const Vase: React.FC<Prop3DProps> = ({ ink, h, w, st }) => {
       </group>
     );
   }
+  if (lib?.models.vase) return <M lib={lib} k="vase" h={H} p={[0, 0, 0]} ink={ink} ol={0.012} />;
   return (
     <group>
       <P k="lathe" a={[0, 0, Wd * 0.35, 0, Wd * 0.5, H * 0.35, Wd * 0.3, H * 0.75, Wd * 0.22, H * 0.85, Wd * 0.3, H, 0, H]} c="#3D7FD0" ink={ink} />
