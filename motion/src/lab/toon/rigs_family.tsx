@@ -38,7 +38,7 @@ const MOVING = new Set(["walk", "run", "sneak"]);
 // ------------------------------------------------------------------------------------------------ people
 type Build = { hip: number; sh: number; headY: number; R: number; tw: number; limb: number; arm: number; eye: number };
 const KID: Build = { hip: 0.3, sh: 0.6, headY: 0.79, R: 0.19, tw: 0.27, limb: 0.07, arm: 0.29, eye: 0.31 };
-const ADULT: Build = { hip: 0.45, sh: 0.77, headY: 0.855, R: 0.128, tw: 0.27, limb: 0.055, arm: 0.31, eye: 0.29 };
+const ADULT: Build = { hip: 0.43, sh: 0.7, headY: 0.855, R: 0.128, tw: 0.27, limb: 0.055, arm: 0.31, eye: 0.29 };
 
 /** leg angles (deg from straight down, + = forward) and knee bends for one leg; side 0 = front, 1 = back */
 const legPose = (pose: string, ph: number, side: number, f: number) => {
@@ -195,7 +195,7 @@ const human = (B: Build) => {
     return (
       <g transform={`translate(0 ${-hipY})`}>
         <g transform={`rotate(${lean} 0 0)`}>
-          <Hair style={style} c={hairC} R={R} ink={ink} frame={frame} back />
+          <g transform={`translate(${headX} ${headY})`}><Hair style={style} c={hairC} R={R} ink={ink} frame={frame} back /></g>
           {arm(backSh, ar.ba, false)}
         </g>
         {leg(1)}
