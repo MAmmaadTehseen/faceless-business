@@ -94,7 +94,7 @@ export const Toon: React.FC<ToonProps> = (p) => {
     );
   };
   const hidden = p.cast.filter((c) => p.A[c.id]?.z[f] === -1);
-  const pet = (c: CastItem) => (c.rig === "dog" || c.rig === "cat" ? 1 : 0);   // small animals in front of people, never hidden behind legs
+  const pet = (c: CastItem) => (says.some((x) => x.a === c.id) ? 2 : c.rig === "dog" || c.rig === "cat" ? 1 : 0);   // small animals in front of people, never hidden behind legs; whoever speaks is on top
   const shown = p.cast.filter((c) => p.A[c.id] && p.A[c.id].z[f] !== -1)
     .sort((a, b) => (a.rig === "tap" ? -1 : b.rig === "tap" ? 1 : pet(a) - pet(b) || p.A[a.id].y[f] - p.A[b.id].y[f]));
   const COVERS = ["lid", "tea_towel"];
