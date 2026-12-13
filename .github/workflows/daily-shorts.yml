@@ -200,7 +200,7 @@ jobs:
           pip install -r requirements.txt -r lab-src/requirements.txt
           pip install torch --index-url https://download.pytorch.org/whl/cpu
           pip install kokoro soundfile "misaki[zh]" piper-tts fugashi jaconv mojimoji unidic-lite pyopenjtalk-plus fonttools
-          if [ "${{ matrix.style }}" = explain ]; then pip install faster-whisper num2words scipy; fi   # LuxTTS timings, numbers as words
+          if [ "${{ matrix.style }}" = explain ]; then pip install faster-whisper num2words scipy pypdf; fi   # LuxTTS timings, numbers as words, PDF sources
       - name: Pick style (explain; lab/explain/styles/pick.py, setting explain_styles_live decides what may run)
         if: env.SKIP_CHANNEL != '1' && matrix.style == 'explain'
         id: pick
