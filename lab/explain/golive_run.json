@@ -1,5 +1,5 @@
 {
- "note": "go-live hold run 1 (owner priority 2026-12-13): one 3D Short per explain channel through the daily path, held for publish-held.yml when it passes in 3D; 3D slots use the 15-28 s length on story channels",
+ "note": "go-live hold run 2 (offline test fix, Apollo 10 seed without the landing) (owner priority 2026-12-13): one 3D Short per explain channel through the daily path, held for publish-held.yml when it passes in 3D; 3D slots use the 15-28 s length on story channels",
  "runs": [
   {"channel": "escapevelocity", "style": "3d", "hold": true},
   {"channel": "worldinnumbers", "style": "3d", "hold": true},

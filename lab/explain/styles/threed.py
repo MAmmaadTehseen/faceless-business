@@ -39,8 +39,8 @@ SUBJECTS: dict[str, list[tuple[str, str]]] = {
     "escapevelocity": [
         ("Apollo 8 in December 1968: the Saturn V launch, the first crew to circle the Moon ten times, and the Earthrise photo",
          r"apollo 8\b|earthrise"),
-        ("Apollo 10 in May 1969: the Saturn V launch and the flight that circled the Moon before the first landing",
-         r"apollo 10\b"),
+        ("Apollo 10 in May 1969: the Saturn V launch, the flight to the Moon and its orbits around it (the 3D scenes show no "
+         "landing or lunar module, so the script never mentions them)", r"apollo 10\b"),
     ],
     "hiddenpowers": [
         ("The honeybee waggle dance: how one bee tells the hive the direction and distance of flowers",
