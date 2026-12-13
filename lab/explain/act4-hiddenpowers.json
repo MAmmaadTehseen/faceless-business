@@ -1,0 +1,382 @@
+{
+ "id": "act4-hiddenpowers",
+ "channel": "hiddenpowers",
+ "channel_name": "Hidden Powers",
+ "topic": "Phantom vibration: feeling your phone buzz when it did not",
+ "format": "directed sample",
+ "title": "89% of students felt a buzz that never happened 🧠 #psychology",
+ "description": "Phantom vibrations are phone buzzes that never happened. In a 2010 survey 68% of hospital staff had felt them; in a 2012 study of college students it was 89%.\n\nSources:\n- BMJ: https://pubmed.ncbi.nlm.nih.gov/21159761/\n- Wikipedia: https://en.wikipedia.org/wiki/Phantom_vibration_syndrome",
+ "hashtags": [
+  "#shorts",
+  "#psychology",
+  "#brain",
+  "#phone",
+  "#phantomvibration"
+ ],
+ "sources": [
+  {
+   "name": "BMJ",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/21159761/",
+   "publisher": "NIH"
+  },
+  {
+   "name": "Wikipedia",
+   "url": "https://en.wikipedia.org/wiki/Phantom_vibration_syndrome",
+   "publisher": "Wikipedia"
+  }
+ ],
+ "hook_title": "The phone buzz that never happened",
+ "beats": [
+  {
+   "say": "89% of students in one study felt buzzes that never happened.",
+   "visual": {
+    "type": "hook",
+    "icon": "card",
+    "namecard": "Phantom buzz",
+    "badge": "89%"
+   }
+  },
+  {
+   "say": "It starts in your pocket. Your phone is still, but your brain feels a buzz.",
+   "visual": {
+    "type": "icon",
+    "icon": "card",
+    "namecard": "A phantom vibration",
+    "label": "A phantom vibration"
+   }
+  },
+  {
+   "say": "In a 2010 survey, 68% of hospital staff had felt one too.",
+   "visual": {
+    "type": "bignum",
+    "value": "68%",
+    "label": "of hospital staff, 2010"
+   }
+  },
+  {
+   "say": "College students went higher: 89% in a 2012 study.",
+   "visual": {
+    "type": "compare",
+    "unit": "felt a phantom buzz",
+    "year": "",
+    "a": {
+     "label": "Hospital staff",
+     "value": 68,
+     "display": "68%"
+    },
+    "b": {
+     "label": "Students",
+     "value": 89,
+     "display": "89%"
+    }
+   }
+  },
+  {
+   "say": "Your brain may be misreading a muscle twitch, or clothes rubbing your leg.",
+   "visual": {
+    "type": "icon",
+    "icon": "card",
+    "namecard": "A twitch, not a text",
+    "label": "A twitch, not a text"
+   }
+  },
+  {
+   "say": "So next time your pocket buzzes, check first. Follow for more powers.",
+   "visual": {
+    "type": "takeaway",
+    "text": "Your brain can invent a buzz"
+   }
+  }
+ ],
+ "icons": {},
+ "facts": [
+  {
+   "claim": "In a 2010 BMJ survey of medical staff at a hospital, 68 percent (115 of 169) had felt phantom phone vibrations.",
+   "source_name": "BMJ",
+   "source_url": "https://pubmed.ncbi.nlm.nih.gov/21159761/"
+  },
+  {
+   "claim": "In a 2012 study of 290 college students by Michelle Drouin, 89 percent had felt phantom vibrations.",
+   "source_name": "Wikipedia",
+   "source_url": "https://en.wikipedia.org/wiki/Phantom_vibration_syndrome"
+  },
+  {
+   "claim": "Researchers think the brain may misread a small sensation, such as a muscle twitch or pressure from clothing, as a phone buzz.",
+   "source_name": "Wikipedia",
+   "source_url": "https://en.wikipedia.org/wiki/Phantom_vibration_syndrome"
+  }
+ ],
+ "quran": null,
+ "accent2": "#3DF0C6",
+ "end_question": "Have you felt a phantom buzz?",
+ "directed": true,
+ "acting": {
+  "cast": [
+   {
+    "id": "teal",
+    "body": "slim",
+    "skin": "brown",
+    "hair": "ponytail",
+    "hair_color": "black",
+    "outfit": "hoodie",
+    "top": "teal",
+    "bottom": "black",
+    "glasses": false,
+    "hat": "none",
+    "who": ""
+   },
+   {
+    "id": "doc",
+    "body": "regular",
+    "skin": "medium",
+    "hair": "short",
+    "hair_color": "black",
+    "outfit": "labcoat",
+    "top": "white",
+    "bottom": "grey",
+    "glasses": false,
+    "hat": "none",
+    "who": ""
+   },
+   {
+    "id": "doc2",
+    "body": "regular",
+    "skin": "light",
+    "hair": "bun",
+    "hair_color": "brown",
+    "outfit": "labcoat",
+    "top": "white",
+    "bottom": "navy",
+    "glasses": false,
+    "hat": "none",
+    "who": ""
+   },
+   {
+    "id": "stu",
+    "body": "regular",
+    "skin": "fair",
+    "hair": "bob",
+    "hair_color": "blonde",
+    "outfit": "hoodie",
+    "top": "purple",
+    "bottom": "beige",
+    "glasses": false,
+    "hat": "none",
+    "who": ""
+   },
+   {
+    "id": "stu2",
+    "body": "slim",
+    "skin": "dark",
+    "hair": "curly",
+    "hair_color": "black",
+    "outfit": "tshirt",
+    "top": "orange",
+    "bottom": "blue",
+    "glasses": false,
+    "hat": "none",
+    "who": ""
+   }
+  ],
+  "scenes": [
+   {
+    "beat": 1,
+    "acts_out": "a student feels a buzz, checks, nothing there",
+    "time": "day",
+    "panels": [
+     {
+      "set": "classroom",
+      "label": "",
+      "actors": [
+       {
+        "id": "teal",
+        "action": "pocket",
+        "place": "left",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false,
+        "sign": ""
+       },
+       {
+        "id": "stu",
+        "action": "pocket",
+        "place": "right",
+        "facing": "left",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false,
+        "sign": ""
+       }
+      ],
+      "props": [],
+      "extras": "none",
+      "text": ""
+     }
+    ],
+    "camera": "push_in"
+   },
+   {
+    "beat": 2,
+    "acts_out": "the phone is still, the brain pictures it buzzing",
+    "time": "day",
+    "panels": [
+     {
+      "set": "pocket_closeup",
+      "label": "",
+      "actors": [],
+      "props": [],
+      "extras": "none",
+      "text": ""
+     }
+    ],
+    "camera": "hold"
+   },
+   {
+    "beat": 3,
+    "acts_out": "two doctors check their phones",
+    "time": "day",
+    "panels": [
+     {
+      "set": "office",
+      "label": "",
+      "actors": [
+       {
+        "id": "doc",
+        "action": "pocket",
+        "place": "left",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false,
+        "sign": ""
+       },
+       {
+        "id": "doc2",
+        "action": "phone",
+        "place": "right",
+        "facing": "left",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false,
+        "sign": ""
+       }
+      ],
+      "props": [],
+      "extras": "none",
+      "text": ""
+     }
+    ],
+    "camera": "pan_right"
+   },
+   {
+    "beat": 4,
+    "acts_out": "staff and students check their pockets",
+    "time": "day",
+    "panels": [
+     {
+      "set": "office",
+      "label": "STAFF",
+      "actors": [
+       {
+        "id": "doc",
+        "action": "pocket",
+        "place": "center",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false,
+        "sign": ""
+       }
+      ],
+      "props": [],
+      "extras": "none",
+      "text": ""
+     },
+     {
+      "set": "classroom",
+      "label": "STUDENTS",
+      "actors": [
+       {
+        "id": "stu",
+        "action": "pocket",
+        "place": "left",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false,
+        "sign": ""
+       },
+       {
+        "id": "stu2",
+        "action": "pocket",
+        "place": "right",
+        "facing": "left",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false,
+        "sign": ""
+       }
+      ],
+      "props": [],
+      "extras": "none",
+      "text": ""
+     }
+    ],
+    "camera": "push_in"
+   },
+   {
+    "beat": 5,
+    "acts_out": "a walker's leg twitches, she stops and wonders",
+    "time": "day",
+    "panels": [
+     {
+      "set": "pocket_closeup",
+      "label": "",
+      "actors": [],
+      "props": [],
+      "extras": "none",
+      "text": "twitch"
+     }
+    ],
+    "camera": "hold"
+   },
+   {
+    "beat": 6,
+    "acts_out": "she takes out the phone on the platform",
+    "time": "sunset",
+    "panels": [
+     {
+      "set": "station",
+      "label": "",
+      "actors": [
+       {
+        "id": "teal",
+        "action": "pocket",
+        "place": "center",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false,
+        "sign": ""
+       }
+      ],
+      "props": [],
+      "extras": "none",
+      "text": ""
+     }
+    ],
+    "camera": "pull_out"
+   }
+  ],
+  "planner": "directed"
+ }
+}

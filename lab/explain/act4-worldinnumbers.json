@@ -1,0 +1,452 @@
+{
+ "id": "act4-worldinnumbers",
+ "channel": "worldinnumbers",
+ "channel_name": "World in Numbers",
+ "topic": "McDonald's customers per day vs the population of Canada, 2025",
+ "format": "directed sample",
+ "title": "McDonald's feeds more than a Canada a day 🍔 #worldfacts",
+ "description": "In 2025 McDonald's said it serves about 70 million customers a day. Canada had about 42 million people on 1 July 2025.\n\nSources:\n- McDonald's shareholder letter, May 2025 (SEC filing): https://www.sec.gov/Archives/edgar/data/63908/000155837025004544/mcd-20250520xdef14a.htm\n- Statistics Canada: https://www150.statcan.gc.ca/n1/daily-quotidien/250924/dq250924a-eng.htm",
+ "hashtags": [
+  "#shorts",
+  "#worldfacts",
+  "#canada",
+  "#mcdonalds",
+  "#population"
+ ],
+ "sources": [
+  {
+   "name": "McDonald's shareholder letter, May 2025 (SEC filing)",
+   "url": "https://www.sec.gov/Archives/edgar/data/63908/000155837025004544/mcd-20250520xdef14a.htm",
+   "publisher": "company filing (SEC)"
+  },
+  {
+   "name": "Statistics Canada",
+   "url": "https://www150.statcan.gc.ca/n1/daily-quotidien/250924/dq250924a-eng.htm",
+   "publisher": "Statistics Canada"
+  }
+ ],
+ "hook_title": "McDonald's serves more than Canada",
+ "beats": [
+  {
+   "say": "In one day, McDonald's serves more customers than Canada has people.",
+   "visual": {
+    "type": "hook",
+    "icon": "card",
+    "namecard": "McDonald's",
+    "badge": "70 million"
+   }
+  },
+  {
+   "say": "In 2025, McDonald's counted about 70 million customers a day.",
+   "visual": {
+    "type": "bignum",
+    "value": "70 million",
+    "label": "McDonald's customers a day, 2025"
+   }
+  },
+  {
+   "say": "Canada had only about 42 million people that year.",
+   "visual": {
+    "type": "compare",
+    "unit": "million people, 2025",
+    "year": "2025",
+    "a": {
+     "label": "McDonald's",
+     "value": 70,
+     "display": "70"
+    },
+    "b": {
+     "label": "Canada",
+     "value": 42,
+     "display": "42"
+    }
+   }
+  },
+  {
+   "say": "So if every Canadian ate there once, McDonald's would still have millions more customers that day.",
+   "visual": {
+    "type": "icon",
+    "icon": "card",
+    "namecard": "Every Canadian, and more",
+    "label": "Every Canadian, and more"
+   }
+  },
+  {
+   "say": "One burger chain, one day, more customers than a whole country. Follow for more comparisons.",
+   "visual": {
+    "type": "takeaway",
+    "text": "More customers than Canadians"
+   }
+  }
+ ],
+ "icons": {},
+ "facts": [
+  {
+   "claim": "In 2025, McDonald's told its shareholders that it serves about 70 million customers a day in over 100 countries (customer visits: one person can visit more than once).",
+   "source_name": "McDonald's shareholder letter, May 2025 (SEC filing)",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/63908/000155837025004544/mcd-20250520xdef14a.htm"
+  },
+  {
+   "claim": "Statistics Canada estimated Canada's population on 1 July 2025 at almost 42 million people.",
+   "source_name": "Statistics Canada",
+   "source_url": "https://www150.statcan.gc.ca/n1/daily-quotidien/250924/dq250924a-eng.htm"
+  }
+ ],
+ "quran": null,
+ "accent2": "#f59e0b",
+ "end_question": "Which number surprised you more?",
+ "directed": true,
+ "acting": {
+  "cast": [
+   {
+    "id": "red",
+    "body": "slim",
+    "skin": "brown",
+    "hair": "ponytail",
+    "hair_color": "black",
+    "outfit": "hoodie",
+    "top": "red",
+    "bottom": "navy",
+    "glasses": false,
+    "hat": "none",
+    "who": ""
+   },
+   {
+    "id": "blue",
+    "body": "regular",
+    "skin": "light",
+    "hair": "bob",
+    "hair_color": "blonde",
+    "outfit": "jacket",
+    "top": "light_blue",
+    "bottom": "black",
+    "glasses": false,
+    "hat": "none",
+    "who": ""
+   },
+   {
+    "id": "green",
+    "body": "broad",
+    "skin": "medium",
+    "hair": "short",
+    "hair_color": "dark_brown",
+    "outfit": "hoodie",
+    "top": "green",
+    "bottom": "grey",
+    "glasses": false,
+    "hat": "none",
+    "who": ""
+   },
+   {
+    "id": "kid",
+    "body": "kid",
+    "skin": "tan",
+    "hair": "spiky",
+    "hair_color": "brown",
+    "outfit": "tshirt",
+    "top": "yellow",
+    "bottom": "blue",
+    "glasses": false,
+    "hat": "none",
+    "who": ""
+   },
+   {
+    "id": "can",
+    "body": "tall",
+    "skin": "dark",
+    "hair": "curly",
+    "hair_color": "black",
+    "outfit": "shirt_tie",
+    "top": "white",
+    "bottom": "beige",
+    "glasses": false,
+    "hat": "none",
+    "who": ""
+   },
+   {
+    "id": "can2",
+    "body": "regular",
+    "skin": "fair",
+    "hair": "bun",
+    "hair_color": "red",
+    "outfit": "jacket",
+    "top": "purple",
+    "bottom": "navy",
+    "glasses": false,
+    "hat": "none",
+    "who": ""
+   }
+  ],
+  "scenes": [
+   {
+    "beat": 1,
+    "acts_out": "people eat burgers in a restaurant",
+    "time": "day",
+    "panels": [
+     {
+      "set": "diner",
+      "label": "",
+      "actors": [
+       {
+        "id": "red",
+        "action": "eat",
+        "place": "left",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false,
+        "sign": ""
+       },
+       {
+        "id": "green",
+        "action": "eat",
+        "place": "center",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false,
+        "sign": ""
+       },
+       {
+        "id": "blue",
+        "action": "eat",
+        "place": "right",
+        "facing": "left",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false,
+        "sign": ""
+       }
+      ],
+      "props": [],
+      "extras": "none",
+      "text": ""
+     }
+    ],
+    "camera": "push_in"
+   },
+   {
+    "beat": 2,
+    "acts_out": "more and more customers walk in and eat",
+    "time": "day",
+    "panels": [
+     {
+      "set": "diner",
+      "label": "",
+      "actors": [
+       {
+        "id": "blue",
+        "action": "walk",
+        "place": "left",
+        "facing": "right",
+        "enter": "from_left",
+        "exit": "none",
+        "row": "front",
+        "speaks": false,
+        "sign": ""
+       },
+       {
+        "id": "kid",
+        "action": "eat",
+        "place": "center",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false,
+        "sign": ""
+       },
+       {
+        "id": "green",
+        "action": "walk",
+        "place": "right",
+        "facing": "left",
+        "enter": "from_right",
+        "exit": "none",
+        "row": "front",
+        "speaks": false,
+        "sign": ""
+       }
+      ],
+      "props": [],
+      "extras": "none",
+      "text": ""
+     }
+    ],
+    "camera": "pan_right"
+   },
+   {
+    "beat": 3,
+    "acts_out": "customers eating next to people in Canada",
+    "time": "day",
+    "panels": [
+     {
+      "set": "diner",
+      "label": "McDONALD'S",
+      "actors": [
+       {
+        "id": "red",
+        "action": "eat",
+        "place": "left",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false,
+        "sign": ""
+       },
+       {
+        "id": "kid",
+        "action": "eat",
+        "place": "right",
+        "facing": "left",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false,
+        "sign": ""
+       }
+      ],
+      "props": [],
+      "extras": "none",
+      "text": ""
+     },
+     {
+      "set": "nature",
+      "label": "CANADA",
+      "actors": [
+       {
+        "id": "can",
+        "action": "wave",
+        "place": "center",
+        "facing": "left",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false,
+        "sign": ""
+       }
+      ],
+      "props": [],
+      "extras": "none",
+      "text": ""
+     }
+    ],
+    "camera": "push_in"
+   },
+   {
+    "beat": 4,
+    "acts_out": "two customers for one Canadian",
+    "time": "day",
+    "panels": [
+     {
+      "set": "diner",
+      "label": "CUSTOMERS",
+      "actors": [
+       {
+        "id": "green",
+        "action": "eat",
+        "place": "left",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false,
+        "sign": ""
+       },
+       {
+        "id": "blue",
+        "action": "eat",
+        "place": "right",
+        "facing": "left",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false,
+        "sign": ""
+       }
+      ],
+      "props": [],
+      "extras": "none",
+      "text": ""
+     },
+     {
+      "set": "home",
+      "label": "CANADA",
+      "actors": [
+       {
+        "id": "can",
+        "action": "point",
+        "place": "center",
+        "facing": "left",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false,
+        "sign": ""
+       }
+      ],
+      "props": [],
+      "extras": "none",
+      "text": ""
+     }
+    ],
+    "camera": "push_in"
+   },
+   {
+    "beat": 5,
+    "acts_out": "a crowd of customers eats, one waves",
+    "time": "day_to_sunset",
+    "panels": [
+     {
+      "set": "street",
+      "label": "",
+      "actors": [
+       {
+        "id": "kid",
+        "action": "eat",
+        "place": "left",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false,
+        "sign": ""
+       },
+       {
+        "id": "can2",
+        "action": "eat",
+        "place": "center",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false,
+        "sign": ""
+       },
+       {
+        "id": "red",
+        "action": "eat",
+        "place": "right",
+        "facing": "left",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false,
+        "sign": ""
+       }
+      ],
+      "props": [],
+      "extras": "crowd",
+      "text": ""
+     }
+    ],
+    "camera": "pull_out"
+   }
+  ],
+  "planner": "directed"
+ }
+}

@@ -1,0 +1,418 @@
+{
+ "id": "act4-escapevelocity",
+ "channel": "escapevelocity",
+ "channel_name": "Escape Velocity",
+ "topic": "The 1202 alarm during the Apollo 11 landing",
+ "format": "directed sample",
+ "title": "The 26-year-old who said GO to the Moon 🌕 #space",
+ "description": "During the Apollo 11 landing on 20 July 1969 the lander's computer flashed a 1202 alarm. In Houston, Jack Garman, 24, and Steve Bales, 26, judged it safe to continue.\n\nSources:\n- Space.com: https://www.space.com/apollo-11-guidance-officer-remembers-moon-landing-drama.html\n- Wikipedia: https://en.wikipedia.org/wiki/Jack_Garman\n- Smithsonian Magazine: https://www.smithsonianmag.com/daily-planet/troubleshooting-101-1201-actually-and-1202-too-111339271/\n- NASA: https://www.nasa.gov/mission/apollo-11/",
+ "hashtags": [
+  "#shorts",
+  "#space",
+  "#apollo11",
+  "#nasa",
+  "#moonlanding"
+ ],
+ "sources": [
+  {
+   "name": "Space.com",
+   "url": "https://www.space.com/apollo-11-guidance-officer-remembers-moon-landing-drama.html",
+   "publisher": "Space.com"
+  },
+  {
+   "name": "Wikipedia",
+   "url": "https://en.wikipedia.org/wiki/Jack_Garman",
+   "publisher": "Wikipedia"
+  },
+  {
+   "name": "Smithsonian Magazine",
+   "url": "https://www.smithsonianmag.com/daily-planet/troubleshooting-101-1201-actually-and-1202-too-111339271/",
+   "publisher": "Smithsonian"
+  },
+  {
+   "name": "NASA",
+   "url": "https://www.nasa.gov/mission/apollo-11/",
+   "publisher": "NASA"
+  }
+ ],
+ "hook_title": "The Moon landing hit an alarm",
+ "beats": [
+  {
+   "say": "One call from a 26-year-old kept a Moon landing going.",
+   "visual": {
+    "type": "hook",
+    "icon": "card",
+    "namecard": "Steve Bales",
+    "badge": "26"
+   }
+  },
+  {
+   "say": "July 20, 1969. Apollo 11's lander was going down toward the Moon.",
+   "visual": {
+    "type": "icon",
+    "icon": "card",
+    "namecard": "20 July 1969",
+    "label": "20 July 1969"
+   }
+  },
+  {
+   "say": "Then its computer flashed an alarm. Code 1202.",
+   "visual": {
+    "type": "people",
+    "left": "talk",
+    "right": "listen",
+    "label": "alarm"
+   }
+  },
+  {
+   "say": "In Houston, engineer Jack Garman, just 24, checked his handwritten list of alarm codes.",
+   "visual": {
+    "type": "bignum",
+    "value": "24",
+    "label": "Jack Garman, engineer"
+   }
+  },
+  {
+   "say": "Safe to continue. So Steve Bales, 26, made the call: Go!",
+   "visual": {
+    "type": "bignum",
+    "value": "26",
+    "label": "Steve Bales, guidance officer"
+   }
+  },
+  {
+   "say": "Minutes later, two astronauts were on the Moon. Follow for more space.",
+   "visual": {
+    "type": "takeaway",
+    "text": "They landed minutes later"
+   }
+  }
+ ],
+ "icons": {},
+ "facts": [
+  {
+   "claim": "Steve Bales, the Apollo 11 guidance officer in Houston, was 26 years old at the landing and gave the Go call on the 1202 alarm.",
+   "source_name": "Space.com",
+   "source_url": "https://www.space.com/apollo-11-guidance-officer-remembers-moon-landing-drama.html"
+  },
+  {
+   "claim": "Engineer Jack Garman, born in September 1944 and so 24 at the landing, had a handwritten list of the computer alarm codes and told Bales the 1202 alarm was safe if it did not keep coming back.",
+   "source_name": "Wikipedia",
+   "source_url": "https://en.wikipedia.org/wiki/Jack_Garman"
+  },
+  {
+   "claim": "A 1202 alarm came from the lunar module's guidance computer during the descent of Apollo 11 on 20 July 1969.",
+   "source_name": "Smithsonian Magazine",
+   "source_url": "https://www.smithsonianmag.com/daily-planet/troubleshooting-101-1201-actually-and-1202-too-111339271/"
+  },
+  {
+   "claim": "Apollo 11's lunar module, with Neil Armstrong and Buzz Aldrin aboard, landed on the Moon on 20 July 1969, minutes after the alarm.",
+   "source_name": "NASA",
+   "source_url": "https://www.nasa.gov/mission/apollo-11/"
+  }
+ ],
+ "quran": null,
+ "accent2": "#fbbf24",
+ "end_question": "Would you have said go?",
+ "directed": true,
+ "acting": {
+  "cast": [
+   {
+    "id": "bales",
+    "body": "slim",
+    "skin": "light",
+    "hair": "short",
+    "hair_color": "dark_brown",
+    "outfit": "shirt_tie",
+    "top": "white",
+    "bottom": "navy",
+    "glasses": true,
+    "hat": "none",
+    "who": ""
+   },
+   {
+    "id": "garman",
+    "body": "regular",
+    "skin": "fair",
+    "hair": "short",
+    "hair_color": "brown",
+    "outfit": "shirt_tie",
+    "top": "light_blue",
+    "bottom": "grey",
+    "glasses": false,
+    "hat": "none",
+    "who": ""
+   },
+   {
+    "id": "boss",
+    "body": "broad",
+    "skin": "light",
+    "hair": "short",
+    "hair_color": "grey",
+    "outfit": "shirt_tie",
+    "top": "white",
+    "bottom": "black",
+    "glasses": false,
+    "hat": "none",
+    "who": ""
+   },
+   {
+    "id": "eva",
+    "body": "regular",
+    "skin": "medium",
+    "hair": "bob",
+    "hair_color": "black",
+    "outfit": "dress",
+    "top": "teal",
+    "bottom": "navy",
+    "glasses": false,
+    "hat": "none",
+    "who": ""
+   },
+   {
+    "id": "a1",
+    "body": "regular",
+    "skin": "light",
+    "hair": "short",
+    "hair_color": "brown",
+    "outfit": "tshirt",
+    "top": "white",
+    "bottom": "white",
+    "glasses": false,
+    "hat": "none",
+    "who": ""
+   },
+   {
+    "id": "a2",
+    "body": "tall",
+    "skin": "fair",
+    "hair": "short",
+    "hair_color": "dark_brown",
+    "outfit": "tshirt",
+    "top": "white",
+    "bottom": "white",
+    "glasses": false,
+    "hat": "none",
+    "who": ""
+   }
+  ],
+  "scenes": [
+   {
+    "beat": 1,
+    "acts_out": "a young controller calls out beside the big screen",
+    "time": "day",
+    "panels": [
+     {
+      "set": "control",
+      "label": "",
+      "actors": [
+       {
+        "id": "bales",
+        "action": "talk",
+        "place": "left",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": true,
+        "sign": ""
+       },
+       {
+        "id": "boss",
+        "action": "listen",
+        "place": "right",
+        "facing": "left",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false,
+        "sign": ""
+       }
+      ],
+      "props": [
+       {
+        "kind": "screen",
+        "mode": "",
+        "place": "right",
+        "items": [],
+        "trend": "up"
+       }
+      ],
+      "extras": "none",
+      "text": ""
+     }
+    ],
+    "camera": "push_in"
+   },
+   {
+    "beat": 2,
+    "acts_out": "the lander goes down to the Moon",
+    "time": "day",
+    "panels": [
+     {
+      "set": "lander",
+      "label": "",
+      "actors": [],
+      "props": [],
+      "extras": "none",
+      "text": ""
+     }
+    ],
+    "camera": "hold"
+   },
+   {
+    "beat": 3,
+    "acts_out": "the lander's computer flashes 1202",
+    "time": "day",
+    "panels": [
+     {
+      "set": "alarm_closeup",
+      "label": "",
+      "actors": [],
+      "props": [],
+      "extras": "none",
+      "text": "1202"
+     }
+    ],
+    "camera": "push_in"
+   },
+   {
+    "beat": 4,
+    "acts_out": "Garman reads his list in a back room",
+    "time": "day",
+    "panels": [
+     {
+      "set": "office",
+      "label": "",
+      "actors": [
+       {
+        "id": "garman",
+        "action": "read",
+        "place": "left",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false,
+        "sign": ""
+       },
+       {
+        "id": "eva",
+        "action": "point",
+        "place": "right",
+        "facing": "left",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false,
+        "sign": ""
+       }
+      ],
+      "props": [],
+      "extras": "none",
+      "text": ""
+     }
+    ],
+    "camera": "pan_right"
+   },
+   {
+    "beat": 5,
+    "acts_out": "Bales calls Go and the room answers",
+    "time": "day",
+    "panels": [
+     {
+      "set": "control",
+      "label": "",
+      "actors": [
+       {
+        "id": "bales",
+        "action": "point_up",
+        "place": "center",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": true,
+        "sign": ""
+       },
+       {
+        "id": "garman",
+        "action": "nod",
+        "place": "left",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false,
+        "sign": ""
+       },
+       {
+        "id": "boss",
+        "action": "clap",
+        "place": "right",
+        "facing": "left",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false,
+        "sign": ""
+       }
+      ],
+      "props": [
+       {
+        "kind": "screen",
+        "mode": "",
+        "place": "right",
+        "items": [],
+        "trend": "up"
+       }
+      ],
+      "extras": "none",
+      "text": ""
+     }
+    ],
+    "camera": "pull_out"
+   },
+   {
+    "beat": 6,
+    "acts_out": "two astronauts on the Moon beside the lander",
+    "time": "day",
+    "panels": [
+     {
+      "set": "moon",
+      "label": "",
+      "actors": [
+       {
+        "id": "a1",
+        "action": "wave",
+        "place": "left",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false,
+        "sign": ""
+       },
+       {
+        "id": "a2",
+        "action": "walk",
+        "place": "center",
+        "facing": "right",
+        "enter": "from_right",
+        "exit": "none",
+        "row": "front",
+        "speaks": false,
+        "sign": ""
+       }
+      ],
+      "props": [],
+      "extras": "none",
+      "text": ""
+     }
+    ],
+    "camera": "push_in"
+   }
+  ],
+  "planner": "directed"
+ }
+}

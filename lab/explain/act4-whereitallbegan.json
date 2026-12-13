@@ -1,0 +1,425 @@
+{
+ "id": "act4-whereitallbegan",
+ "channel": "whereitallbegan",
+ "channel_name": "Where It All Began",
+ "topic": "The origin of the word OK: a joke in an 1839 Boston newspaper",
+ "format": "directed sample",
+ "title": "OK started as a misspelled joke in 1839 📜 #etymology",
+ "description": "OK first appeared in print on 23 March 1839 in the Boston Morning Post, short for 'oll korrect', a joke misspelling of 'all correct'. Martin Van Buren's 1840 campaign made it famous.\n\nSources:\n- Wikipedia: https://en.wikipedia.org/wiki/OK\n- Smithsonian Magazine: https://www.smithsonianmag.com/history/ok-history-of-words-greatest-success-story-180961673/",
+ "hashtags": [
+  "#shorts",
+  "#etymology",
+  "#history",
+  "#words",
+  "#ok"
+ ],
+ "sources": [
+  {
+   "name": "Wikipedia",
+   "url": "https://en.wikipedia.org/wiki/OK",
+   "publisher": "Wikipedia"
+  },
+  {
+   "name": "Smithsonian Magazine",
+   "url": "https://www.smithsonianmag.com/history/ok-history-of-words-greatest-success-story-180961673/",
+   "publisher": "Smithsonian"
+  }
+ ],
+ "hook_title": "OK began as a newspaper joke",
+ "beats": [
+  {
+   "say": "OK began as a joke in an 1839 newspaper.",
+   "visual": {
+    "type": "hook",
+    "icon": "card",
+    "namecard": "OK",
+    "badge": "1839"
+   }
+  },
+  {
+   "say": "Boston writers loved silly misspelled abbreviations.",
+   "visual": {
+    "type": "icon",
+    "icon": "card",
+    "namecard": "A fad for silly spelling",
+    "label": "A fad for silly spellings"
+   }
+  },
+  {
+   "say": "On March 23, the Boston Morning Post printed OK, for 'oll korrect'.",
+   "visual": {
+    "type": "icon",
+    "icon": "card",
+    "namecard": "OK = oll korrect",
+    "label": "OK = oll korrect"
+   }
+  },
+  {
+   "say": "In 1840, President Martin Van Buren wanted a second term. His nickname: Old Kinderhook.",
+   "visual": {
+    "type": "icon",
+    "icon": "card",
+    "namecard": "Old Kinderhook = OK",
+    "label": "Old Kinderhook = OK"
+   }
+  },
+  {
+   "say": "So his supporters had a slogan: Vote for OK!",
+   "visual": {
+    "type": "people",
+    "left": "wave",
+    "right": "wave",
+    "label": "rally"
+   }
+  },
+  {
+   "say": "He lost, but the joke stayed, and you still say it today. Follow for more origins.",
+   "visual": {
+    "type": "takeaway",
+    "text": "A joke from 1839, still OK"
+   }
+  }
+ ],
+ "icons": {},
+ "facts": [
+  {
+   "claim": "The earliest known printed OK is in the Boston Morning Post of March 23, 1839, short for 'oll korrect', a joke misspelling of 'all correct'.",
+   "source_name": "Wikipedia",
+   "source_url": "https://en.wikipedia.org/wiki/OK"
+  },
+  {
+   "claim": "In the late 1830s, joke abbreviations and misspellings were a fad among Boston newspaper writers.",
+   "source_name": "Smithsonian Magazine",
+   "source_url": "https://www.smithsonianmag.com/history/ok-history-of-words-greatest-success-story-180961673/"
+  },
+  {
+   "claim": "In the 1840 election, supporters of President Martin Van Buren, nicknamed Old Kinderhook, used OK as a slogan: Vote for OK. Van Buren lost that election.",
+   "source_name": "Wikipedia",
+   "source_url": "https://en.wikipedia.org/wiki/OK"
+  }
+ ],
+ "quran": null,
+ "accent2": "#38BDF8",
+ "end_question": "Did you know what OK stood for?",
+ "directed": true,
+ "acting": {
+  "cast": [
+   {
+    "id": "wr",
+    "body": "slim",
+    "skin": "light",
+    "hair": "short",
+    "hair_color": "red",
+    "outfit": "shirt_tie",
+    "top": "white",
+    "bottom": "grey",
+    "glasses": false,
+    "hat": "none",
+    "who": ""
+   },
+   {
+    "id": "wr2",
+    "body": "regular",
+    "skin": "brown",
+    "hair": "short",
+    "hair_color": "black",
+    "outfit": "shirt_tie",
+    "top": "light_blue",
+    "bottom": "navy",
+    "glasses": false,
+    "hat": "none",
+    "who": ""
+   },
+   {
+    "id": "lady",
+    "body": "regular",
+    "skin": "fair",
+    "hair": "bun",
+    "hair_color": "brown",
+    "outfit": "dress",
+    "top": "blue",
+    "bottom": "navy",
+    "glasses": false,
+    "hat": "none",
+    "who": ""
+   },
+   {
+    "id": "lady2",
+    "body": "slim",
+    "skin": "dark",
+    "hair": "bun",
+    "hair_color": "black",
+    "outfit": "dress",
+    "top": "teal",
+    "bottom": "navy",
+    "glasses": false,
+    "hat": "none",
+    "who": ""
+   },
+   {
+    "id": "old",
+    "body": "broad",
+    "skin": "light",
+    "hair": "bald",
+    "hair_color": "white",
+    "outfit": "suit",
+    "top": "navy",
+    "bottom": "black",
+    "glasses": false,
+    "hat": "none",
+    "who": ""
+   },
+   {
+    "id": "now",
+    "body": "slim",
+    "skin": "tan",
+    "hair": "curly",
+    "hair_color": "dark_brown",
+    "outfit": "hoodie",
+    "top": "green",
+    "bottom": "navy",
+    "glasses": false,
+    "hat": "none",
+    "who": ""
+   },
+   {
+    "id": "now2",
+    "body": "regular",
+    "skin": "brown",
+    "hair": "ponytail",
+    "hair_color": "black",
+    "outfit": "jacket",
+    "top": "yellow",
+    "bottom": "grey",
+    "glasses": false,
+    "hat": "none",
+    "who": ""
+   }
+  ],
+  "scenes": [
+   {
+    "beat": 1,
+    "acts_out": "newspaper men laugh at a printed joke",
+    "time": "day",
+    "panels": [
+     {
+      "set": "printshop",
+      "label": "",
+      "actors": [
+       {
+        "id": "wr",
+        "action": "laugh",
+        "place": "left",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false,
+        "sign": ""
+       },
+       {
+        "id": "wr2",
+        "action": "read_paper",
+        "place": "right",
+        "facing": "left",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false,
+        "sign": ""
+       }
+      ],
+      "props": [],
+      "extras": "none",
+      "text": ""
+     }
+    ],
+    "camera": "push_in"
+   },
+   {
+    "beat": 2,
+    "acts_out": "a writer scribbles, another laughs",
+    "time": "day",
+    "panels": [
+     {
+      "set": "printshop",
+      "label": "",
+      "actors": [
+       {
+        "id": "wr2",
+        "action": "write",
+        "place": "left",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false,
+        "sign": ""
+       },
+       {
+        "id": "lady",
+        "action": "laugh",
+        "place": "right",
+        "facing": "left",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false,
+        "sign": ""
+       }
+      ],
+      "props": [],
+      "extras": "none",
+      "text": ""
+     }
+    ],
+    "camera": "pan_left"
+   },
+   {
+    "beat": 3,
+    "acts_out": "the front page, the joke word circled",
+    "time": "day",
+    "panels": [
+     {
+      "set": "newspaper_closeup",
+      "label": "",
+      "actors": [],
+      "props": [],
+      "extras": "none",
+      "text": "BOSTON MORNING POST|March 23, 1839|OK|oll korrect"
+     }
+    ],
+    "camera": "push_in"
+   },
+   {
+    "beat": 4,
+    "acts_out": "the president greets people on the street",
+    "time": "day",
+    "panels": [
+     {
+      "set": "oldstreet",
+      "label": "",
+      "actors": [
+       {
+        "id": "old",
+        "action": "wave",
+        "place": "left",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false,
+        "sign": ""
+       },
+       {
+        "id": "lady",
+        "action": "clap",
+        "place": "right",
+        "facing": "left",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false,
+        "sign": ""
+       }
+      ],
+      "props": [],
+      "extras": "crowd",
+      "text": ""
+     }
+    ],
+    "camera": "push_in"
+   },
+   {
+    "beat": 5,
+    "acts_out": "a crowd holds up OK signs",
+    "time": "day",
+    "panels": [
+     {
+      "set": "oldstreet",
+      "label": "",
+      "actors": [
+       {
+        "id": "wr",
+        "action": "hold_sign",
+        "place": "left",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false,
+        "sign": "OK"
+       },
+       {
+        "id": "lady2",
+        "action": "cheer",
+        "place": "center",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false,
+        "sign": ""
+       },
+       {
+        "id": "wr2",
+        "action": "hold_sign",
+        "place": "right",
+        "facing": "left",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false,
+        "sign": "OK"
+       }
+      ],
+      "props": [],
+      "extras": "none",
+      "text": "VOTE FOR OK"
+     }
+    ],
+    "camera": "hold"
+   },
+   {
+    "beat": 6,
+    "acts_out": "two friends today chat on a modern street",
+    "time": "day",
+    "panels": [
+     {
+      "set": "street",
+      "label": "",
+      "actors": [
+       {
+        "id": "now",
+        "action": "talk",
+        "place": "left",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": true,
+        "sign": ""
+       },
+       {
+        "id": "now2",
+        "action": "nod",
+        "place": "right",
+        "facing": "left",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false,
+        "sign": ""
+       }
+      ],
+      "props": [],
+      "extras": "none",
+      "text": ""
+     }
+    ],
+    "camera": "pull_out"
+   }
+  ],
+  "planner": "directed"
+ }
+}

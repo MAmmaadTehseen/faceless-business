@@ -1,0 +1,285 @@
+{
+ "id": "act4-howitworksdrawn",
+ "channel": "howitworksdrawn",
+ "channel_name": "How It Works, Drawn",
+ "topic": "Why cutting an onion makes you cry",
+ "format": "directed sample",
+ "title": "Why onions make you cry: they make a gas 🧅 #science",
+ "description": "Cutting an onion breaks its cells. Two enzymes then build a gas that stings the nerves in your eyes, and tears wash it away.\n\nSources:\n- Wikipedia: https://en.wikipedia.org/wiki/Onion\n- Library of Congress: https://www.loc.gov/everyday-mysteries/food-and-nutrition/item/why-does-chopping-an-onion-make-you-cry/\n- Smithsonian Magazine: https://www.smithsonianmag.com/smart-news/researchers-finally-figure-out-onion-enzyme-makes-you-cry-180964325/",
+ "hashtags": [
+  "#shorts",
+  "#science",
+  "#onion",
+  "#kitchenscience",
+  "#chemistry"
+ ],
+ "sources": [
+  {
+   "name": "Wikipedia",
+   "url": "https://en.wikipedia.org/wiki/Onion",
+   "publisher": "Wikipedia"
+  },
+  {
+   "name": "Library of Congress",
+   "url": "https://www.loc.gov/everyday-mysteries/food-and-nutrition/item/why-does-chopping-an-onion-make-you-cry/",
+   "publisher": "Library of Congress"
+  },
+  {
+   "name": "Smithsonian Magazine",
+   "url": "https://www.smithsonianmag.com/smart-news/researchers-finally-figure-out-onion-enzyme-makes-you-cry-180964325/",
+   "publisher": "Smithsonian"
+  }
+ ],
+ "hook_title": "Your onion is attacking your eyes",
+ "beats": [
+  {
+   "say": "Cut an onion, and it makes its own tear gas.",
+   "visual": {
+    "type": "hook",
+    "icon": "card",
+    "namecard": "Onion",
+    "badge": "2 enzymes"
+   }
+  },
+  {
+   "say": "The knife breaks open tiny cells and lets an enzyme out.",
+   "visual": {
+    "type": "icon",
+    "icon": "card",
+    "namecard": "Broken cells leak",
+    "label": "Broken cells leak"
+   }
+  },
+  {
+   "say": "That enzyme makes an acid. Then a second enzyme turns the acid into a gas.",
+   "visual": {
+    "type": "icon",
+    "icon": "card",
+    "namecard": "Acid, then gas",
+    "label": "Acid, then gas"
+   }
+  },
+  {
+   "say": "The gas floats up and stings the nerves in your eyes.",
+   "visual": {
+    "type": "icon",
+    "icon": "card",
+    "namecard": "The gas hits your eyes",
+    "label": "The gas hits your eyes"
+   }
+  },
+  {
+   "say": "So your eyes pour out tears to wash it away.",
+   "visual": {
+    "type": "people",
+    "left": "stand",
+    "right": "listen",
+    "label": "tears"
+   }
+  },
+  {
+   "say": "You are not sad. Your eyes are rinsing themselves. Follow for more explainers.",
+   "visual": {
+    "type": "takeaway",
+    "text": "Onion tears rinse out the gas"
+   }
+  }
+ ],
+ "icons": {},
+ "facts": [
+  {
+   "claim": "Cutting an onion breaks its cells and lets the enzyme alliinase out; alliinase makes sulfenic acids.",
+   "source_name": "Wikipedia",
+   "source_url": "https://en.wikipedia.org/wiki/Onion"
+  },
+  {
+   "claim": "A second enzyme, lachrymatory-factor synthase, turns the sulfenic acid into syn-propanethial-S-oxide, an irritant that drifts through the air as a gas.",
+   "source_name": "Library of Congress",
+   "source_url": "https://www.loc.gov/everyday-mysteries/food-and-nutrition/item/why-does-chopping-an-onion-make-you-cry/"
+  },
+  {
+   "claim": "The gas reaches the eye and irritates nerves there, and the tear glands release tears to wash it away.",
+   "source_name": "Smithsonian Magazine",
+   "source_url": "https://www.smithsonianmag.com/smart-news/researchers-finally-figure-out-onion-enzyme-makes-you-cry-180964325/"
+  }
+ ],
+ "quran": null,
+ "accent2": "#38bdf8",
+ "end_question": "What food always makes you cry?",
+ "directed": true,
+ "acting": {
+  "cast": [
+   {
+    "id": "cook",
+    "body": "regular",
+    "skin": "brown",
+    "hair": "bun",
+    "hair_color": "black",
+    "outfit": "tshirt",
+    "top": "teal",
+    "bottom": "grey",
+    "glasses": false,
+    "hat": "none",
+    "who": ""
+   },
+   {
+    "id": "friend",
+    "body": "slim",
+    "skin": "light",
+    "hair": "curly",
+    "hair_color": "brown",
+    "outfit": "hoodie",
+    "top": "orange",
+    "bottom": "navy",
+    "glasses": true,
+    "hat": "none",
+    "who": ""
+   }
+  ],
+  "scenes": [
+   {
+    "beat": 1,
+    "acts_out": "hands cut a big onion, gas rises",
+    "time": "day",
+    "panels": [
+     {
+      "set": "onion_closeup",
+      "label": "",
+      "actors": [],
+      "props": [],
+      "extras": "none",
+      "text": ""
+     }
+    ],
+    "camera": "push_in"
+   },
+   {
+    "beat": 2,
+    "acts_out": "a knife breaks the cells, enzymes climb out",
+    "time": "day",
+    "panels": [
+     {
+      "set": "cells_closeup",
+      "label": "",
+      "actors": [],
+      "props": [],
+      "extras": "none",
+      "text": ""
+     }
+    ],
+    "camera": "hold"
+   },
+   {
+    "beat": 3,
+    "acts_out": "one enzyme makes acid, the other turns it into gas",
+    "time": "day",
+    "panels": [
+     {
+      "set": "gas_closeup",
+      "label": "",
+      "actors": [],
+      "props": [],
+      "extras": "none",
+      "text": ""
+     }
+    ],
+    "camera": "hold"
+   },
+   {
+    "beat": 4,
+    "acts_out": "the gas reaches two eyes, they turn red and water",
+    "time": "day",
+    "panels": [
+     {
+      "set": "eye_closeup",
+      "label": "",
+      "actors": [],
+      "props": [],
+      "extras": "none",
+      "text": ""
+     }
+    ],
+    "camera": "push_in"
+   },
+   {
+    "beat": 5,
+    "acts_out": "the cook wipes streaming eyes, her friend cries too",
+    "time": "day",
+    "panels": [
+     {
+      "set": "kitchen",
+      "label": "",
+      "actors": [
+       {
+        "id": "cook",
+        "action": "rub_eyes",
+        "place": "left",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false,
+        "sign": ""
+       },
+       {
+        "id": "friend",
+        "action": "cry",
+        "place": "right",
+        "facing": "left",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false,
+        "sign": ""
+       }
+      ],
+      "props": [],
+      "extras": "none",
+      "text": ""
+     }
+    ],
+    "camera": "push_in"
+   },
+   {
+    "beat": 6,
+    "acts_out": "the two friends laugh at the table, wiping the last tears",
+    "time": "day_to_sunset",
+    "panels": [
+     {
+      "set": "home",
+      "label": "",
+      "actors": [
+       {
+        "id": "cook",
+        "action": "laugh",
+        "place": "left",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false,
+        "sign": ""
+       },
+       {
+        "id": "friend",
+        "action": "rub_eyes",
+        "place": "right",
+        "facing": "left",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false,
+        "sign": ""
+       }
+      ],
+      "props": [],
+      "extras": "none",
+      "text": ""
+     }
+    ],
+    "camera": "pull_out"
+   }
+  ],
+  "planner": "directed"
+ }
+}

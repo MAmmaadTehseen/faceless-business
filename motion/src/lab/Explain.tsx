@@ -11,6 +11,8 @@ import { EndCard, EndCardProps } from "./kit/endcard";
 import { People, Pose } from "./explain/People";
 import { OrbitRing, Planet, SpaceSky } from "./kit/space";
 import { StarField, makeStars } from "./kit/world";
+import { ActingLayer, ActingP } from "./acting/Scene";
+import { Card, CardP } from "./acting/Cards";
 
 const AR_FONT = "Noto Naskh Arabic Bold";
 type Box = { x: number; y: number; w: number; h: number };
@@ -20,10 +22,13 @@ type Part = Record<string, any> & { type: string; from: number; to: number };
 type Theme = { name: string; outline: string | null; ow: number; lines: boolean; bg: string; plateA: number; blob: boolean; soft: boolean };
 const FLAT: Theme = { name: "flat", outline: null, ow: 0, lines: false, bg: "planes", plateA: 0.55, blob: false, soft: false };
 export type ExplainProps = {
-  frames: number; seed: string; accent: string; accent2: string; bg: string; chip: Box; head: Box; stage: Box;
+  frames: number; seed: string; accent: string; accent2: string; bg: string; chip: Box & { from?: number }; head: Box; stage: Box;
   texts: Txt[]; parts: Part[]; icons: Record<string, { shapes: Shape[] }>; captions: CapEvent[]; cap: { y: number; size: number; gap?: number };
   mode: string; arabic: boolean; theme?: Theme; endcard?: EndCardProps; progress?: { y: number; starts: number[] };
+  // acting scenes (lab/explain/acting.py): a cartoon cast acts every sentence; each part becomes a pop-up overlay (ovl)
+  acting?: ActingP & { cards?: (CardP | null)[]; tint?: { fill: string; o: number; blend: string } };
 };
+type Ovl = { tx: number; ty: number; s: number; plate: Box; bare?: boolean };
 const th = (p: ExplainProps): Theme => p.theme ?? FLAT;
 
 /** easeOutExpo: entrances land fast and settle (claude-remotion-skill motion rules). */
@@ -121,12 +126,22 @@ const Plate: React.FC<{ b: Box; rim?: string; r?: number; o?: number; t?: Theme 
 const PartView: React.FC<{ part: Part; p: ExplainProps; f: number }> = ({ part, p, f }) => {
   const lf = f - part.from;
   const S = p.stage;
+  if (p.acting && part.type === "people") return null;   // the cast acts it instead
   switch (part.type) {
     case "hook":
-    case "icon":
+    case "icon": {
+      // growth sprint A: the hook subject moves from frame 0 (punch-in, sway and a pulsing ring), never a still card
+      const hk = part.type === "hook" && !part.variant && !p.acting;
+      const bx = part.box, hcx = bx.x + bx.w / 2, hcy = bx.y + bx.h / 2;
+      const punch = hk ? 1.1 - 0.1 * outExpo(prog(lf, 0, 16)) : 1;
+      const sway = hk ? 4 * Math.sin(f / 7) : 0;
+      const ring = (lf % 24) / 24;
       return (
         <g>
-          {part.namecard ? <Plate b={part.box} rim={p.accent} o={0.75} t={th(p)} /> : <Icon p={p} name={part.icon} b={part.box} f={f} />}
+          {hk ? <circle cx={hcx} cy={hcy} r={bx.w * (0.5 + 0.16 * ring)} fill="none" stroke={rgba(p.accent, 0.45 * (1 - ring))} strokeWidth={10} /> : null}
+          <g transform={hk ? `translate(${hcx} ${hcy}) rotate(${sway}) scale(${punch}) translate(${-hcx} ${-hcy})` : undefined}>
+            {part.namecard ? <Plate b={part.box} rim={p.accent} o={0.75} t={th(p)} /> : p.acting ? null : <Icon p={p} name={part.icon} b={part.box} f={f} />}
+          </g>
           {part.badge ? (() => {
             const bd = part.badge, a = easeOutBack(prog(f, Math.max(part.from, 4), 10)), t = p.texts.find((x) => x.id.endsWith("badge") && x.from === part.from);
             const bcx = bd.x + bd.w / 2, bcy = bd.y + bd.h / 2;
@@ -139,6 +154,7 @@ const PartView: React.FC<{ part: Part; p: ExplainProps; f: number }> = ({ part, 
           })() : null}
         </g>
       );
+    }
     case "bignum": {
       const u = easeOutCubic(prog(lf, 6, 18));
       const cx = p.stage.x + (p.stage.w - 136) / 2 + 52;
@@ -449,19 +465,50 @@ export const Explain: React.FC<ExplainProps> = (p) => {
         <defs>
           <radialGradient id="blob"><stop offset="0" stopColor={p.accent} stopOpacity={0.16} /><stop offset="1" stopColor={p.accent} stopOpacity={0} /></radialGradient>
           <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#000" stopOpacity={0} /><stop offset="1" stopColor="#000" stopOpacity={0.35} /></linearGradient>
+          <linearGradient id="topdim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#000" stopOpacity={0.45} /><stop offset="1" stopColor="#000" stopOpacity={0} /></linearGradient>
         </defs>
-        <Backdrop p={p} f={f} />
-        {th(p).blob ? blobs.map((b, i) => <circle key={i} cx={b.x} cy={b.y} r={b.r} fill="url(#blob)" />) : null}
-        <rect x={0} y={0} width={W} height={H} fill="url(#shade)" />
-        <LowerScene p={p} f={f} />
-        {/* channel chip */}
-        <rect x={p.chip.x} y={p.chip.y} width={p.chip.w} height={p.chip.h} rx={14} fill={rgba(C.ink, 0.7)} />
-        <rect x={p.chip.x} y={p.chip.y} width={8} height={p.chip.h} rx={4} fill={p.accent} />
+        {p.acting ? (
+          <g>
+            <ActingLayer a={p.acting} f={f} accent={p.accent} accent2={p.accent2} />
+            {p.acting.tint ? <rect x={0} y={0} width={W} height={H} fill={p.acting.tint.fill} opacity={p.acting.tint.o}
+              style={{ mixBlendMode: p.acting.tint.blend as React.CSSProperties["mixBlendMode"] }} /> : null}
+            <rect x={0} y={0} width={W} height={470} fill="url(#topdim)" />
+          </g>
+        ) : (
+          <g>
+            <Backdrop p={p} f={f} />
+            {th(p).blob ? blobs.map((b, i) => <circle key={i} cx={b.x} cy={b.y} r={b.r} fill="url(#blob)" />) : null}
+            <rect x={0} y={0} width={W} height={H} fill="url(#shade)" />
+            <LowerScene p={p} f={f} />
+          </g>
+        )}
+        {/* channel chip: only after the hook beat (growth sprint A: no logo/title card in the first 1.5 s) */}
+        {f >= (p.chip.from ?? 0) ? (
+          <g>
+            <rect x={p.chip.x} y={p.chip.y} width={p.chip.w} height={p.chip.h} rx={14} fill={rgba(C.ink, 0.7)} />
+            <rect x={p.chip.x} y={p.chip.y} width={8} height={p.chip.h} rx={4} fill={p.accent} />
+          </g>
+        ) : null}
         {/* head plate */}
         <Plate b={p.head} rim={rgba(p.accent, 0.8)} o={th(p).plateA + 0.1} r={30} t={th(p)} />
         {p.texts.filter((t) => !t.own && t.box !== "stage" && f >= t.from && f < t.to).map((t, i) => <TextItem key={`${t.id}-${i}`} t={t} p={p} f={f} />)}
       </svg>
       {/* the stage (pictures and their text) drifts very slowly for the whole Short: vendored Remocn Drift */}
+      {p.acting ? (
+      <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{ position: "absolute", inset: 0 }}>
+        {/* round 4: readable cards (>= 48 px text) revealed on the spoken word; a map card draws its map inside */}
+        {(p.acting.cards ?? []).map((c, i) => {
+          if (!c) return null;
+          const mp = c.map !== undefined ? p.parts[c.map] : undefined;
+          const o = mp ? (mp.ovl as Ovl | undefined) : undefined;
+          return (
+            <Card key={`c${i}`} c={c} f={f}>
+              {mp && o ? <g transform={`translate(${o.tx} ${o.ty}) scale(${o.s})`}><PartView part={mp} p={p} f={f} /></g> : null}
+            </Card>
+          );
+        })}
+      </svg>
+      ) : (
       <Drift grow={0.02}>
       <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
         {prevPart ? (
@@ -487,6 +534,7 @@ export const Explain: React.FC<ExplainProps> = (p) => {
         {p.texts.filter((t) => !t.own && t.box === "stage" && f >= t.from && f < t.to).map((t, i) => <TextItem key={`${t.id}-${i}`} t={t} p={p} f={f} />)}
       </svg>
       </Drift>
+      )}
       <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{ position: "absolute", inset: 0 }}>
         {p.endcard ? <EndCard e={p.endcard} f={f} fillOf={(c) => fillOf(c, p)} /> : null}
         <ExplainCaptions events={p.captions} frame={f} y={p.cap.y} size={p.cap.size} gap={p.cap.gap ?? 38} />

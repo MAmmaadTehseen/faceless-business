@@ -1,0 +1,434 @@
+{
+ "id": "act4-islamheritage",
+ "channel": "islamheritage",
+ "channel_name": "Islam Heritage Daily",
+ "topic": "Al-Qarawiyyin in Fez: begun in 859 and still teaching",
+ "format": "directed sample",
+ "title": "Begun in 859, and still teaching in Fez 📜 #islamichistory",
+ "description": "Al-Qarawiyyin in Fez, Morocco, was founded as a mosque around 859. It became a centre of learning and, in 1963, an official university. Tradition names Fatima al-Fihri as its founder.\n\nSources:\n- Wikipedia: https://en.wikipedia.org/wiki/University_of_al-Qarawiyyin",
+ "hashtags": [
+  "#shorts",
+  "#islamichistory",
+  "#morocco",
+  "#fez",
+  "#history"
+ ],
+ "sources": [
+  {
+   "name": "Wikipedia",
+   "url": "https://en.wikipedia.org/wiki/University_of_al-Qarawiyyin",
+   "publisher": "Wikipedia"
+  }
+ ],
+ "hook_title": "This medieval school still teaches",
+ "beats": [
+  {
+   "say": "This place of learning in Fez began in the year 859.",
+   "visual": {
+    "type": "hook",
+    "icon": "card",
+    "namecard": "Al-Qarawiyyin",
+    "badge": "859"
+   }
+  },
+  {
+   "say": "Al-Qarawiyyin was built as a mosque, in what is now Morocco.",
+   "visual": {
+    "type": "map",
+    "countries": [
+     "Morocco"
+    ],
+    "label": "Fez, Morocco",
+    "place": null
+   }
+  },
+  {
+   "say": "Tradition says a merchant's daughter, Fatima al-Fihri, paid for it.",
+   "visual": {
+    "type": "icon",
+    "icon": "card",
+    "namecard": "Fatima al-Fihri, by trad",
+    "label": "Fatima al-Fihri, by tradition"
+   }
+  },
+  {
+   "say": "It grew into a great centre of learning, with a library of old manuscripts.",
+   "visual": {
+    "type": "icon",
+    "icon": "card",
+    "namecard": "A library of manuscripts",
+    "label": "A library of manuscripts"
+   }
+  },
+  {
+   "say": "In 1963, it officially became a university.",
+   "visual": {
+    "type": "bignum",
+    "value": "1963",
+    "label": "Officially a university"
+   }
+  },
+  {
+   "say": "More than 1,100 years after it began, students still learn there. Follow for more heritage.",
+   "visual": {
+    "type": "takeaway",
+    "text": "Begun in 859, still teaching"
+   }
+  }
+ ],
+ "icons": {},
+ "facts": [
+  {
+   "claim": "Al-Qarawiyyin in Fez, Morocco, was founded as a mosque in 857-859; tradition credits Fatima al-Fihri, a merchant's daughter whose family came from Kairouan in today's Tunisia.",
+   "source_name": "Wikipedia",
+   "source_url": "https://en.wikipedia.org/wiki/University_of_al-Qarawiyyin"
+  },
+  {
+   "claim": "Al-Qarawiyyin became one of the leading centres of learning in the Islamic world, with a library that keeps old manuscripts.",
+   "source_name": "Wikipedia",
+   "source_url": "https://en.wikipedia.org/wiki/University_of_al-Qarawiyyin"
+  },
+  {
+   "claim": "In 1963 al-Qarawiyyin officially became a university by royal decree; more than 1,100 years after 859 it still teaches today.",
+   "source_name": "Wikipedia",
+   "source_url": "https://en.wikipedia.org/wiki/University_of_al-Qarawiyyin"
+  }
+ ],
+ "quran": null,
+ "accent2": "#F59E0B",
+ "end_question": "Would you study here?",
+ "directed": true,
+ "acting": {
+  "cast": [
+   {
+    "id": "m1",
+    "body": "regular",
+    "skin": "tan",
+    "hair": "short",
+    "hair_color": "black",
+    "outfit": "shirt_tie",
+    "top": "beige",
+    "bottom": "brown",
+    "glasses": false,
+    "hat": "none",
+    "who": ""
+   },
+   {
+    "id": "m2",
+    "body": "broad",
+    "skin": "medium",
+    "hair": "short",
+    "hair_color": "grey",
+    "outfit": "jacket",
+    "top": "teal",
+    "bottom": "brown",
+    "glasses": false,
+    "hat": "none",
+    "who": ""
+   },
+   {
+    "id": "w1",
+    "body": "slim",
+    "skin": "brown",
+    "hair": "headscarf",
+    "hair_color": "black",
+    "outfit": "dress",
+    "top": "maroon",
+    "bottom": "brown",
+    "glasses": false,
+    "hat": "none",
+    "who": ""
+   },
+   {
+    "id": "y1",
+    "body": "slim",
+    "skin": "medium",
+    "hair": "short",
+    "hair_color": "dark_brown",
+    "outfit": "tshirt",
+    "top": "white",
+    "bottom": "brown",
+    "glasses": false,
+    "hat": "none",
+    "who": ""
+   },
+   {
+    "id": "w2",
+    "body": "regular",
+    "skin": "tan",
+    "hair": "headscarf",
+    "hair_color": "black",
+    "outfit": "dress",
+    "top": "green",
+    "bottom": "brown",
+    "glasses": false,
+    "hat": "none",
+    "who": ""
+   }
+  ],
+  "scenes": [
+   {
+    "beat": 1,
+    "acts_out": "students walk and read in the old courtyard",
+    "time": "day",
+    "panels": [
+     {
+      "set": "courtyard",
+      "label": "",
+      "actors": [
+       {
+        "id": "m1",
+        "action": "read",
+        "place": "left",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false,
+        "sign": ""
+       },
+       {
+        "id": "w1",
+        "action": "walk",
+        "place": "right",
+        "facing": "left",
+        "enter": "from_right",
+        "exit": "none",
+        "row": "front",
+        "speaks": false,
+        "sign": ""
+       }
+      ],
+      "props": [],
+      "extras": "none",
+      "text": ""
+     }
+    ],
+    "camera": "pan_right"
+   },
+   {
+    "beat": 2,
+    "acts_out": "builders work on the walls in the old town",
+    "time": "day",
+    "panels": [
+     {
+      "set": "medina",
+      "label": "",
+      "actors": [
+       {
+        "id": "m2",
+        "action": "work",
+        "place": "left",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false,
+        "sign": ""
+       },
+       {
+        "id": "y1",
+        "action": "carry",
+        "place": "right",
+        "facing": "left",
+        "enter": "from_right",
+        "exit": "none",
+        "row": "front",
+        "speaks": false,
+        "sign": ""
+       }
+      ],
+      "props": [
+       {
+        "kind": "bricks",
+        "mode": "",
+        "place": "right",
+        "items": [],
+        "trend": "up"
+       }
+      ],
+      "extras": "none",
+      "text": ""
+     }
+    ],
+    "camera": "push_in"
+   },
+   {
+    "beat": 3,
+    "acts_out": "traders carry goods through the town",
+    "time": "day",
+    "panels": [
+     {
+      "set": "medina",
+      "label": "",
+      "actors": [
+       {
+        "id": "m1",
+        "action": "carry",
+        "place": "left",
+        "facing": "right",
+        "enter": "from_left",
+        "exit": "none",
+        "row": "front",
+        "speaks": false,
+        "sign": ""
+       },
+       {
+        "id": "m2",
+        "action": "talk",
+        "place": "right",
+        "facing": "left",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false,
+        "sign": ""
+       }
+      ],
+      "props": [
+       {
+        "kind": "boxes",
+        "mode": "",
+        "place": "center",
+        "items": [],
+        "trend": "up"
+       }
+      ],
+      "extras": "none",
+      "text": ""
+     }
+    ],
+    "camera": "pan_left"
+   },
+   {
+    "beat": 4,
+    "acts_out": "students read and write under the arches",
+    "time": "day",
+    "panels": [
+     {
+      "set": "studyhall",
+      "label": "",
+      "actors": [
+       {
+        "id": "y1",
+        "action": "write",
+        "place": "left",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false,
+        "sign": ""
+       },
+       {
+        "id": "w2",
+        "action": "read",
+        "place": "right",
+        "facing": "left",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false,
+        "sign": ""
+       }
+      ],
+      "props": [],
+      "extras": "none",
+      "text": ""
+     }
+    ],
+    "camera": "push_in"
+   },
+   {
+    "beat": 5,
+    "acts_out": "a teacher explains to a student in the library",
+    "time": "day",
+    "panels": [
+     {
+      "set": "library",
+      "label": "",
+      "actors": [
+       {
+        "id": "m2",
+        "action": "talk",
+        "place": "left",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false,
+        "sign": ""
+       },
+       {
+        "id": "w1",
+        "action": "listen",
+        "place": "right",
+        "facing": "left",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false,
+        "sign": ""
+       }
+      ],
+      "props": [],
+      "extras": "none",
+      "text": ""
+     }
+    ],
+    "camera": "pull_out"
+   },
+   {
+    "beat": 6,
+    "acts_out": "students read together today",
+    "time": "day",
+    "panels": [
+     {
+      "set": "studyhall",
+      "label": "",
+      "actors": [
+       {
+        "id": "w2",
+        "action": "read",
+        "place": "left",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false,
+        "sign": ""
+       },
+       {
+        "id": "y1",
+        "action": "listen",
+        "place": "center",
+        "facing": "right",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false,
+        "sign": ""
+       },
+       {
+        "id": "m1",
+        "action": "read",
+        "place": "right",
+        "facing": "left",
+        "enter": "none",
+        "exit": "none",
+        "row": "front",
+        "speaks": false,
+        "sign": ""
+       }
+      ],
+      "props": [],
+      "extras": "none",
+      "text": ""
+     }
+    ],
+    "camera": "pan_right"
+   }
+  ],
+  "planner": "directed"
+ }
+}

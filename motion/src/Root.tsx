@@ -12,6 +12,7 @@ import { Orbit } from "./Orbit";
 import { WordReveal } from "./WordReveal";
 import { Duel, DuelProps } from "./lab/Duel";
 import { Explain, ExplainProps } from "./lab/Explain";
+import { ActingGallery, GalleryProps } from "./lab/acting/Gallery";
 import { Chant, ChantProps } from "./lab/Chant";
 import { Broll, BrollProps } from "./lab/Broll";
 import { People3D, People3DProps } from "./lab/People3D";
@@ -207,6 +208,16 @@ export const RemotionRoot: React.FC = () => {
             .map((kind, i) => ({ kind, from: i * 60, to: (i + 1) * 60 })),
         } as Launch3DProps}
         calculateMetadata={({ props }) => ({ durationInFrames: Math.max(1, props.frames ?? 30) })}
+      />
+      <Composition
+        id="ActingGallery"
+        component={ActingGallery}
+        fps={FPS}
+        width={1080}
+        height={1920}
+        durationInFrames={120}
+        defaultProps={{ page: 0, frames: 120 } as GalleryProps}
+        calculateMetadata={({ props }) => ({ durationInFrames: Math.max(1, props.frames ?? 120) })}
       />
       <Composition
         id="Explain"

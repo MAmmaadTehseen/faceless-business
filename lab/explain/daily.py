@@ -26,6 +26,7 @@ HERE = Path(__file__).resolve().parent
 LAB = HERE.parent
 sys.path[:0] = [str(LAB / "kit")]
 from llm import BudgetExceeded, Client, StepFailed, validate  # noqa: E402
+import titles  # noqa: E402  (lab/kit/titles.py: one emoji, one niche hashtag, banned-title rule)
 
 sys.path.insert(0, str(HERE))
 import importlib.util  # noqa: E402
@@ -55,12 +56,14 @@ FORMATS = {
     "islamheritage": "History (real events and places with dates: map + timeline), Scholars & Science (a documented scholar and their work: timeline + icon + bignum), Places & Architecture (real sizes and dates: bignum + scale + map), Adab (everyday good manners acted by the two white-line people: people)",
 }
 
-CTA = {"worldinnumbers": "Follow for one world comparison every day.",
-       "howitworksdrawn": "Follow for one everyday thing explained every day.",
-       "hiddenpowers": "Follow for one hidden power every day.",
-       "whereitallbegan": "Follow for one true origin story every day.",
-       "islamheritage": "Follow for one piece of Islamic heritage every day.",
-       "escapevelocity": "Follow for one space fact every day."}
+# Growth sprint A (2026-12-11): the spoken follow line is at most 4 words so the ending loops back into the hook
+# (the old 8-10 word line + 2 s end card left 3-20% of viewers at the end).
+CTA = {"worldinnumbers": "Follow for more comparisons.",
+       "howitworksdrawn": "Follow for more explainers.",
+       "hiddenpowers": "Follow for more powers.",
+       "whereitallbegan": "Follow for more origins.",
+       "islamheritage": "Follow for more heritage.",
+       "escapevelocity": "Follow for more space."}
 
 PART_DOC = """Visual PART types (one per beat; every text short):
 - hook: {"type":"hook","icon":NAME,"badge":"<= 12 chars: the Short's most surprising number from the facts, e.g. '24 bn km'"} (beat 1 only; the head plate already shows hook_title; the badge is a sticker on the picture so frame 0 already shows the number)
@@ -73,7 +76,7 @@ PART_DOC = """Visual PART types (one per beat; every text short):
 - people: {"type":"people","left":POSE,"right":POSE,"label":"<= 30 chars"} POSE one of stand, wave, handshake, talk, listen, give, sit, walk (two plain white-line figures; an everyday scene only)
 - quote: {"type":"quote","text":"<= 160 chars","ref":"named source, <= 40 chars"}
 - verdict: {"type":"verdict","stamp":"MYTH" or "FACT","claim":"<= 60 chars: a popular belief stated plainly; MYTH = the belief is false, FACT = it is true"}
-- takeaway: {"type":"takeaway","text":"<= 60 chars"} (last beat only; stays on screen)
+- takeaway: {"type":"takeaway","text":"<= 60 chars"} (last beat only; stays on screen; it restates only what the narration says: no new contrast, claim or outcome such as "X works, Y rests")
 Icons: every NAME used must appear in "icons" as {"NAME": {"what": "the object to draw", "looks": "its REAL appearance in one line, from the facts (e.g. Sputnik 1: a 58 cm polished metal sphere with four long antennas; the Kaaba: a black cube draped in black cloth with a gold band; Pluto: a beige-grey dwarf planet with a pale heart-shaped plain)", "label": "its short name, <= 18 chars"}}; at most 2 icons. A specific named object/place/body must be drawn as it really looks, never a generic stand-in."""
 
 FACTS_SCHEMA = {"type": "object", "required": ["facts"], "properties": {
@@ -138,7 +141,8 @@ PUBLISHERS = {"wikipedia.org": "Wikipedia", "britannica.com": "Britannica", "nas
               "iucnredlist.org": "IUCN Red List", "royalsociety.org": "Royal Society", "nature.com": "Nature",
               "science.org": "Science", "ons.gov.uk": "ONS", "census.gov": "US Census Bureau", "usgs.gov": "USGS",
               "cia.gov": "CIA World Factbook", "nps.gov": "US National Park Service", "jpl.nasa.gov": "NASA JPL",
-              "loc.gov": "Library of Congress", "smithsonianmag.com": "Smithsonian", "history.com": "History.com"}
+              "loc.gov": "Library of Congress", "smithsonianmag.com": "Smithsonian", "history.com": "History.com", "statcan.gc.ca": "Statistics Canada",
+              "sec.gov": "company filing (SEC)", "space.com": "Space.com", "eurostat.ec.europa.eu": "Eurostat", "bls.gov": "US BLS"}
 
 
 def publisher(url: str) -> str | None:
@@ -199,8 +203,17 @@ def pick_topics(cli, key, text, used, suggestions=(), style_rules: str = "") -> 
              "channel's brief and rules AND are well documented first (you may tighten the wording into a short noun phrase), and "
              "set from_suggestion to the viewer text exactly as given; skip any that do not fit. Other topics: from_suggestion ''."
              ) if sug else ""
+    mode = EB.length_mode(json.loads((HERE / "channels" / key / "channel.json").read_text()))
+    length = "60-90 second story" if mode["story"] else "20-second"
+    angle = (" Prefer topics with a real story: a named person or place, a problem and a surprising twist." if mode["story"] else
+             " Prefer topics with a built-in surprise angle the facts can prove: 'how many X fit in Y', 'X vs Y', "
+             "'what if', 'bigger than', 'the real reason'; avoid news and step-by-step process topics.")
+    if os.environ.get("LAB_ACTING") == "1":   # the cartoon cast is people only (run4 r3: a cat topic with no cat on screen)
+        angle += (" Every sentence will be acted out by a cartoon cast of PEOPLE in everyday sets (office, street, home, "
+                  "kitchen, factory, classroom, library, station, mission control): pick topics whose story people can "
+                  "act out; no topics about animals, insects or images people would have to be shown.")
     got = step_fb(cli, "topic", (
-        f"{text}\n\nPick 5 topics for today's 35-second Short on this channel, best first. Each must be one specific, "
+        f"{text}\n\nPick 5 topics for today's {length} Short on this channel, best first.{angle} Each must be one specific, "
         "surprising, well-documented thing (a named place, object, animal, event, word or person) whose key facts are "
         "settled and easy to check in an encyclopaedia, with at least one concrete number or date. No current news, no "
         "politics, nothing disputed. Prefer what many people search for. Each topic: a short noun phrase (<= 60 chars) + its "
@@ -236,7 +249,10 @@ def get_facts(cli, key, text, topic, strict, objections=None, prev=None) -> dict
     extra = ("\nOn this channel: no hadith at all. If (and only if) one Quran verse is directly and plainly about this "
              "topic's theme, give quran_ref as 'surah:ayah' (a short verse, under 25 words in English); otherwise ''. "
              "Never claim a verse predicted science.") if strict else "\nquran_ref: ''."
-    p = (f"{text}\n\nTopic: {topic['topic']} ({topic['format']}).\nGive 3-5 facts for a 35-second Short. Each fact: one short "
+    story = EB.length_mode(json.loads((HERE / "channels" / key / "channel.json").read_text()))["story"]
+    want = ("Give 5-6 facts for a 60-90 second story Short (who or what, where and when, the problem, what happened, "
+            "the twist or result)" if story else "Give 3-5 facts for a 20-second Short")
+    p = (f"{text}\n\nTopic: {topic['topic']} ({topic['format']}).\n{want}. Each fact: one short "
          "plain sentence with a concrete number, size or date; source_name = a reliable named source (encyclopaedia, "
          "museum, university, official statistics, UNESCO, NASA); source_url = the exact page on that source that states "
          "it (prefer an English Wikipedia or Britannica article URL that really exists). Only settled facts that any "
@@ -259,6 +275,31 @@ def get_facts(cli, key, text, topic, strict, objections=None, prev=None) -> dict
     return cli.json_step("facts", p, FACTS_SCHEMA, max_tokens=3000, check=fcheck)
 
 
+# superlatives and records go stale: "Saturn V is the most powerful rocket NASA ever flew" (SLS passed it in 2022) and
+# "Apollo 13 still holds the distance record" (Artemis II passed it on 6 April 2026) both reached a sample
+SUPERLATIVE = re.compile(r"\b(?:the|world'?s|its|ever|still|is|was)\s+(?:\w+\s+)?(?:most\s+\w+|largest|biggest|smallest|oldest|newest|fastest|slowest|farthest|furthest|"
+                         r"tallest|longest|shortest|deepest|heaviest|hottest|coldest|highest|lowest|strongest|brightest|richest|busiest)\b|"
+                         r"\brecord[- ](?:holder|breaking|high|low)\b|\b(?:holds?|held|set|still)\s+(?:the|a)\s+(?:\w+\s+)?record\b|\bnever been (?:beaten|matched|passed)\b|"
+                         r"\bthan any(?: other)?\b|\bthe only \w+", re.I)
+DATED = re.compile(r"\b(?:1[0-9]|20)\d\d\b")
+
+
+def superlative_errors(d: dict) -> list[str]:
+    """A superlative or record on screen, in the title or spoken needs a year in the same sentence, or it goes."""
+    texts = [(k, d.get(k) or "") for k in ("hook_title", "title")] + [("description", (d.get("description") or "").split("\n\nSources:")[0])]
+    for i, b in enumerate(d.get("beats") or []):
+        v = b.get("visual") or {}
+        texts.append((f"beat {i + 1}", b.get("say", "")))
+        texts += [(f"beat {i + 1} card", f"{v[k]} {v.get('year', '')}") for k in ("text", "label", "claim", "unit") if isinstance(v.get(k), str)]
+    errs = []
+    for where, t in texts:
+        for sent in re.split(r"(?<=[.?!])\s+", t):
+            m = SUPERLATIVE.search(sent)
+            if m and not DATED.search(sent):
+                errs.append(f"{where}: {m.group(0)!r} is a superlative/record with no date; records go stale: give the year it was true, or drop the claim")
+    return errs
+
+
 def check_facts(cli, topic, facts, rules, result) -> list[dict]:
     """Both checkers must agree with every fact. Returns the doubts (empty = all agreed)."""
     lines = []
@@ -277,7 +318,11 @@ def check_facts(cli, topic, facts, rules, result) -> list[dict]:
             "For each numbered fact answer agree=true only if it is correct as stated, settled (no serious dispute) and "
             "fairly attributed to that kind of source (Wikipedia, Britannica and official statistics count as reliable); numbers must "
             "match the established figure (rounding is fine); a claim that mixes two definitions (land vs total area) is wrong. "
-            "If unsure, agree=false. Short note.\n" + superlatives.rule() + " A stale or undated record: agree=false.\n" + "\n".join(lines)), VSCHEMA, max_tokens=5000 if step == "verify2" else 3000)["items"]
+            f"Today is {time.strftime('%d %B %Y', time.gmtime())}. Superlatives and records ('most powerful', 'farthest', 'largest', 'oldest', 'still the "
+            "record', 'the only') go stale: agree=false unless the fact itself gives the date it was true or you are certain it holds today "
+            "(Saturn V is no longer NASA's most powerful rocket: SLS passed it in 2022; Apollo 13 no longer holds the crewed distance record: "
+            "Artemis II passed it on 6 April 2026). "
+            "If unsure, agree=false. Short note.\n" + superlatives.rule() + "\n" + "\n".join(lines)), VSCHEMA, max_tokens=5000 if step == "verify2" else 3000)["items"]
         if sorted(x["n"] for x in items) != list(range(1, len(facts) + 1)):
             raise StepFailed(f"{step} did not check every fact")
         doubts += [{"by": step, "fact": facts[x["n"] - 1]["claim"], "note": x["note"]} for x in items if not x["agree"]]
@@ -348,20 +393,40 @@ def number_errors(d: dict, facts: list[dict], q: dict | None) -> list[str]:
     return bad
 
 
+def length_rules(cfg) -> tuple[dict, str, str]:
+    """(mode, beat-count text, length rule text) for the beats/repair prompts (growth sprint A)."""
+    mode = EB.length_mode(cfg)
+    w0, w1 = mode["words"]
+    s0, s1 = mode["seconds"]
+    if mode["story"]:
+        rule = (f"Total {mode['target']} words (count them; never under {w0} or over {w1}; {s0}-{s1} seconds). Tell it as a "
+                "STORY: open on the surprise, then a person or place and a problem, build tension beat by beat, land the twist "
+                "or result in the second half. Every name, place, date, number and event must come from the checked facts; use "
+                "only connecting words between them, never invented dialogue, motives, feelings or details.")
+        return mode, "10-14", rule
+    rule = (f"Total {mode['target']} words (count them; never under {w0} or over {w1}; {s0}-{s1} seconds). Short and tight: "
+            "one idea, every sentence earns its place.")
+    return mode, "4-6", rule
+
+
 def write_beats(cli, key, cfg, text, topic, facts, q, strict) -> dict:
+    mode, nb, length_rule = length_rules(cfg)
     fl = "\n".join(f"- {f['claim']} [{f['source_name']}]" for f in facts)
     qtxt = (f"\nA checked Quran verse is available: {q['ref']}: \"{q['english']}\". You may use it in ONE quote beat as "
             '{"type":"quote","quran":true,"text":"","ref":""} and say in English what it means (never recite Arabic).') if q else ""
     p = (f"{text}\n\nWrite today's Short about: {topic['topic']} ({topic['format']}).\nChecked facts (use ONLY these facts "
          f"and numbers; nothing else):\n{fl}{qtxt}\n\n{PART_DOC}\nIcons already drawn for this channel (free to reuse by exactly this name): "
          f"{', '.join(sorted(icon_library(key))) or 'none yet'}.\n\n"
-         "Rules: 4-6 beats; each beat = one or two spoken sentences of at most 20 words (a picture held longer looks static) ('say', plain spoken English, numbers as digits) + one "
+         f"Rules: {nb} beats; each beat = one or two spoken sentences of at most 20 words (a picture held longer looks static) ('say', plain spoken English, numbers as digits) + one "
          "visual that shows exactly what is said; every label reads as a complete phrase (e.g. '600 times heavier than a human "
          "heart', never a clipped fragment). Count-up numbers: put the number in a bignum beat that lasts at least 2 sentences "
-         "only if the number is the point. Total 55-70 words (count them; 20-25 seconds); the first 2 seconds carry the whole hook. Beat 1 is the hook: its first "
-         "is ONE sentence only: a question or surprising claim of at most 12 words that names the real subject; visual type hook. "
-         "Keep the payoff for the second half. Vary the visuals (no type more than twice, except people on manners topics). "
+         "only if the number is the point. " + length_rule + " The first 1.5 seconds carry the whole hook. Beat 1 is the hook: it "
+         "is ONE sentence only: a question or surprising claim of at most 10 words that names the real subject and starts with "
+         "the surprise itself (no warm-up like 'Did you know' or 'Here is'); visual type hook. "
+         f"Keep the payoff for the second half. Vary the visuals (no type more than {3 if mode['story'] else 2} times, except people on manners topics). "
          f"The last beat: visual takeaway (one line that sums it up) and its say ends with exactly this sentence: '{CTA[key]}' "
+         "LOOP: the Short replays straight from the end into beat 1, so the last beat's line BEFORE that follow sentence "
+         "should lead naturally back into the opening question; the follow sentence itself always comes last, word for word. "
          "Write like a top science communicator: every sentence adds a fact, a comparison a viewer can picture, or the "
          "payoff. No filler ('here is the number', 'let's see', 'we will use', 'in this video'). Two quantities = one "
          "compare or scale beat, not two bignum beats. Use the exact metric names from the facts (if a fact says 'total area', "
@@ -373,9 +438,9 @@ def write_beats(cli, key, cfg, text, topic, facts, q, strict) -> dict:
          + "; ".join(f"{h['name']}: {h['template']}" for h in humanize.hook_formulas()) + ". "
          "end_question: one short question (<= 8 words, ending with '?') that invites a comment about THIS Short, shown "
          "on the end card (e.g. 'Which number surprised you most?'). "
-         "hook_title: the question on screen, <= 34 characters, names the subject. title: YouTube title <= 90 chars, the "
-         "searchable subject first, no clickbait, no emoji. description: 1-3 plain sentences. hashtags: #shorts plus 3-6 "
-         "relevant ones. accent2: a hex colour for the second option that contrasts with the channel colour "
+         "hook_title: the big on-screen question or claim shown from the very first frame, <= 34 characters, names the "
+         "subject, surprise first" + (", no digits (a number is never shown before it is said)" if os.environ.get("LAB_ACTING") == "1" else "") + ". " + titles.prompt_rules(key) + " description: 1-3 plain sentences, the searchable subject "
+         "in the first one. hashtags: #shorts plus 3-6 relevant ones. accent2: a hex colour for the second option that contrasts with the channel colour "
          f"rgb{tuple(cfg['style']['accent'])} on a dark background.")
     if strict:
         p += ("\nThis channel's rules are strict (see above): respectful, no rulings, no sects, no politics, never a prophet or "
@@ -422,9 +487,28 @@ def metric_errors(o: dict, facts: list[dict]) -> list[str]:
     return errs
 
 
+def place_cta(o: dict, key: str) -> None:
+    """In place, free: the exact follow line is the last thing said. Models asked for a loop line kept putting it after
+    the follow line (sample run 48700041957: every channel failed 'must end with Follow for'), so any 'Follow ...'
+    sentence is removed wherever it is and CTA[key] is appended to the last beat."""
+    beats = o.get("beats") or []
+    if not beats or not isinstance(beats[-1].get("say"), str):
+        return
+    # humanize.fix() deletes the stock closer "follow for more" and leaves the tail ("space."): run4 r2 said
+    # "...and it flew. space. Follow for more space." on every channel, so a lone tail sentence goes too
+    tail = CTA[key].lower().removeprefix("follow for more").strip(" .")
+    for b in beats:
+        if isinstance(b.get("say"), str):
+            sents = [x for x in re.split(r"(?<=[.?!])\s+", b["say"].strip())
+                     if x and not re.match(r"(?i)follow\b", x) and x.lower().strip(" .!?") != tail]
+            b["say"] = " ".join(sents)
+    beats[-1]["say"] = (beats[-1]["say"] + " " + CTA[key]).strip()
+
+
 def beats_check(key, cfg, facts, q, icon_names=None):
     def check(o):
         humanize.clean_data(o)   # free fixes first (em dashes, invisible characters, stock words)
+        place_cta(o, key)
         d = {**o, "id": "check", "channel": key, "quran": q}
         d["icons"] = {k: {"shapes": [{"t": "circle", "cx": 100, "cy": 100, "r": 80, "fill": "#FFFFFF"}]} for k in (o.get("icons") or {})}
         errs = EB.layout_errors(d, cfg)
@@ -439,12 +523,14 @@ def beats_check(key, cfg, facts, q, icon_names=None):
             errs.append("at most 2 icons")
         if len(o.get("title", "")) > 90:
             errs.append("title over 90 characters")
+        errs += titles.title_errors(o.get("title", ""), key)
         if not (o.get("hashtags") and o["hashtags"][0].lower() == "#shorts"):
             errs.append("hashtags must start with #shorts")
         if o.get("accent2") and not re.fullmatch(r"#[0-9A-Fa-f]{6}", o["accent2"]):
             errs.append("accent2 must be #RRGGBB")
         errs += metric_errors(o, facts)
         errs += xsup.errors(o)
+        errs += superlative_errors(o)
         if key == "worldinnumbers":
             for i, b in enumerate(o.get("beats") or []):
                 v = b.get("visual") or {}
@@ -591,7 +677,7 @@ def judge(cli, out, d, facts, rules) -> dict:
         "something different from what is said or misleads (wrong country highlighted, bars in the wrong order of size); "
         "numbers that contradict each other or the facts; broken or empty frames; anything breaking the channel rules above. "
         "Empty list if none. Do not list taste. notes: at most 80 words."), JUDGE, images=[out / "sheet_judge.jpg", out / "frame0_judge.jpg"],
-        max_tokens=1500)
+        max_tokens=4000)   # the free judge hit 1500 on 2 of 6 samples (run4 r3)
 
 
 def run(a) -> dict:
@@ -606,18 +692,25 @@ def run(a) -> dict:
     import suggest   # lab/kit/suggest.py: viewer ideas from comments (skipped quietly without Supabase env)
     sug = [] if a.topic else suggest.new_topics(key)
     res["suggestions_offered"] = len(sug)
-    topics = [{"topic": a.topic, "format": "any"}] if a.topic else []
-    # AI-picture style: the topic must be something the image model draws truthfully. (When merging with the style mix,
-    # call pick_style BEFORE this line and pass its style here.)
-    if (getattr(a, "style", "") or os.environ.get("LAB_STYLE", "")) == "pictures" and not topics:
-        got = drawable_topics(cli, key, out, used, sug)
-        topics, res["drawable_tests"] = got["topics"], got["tests"]
-        if not topics:      # nothing drawable today: the classic look can explain any topic
+    def topic_list():
+        if a.topic:   # a forced topic gets two tries (the free fact checks are not deterministic), then picked topics
+            for _ in range(int(os.environ.get("LAB_TOPIC_TRIES", "2"))):
+                yield {"topic": a.topic, "format": "any"}
+            if os.environ.get("LAB_TOPIC_FALLBACK") != "1":
+                return
+        excl = used + [a.topic.lower()] if a.topic else used
+        # AI-picture style: the topic must be something the image model draws truthfully
+        if (getattr(a, "style", "") or os.environ.get("LAB_STYLE", "")) == "pictures":
+            got = drawable_topics(cli, key, out, excl, sug)
+            res["drawable_tests"] = got["tests"]
+            if got["topics"]:
+                yield from got["topics"][:3]
+                return
             print("pictures: no drawable topic today, using the classic style", flush=True)
             res["style_fallback_reason"] = "no topic passed the drawability test"
             a.style = os.environ["LAB_STYLE"] = "classic"
-    topics = topics or pick_topics(cli, key, text, used, sug)
-    for topic in topics[:3]:
+        yield from pick_topics(cli, key, text, excl, sug)[:3]
+    for topic in topic_list():
         try:
             facts, q = facts_for(cli, key, text, topic, strict, res)
             beats = write_beats(cli, key, cfg, text, topic, facts, q, strict)
@@ -653,6 +746,7 @@ def run(a) -> dict:
          "hook_title": beats["hook_title"], "beats": beats["beats"], "icons": icons, "facts": facts, "quran": q,
          "accent2": beats.get("accent2") or "#F5F7FA", "end_question": humanize.fix(beats.get("end_question") or "")}
     humanize.clean_data(d)
+    place_cta(d, key)   # clean_data may touch the closing line; the exact follow line is always the last thing said
     d["description"] = humanize.fix(d["description"])
     errs = EB.layout_errors(d, cfg)
     if errs:
@@ -668,6 +762,7 @@ def run(a) -> dict:
         res["first_try"] = {k: res[k] for k in ("judge", "checks_pass", "checks_failed")}
         fixed = repair(cli, key, cfg, text, d, facts, q, res)
         humanize.clean_data(fixed)
+        place_cta(fixed, key)
         d.update({k: fixed[k] for k in ("hook_title", "beats") if k in fixed})
         d["title"] = fixed.get("title", d["title"])[:90]
         if fixed.get("description"):
@@ -678,6 +773,31 @@ def run(a) -> dict:
         (HERE / f"{did}.json").write_text(json.dumps(d, indent=1, ensure_ascii=False))
         res["repaired"] = True
         build_and_judge(cli, out, d, facts, rules, res)
+    return res
+
+
+def run_data(a) -> dict:
+    """A Short from a committed data file (lab/explain/<id>.json): the facts go through both checkers again, every number,
+    superlative and layout rule runs, then build, automatic checks and the judge. No repair, nothing written by a model."""
+    d = json.loads((HERE / f"{a.id}.json").read_text())
+    key = d["channel"]
+    cfg, _ = brief(key)
+    out = LAB / "out" / f"explain-{a.id}"
+    cli = Client(out, max_usd=a.max_usd)
+    res: dict = {"id": a.id, "channel": key, "topic": d["topic"], "started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+    rules = "Channel rules:\n" + (HERE / "channels" / key / "beliefs.md").read_text()
+    facts = [{**f, "_page": fetch_text(f["source_url"])} for f in d["facts"]]
+    res["sources_loaded"] = {f["source_url"]: f["_page"] is not None for f in facts}
+    try:
+        res["fact_doubts"] = check_facts(cli, {"topic": d["topic"]}, facts, rules, res)
+    except StepFailed as e:
+        res["fact_doubts"] = [{"by": "checker", "note": str(e)[:300]}]
+    facts = d["facts"]
+    errs = number_errors(d, facts, d.get("quran")) + superlative_errors(d) + titles.title_errors(d["title"], key) + EB.layout_errors(d, cfg)
+    if errs:
+        raise StepFailed(f"data file: {errs[:8]}")
+    build_and_judge(cli, out, d, facts, rules, res)
+    res["pass"] = bool(res["pass"] and not res["fact_doubts"])
     return res
 
 
@@ -718,6 +838,12 @@ def verify_places(d: dict, res: dict) -> None:
 
 def build_and_judge(cli, out, d, facts, rules, res) -> None:
     verify_places(d, res)
+    if d.get("directed") and d.get("acting"):   # a hand-directed plan in the data file is kept
+        res["acting_planner"] = "directed"
+    elif os.environ.get("LAB_ACTING") == "1":   # acting scenes (lab/explain/acting.py): free LunaRoute planner, off by default
+        import acting
+        d["acting"] = acting.plan(d, out, max_usd=cli.max_usd)
+        res["acting_planner"] = d["acting"].get("planner")
     (HERE / f"{d['id']}.json").write_text(json.dumps(d, indent=1, ensure_ascii=False))
     t0 = time.time()
     p = subprocess.run([sys.executable, str(HERE / "build.py"), d["id"], "all"], capture_output=True, text=True)
@@ -741,18 +867,21 @@ def repair(cli, key, cfg, text, d, facts, q, res) -> dict:
         probs.append(f"judge score {res['judge']['score']} < 75; notes: {res['judge'].get('notes', '')[:900]}")
     probs += [f"automatic check failed: {k} = {v}" for k, v in (res.get("checks_failed") or {}).items()]
     fl = "\n".join(f"- {f['claim']} [{f['source_name']}]" for f in facts)
+    mode, nb, length_rule = length_rules(cfg)
     p = (f"{text}\n\nThis Short was rejected before publishing. Fix every problem below by changing the data: retitle, "
          "rewrite or re-order beats, swap a visual for a better PART, shorten text. Keep what works. Use ONLY the checked facts "
          f"and their exact metrics.\nChecked facts:\n{fl}\n\nProblems:\n- " + "\n- ".join(probs) +
-         f"\n\n{PART_DOC}\nOnly these icons exist (no new ones): {sorted(d['icons'])}.\nSame rules as before: 4-6 beats, beat 1 is "
-         f"one sentence (<= 12 words) with visual hook, last beat takeaway ending with exactly '{CTA[key]}', 55-70 words.\n"
+         f"\n\n{PART_DOC}\nOnly these icons exist (no new ones): {sorted(d['icons'])}.\nSame rules as before: {nb} beats, beat 1 is "
+         f"one sentence (<= 10 words) with visual hook, last beat takeaway ending with exactly '{CTA[key]}'. {length_rule} "
+         + titles.prompt_rules(key) + "\n"
          "Current data:\n" + json.dumps(cur, ensure_ascii=False))
     return cli.json_step("repair", p, BEATS_SCHEMA, max_tokens=7000, check=beats_check(key, cfg, facts, q, set(d["icons"])))
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--channel", required=True)
+    ap.add_argument("--channel", default="")
+    ap.add_argument("--data", action="store_true", help="build the committed data file lab/explain/<id>.json instead of writing a new script")
     ap.add_argument("--id", required=True)
     ap.add_argument("--max-usd", type=float, default=0.60)
     ap.add_argument("--topic", default="")
@@ -763,7 +892,10 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     t0 = time.time()
     try:
-        res = run(a)
+        if not a.data and a.channel not in FORMATS:
+            raise StepFailed(f"unknown channel {a.channel!r}")
+        res = run_data(a) if a.data else run(a)
+        a.channel = a.channel or res["channel"]
     except (BudgetExceeded, StepFailed, Exception) as e:  # fail loudly, but always write result.json
         res = {"id": a.id, "channel": a.channel, "pass": False, "error": f"{type(e).__name__}: {e}",
                "trace": traceback.format_exc()[-2000:]}

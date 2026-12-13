@@ -131,8 +131,11 @@ class Client:
         if not key:
             raise StepFailed(f"{prov} key missing from environment for step {step!r}")
         body = {"model": model, "max_tokens": max_tokens, "messages": [{"role": "user", "content": content}]}
-        if step in self.cfg.get("thinking_disabled", []) or (
-                prov == "lunaroute" and os.environ.get(f"LAB_STEP_{step.upper()}")):
+        # LAB_NO_THINKING (comma list) and LAB_STEP_<STEP> reroutes only affect LunaRoute calls: free sample runs
+        # reroute Anthropic steps to GLM, which otherwise thinks itself to max_tokens.
+        extra = [s.strip() for s in os.environ.get("LAB_NO_THINKING", "").split(",") if s.strip()]
+        if step in self.cfg.get("thinking_disabled", []) or (prov == "lunaroute" and (
+                step in extra or os.environ.get(f"LAB_STEP_{step.upper()}"))):
             body["thinking"] = {"type": "disabled"}
         req = urllib.request.Request(base.rstrip("/") + "/v1/messages", json.dumps(body).encode(), {
             "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json",
@@ -206,10 +209,15 @@ class Client:
         errs = self._errors(text, schema, check)
         if not errs:
             return extract_json(text)
-        repair = (full + "\n\nYour previous reply was:\n" + text[:6000] + "\n\nIt failed validation:\n- " +
-                  "\n- ".join(errs[:20]) + "\nReturn the corrected JSON object only.")
-        text = self.call(step, repair, images, max_tokens, attempt="repair")
-        errs = self._errors(text, schema, check)
+        # LAB_REPAIRS (default 1): free LunaRoute samples allow more repairs; a near-miss word count otherwise
+        # throws away a whole fact-checked topic (explain-acting run4 r2: 67 words for a 45-65 limit)
+        for _ in range(max(1, int(os.environ.get("LAB_REPAIRS", "1") or 1))):
+            repair = (full + "\n\nYour previous reply was:\n" + text[:6000] + "\n\nIt failed validation:\n- " +
+                      "\n- ".join(errs[:20]) + "\nReturn the corrected JSON object only.")
+            text = self.call(step, repair, images, max_tokens, attempt="repair")
+            errs = self._errors(text, schema, check)
+            if not errs:
+                break
         if errs:
             raise StepFailed(f"step {step}: invalid after one repair: {errs[:5]}")
         return extract_json(text)
