@@ -58,6 +58,10 @@ SUBJECTS: dict[str, list[tuple[str, str]]] = {
         ("Where the toilet's S-bend began: Alexander Cumming's 1775 patent for the water-filled S-shaped trap",
          r"cumming|1775|s-bend|s-trap|s-shaped"),
     ],
+    "islamheritage": [   # a machine and its buildings only: no people, no religious figures (lab/explain3d/plan.py ONLY_TOPICS)
+        ("How a noria (giant wooden water wheel) of Hama, built in 1361, used only the river's current to lift water into an aqueduct "
+         "for a mosque and gardens", r"noria|water ?wheel"),
+    ],
     "worldinnumbers": [
         ("How much of Earth's water can we drink? All of Earth's water pictured as one hundred glasses: salt, frozen and underground",
          r"earth'?s water|100 glasses|hundred glasses"),

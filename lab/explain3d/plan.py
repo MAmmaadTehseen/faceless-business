@@ -26,7 +26,9 @@ HERE = Path(__file__).resolve().parent
 LAB = HERE.parent
 sys.path[:0] = [str(LAB / "kit")]
 
-REFUSED_CHANNELS = {"islamheritage"}          # strict visual rules: never in 3D
+# Islam Heritage (strict visual rules, owner 2026-12-13): only scenes of machines and buildings made for it, never a person,
+# a face or a religious figure; any script that names one is refused below.
+ONLY_TOPICS = {"islamheritage": "noria_"}
 NEVER = re.compile(r"\b(prophets?|companions?|qur'?an|allah|muhammad|hadith)\b", re.I)
 
 
@@ -41,6 +43,7 @@ def _r(x: str) -> re.Pattern:
 APOLLO = r"\b(apollo (?:8|10|11|12|14|15|16|17|eight|ten|eleven|twelve)|saturn v)\b"
 BEE = r"\b(honey ?bees?|bees?)\b"
 TRAP = r"\b(toilet|s-bend|s-trap|s-shaped trap|drain trap|sewer gas)\b"
+NORIA = r"\b(norias?)\b"
 WATER = r"\b(earth'?s water|world'?s water|fresh ?water|water on earth)\b"
 # name: shot + topic (regex on the whole script; "" = any) + covers (regex on the beat) + shows (for the model) + role
 #   open = may play under the opening question, close = may play under the follow line, beat2 = needs at least this second
@@ -84,6 +87,16 @@ CATALOGUE: dict[str, dict] = {
     "water_fresh": {"set": "waterworld", "thing": ["water", "fresh"], "topic": WATER + r"(?=[\s\S]*glasses)", "covers": r"\btwo\b", "also": r"\b(ice|frozen|glaciers?)\b", "shows": "the three fresh glasses close up; two of them freeze", "rank": 5, "label": "3"},
     "water_ground": {"set": "waterworld", "thing": ["water", "ground"], "topic": WATER, "covers": r"\b(underground|groundwater|aquifers?)\b", "shows": "one glass, not full, drains into a block of earth and fills the rock below", "rank": 5},
     "water_tray": {"set": "waterworld", "thing": ["water", "wide"], "topic": WATER + r"(?=[\s\S]*glasses)", "covers": r"\bglasses\b", "shows": "the tray of a hundred glasses, full", "rank": 0, "close": 1},
+    # ---- a river wheel (the norias of Hama; timber, stone, water, a mosque as a building; no people)
+    "noria_wheel": {"set": "noriaRiver", "thing": ["noria", "wheel"], "topic": NORIA, "covers": r"\b(norias?|wheels?|rivers?|lift\w*|climb\w*|uphill)\b", "shows": "a huge wooden water wheel turns in a river beside a stone aqueduct, blue water riding up in its rim", "rank": 1, "open": 1},
+    "noria_build": {"set": "noriaRiver", "thing": ["noria", "build"], "topic": NORIA, "covers": r"\b(built|builders?|1361|1453|wooden|wood|carpenters?|timber)\b", "shows": "beams, rims and boxes fly together and become the wheel, which starts to turn", "rank": 5, "label": "1361"},
+    "noria_size": {"set": "noriaRiver", "thing": ["noria", "size"], "topic": NORIA, "covers": r"\b(21|twenty-one|metres|meters|diameter)\b", "shows": "a measuring line grows up beside the whole wheel", "rank": 5, "label": "21 metres"},
+    "noria_push": {"set": "noriaRiver", "thing": ["noria", "push"], "topic": NORIA, "covers": r"\b(currents?|push\w*|flow(?:s|ing)?|paddles?)\b", "shows": "close on the water: the river's current pushes the wooden paddles round", "rank": 4},
+    "noria_scoop": {"set": "noriaRiver", "thing": ["noria", "scoop"], "topic": NORIA, "covers": r"\b(scoop\w*|fill\w*|dip\w*|carr(?:y|ies) (?:the )?water|rise|up)\b", "shows": "the rim's boxes dip under, fill with water and ride up", "rank": 4},
+    "noria_boxes": {"set": "noriaRiver", "thing": ["noria", "boxes"], "topic": NORIA, "covers": r"\b(120|hundred and twenty|one hundred twenty)\b", "shows": "the 120 boxes in the rim light up one after the other", "rank": 5, "label": "120"},
+    "noria_pour": {"set": "noriaRiver", "thing": ["noria", "pour"], "topic": NORIA, "covers": r"\b(pour\w*|empt\w*|spill\w*|tip\w*|top)\b", "shows": "at the top the full boxes tip out into the aqueduct", "rank": 6},
+    "noria_aqueduct": {"set": "noriaRiver", "thing": ["noria", "aqueduct"], "topic": NORIA, "covers": r"\b(aqueducts?|gardens?|mosques?|arches)\b", "shows": "the water runs along the arches to a mosque and its gardens, and the plants grow green", "rank": 5},
+    "noria_wide": {"set": "noriaRiver", "thing": ["noria", "wide"], "topic": NORIA, "covers": r"\b(norias?)\b", "shows": "the whole wheel turning by the river, calm closing view", "rank": 0, "close": 1},
 }
 CHANNEL_TOPIC = {"escapevelocity": "space", "hiddenpowers": "nature", "howitworksdrawn": "machines", "worldinnumbers": "amounts"}
 
@@ -177,8 +190,11 @@ def suits_3d(script: dict, channel: str) -> tuple[bool, str]:
     """Free, code-only: is every beat actable? Use it when picking a style for a topic (no model call)."""
     beats = script["narration"]
     whole = " ".join(beats) + " " + script.get("title", "")
-    if channel in REFUSED_CHANNELS or NEVER.search(whole):
+    if NEVER.search(whole):
         return False, "never in 3D (Islamic content has its own strict visual rules)"
+    only = ONLY_TOPICS.get(channel)
+    if only and {k.startswith(only) for k in CATALOGUE if on_topic(k, whole)} != {True}:
+        return False, "this channel only uses the 3D scenes made for it (strict visual rules)"
     if not any(on_topic(k, whole) for k in CATALOGUE):
         return False, "no 3D scenes for this subject"
     for i, b in enumerate(beats):

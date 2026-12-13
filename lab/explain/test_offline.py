@@ -283,7 +283,7 @@ eff = SP.effective_weights("worldinnumbers", W, ["cartoon"])
 assert eff == {"cartoon": 0.3, "classic": 0.7}, eff
 # Islam Heritage never gets a style that draws people, even when forced
 assert {SP.pick("islamheritage", dd, sl, weights=W, live=ALL, use_settings=False, force="auto")["style"]
-        for dd in days for sl in SP.SLOTS} == {"classic"}
+        for dd in days for sl in SP.SLOTS} <= {"classic", "3d"}
 assert SP.pick("islamheritage", days[0], "am", live=ALL, use_settings=False, force="cartoon")["style"] == "classic"
 assert SP.pick("worldinnumbers", days[0], "am", live=ALL, use_settings=False, force="pictures")["style"] == "pictures"
 print("style mix ok")
@@ -294,11 +294,12 @@ _s3 = json.loads((HERE.parent / "explain3d" / "scripts.json").read_text())
 for _ch in T3.SUBJECTS:
     assert T3.topics(_ch, []), _ch
     assert T3.beat_rules(_ch, T3.topics(_ch, [])[0]["topic"]), _ch
-    if _ch in ("escapevelocity", "hiddenpowers", "howitworksdrawn", "worldinnumbers"):   # the checked 3D sample scripts
+    if _ch in ("escapevelocity", "hiddenpowers", "howitworksdrawn", "worldinnumbers", "islamheritage"):   # the checked 3D sample scripts
         assert T3.suits([{"say": x} for x in _s3[_ch]["narration"]], _s3[_ch]["title"], _ch)[0], _ch
 assert not T3.suits([{"say": "Who built the first university?"}, {"say": "Follow for more heritage."}], "x", "islamheritage")[0]
 assert T3.topics("escapevelocity", ["apollo 8: the first crew to circle the moon"])[0]["topic"].startswith("Apollo 10")
-assert T3.topics("islamheritage", []) == []
+assert "noria" in T3.topics("islamheritage", [])[0]["topic"]
+assert not T3.suits([{"say": "A saint flew to Apollo 8."}, {"say": "The noria turned."}, {"say": "Follow."}], "x", "islamheritage")[0]   # only its own scenes
 _kv = {k: json.loads((HERE / "channels" / k / "channel.json").read_text())["voice"]["kokoro"] for k in DY.FORMATS}
 assert len(set(_kv.values())) == len(_kv), _kv   # every channel has its own Kokoro fallback voice
 print("go-live style tests ok")

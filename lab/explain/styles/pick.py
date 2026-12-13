@@ -37,7 +37,8 @@ STYLES = ("classic", "3d", "cartoon", "pictures")
 DEFAULT_WEIGHTS = {"3d": 0.5, "cartoon": 0.3, "pictures": 0.2}
 DEFAULT_LIVE = ("classic",)
 # Styles that draw people/characters. Islam Heritage (no_people) never gets these: no prophets, companions or faces.
-DRAWS_PEOPLE = {"3d", "cartoon", "pictures"}
+# 3d has no human characters at all, and plan.py ONLY_TOPICS limits this channel to its own machine/building scenes.
+DRAWS_PEOPLE = {"cartoon", "pictures"}
 SLOTS = ("am", "pm", "eve")
 EPOCH = dt.date(2026, 1, 1)
 UNITS = 20   # weights are rounded to 5 % steps; the cycle is at most 20 slots long

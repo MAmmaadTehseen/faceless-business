@@ -1,0 +1,39 @@
+name: golive-stills
+# One real 3D frame per second of a checked sample script (lab/explain3d/scripts.json): a fast look at new scenes.
+# No model calls, no secrets, nothing posted. Driven by pushing lab/explain3d/stills.json ({"channels": [...]}).
+on:
+  push:
+    branches: [claude/golive-styles]
+    paths: [lab/explain3d/stills.json]
+permissions: { contents: read }
+jobs:
+  stills:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env: { EXPLAIN_VOICE: kokoro }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm, cache-dependency-path: motion/package-lock.json }
+      - run: for i in 1 2 3 4; do sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg espeak-ng fonts-dejavu-core && break; sleep 20; done
+      - run: |
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q kokoro misaki soundfile numpy scipy pillow num2words
+      - run: cd motion && npm ci && npx remotion browser ensure && npx tsc --noEmit -p .
+      - run: |
+          for CH in $(python3 -c "import json;print(' '.join(json.load(open('lab/explain3d/stills.json'))['channels']))"); do
+            O=out/$CH; mkdir -p $O
+            python lab/explain3d/make.py prep --channel $CH --out $O --no-llm
+            python lab/explain3d/fetch.py --only "$(python3 -c "import json;n=json.load(open('$O/props.json'))['needs'];print(','.join(n['models']+n['tex']+n['hdr']) or 'none')")"
+            python lab/explain3d/make.py stills --channel $CH --out $O
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stills-${{ github.run_id }}
+          retention-days: 5
+          path: |
+            out/*/*.jpg
+            out/*/report.json

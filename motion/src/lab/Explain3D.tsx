@@ -20,6 +20,7 @@ import { MORE_CAM, MORE_SETS, MORE_THINGS } from "./explain3d/more";
 import { Dance, Flight, MeadowSky, danceCam, flightCam, meadow } from "./explain3d/nature";
 import { Trap, cutaway, trapCam } from "./explain3d/machine";
 import { Water, waterCam, waterSet } from "./explain3d/water";
+import { Noria, noriaCam, noriaRiver } from "./explain3d/noria";
 import { Lib, Needs, SETS, SetDef, ThingP, useLib } from "./explain3d/lib";
 
 type Thing = { kind: string; mode?: string; text?: string };
@@ -33,11 +34,11 @@ export type Explain3DProps = {
   needs: Needs; rs?: number;
 };
 
-const THINGS: Record<string, React.FC<ThingP>> = { dance: Dance, flight: Flight, trap: Trap, water: Water, ...MORE_THINGS };
-const ALL_SETS: Record<string, (L: Lib, mode: string) => SetDef> = { ...SETS, ...MORE_SETS, meadow, cutaway, waterworld: waterSet };
+const THINGS: Record<string, React.FC<ThingP>> = { dance: Dance, flight: Flight, trap: Trap, water: Water, noria: Noria, ...MORE_THINGS };
+const ALL_SETS: Record<string, (L: Lib, mode: string) => SetDef> = { ...SETS, ...MORE_SETS, meadow, cutaway, waterworld: waterSet, noriaRiver };
 // objects that direct their own camera (the picture is the explanation); every other object uses the planner's move
 const THING_CAMFN: Record<string, (t: number, D: number, mode: string, seed: number) => CamOut> = {
-  dance: danceCam, flight: flightCam, trap: trapCam, water: waterCam,
+  dance: danceCam, flight: flightCam, trap: trapCam, water: waterCam, noria: noriaCam,
 };
 
 const Exposure: React.FC<{ v: number; tone: "agx" | "neutral" }> = ({ v, tone }) => {
@@ -74,7 +75,8 @@ const StageShot: React.FC<{ L: Lib; s: E3Shot; f: number; accent: string }> = ({
     c = camAt(spec, t / D, vt, s.from);
   }
   const T = thing ? THINGS[thing.kind] : null;
-  const outdoor = s.set === "meadow";
+  const noria = s.set === "noriaRiver";
+  const outdoor = s.set === "meadow" || noria;
   return (
     <>
       <Exposure v={set.exposure} tone={set.tone ?? "agx"} />

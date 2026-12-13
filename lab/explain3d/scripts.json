@@ -126,24 +126,31 @@
   ]
  },
  "islamheritage": {
-  "id": "islamheritage-3d1-elephant-clock",
-  "title": "Al-Jazari's Elephant Clock: Telling Time With Water in 1206",
-  "hook": "A clock that ran on water?",
+  "id": "noria-of-hama",
+  "title": "How a Wooden Wheel of 1361 Lifted a River's Water",
+  "hook": "How did this noria lift water?",
   "narration": [
-   "How could a clock described in 1206 run on water?",
-   "The engineer al-Jazari drew this elephant clock in his book of ingenious machines.",
-   "Inside the elephant, a bowl with a small hole floats in a tank of water.",
-   "It takes half an hour to fill and sink, and then it releases a ball into a serpent's mouth.",
-   "Follow for more Islamic heritage."
+   "How did this noria lift water with no engine?",
+   "Builders in Hama, Syria, finished this wooden wheel in 1361.",
+   "It is 21 metres across.",
+   "The river's current pushes its paddles round.",
+   "In the rim, 120 boxes dip under, fill and ride up.",
+   "At the top, they pour into an aqueduct.",
+   "The water ran along arches to a mosque and gardens.",
+   "Follow for more heritage."
   ],
   "facts": [
    {
-    "claim": "Al-Jazari's manuscript The Book of Knowledge of Ingenious Mechanical Devices (1206) describes and illustrates the elephant clock.",
-    "source": "https://en.wikipedia.org/wiki/Elephant_clock"
+    "claim": "The Noria al-Muhammadiyya in Hama, Syria, was built in 1361 (inscription on its aqueduct), is 21 metres in diameter and has 120 water boxes in its rim.",
+    "source": "https://en.wikipedia.org/wiki/Norias_of_Hama"
    },
    {
-    "claim": "Inside the elephant a deep bowl with a small hole floats in water; it takes half an hour to fill and sink, and its string releases a ball that drops into the mouth of a serpent.",
-    "source": "https://en.wikipedia.org/wiki/Elephant_clock"
+    "claim": "The wheels are undershot: the river pushes the paddles; boxes fill under water and empty at the top into an aqueduct on stone arches.",
+    "source": "https://en.wikipedia.org/wiki/Norias_of_Hama"
+   },
+   {
+    "claim": "It supplied the Great Mosque of Hama and also a bath-house, fountains, houses and gardens.",
+    "source": "https://en.wikipedia.org/wiki/Norias_of_Hama"
    }
   ]
  }
