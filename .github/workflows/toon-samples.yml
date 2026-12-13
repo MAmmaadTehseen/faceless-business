@@ -54,8 +54,8 @@ jobs:
           retention-days: 30
           path: lab/out/toonkit/
   look3d:
-    # "[3d]" in the commit message: render saved/hand-written episodes in 3D (no model calls) to check the look
-    if: contains(github.event.head_commit.message, '[3d]')
+    # "[look]" in the commit message: render saved/hand-written episodes (no model calls) to check the look
+    if: contains(github.event.head_commit.message, '[look]')
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy:
@@ -67,7 +67,7 @@ jobs:
           - { series: pets, fixture: pets_sausage }
     env:
       PYTHON_DOTENV_DISABLED: "1"
-      TOON_3D: "1"
+      TOON_3D: "0"   # owner 2026-12-13: the cartoons are 2D; "1" = the parked 3D renderer
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -88,6 +88,7 @@ jobs:
       - uses: actions/cache@v4
         with: { path: motion/public/toon3d, key: "toon3d-${{ hashFiles('lab/toon/assets3d.json') }}" }
       - name: Set dressing (Poly Haven CC0 models + textures, md5-checked)
+        if: env.TOON_3D == '1'
         run: python lab/toon/assets3d.py fetch || echo "::warning::set dressing missing (primitive sets)"
       - name: Instruments + sound kit
         env:
@@ -98,7 +99,7 @@ jobs:
           if [ -n "$TOON_KIT_RUN" ]; then
             gh run download "$TOON_KIT_RUN" -n toon-kits -D lab/out/toonkit && echo "TOON_KIT=$PWD/lab/out/toonkit" >> $GITHUB_ENV || echo "::warning::sound kit missing"
           fi
-      - name: Render in 3D
+      - name: Render
         run: |
           set +e
           o=lab/out/toon-3d-${{ matrix.fixture }}
@@ -148,7 +149,7 @@ jobs:
       LAB_STEP_TOON_REPAIR: lunaroute:glm-5.3
       LAB_STEP_TOON_JUDGE: lunaroute:glm-5.3-vision
       LAB_NO_THINKING: toon_story_fb,toon_repair,toon_judge
-      TOON_3D: "1"   # owner 2026-12-11: the cartoon moves to 3D (motion/src/lab/Toon3D.tsx)
+      TOON_3D: "0"   # owner 2026-12-13: the cartoons are 2D (motion/src/lab/Toon.tsx); "1" = the parked 3D renderer
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -178,6 +179,7 @@ jobs:
       - uses: actions/cache@v4
         with: { path: motion/public/toon3d, key: "toon3d-${{ hashFiles('lab/toon/assets3d.json') }}" }
       - name: Set dressing (Poly Haven CC0 models + textures, md5-checked)
+        if: env.TOON_3D == '1'
         run: python lab/toon/assets3d.py fetch || echo "::warning::set dressing missing (primitive sets)"
       - name: Instruments + sound kit
         env:

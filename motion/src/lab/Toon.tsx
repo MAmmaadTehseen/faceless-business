@@ -7,6 +7,11 @@ import { Fx, FxItem, ActorAt } from "./toon/fx";
 import { PROPS } from "./toon/props";
 import { RIGS, RIG_BASE } from "./toon/rigs";
 import { SetBack, SetFront, Weather } from "./toon/sets";
+import { PROPS_FAMILY } from "./toon/props_family";
+import { RIGS_FAMILY } from "./toon/rigs_family";
+import { FamilySet2D } from "./toon/sets_family";
+
+const FAMILY = new Set(["leomia", "pets"]);   // the 2D family cartoons (owner 2026-12-13: cartoons are 2D)
 
 type Track = Record<string, number[]>;
 type CastItem = { id: string; rig: string; h: number; colors: Record<string, string>; head: [number, number] };
@@ -27,6 +32,8 @@ export const TOON_DEFAULT: ToonProps = {
 export const Toon: React.FC<ToonProps> = (p) => {
   const frame = useCurrentFrame();
   const f = Math.max(0, Math.min(frame, p.frames - 1));
+  const VW = p.vw ?? p.width, VH = p.vh ?? p.height;   // output view (the portrait Short of a landscape stage: 1080x1920)
+  const family = FAMILY.has(p.series);
   const pal = p.palette;
   const ink = pal.ink;
   const castBy: Record<string, CastItem> = {};
@@ -41,15 +48,16 @@ export const Toon: React.FC<ToonProps> = (p) => {
 
   const actor = (c: CastItem) => {
     const t = p.A[c.id];
-    const Rig = RIGS[c.rig];
+    const Rig = RIGS_FAMILY[c.rig] ?? RIGS[c.rig];
     if (!t || !Rig) return null;
     const k = c.h / (RIG_BASE[c.rig] ?? c.h);   // rigs are drawn at a base height; the series sets the real size
     const r = t.r[f];
-    const drop = Math.abs(Math.sin((r * Math.PI) / 180)) * c.h * 0.22;
+    const drop = Math.abs(Math.sin((r * Math.PI) / 180)) * c.h * (c.rig === "kid" || c.rig === "adult" ? 0.34 : 0.22);
     return (
       <g key={c.id} transform={`translate(${t.x[f]},${t.y[f] + drop}) rotate(${r}, 0, ${-c.h / 2}) scale(${t.fc[f] * t.sx[f] * k}, ${t.sy[f] * k})`}>
         <Rig col={c.colors} pose={p.poses[t.pose[f]]} expr={p.exprs[t.expr[f]] as Expr} ph={t.ph[f]} blink={t.blink[f] === 1}
-          look={[t.lx[f], t.ly[f]]} frame={frame} ink={ink} h={c.h} carry={t.carry?.[f] === 1} />
+          look={[t.lx[f], t.ly[f]]} frame={frame} ink={ink} h={c.h} carry={t.carry?.[f] === 1}
+          {...(RIGS_FAMILY[c.rig] ? { carryN: t.carry?.[f] ?? 0, bald: t.bald?.[f] === 1 } : {})} />
       </g>
     );
   };
@@ -62,7 +70,7 @@ export const Toon: React.FC<ToonProps> = (p) => {
   };
   const prop = (pp: { id: string; kind: string; h: number; w: number }) => {
     const t = p.P[pp.id];
-    const Comp = PROPS[pp.kind];
+    const Comp = (family ? PROPS_FAMILY[pp.kind] : undefined) ?? PROPS[pp.kind];
     if (!t || !Comp || t.st[f] === 9) return null;
     return (
       <g key={pp.id} transform={`translate(${t.x[f]},${t.y[f]}) rotate(${t.r[f]}, 0, ${-pp.h / 2}) scale(${t.s[f]})`}>
@@ -78,26 +86,27 @@ export const Toon: React.FC<ToonProps> = (p) => {
   const back = p.propList.filter((pp) => !p.P[pp.id]?.front[f]).sort((a, b) => rank(a) - rank(b));
   const front = p.propList.filter((pp) => p.P[pp.id]?.front[f]);
   return (
-    <AbsoluteFill style={{ backgroundColor: p.series === "crabwatch" ? "#DDF3F7" : "#1B2340" }}>
-      <svg width={p.width} height={p.height} viewBox={`0 0 ${p.width} ${p.height}`}>
-        <g transform={`translate(${p.width / 2} ${p.height / 2}) scale(${cz}) translate(${-cx} ${-cy})`}>
-          <SetBack series={p.series} set={p.set} weather={p.weather} frame={frame} pal={pal} />
+    <AbsoluteFill style={{ backgroundColor: family ? pal.wall : p.series === "crabwatch" ? "#DDF3F7" : "#1B2340" }}>
+      <svg width={VW} height={VH} viewBox={`0 0 ${VW} ${VH}`}>
+        <g transform={`translate(${VW / 2} ${VH / 2}) scale(${cz}) translate(${-cx} ${-cy})`}>
+          {family ? <FamilySet2D set={p.set} weather={p.weather} frame={frame} pal={pal} />
+            : <SetBack series={p.series} set={p.set} weather={p.weather} frame={frame} pal={pal} />}
           {p.cast.map(shadow)}
           {hidden.map(actor)}
           {back.map(prop)}
           {shown.map(actor)}
           {front.map(prop)}
           {p.fx.map((fx, i) => <Fx key={i} fx={fx} f={f} at={at} ink={ink} propAt={(id) => (p.P[id] ? { x: p.P[id].x[f], y: p.P[id].y[f] } : null)} />)}
-          <SetFront series={p.series} set={p.set} weather={p.weather} frame={frame} pal={pal} />
-          <Weather series={p.series} set={p.set} weather={p.weather} frame={frame} pal={pal} />
+          {!family && <SetFront series={p.series} set={p.set} weather={p.weather} frame={frame} pal={pal} />}
+          {!family && <Weather series={p.series} set={p.set} weather={p.weather} frame={frame} pal={pal} />}
         </g>
         <defs>
           <radialGradient id="tvig" cx="50%" cy="50%" r="75%">
             <stop offset="0.6" stopColor="#000000" stopOpacity={0} />
-            <stop offset="1" stopColor="#000000" stopOpacity={p.series === "crabwatch" ? 0.22 : 0.45} />
+            <stop offset="1" stopColor="#000000" stopOpacity={family ? 0.16 : p.series === "crabwatch" ? 0.22 : 0.45} />
           </radialGradient>
         </defs>
-        <rect x={0} y={0} width={p.width} height={p.height} fill="url(#tvig)" />
+        <rect x={0} y={0} width={VW} height={VH} fill="url(#tvig)" />
       </svg>
     </AbsoluteFill>
   );
