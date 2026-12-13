@@ -1,0 +1,53 @@
+name: motion3d-people
+# People3D showcase (2026-12-11): a real-motion 3D Short where CC0 rigged characters act (walk, work, point, pick up,
+# wave). Sample only: NOTHING is posted, no database, no model calls, no secrets. Runs on GitHub, never on the laptop.
+on:
+  push:
+    branches: ["claude/motion3d-people"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: motion3d-people
+  cancel-in-progress: true
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      HF_HOME: ${{ github.workspace }}/.hf
+      PYTHON_DOTENV_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm, cache-dependency-path: motion/package-lock.json }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg espeak-ng fonts-dejavu-core >/dev/null
+      - name: Python packages (Kokoro on CPU torch)
+        run: |
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q kokoro misaki soundfile numpy pillow
+      - uses: actions/cache@v4
+        with: { path: .hf, key: people3d-hf-v1 }
+      - name: Remotion + three (pinned, not added to the shared lockfile)
+        working-directory: motion
+        run: |
+          npm ci
+          npm install --no-save three@0.187.0 @react-three/fiber@9.8.2 @remotion/three@4.0.547
+          npx remotion browser ensure
+      - name: Fetch CC0 assets (pinned URLs, checksums)
+        run: python lab/people3d/fetch_assets.py
+      - name: Render
+        run: python lab/people3d/make.py --input lab/broll/inputs/croissant.json --out lab/out/people3d
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: people3d-croissant
+          retention-days: 14
+          path: |
+            lab/out/people3d/final.mp4
+            lab/out/people3d/sheet.jpg
+            lab/out/people3d/report.json
+            lab/out/people3d/props.json
+            motion/public/people3d/assets.json

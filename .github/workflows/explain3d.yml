@@ -1,0 +1,303 @@
+name: explain3d
+# 3D sprint 1 (2026-12-11): ONE 3D explain Short per explain channel from the Explain3D library (lab/explain3d,
+# motion/src/lab/Explain3D.tsx). Samples only: NOTHING is posted, no database, no paid model (the scene planner is the
+# free LunaRoute glm-5.3). Runs on GitHub, never on the laptop.
+#   prep    voice (lux-storyteller) + plan + sound mix, per channel
+#   stills  one frame per second (fast look) when lab/explain3d/run.json says mode=stills
+#   render  N parallel frame slices per channel (run.json chunks), then join -> final.mp4 + 1-fps sheet
+run-name: explain3d ${{ github.event.head_commit.message || 'dispatch' }}
+on:
+  push:
+    branches: ["claude/motion3d-explain"]
+    paths: ["lab/explain3d/run.json"]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: explain3d
+  cancel-in-progress: true
+env:
+  PYTHON_DOTENV_DISABLED: "1"
+  HF_HOME: ${{ github.workspace }}/.hf
+  REMOTION_GL: swangle
+jobs:
+  cfg:
+    runs-on: ubuntu-latest
+    outputs:
+      mode: ${{ steps.c.outputs.mode }}
+      channels: ${{ steps.c.outputs.channels }}
+      prep_run: ${{ steps.c.outputs.prep_run }}
+      contract: ${{ steps.c.outputs.contract }}
+      chunks: ${{ steps.c.outputs.chunks }}
+      nchunks: ${{ steps.c.outputs.nchunks }}
+      voice_run: ${{ steps.c.outputs.voice_run }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: c
+        run: |
+          python3 - <<'EOF' >> "$GITHUB_OUTPUT"
+          import json
+          r = json.load(open("lab/explain3d/run.json"))
+          print("mode=" + r.get("mode", "stills"))
+          print("prep_run=" + str(r.get("prep_run", "")))
+          print("contract=" + str(r.get("contract", "")))
+          n = int(r.get("chunks", 3))
+          print("chunks=" + json.dumps(list(range(n))))
+          print("nchunks=" + str(n))
+          print("voice_run=" + str(r.get("voice_run", "")))
+          print("channels=" + json.dumps(r.get("channels") or ["escapevelocity", "worldinnumbers", "howitworksdrawn", "hiddenpowers", "whereitallbegan", "islamheritage"]))
+          EOF
+          cat "$GITHUB_OUTPUT"
+
+  prep:
+    needs: cfg
+    if: needs.cfg.outputs.prep_run == ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        channel: ${{ fromJson(needs.cfg.outputs.channels) }}
+    env:
+      LUNAROUTE_API_KEY: ${{ secrets.LUNAROUTE_API_KEY }}
+      LUNAROUTE_BASE_URL: ${{ vars.LUNAROUTE_BASE_URL || 'https://gw.lunaroute.com' }}
+      EXPLAIN_VOICE: lux
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - name: System packages
+        run: |
+          for i in 1 2 3; do sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg espeak-ng fonts-dejavu-core >/dev/null && break; sleep 20; done
+      - name: Python packages
+        run: |
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q kokoro misaki soundfile numpy scipy pillow faster-whisper num2words
+      - uses: actions/cache@v4
+        with: { path: .hf, key: explain3d-hf-v1 }
+      - name: Narration of an earlier run (reused when the text is unchanged)
+        if: needs.cfg.outputs.voice_run != ''
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: "prep-${{ matrix.channel }}"
+          path: "out/${{ matrix.channel }}/voice_in"
+          run-id: ${{ needs.cfg.outputs.voice_run }}
+          github-token: ${{ github.token }}
+      - name: LuxTTS narrator (own venv; Kokoro fallback if this fails)
+        continue-on-error: true
+        run: |
+          if [ -f "out/${{ matrix.channel }}/voice_in/voice24.wav" ]; then echo "voice reused"; exit 0; fi
+          git clone --depth 1 https://github.com/ysharma3501/LuxTTS /tmp/LuxTTS
+          python -m venv /tmp/luxenv
+          /tmp/luxenv/bin/pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          /tmp/luxenv/bin/pip install -q -r /tmp/LuxTTS/requirements.txt soundfile
+          /tmp/luxenv/bin/pip install -q --force-reinstall --no-deps torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+      - name: Prep (voice, plan, sound)
+        run: python lab/explain3d/make.py prep --channel ${{ matrix.channel }} --out out/${{ matrix.channel }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prep-${{ matrix.channel }}
+          retention-days: 10
+          path: out/${{ matrix.channel }}/
+
+  stills:
+    needs: [cfg, prep]
+    if: always() && needs.cfg.result == 'success' && needs.prep.result != 'failure' && needs.cfg.outputs.mode == 'stills'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        channel: ${{ fromJson(needs.cfg.outputs.channels) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm, cache-dependency-path: motion/package-lock.json }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null && pip install -q numpy soundfile scipy pillow
+      - name: Remotion
+        working-directory: motion
+        run: npm ci && npx remotion browser ensure
+      - name: Type check
+        working-directory: motion
+        run: npx tsc --noEmit -p . 2>&1 | grep -E "explain3d|Explain3D|launch3d|Root" | head -80; npx tsc --noEmit -p . > /dev/null 2>&1 || echo "tsc reported errors (see above)"
+      - uses: actions/download-artifact@v4
+        with:
+          name: "prep-${{ matrix.channel }}"
+          path: "out/${{ matrix.channel }}"
+          run-id: ${{ needs.cfg.outputs.prep_run || github.run_id }}
+          github-token: ${{ github.token }}
+      - name: Assets this Short needs (Poly Haven CC0, NASA public domain)
+        run: |
+          python lab/explain3d/fetch.py --only "$(python3 -c "import json;n=json.load(open('out/${{ matrix.channel }}/props.json'))['needs'];print(','.join(n['models']+n['tex']+n['hdr']) or 'none')")"
+          if python3 -c "import json,sys;sys.exit(0 if json.load(open('out/${{ matrix.channel }}/props.json'))['needs'].get('img') else 1)"; then python lab/motion3d/assets.py; fi
+      - name: Stills
+        run: python lab/explain3d/make.py stills --out out/${{ matrix.channel }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stills-${{ matrix.channel }}
+          retention-days: 10
+          path: |
+            out/${{ matrix.channel }}/stills/
+            out/${{ matrix.channel }}/stills_sheet.jpg
+            out/${{ matrix.channel }}/report.json
+            out/${{ matrix.channel }}/plan.json
+            out/${{ matrix.channel }}/plan_raw.json
+
+  render:
+    needs: [cfg, prep]
+    if: always() && needs.cfg.result == 'success' && needs.prep.result != 'failure' && needs.cfg.outputs.mode == 'full'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        channel: ${{ fromJson(needs.cfg.outputs.channels) }}
+        chunk: ${{ fromJson(needs.cfg.outputs.chunks) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm, cache-dependency-path: motion/package-lock.json }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null && pip install -q numpy soundfile scipy pillow
+      - name: Remotion
+        working-directory: motion
+        run: npm ci && npx remotion browser ensure
+      - uses: actions/download-artifact@v4
+        with:
+          name: "prep-${{ matrix.channel }}"
+          path: "out/${{ matrix.channel }}"
+          run-id: ${{ needs.cfg.outputs.prep_run || github.run_id }}
+          github-token: ${{ github.token }}
+      - name: Assets this Short needs (Poly Haven CC0, NASA public domain)
+        run: |
+          python lab/explain3d/fetch.py --only "$(python3 -c "import json;n=json.load(open('out/${{ matrix.channel }}/props.json'))['needs'];print(','.join(n['models']+n['tex']+n['hdr']) or 'none')")"
+          if python3 -c "import json,sys;sys.exit(0 if json.load(open('out/${{ matrix.channel }}/props.json'))['needs'].get('img') else 1)"; then python lab/motion3d/assets.py; fi
+      - name: Render slice
+        run: python lab/explain3d/make.py render --out out/${{ matrix.channel }} --chunk ${{ matrix.chunk }} --chunks ${{ needs.cfg.outputs.nchunks }} --concurrency 4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chunk-${{ matrix.channel }}-${{ matrix.chunk }}
+          retention-days: 10
+          path: |
+            out/${{ matrix.channel }}/chunk_${{ matrix.chunk }}.mp4
+            out/${{ matrix.channel }}/chunk_${{ matrix.chunk }}.json
+
+  # production contract (lab/explain/styles/threed.py on claude/style-mix): render_style(job) on ONE runner, fed the
+  # way production feeds it (shared voice wav + timings + mix), for one channel. Gives the single-machine runtime.
+  contract:
+    needs: [cfg, prep]
+    if: always() && needs.cfg.result == 'success' && needs.prep.result != 'failure' && needs.cfg.outputs.contract != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      LUNAROUTE_API_KEY: ${{ secrets.LUNAROUTE_API_KEY }}
+      LUNAROUTE_BASE_URL: ${{ vars.LUNAROUTE_BASE_URL || 'https://gw.lunaroute.com' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm, cache-dependency-path: motion/package-lock.json }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null && pip install -q numpy soundfile scipy pillow
+      - uses: actions/download-artifact@v4
+        with:
+          name: "prep-${{ needs.cfg.outputs.contract }}"
+          path: "out/prep"
+          run-id: ${{ needs.cfg.outputs.prep_run || github.run_id }}
+          github-token: ${{ github.token }}
+      - name: render_style(job)
+        run: |
+          python - "${{ needs.cfg.outputs.contract }}" <<'EOF'
+          import importlib.util, json, sys, time
+          from pathlib import Path
+          ch = sys.argv[1]
+          prep = Path("out/prep").resolve()
+          script = json.loads(Path("lab/explain3d/scripts.json").read_text())[ch]
+          accent = json.loads(Path("lab/assets/endcard.json").read_text())[ch]["accent"]
+          spec = importlib.util.spec_from_file_location("m3e", "lab/motion3d/explain.py")
+          mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
+          job = {"id": f"contract-{ch}", "channel": ch,
+                 "data": {"title": script["title"], "hook_title": script["hook"],
+                          "beats": [{"say": s, "visual": {}} for s in script["narration"]], "facts": script.get("facts", [])},
+                 "look": {"accent": accent, "bg": "#0A0E14", "fonts": {}, "channel_name": ch, "voice": None},
+                 "out": str(Path("out/contract").resolve()), "voice_wav": str(prep / "voice24.wav"),
+                 "timings": json.loads((prep / "timings.json").read_text()), "mix_wav": str(prep / "mix.wav"),
+                 "max_usd": 0.0, "fps": 30, "size": [1080, 1920]}
+          t = time.time()
+          r = mod.render_style(job)
+          r["wall_s"] = round(time.time() - t, 1)
+          Path("out/contract/result.json").write_text(json.dumps(r, indent=1))
+          print(json.dumps({k: v for k, v in r.items() if k != "meta"}, indent=1), json.dumps(r["meta"], indent=1)[:3000])
+          EOF
+          f=out/contract/final3d.mp4; [ -f "$f" ] || f=out/contract/silent.mp4
+          secs=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$f")
+          ffmpeg -y -v error -i "$f" -vf "fps=1,scale=270:-1,tile=6x$(python3 -c "import math;print(math.ceil($secs/6))")" -frames:v 1 -q:v 3 out/contract/sheet.jpg
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: contract-${{ needs.cfg.outputs.contract }}
+          retention-days: 7
+          path: |
+            out/contract/final3d.mp4
+            out/contract/silent.mp4
+            out/contract/sheet.jpg
+            out/contract/result.json
+            out/contract/meta3d.json
+            out/contract/plan.json
+            out/contract/costs.json
+            out/contract/explain3d.log
+
+  join:
+    needs: [cfg, prep, render]
+    if: always() && needs.cfg.result == 'success' && needs.render.result != 'cancelled' && needs.cfg.outputs.mode == 'full'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        channel: ${{ fromJson(needs.cfg.outputs.channels) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null && pip install -q numpy soundfile scipy pillow
+      - uses: actions/download-artifact@v4
+        with:
+          name: "prep-${{ matrix.channel }}"
+          path: "out/${{ matrix.channel }}"
+          run-id: ${{ needs.cfg.outputs.prep_run || github.run_id }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with: { pattern: "chunk-${{ matrix.channel }}-*", path: "out/${{ matrix.channel }}", merge-multiple: true }
+      - name: Join
+        run: |
+          d=out/${{ matrix.channel }}
+          python lab/explain3d/make.py join --out $d --parts $(for k in $(seq 0 $(( ${{ needs.cfg.outputs.nchunks }} - 1 ))); do echo $d/chunk_$k.mp4; done)
+          python - "$d" "${{ needs.cfg.outputs.nchunks }}" <<'EOF'
+          import json, sys, pathlib
+          d = pathlib.Path(sys.argv[1])
+          r = json.loads((d / "report.json").read_text())
+          ch = [json.loads((d / f"chunk_{k}.json").read_text()) for k in range(int(sys.argv[2]))]
+          r["render_chunks"] = ch
+          r["render_minutes_total"] = round(sum(c["render_s"] for c in ch) / 60, 1)
+          r["render_minutes_wall"] = round(max(c["render_s"] for c in ch) / 60, 1)
+          (d / "report.json").write_text(json.dumps(r, indent=1))
+          print(r["render_minutes_total"], r["render_minutes_wall"])
+          EOF
+      - uses: actions/upload-artifact@v4
+        with:
+          name: final-${{ matrix.channel }}
+          retention-days: 14
+          path: |
+            out/${{ matrix.channel }}/final.mp4
+            out/${{ matrix.channel }}/sheet.jpg
+            out/${{ matrix.channel }}/report.json
+            out/${{ matrix.channel }}/plan.json
+            out/${{ matrix.channel }}/props.json
+            out/${{ matrix.channel }}/voice_model.txt

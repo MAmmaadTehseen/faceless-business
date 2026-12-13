@@ -29,7 +29,8 @@
   "draw_match": "lunaroute:glm-5.3",
   "draw_blind": "lunaroute:glm-5.3-vision",
   "draw_features": "lunaroute:glm-5.3-vision",
-  "draw_same": "lunaroute:glm-5.3-vision"
+  "draw_same": "lunaroute:glm-5.3-vision",
+  "plan3d": "lunaroute:glm-5.3"
  },
  "thinking_disabled": [
   "words",
@@ -50,7 +51,8 @@
   "draw_match",
   "draw_blind",
   "draw_features",
-  "draw_same"
+  "draw_same",
+  "plan3d"
  ],
  "prices": {
   "claude-opus-5-5": [

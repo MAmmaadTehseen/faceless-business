@@ -1,0 +1,334 @@
+[
+ {
+  "channel": "whereitallbegan",
+  "name": "transition_page_turn",
+  "role": "transition",
+  "status": "ok",
+  "file": "kits/whereitallbegan/transition_page_turn.wav",
+  "source": {
+   "source": "earshot",
+   "request": "a page of a book turning",
+   "design": "back/turn",
+   "also": [
+    "paper/page",
+    "next/page",
+    "washing_machine/spin"
+   ],
+   "earshot_summary": "earshot.wav: back/turn (0.51 s, peak at 0.05 s, -14 LUFS, clean) [turning, sounds like it (z +4.0)]\nalso (the pick is a guess: another kind of sound fits almost as well): paper/page (a page of a book being turned), next/page (a page of a book flicked forward), washing_machine/spin (a washing machine drum turning). Name one with sound=<id>",
+   "loop": false,
+   "licence": "earshot is MIT (Leon Lin, 2026). README 'Licence': everything earshot renders belongs to whoever rendered it: free for any use, commercial too, without credit. Learned sounds come from recordings in the public domain (BigSoundBank, Kenney, VCSL, VSCO-2 CE, Karoryfer, CC0 Freesound uploads), credited in earshot/data/*/CREDITS.md.",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "seed": 0
+  },
+  "loudness": {
+   "lufs_i": -19.32,
+   "lufs_m_max": -18.0,
+   "true_peak_db": -4.42,
+   "seconds": 0.513,
+   "peak_at_s": 0.248
+  },
+  "z": 2.75,
+  "verdict": "plausible"
+ },
+ {
+  "channel": "whereitallbegan",
+  "name": "transition_cloth_swish",
+  "role": "transition",
+  "status": "ok",
+  "file": "kits/whereitallbegan/transition_cloth_swish.wav",
+  "source": {
+   "source": "openverse",
+   "openverse_id": "89f1c03d-4662-4fbe-abaf-36d6c3a24624",
+   "title": "Cloth Flapping On A Clothesline Thickly",
+   "creator": "leonelmail",
+   "creator_url": "https://freesound.org/people/leonelmail",
+   "provider": "freesound",
+   "source_site": "freesound",
+   "url": "https://cdn.freesound.org/previews/330/330638_4437257-hq.mp3",
+   "landing_url": "https://freesound.org/people/leonelmail/sounds/330638",
+   "licence": "cc0",
+   "licence_version": "1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "original_seconds": 32.12,
+   "trim_s": [
+    29.889,
+    32.389
+   ],
+   "licence_short": "CC0 1.0"
+  },
+  "loudness": {
+   "lufs_i": -28.61,
+   "lufs_m_max": -24.15,
+   "true_peak_db": -3.0,
+   "seconds": 2.23,
+   "peak_at_s": 0.875
+  },
+  "z": 4.15,
+  "verdict": "strong"
+ },
+ {
+  "channel": "whereitallbegan",
+  "name": "transition_air_whoosh",
+  "role": "transition",
+  "status": "ok",
+  "file": "kits/whereitallbegan/transition_air_whoosh.wav",
+  "source": {
+   "source": "earshot",
+   "request": "a soft airy whoosh, 0.7 s",
+   "design": "whoosh/airy",
+   "also": [
+    "whoosh/soft",
+    "whoosh/fast",
+    "whoosh_big/thump_airy"
+   ],
+   "earshot_summary": "earshot.wav: whoosh/airy (1.88 s, peak at 0.71 s, -14 LUFS, clean) [whoosh, sounds like it (z +3.3)]\nalso: whoosh/soft, whoosh/fast, whoosh_big/thump_airy\n1.88 s, not the 0.7 s asked: a single struck sound rings as long as it rings",
+   "loop": false,
+   "licence": "earshot is MIT (Leon Lin, 2026). README 'Licence': everything earshot renders belongs to whoever rendered it: free for any use, commercial too, without credit. Learned sounds come from recordings in the public domain (BigSoundBank, Kenney, VCSL, VSCO-2 CE, Karoryfer, CC0 Freesound uploads), credited in earshot/data/*/CREDITS.md.",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "seed": 1
+  },
+  "loudness": {
+   "lufs_i": -19.84,
+   "lufs_m_max": -18.0,
+   "true_peak_db": -4.61,
+   "seconds": 0.732,
+   "peak_at_s": 0.142
+  },
+  "z": 2.6,
+  "verdict": "plausible"
+ },
+ {
+  "channel": "whereitallbegan",
+  "name": "hit_book_shut",
+  "role": "hit",
+  "status": "ok",
+  "file": "kits/whereitallbegan/hit_book_shut.wav",
+  "source": {
+   "source": "earshot",
+   "request": "a heavy book shut",
+   "design": "book/shut",
+   "also": [
+    "book/close",
+    "book/place",
+    "paper/rip"
+   ],
+   "earshot_summary": "earshot.wav: book/shut (0.39 s, peak at 0.03 s, -22 LUFS, clean) [book, shut]\nalso: book/close, book/place, paper/rip",
+   "loop": false,
+   "licence": "earshot is MIT (Leon Lin, 2026). README 'Licence': everything earshot renders belongs to whoever rendered it: free for any use, commercial too, without credit. Learned sounds come from recordings in the public domain (BigSoundBank, Kenney, VCSL, VSCO-2 CE, Karoryfer, CC0 Freesound uploads), credited in earshot/data/*/CREDITS.md.",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "seed": 0
+  },
+  "loudness": {
+   "lufs_i": -23.41,
+   "lufs_m_max": -23.41,
+   "true_peak_db": -3.0,
+   "seconds": 0.389,
+   "peak_at_s": 0.034
+  },
+  "z": 2.53,
+  "verdict": "plausible"
+ },
+ {
+  "channel": "whereitallbegan",
+  "name": "hit_wood_door",
+  "role": "hit",
+  "status": "ok",
+  "file": "kits/whereitallbegan/hit_wood_door.wav",
+  "source": {
+   "source": "earshot",
+   "request": "a heavy wooden door shut",
+   "design": "door/shut",
+   "also": [
+    "door/close",
+    "door/creak",
+    "door/open"
+   ],
+   "earshot_summary": "earshot.wav: door/shut (2.54 s, peak at 1.27 s, -20 LUFS, clean) [door, shut, sounds like it (z +3.9)]\nalso: door/close, door/creak, door/open",
+   "loop": false,
+   "licence": "earshot is MIT (Leon Lin, 2026). README 'Licence': everything earshot renders belongs to whoever rendered it: free for any use, commercial too, without credit. Learned sounds come from recordings in the public domain (BigSoundBank, Kenney, VCSL, VSCO-2 CE, Karoryfer, CC0 Freesound uploads), credited in earshot/data/*/CREDITS.md.",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "seed": 0
+  },
+  "loudness": {
+   "lufs_i": -25.58,
+   "lufs_m_max": -22.54,
+   "true_peak_db": -3.0,
+   "seconds": 2.537,
+   "peak_at_s": 1.274
+  },
+  "z": 4.8,
+  "verdict": "strong"
+ },
+ {
+  "channel": "whereitallbegan",
+  "name": "bed_crowd_murmur",
+  "role": "bed",
+  "status": "ok",
+  "file": "kits/whereitallbegan/bed_crowd_murmur.wav",
+  "source": {
+   "source": "earshot",
+   "request": "a crowd murmuring in a busy hall, loop",
+   "design": "cafe/busy",
+   "also": [
+    "city/street",
+    "factory/workshop",
+    "clock/ticktock"
+   ],
+   "earshot_summary": "earshot.wav: cafe/busy (30.00 s, peak at 13.16 s, -22 LUFS, seamless loop, clean) [busy, crowd murmuring, sounds like it (z +6.6)]\nalso: city/street, factory/workshop, clock/ticktock",
+   "loop": true,
+   "licence": "earshot is MIT (Leon Lin, 2026). README 'Licence': everything earshot renders belongs to whoever rendered it: free for any use, commercial too, without credit. Learned sounds come from recordings in the public domain (BigSoundBank, Kenney, VCSL, VSCO-2 CE, Karoryfer, CC0 Freesound uploads), credited in earshot/data/*/CREDITS.md.",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "seed": 0
+  },
+  "loudness": {
+   "lufs_i": -30.39,
+   "lufs_m_max": -22.25,
+   "true_peak_db": -8.0,
+   "seconds": 30.0,
+   "peak_at_s": 13.162,
+   "loop_seam_db": -10.8
+  },
+  "z": 4.97,
+  "verdict": "strong"
+ },
+ {
+  "channel": "whereitallbegan",
+  "name": "bed_wind",
+  "role": "bed",
+  "status": "ok",
+  "file": "kits/whereitallbegan/bed_wind.wav",
+  "source": {
+   "source": "openverse",
+   "openverse_id": "720421d5-d0bf-49dc-98ad-c9f2679b8e9c",
+   "title": "Windy Forest (without windscreen) 02.mp3",
+   "creator": "Gutek",
+   "creator_url": "https://freesound.org/people/Gutek",
+   "provider": "freesound",
+   "source_site": "freesound",
+   "url": "https://cdn.freesound.org/previews/201/201897_121632-hq.mp3",
+   "landing_url": "https://freesound.org/people/Gutek/sounds/201897",
+   "licence": "cc0",
+   "licence_version": "1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "original_seconds": 158.41,
+   "trim_s": [
+    0.0,
+    32.0
+   ],
+   "licence_short": "CC0 1.0"
+  },
+  "loudness": {
+   "lufs_i": -31.55,
+   "lufs_m_max": -24.78,
+   "true_peak_db": -8.0,
+   "seconds": 30.0,
+   "peak_at_s": 4.258,
+   "loop_seam_db": -32.2
+  },
+  "z": 3.03,
+  "verdict": "strong"
+ },
+ {
+  "channel": "whereitallbegan",
+  "name": "foley_church_bell",
+  "role": "foley",
+  "status": "ok",
+  "file": "kits/whereitallbegan/foley_church_bell.wav",
+  "source": {
+   "source": "openverse",
+   "openverse_id": "9905ffd1-f5d2-446c-8a93-9f0fdb9c5020",
+   "title": "BELL.wav",
+   "creator": "kgeshev",
+   "creator_url": "https://freesound.org/people/kgeshev",
+   "provider": "freesound",
+   "source_site": "freesound",
+   "url": "https://cdn.freesound.org/previews/378/378799_7025952-hq.mp3",
+   "landing_url": "https://freesound.org/people/kgeshev/sounds/378799",
+   "licence": "cc0",
+   "licence_version": "1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "original_seconds": 4.5,
+   "trim_s": [
+    0.127,
+    2.217
+   ],
+   "licence_short": "CC0 1.0"
+  },
+  "loudness": {
+   "lufs_i": -23.33,
+   "lufs_m_max": -18.0,
+   "true_peak_db": -10.01,
+   "seconds": 2.09,
+   "peak_at_s": 0.071
+  },
+  "z": 4.25,
+  "verdict": "strong"
+ },
+ {
+  "channel": "whereitallbegan",
+  "name": "foley_steps_stone",
+  "role": "foley",
+  "status": "ok",
+  "file": "kits/whereitallbegan/foley_steps_stone.wav",
+  "source": {
+   "source": "openverse",
+   "openverse_id": "5f736341-6fce-476c-b5a2-03532ac644cb",
+   "title": "Footsteps stone + sneaker",
+   "creator": "xkeril",
+   "creator_url": "https://freesound.org/people/xkeril",
+   "provider": "freesound",
+   "source_site": "freesound",
+   "url": "https://cdn.freesound.org/previews/677/677069_13504080-hq.mp3",
+   "landing_url": "https://freesound.org/people/xkeril/sounds/677069",
+   "licence": "cc0",
+   "licence_version": "1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "original_seconds": 17.29,
+   "trim_s": [
+    14.35,
+    15.99
+   ],
+   "licence_short": "CC0 1.0"
+  },
+  "loudness": {
+   "lufs_i": -27.97,
+   "lufs_m_max": -25.26,
+   "true_peak_db": -3.0,
+   "seconds": 1.64,
+   "peak_at_s": 1.196
+  },
+  "z": 4.98,
+  "verdict": "strong"
+ },
+ {
+  "channel": "whereitallbegan",
+  "name": "foley_quill",
+  "role": "foley",
+  "status": "ok",
+  "file": "kits/whereitallbegan/foley_quill.wav",
+  "source": {
+   "source": "earshot",
+   "request": "writing with a pencil on paper, 2 s",
+   "design": "pencil/write",
+   "also": [
+    "pen/click",
+    "marker/whiteboard",
+    "fingers/drumming"
+   ],
+   "earshot_summary": "earshot.wav: pencil/write (2.12 s, peak at 1.20 s, -14 LUFS, clean) [writing, pencil, sounds like it (z +6.2)]\nalso: pen/click, marker/whiteboard, fingers/drumming",
+   "loop": false,
+   "licence": "earshot is MIT (Leon Lin, 2026). README 'Licence': everything earshot renders belongs to whoever rendered it: free for any use, commercial too, without credit. Learned sounds come from recordings in the public domain (BigSoundBank, Kenney, VCSL, VSCO-2 CE, Karoryfer, CC0 Freesound uploads), credited in earshot/data/*/CREDITS.md.",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "seed": 0
+  },
+  "loudness": {
+   "lufs_i": -20.93,
+   "lufs_m_max": -18.0,
+   "true_peak_db": -6.37,
+   "seconds": 2.123,
+   "peak_at_s": 1.852
+  },
+  "z": 5.7,
+  "verdict": "strong"
+ }
+]

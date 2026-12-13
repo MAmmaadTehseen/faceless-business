@@ -30,7 +30,14 @@ from llm import BudgetExceeded, Client, StepFailed, validate  # noqa: E402
 sys.path.insert(0, str(HERE))
 import importlib.util  # noqa: E402
 import humanize  # noqa: E402  (lab/explain/humanize.py: caption/script hygiene)
-import superlatives  # noqa: E402  (lab/kit/superlatives.py: records go stale)
+# two stale-record checks, loaded by path (both modules are named superlatives):
+# lab/kit/superlatives.py (sentence list + dated prompt rule) and lab/explain/superlatives.py (data-file errors)
+_ksp = importlib.util.spec_from_file_location("kit_superlatives", LAB / "kit" / "superlatives.py")
+superlatives = importlib.util.module_from_spec(_ksp)
+_ksp.loader.exec_module(superlatives)
+_xsp = importlib.util.spec_from_file_location("explain_superlatives", HERE / "superlatives.py")
+xsup = importlib.util.module_from_spec(_xsp)
+_xsp.loader.exec_module(xsup)
 
 _spec = importlib.util.spec_from_file_location("explain_build", HERE / "build.py")
 EB = importlib.util.module_from_spec(_spec)
@@ -246,6 +253,8 @@ def get_facts(cli, key, text, topic, strict, objections=None, prev=None) -> dict
             e.append("at least 2 facts must give a measured quantity (size, speed, count, distance, %), not only a year")
         e += [f"record/superlative without a date: {x!r}; add 'as of <year>' or 'in <year>' if it is still true, or drop it"
               for x in superlatives.undated([f["claim"] for f in o["facts"]])]
+        e += [f"fact {f['claim'][:60]!r}: {w!r} is a record or superlative with no date; date it ('as of <year>') or drop it"
+              for f in o["facts"] for w in xsup.undated(f["claim"])]
         return e
     return cli.json_step("facts", p, FACTS_SCHEMA, max_tokens=3000, check=fcheck)
 
@@ -268,7 +277,7 @@ def check_facts(cli, topic, facts, rules, result) -> list[dict]:
             "For each numbered fact answer agree=true only if it is correct as stated, settled (no serious dispute) and "
             "fairly attributed to that kind of source (Wikipedia, Britannica and official statistics count as reliable); numbers must "
             "match the established figure (rounding is fine); a claim that mixes two definitions (land vs total area) is wrong. "
-            "If unsure, agree=false. Short note.\n" + superlatives.rule() + "\n" + "\n".join(lines)), VSCHEMA, max_tokens=5000 if step == "verify2" else 3000)["items"]
+            "If unsure, agree=false. Short note.\n" + superlatives.rule() + " A stale or undated record: agree=false.\n" + "\n".join(lines)), VSCHEMA, max_tokens=5000 if step == "verify2" else 3000)["items"]
         if sorted(x["n"] for x in items) != list(range(1, len(facts) + 1)):
             raise StepFailed(f"{step} did not check every fact")
         doubts += [{"by": step, "fact": facts[x["n"] - 1]["claim"], "note": x["note"]} for x in items if not x["agree"]]
@@ -435,6 +444,7 @@ def beats_check(key, cfg, facts, q, icon_names=None):
         if o.get("accent2") and not re.fullmatch(r"#[0-9A-Fa-f]{6}", o["accent2"]):
             errs.append("accent2 must be #RRGGBB")
         errs += metric_errors(o, facts)
+        errs += xsup.errors(o)
         if key == "worldinnumbers":
             for i, b in enumerate(o.get("beats") or []):
                 v = b.get("visual") or {}
