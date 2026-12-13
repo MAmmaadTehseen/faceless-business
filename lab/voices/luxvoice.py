@@ -131,7 +131,7 @@ def _squeeze(a: np.ndarray, sr: int, keep: float = 0.3, longest: float = 0.42) -
     return np.concatenate(out).astype(np.float32)
 
 
-def build_voice(paragraphs: list[dict], voice: str, gap: float = 0.12, ref: str | Path | None = None):
+def build_voice(paragraphs: list[dict], voice: str, gap: float = 0.12, ref: str | Path | None = None, ref_text: str = ""):
     """Same contract as audio.build_voice. Raises on failure (the caller falls back to Kokoro)."""
     import scipy.signal as ss
     import soundfile as sf
@@ -139,8 +139,9 @@ def build_voice(paragraphs: list[dict], voice: str, gap: float = 0.12, ref: str 
     items = [{"text": spoken(p["text"]), "speed": float(p.get("speed", 1.0))} for p in paragraphs]
     (wd / "items.json").write_text(json.dumps(items))
     py = os.environ.get("LUX_PYTHON", "/tmp/luxenv/bin/python")
-    r = subprocess.run([py, str(HERE / "lux_say.py"), "--ref", str(ref or REF), "--items", str(wd / "items.json"), "--out", str(wd)],
+    r = subprocess.run([py, str(HERE / "lux_say.py"), "--ref", str(ref or REF), "--items", str(wd / "items.json"), "--out", str(wd)] + (["--ref-text", ref_text] if ref_text else []),
                        capture_output=True, text=True, timeout=2400)
+    LAST["lux_stdout"] = (r.stdout or "")[-800:]
     if r.returncode:
         raise RuntimeError(f"lux_say failed: {(r.stderr or r.stdout)[-1200:]}")
     pieces, timings, t0 = [], [], 0.0

@@ -69,6 +69,8 @@ def design(ch: str, out: Path) -> None:
     from qwen_tts import Qwen3TTSModel
     c = CFG["channels"][ch]
     m = Qwen3TTSModel.from_pretrained("Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign", device_map="cpu", dtype=torch.float32)
+    from faster_whisper import WhisperModel
+    asr = WhisperModel("medium.en", device="cpu", compute_type="int8")
     d = out / ch
     d.mkdir(parents=True, exist_ok=True)
     for seed in CFG["seeds"]:
@@ -79,8 +81,12 @@ def design(ch: str, out: Path) -> None:
         sf.write(d / f"cand{seed}.full.wav", a, sr)
         a = _cut(a, sr, CFG.get("ref_max_s", 4.9))
         sf.write(d / f"cand{seed}.wav", a, sr)
-        (d / f"cand{seed}.txt").write_text(c["ref_text"])
-        print(ch, seed, f"{len(a) / sr:.1f}s", flush=True)
+        # the exact words inside the cut reference (LuxTTS needs the prompt transcript; whisper-tiny guesses badly)
+        import scipy.signal as ss
+        segs, _ = asr.transcribe(ss.resample_poly(a, 2, 3).astype(np.float32) if sr == 24000 else a, beam_size=5, language="en")
+        heard = " ".join(x.text.strip() for x in segs).strip()
+        (d / f"cand{seed}.txt").write_text(heard)
+        print(ch, seed, f"{len(a) / sr:.1f}s", repr(heard), flush=True)
 
 
 def _toks(text: str) -> list[str]:
@@ -137,7 +143,7 @@ def sample(ch: str, out: Path) -> None:
     sents = [s for s in re.split(r"(?<=[.?!])\s+", hook) if s.strip()]
     paragraphs = [{"id": f"p{i}", "text": s} for i, s in enumerate(sents)]
     d = out / ch
-    refs = sorted(d.glob("cand*.wav")) if ch != "storyteller" else [HERE.parent / "assets/voices/storyteller.wav"]
+    refs = sorted(p for p in d.glob("cand*.wav") if p.stem.count(".") == 0) if ch != "storyteller" else [HERE.parent / "assets/voices/storyteller.wav"]
     d.mkdir(parents=True, exist_ok=True)
     asr = WhisperModel("medium.en", device="cpu", compute_type="int8")
     for ref in refs:
@@ -148,7 +154,8 @@ def sample(ch: str, out: Path) -> None:
         try:
             for _ in range(3):   # pace: LuxTTS copies the reference's rate x1.3; refit the speed factor to the channel's wpm
                 ps = [{**p, "speed": factor} for p in paragraphs]
-                audio, timings = luxvoice.build_voice(ps, "lux", ref=ref)
+                rt = ref.with_suffix(".txt").read_text().strip() if ch != "storyteller" else ""
+                audio, timings = luxvoice.build_voice(ps, "lux", ref=ref, ref_text=rt)
                 ws = [w for p in timings for w in p["words"]]
                 speech = sum(p["end"] - p["start"] for p in timings)
                 wpm = len(ws) / speech * 60 if speech else target
@@ -157,6 +164,7 @@ def sample(ch: str, out: Path) -> None:
                     break
                 factor = round(min(1.2, max(0.6, factor * target / wpm)), 3)
             row["speed"] = factor
+            row["lux_prompt_heard"] = luxvoice.LAST.get("lux_stdout", "")[-300:]
         except Exception as e:   # noqa: BLE001 - record and go on to the next candidate
             row["error"] = str(e)[-600:]
             (d / f"{name}.check.json").write_text(json.dumps(row, indent=1))

@@ -38,7 +38,7 @@ jobs:
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg sox >/dev/null
       - run: |
           pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
-          pip install -q qwen-tts soundfile numpy
+          pip install -q qwen-tts soundfile numpy scipy faster-whisper
       - uses: actions/cache@v4
         with: { path: .hf, key: channel-voices-qwen-v1 }
       - run: python lab/voices/channel_voices.py design --channel ${{ matrix.channel }} --out out/cv

@@ -25,10 +25,13 @@ def main():
     ap.add_argument("--ref", required=True)
     ap.add_argument("--items", required=True)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--ref-text", default="", help="exact transcript of the reference (<= 5 s); replaces LuxTTS's whisper-tiny guess")
     a = ap.parse_args()
     sys.path.insert(0, "/tmp/LuxTTS")
     from zipvoice.luxvoice import LuxTTS
     m = LuxTTS("YatharthS/LuxTTS", device="cpu", threads=4)
+    if a.ref_text:   # whisper-tiny mishears designed refs; a wrong prompt transcript skews LuxTTS's duration estimate
+        m.transcriber = lambda wav, _t=a.ref_text: {"text": _t}
     enc = m.encode_prompt(a.ref, rms=0.01)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
