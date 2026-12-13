@@ -15,7 +15,7 @@ import React, { useMemo } from "react";
 import * as THREE from "three";
 import { useThree } from "@react-three/fiber";
 import { Billboards, Ocean, Part, Plume, SkyDome, SpaceBackdrop, bodyRot } from "./fx";
-import { Canopy, CMOnly, CSM, F1, J2_II, J2_IVB, R1, S, SIC, Upper, Y, shadowRef } from "./Saturn";
+import { Canopy, CMOnly, CSM, F1, J2_II, J2_IVB, R1, S, SIC, SII, Upper, Y, shadowRef } from "./Saturn";
 import { Env, ShadowSun } from "./look";
 import { Truss, armBeams, towerBeams } from "./Truss";
 import {
@@ -24,7 +24,7 @@ import {
 
 export type Tex = { earth: THREE.Texture | null; clouds: THREE.Texture | null; moon: THREE.Texture | null; moonH: THREE.Texture | null;
   patchC: THREE.Texture | null; patchH: THREE.Texture | null };
-export type SP = { f: number; len: number; tex: Tex };
+export type SP = { f: number; len: number; tex: Tex; cue?: number };   // cue: the frame (in this shot) its key word is said
 type Cam = { pos: V3; look: V3; fov: number; roll?: number; near?: number; far?: number };
 
 const Rig: React.FC<{ c: Cam }> = ({ c }) => {
@@ -339,12 +339,12 @@ export const ShotAscent: React.FC<SP> = ({ f, len }) => {
 };
 
 // ================================================================== D. staging in the upper atmosphere
-export const ShotStaging: React.FC<SP> = ({ f, len, tex }) => {
+export const ShotStaging: React.FC<SP> = ({ f, len, tex, cue }) => {
   const t = f / 30, u = f / len;
   const pitch = 0.5;                                    // axis tilt from vertical, kept readable in a 9:16 frame
   const ax: V3 = [Math.sin(pitch), Math.cos(pitch), 0];
   const rz = -pitch;
-  const tc = 0.42, tsep = 0.6, tign = 0.95;
+  const tsep = cue !== undefined ? Math.max(0.6, cue / 30) : 0.6, tc = tsep - 0.18, tign = tsep + 0.35;   // the stage lets go on the word
   const f1 = 1 - smooth(tc, tc + 0.12, t);
   const ts = Math.max(0, t - tsep);
   const drop = 0.5 * 14 * ts * ts + 3 * ts;            // S-IC falls back relative to the upper stack
@@ -412,6 +412,54 @@ export const ShotStaging: React.FC<SP> = ({ f, len, tex }) => {
       <Billboards parts={sepPuff} cap={80} map={puff} cam={cam.pos} order={4} light={sun} shade={1} />
       <Billboards parts={[...halo, { p: sicBase, s: 24, c: [1, 0.8, 0.5], a: 0.55 * f1 }, { p: add(sepPt, scl(ax, -2)), s: 26, c: [1, 0.85, 0.6], a: retro * 0.9 },
         { p: add(sepPt, scl(ax, 1.5)), s: 22, c: [0.7, 0.8, 1], a: j2 * 0.6 }]} cap={70} map={glow} additive order={7} />
+    </>
+  );
+};
+
+// ================================================================== D2. the second stage drops, the third one lights (~187 km up)
+export const ShotStaging2: React.FC<SP> = ({ f, len, tex, cue }) => {
+  const t = f / 30, u = f / len;
+  const tsep = cue !== undefined ? Math.max(0.5, cue / 30) : 0.7, tign = tsep + 0.4;
+  const pitch = 0.62, rz = -pitch;
+  const ax: V3 = [Math.sin(pitch), Math.cos(pitch), 0];
+  const ts = Math.max(0, t - tsep);
+  const drop = 0.5 * 9 * ts * ts + 4 * ts;              // the spent stage falls back, slowly enough to watch it go
+  const tumble = 0.1 * ts * ts;
+  const burn2 = 1 - smooth(tsep - 0.25, tsep - 0.08, t), j2 = smooth(tign, tign + 0.4, t);
+  const puffK = smooth(tsep, tsep + 0.05, t) * (1 - smooth(tsep + 0.4, tsep + 0.8, t));
+  const sepPt = scl(ax, Y.ivbBase * S);
+  const dist = 98 + 16 * easeInOut(u);
+  const cam: Cam = { pos: add(add(sepPt, [-6 + 12 * u, 5, dist]), scl(ax, -6 - 8 * u)), look: add(sepPt, scl(ax, -3 - 8 * u)), fov: 40, roll: -0.04, near: 0.5, far: 20000 };
+  const sun: V3 = norm([-0.5, 0.45, 0.75]);
+  const er = bodyRot(2.05 + t * 0.01, -0.5);
+  const puff = gen(50, (i) => {
+    const b = tsep + h1(i, 1) * 0.25, age = t - b;
+    if (age < 0) return null;
+    const a = h1(i, 2) * TAU, sp = 5 + h1(i, 3) * 11;
+    return { p: add(add(sepPt, scl(ax, -drop * 0.5)), [Math.cos(a) * sp * age, Math.sin(a) * sp * age * 0.7, Math.sin(a + 1) * sp * age]), s: 2 + age * 8,
+      c: [0.95, 0.93, 0.9], a: 0.4 * (1 - smooth(0.3, 1.1, age)), r: h1(i, 4) * 6 };
+  });
+  return (
+    <>
+      <Rig c={cam} />
+      <SpaceBackdrop center={cam.pos} sun={sun} stars={0.5} starScale={260} exposure={1.2}
+        A={{ c: [0, -(6371 + 187), -300], r: 6371, tex: tex.earth, clouds: tex.clouds, atmo: 1.2, rot: er }} />
+      <Env top={[0, 0, 0.01]} hor={[0.22, 0.4, 0.75]} bottom={[0.2, 0.35, 0.6]} sun={sun} intensity={0.7} />
+      <hemisphereLight args={["#10172A", "#7FA4DC", 0.5]} />
+      <ShadowSun dir={sun} target={sepPt} intensity={3.6} size={70} />
+      <group ref={shadowRef} position={scl(ax, -drop)} rotation={[0.04 * tumble, 0, rz]} scale={S}>
+        {/* turns about its own middle once it is free */}
+        <group position={[0, 60, 0]} rotation={[0, 0, tumble]}><group position={[0, -60, 0]}>
+          <SII />
+          {J2_II.map((p, k) => <Plume key={k} pos={p} r0={0.95} r1={6} len={40} power={burn2 * 0.55} t={t} core={j2Core} tail={j2Tail} tailFade={0.15} />)}
+        </group></group>
+      </group>
+      <group ref={shadowRef} rotation={[0, 0, rz]} scale={S}>
+        <Upper sii={false} les={false} />
+        <Plume pos={J2_IVB} r0={0.95} r1={5} len={30} power={j2 * 0.6} t={t} core={j2Core} tail={j2Tail} tailFade={0.15} />
+      </group>
+      <Billboards parts={puff} cap={50} map={puffTex()} cam={cam.pos} order={4} light={sun} shade={1} />
+      <Billboards parts={[{ p: sepPt, s: 16, c: [1, 0.9, 0.75], a: puffK * 0.7 }, { p: add(sepPt, scl(ax, -2)), s: 14, c: [0.7, 0.8, 1], a: j2 * 0.45 }]} cap={2} map={glowTex()} additive order={7} />
     </>
   );
 };
@@ -648,7 +696,7 @@ export const ShotSplashdown: React.FC<SP> = ({ f, len }) => {
 };
 
 export const SHOTS: Record<string, React.FC<SP>> = {
-  ignition: ShotIgnition, tower: ShotTower, ascent: ShotAscent, staging: ShotStaging, orbit: ShotOrbit,
+  ignition: ShotIgnition, tower: ShotTower, ascent: ShotAscent, staging: ShotStaging, staging2: ShotStaging2, orbit: ShotOrbit,
   translunar: ShotTranslunar, lunarorbit: ShotLunarOrbit, lunarcircles: ShotLunarCircles, earthrise: ShotEarthrise, splashdown: ShotSplashdown,
 };
 // keep tree-shaking honest for helpers used only in some shots

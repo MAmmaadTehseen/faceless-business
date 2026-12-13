@@ -23,10 +23,20 @@ jobs:
           pip install -q kokoro misaki soundfile numpy scipy pillow num2words
       - run: cd motion && npm ci && npx remotion browser ensure && npx tsc --noEmit -p .
       - run: |
+          # {"data": {"<channel>": "<golive_data name>"}}: preview a hand-written script instead of the sample
+          python3 - <<'PY'
+          import json
+          s = json.load(open("lab/explain3d/stills.json")); f = "lab/explain3d/scripts.json"; d = json.load(open(f))
+          for ch, n in (s.get("data") or {}).items():
+              x = json.load(open(f"lab/explain/golive_data/{n}.json"))
+              d[ch] = {"id": n, "title": x["title"], "hook": x["hook_title"], "narration": [b["say"] for b in x["beats"]], "facts": []}
+          json.dump(d, open(f, "w"))
+          PY
           for CH in $(python3 -c "import json;print(' '.join(json.load(open('lab/explain3d/stills.json'))['channels']))"); do
             O=out/$CH; mkdir -p $O
             python lab/explain3d/make.py prep --channel $CH --out $O --no-llm
             python lab/explain3d/fetch.py --only "$(python3 -c "import json;n=json.load(open('$O/props.json'))['needs'];print(','.join(n['models']+n['tex']+n['hdr']) or 'none')")"
+            python lab/motion3d/assets.py      # NASA Earth and Moon maps
             python lab/explain3d/make.py stills --channel $CH --out $O
           done
       - uses: actions/upload-artifact@v4

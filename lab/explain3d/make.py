@@ -162,6 +162,10 @@ def timeline(script: dict, channel: str, timings: list[dict], pl: dict, N: int, 
                 f = word_frame(timings[b["beat"]], "photograph")
                 if f is not None and x["from"] <= f < x["to"] - 20:
                     x["flash"] = f
+            if x.get("rocket") in ("staging", "staging2"):   # the stage lets go when the voice says so
+                f = next((g for g in (word_frame(timings[b["beat"]], w) for w in ("dropp", "separat", "fell", "fall", "let")) if g is not None), None)
+                if f is not None and x["from"] <= f < x["to"] - 24:
+                    x["cue"] = f
             if x.get("label"):
                 f = word_frame(timings[b["beat"]], x["label_word"])
                 if f is not None:

@@ -157,6 +157,20 @@ export const Upper: React.FC<{ sii?: boolean; sla?: boolean; les?: boolean }> = 
   );
 };
 
+/** The spent S-II on its own, with the interstage cone that stays on it (second staging). */
+export const SII: React.FC = () => {
+  const m = M();
+  const j2 = useMemo(() => bellGeo(0.35, 1.0, 3.0), []);
+  return (
+    <group>
+      <Cyl r0={R1} r1={R1} y0={Y.sicTop + 5.5} y1={Y.sIITop} mat={m.sii} />
+      {J2_II.map(([x, y, z], i) => <mesh key={i} geometry={j2} material={m.j2} position={[x, y + 3.0, z]} />)}
+      <Cyl r0={R1} r1={R3} y0={Y.sIITop} y1={Y.ivbBase} mat={m.cone} />
+      <mesh position={[0, Y.ivbBase - 0.1, 0]} material={m.black}><cylinderGeometry args={[R3 * 0.97, R3 * 0.97, 0.2, 40]} /></mesh>
+    </group>
+  );
+};
+
 /** Command + service module. base = bottom of the SM's visible skin. */
 export const CSM: React.FC<{ base: number; bpc?: boolean; les?: boolean; engine?: boolean }> = ({ base, bpc = false, les = false, engine = true }) => {
   const m = M();

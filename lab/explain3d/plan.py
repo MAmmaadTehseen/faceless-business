@@ -55,6 +55,7 @@ CATALOGUE: dict[str, dict] = {
               "shows": "the Saturn V climbs past its launch tower", "rank": 3},
     "ascent": {"kind": "rocket", "topic": APOLLO, "covers": r"\b(climb\w*|rose|sky|saturn v|rocket|soar\w*)\b", "shows": "the rocket climbs into the sky, seen from far away", "rank": 1},
     "staging": {"kind": "rocket", "topic": APOLLO, "covers": r"\b(stages?|separat\w*|dropp\w* away)\b", "shows": "the first stage separates and falls away", "rank": 3},
+    "staging2": {"kind": "rocket", "topic": APOLLO, "covers": r"\bsecond stage\b", "also": r"\b(separat\w*|dropp\w*|fell|falls?)\b", "shows": "high above the Earth the empty second stage drops away and the third stage's engine lights", "rank": 5},
     "orbit": {"kind": "rocket", "topic": APOLLO, "covers": r"\b(earth(?:'s)? orbit|orbit(?:ed|ing)? (?:the )?earth|leav\w+ earth|left earth|translunar)\b",
               "shows": "above the Earth, the rocket's last stage fires its engine and leaves Earth orbit", "rank": 3, "open": 1},
     "translunar": {"kind": "rocket", "topic": APOLLO, "covers": r"\b(?:flew|fly|flying|head\w*|travel\w*|journey\w*|coast\w*|way|trip|sent)\b.*\bmoon\b",

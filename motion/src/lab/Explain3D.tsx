@@ -26,7 +26,7 @@ import { Lib, Needs, SETS, SetDef, ThingP, useLib } from "./explain3d/lib";
 type Thing = { kind: string; mode?: string; text?: string };
 export type E3Shot = {
   from: number; to: number; kind: "stage" | "rocket";
-  set?: string; cam?: string; framing?: string; thing?: Thing; rocket?: string; flash?: number;
+  set?: string; cam?: string; framing?: string; thing?: Thing; rocket?: string; flash?: number; cue?: number;
 };
 export type Explain3DProps = {
   frames: number; seed: string; accent: string; shots: E3Shot[]; captions: CapEvent[]; callouts: Callout[];
@@ -97,7 +97,7 @@ const StageShot: React.FC<{ L: Lib; s: E3Shot; f: number; accent: string }> = ({
 };
 
 // bloom per rocket shot: strong on engine fire, gentle in space so the Moon and Earth stay crisp
-const BLOOM: Record<string, number> = { ignition: 0.22, tower: 0.4, ascent: 0.6, staging: 0.7, orbit: 0.45, translunar: 0.35, lunarorbit: 0.3,
+const BLOOM: Record<string, number> = { ignition: 0.22, tower: 0.4, ascent: 0.6, staging: 0.7, staging2: 0.5, orbit: 0.45, translunar: 0.35, lunarorbit: 0.3,
   lunarcircles: 0.35, earthrise: 0.35, splashdown: 0.45 };
 
 /** A camera shutter: white flash and the photo's frame closing around the picture, on the spoken word. */
@@ -162,7 +162,7 @@ export const Explain3D: React.FC<Explain3DProps> = (p) => {
       {!L ? null : s.kind === "rocket" && RocketShot ? (
         <ThreeCanvas key={`r${idx}`} width={W} height={H} flat shadows="percentage" dpr={rs} gl={{ antialias: false, preserveDrawingBuffer: true }}
           camera={{ fov: 45, near: 0.3, far: 20000, position: [0, 0, 10] }}>
-          <RocketShot f={f - s.from} len={s.to - s.from} tex={rocketTex(L)} />
+          <RocketShot f={f - s.from} len={s.to - s.from} tex={rocketTex(L)} cue={s.cue === undefined ? undefined : s.cue - s.from} />
           <Post frame={f} bloom={BLOOM[s.rocket ?? ""] ?? 0.5} />
         </ThreeCanvas>
       ) : (
