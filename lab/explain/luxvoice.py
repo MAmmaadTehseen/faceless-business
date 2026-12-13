@@ -170,13 +170,19 @@ def build_voice(paragraphs: list[dict], voice: str, gap: float = 0.12, channel: 
         a = ss.resample_poly(a48, 1, 2).astype(np.float32) if sr == 48000 else a48.astype(np.float32)
         b0, b1 = _bounds(a, TTS_RATE)
         a = a[max(0, b0 - int(0.04 * TTS_RATE)): min(len(a), b1 + int(0.08 * TTS_RATE))].copy()
-        a = _squeeze(a, TTS_RATE)
+        raw = a
+        a = _squeeze(raw, TTS_RATE)
+        words = p["text"].split()
+        sp_words = " ".join(spoken(w) for w in words).split()
+        tm = _align(words, sp_words, _asr_words(a), len(a) / TTS_RATE)
+        # golive r3: a comma breath under the squeeze threshold still read as a 0.62-0.9 s word gap (pause check
+        # <= 0.6 s failed cartoon + classic); squeeze that sentence harder once and re-read its timings
+        if any(s2 - e1 > 0.45 for (_, e1), (s2, _) in zip(tm, tm[1:])):
+            a = _squeeze(raw, TTS_RATE, keep=0.16, longest=0.24)
+            tm = _align(words, sp_words, _asr_words(a), len(a) / TTS_RATE)
         k = min(len(a), int(0.03 * TTS_RATE))
         a[-k:] *= np.linspace(1, 0, k, dtype=np.float32)
         dur = len(a) / TTS_RATE
-        words = p["text"].split()
-        sp_words = " ".join(spoken(w) for w in words).split()
-        tm = _align(words, sp_words, _asr_words(a), dur)
         lead = float(p.get("lead", 0.0)) if timings else 0.0
         if lead:
             pieces.append(np.zeros(int(lead * TTS_RATE), np.float32))

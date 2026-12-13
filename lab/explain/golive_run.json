@@ -1,10 +1,9 @@
 {
- "note": "go-live round 2: duplicate ActingGallery composition removed (it broke every render); 3D on the subjects the library has not used yet",
+ "note": "go-live round 3: two tries per 3D seed (free JSON failures), LuxTTS comma breaths squeezed harder when a word gap reads over 0.45 s",
  "runs": [
   {"channel": "escapevelocity", "style": "3d"},
   {"channel": "hiddenpowers", "style": "3d"},
   {"channel": "worldinnumbers", "style": "3d"},
-  {"channel": "howitworksdrawn", "style": "cartoon"},
-  {"channel": "escapevelocity", "style": "pictures"}
+  {"channel": "howitworksdrawn", "style": "cartoon"}
  ]
 }

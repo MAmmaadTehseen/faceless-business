@@ -736,8 +736,10 @@ def run(a, res: dict | None = None) -> dict:
         excl = used + [a.topic.lower()] if a.topic else used
         if style == "3d":   # only subjects the 3D library can act from start to end
             got = threed.topics(key, excl)
-            if got:
-                yield from got[:2]
+            for t3 in got[:2]:   # free models: a seed gets LAB_3D_TRIES tries (round 2 lost two seeds to one bad JSON reply)
+                for _ in range(int(os.environ.get("LAB_3D_TRIES", "2"))):
+                    if style == "3d":
+                        yield t3
             if style == "3d":
                 to_classic("no 3D topic left for this channel" if not got else "no 3D topic passed the fact checks")
         if style == "pictures":   # the topic must be something the image model draws truthfully
