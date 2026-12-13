@@ -168,6 +168,11 @@ VSCHEMA = {"type": "object", "required": ["items"], "properties": {"items": {"ty
         "code": {"type": "string"}, "agree": {"type": "boolean"}, "note": {"type": "string"}}}}}}
 
 
+def _lessons() -> str:
+    import lessons   # lab/kit/lessons.py: why recent Ten Tongues Shorts failed (written by scripts/lab_retry.py)
+    return lessons.prompt("tentongues")
+
+
 def pick_words(cli, args) -> list[str]:
     used = json.loads((HERE / "used.json").read_text()) if (HERE / "used.json").exists() else []
     # words that already made a Short fail its checks (e.g. 'eye': the ASR check hears 'ojo' as '¡No jod!') never return
@@ -189,7 +194,8 @@ def pick_words(cli, args) -> list[str]:
         "5-7x the views of car; no food whose meaning changes by culture, such as bread). Prefer words that are 2 or more "
         "syllables in most of the languages (one-syllable words like 'eye' are hard to hear and fail the listening check). Order by how many people would search "
         f"'how to say it in other languages'. Never use: {', '.join(used)}." + (
-            f" Viewers asked for these words: {', '.join(sug)}. Put any that fit every rule above first, spelled exactly." if sug else "")).replace(
+            f" Viewers asked for these words: {', '.join(sug)}. Put any that fit every rule above first, spelled exactly." if sug else "")
+            + _lessons()).replace(
             "Spanish, French, Italian, Hindi and Japanese", names()),
         {"type": "object", "required": ["words"], "properties": {"words": {"type": "array", "items": {"type": "string"}}}}, max_tokens=600, check=ok)
     return [x.lower() for x in got["words"][:6]]

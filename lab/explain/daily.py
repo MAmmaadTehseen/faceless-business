@@ -175,6 +175,17 @@ def step_fb(cli, step: str, prompt: str, schema: dict, **kw):
         return cli.json_step(f"{step}_fb", prompt, schema, **kw)
 
 
+_LESSONS: dict[str, str] = {}
+
+
+def lessons_for(key: str) -> str:
+    """Why this channel's recent Shorts failed (lab/kit/lessons.py, written by scripts/lab_retry.py); read once per run."""
+    if key not in _LESSONS:
+        import lessons
+        _LESSONS[key] = lessons.prompt(key)
+    return _LESSONS[key]
+
+
 def pick_topics(cli, key, text, used, suggestions=()) -> list[dict]:
     sch = {"type": "object", "required": ["topics"], "properties": {"topics": {"type": "array", "items": {
         "type": "object", "required": ["topic", "format"], "properties": {"topic": {"type": "string"}, "format": {"type": "string"},
@@ -195,7 +206,7 @@ def pick_topics(cli, key, text, used, suggestions=()) -> list[dict]:
         "surprising, well-documented thing (a named place, object, animal, event, word or person) whose key facts are "
         "settled and easy to check in an encyclopaedia, with at least one concrete number or date. No current news, no "
         "politics, nothing disputed. Prefer what many people search for. Each topic: a short noun phrase (<= 60 chars) + its "
-        f"format. Never use: {', '.join(used[-200:]) or 'nothing yet'}." + extra), sch, max_tokens=2500, check=ok)
+        f"format. Never use: {', '.join(used[-200:]) or 'nothing yet'}." + extra + lessons_for(key)), sch, max_tokens=2500, check=ok)
     return got["topics"][:5]
 
 
@@ -207,7 +218,7 @@ def get_facts(cli, key, text, topic, strict, objections=None, prev=None) -> dict
          "plain sentence with a concrete number, size or date; source_name = a reliable named source (encyclopaedia, "
          "museum, university, official statistics, UNESCO, NASA); source_url = the exact page on that source that states "
          "it (prefer an English Wikipedia or Britannica article URL that really exists). Only settled facts that any "
-         "encyclopaedia agrees on; round numbers the way the source does." + extra)
+         "encyclopaedia agrees on; round numbers the way the source does." + extra + lessons_for(key))
     if objections:
         p += ("\n\nYour last facts were:\n" + json.dumps(prev, ensure_ascii=False) + "\nFact checkers objected:\n" +
               json.dumps(objections, ensure_ascii=False) + "\nRemove or correct every doubted fact; keep only what is certain.")
@@ -339,7 +350,7 @@ def write_beats(cli, key, cfg, text, topic, facts, q, strict) -> dict:
          "hook_title: the question on screen, <= 34 characters, names the subject. title: YouTube title <= 90 chars, the "
          "searchable subject first, no clickbait, no emoji. description: 1-3 plain sentences. hashtags: #shorts plus 3-6 "
          "relevant ones. accent2: a hex colour for the second option that contrasts with the channel colour "
-         f"rgb{tuple(cfg['style']['accent'])} on a dark background.")
+         f"rgb{tuple(cfg['style']['accent'])} on a dark background." + lessons_for(key))
     if strict:
         p += ("\nThis channel's rules are strict (see above): respectful, no rulings, no sects, no politics, never a prophet or "
               "companion as a figure; people beats are only for everyday good manners. Say 'peace be upon him' after the "
