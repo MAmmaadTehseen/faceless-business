@@ -1,0 +1,241 @@
+{
+ "id": "hiddenpowers-a",
+ "channel": "hiddenpowers",
+ "channel_name": "Hidden Powers",
+ "topic": "How far a honeybee flies for flowers, and how many she visits on one trip",
+ "format": "any",
+ "title": "How far will a honeybee fly for flowers? 🐝 #animalfacts",
+ "description": "A honeybee usually works within about 3 kilometres of her hive. She visits hundreds of flowers on a trip and shares the way with a dance.\n\nSources:\n- Wikipedia: Forage (honey bee): https://en.wikipedia.org/wiki/Forage_(honey_bee)\n- Wikipedia: Honey flow: https://en.wikipedia.org/wiki/Honey_flow\n- Wikipedia: Waggle dance: https://en.wikipedia.org/wiki/Waggle_dance",
+ "hashtags": [
+  "#shorts",
+  "#honeybee",
+  "#bees",
+  "#animals",
+  "#animalfacts"
+ ],
+ "sources": [
+  {
+   "name": "Wikipedia: Forage (honey bee)",
+   "url": "https://en.wikipedia.org/wiki/Forage_(honey_bee)",
+   "publisher": "Wikipedia"
+  },
+  {
+   "name": "Wikipedia: Honey flow",
+   "url": "https://en.wikipedia.org/wiki/Honey_flow",
+   "publisher": "Wikipedia"
+  },
+  {
+   "name": "Wikipedia: Waggle dance",
+   "url": "https://en.wikipedia.org/wiki/Waggle_dance",
+   "publisher": "Wikipedia"
+  }
+ ],
+ "hook_title": "How Far Will a Bee Fly?",
+ "beats": [
+  {
+   "say": "How far will a honeybee fly for flowers?",
+   "visual": {
+    "type": "hook",
+    "icon": "bee",
+    "badge": "100s"
+   }
+  },
+  {
+   "say": "Usually she stays within about 3 kilometres of the hive.",
+   "visual": {
+    "type": "bignum",
+    "value": "3 km",
+    "label": "usual foraging area around a hive"
+   }
+  },
+  {
+   "say": "But bees have been seen flying three times that far.",
+   "visual": {
+    "type": "bignum",
+    "value": "3 times",
+    "label": "the usual distance, seen in some bees"
+   }
+  },
+  {
+   "say": "On one trip, she can visit hundreds of flowers.",
+   "visual": {
+    "type": "bignum",
+    "value": "100s",
+    "label": "of flowers on one trip"
+   }
+  },
+  {
+   "say": "Back on the comb, she dances to share the direction.",
+   "visual": {
+    "type": "quote",
+    "text": "The waggle dance tells other bees the direction and distance of flowers.",
+    "ref": "Wikipedia: Waggle dance"
+   }
+  },
+  {
+   "say": "She averages about 10 trips a day. Follow for more powers.",
+   "visual": {
+    "type": "takeaway",
+    "text": "Hundreds of flowers, about 10 trips a day"
+   }
+  }
+ ],
+ "icons": {
+  "bee": {
+   "shapes": [
+    {
+     "t": "ellipse",
+     "fill": "#000000",
+     "opacity": 0.35,
+     "cx": 100,
+     "cy": 178,
+     "rx": 52,
+     "ry": 10
+    },
+    {
+     "t": "ellipse",
+     "fill": "#9FC7F2",
+     "cx": 66,
+     "cy": 88,
+     "rx": 30,
+     "ry": 20,
+     "opacity": 0.9,
+     "anim": "bob"
+    },
+    {
+     "t": "ellipse",
+     "fill": "#9FC7F2",
+     "cx": 134,
+     "cy": 88,
+     "rx": 30,
+     "ry": 20,
+     "opacity": 0.9,
+     "anim": "bob"
+    },
+    {
+     "t": "ellipse",
+     "fill": "#F5C518",
+     "cx": 100,
+     "cy": 120,
+     "rx": 44,
+     "ry": 34
+    },
+    {
+     "t": "rect",
+     "fill": "#2B2B2B",
+     "x": 78,
+     "y": 88,
+     "w": 10,
+     "h": 66,
+     "rx": 5
+    },
+    {
+     "t": "rect",
+     "fill": "#2B2B2B",
+     "x": 96,
+     "y": 88,
+     "w": 10,
+     "h": 66,
+     "rx": 5
+    },
+    {
+     "t": "rect",
+     "fill": "#2B2B2B",
+     "x": 114,
+     "y": 88,
+     "w": 10,
+     "h": 66,
+     "rx": 5
+    },
+    {
+     "t": "circle",
+     "fill": "#2B2B2B",
+     "cx": 100,
+     "cy": 82,
+     "r": 22
+    },
+    {
+     "t": "circle",
+     "fill": "#FFFFFF",
+     "cx": 93,
+     "cy": 78,
+     "r": 5
+    },
+    {
+     "t": "circle",
+     "fill": "#2B2B2B",
+     "cx": 93,
+     "cy": 78,
+     "r": 2.5
+    },
+    {
+     "t": "path",
+     "fill": "#2B2B2B",
+     "d": "M92 62 C86 52 76 48 72 44 M108 62 C114 52 124 48 128 44",
+     "stroke": "#2B2B2B",
+     "sw": 4
+    },
+    {
+     "t": "ellipse",
+     "fill": "#E0A413",
+     "cx": 126,
+     "cy": 128,
+     "rx": 16,
+     "ry": 24,
+     "opacity": 0.6
+    },
+    {
+     "t": "polygon",
+     "fill": "#2B2B2B",
+     "points": "144,120 158,126 144,132"
+    },
+    {
+     "t": "path",
+     "fill": "#FFF6C9",
+     "d": "M64 104 C56 110 54 120 58 126 C64 122 68 112 64 104",
+     "opacity": 0.7
+    },
+    {
+     "t": "ellipse",
+     "fill": "none",
+     "stroke": "#2B2B2B",
+     "sw": 5,
+     "cx": 100,
+     "cy": 120,
+     "rx": 44,
+     "ry": 34
+    }
+   ]
+  }
+ },
+ "facts": [
+  {
+   "claim": "As a rule of thumb, honeybees forage within about 3.2 kilometres (two miles) of their hive.",
+   "source_name": "Wikipedia: Forage (honey bee)",
+   "source_url": "https://en.wikipedia.org/wiki/Forage_(honey_bee)"
+  },
+  {
+   "claim": "Honeybees have been observed foraging two and three times that distance from the hive.",
+   "source_name": "Wikipedia: Forage (honey bee)",
+   "source_url": "https://en.wikipedia.org/wiki/Forage_(honey_bee)"
+  },
+  {
+   "claim": "A honeybee will visit 100 to 1000 flowers on one trip from the hive.",
+   "source_name": "Wikipedia: Honey flow",
+   "source_url": "https://en.wikipedia.org/wiki/Honey_flow"
+  },
+  {
+   "claim": "A honeybee makes an average of 10 trips a day.",
+   "source_name": "Wikipedia: Honey flow",
+   "source_url": "https://en.wikipedia.org/wiki/Honey_flow"
+  },
+  {
+   "claim": "With the waggle dance, a forager shares the direction and distance of flowers with other bees of her hive.",
+   "source_name": "Wikipedia: Waggle dance",
+   "source_url": "https://en.wikipedia.org/wiki/Waggle_dance"
+  }
+ ],
+ "quran": null,
+ "accent2": "#FFD54A",
+ "end_question": "How far would you go for lunch?"
+}

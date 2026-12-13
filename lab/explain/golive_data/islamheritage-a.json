@@ -1,0 +1,215 @@
+{
+ "id": "islamheritage-a",
+ "channel": "islamheritage",
+ "channel_name": "Islam Heritage Daily",
+ "topic": "How a noria (giant wooden water wheel) of Hama, built in 1361, lifted water with only the river",
+ "format": "any",
+ "title": "A river lifted its own water in 1361 💧 #islamicheritage",
+ "description": "The noria of Hama in Syria is a wooden water wheel built in 1361. The river's current alone lifts water into an aqueduct for a mosque and gardens.\n\nSources:\n- American Society of Mechanical Engineers, Landmark 241: https://www.asme.org/about-asme/engineering-history/landmarks/241-noria-al-muhammadiyya\n- American Society of Mechanical Engineers, Landmark 241 booklet: https://web.archive.org/web/20210423124854if_/https://www.asme.org/wwwasmeorg/media/resourcefiles/aboutasme/who%20we%20are/engineering%20history/landmarks/241-noria-al-muhammadiyya.pdf",
+ "hashtags": [
+  "#shorts",
+  "#islamicheritage",
+  "#hama",
+  "#engineering",
+  "#history"
+ ],
+ "sources": [
+  {
+   "name": "American Society of Mechanical Engineers, Landmark 241",
+   "url": "https://www.asme.org/about-asme/engineering-history/landmarks/241-noria-al-muhammadiyya",
+   "publisher": "ASME"
+  },
+  {
+   "name": "American Society of Mechanical Engineers, Landmark 241 booklet",
+   "url": "https://web.archive.org/web/20210423124854if_/https://www.asme.org/wwwasmeorg/media/resourcefiles/aboutasme/who%20we%20are/engineering%20history/landmarks/241-noria-al-muhammadiyya.pdf",
+   "publisher": "ASME"
+  }
+ ],
+ "hook_title": "How Did This Noria Lift Water?",
+ "beats": [
+  {
+   "say": "How did this noria lift water with no engine?",
+   "visual": {
+    "type": "hook",
+    "icon": "mosque",
+    "badge": "1361"
+   }
+  },
+  {
+   "say": "Builders finished this wooden wheel in Hama, Syria, in 1361.",
+   "visual": {
+    "type": "bignum",
+    "value": "1361",
+    "label": "built in Hama, Syria"
+   }
+  },
+  {
+   "say": "It is 21 metres across.",
+   "visual": {
+    "type": "bignum",
+    "value": "21 m",
+    "label": "across"
+   }
+  },
+  {
+   "say": "Only the river pushes its paddles round.",
+   "visual": {
+    "type": "bignum",
+    "value": "21 m",
+    "label": "of wheel, turned only by the river"
+   }
+  },
+  {
+   "say": "Boxes on the rim dip, fill and ride up.",
+   "visual": {
+    "type": "bignum",
+    "value": "4-12 L",
+    "label": "in each box on Hama's norias"
+   }
+  },
+  {
+   "say": "At the top, they pour into an aqueduct.",
+   "visual": {
+    "type": "icon",
+    "icon": "mosque",
+    "label": "Up into the aqueduct"
+   }
+  },
+  {
+   "say": "It carried water to a mosque and gardens.",
+   "visual": {
+    "type": "bignum",
+    "value": "1361",
+    "label": "the wheel that fed these gardens"
+   }
+  },
+  {
+   "say": "No fuel, just a river. Follow for more heritage.",
+   "visual": {
+    "type": "takeaway",
+    "text": "No fuel, just a river"
+   }
+  }
+ ],
+ "icons": {
+  "mosque": {
+   "shapes": [
+    {
+     "t": "ellipse",
+     "fill": "#000000",
+     "opacity": 0.35,
+     "cx": 100,
+     "cy": 183,
+     "rx": 75,
+     "ry": 10
+    },
+    {
+     "t": "path",
+     "fill": "#4FC3F7",
+     "d": "M58 122 L142 122 L142 176 L58 176 Z"
+    },
+    {
+     "t": "path",
+     "fill": "#E1F5FE",
+     "d": "M58 122 L142 122 L142 128 L58 128 Z"
+    },
+    {
+     "t": "path",
+     "fill": "#FFFFFF",
+     "d": "M66 122 C66 96 78 78 100 78 C122 78 134 96 134 122 Z"
+    },
+    {
+     "t": "path",
+     "fill": "#B3E5FC",
+     "d": "M66 122 C66 100 74 84 86 79 C78 92 74 106 74 122 Z"
+    },
+    {
+     "t": "rect",
+     "fill": "#FFFFFF",
+     "x": 128,
+     "y": 44,
+     "w": 14,
+     "h": 132
+    },
+    {
+     "t": "rect",
+     "fill": "#B3E5FC",
+     "x": 128,
+     "y": 44,
+     "w": 6,
+     "h": 132
+    },
+    {
+     "t": "rect",
+     "fill": "#4FC3F7",
+     "x": 123,
+     "y": 88,
+     "w": 24,
+     "h": 10,
+     "rx": 3
+    },
+    {
+     "t": "path",
+     "fill": "#4FC3F7",
+     "d": "M135 34 C128 34 122 28 122 20 C122 14 126 9 132 8 C129 10 127 14 127 17 C127 22 131 26 136 26 L138 26 C139 30 138 34 135 34 Z"
+    },
+    {
+     "t": "path",
+     "fill": "#FFFFFF",
+     "d": "M86 176 L86 150 C86 142 92 136 100 136 C108 136 114 142 114 150 L114 176 Z"
+    },
+    {
+     "t": "path",
+     "fill": "#29B6F6",
+     "d": "M100 78 L100 122 L66 122 C66 96 78 78 100 78 Z",
+     "opacity": 0.25
+    },
+    {
+     "t": "circle",
+     "fill": "#FFFFFF",
+     "cx": 128,
+     "cy": 52,
+     "r": 7,
+     "anim": "pulse"
+    },
+    {
+     "t": "path",
+     "fill": "none",
+     "stroke": "#0D47A1",
+     "sw": 5,
+     "d": "M58 176 L58 122 L66 122 C66 96 78 78 100 78 C122 78 134 96 134 122 L142 122 L142 176 Z M58 176 L142 176 M128 176 L128 88 M123 88 L153 88 M128 88 L128 58 M112 30 C112 18 122 8 135 8"
+    }
+   ]
+  }
+ },
+ "facts": [
+  {
+   "claim": "The noria, a wooden water wheel in Hama, Syria, was built in 1361.",
+   "source_name": "American Society of Mechanical Engineers, Landmark 241",
+   "source_url": "https://www.asme.org/about-asme/engineering-history/landmarks/241-noria-al-muhammadiyya"
+  },
+  {
+   "claim": "The noria's wheel is 21 metres in diameter.",
+   "source_name": "American Society of Mechanical Engineers, Landmark 241",
+   "source_url": "https://www.asme.org/about-asme/engineering-history/landmarks/241-noria-al-muhammadiyya"
+  },
+  {
+   "claim": "The river that provides the water the noria raises is also its only source of energy.",
+   "source_name": "American Society of Mechanical Engineers, Landmark 241",
+   "source_url": "https://www.asme.org/about-asme/engineering-history/landmarks/241-noria-al-muhammadiyya"
+  },
+  {
+   "claim": "The river's current pushes the paddles on the rim of the wheel; boxes fill with water at the bottom and empty into a raised aqueduct at the top. On Hama's norias each box holds 4 to 12 litres.",
+   "source_name": "American Society of Mechanical Engineers, Landmark 241 booklet",
+   "source_url": "https://web.archive.org/web/20210423124854if_/https://www.asme.org/wwwasmeorg/media/resourcefiles/aboutasme/who%20we%20are/engineering%20history/landmarks/241-noria-al-muhammadiyya.pdf"
+  },
+  {
+   "claim": "The aqueduct carried the water to a mosque, a public bath, the gardens around the mosque, houses and fountains.",
+   "source_name": "American Society of Mechanical Engineers, Landmark 241 booklet",
+   "source_url": "https://web.archive.org/web/20210423124854if_/https://www.asme.org/wwwasmeorg/media/resourcefiles/aboutasme/who%20we%20are/engineering%20history/landmarks/241-noria-al-muhammadiyya.pdf"
+  }
+ ],
+ "quran": null,
+ "accent2": "#F2C14E",
+ "end_question": "Have you ever seen a noria?"
+}

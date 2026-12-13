@@ -1,0 +1,249 @@
+{
+ "id": "whereitallbegan-a",
+ "channel": "whereitallbegan",
+ "channel_name": "Where It All Began",
+ "topic": "Where the toilet's S-bend began: Alexander Cumming's 1775 patent",
+ "format": "any",
+ "title": "Who invented the bend in your toilet? 🚽 #history",
+ "description": "The S-bend that keeps sewer gas out of the house goes back to Alexander Cumming's 1775 patent. Here is how the bend works.\n\nSources:\n- Wikipedia: Alexander Cumming: https://en.wikipedia.org/wiki/Alexander_Cumming\n- Wikipedia: Trap (plumbing): https://en.wikipedia.org/wiki/Trap_(plumbing)\n- Wikipedia: Flush toilet: https://en.wikipedia.org/wiki/Flush_toilet",
+ "hashtags": [
+  "#shorts",
+  "#history",
+  "#inventions",
+  "#historyfacts",
+  "#plumbing"
+ ],
+ "sources": [
+  {
+   "name": "Wikipedia: Alexander Cumming",
+   "url": "https://en.wikipedia.org/wiki/Alexander_Cumming",
+   "publisher": "Wikipedia"
+  },
+  {
+   "name": "Wikipedia: Trap (plumbing)",
+   "url": "https://en.wikipedia.org/wiki/Trap_(plumbing)",
+   "publisher": "Wikipedia"
+  },
+  {
+   "name": "Wikipedia: Flush toilet",
+   "url": "https://en.wikipedia.org/wiki/Flush_toilet",
+   "publisher": "Wikipedia"
+  }
+ ],
+ "hook_title": "Who Stopped Toilet Smells?",
+ "beats": [
+  {
+   "say": "Who stopped sewer gas from coming up the toilet?",
+   "visual": {
+    "type": "hook",
+    "icon": "scroll",
+    "badge": "1775"
+   }
+  },
+  {
+   "say": "In 1775, Scottish watchmaker Alexander Cumming patented a flush toilet with an S-bend.",
+   "visual": {
+    "type": "bignum",
+    "value": "1775",
+    "label": "Alexander Cumming's patent"
+   }
+  },
+  {
+   "say": "The trick was a bend in the waste pipe.",
+   "visual": {
+    "type": "verdict",
+    "stamp": "FACT",
+    "claim": "A bend in the pipe is the whole trick"
+   }
+  },
+  {
+   "say": "After every flush, some water stays behind in that bend.",
+   "visual": {
+    "type": "quote",
+    "text": "The trap retains some water after the fixture's use.",
+    "ref": "Wikipedia: Trap (plumbing)"
+   }
+  },
+  {
+   "say": "That water seals the pipe, so sewer gas cannot rise.",
+   "visual": {
+    "type": "verdict",
+    "stamp": "FACT",
+    "claim": "Standing water keeps sewer gas out"
+   }
+  },
+  {
+   "say": "The S-bend is still in use today. Follow for more origins.",
+   "visual": {
+    "type": "takeaway",
+    "text": "A bend patented in 1775 still works today"
+   }
+  }
+ ],
+ "icons": {
+  "scroll": {
+   "shapes": [
+    {
+     "t": "ellipse",
+     "fill": "#000000",
+     "opacity": 0.35,
+     "cx": 100,
+     "cy": 180,
+     "rx": 76,
+     "ry": 10
+    },
+    {
+     "t": "rect",
+     "fill": "#F5E0A8",
+     "stroke": "#4A2C10",
+     "sw": 4,
+     "x": 40,
+     "y": 60,
+     "w": 120,
+     "h": 80
+    },
+    {
+     "t": "rect",
+     "fill": "#D9A94E",
+     "x": 144,
+     "y": 62,
+     "w": 14,
+     "h": 76
+    },
+    {
+     "t": "rect",
+     "fill": "#FFF4CC",
+     "opacity": 0.9,
+     "x": 46,
+     "y": 66,
+     "w": 9,
+     "h": 68
+    },
+    {
+     "t": "rect",
+     "fill": "#F5E0A8",
+     "stroke": "#4A2C10",
+     "sw": 5,
+     "x": 32,
+     "y": 48,
+     "w": 26,
+     "h": 104,
+     "rx": 13
+    },
+    {
+     "t": "rect",
+     "fill": "#F5E0A8",
+     "stroke": "#4A2C10",
+     "sw": 5,
+     "x": 142,
+     "y": 48,
+     "w": 26,
+     "h": 104,
+     "rx": 13
+    },
+    {
+     "t": "ellipse",
+     "fill": "#FFF4CC",
+     "stroke": "#4A2C10",
+     "sw": 4,
+     "cx": 45,
+     "cy": 58,
+     "rx": 12,
+     "ry": 8
+    },
+    {
+     "t": "ellipse",
+     "fill": "#FFF4CC",
+     "stroke": "#4A2C10",
+     "sw": 4,
+     "cx": 45,
+     "cy": 142,
+     "rx": 12,
+     "ry": 8
+    },
+    {
+     "t": "ellipse",
+     "fill": "#FFF4CC",
+     "stroke": "#4A2C10",
+     "sw": 4,
+     "cx": 155,
+     "cy": 58,
+     "rx": 12,
+     "ry": 8
+    },
+    {
+     "t": "ellipse",
+     "fill": "#FFF4CC",
+     "stroke": "#4A2C10",
+     "sw": 4,
+     "cx": 155,
+     "cy": 142,
+     "rx": 12,
+     "ry": 8
+    },
+    {
+     "t": "circle",
+     "fill": "#D9A94E",
+     "cx": 45,
+     "cy": 58,
+     "r": 3
+    },
+    {
+     "t": "circle",
+     "fill": "#D9A94E",
+     "cx": 155,
+     "cy": 58,
+     "r": 3
+    },
+    {
+     "t": "path",
+     "fill": "#EAF6FF",
+     "stroke": "#4A2C10",
+     "sw": 4,
+     "d": "M 168 22 C 146 18 128 28 118 46 C 106 66 96 92 88 118 L 84 130 C 96 106 108 78 122 55 C 135 36 152 26 168 22 Z",
+     "anim": "bob"
+    },
+    {
+     "t": "path",
+     "fill": "none",
+     "stroke": "#FFFFFF",
+     "sw": 3,
+     "d": "M 152 28 C 142 32 133 39 126 49 C 117 61 109 78 102 96"
+    },
+    {
+     "t": "path",
+     "fill": "none",
+     "stroke": "#4A2C10",
+     "sw": 5,
+     "d": "M 86 122 L 74 148",
+     "anim": "bob"
+    },
+    {
+     "t": "polygon",
+     "fill": "#4A2C10",
+     "points": "70,154 88,140 80,132"
+    }
+   ]
+  }
+ },
+ "facts": [
+  {
+   "claim": "Alexander Cumming, a Scottish watchmaker, patented a flush toilet with an S-bend trap in the waste pipe in 1775.",
+   "source_name": "Wikipedia: Alexander Cumming",
+   "source_url": "https://en.wikipedia.org/wiki/Alexander_Cumming"
+  },
+  {
+   "claim": "A plumbing trap's shape makes it keep some water after each use; this water makes a seal that stops sewer gas passing from the drain pipes back into the building.",
+   "source_name": "Wikipedia: Trap (plumbing)",
+   "source_url": "https://en.wikipedia.org/wiki/Trap_(plumbing)"
+  },
+  {
+   "claim": "The S-trap, invented by Alexander Cumming in 1775, is still in use today; its standing water seals the outlet of the bowl against foul air from the sewer.",
+   "source_name": "Wikipedia: Flush toilet",
+   "source_url": "https://en.wikipedia.org/wiki/Flush_toilet"
+  }
+ ],
+ "quran": null,
+ "accent2": "#9AD1C4",
+ "end_question": "Did you know about the S-bend?"
+}

@@ -1,0 +1,195 @@
+{
+ "id": "howitworksdrawn-a",
+ "channel": "howitworksdrawn",
+ "channel_name": "How It Works, Drawn",
+ "topic": "How the Saturn V Moon rocket dropped its stages on the way to orbit",
+ "format": "any",
+ "title": "How the Saturn V fell apart on purpose 🌕 #engineering",
+ "description": "The Saturn V dropped its empty stages one by one. Here is how three stages sent Apollo toward the Moon.\n\nSources:\n- Wikipedia: Saturn V: https://en.wikipedia.org/wiki/Saturn_V",
+ "hashtags": [
+  "#shorts",
+  "#rocket",
+  "#saturnv",
+  "#engineering",
+  "#space"
+ ],
+ "sources": [
+  {
+   "name": "Wikipedia: Saturn V",
+   "url": "https://en.wikipedia.org/wiki/Saturn_V",
+   "publisher": "Wikipedia"
+  }
+ ],
+ "hook_title": "A Rocket That Falls Apart?",
+ "beats": [
+  {
+   "say": "How did the Saturn V rocket fall apart on purpose?",
+   "visual": {
+    "type": "hook",
+    "icon": "tower",
+    "badge": "3 stages"
+   }
+  },
+  {
+   "say": "Five engines lifted it off the pad at launch.",
+   "visual": {
+    "type": "bignum",
+    "value": "5",
+    "label": "engines on the first stage"
+   }
+  },
+  {
+   "say": "After 2 minutes 40 seconds, about 66 kilometres up, the first stage dropped away.",
+   "visual": {
+    "type": "bignum",
+    "value": "66 km",
+    "label": "height when the first stage shut down"
+   }
+  },
+  {
+   "say": "The second stage dropped too, and the third reached Earth orbit.",
+   "visual": {
+    "type": "bignum",
+    "value": "190 km",
+    "label": "height of the orbit above Earth"
+   }
+  },
+  {
+   "say": "Then it sent the spacecraft on toward the Moon.",
+   "visual": {
+    "type": "bignum",
+    "value": "6 min",
+    "label": "almost: the burn that left Earth orbit"
+   }
+  },
+  {
+   "say": "Three stages, one trip to the Moon. Follow for more explainers.",
+   "visual": {
+    "type": "takeaway",
+    "text": "Three stages, one trip to the Moon"
+   }
+  }
+ ],
+ "icons": {
+  "tower": {
+   "shapes": [
+    {
+     "t": "ellipse",
+     "cx": 100,
+     "cy": 188,
+     "rx": 55,
+     "ry": 7,
+     "fill": "#000000",
+     "opacity": 0.35
+    },
+    {
+     "t": "path",
+     "fill": "#FFD54F",
+     "d": "M 70 185 L 82 120 L 88 70 L 96 30 L 104 30 L 112 70 L 118 120 L 130 185 L 112 185 L 100 130 L 88 185 Z"
+    },
+    {
+     "t": "rect",
+     "x": 78,
+     "y": 118,
+     "w": 44,
+     "h": 7,
+     "rx": 3,
+     "fill": "#FFB300"
+    },
+    {
+     "t": "rect",
+     "x": 91,
+     "y": 62,
+     "w": 18,
+     "h": 5,
+     "rx": 2,
+     "fill": "#FFB300"
+    },
+    {
+     "t": "rect",
+     "x": 95,
+     "y": 24,
+     "w": 10,
+     "h": 10,
+     "rx": 2,
+     "fill": "#FFB300"
+    },
+    {
+     "t": "path",
+     "fill": "#FFB300",
+     "opacity": 0.55,
+     "d": "M 104 30 L 112 70 L 118 120 L 130 185 L 112 185 L 100 130 L 104 128 Z"
+    },
+    {
+     "t": "path",
+     "fill": "#FFF59D",
+     "opacity": 0.8,
+     "d": "M 96 30 L 90 70 L 93 72 L 97 34 Z"
+    },
+    {
+     "t": "path",
+     "fill": "none",
+     "stroke": "#4E342E",
+     "sw": 5,
+     "d": "M 70 185 L 82 120 L 88 70 L 96 30 L 96 26 L 92 26 L 92 22 L 100 14 L 108 22 L 108 26 L 104 26 L 104 30 L 112 70 L 118 120 L 130 185"
+    },
+    {
+     "t": "path",
+     "fill": "none",
+     "stroke": "#4E342E",
+     "sw": 4,
+     "d": "M 78 120 L 100 122 L 122 120 M 91 62 L 100 66 L 109 62 M 95 24 L 105 24"
+    },
+    {
+     "t": "path",
+     "fill": "none",
+     "stroke": "#4E342E",
+     "sw": 4,
+     "d": "M 88 185 C 90 160 97 150 100 150 C 103 150 110 160 112 185"
+    },
+    {
+     "t": "path",
+     "fill": "none",
+     "stroke": "#4E342E",
+     "sw": 4,
+     "d": "M 74 150 L 126 150"
+    },
+    {
+     "t": "rect",
+     "x": 93,
+     "y": 34,
+     "w": 14,
+     "h": 4,
+     "rx": 2,
+     "fill": "#FFF59C",
+     "anim": "pulse"
+    }
+   ]
+  }
+ },
+ "facts": [
+  {
+   "claim": "The first stage of the Saturn V was powered by five F-1 engines.",
+   "source_name": "Wikipedia: Saturn V",
+   "source_url": "https://en.wikipedia.org/wiki/Saturn_V"
+  },
+  {
+   "claim": "The first stage's engines shut down about 2 minutes 40 seconds after launch, at an altitude of about 66 kilometres, and the stage separated less than one second later.",
+   "source_name": "Wikipedia: Saturn V",
+   "source_url": "https://en.wikipedia.org/wiki/Saturn_V"
+  },
+  {
+   "claim": "The Saturn V had three stages; the second stage was separated about 9 minutes after launch, and the third stage then carried on into an Earth parking orbit 190 kilometres up.",
+   "source_name": "Wikipedia: Saturn V",
+   "source_url": "https://en.wikipedia.org/wiki/Saturn_V"
+  },
+  {
+   "claim": "The third stage's engine was restarted in Earth orbit and burned for almost 6 minutes to send the Apollo spacecraft toward the Moon.",
+   "source_name": "Wikipedia: Saturn V",
+   "source_url": "https://en.wikipedia.org/wiki/Saturn_V"
+  }
+ ],
+ "quran": null,
+ "accent2": "#FFB347",
+ "end_question": "Which stage would you ride?"
+}

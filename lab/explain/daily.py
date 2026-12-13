@@ -871,6 +871,14 @@ def run(a, res: dict | None = None) -> dict:
     return res
 
 
+def data_file_errors(d: dict, cfg: dict) -> list[str]:
+    """Every rule a model-written script must pass (beats_check), on a hand-written data file; the file is not changed."""
+    o = json.loads(json.dumps(d))
+    o["description"] = o["description"].split("\n\nSources:")[0]
+    return list(dict.fromkeys(beats_check(d["channel"], cfg, d["facts"], d.get("quran"), set(d.get("icons") or {}))(o) +
+                              number_errors(d, d["facts"], d.get("quran")) + superlative_errors(d) + EB.layout_errors(d, cfg)))
+
+
 def run_data(a, res: dict | None = None) -> dict:
     """A Short from a committed data file (lab/explain/<id>.json): the facts go through both checkers again, every number,
     superlative and layout rule runs, then build, automatic checks and the judge. No repair, nothing written by a model."""
@@ -882,6 +890,9 @@ def run_data(a, res: dict | None = None) -> dict:
     res = res if res is not None else {}
     res.update({"id": a.id, "channel": key, "topic": d["topic"], "started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())})
     rules = "Channel rules:\n" + (HERE / "channels" / key / "beliefs.md").read_text()
+    style = (getattr(a, "style", "") or "classic").strip()
+    if style == "auto":
+        style = pick_style(key, slot=getattr(a, "slot", None) or None, force="auto")["style"]
     facts = [{**f, "_page": fetch_text(f["source_url"])} for f in d["facts"]]
     res["sources_loaded"] = {f["source_url"]: f["_page"] is not None for f in facts}
     try:
@@ -889,12 +900,17 @@ def run_data(a, res: dict | None = None) -> dict:
     except StepFailed as e:
         res["fact_doubts"] = [{"by": "checker", "note": str(e)[:300]}]
     facts = d["facts"]
-    errs = number_errors(d, facts, d.get("quran")) + superlative_errors(d) + titles.title_errors(d["title"], key) + EB.layout_errors(d, cfg)
+    if style == "3d":
+        os.environ["LAB_LENGTH"] = "short"
+    errs = data_file_errors(d, cfg)
     if errs:
         raise StepFailed(f"data file: {errs[:8]}")
-    style = (getattr(a, "style", "") or "classic").strip()
-    if style == "auto":
-        style = pick_style(key, slot=getattr(a, "slot", None) or None, force="auto")["style"]
+    if res["fact_doubts"]:   # both checkers must agree with every fact: nothing is rendered on a doubt
+        raise StepFailed(f"fact doubts remain: {res['fact_doubts'][:3]}")
+    if style == "3d":
+        ok, why = threed.acted(d["beats"], d["title"], key, out)
+        if not ok:
+            raise StepFailed(f"script does not suit 3D: {why}")
     build_and_judge(cli, out, d, facts, rules, res, style, a.max_usd)
     res["pass"] = bool(res["pass"] and not res["fact_doubts"])
     return res

@@ -11,7 +11,7 @@ on:
     branches: [claude/golive-styles]
     paths: [lab/explain/golive_run.json]
 concurrency:
-  group: golive-samples
+  group: golive-samples-${{ github.run_id }}   # rounds may overlap: a channel is requeued without waiting for the others
   cancel-in-progress: false
 permissions:
   contents: read
@@ -155,7 +155,13 @@ jobs:
           if [ "${{ matrix.hold }}" = true ]; then RID="$CH-${{ github.run_id }}"; else RID="$CH-${{ matrix.style }}-${{ github.run_id }}"; fi
           echo "rid=$RID" >> "$GITHUB_OUTPUT"
           t0=$(date +%s)
-          python lab/explain/daily.py --channel "$CH" --id "$RID" --max-usd 0.60 ${{ matrix.topic && format('--topic "{0}"', matrix.topic) || '' }}
+          DATA="${{ matrix.data }}"
+          if [ -n "$DATA" ]; then   # hand-written script from page-checked facts: same fact checks, rules, checks and judge
+            python -c "import json,sys;d=json.load(open(sys.argv[1]));d['id']=sys.argv[2];json.dump(d,open('lab/explain/'+sys.argv[2]+'.json','w'),indent=1,ensure_ascii=False)" "lab/explain/golive_data/$DATA.json" "$RID"
+            python lab/explain/daily.py --data --channel "$CH" --id "$RID" --max-usd 0.60 --style "${{ matrix.style }}"
+          else
+            python lab/explain/daily.py --channel "$CH" --id "$RID" --max-usd 0.60 ${{ matrix.topic && format('--topic "{0}"', matrix.topic) || '' }}
+          fi
           code=$?
           if [ $code -eq 0 ]; then echo "passed=1" >> "$GITHUB_OUTPUT"; fi
           echo "rendered=$(python -c "import json,sys;print(json.load(open(sys.argv[1])).get('style') or '')" "lab/out/explain-$RID/result.json" 2>/dev/null)" >> "$GITHUB_OUTPUT"
@@ -163,7 +169,7 @@ jobs:
           O="lab/out/explain-$RID"
           R="$O/result.json"
           if [ -f "$R" ]; then
-            python -c "import json,sys;r=json.load(open(sys.argv[1]));print(json.dumps({k:r.get(k) for k in ('pass','topic','style','style_wanted','style_fallback','style_fallback_reason','style_pick','style_log','build_seconds','seconds','usd','checks_failed','judge','first_try','error')},indent=1))" "$R"
+            python -c "import json,sys;r=json.load(open(sys.argv[1]));print(json.dumps({k:r.get(k) for k in ('pass','topic','style','style_wanted','style_fallback','style_fallback_reason','style_pick','style_log','build_seconds','seconds','usd','checks_failed','judge','first_try','fact_doubts','sources_loaded','error')},indent=1))" "$R"
           fi
           cp /tmp/timing.txt "$O/timing.txt" 2>/dev/null || true
           for v in "$O"/voice_model.txt; do [ -f "$v" ] && echo "voice: $(cat "$v")"; done

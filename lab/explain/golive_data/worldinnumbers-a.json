@@ -1,0 +1,218 @@
+{
+ "id": "worldinnumbers-a",
+ "channel": "worldinnumbers",
+ "channel_name": "World in Numbers",
+ "topic": "How much of Earth's water could we drink? All of it pictured as 100 glasses",
+ "format": "any",
+ "title": "How much of Earth's water can we drink? 💧 #worldfacts",
+ "description": "Earth's water pictured as 100 glasses: how much is salt, how much is ice, and how little is left to drink. Figures from a 1996 estimate shown by the US Geological Survey.\n\nSources:\n- US Geological Survey: https://web.archive.org/web/20120629055146/http://ga.water.usgs.gov/edu/waterdistribution.html",
+ "hashtags": [
+  "#shorts",
+  "#water",
+  "#earth",
+  "#worldfacts",
+  "#geography"
+ ],
+ "sources": [
+  {
+   "name": "US Geological Survey",
+   "url": "https://web.archive.org/web/20120629055146/http://ga.water.usgs.gov/edu/waterdistribution.html",
+   "publisher": "USGS"
+  }
+ ],
+ "hook_title": "How Much Water Can We Drink?",
+ "beats": [
+  {
+   "say": "How much of Earth's water could you actually drink?",
+   "visual": {
+    "type": "hook",
+    "icon": "bridge",
+    "badge": "97 of 100"
+   }
+  },
+  {
+   "say": "Picture all of it as 100 glasses, using a 1996 estimate.",
+   "visual": {
+    "type": "bignum",
+    "value": "100",
+    "label": "all of Earth's water (1996)"
+   }
+  },
+  {
+   "say": "About 97 are salt water.",
+   "visual": {
+    "type": "bignum",
+    "value": "97",
+    "label": "glasses of salt water"
+   }
+  },
+  {
+   "say": "Only 3 are fresh, and two of those are frozen in ice.",
+   "visual": {
+    "type": "bignum",
+    "value": "3",
+    "label": "glasses of fresh water, 2 of them ice"
+   }
+  },
+  {
+   "say": "Most of the last glass hides underground.",
+   "visual": {
+    "type": "bignum",
+    "value": "30%",
+    "label": "of fresh water is in the ground"
+   }
+  },
+  {
+   "say": "Less than 1 glass in 100 is fresh and not frozen. Follow for more comparisons.",
+   "visual": {
+    "type": "takeaway",
+    "text": "Under 1 glass in 100 is fresh and not frozen"
+   }
+  }
+ ],
+ "icons": {
+  "bridge": {
+   "shapes": [
+    {
+     "t": "ellipse",
+     "fill": "#000000",
+     "opacity": 0.3,
+     "cx": 100,
+     "cy": 183,
+     "rx": 78,
+     "ry": 9
+    },
+    {
+     "t": "circle",
+     "fill": "#FFC107",
+     "cx": 163,
+     "cy": 32,
+     "r": 11,
+     "anim": "pulse"
+    },
+    {
+     "t": "rect",
+     "fill": "#F57C00",
+     "stroke": "#263238",
+     "sw": 5,
+     "x": 52,
+     "y": 62,
+     "w": 16,
+     "h": 94
+    },
+    {
+     "t": "rect",
+     "fill": "#F57C00",
+     "stroke": "#263238",
+     "sw": 5,
+     "x": 132,
+     "y": 62,
+     "w": 16,
+     "h": 94
+    },
+    {
+     "t": "rect",
+     "fill": "#FFB74D",
+     "x": 48,
+     "y": 54,
+     "w": 24,
+     "h": 12,
+     "stroke": "#263238",
+     "sw": 4
+    },
+    {
+     "t": "rect",
+     "fill": "#FFB74D",
+     "x": 128,
+     "y": 54,
+     "w": 24,
+     "h": 12,
+     "stroke": "#263238",
+     "sw": 4
+    },
+    {
+     "t": "path",
+     "fill": "none",
+     "stroke": "#37474F",
+     "sw": 5,
+     "d": "M20,150 L60,68 Q100,132 140,68 L180,150"
+    },
+    {
+     "t": "path",
+     "fill": "none",
+     "stroke": "#546E7A",
+     "sw": 3,
+     "d": "M80,96 L80,146 M100,124 L100,146 M120,96 L120,146 M40,110 L40,146 M160,110 L160,146"
+    },
+    {
+     "t": "rect",
+     "fill": "#42A5F5",
+     "stroke": "#263238",
+     "sw": 5,
+     "x": 14,
+     "y": 146,
+     "w": 172,
+     "h": 14
+    },
+    {
+     "t": "rect",
+     "fill": "#1565C0",
+     "x": 14,
+     "y": 152,
+     "w": 172,
+     "h": 8
+    },
+    {
+     "t": "rect",
+     "fill": "#FFFFFF",
+     "opacity": 0.55,
+     "x": 18,
+     "y": 148,
+     "w": 164,
+     "h": 3
+    },
+    {
+     "t": "rect",
+     "fill": "#EF6C00",
+     "x": 56,
+     "y": 66,
+     "w": 4,
+     "h": 88
+    },
+    {
+     "t": "rect",
+     "fill": "#EF6C00",
+     "x": 136,
+     "y": 66,
+     "w": 4,
+     "h": 88
+    }
+   ]
+  }
+ },
+ "facts": [
+  {
+   "claim": "A 1996 estimate (Gleick) shown by the US Geological Survey puts about 97 percent of all water on Earth in the oceans, as salt water, and about 3 percent as fresh water.",
+   "source_name": "US Geological Survey",
+   "source_url": "https://web.archive.org/web/20120629055146/http://ga.water.usgs.gov/edu/waterdistribution.html"
+  },
+  {
+   "claim": "In the same 1996 estimate, about 69 percent of the fresh water is locked up in glaciers and icecaps.",
+   "source_name": "US Geological Survey",
+   "source_url": "https://web.archive.org/web/20120629055146/http://ga.water.usgs.gov/edu/waterdistribution.html"
+  },
+  {
+   "claim": "In the same 1996 estimate, about 30 percent of the fresh water is in the ground.",
+   "source_name": "US Geological Survey",
+   "source_url": "https://web.archive.org/web/20120629055146/http://ga.water.usgs.gov/edu/waterdistribution.html"
+  },
+  {
+   "claim": "In the same 1996 estimate, fresh groundwater is 0.76 percent of all the water on Earth, less than 1 part in 100; rivers and lakes hold far less.",
+   "source_name": "US Geological Survey",
+   "source_url": "https://web.archive.org/web/20120629055146/http://ga.water.usgs.gov/edu/waterdistribution.html"
+  }
+ ],
+ "quran": null,
+ "accent2": "#7FD6FF",
+ "end_question": "Did you guess less than 1 in 100?"
+}
