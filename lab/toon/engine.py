@@ -1945,6 +1945,10 @@ def compile_episode(ep: dict, S: dict) -> dict:
                     cues.append({"t": round(t, 3), "kind": "flap", "actor": a})
             prev_ph, prev_pose = o["ph"], o["pose"]
             e = _expr_at(sim.exprs[a], t)
+            if e == "dizzy":   # stars wear off: spiral eyes for the rest of an episode read as a bug, a grumpy look does not
+                since = max((x[0] for x in sim.exprs[a] if x[0] <= t + 1e-9), default=0.0)
+                if t - since > 2.4 and o["pose"] not in ("lie", "fall"):
+                    e = "suspicious"
             blink = 1 if (e not in ("sleepy", "dizzy") and ((f + seed * 7) % (int(2.6 * FPS) + seed % 23)) < 4) else 0
             # eyes: on whoever is acting; otherwise on the nearest other character
             lx = ly = 0.0
@@ -1996,7 +2000,8 @@ def compile_episode(ep: dict, S: dict) -> dict:
         if Pd["h"] > 0.8 * c["h"]:   # tall prop (umbrella, sign, scarecrow): gripped low, its bottom in the hand
             hx, hy = c["hand"]
             return tr["x"][f] + fc * hx * tr["sx"][f], tr["y"][f] + hy * tr["sy"][f] + 40
-        hx, hy = c["overhead"] if pose in ("hold", "celebrate", "jump") else c["hand"]
+        # a dog or a cat carries in its mouth, whatever the pose (a jumping cat had the sausage over its head)
+        hx, hy = c["overhead"] if pose in ("hold", "celebrate", "jump") and c["rig"] not in ("dog", "cat") else c["hand"]
         return tr["x"][f] + fc * hx * tr["sx"][f], tr["y"][f] + hy * tr["sy"][f] + Pd["h"] / 2
 
     lifted: dict[str, list] = {}
@@ -2016,7 +2021,7 @@ def compile_episode(ep: dict, S: dict) -> dict:
                 fc = 1 if A[w]["fc"][f] >= 0 else -1
                 x, y = A[w]["x"][f] + fc * hx * A[w]["sx"][f], A[w]["y"][f] + hy * A[w]["sy"][f]
                 r = A[w]["r"][f]
-                front = 1
+                front = 2   # 2 = worn: the 2D renderer pulls a hat down over the head (held or dropped, it stays whole)
             elif anc[0] == "held":
                 x, y = hand_point(anc[1], f, p, anc)
                 r = A[anc[1]]["r"][f] * 0.5

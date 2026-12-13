@@ -254,7 +254,7 @@ const Playground: React.FC<SP> = (p) => {
       <Sky {...p} />
       <Tree x={90} y={850} s={0.82} pal={pal} frame={frame} />
       <Tree x={1860} y={850} s={0.92} pal={pal} frame={frame + 40} />
-      <Fence x0={X0} x1={X0 + W} y={842} c={tone(pal.accent, 1.2)} ink={ink} />
+      <Fence x0={X0} x1={X0 + W} y={842} c={pal.fence} ink={ink} />
       <Grass pal={pal} y={838} />
       {/* slide: platform 200..320 at y 560, chute down to x 480 */}
       <path d="M 206 890 V 440 M 314 890 V 440" stroke={ink} strokeWidth={26} strokeLinecap="round" /><path d="M 206 890 V 440 M 314 890 V 440" stroke="#4F8FD6" strokeWidth={13} strokeLinecap="round" />
@@ -282,12 +282,12 @@ export const FamilySet2D: React.FC<SP> = (p) => {
       <defs>
         <linearGradient id="fwall" x1="0" y1="0" x2="0" y2="1"><stop offset="0.3" stopColor={pal.wall_dark} /><stop offset="0.85" stopColor={pal.wall} /></linearGradient>
         <linearGradient id="ffloor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={tone(pal.floor, 1.1)} /><stop offset="0.6" stopColor={tone(pal.floor, 0.8)} /></linearGradient>
-        <linearGradient id="fsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0.2" stopColor={pal.sky_top} /><stop offset="0.95" stopColor={pal.sky_bottom} /></linearGradient>
+        <linearGradient id="fsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0.2" stopColor={p.weather === "evening" ? "#F59E6C" : pal.sky_top} /><stop offset="0.95" stopColor={p.weather === "evening" ? "#FFE2AE" : pal.sky_bottom} /></linearGradient>
         <linearGradient id="fgrass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={pal.grass} /><stop offset="0.7" stopColor={pal.grass_dark} /></linearGradient>
         <radialGradient id="flamp"><stop offset="0" stopColor="#FFE9A8" stopOpacity={0.5} /><stop offset="1" stopColor="#FFE9A8" stopOpacity={0} /></radialGradient>
       </defs>
       {p.set === "living" ? <Living {...p} /> : p.set === "playground" ? <Playground {...p} /> : <Yard {...p} />}
-      {p.weather === "evening" || p.weather === "night" ? <rect x={X0} y={TOP} width={W} height={BOT - TOP} fill="#2A2F6B" opacity={p.weather === "night" ? 0.4 : 0.2} /> : null}
+      {p.weather === "evening" || p.weather === "night" ? <rect x={X0} y={TOP} width={W} height={BOT - TOP} fill={p.weather === "night" ? "#2A2F6B" : "#F08A3C"} opacity={p.weather === "night" ? 0.4 : 0.12} /> : null}
     </g>
   );
 };

@@ -5,13 +5,13 @@ import React from "react";
 import { tone } from "./rigs_family";
 
 const OL = 6;
-type PP = { st: number; ink: string; frame: number; pal: Record<string, string> };
+type PP = { st: number; ink: string; frame: number; pal: Record<string, string>; worn?: boolean };
 const S = (ink: string, w = OL) => ({ stroke: ink, strokeWidth: w, strokeLinejoin: "round" as const, strokeLinecap: "round" as const });
 const eat = (st: number) => (st === 3 ? 0.55 : 1);
 const shine = (d: string, w = 6) => <path d={d} fill="none" stroke="#FFFFFF" strokeOpacity={0.55} strokeWidth={w} strokeLinecap="round" />;
 
-const Beanie: React.FC<PP> = ({ ink }) => (
-  <g transform="translate(0 46)">
+const Beanie: React.FC<PP> = ({ ink, worn }) => (
+  <g transform={`translate(0 ${worn ? 24 : -6})`}>
     <path d="M -64 -4 C -66 -78 66 -78 64 -4 Z" fill="#F5C542" {...S(ink)} />
     {[-40, -20, 0, 20, 40].map((x) => <path key={x} d={`M ${x} -10 Q ${x * 1.05} -40 ${x * 0.7} -60`} fill="none" stroke="#D9A62A" strokeWidth={5} />)}
     <rect x={-68} y={-16} width={136} height={24} rx={11} fill="#E8B530" {...S(ink)} />
@@ -21,8 +21,8 @@ const Beanie: React.FC<PP> = ({ ink }) => (
   </g>
 );
 
-const Cap: React.FC<PP> = ({ ink }) => (
-  <g transform="translate(0 40)">
+const Cap: React.FC<PP> = ({ ink, worn }) => (
+  <g transform={`translate(0 ${worn ? 24 : -2})`}>
     <path d="M -60 -6 C -62 -76 60 -76 60 -6 Z" fill="#D9473A" {...S(ink)} />
     <path d="M 30 -10 Q 96 -14 112 0 L 40 4 Z" fill="#B23529" {...S(ink)} />
     <circle cx={0} cy={-62} r={7} fill="#B23529" {...S(ink, 4)} />
@@ -31,8 +31,8 @@ const Cap: React.FC<PP> = ({ ink }) => (
   </g>
 );
 
-const BaldCap: React.FC<PP> = ({ ink }) => (
-  <g transform="translate(0 44)">
+const BaldCap: React.FC<PP> = ({ ink, worn }) => (
+  <g transform={`translate(0 ${worn ? 30 : -2})`}>
     <path d="M -62 -4 C -64 -82 64 -82 62 -4 Q 0 8 -62 -4 Z" fill="#F0C29E" {...S(ink)} />
     {shine("M -34 -46 Q -16 -64 8 -62", 9)}
   </g>

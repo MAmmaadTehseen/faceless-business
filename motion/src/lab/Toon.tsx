@@ -74,13 +74,14 @@ export const Toon: React.FC<ToonProps> = (p) => {
     if (!t || !Comp || t.st[f] === 9) return null;
     return (
       <g key={pp.id} transform={`translate(${t.x[f]},${t.y[f]}) rotate(${t.r[f]}, 0, ${-pp.h / 2}) scale(${t.s[f]})`}>
-        <Comp st={t.st[f]} ink={ink} frame={frame} pal={pal} />
+        <Comp st={t.st[f]} ink={ink} frame={frame} pal={pal} {...(family ? { worn: t.front[f] === 2 } : {})} />
       </g>
     );
   };
   const hidden = p.cast.filter((c) => p.A[c.id]?.z[f] === -1);
+  const pet = (c: CastItem) => (c.rig === "dog" || c.rig === "cat" ? 1 : 0);   // small animals in front of people, never hidden behind legs
   const shown = p.cast.filter((c) => p.A[c.id] && p.A[c.id].z[f] !== -1)
-    .sort((a, b) => (a.rig === "tap" ? -1 : b.rig === "tap" ? 1 : p.A[a.id].y[f] - p.A[b.id].y[f]));
+    .sort((a, b) => (a.rig === "tap" ? -1 : b.rig === "tap" ? 1 : pet(a) - pet(b) || p.A[a.id].y[f] - p.A[b.id].y[f]));
   const COVERS = ["lid", "tea_towel"];
   const rank = (pp: { kind: string; h: number }) => (COVERS.includes(pp.kind) ? 2 : pp.h >= 400 ? 0 : 1);   // big set pieces first, covers last
   const back = p.propList.filter((pp) => !p.P[pp.id]?.front[f]).sort((a, b) => rank(a) - rank(b));

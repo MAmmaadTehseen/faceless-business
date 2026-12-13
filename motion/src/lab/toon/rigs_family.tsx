@@ -37,8 +37,8 @@ const MOVING = new Set(["walk", "run", "sneak"]);
 
 // ------------------------------------------------------------------------------------------------ people
 type Build = { hip: number; sh: number; headY: number; R: number; tw: number; limb: number; arm: number; eye: number };
-const KID: Build = { hip: 0.3, sh: 0.6, headY: 0.79, R: 0.19, tw: 0.27, limb: 0.07, arm: 0.29, eye: 0.27 };
-const ADULT: Build = { hip: 0.45, sh: 0.77, headY: 0.875, R: 0.105, tw: 0.25, limb: 0.055, arm: 0.31, eye: 0.25 };
+const KID: Build = { hip: 0.3, sh: 0.6, headY: 0.79, R: 0.19, tw: 0.27, limb: 0.07, arm: 0.29, eye: 0.31 };
+const ADULT: Build = { hip: 0.45, sh: 0.77, headY: 0.855, R: 0.128, tw: 0.27, limb: 0.055, arm: 0.31, eye: 0.29 };
 
 /** leg angles (deg from straight down, + = forward) and knee bends for one leg; side 0 = front, 1 = back */
 const legPose = (pose: string, ph: number, side: number, f: number) => {
@@ -66,8 +66,9 @@ const Hair: React.FC<{ style: string; c: string; R: number; ink: string; frame: 
   // the hair cap: over the top of the head from the back of the neck to the forehead, fringe at the front
   const cap = `M ${-R * 1.04} ${R * 0.25} C ${-R * 1.2} ${-R * 0.9} ${-R * 0.2} ${-R * 1.35} ${R * 0.55} ${-R * 1.0}
     C ${R * 0.95} ${-R * 0.8} ${R * 1.05} ${-R * 0.45} ${R * 0.98} ${-R * 0.3}
-    Q ${R * 0.7} ${-R * 0.5} ${R * 0.52} ${-R * 0.42} Q ${R * 0.3} ${-R * 0.62} ${R * 0.05} ${-R * 0.5}
-    Q ${-R * 0.25} ${-R * 0.55} ${-R * 0.42} ${-R * 0.2} Q ${-R * 0.6} ${R * 0.05} ${-R * 0.7} ${R * 0.35} Z`;
+    L ${R * 0.74} ${-R * 0.62} L ${R * 0.56} ${-R * 0.4} L ${R * 0.34} ${-R * 0.68} L ${R * 0.1} ${-R * 0.42} L ${-R * 0.12} ${-R * 0.64}
+    L ${-R * 0.4} ${-R * 0.22} L ${-R * 0.5} ${R * 0.12} L ${-R * 0.66} ${-R * 0.08} L ${-R * 0.78} ${R * 0.3} Z`;
+  const tuft = <path d={`M ${-R * 0.2} ${-R * 1.04} Q ${-R * 0.3} ${-R * 1.42} ${-R * 0.62} ${-R * 1.4} Q ${-R * 0.4} ${-R * 1.2} ${-R * 0.5} ${-R * 0.95} Z M ${R * 0.1} ${-R * 1.08} Q ${R * 0.05} ${-R * 1.36} ${-R * 0.18} ${-R * 1.48} Q ${-R * 0.16} ${-R * 1.2} ${-R * 0.26} ${-R * 1.02} Z`} fill={c} {...st} />;
   const shine = <path d={`M ${-R * 0.55} ${-R * 0.75} Q ${-R * 0.1} ${-R * 1.08} ${R * 0.35} ${-R * 0.92}`} fill="none" stroke="#FFFFFF" strokeOpacity={0.3} strokeWidth={R * 0.1} strokeLinecap="round" />;
   if (back) {   // hair behind the head and neck
     if (style === "long") return <path d={`M ${-R * 1.05} ${-R * 0.4} C ${-R * 1.3} ${R * 0.6} ${-R * 1.25} ${R * 1.5} ${-R * 0.7} ${R * 1.55} L ${R * 0.2} ${R * 1.2} L ${R * 0.4} ${R * 0.2} Z`} fill={sh} {...st} />;
@@ -108,7 +109,7 @@ const Hair: React.FC<{ style: string; c: string; R: number; ink: string; frame: 
         </g>
       );
     default:   // short, long, pony and bun all share the cap at the front
-      return <g><path d={cap} fill={c} {...st} />{shine}</g>;
+      return <g>{style === "short" && tuft}<path d={cap} fill={c} {...st} />{shine}</g>;
   }
 };
 
@@ -136,6 +137,7 @@ const human = (B: Build) => {
     const lean = LEAN[pose] ?? 0;
     // arms
     let ar = poseArms(pose === "seat" ? "sit" : pose, ph, frame);
+    if (["idle", "lie"].includes(pose)) ar = { ...ar, fa: -80 + 3 * Math.sin(frame * 0.08), ba: -106 + 3 * Math.sin(frame * 0.08 + 1) };
     if (carryN === 1) ar = { ...ar, fa: -8, ba: -2 };
     else if (carryN === 2 && !["hold", "celebrate", "jump"].includes(pose)) ar = { ...ar, fa: B === KID ? -2 : -5 };
     if (seat) ar = { ...ar, fa: carryN === 2 ? -14 : -55, ba: -70 };
@@ -284,7 +286,7 @@ const quad = (cat: boolean) => {
       if (pose === "fall") a = 50 * Math.sin(frame * 0.8 + i);
       const topY = by + bh * 0.45;
       let x0 = L.x, y0 = topY;
-      let len = legLen + (-by - Q.by * h);
+      let len = Math.max(legLen * 0.8, -topY - lw * 0.3 - hop - (jump ? h * 0.04 : 0));   // paws on the ground
       if (sit && L.back) {   // haunches: a folded back leg
         return (
           <g key={i}>
