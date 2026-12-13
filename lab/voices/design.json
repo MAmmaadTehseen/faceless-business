@@ -5,7 +5,9 @@
     11,
     23,
     37,
-    53
+    53,
+    71,
+    89
   ],
   "run": [
     "escapevelocity",
@@ -17,8 +19,8 @@
   ],
   "channels": {
     "escapevelocity": {
-      "label": "woman, early 30s, American, bright and quick, delighted science journalist",
-      "design": "A warm, energetic American woman in her early thirties with a clear, bright mid-range voice. Lively but never rushed, like a science journalist telling a friend about a rocket launch she just watched, real delight in her voice. Crisp consonants, a natural breath between sentences, friendly and conversational, never shouty, never an announcer.",
+      "label": "woman, mid 30s, Australian, warm lower mid-range, upbeat science reporter",
+      "design": "A confident Australian woman in her mid thirties with a warm, slightly lower mid-range voice and a relaxed Australian accent. Upbeat and delighted, like a science reporter describing a rocket launch she just watched. Crisp consonants, a natural breath between sentences, conversational, never shouty, never an announcer.",
       "ref_text": "Three, two, one, and the engines light up the whole pad. You can feel it in your chest.",
       "wpm": 185
     },

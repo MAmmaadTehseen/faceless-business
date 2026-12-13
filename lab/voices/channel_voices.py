@@ -152,7 +152,7 @@ def sample(ch: str, out: Path) -> None:
         target = CFG["channels"].get(ch, {}).get("wpm", 175)
         factor = 1.0
         try:
-            for _ in range(3):   # pace: LuxTTS copies the reference's rate x1.3; refit the speed factor to the channel's wpm
+            for _ in range(4):   # pace: LuxTTS copies the reference's rate x1.3; refit the speed factor to the channel's wpm
                 ps = [{**p, "speed": factor} for p in paragraphs]
                 rt = ref.with_suffix(".txt").read_text().strip() if ch != "storyteller" else ""
                 audio, timings = luxvoice.build_voice(ps, "lux", ref=ref, ref_text=rt)
@@ -162,7 +162,7 @@ def sample(ch: str, out: Path) -> None:
                 print(ch, name, f"speed {factor}: {wpm:.0f} wpm (target {target})", flush=True)
                 if abs(wpm / target - 1) <= 0.07:
                     break
-                factor = round(min(1.2, max(0.6, factor * target / wpm)), 3)
+                factor = round(min(1.2, max(0.4, factor * target / wpm)), 3)
             row["speed"] = factor
             row["lux_prompt_heard"] = luxvoice.LAST.get("lux_stdout", "")[-300:]
         except Exception as e:   # noqa: BLE001 - record and go on to the next candidate
