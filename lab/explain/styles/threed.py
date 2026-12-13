@@ -20,6 +20,8 @@ stage sets (bees, toilet, water) at 30 fps. LAB_STYLE_TIMEOUT_S (default 2400 s)
 from __future__ import annotations
 
 import importlib.util
+import json
+import os
 import re
 import subprocess
 import sys
@@ -121,7 +123,6 @@ def beat_rules(channel: str, topic: str) -> str:
         return ""
     ex = ""
     try:
-        import json
         sc = json.loads((LAB / "explain3d" / "scripts.json").read_text()).get(channel)
         if isinstance(sc, dict) and _on_topic(next(c for c in pl.CATALOGUE.values() if _on_topic(c, " ".join(sc["narration"]))),
                                               topic):
@@ -142,6 +143,24 @@ def suits(beats: list[dict], title: str, channel: str) -> tuple[bool, str]:
     except StyleUnavailable as e:
         return False, str(e)
     return pl.suits_3d({"title": title, "narration": [str(b.get("say", "")).strip() for b in beats]}, channel)
+
+
+def acted(beats: list[dict], title: str, channel: str, out: Path) -> tuple[bool, str]:
+    """suits() plus the planner's own answer (free LunaRoute step plan3d) BEFORE any render: what would the pictures miss?
+    The accepted plan is the one that is rendered; a script changed later (repair round) is planned and asked again."""
+    ok, why = suits(beats, title, channel)
+    if not ok:
+        return ok, why
+    pl = _plan_mod()
+    work = Path(out) / "plan3d-check"
+    work.mkdir(parents=True, exist_ok=True)
+    said = [str(b.get("say", "")).strip() for b in beats]
+    try:
+        got = pl.plan({"title": title, "narration": said}, channel, work, use_llm=bool(os.environ.get("LUNAROUTE_API_KEY")), sample=False)
+        (work / "plan_ok.json").write_text(json.dumps({"narration": said, "title": title, "plan": got}))   # render_style uses this very plan
+    except pl.NotFor3D as e:
+        return False, str(e)
+    return True, why
 
 
 def _module():
@@ -165,7 +184,7 @@ def render(job: Job) -> Result:
     work = job.work(NAME)
     r = getattr(mod, FUNC)({"id": job.id, "channel": job.channel, "data": job.data, "look": job.look(),
                             "out": str(work), "voice_wav": str(v["wav"]), "timings": v["timings"],
-                            "mix_wav": str(v["mix"]), "max_usd": job.max_usd, "fps": 30, "size": [1080, 1920],
+                            "mix_wav": str(v["mix"]), "plan_ok": str(job.out / "plan3d-check" / "plan_ok.json"), "max_usd": job.max_usd, "fps": 30, "size": [1080, 1920],
                             "timeout_s": max(300.0, job.timeout_s - (time.time() - t0))})
     if r.get("video"):
         video = Path(r["video"])

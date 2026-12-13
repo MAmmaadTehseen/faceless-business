@@ -203,7 +203,7 @@ def timeline(script: dict, channel: str, timings: list[dict], pl: dict, N: int, 
         th = x.get("thing") or {}
         models |= set(m_); tex |= set(t_); hdr.add(h)
         models |= set(THING_NEEDS.get(th.get("kind", ""), []))
-        if th.get("kind") == "globe" or th.get("mode") == "pour":
+        if th.get("kind") == "globe" or (th.get("kind") == "water" and th.get("mode") == "pour"):
             img.add(EARTH)
     if accent is None:
         accent = json.loads((LAB / "assets/endcard.json").read_text())[channel]["accent"]

@@ -747,6 +747,8 @@ def run(a, res: dict | None = None) -> dict:
                 for _ in range(int(os.environ.get("LAB_3D_TRIES", "2"))):
                     if style == "3d":
                         yield t3
+            if style == "3d" and os.environ.get("LAB_3D_ONLY") == "1":   # held 3D runs: no Short rather than a classic one
+                return
             if style == "3d":
                 to_classic("no 3D topic left for this channel" if not got else "no 3D topic passed the fact checks")
         if style == "pictures":   # the topic must be something the image model draws truthfully
@@ -764,16 +766,26 @@ def run(a, res: dict | None = None) -> dict:
             if style == "3d" and topic.get("style") == "3d":
                 style_rules = threed.beat_rules(key, topic["topic"])
             beats = write_beats(cli, key, cfg, text, topic, facts, q, strict, style_rules)
-            if style == "3d":
-                ok, why = threed.suits(beats["beats"], beats.get("title", ""), key)
-                if not ok:   # one free rewrite with the reason, then the classic look tells the same checked story
-                    beats2 = write_beats(cli, key, cfg, text, topic, facts, q, strict, style_rules +
-                                         f"\nYour last draft could not be acted in 3D: {why}. Use the scenes' cue words.")
-                    ok, why = threed.suits(beats2["beats"], beats2.get("title", ""), key)
+            if style == "3d":   # free: rewrite until the scenes act every beat, then the classic look tells the same checked story
+                ok, why = threed.acted(beats["beats"], beats.get("title", ""), key, out)
+                for _ in range(int(os.environ.get("LAB_3D_SCRIPT_TRIES", "3"))):
                     if ok:
-                        beats = beats2
-                    else:
-                        to_classic(f"script does not suit 3D: {why}")
+                        break
+                    print(f"3d: script rewrite, {why}", flush=True)
+                    res.setdefault("script_3d_rewrites", []).append(why[:300])
+                    try:
+                        beats2 = write_beats(cli, key, cfg, text, topic, facts, q, strict, style_rules +
+                                             f"\nYour last draft could not be acted in 3D: {why}. Leave out what no scene shows "
+                                             "and use the scenes' cue words.")
+                    except StepFailed as e:   # an invalid draft costs nothing: ask again
+                        print("3d rewrite invalid:", str(e)[:200], flush=True)
+                        continue
+                    ok, why = threed.acted(beats2["beats"], beats2.get("title", ""), key, out)
+                    beats = beats2
+                if not ok:
+                    if os.environ.get("LAB_3D_ONLY") == "1":
+                        raise StepFailed(f"script does not suit 3D: {why}")
+                    to_classic(f"script does not suit 3D: {why}")
             break
         except StepFailed as e:
             res["rejected"].append({"topic": topic["topic"], "why": str(e)[:400]})

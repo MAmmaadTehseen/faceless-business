@@ -104,7 +104,15 @@ def render_style(job: dict) -> dict:
 
     # 1. suitability + plan (raises planner.NotFor3D: the caller falls back to another style)
     use_llm = bool(os.environ.get("LUNAROUTE_API_KEY"))
-    pl = planner.plan(script, channel, out, use_llm=use_llm, sample=False, max_usd=float(job.get("max_usd") or 0.0))
+    pl = None
+    ok_f = Path(job.get("plan_ok") or "-")
+    if ok_f.exists():      # the plan the script was accepted with (styles/threed.py acted), only for the same words
+        c = json.loads(ok_f.read_text())
+        if c["narration"] == narration and c["title"] == script["title"]:
+            pl = c["plan"]
+            (out / "plan.json").write_text(json.dumps(pl, indent=1))
+    if pl is None:
+        pl = planner.plan(script, channel, out, use_llm=use_llm, sample=False, max_usd=float(job.get("max_usd") or 0.0))
 
     # 2. timeline: as long as the shared mix (the classic video's length), never cutting the end card short
     speech_end = timings[-1]["end"]
