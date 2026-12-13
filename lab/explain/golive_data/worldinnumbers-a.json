@@ -47,7 +47,7 @@
    }
   },
   {
-   "say": "Only 3 are fresh, and two of those are frozen in ice.",
+   "say": "Only 3 are fresh. Two are frozen in ice.",
    "visual": {
     "type": "bignum",
     "value": "3",
@@ -55,7 +55,7 @@
    }
   },
   {
-   "say": "Most of the last glass hides underground.",
+   "say": "The last one is mostly hidden underground.",
    "visual": {
     "type": "bignum",
     "value": "30%",
@@ -63,7 +63,7 @@
    }
   },
   {
-   "say": "Less than 1 glass in 100 is fresh and not frozen. Follow for more comparisons.",
+   "say": "Under 1 glass in 100 is fresh and not frozen. Follow for more comparisons.",
    "visual": {
     "type": "takeaway",
     "text": "Under 1 glass in 100 is fresh and not frozen"

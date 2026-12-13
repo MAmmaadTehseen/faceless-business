@@ -1,11 +1,11 @@
 {
- "note": "hold run 5: Islam Heritage with real recordings only",
+ "note": "hold run 6: World in Numbers, each quantity shares a caption with its noun, closing label",
  "runs": [
   {
-   "channel": "islamheritage",
+   "channel": "worldinnumbers",
    "style": "3d",
    "hold": true,
-   "data": "islamheritage-a"
+   "data": "worldinnumbers-a"
   }
  ]
 }

@@ -87,7 +87,7 @@ CATALOGUE: dict[str, dict] = {
     "water_salt": {"set": "waterworld", "thing": ["water", "salt"], "topic": WATER + r"(?=[\s\S]*glasses)", "covers": r"\b(?:ninety-seven|97)\b", "also": r"\bsalt\w*\b", "shows": "97 of the glasses turn sea-green with salt on the rim, three stay clear", "rank": 5},
     "water_fresh": {"set": "waterworld", "thing": ["water", "fresh"], "topic": WATER + r"(?=[\s\S]*glasses)", "covers": r"\btwo\b", "also": r"\b(ice|frozen|glaciers?)\b", "shows": "the three fresh glasses close up; two of them freeze", "rank": 5, "label": "3"},
     "water_ground": {"set": "waterworld", "thing": ["water", "ground"], "topic": WATER, "covers": r"\b(underground|groundwater|aquifers?)\b", "shows": "one glass, not full, drains into a block of earth and fills the rock below", "rank": 5},
-    "water_tray": {"set": "waterworld", "thing": ["water", "wide"], "topic": WATER + r"(?=[\s\S]*glasses)", "covers": r"\b(?:glasses|(?:1|one) glass)\b", "shows": "the tray of a hundred glasses: 97 salt, two frozen, and the one glass that is fresh and not frozen, not quite full, rises out of it", "rank": 0, "close": 1},
+    "water_tray": {"set": "waterworld", "thing": ["water", "wide"], "topic": WATER + r"(?=[\s\S]*glasses)", "covers": r"\b(?:glasses|(?:1|one) glass)\b", "shows": "the tray of a hundred glasses: 97 salt, two frozen, and the one glass that is fresh and not frozen, not quite full, rises out of it", "rank": 0, "close": 1, "label": "under 1 glass"},
     # ---- a river wheel (the norias of Hama; timber, stone, water, a mosque as a building; no people)
     "noria_wheel": {"set": "noriaRiver", "thing": ["noria", "wheel"], "topic": NORIA, "covers": r"\b(norias?|wheels?|rivers?|lift\w*|climb\w*|uphill)\b", "shows": "a huge wooden water wheel turns in a river beside a stone aqueduct, blue water riding up in its rim", "rank": 1, "open": 1},
     "noria_build": {"set": "noriaRiver", "thing": ["noria", "build"], "topic": NORIA, "covers": r"\b(built|builders?|1361|1453|wooden|wood|carpenters?|timber)\b", "shows": "beams, rims and boxes fly together and become the wheel, which starts to turn", "rank": 5, "label": "1361"},
@@ -288,7 +288,8 @@ def plan(script: dict, channel: str, out: Path, use_llm: bool = True, sample: bo
         if then and fits(then, beat, i, n):                # a launch is held down, then climbs: both halves are shown
             x = spec(then); x["shows"] = list(_r(CATALOGUE[then]["covers"]).finditer(beat))[-1].group(0)
             shots.append(x)
-        if 0 < i < n - 1 and not any(y.get("label") for y in shots):     # the counted number of a shot, when the model gave none
+        # the counted number of a shot, when the model gave none (also under a closing line that still counts something)
+        if i > 0 and not any(y.get("label") for y in shots):
             for x in shots:
                 if CATALOGUE[x["name"]].get("label"):
                     add_label(x, CATALOGUE[x["name"]]["label"], beat)
