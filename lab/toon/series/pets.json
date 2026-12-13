@@ -88,7 +88,8 @@
     "beat": 0.18
    },
    "kit_voice": "cat",
-   "kit_pitch": 1.0
+   "kit_pitch": 1.0,
+   "body_hw": 150
   },
   "biscuit": {
    "rig": "dog",
@@ -148,7 +149,8 @@
     "beat": 0.18
    },
    "kit_voice": "dog",
-   "kit_pitch": 0.95
+   "kit_pitch": 0.95,
+   "body_hw": 170
   },
   "sal": {
    "rig": "adult",

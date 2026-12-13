@@ -120,7 +120,7 @@ export const Toon3D: React.FC<ToonProps> = (p) => {
             <group scale={[fc * t.sx[f] * H, t.sy[f] * H, t.sx[f] * H]}>
               <InkScale.Provider value={FAMILY.has(p.series) ? Math.min(1, 1.9 / H) : 1}>
               <Rig col={c.colors} pose={p.poses[t.pose[f]]} expr={p.exprs[t.expr[f]]} ph={t.ph[f]} blink={t.blink[f] === 1}
-                look={[fc * t.lx[f], t.ly[f]]} frame={frame} ink={ink} h={c.h} carry={t.carry?.[f] === 1} holding={t.carry?.[f] === 2} />
+                look={[fc * t.lx[f], t.ly[f]]} frame={frame} ink={ink} h={c.h} carry={t.carry?.[f] === 1} holding={t.carry?.[f] === 2} bald={t.bald?.[f] === 1} />
               </InkScale.Provider>
             </group>
           </group>

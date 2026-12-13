@@ -8,7 +8,7 @@ import { D2R, Limb, P } from "./kit";
 
 export type Rig3DProps = {
   col: Record<string, string>; pose: string; expr: string; ph: number; blink: boolean; look: [number, number];
-  frame: number; ink: string; h: number; carry?: boolean; holding?: boolean;
+  frame: number; ink: string; h: number; carry?: boolean; holding?: boolean; bald?: boolean;
 };
 
 const MOVING = new Set(["walk", "run", "sneak"]);

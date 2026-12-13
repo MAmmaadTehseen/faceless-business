@@ -332,6 +332,8 @@ class Sim:
                 continue
             hb = self.cast(b)["h"]
             gap = min(self.cast(a).get("half_w", ha * 0.45) + self.cast(b).get("half_w", hb * 0.45) + 10, 330)
+            if "body_hw" in self.cast(a) and "body_hw" in self.cast(b):   # two long animal bodies side by side
+                gap = max(gap, self.cast(a)["body_hw"] + self.cast(b)["body_hw"] + 10)   # (run 49089935291: cat inside dog)
             # bodies overlap on screen (same spot, or one standing right in front of the other one higher up)
             if abs(st["x"] - x) < gap * 0.8 and (y - ha) < st["y"] and (st["y"] - hb) < y:
                 return b
@@ -355,6 +357,8 @@ class Sim:
             if b == a or st.get("gone") or abs(st["y"] - ty) > 400:
                 continue
             gap = min(self.cast(a).get("half_w", ha * 0.45) + self.cast(b).get("half_w", self.cast(b)["h"] * 0.45) + 10, 330)
+            if "body_hw" in self.cast(a) and "body_hw" in self.cast(b):
+                gap = max(gap, (self.cast(a)["body_hw"] + self.cast(b)["body_hw"] + 10) / 0.8 + 2)
             cands += [st["x"] + side * gap, st["x"] - side * gap]
         # a big prop on the floor (box, vacuum) is in the way too: stand beside it, never inside or on it
         # (run 49082354735: Zoe walked to the box's mark and seemed to stand on the box)
@@ -1998,6 +2002,7 @@ def compile_episode(ep: dict, S: dict) -> dict:
     lifted: dict[str, list] = {}
     for a in A:
         A[a]["carry"] = [0] * N
+        A[a]["bald"] = [0] * N   # 1 = wears a bald cap: the 3D rig drops its hair (a cap drawn over hair read as a lump)
     for p in order:
         tr = {k: [] for k in ("x", "y", "r", "s", "st", "front")}
         Pd = S["props"][p]
@@ -2059,6 +2064,9 @@ def compile_episode(ep: dict, S: dict) -> dict:
             for tt, v in sim.pstate[p]:
                 if v == 1 and tt - 0.3 <= t < tt:
                     x += 7 * math.sin(2 * math.pi * 22 * t)
+            if anc[0] == "worn" and p.startswith("bald_cap"):
+                A[anc[1]]["bald"][f] = 1
+                stv = 9
             tr["x"].append(round(x, 1))
             tr["y"].append(round(y, 1))
             tr["r"].append(round(r, 1))

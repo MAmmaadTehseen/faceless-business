@@ -92,7 +92,7 @@ const Limb2: React.FC<{ a: number; bend: number; L1: number; L2: number; w1: num
   </group>
 );
 
-const human = (B: Build): React.FC<Rig3DProps> => ({ col, pose, expr, ph, blink, look, frame, ink, carry, holding }) => {
+const human = (B: Build): React.FC<Rig3DProps> => ({ col, pose, expr, ph, blink, look, frame, ink, carry, holding, bald }) => {
   // people face the camera (turned a little towards where they go), so shoulders, hips and ears sit left/right (x)
   const pz = carry ? "hold" : pose;
   const raw = poseArms(pz, ph, frame);
@@ -175,7 +175,7 @@ const human = (B: Build): React.FC<Rig3DProps> => ({ col, pose, expr, ph, blink,
         <P k="sphere" c={skin} noOutline p={[0, -R * 0.42, R * 0.3]} s={[R * 1.5, R * 1.1, R * 1.3]} />
         <P k="sphere" c={skin} ink={ink} p={[0, -R * 0.1, R * 0.98]} s={[R * 0.32, R * 0.26, R * 0.24]} ol={0.015} />
         {[-1, 1].map((s) => <P key={s} k="sphere" c={skin} ink={ink} p={[s * R * 0.98, -R * 0.05, 0]} s={[R * 0.25, R * 0.42, R * 0.3]} ol={0.015} />)}
-        <Hair style={col.hair_style ?? "short"} c={col.hair ?? "#3B2A20"} R={R} ink={ink} frame={frame} />
+        <Hair style={bald ? "bald" : col.hair_style ?? "short"} c={col.hair ?? "#3B2A20"} R={R} ink={ink} frame={frame} />
         {col.cheeks ? [-1, 1].map((s) => <P key={`c${s}`} k="sphere" c={col.cheeks!} noOutline op={0.6} p={[s * R * 0.55, -R * 0.3, R * 0.82]} s={[R * 0.3, R * 0.16, R * 0.1]} />) : null}
         <Face expr={expr} blink={blink} look={look} frame={frame} ink={ink} er={R * 0.26} ex={R * 0.38} p={[0, R * 0.12, R * 0.86]} mouthY={R * 0.5} />
         {col.glasses ? (

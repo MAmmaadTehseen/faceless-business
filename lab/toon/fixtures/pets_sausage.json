@@ -203,7 +203,7 @@
     {
      "verb": "walk_to",
      "actor": "biscuit",
-     "to": "tv",
+     "to": "left",
      "gait": "walk",
      "expr": "happy"
     },
@@ -211,7 +211,14 @@
      "verb": "place",
      "actor": "biscuit",
      "prop": "fish",
-     "to": "tv"
+     "to": "left"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "biscuit",
+     "to": "rug",
+     "gait": "walk",
+     "expr": "happy"
     },
     {
      "verb": "react",
