@@ -169,16 +169,16 @@ const Living: React.FC<FP> = ({ pal, ink, frame, weather }) => (
       <P k="box" c="#CFE8F2" noOutline p={[0, 0, 0.05]} s={[1.25, 2.35, 0.02]} />
       <P k="box" c="#FFFFFF" noOutline op={0.6} p={[-0.3, 0.4, 0.07]} r={[0, 0, 0.6]} s={[0.12, 1.2, 0.01]} />
     </group>
-    {/* sofa 760-1160, seat top 760 */}
+    {/* sofa 690-1230 (wide enough for Grandpa and a pet side by side), seat top 760 */}
     <group position={[wx(960), wy(G), -0.9]}>
-      <P k="box" c={pal.rug ?? "#5B8DD9"} ink={ink} p={[0, 0.45, 0]} s={[4.2, 0.9, 1.4]} />
-      <P k="box" c="#6D9BE3" ink={ink} p={[0, (wy(760) - wy(G)) - 0.1, 0.1]} s={[3.9, 0.2, 1.2]} />
-      <P k="box" c={pal.rug ?? "#5B8DD9"} ink={ink} p={[0, 1.7, -0.55]} s={[4.2, 1.6, 0.4]} />
-      {[-1, 1].map((s) => <P key={s} k="box" c={pal.rug ?? "#5B8DD9"} ink={ink} p={[s * 2.0, 1.0, 0]} s={[0.4, 1.2, 1.4]} />)}
-      <P k="box" c="#F5C542" ink={ink} p={[-1.3, 1.65, -0.2]} r={[0, 0, 0.2]} s={[0.8, 0.7, 0.25]} />
+      <P k="box" c={pal.rug ?? "#5B8DD9"} ink={ink} p={[0, 0.45, 0]} s={[5.4, 0.9, 1.4]} />
+      <P k="box" c="#6D9BE3" ink={ink} p={[0, (wy(760) - wy(G)) - 0.1, 0.1]} s={[5.1, 0.2, 1.2]} />
+      <P k="box" c={pal.rug ?? "#5B8DD9"} ink={ink} p={[0, 1.7, -0.55]} s={[5.4, 1.6, 0.4]} />
+      {[-1, 1].map((s) => <P key={s} k="box" c={pal.rug ?? "#5B8DD9"} ink={ink} p={[s * 2.6, 1.0, 0]} s={[0.4, 1.2, 1.4]} />)}
+      <P k="box" c="#F5C542" ink={ink} p={[-1.9, 1.65, -0.2]} r={[0, 0, 0.2]} s={[0.8, 0.7, 0.25]} />
     </group>
     {/* rug */}
-    <P k="cyl" a={[0.5, 0.5]} c="#E9A23B" noOutline p={[wx(960), wy(G) + 0.01, 0.8]} s={[6, 0.02, 2.4]} />
+    <P k="cyl" a={[0.5, 0.5]} c="#E9A23B" noOutline p={[wx(960), wy(G) + 0.01, 0.8]} s={[7, 0.02, 2.4]} />
     {/* TV on a stand */}
     <group position={[wx(1640), wy(G), -1.6]}>
       <P k="box" c={pal.wood_dark ?? "#7E5536"} ink={ink} p={[0, 0.45, 0]} s={[2.2, 0.9, 0.8]} />
@@ -210,5 +210,5 @@ export const FamilySet: React.FC<FP> = (p) => (
 export const FAMILY_STAGE: Record<string, { ground: number; gz: number; surfs: { x0: number; x1: number; top: number; z: number }[] }> = {
   yard: { ground: G, gz: 0.3, surfs: [{ x0: 540, x1: 700, top: 760, z: -0.4 }] },
   playground: { ground: G, gz: 0.3, surfs: [{ x0: 200, x1: 320, top: 560, z: -0.4 }, { x0: 680, x1: 840, top: 770, z: -0.5 }, { x0: 1380, x1: 1540, top: 560, z: -0.6 }] },
-  living: { ground: G, gz: 0.4, surfs: [{ x0: 760, x1: 1160, top: 760, z: -0.6 }] },
+  living: { ground: G, gz: 0.4, surfs: [{ x0: 700, x1: 1220, top: 760, z: -0.6 }] },
 };

@@ -444,12 +444,12 @@
      "sofa"
     ],
     "sofa_left": [
-     820,
+     770,
      760,
      "sofa"
     ],
     "sofa_right": [
-     1100,
+     1150,
      760,
      "sofa"
     ],
@@ -486,8 +486,8 @@
    },
    "extents": {
     "sofa": [
-     760,
-     1160
+     700,
+     1220
     ]
    },
    "kit_bed": "bed_living"

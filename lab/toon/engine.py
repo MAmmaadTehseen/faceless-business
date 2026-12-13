@@ -131,6 +131,21 @@ def stage_entrances(ep: dict, S: dict) -> dict:
                 if isinstance(v, str) and v in S["cast"]:
                     first.setdefault(v, bi)
     out = copy.deepcopy(ep)
+    # a character the story uses but forgot to list in start (run 49026466784: Grandpa's snore button failed 6 rounds
+    # with "sal is not in this episode") enters from the wings instead of failing the episode
+    floor = [k for k, v in marks.items() if not k.startswith("off_") and v[2] == "floor"]
+    for name, k in first.items():
+        if name in start or S["cast"][name].get("fixed") or not floor:
+            continue
+        acts = [a for a in beats[k].get("actions") or [] if isinstance(a, dict) and a.get("actor") == name]
+        to = next((a.get("to") for a in acts if a.get("verb") in ("walk_to", "run_to") and a.get("to") in marks), None)
+        if to and marks[to][2] == "floor":
+            offs = [o for o in ("off_left", "off_right") if o in marks]
+            if offs:
+                out["start"][name] = min(offs, key=lambda o: abs(marks[o][0] - marks[to][0]))
+                continue
+        out["start"][name] = min(floor, key=lambda m: abs(marks[m][0] - W / 2))
+    start = dict(out["start"])
     for name, m in list(start.items()):
         if name not in S["cast"] or name in keep or not isinstance(m, str) or m not in marks:
             continue
@@ -570,6 +585,24 @@ class Sim:
                 self.segs[n][-1]["rest"] = "fly" if self.cast(n).get("flier_only") else st["rest"]
         return d
 
+    def _approach(self, n: str, tx: float, t0: float, reach: float = 450) -> float:
+        """Walk along the current surface until a jump to tx is in reach (run 49026466784: stories failed on
+        "too far to jump; walk closer first" when the walk was obvious). Returns the walk's seconds (0 = none)."""
+        st, c = self.actors[n], self.cast(n)
+        if abs(tx - st["x"]) <= 600 or st["surf"] == "air":
+            return 0.0
+        x0, x1 = self.extent(st["surf"])
+        nx = min(max(tx - math.copysign(reach, tx - st["x"]), x0), x1)
+        if abs(tx - nx) > 620 or abs(nx - st["x"]) < 2:
+            return 0.0
+        d = max(0.5, abs(nx - st["x"]) / c["speed"].get("walk", 200)) + 0.2
+        if any(sg["t0"] < t0 + d - 1e-6 and t0 < sg["t1"] - 1e-6 for sg in self.segs.get(n, [])):
+            return 0.0
+        facing = 1 if nx > st["x"] else -1
+        self.seg(n, k="move", gait="walk", t0=t0, t1=t0 + d, fr=(st["x"], st["y"]), to=(nx, st["y"]), facing=facing)
+        st.update(x=nx, facing=facing, hidden=False, rest="idle")
+        return d
+
     def _move(self, n: str, to: str, where: str, t0: float, gait: str, fly: bool = False) -> float | None:
         st, c = self.actors[n], self.cast(n)
         if to not in self.marks:
@@ -586,8 +619,10 @@ class Sim:
                 return None
             if mk["surf"] != st["surf"]:
                 tx, ty = self.mark_pos(to)
-                if mk["surf"] != "wall" and st["surf"] != "air" and st["y"] - ty <= c["jump_h"] and abs(tx - st["x"]) <= 620:
-                    return self.v_jump({"verb": "jump", "actor": n, "to": to}, where, t0)   # a hop up/down, automatically
+                if mk["surf"] != "wall" and st["surf"] != "air" and st["y"] - ty <= c["jump_h"]:
+                    w = self._approach(n, tx, t0)
+                    if abs(tx - st["x"]) <= 620:   # a hop up/down, automatically (after a walk closer when needed)
+                        return w + self.v_jump({"verb": "jump", "actor": n, "to": to}, where, t0 + w)
                 self.err(where, f"{to} is on a different surface ({mk['surf']}) than {n} ({st['surf']}) and too high to jump"
                                 + ("; use fly_to" if c.get("can_fly") else ""))
                 return None
@@ -656,6 +691,7 @@ class Sim:
             return 0.3
         self._expr_opt(a, n, where, t0)
         to = a.get("to")
+        w = 0.0
         if to is None:
             d = 0.85
             if self.busy(n, t0, t0 + d, where):
@@ -673,6 +709,8 @@ class Sim:
                 self.err(where, f"{n} cannot jump into {to} ({self.marks[to]['surf']})")
                 return 0.3
             tx, ty = self.mark_pos(to)
+            w = self._approach(n, tx, t0) if st["y"] - ty <= self.cast(n)["jump_h"] else 0.0
+            t0 += w
             tx = self.arrive_x(n, tx, ty, st["x"], surf=self.marks[to]["surf"])
             if tx is None:
                 self.err(where, f"no room for {n} at {to}: someone already stands there")
@@ -693,7 +731,7 @@ class Sim:
         self.cue(t0 + 0.16, "boing", actor=n)
         self.cue(t0 + d - 0.18, "thud", actor=n, soft=True)
         self.add_fx("dust", t0 + d - 0.18, t0 + d + 0.35, st["x"], st["y"])
-        return d
+        return d + (w if to is not None else 0.0)
 
     def v_slip(self, a, where, t0):
         n = self._actor(a, "actor", where, movable=True)
@@ -1704,7 +1742,7 @@ def _ground(sim: Sim, a: str, t: float, o: dict) -> float:
 
 
 def portrait_camera(sim: Sim, A: dict, P: dict, S: dict, N: int) -> dict:
-    return action_camera(sim, A, P, S, N, 1080, 1920, 1.1, 2.3, 0.88, 640, establish=0.0)
+    return action_camera(sim, A, P, S, N, 1080, 1920, 1.2, 2.3, 0.9, 480, establish=0.0)
 
 
 def landscape_camera(sim: Sim, A: dict, P: dict, S: dict, N: int) -> dict:
@@ -1774,13 +1812,22 @@ def action_camera(sim: Sim, A: dict, P: dict, S: dict, N: int, VW: int, VH: int,
         x0, x1 = min(b[0] for b in bx), max(b[1] for b in bx)
         y0, y1 = min(b[2] for b in bx), max(b[3] for b in bx)
         tall = VH > VW
-        z = min(Z_MAX, max(Z_MIN, min(VW * FIT / max(1, x1 - x0), VH * (0.55 if tall else 0.72) / max(1, y1 - y0))))
+        # feet line as a share of the frame height: a Short keeps its feet at 76% (the app's buttons cover the bottom,
+        # but run 49026466784 left 40% of the frame as empty grass), the episode at 86%
+        feet = 0.76 if tall else 0.86
+        z = min(Z_MAX, max(Z_MIN, min(VW * FIT / max(1, x1 - x0), VH * (feet - 0.1) / max(1, y1 - y0))))
         x = (x0 + x1) / 2
-        if tall:
-            y = (y0 + y1) / 2 - 0.04 * VH / z   # a little above centre: the bottom of a Short is covered by the app's buttons
-            y = min(y, y1 - 0.2 * VH / z)       # feet at or above 70% of the frame
-        else:
-            y = y1 - 0.36 * VH / z               # feet near the bottom third, headroom above
+        # anybody else standing inside the shot keeps their head in frame (run 49026466784 cut Grandpa's head off while
+        # the camera framed the cat beside him)
+        for a in A:
+            if a in keep or not seen(a, f):
+                continue
+            ax = A[a]["x"][f]
+            if abs(ax - x) < VW / 2 / z:
+                top = A[a]["y"][f] - sim.cast(a)["h"] * 1.12 - 16
+                if y1 - top > 0:
+                    z = max(Z_MIN, min(z, VH * feet / (y1 - top)))
+        y = y1 - (feet - 0.5) * VH / z
         if t < establish:                        # the opening: the whole set, so the viewer knows where we are
             x, y, z = W / 2, H / 2, Z_MIN
         if not tall:                             # a landscape view stays inside the set

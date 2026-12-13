@@ -69,9 +69,9 @@
     "climb_top": [1460, 560, "frame"], "sky": [1100, 240, "air"], "off_left": [-260, 900, "ground"], "off_right": [2180, 900, "ground"]},
    "extents": {"slide": [200, 320], "bench": [680, 840], "frame": [1380, 1540]}},
   "living": {"kit_bed": "bed_living", "what": "the family living room: a big blue sofa in the middle, a window with curtains, a TV on the right, a rug, a mirror on the left wall",
-   "marks": {"mirror": [300, 900, "floor"], "left": [560, 900, "floor"], "sofa": [960, 760, "sofa"], "rug": [960, 920, "floor"],
+   "marks": {"mirror": [300, 900, "floor"], "left": [560, 900, "floor"], "sofa": [960, 760, "sofa"], "sofa_left": [770, 760, "sofa"], "sofa_right": [1150, 760, "sofa"], "rug": [960, 920, "floor"],
     "right": [1380, 900, "floor"], "tv": [1640, 900, "floor"], "door": [1820, 900, "floor"], "off_left": [-260, 900, "floor"], "off_right": [2180, 900, "floor"]},
-   "extents": {"sofa": [760, 1160]}}
+   "extents": {"sofa": [700, 1220]}}
  },
  "weathers": ["sun", "evening"],
  "music": {"bpm": 104, "key": 62, "inst": "pluck", "prog": [[0, 4, 7], [7, 11, 14], [9, 12, 16], [5, 9, 12]], "ambience": "birds"},
