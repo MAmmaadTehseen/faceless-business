@@ -40,7 +40,7 @@ const Grass: React.FC<{ lib: Dress | null; c: string }> = ({ lib, c }) => {
 
 /** dressing shared by the outdoor sets: a model where the library has it, the primitive version otherwise */
 const TreeM: React.FC<{ lib: Dress | null; k?: string; x: number; z: number; ink: string; h?: number; ry?: number }> = ({ lib, k = "tree", x, z, ink, h = 6.5, ry = 0 }) => (
-  <M lib={lib} k={k} h={h} p={[wx(x), wy(G), z]} ry={ry} ink={ink} ol={0.02} fallback={<Tree x={x} z={z} ink={ink} s={h / 6.5} />} />
+  <M lib={lib} k={k} h={h} p={[wx(x), wy(G), z]} ry={ry} ink={ink} ol={0} fallback={<Tree x={x} z={z} ink={ink} s={h / 6.5} />} />
 );
 
 const Ground: React.FC<{ c: string; dark: string; y?: number }> = ({ c, dark, y = G }) => (
@@ -104,7 +104,7 @@ const Yard: React.FC<FP> = ({ pal, ink, frame, weather, lib }) => {
       <M lib={lib} k="trash" h={1.3} p={[wx(60), wy(G), -1.4]} ink={ink} ol={0.015} />
       <M lib={lib} k="picnic" h={1.15} p={[wx(1500), wy(G), -2.4]} ry={Math.PI / 2} ink={ink} ol={0.015} />
       {[[860, -1.2], [905, -1.35], [1290, -2.6], [1350, -2.7], [1760, -2.6]].map(([x, z], i) => (
-        <M key={`fl${i}`} lib={lib} k="flower" h={0.55} p={[wx(x), wy(G), z]} ry={i} ink={ink} ol={0.008} />
+        <M key={`fl${i}`} lib={lib} k="flower" h={0.55} p={[wx(x), wy(G), z]} ry={i} ink={ink} ol={0} />
       ))}
       <group position={[wx(1240), wy(G) + 4.7, -1.4]} rotation={[sw, 0, 0]}>
         {[-0.45, 0.45].map((x) => <P key={x} k="cyl" a={[0.5, 0.5]} c="#C9A56B" ink={ink} p={[x, -1.75, 0]} s={[0.04, 3.5, 0.04]} ol={0.01} />)}
@@ -121,7 +121,7 @@ const Yard: React.FC<FP> = ({ pal, ink, frame, weather, lib }) => {
       ))}
       <P k="box" c={pal.fence ?? "#FFFFFF"} ink={ink} ol={0.02} p={[wx(1660), wy(G) + 0.8, -3.25]} s={[7.4, 0.14, 0.08]} />
       {[[300, 1], [1600, 0.7], [1840, 0.9]].map(([x, s], i) => (
-        <M key={`b${i}`} lib={lib} k="bush" h={1.1 * s} p={[wx(x), wy(G), -1.2]} ry={i * 2} ink={ink} ol={0.01} fallback={
+        <M key={`b${i}`} lib={lib} k="bush" h={1.1 * s} p={[wx(x), wy(G), -1.2]} ry={i * 2} ink={ink} ol={0} fallback={
           <P k="sphere" c="#5FA552" ink={ink} p={[wx(x), wy(G) + 0.3 * s, -1.0]} s={[1.4 * s, 0.9 * s, 0.9 * s]} />} />
       ))}
     </group>
@@ -136,7 +136,7 @@ const Playground: React.FC<FP> = ({ pal, ink, weather, lib }) => (
     <TreeM lib={lib} k="tree2" x={-120} z={-4} ink={ink} h={6} />
     <TreeM lib={lib} x={1150} z={-4.5} ink={ink} h={5.6} ry={2} />
     {[[560, -1.6], [1240, -1.8], [1700, -1.4]].map(([x, z], i) => (
-      <M key={`pb${i}`} lib={lib} k="bush" h={1.0} p={[wx(x), wy(G), z]} ry={i * 2} ink={ink} ol={0.01} />
+      <M key={`pb${i}`} lib={lib} k="bush" h={1.0} p={[wx(x), wy(G), z]} ry={i * 2} ink={ink} ol={0} />
     ))}
     <M lib={lib} k="trash" h={1.3} p={[wx(1640), wy(G), -2.2]} ink={ink} ol={0.015} />
     <M lib={lib} k="bench" h={1.4} p={[wx(1220), wy(G), -3.4]} ink={ink} ol={0.012} />
@@ -182,7 +182,7 @@ const Playground: React.FC<FP> = ({ pal, ink, weather, lib }) => (
 
 const Living: React.FC<FP> = ({ pal, ink, frame, weather, lib }) => {
   const floor = useTexMat(lib, "floor_wood", [10, 3], "#FFFFFF", 1.05);
-  const wall = useTexMat(lib, "wall_beige", [8, 4], pal.wall ?? "#F6E7CB", 1.0);
+  const wall = useTexMat(lib, "wall_beige", [8, 4], pal.wall ?? "#FFF1D6", 1.45);
   const has = (k: string) => !!lib?.models[k];
   return (
     <group>
@@ -216,7 +216,7 @@ const Living: React.FC<FP> = ({ pal, ink, frame, weather, lib }) => {
         ))}
       </group>
       {/* sofa (Poly Haven sofa_02, seat top 760 px when 2.42 units high; seat spans x 720-1200) */}
-      <M lib={lib} k="sofa" h={2.42} p={[wx(960), wy(G), -0.9]} ink={ink} ol={0.018} fallback={
+      <M lib={lib} k="sofa" h={2.42} p={[wx(960), wy(G), -0.9]} ink={ink} ol={0.018} tint={pal.sofa ?? pal.rug ?? "#D9574A"} fallback={
         <group position={[wx(960), wy(G), -0.9]}>
           <P k="box" c={pal.rug ?? "#5B8DD9"} ink={ink} p={[0, 0.45, 0]} s={[5.4, 0.9, 1.4]} />
           <P k="box" c="#6D9BE3" ink={ink} p={[0, (wy(760) - wy(G)) - 0.1, 0.1]} s={[5.1, 0.2, 1.2]} />
@@ -224,23 +224,28 @@ const Living: React.FC<FP> = ({ pal, ink, frame, weather, lib }) => {
         </group>} />
       {has("pillows") ? <M lib={lib} k="pillows" h={0.75} p={[wx(745), wy(760), -1.75]} ry={0.25} ink={ink} ol={0.012} /> : null}
       {/* armchair + shelf + plants on the left */}
-      <M lib={lib} k="armchair" h={2.2} p={[wx(260), wy(G), -1.5]} ry={0.5} ink={ink} ol={0.018} />
+      <M lib={lib} k="armchair" h={2.2} p={[wx(260), wy(G), -1.5]} ry={0.5} ink={ink} ol={0.018} tint="#F2C14E" />
       <M lib={lib} k="shelf" h={1.1} p={[wx(330), wy(470), -2.5]} by="y" ink={ink} ol={0.012} />
       <M lib={lib} k="plant" h={1.9} p={[wx(560), wy(G), -1.9]} ink={ink} ol={0.012} />
       <M lib={lib} k="basket" h={0.6} p={[wx(130), wy(G), -0.6]} ink={ink} ol={0.012} />
       <M lib={lib} k="duck" h={0.28} p={[wx(160), wy(G) - 0.0, -0.55]} ry={0.6} ink={ink} ol={0.01} />
       {/* pictures + clock on the wall */}
-      <M lib={lib} k="picture" h={1.2} p={[wx(600), wy(520), -2.55]} ink={ink} ol={0.012} fallback={
-        <P k="box" c={pal.wood_dark ?? "#7E5536"} ink={ink} p={[wx(600), wy(450), -2.5]} s={[1.1, 0.9, 0.06]} ol={0.015} />} />
+      {[[600, 450, "#F5C542", "#7CC46A"], [1330, 620, "#7CC46A", "#5B8DD9"]].map(([x, y, a, b], i) => (
+        <group key={`pic${i}`} position={[wx(x as number), wy(y as number), -2.52]}>
+          <P k="box" c="#8A5A36" ink={ink} s={[1.2, 0.95, 0.07]} ol={0.012} />
+          <P k="box" c="#FFF6E0" noOutline p={[0, 0, 0.04]} s={[1.0, 0.75, 0.02]} />
+          <P k="sphere" c={a as string} noOutline p={[0.22, 0.12, 0.06]} s={[0.28, 0.28, 0.02]} />
+          <P k="cone" c={b as string} noOutline p={[-0.15, -0.12, 0.06]} s={[0.6, 0.45, 0.02]} />
+        </group>
+      ))}
       <M lib={lib} k="wall_clock" h={0.85} p={[wx(1330), wy(380), -2.58]} ink={ink} ol={0.012} />
-      <M lib={lib} k="picture2" h={1.1} p={[wx(1330), wy(620), -2.55]} ink={ink} ol={0.012} />
       {/* rug */}
       <P k="cyl" a={[0.5, 0.5]} c="#E9A23B" noOutline p={[wx(960), wy(G) + 0.01, 0.8]} s={[7, 0.02, 2.4]} />
       <P k="cyl" a={[0.5, 0.5]} c="#F4C66A" noOutline p={[wx(960), wy(G) + 0.015, 0.8]} s={[6.2, 0.02, 2.0]} />
       {/* TV on its stand (Poly Haven console + television) */}
       {has("tv_stand") && has("tv") ? (
         <group>
-          <M lib={lib} k="tv_stand" h={1.25} p={[wx(1640), wy(G), -1.7]} ink={ink} ol={0.015} />
+          <M lib={lib} k="tv_stand" h={1.25} p={[wx(1640), wy(G), -1.7]} ink={ink} ol={0.015} tint="#B07A4E" />
           <M lib={lib} k="tv" h={1.25} p={[wx(1640), wy(G) + 1.25, -1.7]} ink={ink} ol={0.015} />
           <M lib={lib} k="plant2" h={1.6} p={[wx(1420), wy(G), -2.0]} ink={ink} ol={0.012} />
         </group>
