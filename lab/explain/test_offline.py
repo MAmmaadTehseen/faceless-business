@@ -301,3 +301,7 @@ assert T3.topics("islamheritage", []) == []
 _kv = {k: json.loads((HERE / "channels" / k / "channel.json").read_text())["voice"]["kokoro"] for k in DY.FORMATS}
 assert len(set(_kv.values())) == len(_kv), _kv   # every channel has its own Kokoro fallback voice
 print("go-live style tests ok")
+import re  # noqa: E402
+_ids = re.findall(r'id="([A-Za-z0-9]+)"', (HERE.parents[1] / "motion/src/Root.tsx").read_text())
+assert len(_ids) == len(set(_ids)), sorted(x for x in _ids if _ids.count(x) > 1)   # a duplicate id breaks every render
+print("composition ids ok")

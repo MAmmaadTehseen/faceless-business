@@ -1,10 +1,10 @@
 {
- "note": "go-live round 1: 3D on three channels (own LuxTTS voices), cartoon and AI pictures through the same picker",
+ "note": "go-live round 2: duplicate ActingGallery composition removed (it broke every render); 3D on the subjects the library has not used yet",
  "runs": [
   {"channel": "escapevelocity", "style": "3d"},
   {"channel": "hiddenpowers", "style": "3d"},
-  {"channel": "howitworksdrawn", "style": "3d"},
-  {"channel": "worldinnumbers", "style": "cartoon"},
+  {"channel": "worldinnumbers", "style": "3d"},
+  {"channel": "howitworksdrawn", "style": "cartoon"},
   {"channel": "escapevelocity", "style": "pictures"}
  ]
 }

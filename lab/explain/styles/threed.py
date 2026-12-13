@@ -45,6 +45,8 @@ SUBJECTS: dict[str, list[tuple[str, str]]] = {
     "hiddenpowers": [
         ("The honeybee waggle dance: how one bee tells the hive the direction and distance of flowers",
          r"waggle|bee dance|honeybee dance"),
+        ("How far a honeybee flies from the hive to find flowers: her foraging range in kilometres and the flowers she visits",
+         r"forag|how far.*bee|bee.*how far"),
     ],
     "howitworksdrawn": [
         ("Why sewer gas never comes up your toilet: the water that stays in the S-shaped bend of the toilet trap "

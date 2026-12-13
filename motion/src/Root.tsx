@@ -220,16 +220,6 @@ export const RemotionRoot: React.FC = () => {
         calculateMetadata={({ props }) => ({ durationInFrames: Math.max(1, props.frames ?? 30) })}
       />
       <Composition
-        id="ActingGallery"
-        component={ActingGallery}
-        fps={FPS}
-        width={1080}
-        height={1920}
-        durationInFrames={120}
-        defaultProps={{ page: 0, frames: 120 } as GalleryProps}
-        calculateMetadata={({ props }) => ({ durationInFrames: Math.max(1, props.frames ?? 120) })}
-      />
-      <Composition
         id="Explain"
         component={Explain}
         fps={FPS}
