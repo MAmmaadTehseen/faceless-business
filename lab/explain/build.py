@@ -699,8 +699,9 @@ def make_spec(did: str) -> types.SimpleNamespace:
     sp.COMPOSITION = "Explain"
     sp.VOICE = cfg["voice"]["kokoro"]
     lux = os.environ.get("EXPLAIN_VOICE") == "lux"
-    if lux:   # round 4 acting samples: LuxTTS cloning our designed storyteller voice (lab/explain/luxvoice.py)
-        sp.VOICE = "lux-storyteller"
+    if lux:   # LuxTTS cloning the channel's own designed narrator (lab/assets/voices/channels.json; storyteller fallback)
+        import luxvoice
+        sp.VOICE = "lux-" + luxvoice.ref_for(d["channel"])[1]
     sp.SEED = did
     sp.FPS = FPS
     sp.SUBS = {}
@@ -980,13 +981,13 @@ def _patch_audio(sp, out: Path) -> None:
         f._kit = True
         kit.audio.sfx_track = f
     (out / "sound_kit.txt").write_text(str(soundkit.kit_dir(sp.data["channel"]) or "none (synthesised SFX)") + "\n")
-    if sp.VOICE == "lux-storyteller" and not getattr(kit.audio.build_voice, "_lux", False):
+    if sp.VOICE.startswith("lux-") and not getattr(kit.audio.build_voice, "_lux", False):
         import luxvoice
         kokoro_voice, kokoro_build = sp.cfg["voice"]["kokoro"], kit.audio.build_voice
 
         def bv(paragraphs, voice, gap=0.12):
             try:
-                res = luxvoice.build_voice(paragraphs, voice, gap)
+                res = luxvoice.build_voice(paragraphs, voice, gap, channel=sp.data["channel"])
                 (out / "voice_model.txt").write_text(luxvoice.LAST["model"] + "\n")
                 return res
             except Exception as e:   # noqa: BLE001  (never lose the Short over the voice)

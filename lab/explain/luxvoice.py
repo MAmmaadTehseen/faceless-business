@@ -21,6 +21,26 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 LAB = HERE.parent
 REF = LAB / "assets/voices/storyteller.wav"
+VOICES = LAB / "assets/voices"
+
+
+def ref_for(channel: str | None) -> tuple[Path, str, float]:
+    """The channel's own designed narrator (lab/assets/voices/channels.json, 2026-12-13: YouTube's inauthentic-content
+    rule needs distinct channels), else the shared storyteller. Returns (reference wav, voice name, LuxTTS speed factor)."""
+    try:
+        c = json.loads((VOICES / "channels.json").read_text())["channels"].get(channel or "") or {}
+    except Exception:   # noqa: BLE001
+        c = {}
+    ref = VOICES / c.get("ref", "-")
+    if c and ref.exists():
+        return ref, c.get("name", channel), float(c.get("speed", 1.0))
+    return REF, "storyteller", 1.0
+
+
+def ref_text_args(ref: Path) -> list[str]:
+    """A channel reference ships with the exact words it says (<key>.txt); the storyteller keeps LuxTTS's own guess."""
+    t = ref.with_suffix(".txt")
+    return ["--ref-text", t.read_text().strip()] if ref != REF and t.exists() and t.read_text().strip() else []
 TTS_RATE = 24000
 LAST = {"model": "kokoro"}
 
@@ -131,15 +151,16 @@ def _squeeze(a: np.ndarray, sr: int, keep: float = 0.3, longest: float = 0.42) -
     return np.concatenate(out).astype(np.float32)
 
 
-def build_voice(paragraphs: list[dict], voice: str, gap: float = 0.12):
+def build_voice(paragraphs: list[dict], voice: str, gap: float = 0.12, channel: str | None = None):
     """Same contract as audio.build_voice. Raises on failure (the caller falls back to Kokoro)."""
     import scipy.signal as ss
     import soundfile as sf
     wd = Path(tempfile.mkdtemp(prefix="lux-"))
-    items = [{"text": spoken(p["text"]), "speed": float(p.get("speed", 1.0))} for p in paragraphs]
+    ref, name, sp = ref_for(channel)
+    items = [{"text": spoken(p["text"]), "speed": float(p.get("speed", 1.0)) * sp} for p in paragraphs]
     (wd / "items.json").write_text(json.dumps(items))
     py = os.environ.get("LUX_PYTHON", "/tmp/luxenv/bin/python")
-    r = subprocess.run([py, str(HERE / "lux_say.py"), "--ref", str(REF), "--items", str(wd / "items.json"), "--out", str(wd)],
+    r = subprocess.run([py, str(HERE / "lux_say.py"), "--ref", str(ref), "--items", str(wd / "items.json"), "--out", str(wd)] + ref_text_args(ref),
                        capture_output=True, text=True, timeout=2400)
     if r.returncode:
         raise RuntimeError(f"lux_say failed: {(r.stderr or r.stdout)[-1200:]}")
@@ -166,5 +187,5 @@ def build_voice(paragraphs: list[dict], voice: str, gap: float = 0.12):
         t0 += dur
         pieces.append(np.zeros(int(gap * TTS_RATE), np.float32))
         t0 += gap
-    LAST["model"] = "luxtts lux-storyteller (lab/assets/voices/storyteller.wav) + faster-whisper small.en timings"
+    LAST["model"] = f"luxtts lux-{name} ({ref.relative_to(LAB.parent)}) + faster-whisper small.en timings"
     return np.concatenate(pieces), timings
