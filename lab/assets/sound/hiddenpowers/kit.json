@@ -1,0 +1,128 @@
+[
+ {
+  "name": "transition_wind_gust",
+  "role": "transition",
+  "status": "ok",
+  "file": "transition_wind_gust.ogg",
+  "z": 2.89,
+  "source": {
+   "source": "openverse",
+   "title": "Wind Gust",
+   "creator": "crashoverride6",
+   "landing_url": "https://freesound.org/people/crashoverride6/sounds/146932",
+   "licence_short": "CC0 1.0"
+  }
+ },
+ {
+  "name": "transition_wings",
+  "role": "transition",
+  "status": "ok",
+  "file": "transition_wings.ogg",
+  "z": 3.01,
+  "source": {
+   "source": "earshot",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "request": "a bird flapping its wings"
+  }
+ },
+ {
+  "name": "transition_leaves",
+  "role": "transition",
+  "status": "ok",
+  "file": "transition_leaves.ogg",
+  "z": 3.71,
+  "source": {
+   "source": "earshot",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "request": "footsteps on dry leaves"
+  }
+ },
+ {
+  "name": "hit_soft_thud",
+  "role": "hit",
+  "status": "ok",
+  "file": "hit_soft_thud.ogg",
+  "z": 2.78,
+  "source": {
+   "source": "openverse",
+   "title": "ApplesDroppingThudinaForest.wav",
+   "creator": "kvgarlic",
+   "landing_url": "https://freesound.org/people/kvgarlic/sounds/149418",
+   "licence_short": "CC0 1.0"
+  }
+ },
+ {
+  "name": "hit_water_plop",
+  "role": "hit",
+  "status": "ok",
+  "file": "hit_water_plop.ogg",
+  "z": 4.53,
+  "source": {
+   "source": "earshot",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "request": "a plop into water"
+  }
+ },
+ {
+  "name": "bed_crickets",
+  "role": "bed",
+  "status": "ok",
+  "file": "bed_crickets.ogg",
+  "z": 4.53,
+  "source": {
+   "source": "earshot",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "request": "crickets at night, loop"
+  }
+ },
+ {
+  "name": "bed_wind",
+  "role": "bed",
+  "status": "ok",
+  "file": "bed_wind.ogg",
+  "z": 2.52,
+  "source": {
+   "source": "openverse",
+   "title": "Wind ambience",
+   "creator": "haniebal",
+   "landing_url": "https://freesound.org/people/haniebal/sounds/423314",
+   "licence_short": "CC0 1.0"
+  }
+ },
+ {
+  "name": "foley_bee_buzz",
+  "role": "foley",
+  "status": "ok",
+  "file": "foley_bee_buzz.ogg",
+  "z": 4.74,
+  "source": {
+   "source": "earshot",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "request": "a bee buzzing, 3 s"
+  }
+ },
+ {
+  "name": "foley_brook",
+  "role": "foley",
+  "status": "ok",
+  "file": "foley_brook.ogg",
+  "z": 3.4,
+  "source": {
+   "source": "earshot",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "request": "a babbling brook, 4 s, no loop"
+  }
+ },
+ {
+  "name": "foley_frog",
+  "role": "foley",
+  "status": "ok",
+  "file": "foley_frog.ogg",
+  "z": 2.79,
+  "source": {
+   "source": "earshot",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "request": "a frog croaking"
+  }
+ }
+]

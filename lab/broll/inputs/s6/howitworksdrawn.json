@@ -1,0 +1,68 @@
+{
+ "id": "howitworksdrawn-2026-12-13-lab-anim-candle",
+ "channel": "howitworksdrawn",
+ "title": "What Is A Candle Really Burning? 🕯️ #howitworks",
+ "topic": "What a burning candle really burns: wax vapour",
+ "narration": [
+  "What is a candle really burning?",
+  "First, the flame's heat melts the wax into a clear pool.",
+  "The wick soaks that liquid up, like a paper towel.",
+  "At the top, the liquid wax turns into hot gas.",
+  "That gas is what burns, not the wick itself.",
+  "Blow it out, and the white smoke is wax, still drifting away."
+ ],
+ "facts": [
+  {
+   "claim": "A candle flame's heat melts the wax near the wick; the liquid wax is drawn up the wick by capillary action.",
+   "source_url": "https://home.howstuffworks.com/question267.htm"
+  },
+  {
+   "claim": "At the flame the liquid wax evaporates, and this wax vapour is what burns; the wick itself is mostly protected.",
+   "source_url": "https://inchemistry.acs.org/atomic-news/shining-light-on-candles.html"
+  },
+  {
+   "claim": "The stream of white smoke after a candle is blown out is paraffin vapour condensed into a visible form.",
+   "source_url": "https://home.howstuffworks.com/question267.htm"
+  }
+ ],
+ "do_not_show": [
+  "a whole house or room on fire, or anything burning except the candle's own small flame",
+  "two flames on one wick, or a flame that floats away from the wick",
+  "a flame under the candle or inside the wax",
+  "labels, arrows or diagrams",
+  "a flame still burning in the blown-out sentence (only a thin ribbon of white smoke rises from the wick)",
+  "a person's face blowing the candle",
+  "the wick drawn as a thick rope, braid or cord running down the side or outside of the candle (a candle wick is ONE short thin dark string standing straight up from the middle of the wax pool, as long as a fingernail)",
+  "two wicks, a frayed hairy wick or a wick as wide as the flame",
+  "two flames side by side or a flame split into two tongues (one candle has ONE teardrop flame)"
+ ],
+ "cast": [
+  {
+   "id": "A",
+   "name": "white wax pillar candle",
+   "real_person": false,
+   "looks": "a plain white wax pillar candle; ONE short thin dark cotton wick, about a centimetre long, standing straight up from the centre of a shallow pool of clear melted wax on top; a teardrop flame, blue at its base, sits on the wick tip",
+   "rules": [
+    {
+     "q": "Is the wick a thick rope, braid or cord, or does it run down the outside of the candle?",
+     "expect": "no"
+    },
+    {
+     "q": "Does the candle have more than one wick?",
+     "expect": "no"
+    },
+    {
+     "q": "Are there two or more flames, or a flame split into two tongues?",
+     "expect": "no"
+    }
+   ]
+  },
+  {
+   "id": "B",
+   "name": "paper towel",
+   "real_person": false,
+   "looks": "one white quilted paper towel sheet with its corner dipped in a shallow dish of water, the water climbing up into the paper as a darker wet patch",
+   "rules": []
+  }
+ ]
+}

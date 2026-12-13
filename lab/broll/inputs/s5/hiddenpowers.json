@@ -1,0 +1,99 @@
+{
+ "id": "hiddenpowers-2026-12-11-lab-anim-mantis-shrimp",
+ "channel": "hiddenpowers",
+ "title": "How Hard Can A Mantis Shrimp Punch? 🦐 #animalfacts",
+ "topic": "Peacock mantis shrimp's punch",
+ "narration": [
+  "How hard can a mantis shrimp really punch?",
+  "Its folded front arms are spring-loaded, like a cocked crossbow.",
+  "Each arm then strikes at up to 23 metres per second.",
+  "So fast the water tears into bubbles that collapse with a second blow.",
+  "That is how it smashes open snail shells."
+ ],
+ "facts": [
+  {
+   "claim": "The peacock mantis shrimp (Odontodactylus scyllarus) is a brightly coloured green, orange and blue crustacean with two folded club-shaped raptorial appendages under its head."
+  },
+  {
+   "claim": "A saddle-shaped spring in each appendage stores energy and a latch releases it, like a crossbow (Patek et al. 2004, Nature)."
+  },
+  {
+   "claim": "The club strikes at peak speeds of about 14 to 23 metres per second (Patek et al. 2004)."
+  },
+  {
+   "claim": "The strike makes cavitation bubbles that collapse and hit the prey a second time (Patek and Caldwell 2005)."
+  },
+  {
+   "claim": "Peacock mantis shrimp smash snails, crabs and clams to eat them."
+  }
+ ],
+ "spoken": {
+  "23": "twenty-three",
+  "spring-loaded": "spring loaded"
+ },
+ "do_not_show": [
+  "a pink cooked prawn or a lobster instead of the colourful peacock mantis shrimp",
+  "boxing gloves, human fists or a cartoon face on the animal",
+  "text, numbers or symbols",
+  "a crossbow weapon held by a person",
+  "open two-fingered pincers or scissor claws at the front (the strike is made with the knob at the end of a folded front limb, like a praying mantis's folded arm)",
+  "a metal coil spring, machine parts or mechanical joints drawn inside or on the animal (the spring is part of its shell, invisible from outside)",
+  "cartoon googly eyes or a smiling face on the animal",
+  "a hammer, mallet, stick, wooden club or any tool held by the animal (its 'club' is part of its own folded front limb)",
+  "long thick front arms stretched out forward ending in big claws, like a crayfish or lobster (a mantis shrimp's front limbs are short and stay folded flat under its head)"
+ ],
+ "cast": [
+  {
+   "id": "A",
+   "name": "peacock mantis shrimp",
+   "real_person": false,
+   "looks": "a peacock mantis shrimp, best shown from the front or in close-up on its head: two big round eyes on short stalks on top of the head, a bright emerald-green flattened body with orange legs, leopard spots on the front, a blue-and-red fan tail; its two front limbs are SHORT and folded flat against its chest under the head like a praying mantis's folded arms, ending in a smooth rounded knob; it has NO pincer claws, its front limbs never stretch out forward, and it holds nothing",
+   "rules": [
+    {
+     "q": "Does the animal have big pincer claws like a lobster, crab or crayfish?",
+     "expect": "no"
+    },
+    {
+     "q": "Does the animal look like a lobster, crayfish or prawn?",
+     "expect": "no"
+    },
+    {
+     "q": "Is the animal's body mostly bright green?",
+     "expect": "yes"
+    },
+    {
+     "q": "Does the animal have a cartoon face, boxing gloves or human fists?",
+     "expect": "no"
+    },
+    {
+     "q": "Is the animal holding a hammer, mallet, stick, club or any tool or object?",
+     "expect": "no"
+    },
+    {
+     "q": "Does the animal have large claws that open like scissors or pliers?",
+     "expect": "no"
+    },
+    {
+     "q": "Are the animal's front legs long and thick, stretched out in front of its body?",
+     "expect": "no"
+    },
+    {
+     "q": "Does any front leg end in a wide flat claw, pincer or gripping hook?",
+     "expect": "no"
+    }
+   ]
+  },
+  {
+   "id": "B",
+   "name": "sea snail shell",
+   "real_person": false,
+   "looks": "a hard spiral cone-shaped sea snail shell, cream with brown bands, lying on sand or coral rubble",
+   "rules": [
+    {
+     "q": "Is the shell a stick, pipe or tube instead of a spiral shell?",
+     "expect": "no"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,33 @@
+{
+ "id": "hiddenpowers-2026-12-13-lab-anim-owl",
+ "channel": "hiddenpowers",
+ "title": "Why Can't You Hear An Owl Fly? 🦉 #animalfacts",
+ "topic": "Why a barn owl flies silently",
+ "narration": [
+  "Why can't you hear an owl flying?",
+  "Most birds flap loudly, because air rushes over their wings.",
+  "A barn owl's front feathers have a fine comb along the edge.",
+  "It breaks the rushing air into tiny, quiet swirls.",
+  "Soft, velvety feathers then soak up the rest of the sound.",
+  "So the mouse hears nothing until it is too late."
+ ],
+ "facts": [
+  {
+   "claim": "Comb-like serrations on the leading edge of an owl's wing feathers break up the air flow and reduce noise.",
+   "source_url": "https://en.wikipedia.org/wiki/Owl"
+  },
+  {
+   "claim": "A velvety surface and soft fringes on the feathers further reduce flight noise.",
+   "source_url": "https://en.wikipedia.org/wiki/Owl"
+  },
+  {
+   "claim": "Barn owls hunt small mammals such as mice and voles, mostly at night.",
+   "source_url": "https://en.wikipedia.org/wiki/Barn_owl"
+  }
+ ],
+ "do_not_show": [
+  "an owl with four wings, extra legs or a smiling face",
+  "a comb made of plastic",
+  "blood or a wounded mouse"
+ ]
+}

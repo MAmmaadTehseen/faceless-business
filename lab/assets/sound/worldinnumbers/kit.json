@@ -1,0 +1,134 @@
+[
+ {
+  "name": "transition_swish",
+  "role": "transition",
+  "status": "ok",
+  "file": "transition_swish.ogg",
+  "z": 3.05,
+  "source": {
+   "source": "earshot",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "request": "a fast clean swish, 0.4 s"
+  }
+ },
+ {
+  "name": "transition_paper_slide",
+  "role": "transition",
+  "status": "ok",
+  "file": "transition_paper_slide.ogg",
+  "z": 3.74,
+  "source": {
+   "source": "openverse",
+   "title": "foley paper sheet of white paper slide around on wood various grit rotating paper on surface like while cutting with knife India.flac",
+   "creator": "kyles",
+   "landing_url": "https://freesound.org/people/kyles/sounds/451411",
+   "licence_short": "CC0 1.0"
+  }
+ },
+ {
+  "name": "transition_soft_whoosh",
+  "role": "transition",
+  "status": "ok",
+  "file": "transition_soft_whoosh.ogg",
+  "z": 2.53,
+  "source": {
+   "source": "openverse",
+   "title": "Whoosh_Simple_ER_SFX_1.wav",
+   "creator": "Alex_hears_things",
+   "landing_url": "https://freesound.org/people/Alex_hears_things/sounds/521044",
+   "licence_short": "CC0 1.0"
+  }
+ },
+ {
+  "name": "hit_card_pop",
+  "role": "hit",
+  "status": "weak",
+  "file": "hit_card_pop.ogg",
+  "z": 2.49,
+  "source": {
+   "source": "openverse",
+   "title": "blip-plock-pop",
+   "creator": "onikage22",
+   "landing_url": "https://freesound.org/people/onikage22/sounds/240566",
+   "licence_short": "CC0 1.0"
+  }
+ },
+ {
+  "name": "hit_thump",
+  "role": "hit",
+  "status": "weak",
+  "file": "hit_thump.ogg",
+  "z": 2.13,
+  "source": {
+   "source": "openverse",
+   "title": "thud bassy slam.aiff",
+   "creator": "kyles",
+   "landing_url": "https://freesound.org/people/kyles/sounds/51817",
+   "licence_short": "CC0 1.0"
+  }
+ },
+ {
+  "name": "bed_room_tone",
+  "role": "bed",
+  "status": "ok",
+  "file": "bed_room_tone.ogg",
+  "z": 3.13,
+  "source": {
+   "source": "openverse",
+   "title": "room-tone WC",
+   "creator": "Yuval",
+   "landing_url": "https://freesound.org/people/Yuval/sounds/210063",
+   "licence_short": "CC0 1.0"
+  }
+ },
+ {
+  "name": "bed_soft_pad",
+  "role": "bed",
+  "status": "ok",
+  "file": "bed_soft_pad.ogg",
+  "z": 3.62,
+  "source": {
+   "source": "earshot",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "request": "a soft warm pad, loop"
+  }
+ },
+ {
+  "name": "foley_count_tick",
+  "role": "foley",
+  "status": "ok",
+  "file": "foley_count_tick.ogg",
+  "z": 2.86,
+  "source": {
+   "source": "earshot",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "request": "a single stopwatch tick"
+  }
+ },
+ {
+  "name": "foley_count_ticks_run",
+  "role": "foley",
+  "status": "ok",
+  "file": "foley_count_ticks_run.ogg",
+  "z": 3.25,
+  "source": {
+   "source": "openverse",
+   "title": "Clock ticks close to mic.wav",
+   "creator": "BonnyOrbit",
+   "landing_url": "https://freesound.org/people/BonnyOrbit/sounds/380782",
+   "licence_short": "CC0 1.0"
+  }
+ },
+ {
+  "name": "foley_keyboard",
+  "role": "foley",
+  "status": "ok",
+  "file": "foley_keyboard.ogg",
+  "z": 4.27,
+  "source": {
+   "source": "earshot",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "request": "typing on a laptop keyboard, 2 s"
+  }
+ }
+]

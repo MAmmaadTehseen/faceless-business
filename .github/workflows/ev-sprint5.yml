@@ -1,0 +1,134 @@
+name: ev-sprint5
+# Sprint 5 (2026-12-11): AI-picture explain Shorts, one sample per explain channel. Samples only: NOTHING is posted, no
+# database is touched, LunaRoute free models only (no Claude key in this job). Runs on push when the commit message
+# carries [anim5]; [only:a,b] limits the matrix (e.g. [only:escapevelocity,islamheritage]).
+on:
+  push:
+    branches: ["claude/ev-sprint"]
+permissions:
+  contents: read
+jobs:
+  anim5:
+    if: ${{ contains(github.event.head_commit.message, '[anim5]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        input: [escapevelocity, worldinnumbers, howitworksdrawn, hiddenpowers, whereitallbegan, islamheritage]
+    env:
+      LUNAROUTE_API_KEY: ${{ secrets.LUNAROUTE_API_KEY }}
+      LUNAROUTE_BASE_URL: ${{ vars.LUNAROUTE_BASE_URL || 'https://gw.lunaroute.com' }}
+      HF_HOME: ${{ github.workspace }}/.hf
+      PYTHON_DOTENV_DISABLED: "1"
+      MSG: ${{ github.event.head_commit.message }}
+    steps:
+      - name: Selected?
+        run: |
+          if printf '%s' "$MSG" | grep -q '\[only:' && ! printf '%s' "$MSG" | grep -o '\[only:[^]]*\]' | grep -q "${{ matrix.input }}"; then
+            echo "SKIP=1" >> "$GITHUB_ENV"; fi
+      - uses: actions/checkout@v4
+        if: env.SKIP != '1'
+      - uses: actions/setup-python@v5
+        if: env.SKIP != '1'
+        with: { python-version: "3.12", cache: pip }
+      - uses: actions/setup-node@v4
+        if: env.SKIP != '1'
+        with: { node-version: "22", cache: npm, cache-dependency-path: motion/package-lock.json }
+      - if: env.SKIP != '1'
+        run: |   # a third-party apt repo on the runner image can 403 (round 5 worldinnumbers): drop it, retry
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft*.list || true
+          for k in 1 2 3; do sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core espeak-ng >/dev/null && break; sleep 20; done
+          which ffmpeg
+      - name: Python packages
+        if: env.SKIP != '1'
+        run: |
+          pip install -q -r requirements.txt
+          pip install -q torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          pip install -q transformers faster-whisper opencv-python-headless scipy soundfile kokoro misaki
+      - name: LuxTTS narrator in its own venv (make_anim falls back to Kokoro if this fails)
+        if: env.SKIP != '1'
+        continue-on-error: true
+        run: |
+          git clone --depth 1 https://github.com/ysharma3501/LuxTTS /tmp/LuxTTS
+          python -m venv /tmp/luxenv
+          /tmp/luxenv/bin/pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          /tmp/luxenv/bin/pip install -q -r /tmp/LuxTTS/requirements.txt soundfile
+          /tmp/luxenv/bin/pip install -q --force-reinstall --no-deps torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+      - uses: actions/cache@v4
+        if: env.SKIP != '1'
+        with: { path: .hf, key: anim-hf-v2 }
+      - name: Remotion
+        if: env.SKIP != '1'
+        working-directory: motion
+        run: npm ci && npx remotion browser ensure
+      - name: Render
+        if: env.SKIP != '1'
+        run: |
+          START=$(date +%s)
+          IN=lab/broll/inputs/s6/${{ matrix.input }}.json   # sprint 6: the drawability gate takes the first input that passes
+          [ -f lab/broll/inputs/s6/${{ matrix.input }}-alt.json ] && IN="$IN lab/broll/inputs/s6/${{ matrix.input }}-alt.json"
+          python lab/broll/make_anim.py --input $IN --out lab/out/s5-${{ matrix.input }}
+          echo "{\"job_render_min\": $(( ($(date +%s) - START) / 60 ))}" > lab/out/s5-${{ matrix.input }}/job_time.json
+      - uses: actions/upload-artifact@v4
+        if: always() && env.SKIP != '1'
+        with:
+          name: "s5-${{ matrix.input }}"
+          retention-days: 14
+          path: |
+            lab/out/s5-${{ matrix.input }}/final.mp4
+            lab/out/s5-${{ matrix.input }}/sheet.jpg
+            lab/out/s5-${{ matrix.input }}/report.json
+            lab/out/s5-${{ matrix.input }}/plan.json
+            lab/out/s5-${{ matrix.input }}/costs.json
+            lab/out/s5-${{ matrix.input }}/timings.json
+            lab/out/s5-${{ matrix.input }}/job_time.json
+            lab/out/s5-${{ matrix.input }}/voice_model.txt
+            lab/out/s5-${{ matrix.input }}/lux_error.txt
+            lab/out/s5-${{ matrix.input }}/img_small/
+            lab/out/s5-${{ matrix.input }}/gate.json
+            lab/out/s5-${{ matrix.input }}/gate/**/*.jpg
+
+  # sprint 6: the drawability test on its own (no voice, no render): known good and bad subjects
+  gate:
+    if: ${{ contains(github.event.head_commit.message, '[gate]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      LUNAROUTE_API_KEY: ${{ secrets.LUNAROUTE_API_KEY }}
+      LUNAROUTE_BASE_URL: ${{ vars.LUNAROUTE_BASE_URL || 'https://gw.lunaroute.com' }}
+      PYTHON_DOTENV_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q numpy pillow
+      - run: python lab/broll/drawable.py --topics lab/broll/inputs/s6/gate.json --out lab/out/gate
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: gate, retention-days: 14, path: "lab/out/gate/**/*.json\nlab/out/gate/**/*.jpg" }
+
+  # sprint 6: the production topic pick for the pictures style, every channel (facts, voice and render are not run)
+  pick:
+    if: ${{ contains(github.event.head_commit.message, '[pick]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        input: [escapevelocity, worldinnumbers, howitworksdrawn, hiddenpowers, whereitallbegan, islamheritage]
+    env:
+      LUNAROUTE_API_KEY: ${{ secrets.LUNAROUTE_API_KEY }}
+      LUNAROUTE_BASE_URL: ${{ vars.LUNAROUTE_BASE_URL || 'https://gw.lunaroute.com' }}
+      PYTHON_DOTENV_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q -r requirements.txt numpy pillow soundfile scipy
+      - run: python lab/broll/drawable.py --pick ${{ matrix.input }} --out lab/out/pick-${{ matrix.input }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "pick-${{ matrix.input }}", retention-days: 14, path: "lab/out/pick-${{ matrix.input }}/**/*.json\nlab/out/pick-${{ matrix.input }}/**/*.jpg" }

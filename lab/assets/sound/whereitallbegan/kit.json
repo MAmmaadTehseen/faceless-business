@@ -1,0 +1,130 @@
+[
+ {
+  "name": "transition_page_turn",
+  "role": "transition",
+  "status": "ok",
+  "file": "transition_page_turn.ogg",
+  "z": 2.75,
+  "source": {
+   "source": "earshot",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "request": "a page of a book turning"
+  }
+ },
+ {
+  "name": "transition_cloth_swish",
+  "role": "transition",
+  "status": "ok",
+  "file": "transition_cloth_swish.ogg",
+  "z": 4.15,
+  "source": {
+   "source": "openverse",
+   "title": "Cloth Flapping On A Clothesline Thickly",
+   "creator": "leonelmail",
+   "landing_url": "https://freesound.org/people/leonelmail/sounds/330638",
+   "licence_short": "CC0 1.0"
+  }
+ },
+ {
+  "name": "transition_air_whoosh",
+  "role": "transition",
+  "status": "ok",
+  "file": "transition_air_whoosh.ogg",
+  "z": 2.6,
+  "source": {
+   "source": "earshot",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "request": "a soft airy whoosh, 0.7 s"
+  }
+ },
+ {
+  "name": "hit_book_shut",
+  "role": "hit",
+  "status": "ok",
+  "file": "hit_book_shut.ogg",
+  "z": 2.53,
+  "source": {
+   "source": "earshot",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "request": "a heavy book shut"
+  }
+ },
+ {
+  "name": "hit_wood_door",
+  "role": "hit",
+  "status": "ok",
+  "file": "hit_wood_door.ogg",
+  "z": 4.8,
+  "source": {
+   "source": "earshot",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "request": "a heavy wooden door shut"
+  }
+ },
+ {
+  "name": "bed_crowd_murmur",
+  "role": "bed",
+  "status": "ok",
+  "file": "bed_crowd_murmur.ogg",
+  "z": 4.97,
+  "source": {
+   "source": "earshot",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "request": "a crowd murmuring in a busy hall, loop"
+  }
+ },
+ {
+  "name": "bed_wind",
+  "role": "bed",
+  "status": "ok",
+  "file": "bed_wind.ogg",
+  "z": 3.03,
+  "source": {
+   "source": "openverse",
+   "title": "Windy Forest (without windscreen) 02.mp3",
+   "creator": "Gutek",
+   "landing_url": "https://freesound.org/people/Gutek/sounds/201897",
+   "licence_short": "CC0 1.0"
+  }
+ },
+ {
+  "name": "foley_church_bell",
+  "role": "foley",
+  "status": "ok",
+  "file": "foley_church_bell.ogg",
+  "z": 4.25,
+  "source": {
+   "source": "openverse",
+   "title": "BELL.wav",
+   "creator": "kgeshev",
+   "landing_url": "https://freesound.org/people/kgeshev/sounds/378799",
+   "licence_short": "CC0 1.0"
+  }
+ },
+ {
+  "name": "foley_steps_stone",
+  "role": "foley",
+  "status": "ok",
+  "file": "foley_steps_stone.ogg",
+  "z": 4.98,
+  "source": {
+   "source": "openverse",
+   "title": "Footsteps stone + sneaker",
+   "creator": "xkeril",
+   "landing_url": "https://freesound.org/people/xkeril/sounds/677069",
+   "licence_short": "CC0 1.0"
+  }
+ },
+ {
+  "name": "foley_quill",
+  "role": "foley",
+  "status": "ok",
+  "file": "foley_quill.ogg",
+  "z": 5.7,
+  "source": {
+   "source": "earshot",
+   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
+   "request": "writing with a pencil on paper, 2 s"
+  }
+ }
+]

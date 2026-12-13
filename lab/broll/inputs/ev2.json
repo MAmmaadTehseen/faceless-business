@@ -1,0 +1,27 @@
+{
+ "id": "escapevelocity-2026-12-09-lab-kepler-452b-earth-s-cousin-1-400-light-y",
+ "title": "Kepler-452b: the Sun-like star planet with a 385-day year",
+ "topic": "Kepler-452b: Earth's cousin, 1,400 light-years away",
+ "narration": [
+  "Kepler-452b has a year just 385 days long.",
+  "NASA announced it on 23 July 2015, found with the Kepler space telescope.",
+  "It orbits its star every 385 days, close to an Earth year.",
+  "That star, Kepler-452, is a G-type star like the Sun.",
+  "It lies in Cygnus, more than a thousand light-years away: not a neighbour.",
+  "Near-Earth year, Sun-like star. Follow for one space fact every day."
+ ],
+ "facts": [
+  {
+   "claim": "NASA announced the discovery of Kepler-452b on 23 July 2015, found with the Kepler space telescope."
+  },
+  {
+   "claim": "Kepler-452b orbits its star once every 385 days, close to an Earth year."
+  },
+  {
+   "claim": "Kepler-452b lies in the constellation Cygnus, more than a thousand light-years from Earth."
+  },
+  {
+   "claim": "Its host star, Kepler-452, is a G-type star like the Sun."
+  }
+ ]
+}

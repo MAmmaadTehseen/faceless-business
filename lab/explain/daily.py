@@ -11,6 +11,7 @@ Nothing is ever published from here. Keys come from the environment only.
 from __future__ import annotations
 
 import argparse
+import os
 import json
 import math
 import re
@@ -29,6 +30,7 @@ from llm import BudgetExceeded, Client, StepFailed, validate  # noqa: E402
 sys.path.insert(0, str(HERE))
 import importlib.util  # noqa: E402
 import humanize  # noqa: E402  (lab/explain/humanize.py: caption/script hygiene)
+import superlatives  # noqa: E402  (lab/kit/superlatives.py: records go stale)
 
 _spec = importlib.util.spec_from_file_location("explain_build", HERE / "build.py")
 EB = importlib.util.module_from_spec(_spec)
@@ -175,7 +177,7 @@ def step_fb(cli, step: str, prompt: str, schema: dict, **kw):
         return cli.json_step(f"{step}_fb", prompt, schema, **kw)
 
 
-def pick_topics(cli, key, text, used, suggestions=()) -> list[dict]:
+def pick_topics(cli, key, text, used, suggestions=(), style_rules: str = "") -> list[dict]:
     sch = {"type": "object", "required": ["topics"], "properties": {"topics": {"type": "array", "items": {
         "type": "object", "required": ["topic", "format"], "properties": {"topic": {"type": "string"}, "format": {"type": "string"},
                                                                         "from_suggestion": {"type": "string"}}}}}}
@@ -195,8 +197,32 @@ def pick_topics(cli, key, text, used, suggestions=()) -> list[dict]:
         "surprising, well-documented thing (a named place, object, animal, event, word or person) whose key facts are "
         "settled and easy to check in an encyclopaedia, with at least one concrete number or date. No current news, no "
         "politics, nothing disputed. Prefer what many people search for. Each topic: a short noun phrase (<= 60 chars) + its "
-        f"format. Never use: {', '.join(used[-200:]) or 'nothing yet'}." + extra), sch, max_tokens=2500, check=ok)
+        f"format. Never use: {', '.join(used[-200:]) or 'nothing yet'}." + extra + style_rules), sch, max_tokens=2500, check=ok)
     return got["topics"][:5]
+
+
+def drawable_topics(cli, key, out, used=None, suggestions=()) -> dict:
+    """Topics for the AI-picture style: asked for with the channel's "what the image model can draw" rules, then every
+    candidate's main subject is drawn and judged blind (lab/broll/drawable.py); failures are dropped. Up to two rounds
+    of 5 candidates. -> {"topics": [...passed, best first], "tests": [...]}"""
+    sys.path.insert(0, str(LAB / "broll"))
+    import drawable
+    _, text = brief(key)
+    if used is None:
+        uf = HERE / f"used_{key}.json"
+        used = [x.lower() for x in (json.loads(uf.read_text()) if uf.exists() else [])]
+    rules = ("\n\nTHIS SHORT IS MADE OF PICTURES DRAWN BY AN IMAGE MODEL. That limits the subjects and overrides the formats "
+             "above: " + drawable.DRAW_RULES.get(key, "Only common, visible, easily recognised physical things.") +
+             " Every sentence of the story must be showable as a plain scene.")
+    good, tests, seen = [], [], list(used)
+    for rnd in (1, 2):
+        cands = pick_topics(cli, key, text, seen, suggestions if rnd == 1 else (), rules)
+        ok, log = drawable.filter_topics(cli, cands, Path(out) / f"drawable{rnd}", want=2 - len(good), key=key)
+        good, tests = good + ok, tests + log
+        if len(good) >= 2:
+            break
+        seen += [c["topic"].lower() for c in cands]
+    return {"topics": good, "tests": tests}
 
 
 def get_facts(cli, key, text, topic, strict, objections=None, prev=None) -> dict:
@@ -207,7 +233,7 @@ def get_facts(cli, key, text, topic, strict, objections=None, prev=None) -> dict
          "plain sentence with a concrete number, size or date; source_name = a reliable named source (encyclopaedia, "
          "museum, university, official statistics, UNESCO, NASA); source_url = the exact page on that source that states "
          "it (prefer an English Wikipedia or Britannica article URL that really exists). Only settled facts that any "
-         "encyclopaedia agrees on; round numbers the way the source does." + extra)
+         "encyclopaedia agrees on; round numbers the way the source does. " + superlatives.rule() + extra)
     if objections:
         p += ("\n\nYour last facts were:\n" + json.dumps(prev, ensure_ascii=False) + "\nFact checkers objected:\n" +
               json.dumps(objections, ensure_ascii=False) + "\nRemove or correct every doubted fact; keep only what is certain.")
@@ -218,6 +244,8 @@ def get_facts(cli, key, text, topic, strict, objections=None, prev=None) -> dict
             e.append("every fact must state the year (or 'as of <year>') of its figure, e.g. 'In 2023, ...'")
         if key != "islamheritage" and len(measured) < 2:   # the judge blocked a Short whose only number was a year
             e.append("at least 2 facts must give a measured quantity (size, speed, count, distance, %), not only a year")
+        e += [f"record/superlative without a date: {x!r}; add 'as of <year>' or 'in <year>' if it is still true, or drop it"
+              for x in superlatives.undated([f["claim"] for f in o["facts"]])]
         return e
     return cli.json_step("facts", p, FACTS_SCHEMA, max_tokens=3000, check=fcheck)
 
@@ -240,7 +268,7 @@ def check_facts(cli, topic, facts, rules, result) -> list[dict]:
             "For each numbered fact answer agree=true only if it is correct as stated, settled (no serious dispute) and "
             "fairly attributed to that kind of source (Wikipedia, Britannica and official statistics count as reliable); numbers must "
             "match the established figure (rounding is fine); a claim that mixes two definitions (land vs total area) is wrong. "
-            "If unsure, agree=false. Short note.\n" + "\n".join(lines)), VSCHEMA, max_tokens=5000 if step == "verify2" else 3000)["items"]
+            "If unsure, agree=false. Short note.\n" + superlatives.rule() + "\n" + "\n".join(lines)), VSCHEMA, max_tokens=5000 if step == "verify2" else 3000)["items"]
         if sorted(x["n"] for x in items) != list(range(1, len(facts) + 1)):
             raise StepFailed(f"{step} did not check every fact")
         doubts += [{"by": step, "fact": facts[x["n"] - 1]["claim"], "note": x["note"]} for x in items if not x["agree"]]
@@ -394,6 +422,10 @@ def beats_check(key, cfg, facts, q, icon_names=None):
         if o.get("beats") and not o["beats"][-1].get("say", "").strip().endswith(CTA[key]):
             errs.append(f"the last beat's say must end with exactly: {CTA[key]}")
         errs += number_errors(d, facts, q)
+        # a record may only be said as the checked facts say it, with its date (it may be beaten tomorrow)
+        errs += [f"record/superlative without a date: {x!r}; say the year the fact gives, or drop the claim" for x in
+                 superlatives.undated([s for b in (o.get("beats") or []) for s in re.split(r"(?<=[.?!])\s+", b.get("say", ""))]
+                                      + [o.get("title", ""), o.get("hook_title", "")])]
         if len(o.get("icons") or {}) > 2:
             errs.append("at most 2 icons")
         if len(o.get("title", "")) > 90:
@@ -564,7 +596,17 @@ def run(a) -> dict:
     import suggest   # lab/kit/suggest.py: viewer ideas from comments (skipped quietly without Supabase env)
     sug = [] if a.topic else suggest.new_topics(key)
     res["suggestions_offered"] = len(sug)
-    topics = [{"topic": a.topic, "format": "any"}] if a.topic else pick_topics(cli, key, text, used, sug)
+    topics = [{"topic": a.topic, "format": "any"}] if a.topic else []
+    # AI-picture style: the topic must be something the image model draws truthfully. (When merging with the style mix,
+    # call pick_style BEFORE this line and pass its style here.)
+    if (getattr(a, "style", "") or os.environ.get("LAB_STYLE", "")) == "pictures" and not topics:
+        got = drawable_topics(cli, key, out, used, sug)
+        topics, res["drawable_tests"] = got["topics"], got["tests"]
+        if not topics:      # nothing drawable today: the classic look can explain any topic
+            print("pictures: no drawable topic today, using the classic style", flush=True)
+            res["style_fallback_reason"] = "no topic passed the drawability test"
+            a.style = os.environ["LAB_STYLE"] = "classic"
+    topics = topics or pick_topics(cli, key, text, used, sug)
     for topic in topics[:3]:
         try:
             facts, q = facts_for(cli, key, text, topic, strict, res)
@@ -704,6 +746,8 @@ def main():
     ap.add_argument("--id", required=True)
     ap.add_argument("--max-usd", type=float, default=0.60)
     ap.add_argument("--topic", default="")
+    ap.add_argument("--style", default=os.environ.get("LAB_STYLE", ""),
+                    help="pictures = topics are filtered by the drawability test (lab/broll/drawable.py)")
     a = ap.parse_args()
     out = LAB / "out" / f"explain-{a.id}"
     out.mkdir(parents=True, exist_ok=True)
