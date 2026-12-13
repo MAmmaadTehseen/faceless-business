@@ -69,7 +69,7 @@ def voice(sentences: list[str], channel: str, out: Path):
     if os.environ.get("EXPLAIN_VOICE", "lux") == "lux":
         try:
             import luxvoice
-            a, tm = luxvoice.build_voice(paras, "lux", gap=0.1)
+            a, tm = luxvoice.build_voice(paras, "lux", gap=0.1, channel=channel)   # channel narrator, storyteller fallback
             (out / "voice_model.txt").write_text(luxvoice.LAST["model"])
             return a, tm
         except Exception as e:  # noqa: BLE001
@@ -97,7 +97,10 @@ def prep(channel: str, out: Path, use_llm: bool) -> None:
     nw = len(" ".join(sentences).split())
     assert 45 <= nw <= 65, f"{channel}: {nw} words (45-65)"
     old = out / "voice_in"                              # the narration of an earlier prep run: reused when the text is the same
-    if (old / "voice24.wav").exists() and [t["text"] for t in json.loads((old / "timings.json").read_text())] == sentences:
+    import luxvoice
+    vm = (old / "voice_model.txt").read_text() if (old / "voice_model.txt").exists() else ""
+    same_voice = "lux-" not in vm or f"lux-{luxvoice.ref_for(channel)[1]} " in vm   # a new channel narrator re-voices
+    if same_voice and (old / "voice24.wav").exists() and [t["text"] for t in json.loads((old / "timings.json").read_text())] == sentences:
         import soundfile as sf
         v24, _ = sf.read(old / "voice24.wav", dtype="float32")
         timings = json.loads((old / "timings.json").read_text())
