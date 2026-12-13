@@ -1817,9 +1817,9 @@ def action_camera(sim: Sim, A: dict, P: dict, S: dict, N: int, VW: int, VH: int,
         x0, x1 = min(b[0] for b in bx), max(b[1] for b in bx)
         y0, y1 = min(b[2] for b in bx), max(b[3] for b in bx)
         tall = VH > VW
-        # feet line as a share of the frame height: a Short keeps its feet at 76% (the app's buttons cover the bottom,
+        # feet line as a share of the frame height: a Short keeps its feet at 86% (the app's buttons cover the bottom,
         # but run 49026466784 left 40% of the frame as empty grass), the episode at 86%
-        feet = 0.76 if tall else 0.86
+        feet = 0.86 if tall else 0.88   # the 3D floor runs towards the lens below the feet line: keep it short
         z = min(Z_MAX, max(Z_MIN, min(VW * FIT / max(1, x1 - x0), VH * (feet - 0.1) / max(1, y1 - y0))))
         x = (x0 + x1) / 2
         # anybody else standing inside the shot keeps their head in frame (run 49026466784 cut Grandpa's head off while
