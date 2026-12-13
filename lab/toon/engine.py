@@ -466,7 +466,7 @@ class Sim:
             if st and not self.onscreen(st["x"], st["y"] - 10):
                 self.err("start", f"{lead} must be on screen in the first second (not at an off_ mark)")
         lead2 = next((r for r in S["rivals"] if r in self.actors), None)
-        if hero in self.actors and lead2 and abs(self.actors[hero]["x"] - self.actors[lead2]["x"]) > 700:
+        if hero in self.actors and lead2 and abs(self.actors[hero]["x"] - self.actors[lead2]["x"]) > max(700, 0.55 * W):
             self.err("start", f"{hero} and {lead2} start too far apart to read as a conflict in the first second; start them closer")
         # face each other at the start
         names = list(self.actors)
@@ -585,7 +585,7 @@ class Sim:
                 self.segs[n][-1]["rest"] = "fly" if self.cast(n).get("flier_only") else st["rest"]
         return d
 
-    def _approach(self, n: str, tx: float, t0: float, reach: float = 450) -> float:
+    def _walk_closer(self, n: str, tx: float, t0: float, reach: float = 450) -> float:
         """Walk along the current surface until a jump to tx is in reach (run 49026466784: stories failed on
         "too far to jump; walk closer first" when the walk was obvious). Returns the walk's seconds (0 = none)."""
         st, c = self.actors[n], self.cast(n)
@@ -620,7 +620,7 @@ class Sim:
             if mk["surf"] != st["surf"]:
                 tx, ty = self.mark_pos(to)
                 if mk["surf"] != "wall" and st["surf"] != "air" and st["y"] - ty <= c["jump_h"]:
-                    w = self._approach(n, tx, t0)
+                    w = self._walk_closer(n, tx, t0)
                     if abs(tx - st["x"]) <= 620:   # a hop up/down, automatically (after a walk closer when needed)
                         return w + self.v_jump({"verb": "jump", "actor": n, "to": to}, where, t0 + w)
                 self.err(where, f"{to} is on a different surface ({mk['surf']}) than {n} ({st['surf']}) and too high to jump"
@@ -709,7 +709,7 @@ class Sim:
                 self.err(where, f"{n} cannot jump into {to} ({self.marks[to]['surf']})")
                 return 0.3
             tx, ty = self.mark_pos(to)
-            w = self._approach(n, tx, t0) if st["y"] - ty <= self.cast(n)["jump_h"] else 0.0
+            w = self._walk_closer(n, tx, t0) if st["y"] - ty <= self.cast(n)["jump_h"] else 0.0
             t0 += w
             tx = self.arrive_x(n, tx, ty, st["x"], surf=self.marks[to]["surf"])
             if tx is None:
@@ -795,6 +795,11 @@ class Sim:
                 break
         if gx is None:
             return None
+        w0 = 0.0
+        if (surf and surf != st["surf"] and surf not in ("air", "wall") and st["surf"] != "air" and not c.get("flier_only")
+                and st["y"] - oy <= c["jump_h"] and abs(gx - st["x"]) > 620):
+            w0 = self._walk_closer(n, gx, t0)   # too far to hop up there: walk closer first, then hop
+            t0 += w0
         dist = math.hypot(gx - st["x"], oy - st["y"])
         if surf and surf == st["surf"] and surf not in ("air", "wall") and not c.get("flier_only"):
             k, d = "move", max(0.5, abs(gx - st["x"]) / c["speed"].get("walk", 200)) + 0.3
@@ -819,7 +824,7 @@ class Sim:
                   mark=self.props[prop]["mark"] if prop and self.props.get(prop) else None,
                   rest="fly" if landed_air or c.get("flier_only") else "idle")
         self.segs[n][-1]["rest"] = st["rest"]
-        return d
+        return d + w0
 
     def _drop(self, n: str, t0: float) -> None:
         """a character that needs its hands lets go of what it holds (it falls next to it)"""
