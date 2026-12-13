@@ -41,6 +41,7 @@ xsup = importlib.util.module_from_spec(_xsp)
 _xsp.loader.exec_module(xsup)
 import styles  # noqa: E402  (lab/explain/styles: classic / cartoon / pictures / 3d renderers behind one interface)
 from styles.pick import pick as pick_style  # noqa: E402
+from styles import threed  # noqa: E402  (3D topic seeds, script rules, suitability)
 
 _spec = importlib.util.spec_from_file_location("explain_build", HERE / "build.py")
 EB = importlib.util.module_from_spec(_spec)
@@ -411,7 +412,7 @@ def length_rules(cfg) -> tuple[dict, str, str]:
     return mode, "4-6", rule
 
 
-def write_beats(cli, key, cfg, text, topic, facts, q, strict) -> dict:
+def write_beats(cli, key, cfg, text, topic, facts, q, strict, style_rules: str = "") -> dict:
     mode, nb, length_rule = length_rules(cfg)
     fl = "\n".join(f"- {f['claim']} [{f['source_name']}]" for f in facts)
     qtxt = (f"\nA checked Quran verse is available: {q['ref']}: \"{q['english']}\". You may use it in ONE quote beat as "
@@ -448,6 +449,7 @@ def write_beats(cli, key, cfg, text, topic, facts, q, strict) -> dict:
         p += ("\nThis channel's rules are strict (see above): respectful, no rulings, no sects, no politics, never a prophet or "
               "companion as a figure; people beats are only for everyday good manners. Say 'peace be upon him' after the "
               "Prophet's name if you mention him.")
+    p += style_rules
 
     beats = step_fb(cli, "beats", p, BEATS_SCHEMA, max_tokens=9000, check=beats_check(key, cfg, facts, q))
     # free pre-render check: the on-screen question must be answered by the narration (the judge blocked a Hubble Short
@@ -697,6 +699,23 @@ def run(a, res: dict | None = None) -> dict:
     import suggest   # lab/kit/suggest.py: viewer ideas from comments (skipped quietly without Supabase env)
     sug = [] if a.topic else suggest.new_topics(key)
     res["suggestions_offered"] = len(sug)
+    # 1. visual style FIRST (lab/explain/styles/pick.py): 3D needs a topic its scene library can act, AI pictures a topic
+    # the image model can draw, cartoon the acting length limits. Topic, facts, checks and the judge stay the same.
+    sp = pick_style(key, slot=getattr(a, "slot", None) or None, force=getattr(a, "style", None) or None)
+    style = sp["style"]
+    res["style_pick"] = {k: sp[k] for k in ("style", "why", "weights", "date", "slot", "index")}
+    print(f"style: {style} ({sp['why']}; weights {sp['weights']})", flush=True)
+    if style == "cartoon":
+        os.environ["LAB_ACTING"] = "1"   # build.length_mode: acting Shorts are 18-35 s (a held cartoon scene does not carry a minute)
+    style_rules = ""
+
+    def to_classic(why: str) -> None:
+        nonlocal style, style_rules
+        print(f"style {style} -> classic: {why}", flush=True)
+        res.setdefault("style_log", []).append({"style": style, "ok": False, "fallback": why, "at": "topic"})
+        res["style_fallback_reason"] = why
+        style, style_rules = "classic", ""
+
     def topic_list():
         if a.topic:   # a forced topic gets two tries (the free fact checks are not deterministic), then picked topics
             for _ in range(int(os.environ.get("LAB_TOPIC_TRIES", "2"))):
@@ -704,21 +723,37 @@ def run(a, res: dict | None = None) -> dict:
             if os.environ.get("LAB_TOPIC_FALLBACK") != "1":
                 return
         excl = used + [a.topic.lower()] if a.topic else used
-        # AI-picture style: the topic must be something the image model draws truthfully
-        if (getattr(a, "style", "") or os.environ.get("LAB_STYLE", "")) == "pictures":
+        if style == "3d":   # only subjects the 3D library can act from start to end
+            got = threed.topics(key, excl)
+            if got:
+                yield from got[:2]
+            if style == "3d":
+                to_classic("no 3D topic left for this channel" if not got else "no 3D topic passed the fact checks")
+        if style == "pictures":   # the topic must be something the image model draws truthfully
             got = drawable_topics(cli, key, out, excl, sug)
             res["drawable_tests"] = got["tests"]
             if got["topics"]:
                 yield from got["topics"][:3]
                 return
-            print("pictures: no drawable topic today, using the classic style", flush=True)
-            res["style_fallback_reason"] = "no topic passed the drawability test"
-            a.style = os.environ["LAB_STYLE"] = "classic"
+            to_classic("no topic passed the drawability test")
         yield from pick_topics(cli, key, text, excl, sug)[:3]
+
     for topic in topic_list():
         try:
             facts, q = facts_for(cli, key, text, topic, strict, res)
-            beats = write_beats(cli, key, cfg, text, topic, facts, q, strict)
+            if style == "3d" and topic.get("style") == "3d":
+                style_rules = threed.beat_rules(key, topic["topic"])
+            beats = write_beats(cli, key, cfg, text, topic, facts, q, strict, style_rules)
+            if style == "3d":
+                ok, why = threed.suits(beats["beats"], beats.get("title", ""), key)
+                if not ok:   # one free rewrite with the reason, then the classic look tells the same checked story
+                    beats2 = write_beats(cli, key, cfg, text, topic, facts, q, strict, style_rules +
+                                         f"\nYour last draft could not be acted in 3D: {why}. Use the scenes' cue words.")
+                    ok, why = threed.suits(beats2["beats"], beats2.get("title", ""), key)
+                    if ok:
+                        beats = beats2
+                    else:
+                        to_classic(f"script does not suit 3D: {why}")
             break
         except StepFailed as e:
             res["rejected"].append({"topic": topic["topic"], "why": str(e)[:400]})
@@ -760,17 +795,13 @@ def run(a, res: dict | None = None) -> dict:
     res.update({"topic": topic["topic"], "data_file": f"lab/explain/{did}.json", "facts": len(facts),
                 "suggestion": topic.get("from_suggestion") or None})
     rules = "Channel rules:\n" + (HERE / "channels" / key / "beliefs.md").read_text()
-    # visual style for this slot (lab/explain/styles/pick.py): deterministic per (channel, date, slot), gated by the
-    # owner's settings; topic, facts, checks and the judge below are the same for every style
-    sp = pick_style(key, slot=getattr(a, "slot", None) or None, force=getattr(a, "style", None) or None)
-    res["style_pick"] = {k: sp[k] for k in ("style", "why", "weights", "date", "slot", "index")}
-    print(f"style: {sp['style']} ({sp['why']}; weights {sp['weights']})", flush=True)
-    build_and_judge(cli, out, d, facts, rules, res, sp["style"], a.max_usd)
+    res["style_wanted"] = style
+    build_and_judge(cli, out, d, facts, rules, res, style, a.max_usd)
     if not res["pass"]:
         # ONE automatic repair round: the judge's blocking items and failed checks go back to the script step, the
         # Short is rebuilt, re-checked and re-judged once. A second failure skips the day (never published).
         res["first_try"] = {k: res[k] for k in ("judge", "checks_pass", "checks_failed")}
-        fixed = repair(cli, key, cfg, text, d, facts, q, res)
+        fixed = repair(cli, key, cfg, text, d, facts, q, res, style_rules if res.get("style") == "3d" else "")
         humanize.clean_data(fixed)
         place_cta(fixed, key)
         d.update({k: fixed[k] for k in ("hook_title", "beats") if k in fixed})
@@ -883,7 +914,7 @@ def build_and_judge(cli, out, d, facts, rules, res, style: str = "classic", max_
     res["pass"] = bool(res["checks_pass"] and res["judge"]["score"] >= 75 and not res["judge"]["blocking"])
 
 
-def repair(cli, key, cfg, text, d, facts, q, res) -> dict:
+def repair(cli, key, cfg, text, d, facts, q, res, style_rules: str = "") -> dict:
     """Fix the data file (retitle, re-beat, swap visuals) from the judge's blocking items and failed checks."""
     cur = {k: d[k] for k in ("hook_title", "title", "beats")}
     cur["description"] = d["description"].split("\n\nSources:")[0]
@@ -900,7 +931,7 @@ def repair(cli, key, cfg, text, d, facts, q, res) -> dict:
          f"\n\n{PART_DOC}\nOnly these icons exist (no new ones): {sorted(d['icons'])}.\nSame rules as before: {nb} beats, beat 1 is "
          f"one sentence (<= 10 words) with visual hook, last beat takeaway ending with exactly '{CTA[key]}'. {length_rule} "
          + titles.prompt_rules(key) + "\n"
-         "Current data:\n" + json.dumps(cur, ensure_ascii=False))
+         "Current data:\n" + json.dumps(cur, ensure_ascii=False) + style_rules)
     return cli.json_step("repair", p, BEATS_SCHEMA, max_tokens=7000, check=beats_check(key, cfg, facts, q, set(d["icons"])))
 
 

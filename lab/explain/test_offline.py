@@ -287,3 +287,17 @@ assert {SP.pick("islamheritage", dd, sl, weights=W, live=ALL, use_settings=False
 assert SP.pick("islamheritage", days[0], "am", live=ALL, use_settings=False, force="cartoon")["style"] == "classic"
 assert SP.pick("worldinnumbers", days[0], "am", live=ALL, use_settings=False, force="pictures")["style"] == "pictures"
 print("style mix ok")
+
+# go-live (2026-12-13): 3D topic seeds, suitability on the checked 3D scripts, distinct Kokoro fallback voices
+from styles import threed as T3  # noqa: E402
+_s3 = json.loads((HERE.parent / "explain3d" / "scripts.json").read_text())
+for _ch in T3.SUBJECTS:
+    assert T3.topics(_ch, []), _ch
+    assert T3.beat_rules(_ch, T3.topics(_ch, [])[0]["topic"]), _ch
+    assert T3.suits([{"say": x} for x in _s3[_ch]["narration"]], _s3[_ch]["title"], _ch)[0], _ch
+assert not T3.suits([{"say": "Who built the first university?"}, {"say": "Follow for more heritage."}], "x", "islamheritage")[0]
+assert T3.topics("escapevelocity", ["apollo 8: the first crew to circle the moon"])[0]["topic"].startswith("Apollo 10")
+assert T3.topics("islamheritage", []) == []
+_kv = {k: json.loads((HERE / "channels" / k / "channel.json").read_text())["voice"]["kokoro"] for k in DY.FORMATS}
+assert len(set(_kv.values())) == len(_kv), _kv   # every channel has its own Kokoro fallback voice
+print("go-live style tests ok")

@@ -1,0 +1,10 @@
+{
+ "note": "go-live round 1: 3D on three channels (own LuxTTS voices), cartoon and AI pictures through the same picker",
+ "runs": [
+  {"channel": "escapevelocity", "style": "3d"},
+  {"channel": "hiddenpowers", "style": "3d"},
+  {"channel": "howitworksdrawn", "style": "3d"},
+  {"channel": "worldinnumbers", "style": "cartoon"},
+  {"channel": "escapevelocity", "style": "pictures"}
+ ]
+}
