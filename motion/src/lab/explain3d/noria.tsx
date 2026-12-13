@@ -2,10 +2,9 @@
 // tells the whole story, and everything that is said moves. No people, no faces, no writing.
 //   set    noriaRiver: the Orontes between stone banks, the aqueduct on arches, gardens, a mosque at the far end
 //   thing  noria: wheel (the whole wheel turns), build (the timber parts fly together), size (a measuring line grows up the
-//          wheel), push (close on the water: the current drives the paddles), scoop (boxes dip, fill and ride up), boxes
-//          (the rim's 120 boxes light up one after the other), pour (full boxes tip out at the top), aqueduct (the water
+//          wheel), push (close on the water: the current drives the paddles), scoop (boxes dip, fill and ride up), pour (full boxes tip out at the top), aqueduct (the water
 //          runs along the arches to the mosque and the gardens turn green), wide (a calm closing view)
-// The wheel follows the Noria al-Muhammadiyya: undershot, 120 boxes in the rim (en.wikipedia.org/wiki/Norias_of_Hama).
+// The wheel follows the noria of 1361 in Hama: undershot, driven only by the river (asme.org landmark 241).
 // The river flows to +x, so the lowest point moves to +x: the wheel turns counter-clockwise and lifts on the right.
 import React, { useMemo } from "react";
 import * as THREE from "three";
@@ -46,7 +45,7 @@ const archWall = (x0: number, x1: number, y0: number, y1: number, depth: number)
   return new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: false, curveSegments: 18 });
 };
 
-const stone = (L: Lib, rx: number, ry: number) => pbr(L, "castle_wall", rx, ry, { color: "#f3e3c4" });
+const stone = (L: Lib, rx: number, ry: number) => pbr(L, "wall_sandstone", rx, ry, { color: "#fff3da" });
 
 /** Stone courtyard mosque: prayer hall, domes and a square Syrian minaret. A building only. */
 const mosque = (L: Lib): THREE.Group => {
@@ -81,8 +80,12 @@ export const noriaRiver = (L: Lib): SetDef => {
   wall.position.z = AZ - 0.3;
   g.add(wall, bx(1.7 - END, 0.34, 0.1, stone(L, 8, 0.2), (1.7 + END) / 2, TROUGH - 0.2, AZ - 0.27), bx(1.7 - END, 0.22, 0.1, stone(L, 8, 0.2), (1.7 + END) / 2, TROUGH - 0.2, AZ + 0.27),
     bx(0.1, 0.34, 0.6, stone(L, 0.3, 0.2), 1.68, TROUGH - 0.2, AZ));
-  // the stepped pier that carries the front end of the axle
-  for (let i = 0; i < 6; i++) g.add(bx(1.5 - i * 0.2, 0.44, 0.34, stone(L, 0.6, 0.18), 0, -0.45 + i * 0.44, 0.62));
+  // a slim timber frame carries the front end of the axle, so the paddles in the water stay in full view
+  const post = std("#6b5238", { roughness: 0.9 });
+  for (const k of [-1, 1]) {
+    const x = k * 0.85, y0 = -0.5, l = new THREE.Mesh(new THREE.BoxGeometry(0.15, Math.hypot(x, CY - y0), 0.15), post);
+    l.position.set(x / 2, (CY + y0) / 2, 0.66); l.rotation.z = Math.atan2(x, CY - y0); g.add(l);
+  }
   const m = mosque(L); m.position.set(END - 3.4, 0.5, -3.6); m.rotation.y = 0.32; g.add(m);
   for (let i = 0; i < 13; i++) { const t = tree(i + 3, 0.95 + 0.6 * h1(i, 5)); t.position.set(9 - i * 2.6 + 1.2 * h1(i, 1), 0.45, -6.5 - 6 * h1(i, 2)); g.add(t); }
   shadow(g, true, true);
@@ -95,7 +98,7 @@ type Part = { o: THREE.Object3D; from: THREE.Vector3; rot: THREE.Vector3; at: nu
 const buildWheel = (L: Lib) => {
   const root = new THREE.Group(), wheel = new THREE.Group(), parts: Part[] = [];
   wheel.position.set(0, CY, 0); root.add(wheel);
-  const wood = pbr(L, "oak_planks", 0.4, 0.4, { color: "#c79a68" }), dark = pbr(L, "oak_planks", 0.3, 0.3, { color: "#8a6038" });
+  const wood = pbr(L, "oak_planks", 0.4, 0.4, { color: "#d9c2a0" }), dark = pbr(L, "oak_planks", 0.3, 0.3, { color: "#a58a6c" });
   const put = (o: THREE.Object3D, at: number, i: number) => {     // every part sits in a holder that flies in for "build"
     const h = new THREE.Group(); h.add(o); wheel.add(h);
     const a = h1(i, 31) * 6.28;
@@ -182,29 +185,25 @@ export const Noria: React.FC<ThingP> = ({ L, t, D, mode, vt, accent }) => {
   const rim = mode === "build" ? sm(0.72, 1.0, bu) : 1;
   const ang = mode === "build" ? SPEED * Math.max(0, t - D * 0.8) : SPEED * vt;
   m.wheel.rotation.z = ang;
-  // boxes: water level by position on the wheel; the count runs around the rim
-  const seen = mode === "build" ? rim * NB : NB, lit = mode === "boxes" ? sm(0.02, 0.85, u) * NB : -1;
-  const wood = new THREE.Color("#b58655"), hot = new THREE.Color(accent).multiplyScalar(1.5), col = new THREE.Color();
+  // boxes: water level by position on the wheel
+  const seen = mode === "build" ? rim * NB : NB;
+  const col = new THREE.Color();
   m.paddles.count = m.boxes.count = Math.max(1, Math.round(seen)); m.paddles.visible = m.boxes.visible = seen > 1;
   let nj = 0;
   for (let i = 0; i < NB; i++) {
     const b = (i / NB) * Math.PI * 2 + Math.PI / NB, w = b + ang, lv = mode === "build" ? 0 : fullAt(w);
     q.setFromAxisAngle(Z, b); p.set(Math.cos(b) * R * 0.86, Math.sin(b) * R * 0.86, 0); s.set(Math.max(0.001, lv), lv > 0.02 ? 1 : 0.001, lv > 0.02 ? 1 : 0.001);
     M.compose(p, q, s); m.water.setMatrixAt(i, M);
-    const from = ((i - NB / 4) % NB + NB) % NB;
-    col.copy(wood); if (lit > 0 && from < lit) col.lerp(hot, 0.9);
-    m.boxes.setColorAt(i, col);
     // the spout: a full box near the top pours sideways into the channel behind the wheel
     const deg = (((w * 180) / Math.PI) % 360 + 360) % 360;
     if (mode !== "build" && deg > 74 && deg < 112) {
       const a = v(Math.cos(w) * R * 0.88, CY + Math.sin(w) * R * 0.88, -0.22), e = v(a.x - 0.1, TROUGH + 0.03, AZ + 0.05 + 0.04 * Math.sin(i + vt * 9));
-      const d = e.clone().sub(a), len = d.length(), th = 0.032 * Math.sin(((deg - 74) / 38) * Math.PI) ** 0.5 * (1 + 0.15 * Math.sin(vt * 21 + i));
+      const d = e.clone().sub(a), len = d.length(), th = 0.05 * Math.sin(((deg - 74) / 38) * Math.PI) ** 0.5 * (1 + 0.15 * Math.sin(vt * 21 + i));
       q.setFromUnitVectors(up, d.clone().multiplyScalar(-1 / len)); M.compose(a.add(e).multiplyScalar(0.5), q, s.set(th, len, th)); m.jets.setMatrixAt(nj++, M);
     }
   }
   m.jets.count = nj; m.jets.visible = nj > 0;
-  for (const x of [m.water, m.jets, m.boxes]) x.instanceMatrix.needsUpdate = true;
-  if (m.boxes.instanceColor) m.boxes.instanceColor.needsUpdate = true;
+  for (const x of [m.water, m.jets]) x.instanceMatrix.needsUpdate = true;
   // river: streaks and foam drift downstream, churned up where the paddles dip
   m.river.offset.x = -vt * 0.085; m.ch.offset.x = vt * 0.32;
   for (let i = 0; i < 240; i++) {
@@ -248,12 +247,14 @@ export const noriaCam = (t: number, D: number, mode: string, seed: number): CamO
     pos.y = Math.max(0.35, pos.y);
     return { pos, look, fov, focus: d };
   };
-  if (mode === "push") return at(v(mix(-0.5, 0.35, e), 0.3, 0), mix(5.0, 4.4, e), 0.2, mix(-0.55, -0.2, e));
+  if (mode === "push") return at(v(mix(-0.35, 0.25, e), 0.45, 0), mix(6.2, 5.4, e), 0.16, mix(-0.5, -0.2, e));
   if (mode === "scoop") return at(v(mix(0.9, 2.1, e), mix(0.45, 2.5, e), 0), mix(5.2, 5.8, e), 0.12, mix(0.45, 0.2, e));
-  if (mode === "boxes") return at(v(0, CY - 0.1, 0), mix(14.6, 13.8, e), 0.04, mix(0.12, -0.08, e));
-  if (mode === "pour") return at(v(mix(0.35, -0.15, e), CY + R * 0.88, -0.35), mix(5.6, 4.6, e), 0.36, mix(0.55, 0.3, e));
-  if (mode === "aqueduct") { const k = sat(u / 0.62), f = k * k * (3 - 2 * k); return at(v(mix(-0.8, END - 1.6, f), mix(CY + 1.4, 2.1, f), -1), mix(8.5, 15, f), mix(0.24, 0.3, f), mix(0.55, 0.3, f)); }
-  if (mode === "size") return at(v(-0.15, CY - 0.1, 0), mix(16, 15, e), 0.05, mix(-0.12, 0.05, e));
+  if (mode === "pour") return at(v(mix(0.3, -0.1, e), TROUGH + 0.1, -0.55), mix(5.8, 4.8, e), mix(0.82, 0.92, e), mix(0.5, 0.25, e));
+  if (mode === "aqueduct") {                                         // beside the water front, then back to show where it arrives
+    const fx = mix(0.3, END, sat(u / 0.55)), f = sm(0.42, 0.68, u), look = v(fx, TROUGH - 0.45, -0.8).lerp(v(END - 1.6, 2.1, -1), f);
+    return at(look, mix(7.5, 15, f), mix(0.42, 0.3, f), mix(0.42, 0.3, f));
+  }
+  if (mode === "size") return at(v(-0.2, CY - 0.1, 0), mix(18.6, 17.8, e), 0.05, mix(-0.12, 0.05, e));
   if (mode === "build") return at(v(0, CY, 0), mix(16, 14.4, e), 0.08, mix(0.35, 0.05, e));
   return at(v(0, CY + (mode === "wide" ? 0.2 : 0), -0.2), mode === "wide" ? mix(16, 18, e) : mix(13.2, 14.6, e), 0.07, side * mix(0.45, 0.2, e));
 };

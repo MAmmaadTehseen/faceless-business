@@ -107,7 +107,7 @@ jobs:
           t0=$(date +%s)
           pip install -r requirements.txt
           pip install torch --index-url https://download.pytorch.org/whl/cpu
-          pip install kokoro soundfile fonttools faster-whisper num2words scipy
+          pip install kokoro soundfile fonttools faster-whisper num2words scipy pypdf
           echo "base_install_s $(( $(date +%s) - t0 ))" | tee -a /tmp/timing.txt
       - name: Channel narrator (LuxTTS in its own venv; the channel's Kokoro voice if this fails)
         continue-on-error: true

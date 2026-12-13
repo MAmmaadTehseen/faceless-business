@@ -39,7 +39,7 @@ FONT = REPO / "assets/fonts/ofl/Poppins-ExtraBold.ttf"
 
 # set -> (models, PBR textures, HDRI); acting object -> extra models; rocket shots -> NASA images (raw: linearised in the shader)
 SET_NEEDS = {"meadow": ([], [], "nature"), "comb": ([], [], "home"), "cutaway": ([], [], "home"), "waterworld": ([], [], "lab"),
-             "noriaRiver": ([], ["castle_wall", "oak_planks", "ground_grass"], "nature"),
+             "noriaRiver": ([], ["wall_sandstone", "oak_planks", "ground_grass"], "nature"),
              "tabletop": ([], ["wood_table"], "home"), "studio": ([], [], "lab"),
              "workshop": (["table", "crate", "bookshelf", "jug", "lantern", "bowl"], ["floor_oldwood", "wall_beige"], "oldroom")}
 THING_NEEDS = {"bulb": ["bulb"]}

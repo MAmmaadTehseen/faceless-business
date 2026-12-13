@@ -111,6 +111,13 @@ def _digits(s: str) -> set[str]:
     return {x.replace(",", "") for x in re.findall(r"\d[\d,]*(?:\.\d+)?", s or "")}
 
 
+def pdf_text(body: bytes) -> str:
+    """The words of a PDF source (museum and engineering-society booklets), so its numbers can be checked like a web page's."""
+    import io
+    from pypdf import PdfReader
+    return " ".join((pg.extract_text() or "") for pg in PdfReader(io.BytesIO(body)).pages[:40])
+
+
 def fetch_text(url: str, timeout: float = 12) -> str | None:
     """Page text of a source URL (or None when it does not load). Never follows non-http schemes."""
     if not re.match(r"^https?://", url or ""):
@@ -120,7 +127,8 @@ def fetch_text(url: str, timeout: float = 12) -> str | None:
         with urllib.request.urlopen(req, timeout=timeout) as r:
             if r.status >= 400:
                 return None
-            raw = r.read(3_000_000).decode("utf-8", "replace")
+            body = r.read(3_000_000)
+            raw = pdf_text(body) if body[:5] == b"%PDF-" else body.decode("utf-8", "replace")
     except Exception:
         return None
     txt = re.sub(r"<script.*?</script>|<style.*?</style>", " ", raw, flags=re.S | re.I)
@@ -132,7 +140,7 @@ RELIABLE = re.compile(r"^https?://([a-z0-9-]+\.)*(wikipedia\.org|britannica\.com
                       r"[a-z0-9-]+\.edu|[a-z0-9-]+\.ac\.uk|un\.org|who\.int|worldbank\.org|oecd\.org|imf\.org|unesco\.org|"
                       r"esa\.int|jaxa\.jp|iau\.org|eso\.org|jpl\.nasa\.gov|nationalgeographic\.com|si\.edu|nhm\.ac\.uk|amnh\.org|metmuseum\.org|britishmuseum\.org|"
                       r"etymonline\.com|oed\.com|merriam-webster\.com|quran\.com|sunnah\.com|ons\.gov\.uk|stats\.oecd\.org|"
-                      r"ourworldindata\.org|iucnredlist\.org|royalsociety\.org|nature\.com|science\.org)(/|$)", re.I)
+                      r"asme\.org|ourworldindata\.org|iucnredlist\.org|royalsociety\.org|nature\.com|science\.org)(/|$)", re.I)
 
 
 PUBLISHERS = {"wikipedia.org": "Wikipedia", "britannica.com": "Britannica", "nasa.gov": "NASA", "esa.int": "ESA",
@@ -145,7 +153,7 @@ PUBLISHERS = {"wikipedia.org": "Wikipedia", "britannica.com": "Britannica", "nas
               "iucnredlist.org": "IUCN Red List", "royalsociety.org": "Royal Society", "nature.com": "Nature",
               "science.org": "Science", "ons.gov.uk": "ONS", "census.gov": "US Census Bureau", "usgs.gov": "USGS",
               "cia.gov": "CIA World Factbook", "nps.gov": "US National Park Service", "jpl.nasa.gov": "NASA JPL",
-              "loc.gov": "Library of Congress", "smithsonianmag.com": "Smithsonian", "history.com": "History.com", "statcan.gc.ca": "Statistics Canada",
+              "loc.gov": "Library of Congress", "asme.org": "ASME", "smithsonianmag.com": "Smithsonian", "history.com": "History.com", "statcan.gc.ca": "Statistics Canada",
               "sec.gov": "company filing (SEC)", "space.com": "Space.com", "eurostat.ec.europa.eu": "Eurostat", "bls.gov": "US BLS"}
 
 
@@ -349,7 +357,8 @@ def check_facts(cli, topic, facts, rules, result) -> list[dict]:
 
 def facts_for(cli, key, text, topic, strict, result) -> tuple[list[dict], dict | None]:
     rules = ("Channel rules (any fact that breaks them: agree=false):\n" + (HERE / "channels" / key / "beliefs.md").read_text())
-    got = get_facts(cli, key, text, topic, strict)
+    pinned = topic.get("facts")   # read on the source page by a person (styles/threed.py PINNED); still checked twice below
+    got = {"facts": pinned, "quran_ref": ""} if pinned else get_facts(cli, key, text, topic, strict)
     for attempt in (1, 2):
         facts = []
         for f in got["facts"]:
@@ -369,7 +378,10 @@ def facts_for(cli, key, text, topic, strict, result) -> tuple[list[dict], dict |
                     result["quran_skipped"] = got["quran_ref"]
                     q = None
             return [{k: v for k, v in f.items() if k != "_page"} for f in facts], q
-        if attempt == 1:
+        if attempt == 1 and pinned:   # a doubted pinned fact is dropped, never rewritten by a model
+            bad = {x.get("fact") for x in doubts}
+            got = {"facts": [f for f in pinned if f["claim"] not in bad], "quran_ref": ""}
+        elif attempt == 1:
             got = get_facts(cli, key, text, topic, strict, doubts, [f["claim"] for f in facts])
     raise StepFailed(f"fact doubts remain: {doubts[:3]}")
 

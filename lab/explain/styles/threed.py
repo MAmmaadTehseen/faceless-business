@@ -71,6 +71,25 @@ SUBJECTS: dict[str, list[tuple[str, str]]] = {
 }
 
 
+# Seeds whose facts were read on the source page by a person (2026-12-13). They replace the model's own facts for that
+# topic; both fact checkers still judge every one, and a doubted fact is dropped, never rewritten.
+_ASME = "https://www.asme.org/about-asme/engineering-history/landmarks/241-noria-al-muhammadiyya"
+_ASME_PDF = "https://web.archive.org/web/20210423124854if_/https://www.asme.org/wwwasmeorg/media/resourcefiles/aboutasme/who%20we%20are/engineering%20history/landmarks/241-noria-al-muhammadiyya.pdf"
+PINNED: dict[str, list[dict]] = {
+    r"noria": [
+        {"claim": "The noria, a wooden water wheel in Hama, Syria, was built in 1361.", "source_name": "American Society of Mechanical Engineers, Landmark 241", "source_url": _ASME},
+        {"claim": "The diameter of the noria's wheel is 21 metres (69 feet).", "source_name": "American Society of Mechanical Engineers, Landmark 241", "source_url": _ASME},
+        {"claim": "The river that provides the water the noria raises is also its only source of energy: the current pushes the paddles "
+                  "on the rim and turns the wheel.", "source_name": "American Society of Mechanical Engineers, Landmark 241 booklet", "source_url": _ASME_PDF},
+        {"claim": "Boxes on the wheel fill with water at the bottom, in the river, and empty into a raised aqueduct at the top.",
+         "source_name": "American Society of Mechanical Engineers, Landmark 241 booklet", "source_url": _ASME_PDF},
+        {"claim": "On the norias of Hama each box holds between 4 and 12 litres.", "source_name": "American Society of Mechanical Engineers, Landmark 241 booklet", "source_url": _ASME_PDF},
+        {"claim": "The noria's aqueduct carried the water to a mosque, a public bath, gardens, houses and fountains.",
+         "source_name": "American Society of Mechanical Engineers, Landmark 241 booklet", "source_url": _ASME_PDF},
+    ],
+}
+
+
 def _plan_mod():
     if "explain3d_plan" in sys.modules:
         return sys.modules["explain3d_plan"]
@@ -86,7 +105,7 @@ def _plan_mod():
 def topics(channel: str, used: list[str] | None = None) -> list[dict]:
     """Unused 3D topic seeds for this channel, best first (format 'any'). Empty when 3D has nothing left to tell."""
     used = [u.lower() for u in (used or [])]
-    return [{"topic": t, "format": "any", "style": "3d"} for t, sig in SUBJECTS.get(channel, [])
+    return [{"topic": t, "format": "any", "style": "3d", "facts": next((f for k, f in PINNED.items() if re.search(k, t, re.I)), None)} for t, sig in SUBJECTS.get(channel, [])
             if not any(re.search(sig, u) for u in used)]
 
 

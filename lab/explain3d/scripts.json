@@ -133,24 +133,20 @@
    "How did this noria lift water with no engine?",
    "Builders in Hama, Syria, finished this wooden wheel in 1361.",
    "It is 21 metres across.",
-   "The river's current pushes its paddles round.",
-   "In the rim, 120 boxes dip under, fill and ride up.",
+   "Only the river's current pushes its paddles round.",
+   "Boxes on the rim dip under, fill and ride up.",
    "At the top, they pour into an aqueduct.",
    "The water ran along arches to a mosque and gardens.",
    "Follow for more heritage."
   ],
   "facts": [
    {
-    "claim": "The Noria al-Muhammadiyya in Hama, Syria, was built in 1361 (inscription on its aqueduct), is 21 metres in diameter and has 120 water boxes in its rim.",
-    "source": "https://en.wikipedia.org/wiki/Norias_of_Hama"
+    "claim": "The Noria al-Muhammadiyya in Hama, Syria, was built in 763 AH (1361 CE); its wheel is 21 metres in diameter; the river it raises is its only source of energy.",
+    "source": "https://www.asme.org/about-asme/engineering-history/landmarks/241-noria-al-muhammadiyya"
    },
    {
-    "claim": "The wheels are undershot: the river pushes the paddles; boxes fill under water and empty at the top into an aqueduct on stone arches.",
-    "source": "https://en.wikipedia.org/wiki/Norias_of_Hama"
-   },
-   {
-    "claim": "It supplied the Great Mosque of Hama and also a bath-house, fountains, houses and gardens.",
-    "source": "https://en.wikipedia.org/wiki/Norias_of_Hama"
+    "claim": "The current pushes the paddles on the rim; boxes fill in the river and empty into a raised aqueduct at the top; the water went to a mosque, a public bath, gardens, houses and fountains.",
+    "source": "https://web.archive.org/web/20210423124854if_/https://www.asme.org/wwwasmeorg/media/resourcefiles/aboutasme/who%20we%20are/engineering%20history/landmarks/241-noria-al-muhammadiyya.pdf"
    }
   ]
  }
