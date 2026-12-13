@@ -760,6 +760,7 @@ def build(cues: list[dict], series: dict, weather: str, total: float, out_wav: P
         amb = ambience(series["music"].get("ambience", ""), weather, total, rng)
     mix[: len(amb)] += norm(amb) * _db(LEVEL["ambience"])
     duck = np.ones(n + RATE)
+    talk = np.zeros(n + RATE)
     voices_at = []
     used = {}
     for c in cues:
@@ -769,13 +770,15 @@ def build(cues: list[dict], series: dict, weather: str, total: float, out_wav: P
         y = norm(y) * _db(LEVEL.get(bus, LEVEL["sfx"]))
         s = int(c["t"] * RATE)
         e = min(len(mix), s + len(y))
-        mix[s:e] += y[: e - s]
+        (talk if bus == "say" else mix)[s:e] += y[: e - s]   # speech on its own track, so everything else can dip under it
         used[bus] = used.get(bus, 0) + 1
-        if bus in ("motif", "grunt", "say"):
-            voices_at.append((s, e, 0.35 if bus == "say" else 0.6))
-    for s, e, lv in voices_at:   # the bed ducks a little under voices and motifs
-        duck[s:e] = np.minimum(duck[s:e], lv)
-    mix = mix[:n]
+        if bus == "say":
+            voices_at.append((s, e, 0.28)))
+    for s, e, lv in voices_at:   # music and effects dip ~11 dB under speech (2026-12-13: the duck was computed, never applied)
+        duck[max(0, s - RATE // 12):e + RATE // 12] = lv
+    ramp = RATE // 10
+    duck = np.convolve(duck, np.ones(ramp) / ramp, mode="same")
+    mix = (mix * duck + talk)[:n]
     peak = np.max(np.abs(mix)) or 1
     mix = mix / peak * 0.7
     raw = out_wav.with_suffix(".raw.wav")

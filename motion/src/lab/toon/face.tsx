@@ -81,6 +81,7 @@ export const Eyes: React.FC<{
               </>
             )}
             {top > 0 && <path d={lidPath(ex, ey, R, top, true)} fill={lid} stroke={ink} strokeWidth={sw} strokeLinejoin="round" />}
+            {top >= 0.999 && <path d={`M ${ex - R * 0.72} ${ey + R * 0.12} Q ${ex} ${ey + R * 0.62} ${ex + R * 0.72} ${ey + R * 0.12}`} fill="none" stroke={ink} strokeWidth={sw * 1.25} strokeLinecap="round" />}
             {bot > 0 && <path d={lidPath(ex, ey, R, bot, false)} fill={lid} stroke={ink} strokeWidth={sw} strokeLinejoin="round" />}
             {!noBrows && (() => {
               const by = ey - R * (1.25 + lift);

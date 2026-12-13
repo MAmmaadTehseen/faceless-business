@@ -57,11 +57,27 @@
     },
     {
      "verb": "react",
+     "actor": "rex",
+     "expr": "smug",
+     "pose": "hold",
+     "dur": 1.4,
+     "together": true
+    },
+    {
+     "verb": "react",
      "actor": "leo",
      "expr": "angry",
      "pose": "point",
      "dur": 1.2,
      "line": "Leave my sister alone!"
+    },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "smug",
+     "pose": "hold",
+     "dur": 1.4,
+     "together": true
     }
    ]
   },
@@ -86,6 +102,12 @@
     {
      "verb": "slip",
      "actor": "leo"
+    },
+    {
+     "verb": "react",
+     "actor": "leo",
+     "expr": "dizzy",
+     "line": "I am okay!"
     }
    ]
   },
@@ -120,10 +142,22 @@
      "actor": "rex"
     },
     {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "sad",
+     "line": "Ow! My bottom!"
+    },
+    {
      "verb": "grab",
      "actor": "waffles",
      "prop": "beanie",
      "expr": "happy"
+    },
+    {
+     "verb": "react",
+     "actor": "leo",
+     "expr": "happy",
+     "line": "Go, Waffles, go!"
     }
    ]
   },

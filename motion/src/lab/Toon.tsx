@@ -123,6 +123,18 @@ export const Toon: React.FC<ToonProps> = (p) => {
           </radialGradient>
         </defs>
         <rect x={0} y={0} width={VW} height={VH} fill="url(#tvig)" />
+        {/* a shock: white speed lines shoot in from the edges for half a second */}
+        {family && p.fx.filter((x) => x.k === "excl" && x.f0 <= f && f < x.f0 + 16).map((x, i) => {
+          const u = (f - x.f0) / 16, R0 = Math.hypot(VW, VH) / 2;
+          return (
+            <g key={`b${i}`} transform={`translate(${VW / 2} ${VH / 2})`} opacity={0.75 * (1 - u)}>
+              {Array.from({ length: 30 }, (_, k) => {
+                const a = (k / 30) * Math.PI * 2 + 0.07 * Math.sin(k * 7.3 + Math.floor(f / 3)), r = R0 * (0.62 + 0.14 * Math.abs(Math.sin(k * 3.7))), w = 0.028;
+                return <path key={k} d={`M ${Math.cos(a) * r} ${Math.sin(a) * r} L ${Math.cos(a - w) * R0 * 1.1} ${Math.sin(a - w) * R0 * 1.1} L ${Math.cos(a + w) * R0 * 1.1} ${Math.sin(a + w) * R0 * 1.1} Z`} fill="#FFFFFF" />;
+              })}
+            </g>
+          );
+        })}
         {said && lines.map((l, i) => (
           <text key={i} x={VW / 2} y={(VH > VW ? VH * 0.17 : VH * 0.95 - (lines.length - 1) * size * 1.15) + i * size * 1.15} textAnchor="middle" fontFamily={FONT}
             fontWeight={800} fontSize={size} fill="#FFFFFF" stroke={ink} strokeWidth={size * 0.24} strokeLinejoin="round" paintOrder="stroke">{l}</text>

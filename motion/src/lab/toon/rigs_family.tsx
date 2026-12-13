@@ -46,6 +46,13 @@ const Talk: React.FC<{ talk?: number; expr: Expr; x: number; y: number; w: numbe
   );
 };
 
+// big cartoon takes: [eye size, mouth size, head stretch x, head stretch y, flush colour] per expression
+const TAKE: Partial<Record<Expr, [number, number, number, number, string?]>> = {
+  shocked: [1.22, 1.7, 0.95, 1.14], scared: [1.16, 1.45, 0.96, 1.08, "#9CC4E8"], angry: [1.06, 1.6, 1.1, 0.96, "#E5483A"], happy: [1.04, 1.45, 1.04, 1.0],
+  sad: [1.1, 1.2, 1.02, 0.96], smug: [1.0, 1.3, 1.03, 0.98],
+};
+const take = (expr: Expr) => TAKE[expr] ?? ([1, 1.1, 1, 1] as [number, number, number, number, string?]);
+
 const MOVING = new Set(["walk", "run", "sneak"]);
 
 // ------------------------------------------------------------------------------------------------ people
@@ -204,7 +211,8 @@ const human = (B: Build) => {
     const headX = tw * 0.04, headY = -(B.headY - B.hip) * h;
     const ex = (k: number) => headX + R * k;
     const eyeY = headY - R * 0.08;
-    const er = R * B.eye;
+    const tk = take(expr as Expr);
+    const er = R * B.eye * tk[0];
     return (
       <g transform={`translate(0 ${-hipY})`}>
         <g transform={`rotate(${lean} 0 0)`}>
@@ -223,12 +231,14 @@ const human = (B: Build) => {
           {dress && <path d={`M ${-wb * 0.9} ${hem - limbW * 0.5} Q 0 ${hem} ${wb * 0.9} ${hem - limbW * 0.5}`} fill="none" stroke="#FFFFFF" strokeOpacity={0.5} strokeWidth={limbW * 0.25} strokeDasharray={`${limbW * 0.3} ${limbW * 0.35}`} />}
           {/* neck + head */}
           <rect x={headX - R * 0.22} y={shY - R * 0.45} width={R * 0.44} height={R * 0.5} fill={tone(skin, 0.86)} stroke={ink} strokeWidth={OL} />
+          <g transform={`translate(${headX} ${headY + R}) scale(${tk[2]} ${tk[3]}) translate(${-headX} ${-(headY + R)})`}>
           <ellipse cx={headX - R * 0.62} cy={headY + R * 0.12} rx={R * 0.2} ry={R * 0.26} fill={tone(skin, 0.92)} stroke={ink} strokeWidth={OL} />
           <path d={`M ${headX - R} ${headY} C ${headX - R} ${headY - R * 1.38} ${headX + R * 1.02} ${headY - R * 1.38} ${headX + R * 1.02} ${headY - R * 0.05}
             C ${headX + R * 1.02} ${headY + R * 0.75} ${headX + R * 0.55} ${headY + R * 1.02} ${headX + R * 0.05} ${headY + R * 1.02}
             C ${headX - R * 0.6} ${headY + R * 1.02} ${headX - R} ${headY + R * 0.7} ${headX - R} ${headY} Z`} fill={skin} stroke={ink} strokeWidth={OL} />
           <path d={`M ${headX - R * 0.88} ${headY + R * 0.2} C ${headX - R * 0.8} ${headY + R * 0.85} ${headX - R * 0.1} ${headY + R * 1.0} ${headX + R * 0.2} ${headY + R * 0.96}
             C ${headX - R * 0.35} ${headY + R * 0.7} ${headX - R * 0.62} ${headY + R * 0.4} ${headX - R * 0.6} ${headY - R * 0.2} Z`} fill={tone(skin, 0.9)} />
+          {tk[4] && <ellipse cx={headX + R * 0.1} cy={headY + R * 0.05} rx={R * 0.82} ry={R * 0.8} fill={tk[4]} opacity={0.3} />}
           <g transform={`translate(${headX} ${headY})`}>
             <Hair style={style} c={hairC} R={R} ink={ink} frame={frame} />
           </g>
@@ -252,7 +262,8 @@ const human = (B: Build) => {
             <path d={`M ${ex(0.3)} ${headY + R * 0.5} Q ${ex(0.55)} ${headY + R * 0.32} ${ex(0.88)} ${headY + R * 0.46} Q ${ex(0.95)} ${headY + R * 0.62} ${ex(0.75)} ${headY + R * 0.58}
               Q ${ex(0.55)} ${headY + R * 0.5} ${ex(0.38)} ${headY + R * 0.62} Z`} fill={col.moustache} stroke={ink} strokeWidth={OL * 0.7} strokeLinejoin="round" />
           )}
-          <Talk talk={talk} expr={expr as Expr} x={ex(0.5)} y={headY + R * (col.moustache ? 0.72 : 0.6)} w={R * 0.5} ink={ink} frame={frame} />
+          <Talk talk={talk} expr={expr as Expr} x={ex(0.5)} y={headY + R * (col.moustache ? 0.72 : 0.6)} w={R * 0.5 * tk[1]} ink={ink} frame={frame} />
+          </g>
           {arm(frontSh, ar.fa, true)}
         </g>
       </g>
@@ -358,7 +369,7 @@ const quad = (cat: boolean) => {
         {!cat && <ellipse cx={hx + R * 0.15} cy={hy - R * 0.5} rx={R * 0.35} ry={R * 0.22} fill={dark} opacity={0.9} />}
         {earR}
         <ellipse cx={muzzle.x} cy={muzzle.y} rx={muzzle.rx} ry={muzzle.ry} fill={belly} stroke={ink} strokeWidth={OL} />
-        <Eyes expr={expr as Expr} eyes={eyes} r={R * (cat ? 0.3 : 0.28)} look={look} blink={blink} ink={ink} lid={body} frame={frame}
+        <Eyes expr={expr as Expr} eyes={eyes} r={R * (cat ? 0.3 : 0.28) * take(expr as Expr)[0]} look={look} blink={blink} ink={ink} lid={body} frame={frame}
           white={col.eye && col.eye !== "#FFFFFF" && cat ? col.eye : "#FFFFFF"} browW={R * 0.08} />
         <path d={cat ? `M ${muzzle.x + R * 0.2} ${muzzle.y - R * 0.2} l ${R * 0.16} 0 l ${-R * 0.08} ${R * 0.1} Z` : ""} fill={col.nose ?? "#F2A0A8"} stroke={ink} strokeWidth={OL * 0.6} strokeLinejoin="round" />
         {!cat && <ellipse cx={muzzle.x + muzzle.rx * 0.78} cy={muzzle.y - muzzle.ry * 0.55} rx={R * 0.17} ry={R * 0.12} fill={ink} />}
@@ -369,7 +380,7 @@ const quad = (cat: boolean) => {
             <path d={`M ${muzzle.x - R * 0.2} ${muzzle.y + k * R * 0.08} l ${-R * 0.55} ${k * R * 0.14 - R * 0.04}`} />
           </g>
         ))}
-        <Talk talk={talk} expr={expr as Expr} x={muzzle.x + (cat ? R * 0.1 : R * 0.15)} y={muzzle.y + muzzle.ry * 0.45} w={R * (cat ? 0.38 : 0.5)} ink={ink} frame={frame} />
+        <Talk talk={talk} expr={expr as Expr} x={muzzle.x + (cat ? R * 0.1 : R * 0.15)} y={muzzle.y + muzzle.ry * 0.45} w={R * (cat ? 0.38 : 0.5) * (1 + (take(expr as Expr)[1] - 1) * 0.6)} ink={ink} frame={frame} />
         {!cat && expr === "happy" && (
           <path d={`M ${muzzle.x + R * 0.05} ${muzzle.y + muzzle.ry * 0.8} q ${R * 0.12} ${R * (0.45 + 0.08 * Math.sin(frame * 0.7))} ${R * 0.26} 0 Z`} fill="#E5707A" stroke={ink} strokeWidth={OL * 0.6} />
         )}

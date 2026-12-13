@@ -75,6 +75,12 @@
      "to": "right",
      "gait": "run",
      "expr": "happy"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "happy",
+     "line": "Come to papa!"
     }
    ]
   },
@@ -125,6 +131,12 @@
      "to": "tv",
      "gait": "sneak",
      "expr": "suspicious"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "smug",
+     "line": "Oh dear. What a mess."
     },
     {
      "verb": "react",
@@ -222,6 +234,12 @@
      "to": "left"
     },
     {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "happy",
+     "line": "I brought you a fish."
+    },
+    {
      "verb": "walk_to",
      "actor": "biscuit",
      "to": "rug",
@@ -245,6 +263,12 @@
      "actor": "pepper",
      "prop": "fish",
      "expr": "smug"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "happy",
+     "line": "Mmm. Forgiven."
     },
     {
      "verb": "react",

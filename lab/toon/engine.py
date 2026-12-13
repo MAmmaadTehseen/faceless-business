@@ -1828,6 +1828,12 @@ def action_camera(sim: Sim, A: dict, P: dict, S: dict, N: int, VW: int, VH: int,
         bx = [box(b, f) for b in bs]
         return max(b[1] for b in bx) - min(b[0] for b in bx)
 
+    # whoever speaks owns the shot, closer than usual (owner 2026-12-13: the Short sat on Zoe while Pepper spoke)
+    talks = [(x["f0"], x["f1"], x["a"]) for x in sim.fx if x["k"] == "say"]
+
+    def speaker(f: int) -> str | None:
+        return next((a for f0, f1, a in reversed(talks) if f0 - 4 <= f <= f1 + 5 and seen(a, f)), None)
+
     widest = VW * FIT / Z_MIN
     # who acts when: (start, end, names), the actor first
     acts = [(s["t0"], s["t1"], [a]) for a, segs in sim.segs.items() for s in segs if "t0" in s and "t1" in s]
@@ -1840,8 +1846,9 @@ def action_camera(sim: Sim, A: dict, P: dict, S: dict, N: int, VW: int, VH: int,
     cx = cy = cz = None
     for f in range(N):
         t = f / FPS
-        want: list[str] = []
-        for t0, t1, names in reversed(acts):   # the latest action wins when everybody does not fit
+        sp = speaker(f) if t >= establish else None
+        want: list[str] = [sp] if sp else []
+        for t0, t1, names in [] if sp else reversed(acts):   # the latest action wins when everybody does not fit
             if t0 - 0.12 <= t <= t1:
                 for b in names:
                     if b not in want and seen(b, f) and span(want + [b], f) <= widest:
@@ -1851,7 +1858,11 @@ def action_camera(sim: Sim, A: dict, P: dict, S: dict, N: int, VW: int, VH: int,
             want = list(A)[:1]
         cut = False
         keep = [b for b in shot if seen(b, f)]
-        if not keep or not set(want) <= set(keep) or span(keep, f) > widest:
+        if sp and keep != [sp]:
+            cut = not shot or f - since > 12
+            keep = shot = [sp]
+            since = f
+        elif not keep or not set(want) <= set(keep) or span(keep, f) > widest:
             new = list(want)
             for a in sorted((a for a in A if a not in new and seen(a, f)), key=lambda a: abs(A[a]["x"][f] - A[want[0]]["x"][f]) if want[0] in A else 0):
                 if span(new + [a], f) <= NEAR:
@@ -1868,6 +1879,11 @@ def action_camera(sim: Sim, A: dict, P: dict, S: dict, N: int, VW: int, VH: int,
         # but run 49026466784 left 40% of the frame as empty grass), the episode at 86%
         feet = 0.76 if tall else 0.88   # the 3D floor runs towards the lens below the feet line: keep it short
         z = min(Z_MAX, max(Z_MIN, min(VW * FIT / max(1, x1 - x0), VH * (feet - 0.1) / max(1, y1 - y0))))
+        if sp:   # a medium shot: people from the knees up on 16:9, a tighter full shot in the Short
+            if not tall and sim.cast(sp)["rig"] in ("kid", "adult") and A[sp]["r"][f] == 0:
+                y1 = A[sp]["y"][f] - sim.cast(sp)["h"] * 0.3
+                feet = 0.97
+            z = max(Z_MIN, min(2.5, VW * 0.9 / max(1, x1 - x0), VH * (feet - 0.12) / max(1, y1 - y0)))
         x = (x0 + x1) / 2
         if tall:   # nobody is cut in half by the edge of a Short: take them in if they fit, otherwise leave them out
             for a in sorted((a for a in A if a not in keep and seen(a, f)), key=lambda a: abs(A[a]["x"][f] - x)):
@@ -1989,7 +2005,8 @@ def compile_episode(ep: dict, S: dict) -> dict:
                 since = max((x[0] for x in sim.exprs[a] if x[0] <= t + 1e-9), default=0.0)
                 if t - since > 2.4 and o["pose"] not in ("lie", "fall"):
                     e = "suspicious"
-            blink = 1 if (e not in ("sleepy", "dizzy") and ((f + seed * 7) % (int(2.6 * FPS) + seed % 23)) < 4) else 0
+            asleep = e == "sleepy" and o["pose"] in ("seat", "sit", "lie")   # really asleep: eyes shut, not half open
+            blink = 1 if asleep or (e not in ("sleepy", "dizzy") and ((f + seed * 7) % (int(2.6 * FPS) + seed % 23)) < 4) else 0
             # eyes: on whoever is acting; otherwise on the nearest other character
             lx = ly = 0.0
             best = (abs(tgt_xy[0] - o["x"]), tgt_xy[0], tgt_xy[1]) if tgt_xy else None

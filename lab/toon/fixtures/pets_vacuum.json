@@ -98,6 +98,12 @@
    "what": "Both flee to the box",
    "actions": [
     {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "scared",
+     "line": "To the box! Run!"
+    },
+    {
      "verb": "jump",
      "actor": "pepper",
      "to": "left",
@@ -107,6 +113,12 @@
      "verb": "hide",
      "actor": "pepper",
      "behind": "box"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "scared",
+     "line": "Wait for me!"
     },
     {
      "verb": "jump",
@@ -154,6 +166,12 @@
      "line": "One of us must be brave. You."
     },
     {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "determined",
+     "line": "For the sofa!"
+    },
+    {
      "verb": "walk_to",
      "actor": "biscuit",
      "to": "door",
@@ -184,6 +202,12 @@
      "pose": "celebrate",
      "dur": 1.0,
      "line": "I did it! I am a hero!"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "smug",
+     "line": "We make a good team."
     }
    ]
   },
