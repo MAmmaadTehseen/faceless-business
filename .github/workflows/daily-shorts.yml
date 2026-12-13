@@ -36,8 +36,17 @@ on:
         description: "Make and check, but do not post"
         type: boolean
         default: false
+      retry_id:
+        description: "Internal: retry of a failed Short from setting lab_retry_queue (scripts/lab_retry.py)"
+        required: false
+        default: ""
+      topic:
+        description: "Explain only: force this topic (retries of a topic that passed its fact checks)"
+        required: false
+        default: ""
 concurrency:
-  group: daily-shorts
+  # retries queue in their own lane so a dispatched retry never replaces a pending scheduled slot
+  group: daily-shorts${{ inputs.retry_id && '-retry' || '' }}
   cancel-in-progress: false
 permissions:
   contents: write
@@ -158,7 +167,12 @@ jobs:
         env:
           SLOT: ${{ needs.guard.outputs.schedule }}
         run: |
-          python scripts/lab_budget.py check --channel "${{ matrix.channel }}" --slot "$([ "$SLOT" = tt ] && echo eve || echo "$SLOT")" ${{ inputs.ignore_budget && '--ignore-budget' || '' }} $([ "$LAB_HOLD" = 1 ] && echo --hold)
+          python scripts/lab_budget.py check --channel "${{ matrix.channel }}" --slot "$([ "$SLOT" = tt ] && echo eve || echo "$SLOT")" ${{ inputs.ignore_budget && '--ignore-budget' || '' }} $([ "$LAB_HOLD" = 1 ] && echo --hold) ${{ inputs.retry_id && '--retry' || '' }}
+      - name: Claim the retry (a budget-skipped retry stays queued for a later slot)
+        if: env.SKIP_CHANNEL != '1' && inputs.retry_id
+        id: claim
+        run: |
+          python scripts/lab_retry.py start --id "${{ inputs.retry_id }}" || echo "SKIP_CHANNEL=1" >> "$GITHUB_ENV"
       - name: System packages (ffmpeg, espeak-ng, Noto fonts)
         if: env.SKIP_CHANNEL != '1'
         timeout-minutes: 25
@@ -197,6 +211,7 @@ jobs:
           STYLE: ${{ matrix.style }}
           CH: ${{ matrix.channel }}
           RID: ${{ matrix.channel }}-${{ github.run_id }}
+          TOPIC: ${{ inputs.topic }}
         run: |
           set +e
           if [ "$STYLE" = chant ]; then
@@ -205,7 +220,7 @@ jobs:
             env $(env | grep -o '^LAB_STEP_[A-Z0-9_]*' | sed 's/^/-u /') python lab/chant/test_offline.py || exit 1
             python lab/chant/daily.py --id "$RID" --max-usd 0.60
           else
-            python lab/$STYLE/daily.py --channel "$CH" --id "$RID" --max-usd 0.60
+            python lab/$STYLE/daily.py --channel "$CH" --id "$RID" --max-usd 0.60 ${TOPIC:+--topic "$TOPIC"}
           fi
           code=$?
           R=lab/out/$STYLE-$RID/result.json
@@ -213,6 +228,7 @@ jobs:
           # A Short that failed the checks or the judge is a skipped day, not a broken job. A crash stays red.
           if [ -f "$R" ] && python -c "import json,sys;r=json.load(open(sys.argv[1]));e=str(r.get('error',''));sys.exit(0 if r.get('pass') is False and ('judge' in r or 'checks_pass' in r or e.startswith(('StepFailed','BudgetExceeded')) or (not e and 'rejected' in r)) else 1)" "$R"; then
             echo "::notice::$CH: Short did not pass the quality checks; nothing posted this slot"
+            echo "quality_fail=1" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           exit $code
@@ -227,6 +243,14 @@ jobs:
           if [ "${{ steps.make.outputs.passed }}" != 1 ]; then
             python scripts/lab_budget.py skip --channel "$CH" --result "lab-src/lab/out/$STYLE-$RID/result.json" --run "${{ github.run_id }}" || true
           fi
+          if [ "${{ steps.make.outputs.quality_fail }}" = 1 ] && [ "${{ inputs.dry_run }}" != true ]; then
+            # learn why (lessons go into this channel's next prompts) and queue one retry; a failed retry only teaches
+            python scripts/lab_retry.py fail --channel "$CH" --style "$STYLE" --result "lab-src/lab/out/$STYLE-$RID/result.json" \
+              --run "${{ github.run_id }}" ${{ inputs.retry_id && '--no-queue' || '' }} || true
+          fi
+      - name: Close the retry
+        if: always() && steps.claim.outcome == 'success' && env.SKIP_CHANNEL != '1'
+        run: python scripts/lab_retry.py done --id "${{ inputs.retry_id }}" $([ "${{ steps.make.outputs.passed }}" = 1 ] && echo --passed) || true
       - name: Post publicly
         if: env.SKIP_CHANNEL != '1' && steps.make.outputs.passed == '1' && !inputs.dry_run && env.LAB_HOLD != '1'
         env:
@@ -303,3 +327,27 @@ jobs:
             lab-src/lab/explain/*.json
           retention-days: 3
           if-no-files-found: ignore
+  retry:
+    # After every full slot: dispatch ONE retry of the oldest failed Short (owner 2026-12-13). The retry is a normal
+    # run (same checks, judge and daily USD share) with the channel's failure lessons in its prompts.
+    needs: [guard, short]
+    if: always() && needs.guard.outputs.proceed == 'true' && !inputs.retry_id && (github.event_name == 'schedule' || inputs.channel == 'all' || inputs.slot != '') && !inputs.dry_run
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { actions: write, contents: read }
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: scripts }
+      - run: pip install -q supabase
+      - id: next
+        run: python scripts/lab_retry.py next
+      - if: steps.next.outputs.channel != ''
+        env:
+          CH: ${{ steps.next.outputs.channel }}
+          TOPIC: ${{ steps.next.outputs.topic }}
+          ID: ${{ steps.next.outputs.retry_id }}
+        run: gh workflow run daily-shorts.yml --ref "${{ github.ref_name }}" -f channel="$CH" -f topic="$TOPIC" -f retry_id="$ID"
