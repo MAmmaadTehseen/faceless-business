@@ -1,0 +1,51 @@
+name: golive-rehold
+# Package a Short that already passed (checks + judge >= 75) in an earlier golive-samples run as a held Short, unchanged:
+# same video, same result.json and judge score. Only the hold bundle + lab_held entry are new; nothing is rendered, judged
+# again or posted. Driven by pushing lab/explain/golive_rehold.json ({"run", "artifact", "channel", "rid"}).
+run-name: golive rehold ${{ github.run_id }}
+on:
+  push:
+    branches: [claude/golive-styles]
+    paths: [lab/explain/golive_rehold.json]
+permissions: { contents: read, actions: read }
+jobs:
+  hold:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: main, path: main-src, sparse-checkout: scripts }
+      - id: r
+        run: python3 -c "import json;d=json.load(open('lab/explain/golive_rehold.json'));[print(f'{k}={d[k]}') for k in ('run','artifact','channel','rid')]" >> "$GITHUB_OUTPUT"
+      - name: The earlier Short, exactly as it passed
+        env: { RUN: "${{ steps.r.outputs.run }}", ART: "${{ steps.r.outputs.artifact }}", RID: "${{ steps.r.outputs.rid }}" }
+        run: |
+          gh run download "$RUN" -n "$ART" -D old
+          mkdir -p lab/out && cp -r "old/out/explain-$RID" lab/out/ && cp "old/explain/$RID.json" lab/explain/
+          python3 - "lab/out/explain-$RID/result.json" <<'PY'
+          import json, sys
+          r = json.load(open(sys.argv[1]))
+          j = r.get("judge") or {}
+          ok = r.get("pass") is True and r.get("checks_pass") is True and j.get("score", 0) >= 75 and not j.get("blocking") and r.get("style") == "3d"
+          print(r.get("pass"), r.get("style"), j.get("score"))
+          sys.exit(0 if ok else "not a passed 3D Short: not held")
+          PY
+      - name: Hold for owner review
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          CH: ${{ steps.r.outputs.channel }}
+          RID: ${{ steps.r.outputs.rid }}
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          pip install -q supabase
+          ln -sfn . lab-src
+          python main-src/scripts/lab_hold.py bundle --channel "$CH" --style explain --rid "$RID" --run "${{ github.run_id }}" --review 0 --out held
+      - uses: actions/upload-artifact@v4
+        with:
+          name: held-${{ steps.r.outputs.channel }}-${{ github.run_id }}
+          path: held/
+          retention-days: 14
