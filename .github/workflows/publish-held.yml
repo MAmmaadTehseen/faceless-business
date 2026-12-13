@@ -13,6 +13,10 @@ on:
         description: "Channel of the held Short"
         type: choice
         options: [tentongues, escapevelocity, worldinnumbers, howitworksdrawn, hiddenpowers, whereitallbegan, islamheritage]
+      schedule:
+        description: "Optional ISO time (UTC): upload now as private, YouTube makes it public then (YouTube only, no Reels)"
+        required: false
+        default: ""
 concurrency:
   group: publish-held
   cancel-in-progress: false
@@ -88,6 +92,7 @@ jobs:
           a = json.load(open('held/publish_args.json'))['args']
           for i, x in enumerate(a):
               print('held/' + x if i and a[i - 1] in ('--video', '--data', '--result') else x)")
-          PYTHONPATH=. python scripts/publish_lab_short.py "${ARGS[@]}"
+          SCHED="${{ inputs.schedule }}"
+          PYTHONPATH=. python scripts/publish_lab_short.py "${ARGS[@]}" ${SCHED:+--schedule "$SCHED"}
       - name: Mark posted in lab_held
-        run: python scripts/lab_hold.py mark --run "$RUN" --channel "$CH" --status posted
+        run: python scripts/lab_hold.py mark --run "$RUN" --channel "$CH" --status ${{ inputs.schedule && 'scheduled' || 'posted' }}

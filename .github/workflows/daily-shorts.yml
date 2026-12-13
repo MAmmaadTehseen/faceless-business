@@ -44,9 +44,13 @@ on:
         description: "Explain only: force this topic (retries of a topic that passed its fact checks)"
         required: false
         default: ""
+      hold:
+        description: "Extra run (owner asks in chat): free models, no API credit; a passing Short is held for review and scheduled after"
+        type: boolean
+        default: false
 concurrency:
   # retries queue in their own lane so a dispatched retry never replaces a pending scheduled slot
-  group: daily-shorts${{ inputs.retry_id && '-retry' || '' }}
+  group: daily-shorts${{ inputs.retry_id && '-retry' || (inputs.hold && '-extra' || '') }}
   cancel-in-progress: false
 permissions:
   contents: write
@@ -116,7 +120,7 @@ jobs:
       PYTHON_DOTENV_DISABLED: "1"
       HF_HOME: ${{ github.workspace }}/.hf
       PIPER_VOICES_DIR: ${{ github.workspace }}/.piper
-      LAB_HOLD_MODE: ${{ vars.LAB_HOLD_MODE }}
+      LAB_HOLD_MODE: ${{ inputs.hold && 'true' || vars.LAB_HOLD_MODE }}
     steps:
       - if: github.event_name == 'workflow_dispatch' && inputs.channel && inputs.channel != 'all' && inputs.channel != matrix.channel
         run: echo "SKIP_CHANNEL=1" >> "$GITHUB_ENV"
@@ -246,7 +250,7 @@ jobs:
           if [ "${{ steps.make.outputs.quality_fail }}" = 1 ] && [ "${{ inputs.dry_run }}" != true ]; then
             # learn why (lessons go into this channel's next prompts) and queue one retry; a failed retry only teaches
             python scripts/lab_retry.py fail --channel "$CH" --style "$STYLE" --result "lab-src/lab/out/$STYLE-$RID/result.json" \
-              --run "${{ github.run_id }}" ${{ inputs.retry_id && '--no-queue' || '' }} || true
+              --run "${{ github.run_id }}" $([ -n "${{ inputs.retry_id }}" ] || [ "$LAB_HOLD" = 1 ] && echo --no-queue) || true
           fi
       - name: Close the retry
         if: always() && steps.claim.outcome == 'success' && env.SKIP_CHANNEL != '1'
@@ -331,7 +335,7 @@ jobs:
     # After every full slot: dispatch ONE retry of the oldest failed Short (owner 2026-12-13). The retry is a normal
     # run (same checks, judge and daily USD share) with the channel's failure lessons in its prompts.
     needs: [guard, short]
-    if: always() && needs.guard.outputs.proceed == 'true' && !inputs.retry_id && (github.event_name == 'schedule' || inputs.channel == 'all' || inputs.slot != '') && !inputs.dry_run
+    if: always() && needs.guard.outputs.proceed == 'true' && !inputs.retry_id && !inputs.hold && (github.event_name == 'schedule' || inputs.channel == 'all' || inputs.slot != '') && !inputs.dry_run
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: { actions: write, contents: read }
