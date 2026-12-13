@@ -212,8 +212,23 @@ def _speech_bounds(a: np.ndarray, sr: int) -> tuple[int, int]:
     return int(loud[0] * win), int((loud[-1] + 1) * win)
 
 
-def lux_voice(sentences: list[str], subs: dict, out: Path, speed: float = 1.05) -> tuple[np.ndarray, list[dict]]:
-    """Sprint 4 narrator: LuxTTS cloning our Qwen-designed "storyteller" voice (lab/broll/lux_say.py in /tmp/luxenv).
+def ref_for(channel: str | None) -> tuple[Path, str, float]:
+    """The channel's own designed narrator (lab/assets/voices/channels.json, 2026-12-13: YouTube's inauthentic-content
+    rule needs distinct channels), else the shared storyteller. Returns (reference wav, voice name, LuxTTS speed factor)."""
+    voices = LAB / "assets/voices"
+    try:
+        c = json.loads((voices / "channels.json").read_text())["channels"].get(channel or "") or {}
+    except Exception:   # noqa: BLE001
+        c = {}
+    if c and (voices / c.get("ref", "-")).exists():
+        return voices / c["ref"], c.get("name", channel), float(c.get("speed", 1.0))
+    return voices / "storyteller.wav", "storyteller", 1.0
+
+
+def lux_voice(sentences: list[str], subs: dict, out: Path, speed: float = 1.05, channel: str | None = None,
+              name: str = "channel") -> tuple[np.ndarray, list[dict]]:
+    """Narrator: LuxTTS cloning the channel's Qwen-designed voice (storyteller fallback; lab/broll/lux_say.py in /tmp/luxenv).
+    name="channel" picks the channel's voice, any other name lab/assets/voices/<name>.wav.
     Word timings: faster-whisper per sentence, aligned to the SCRIPT words (captions show the script)."""
     import scipy.signal as ss
     import soundfile as sf
@@ -221,8 +236,14 @@ def lux_voice(sentences: list[str], subs: dict, out: Path, speed: float = 1.05) 
     wd.mkdir(parents=True, exist_ok=True)
     (wd / "text.json").write_text(json.dumps([spoken_form(s, subs) for s in sentences]))
     py = os.environ.get("LUX_PYTHON", "/tmp/luxenv/bin/python")
-    res = sh([py, HERE / "lux_say.py", "--ref", LAB / "assets/voices/storyteller.wav", "--text", wd / "text.json",
-              "--out", wd, "--speed", speed], timeout=1800)
+    if name == "channel":
+        ref, name, factor = ref_for(channel)
+    else:
+        ref, factor = LAB / "assets/voices" / f"{name}.wav", 1.0
+    res = sh([py, HERE / "lux_say.py", "--ref", ref, "--text", wd / "text.json",
+              "--out", wd, "--speed", round(speed * factor, 3)]
+             + (["--ref-text", ref.with_suffix(".txt").read_text().strip()]
+                if ref.stem != "storyteller" and ref.with_suffix(".txt").exists() else []), timeout=1800)
     print("lux:", res.strip().splitlines()[-1] if res.strip() else "", flush=True)
     pieces, timings, t0 = [], [], 0.0
     gap = np.zeros(int(0.12 * 24000), np.float32)
@@ -242,7 +263,7 @@ def lux_voice(sentences: list[str], subs: dict, out: Path, speed: float = 1.05) 
         pieces += [a, gap]
         t0 += dur + len(gap) / 24000
     v = np.concatenate(pieces[:-1])
-    (out / "voice_model.txt").write_text("luxtts lux-storyteller (Qwen VoiceDesign ref) + faster-whisper small.en timings\n")
+    (out / "voice_model.txt").write_text(f"luxtts lux-{name} ({ref.name}, Qwen VoiceDesign ref) + faster-whisper small.en timings\n")
     return v / max(1e-6, float(np.abs(v).max())) * 0.89, timings
 
 
@@ -799,8 +820,8 @@ def main():
     ap.add_argument("--no-gate", action="store_true", help="skip the drawability test (the caller already ran it)")
     ap.add_argument("--out", required=True)
     ap.add_argument("--channel", default="")
-    ap.add_argument("--voice", default="lux:storyteller",
-                    help="lux:storyteller (default; falls back to Kokoro af_heart if LuxTTS fails), a Kokoro voice, "
+    ap.add_argument("--voice", default="lux:channel",
+                    help="lux:channel (default: the channel's designed narrator, storyteller if none; Kokoro af_heart if LuxTTS fails), lux:<name>, a Kokoro voice, "
                          "or gemini:<Name>")
     ap.add_argument("--speed", type=float, default=1.15)
     ap.add_argument("--no-endcard", action="store_true", help="no end card (round 5 default: full-frame card for the last 1.6 s)")
@@ -843,7 +864,7 @@ def main():
         try:
             sp = 1.05
             for _ in range(3):
-                v24, timings = lux_voice(sentences, d.get("spoken", {}), out, sp)
+                v24, timings = lux_voice(sentences, d.get("spoken", {}), out, sp, a.channel, voice.split(":", 1)[1])
                 secs = len(v24) / 24000 + 0.3
                 if SECONDS[0] + 0.5 <= secs <= SECONDS[1] - 0.5:
                     break

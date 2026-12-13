@@ -1,0 +1,114 @@
+{
+ "note": "One designed narrator per explain channel (2026-12-13, branch claude/channel-voices, run 49085909749). Each <key>.wav is a <=5 s Qwen3-TTS 1.7B VoiceDesign clip (Apache 2.0) made from the text description below only: no real person is copied. LuxTTS (Apache 2.0) clones it; <key>.txt is the exact transcript (passed as --ref-text). speed multiplies the LuxTTS speed so a 1.0 base lands near wpm. Missing channel -> storyteller.wav. Tentongues keeps its own setup.",
+ "default": "storyteller",
+ "channels": {
+  "escapevelocity": {
+   "ref": "escapevelocity.wav",
+   "name": "escapevelocity",
+   "label": "woman, mid 30s, Australian, warm lower mid-range, upbeat science reporter",
+   "design": "A confident Australian woman in her mid thirties with a warm, slightly lower mid-range voice and a relaxed Australian accent. Upbeat and delighted, like a science reporter describing a rocket launch she just watched. Crisp consonants, a natural breath between sentences, conversational, never shouty, never an announcer.",
+   "speed": 0.948,
+   "wpm": 195,
+   "seed": 71,
+   "checks": {
+    "wer": 0.0,
+    "utmos": 3.47,
+    "lufs": -14.2,
+    "timing_median_s": 0.028,
+    "timing_p90_s": 0.064,
+    "f0_median_hz": 271.0,
+    "measured_wpm": 173.6
+   }
+  },
+  "worldinnumbers": {
+   "ref": "worldinnumbers.wav",
+   "name": "worldinnumbers",
+   "label": "man, early 30s, American, calm and measured, dry data journalist",
+   "design": "A calm, confident American man in his early thirties with a clean, neutral mid-range voice. Measured, even pace, precise articulation, slightly dry and analytical, like a data journalist walking a friend through a chart. Relaxed and natural, no announcer tone, no excitement in the voice.",
+   "speed": 0.673,
+   "wpm": 185,
+   "seed": 11,
+   "checks": {
+    "wer": 0.0,
+    "utmos": 3.31,
+    "lufs": -14.2,
+    "timing_median_s": 0.04,
+    "timing_p90_s": 0.077,
+    "f0_median_hz": 121.0,
+    "measured_wpm": 191.1
+   }
+  },
+  "howitworksdrawn": {
+   "ref": "howitworksdrawn.wav",
+   "name": "howitworksdrawn",
+   "label": "woman, mid 40s, southern British, warm patient teacher",
+   "design": "A warm, clear British woman in her mid forties with a soft southern English accent. A friendly teacher explaining how something works at the kitchen table: relaxed medium pace, patient, smiling, very clear diction, gentle emphasis on the key word, a natural breath between sentences.",
+   "speed": 0.643,
+   "wpm": 180,
+   "seed": 11,
+   "checks": {
+    "wer": 0.0,
+    "utmos": 3.76,
+    "lufs": -14.2,
+    "timing_median_s": 0.033,
+    "timing_p90_s": 0.117,
+    "f0_median_hz": 206.5,
+    "measured_wpm": 174.0
+   }
+  },
+  "hiddenpowers": {
+   "ref": "hiddenpowers.wav",
+   "name": "hiddenpowers",
+   "label": "woman, early 20s, American, light higher voice, playful and amazed",
+   "design": "A bright, playful young American woman in her early twenties with a light, higher-pitched voice. Curious and amazed, lively rising intonation, a smile you can hear, energy natural rather than over the top, clear articulation and a relaxed natural pace, casual like talking to a friend.",
+   "speed": 0.753,
+   "wpm": 198,
+   "seed": 71,
+   "checks": {
+    "wer": 0.0,
+    "utmos": 3.17,
+    "lufs": -14.2,
+    "timing_median_s": 0.03,
+    "timing_p90_s": 0.063,
+    "f0_median_hz": 297.2,
+    "measured_wpm": 189.2
+   }
+  },
+  "whereitallbegan": {
+   "ref": "whereitallbegan.wav",
+   "name": "whereitallbegan",
+   "label": "man, 60s, British, slightly gravelly, wry fireside storyteller, slower",
+   "design": "An older British man in his sixties with a rich, low, slightly gravelly voice and a gentle wry humour. A seasoned storyteller by the fireside: slow to medium pace, expressive, small dramatic pauses before the reveal, warm and natural, never theatrical shouting.",
+   "speed": 0.651,
+   "wpm": 170,
+   "seed": 53,
+   "checks": {
+    "wer": 0.0,
+    "utmos": 3.32,
+    "lufs": -14.2,
+    "timing_median_s": 0.04,
+    "timing_p90_s": 0.11,
+    "f0_median_hz": 99.7,
+    "measured_wpm": 156.9
+   }
+  },
+  "islamheritage": {
+   "ref": "islamheritage.wav",
+   "name": "islamheritage",
+   "label": "man, 50s, soft warm baritone, neutral international English, calm and respectful",
+   "design": "A calm, gentle man in his fifties with a soft, warm baritone voice and a neutral international English accent. Respectful and humble, unhurried and steady, sincere, like a kind teacher sharing a piece of history with students. Soft-spoken and natural, never theatrical, never preachy.",
+   "speed": 0.536,
+   "wpm": 165,
+   "seed": 11,
+   "checks": {
+    "wer": 0.0,
+    "utmos": 3.68,
+    "lufs": -14.1,
+    "timing_median_s": 0.022,
+    "timing_p90_s": 0.08,
+    "f0_median_hz": 129.4,
+    "measured_wpm": 170.7
+   }
+  }
+ }
+}
