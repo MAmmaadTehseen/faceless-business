@@ -356,6 +356,25 @@ class Sim:
                 continue
             gap = min(self.cast(a).get("half_w", ha * 0.45) + self.cast(b).get("half_w", self.cast(b)["h"] * 0.45) + 10, 330)
             cands += [st["x"] + side * gap, st["x"] - side * gap]
+        # a big prop on the floor (box, vacuum) is in the way too: stand beside it, never inside or on it
+        # (run 49082354735: Zoe walked to the box's mark and seemed to stand on the box)
+        def in_big(x: float) -> bool:
+            for q, pr in self.props.items():
+                d = self.S["props"][q]
+                if d["size"] != "big" or pr["holder"] or pr.get("eaten"):
+                    continue
+                qx, qy = self.prop_pos(q, self.t)
+                if abs(qy - ty) < 40 and abs(qx - x) < d["w"] / 2 + self.cast(a).get("half_w", ha * 0.45) * 0.6:
+                    return True
+            return False
+        for q, pr in self.props.items():
+            d = self.S["props"][q]
+            if d["size"] == "big" and not pr["holder"]:
+                qx, qy = self.prop_pos(q, self.t)
+                if abs(qy - ty) < 40:
+                    off = d["w"] / 2 + self.cast(a).get("half_w", ha * 0.45) * 0.6 + 8
+                    cands += [qx + side * off, qx - side * off]
+        cands = [x for x in cands if not in_big(x)] + [x for x in cands if in_big(x)]
         for x in cands:
             if lo - 1e-6 <= x <= hi + 1e-6 and not self._overlaps(a, x, ty):
                 for q, pr in self.props.items():   # do not stand on top of a small prop either
@@ -1887,8 +1906,11 @@ def compile_episode(ep: dict, S: dict) -> dict:
             o = _sample_actor(sim, a, t, f, {})
             # a person resting on raised furniture (sofa, bench) sits on it, legs over the edge (a model put Grandpa
             # standing on the sofa, run 49016623390)
-            if c["rig"] in ("kid", "adult") and o["pose"] in ("idle", "sit") and o["y"] < floor_y - 40 and o["r"] == 0:
-                o["pose"] = "seat"
+            # lying down on it too: a dozing person sits slumped (run 49082354735 drew Grandpa's sofa "lie" as standing
+            # on the seat with his arms up for the whole episode)
+            if c["rig"] in ("kid", "adult") and o["y"] < floor_y - 40 and (o["pose"] in ("idle", "sit", "lie") and
+                                                                           (o["r"] == 0 or o["pose"] == "lie")):
+                o["pose"], o["r"] = "seat", 0
             busy = any(s["t0"] <= t < s["t1"] for s in sim.segs[a])
             tgt = watched(a, t)
             tgt_xy = None
