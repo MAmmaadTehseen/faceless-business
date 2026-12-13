@@ -6,7 +6,7 @@ from pipeline.common import Channel
 from pipeline.db import DB
 from pipeline.publish import youtube
 sys.path.insert(0, "scripts")
-from shorts_scoreboard import ig_watch, _t
+from shorts_scoreboard import ig_watch, safe_error, _t
 db = DB(); now = datetime.now(timezone.utc)
 cs = db.sb.table("content").select("id,channel,title,created_at,qa_notes").like("id", "%-lab-%").gte("created_at", sys.argv[1]).execute().data
 ids = {c["id"]: c for c in cs}
@@ -29,7 +29,7 @@ for (ch, plat), ps in by.items():
         if plat == "youtube": r.update(st.get(p["platform_id"], {}))
         else:
             try: r.update(ig_watch(ch, p["platform_id"]))
-            except Exception as e: r["error"] = type(e).__name__
+            except Exception as e: r["error"] = safe_error(e)
         out.append(r)
 with open(sys.argv[2], "a") as f:
     for r in out: f.write(json.dumps(r) + "\n")

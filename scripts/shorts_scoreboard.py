@@ -14,8 +14,6 @@ import statistics as st
 from collections import defaultdict
 from datetime import datetime
 
-import requests
-
 from pipeline.common import Channel
 from pipeline.db import DB
 
@@ -42,9 +40,17 @@ def _chunks(xs, n=100):
 def ig_watch(channel: str, media_id: str) -> dict:
     from pipeline.publish import meta
     meta.use_channel(Channel(channel))
-    r = requests.get(f"{meta.IG}/{media_id}/insights", params={
-        "metric": "views,reach,ig_reels_avg_watch_time,shares,likes,saved", "access_token": meta._ig_tok()}, timeout=30).json()
+    # Through the guard: refused while the account is paused or locked (setting instagram_paused / ig_locked_<key>).
+    r = meta._ig_call("get", f"{meta.IG}/{media_id}/insights", params={
+        "metric": "views,reach,ig_reels_avg_watch_time,shares,likes,saved", "access_token": meta._ig_tok()}).json()
+    if r.get("error"):
+        raise RuntimeError("instagram insights: " + str(r["error"].get("message", ""))[:120])
     return {x["name"]: x["values"][0]["value"] for x in r.get("data", [])}
+
+
+def safe_error(e: Exception) -> str:
+    """Our own guard/Graph messages in full; anything else by type only (requests errors carry the token in the URL)."""
+    return f"{type(e).__name__}: {e}"[:160] if isinstance(e, RuntimeError) else type(e).__name__
 
 
 def main():
@@ -79,8 +85,13 @@ def main():
             try:
                 at["ig"] = ig_watch(ids[p["content_id"]]["channel"], p["platform_id"])
             except Exception as e:  # insights can be unavailable for a fresh or locked account
-                at["ig"] = {"error": type(e).__name__}
+                at["ig"] = {"error": safe_error(e)}
         per[p["content_id"]][p["platform"]] = at
+    errs = defaultdict(int)
+    for cid, plats in per.items():
+        e = (plats.get("instagram", {}).get("ig") or {}).get("error")
+        if e:
+            errs[(ids[cid]["channel"], e)] += 1
     rows = []
     for cid, plats in per.items():
         c = ids[cid]
@@ -102,6 +113,8 @@ def main():
         tot = [(r[5] or 0) + (r[8] or 0) for r in rs]
         ws = [r[9] for r in rs if r[9]]
         print(f"{ch}: {st.median(tot):.0f} views, watch {st.median(ws) if ws else '-'} s, n={len(rs)}")
+    for (ch, e), n in sorted(errs.items()):
+        print(f"instagram not read: {ch} x{n}: {e}")
 
 
 if __name__ == "__main__":
