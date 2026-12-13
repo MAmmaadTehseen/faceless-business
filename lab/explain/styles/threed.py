@@ -51,6 +51,12 @@ SUBJECTS: dict[str, list[tuple[str, str]]] = {
     "howitworksdrawn": [
         ("Why sewer gas never comes up your toilet: the water that stays in the S-shaped bend of the toilet trap "
          "(Alexander Cumming's 1775 patent)", r"s-bend|s-trap|sewer gas|toilet trap|s-shaped"),
+        ("How the Saturn V rocket dropped its stages: engines, separation and the last stage leaving Earth orbit (Apollo 8, 1968)",
+         r"stag(e|ing)|saturn v"),
+    ],
+    "whereitallbegan": [
+        ("Where the toilet's S-bend began: Alexander Cumming's 1775 patent for the water-filled S-shaped trap",
+         r"cumming|1775|s-bend|s-trap|s-shaped"),
     ],
     "worldinnumbers": [
         ("How much of Earth's water can we drink? All of Earth's water pictured as one hundred glasses: salt, frozen and underground",

@@ -146,11 +146,14 @@ jobs:
         id: make
         run: |
           set +e
-          RID="$CH-${{ matrix.style }}-${{ github.run_id }}"
+          # held Shorts use the daily-shorts id <channel>-<run id> (publish-held.yml finds artifact held-<channel>-<run id>)
+          if [ "${{ matrix.hold }}" = true ]; then RID="$CH-${{ github.run_id }}"; else RID="$CH-${{ matrix.style }}-${{ github.run_id }}"; fi
           echo "rid=$RID" >> "$GITHUB_OUTPUT"
           t0=$(date +%s)
           python lab/explain/daily.py --channel "$CH" --id "$RID" --max-usd 0.60 ${{ matrix.topic && format('--topic "{0}"', matrix.topic) || '' }}
           code=$?
+          if [ $code -eq 0 ]; then echo "passed=1" >> "$GITHUB_OUTPUT"; fi
+          echo "rendered=$(python -c "import json,sys;print(json.load(open(sys.argv[1])).get('style') or '')" "lab/out/explain-$RID/result.json" 2>/dev/null)" >> "$GITHUB_OUTPUT"
           echo "make_s $(( $(date +%s) - t0 )) exit $code" | tee -a /tmp/timing.txt
           O="lab/out/explain-$RID"
           R="$O/result.json"
@@ -163,6 +166,30 @@ jobs:
             mkdir -p "$O/frames" && ffmpeg -y -v error -i "$O/final.mp4" -vf "fps=1,scale=360:-1" "$O/frames/f%02d.jpg"
           fi
           exit 0
+      # HOLD (same as daily-shorts.yml hold mode): a passing Short is bundled with main's scripts/lab_hold.py, listed in
+      # setting lab_held (status held) and uploaded as held-<channel>-<run id>; the owner posts it with publish-held.yml.
+      - name: Main's hold scripts
+        if: matrix.hold == true && steps.make.outputs.passed == '1' && steps.make.outputs.rendered == matrix.style
+        uses: actions/checkout@v4
+        with: { ref: main, path: main-src, sparse-checkout: scripts }
+      - name: Hold for owner review
+        if: matrix.hold == true && steps.make.outputs.passed == '1' && steps.make.outputs.rendered == matrix.style
+        id: hold
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: |
+          pip install -q supabase
+          ln -sfn . lab-src   # lab_hold.py reads lab-src/lab/...; here the lab code is the checkout itself
+          python main-src/scripts/lab_hold.py bundle --channel "$CH" --style explain --rid "${{ steps.make.outputs.rid }}" \
+            --run "${{ github.run_id }}" --review "${{ matrix.channel == 'islamheritage' && 10 || 0 }}" --out held
+      - name: Upload the held Short
+        if: steps.hold.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: held-${{ matrix.channel }}-${{ github.run_id }}
+          path: held/
+          retention-days: 14
       - uses: actions/upload-artifact@v4
         if: always()
         with:

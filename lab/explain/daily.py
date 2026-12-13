@@ -722,6 +722,8 @@ def run(a, res: dict | None = None) -> dict:
     print(f"style: {style} ({sp['why']}; weights {sp['weights']})", flush=True)
     if style == "cartoon":
         os.environ["LAB_ACTING"] = "1"   # build.length_mode: acting Shorts are 18-35 s (a held cartoon scene does not carry a minute)
+    if style == "3d":
+        os.environ["LAB_LENGTH"] = "short"   # story channels too: a 3D Short acts every beat, 15-28 s
     style_rules = ""
 
     def to_classic(why: str) -> None:
@@ -730,6 +732,7 @@ def run(a, res: dict | None = None) -> dict:
         res.setdefault("style_log", []).append({"style": style, "ok": False, "fallback": why, "at": "topic"})
         res["style_fallback_reason"] = why
         style, style_rules = "classic", ""
+        os.environ.pop("LAB_LENGTH", None)
 
     def topic_list():
         if a.topic:   # a forced topic gets two tries (the free fact checks are not deterministic), then picked topics

@@ -53,7 +53,7 @@ def length_mode(cfg: dict) -> dict:
     with channel.json "story": true (islamheritage, whereitallbegan) tell 60-90 s sourced stories."""
     if os.environ.get("LAB_ACTING") == "1":
         return {"story": False, "acting": True, "words": (50, 84), "target": "58-74", "beats": (4, 8), "seconds": (18, 35), "max": ACTING_MAX_S}
-    if cfg.get("story"):
+    if cfg.get("story") and os.environ.get("LAB_LENGTH") != "short":   # LAB_LENGTH=short: 3D slots (every beat acted, 15-28 s)
         return {"story": True, "words": (190, 250), "target": "200-240", "beats": (8, 16), "seconds": (60, 90)}
     return {"story": False, "words": (45, 65), "target": "50-60", "beats": (4, 8), "seconds": (15, 28)}
 FONT = REPO / "assets/fonts/ofl/Poppins-ExtraBold.ttf"

@@ -1,9 +1,10 @@
 {
- "note": "go-live round 4: judge told how 3D/pictures captions show the narration (same rubric, same 75), 3D repair keeps the script actable (one retry, else classic), every try's video kept",
+ "note": "go-live hold run 1 (owner priority 2026-12-13): one 3D Short per explain channel through the daily path, held for publish-held.yml when it passes in 3D; 3D slots use the 15-28 s length on story channels",
  "runs": [
-  {"channel": "escapevelocity", "style": "3d"},
-  {"channel": "hiddenpowers", "style": "3d"},
-  {"channel": "worldinnumbers", "style": "3d"},
-  {"channel": "whereitallbegan", "style": "cartoon"}
+  {"channel": "escapevelocity", "style": "3d", "hold": true},
+  {"channel": "worldinnumbers", "style": "3d", "hold": true},
+  {"channel": "howitworksdrawn", "style": "3d", "hold": true},
+  {"channel": "hiddenpowers", "style": "3d", "hold": true},
+  {"channel": "whereitallbegan", "style": "3d", "hold": true}
  ]
 }
