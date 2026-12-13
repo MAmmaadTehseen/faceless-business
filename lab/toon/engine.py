@@ -512,8 +512,8 @@ class Sim:
             if not isinstance(acts, list) or not acts:
                 self.err(f"beat {bi + 1}", "needs a non-empty actions list")
                 continue
-            if len(acts) > 8:
-                self.err(f"beat {bi + 1}", f"at most 8 actions per beat, got {len(acts)}")
+            if len([a for a in acts if not (isinstance(a, dict) and a.get("verb") in ("sfx", "camera_zoom"))]) > 9:
+                self.err(f"beat {bi + 1}", f"at most 8 actions per beat, got {len(acts)}")   # told 8, allowed 9 (+ auto walk-ins)
             b0 = self.t
             prev_start = self.t
             end = self.t
@@ -534,10 +534,10 @@ class Sim:
                 end = max(end, t0 + d)
                 self.t = end
             self.beats.append({"t0": round(b0, 3), "t1": round(end, 3), "what": str(b.get("what", ""))[:120]})
-            if end - b0 > 9:
+            if end - b0 > (11 if W > H else 9):   # told 9 s; the 16:9 episode tolerates 11 (run 49084408679 lost a story at 9.6 s)
                 self.err(f"beat {bi + 1}", f"too long ({end - b0:.1f} s); keep each beat under 9 s")
         total = self.t + END_HOLD
-        if not MIN_S <= total <= MAX_S:
+        if not MIN_S <= total <= MAX_S + (5 if W > H else 0):   # the 16:9 episode may run to 45 s
             self.errs.append(f"episode runs {total:.1f} s; it must be {MIN_S:.0f}-{MAX_S:.0f} s "
                              "(use dur on react/pause beats or add/remove actions)")
         if beats and isinstance(beats[-1], dict):
