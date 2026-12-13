@@ -45,7 +45,7 @@ SET_NEEDS = {"meadow": ([], [], "nature"), "comb": ([], [], "home"), "cutaway": 
 THING_NEEDS = {"bulb": ["bulb"]}
 EARTH = "launch3d/earth_day.jpg"
 NASA = [f"raw:launch3d/{k}.jpg" for k in ("earth_day", "earth_clouds", "moon_color", "moon_height", "moon_patch_color", "moon_patch_height")]
-FOLEY_SET = {"meadow": "nature", "cutaway": "bathroom", "waterworld": "bathroom", "noriaRiver": "nature"}
+FOLEY_SET = {"meadow": "nature", "cutaway": "bathroom", "waterworld": "bathroom", "noriaRiver": "river"}
 # relative render cost per shot (seconds per frame on a runner, measured; used only to cut equal slices)
 COST = {"default": 1.0}
 try:

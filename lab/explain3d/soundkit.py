@@ -21,11 +21,20 @@ import soundfile as sf
 
 RATE = 48000
 STRICT_NATURAL = {"islamheritage"}
+
+
+def is_recording(e: dict) -> bool:
+    """A kit entry that is a real recording with a named source page and licence. Tool-made (earshot) and synthesised effects
+    are not; "recording" is set by hand after reading the source page (2026-12-13)."""
+    s = e.get("source") or {}
+    return (s.get("recording") is True and s.get("source") != "earshot" and bool(s.get("recording_note"))
+            and str(s.get("landing_url") or "").startswith("https://") and str(s.get("licence") or "").lower() in ("cc0", "pdm"))
+
 # foley name keyword -> scene actions/sets it fits
 FOLEY_FOR = {"keyboard": ({"type"}, set()), "steps": ({"walk", "run", "carry"}, set()), "quill": ({"write"}, set()),
-             "page": ({"read"}, {"library"}), "birds": (set(), {"courtyard", "nature"}), "market": (set(), {"street", "oldstreet", "market", "paris"}),
+             "page": ({"read"}, {"library"}), "birds": (set(), {"courtyard", "nature", "river"}), "market": (set(), {"street", "oldstreet", "market", "paris"}),
              "murmur": (set(), {"street", "station", "oldstreet", "hall", "market", "paris", "cafe", "bakery"}), "gears": ({"work"}, {"factory", "workshop", "studio", "tabletop"}), "faucet": ({"flush"}, {"kitchen", "bathroom"}), "bee": (set(), {"nature", "comb"}), "rocket": (set(), {"space"}),
-             "radio": (set(), {"control"}), "switch": (set(), {"control"}), "brook": (set(), {"nature"}), "tick": (set(), set())}
+             "radio": (set(), {"control"}), "switch": (set(), {"control"}), "brook": (set(), {"nature"}), "waterwheel": (set(), {"river"}), "tick": (set(), set())}
 
 
 def kit_dir(channel: str) -> Path | None:
@@ -38,8 +47,12 @@ def kit_dir(channel: str) -> Path | None:
     return None
 
 
+USED: set[str] = set()      # every kit file mixed into this Short (meta3d.json sound_files)
+
+
 @lru_cache(maxsize=None)
 def _load(path: str) -> np.ndarray:
+    USED.add(Path(path).name)
     y, sr = sf.read(path, always_2d=True, dtype="float32")
     y = y.mean(axis=1)
     if sr != RATE:
@@ -48,11 +61,11 @@ def _load(path: str) -> np.ndarray:
     return y
 
 
-def _slots(d: Path) -> dict[str, list[Path]]:
+def _slots(d: Path, strict: bool = False) -> dict[str, list[Path]]:
     entries = json.loads((d / "kit.json").read_text())
     out: dict[str, list[Path]] = {"bed": [], "transition": [], "hit": [], "foley": []}
     for e in entries:
-        if e.get("status") not in ("ok", "weak"):
+        if e.get("status") not in ("ok", "weak") or (strict and not is_recording(e)):
             continue
         p = d / Path(e.get("file", "")).name
         if not p.exists():
@@ -81,11 +94,12 @@ def track(cues: list[dict], total: float, channel: str, synth) -> np.ndarray:
     if d is None:   # no kit: synthesised SFX, except strict-natural channels, which then get no effects at all
         base = [c for c in cues if c["kind"] in ("tick", "blip", "whoosh", "sweep", "hit", "chime", "rewind")]
         return np.zeros(int(total * RATE), np.float32) if strict else synth(base, total)
-    sl = _slots(d)
+    sl = _slots(d, strict)
     n = int(total * RATE)
     buf = np.zeros(n + RATE, np.float32)
     if sl["bed"]:   # one bed for the whole Short (looped, 0.5 s fades)
-        bed = _load(str(sl["bed"][0]))
+        wet = any("river" in (c.get("sets") or []) for c in cues)      # a scene by a river gets the river recording
+        bed = _load(str(next((p for p in sl["bed"] if wet and "water" in p.stem), sl["bed"][0])))
         reps = int(np.ceil(n / max(1, len(bed)))) + 1
         b = np.tile(bed, reps)[:n].copy()
         k = int(0.5 * RATE)

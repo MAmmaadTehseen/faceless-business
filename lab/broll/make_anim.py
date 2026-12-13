@@ -36,6 +36,7 @@ from __future__ import annotations
 import argparse
 import base64
 import difflib
+import importlib.util
 import json
 import math
 import os
@@ -82,6 +83,10 @@ CTA = {"worldinnumbers": "Follow for daily comparisons.", "howitworksdrawn": "Fo
 WORDS = (45, 65)        # growth sprint A: 45-65 words, 15-28 s
 SECONDS = (15.0, 28.0)
 SOUND = LAB / "assets/sound"
+_spec = importlib.util.spec_from_file_location("explain_soundkit", LAB / "explain" / "soundkit.py")
+_sk = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_sk)
+STRICT_NATURAL = _sk.STRICT_NATURAL                # islamheritage: natural recordings or silence, never synthesised SFX
 FULL_BOX = {"x": 140, "y": 580, "w": 800, "h": 760}   # drawn 1.3x on the full-frame end screen (fills ~96% width)   # the card on the full-frame end screen
 
 VOICE_PROMPT = ("# AUDIO PROFILE: A documentary narrator in his thirties, telling a friend an amazing true story.\n"
@@ -735,6 +740,8 @@ def load_kit(channel: str) -> dict:
         return {}
     kit: dict = {}
     for x in json.loads(f.read_text()):
+        if channel in STRICT_NATURAL and not _sk.is_recording(x):      # natural recordings only (owner 2026-12-11)
+            continue
         if x.get("status") in ("ok", "weak") and (SOUND / channel / x["file"]).exists():
             kit.setdefault(x["role"], []).append({"name": x["name"], "path": SOUND / channel / x["file"]})
     return kit
@@ -1175,7 +1182,7 @@ def main():
     else:
         cues = [{"kind": "whoosh", "t": c["from"] / FPS, "level": -21.0} for c in props_clips[1:] if c["from"] < e0]
         cues += [{"kind": "hit", "t": c["from"] / FPS, "level": -18.0} for c in callouts]
-        sfx = audio.sfx_track(cues, total)
+        sfx = np.zeros(int(total * audio.RATE), np.float32) if a.channel in STRICT_NATURAL else audio.sfx_track(cues, total)
         sound = {"kit": None}
     ln = audio.mix(v24, sfx, total, out / "mix.wav")
 

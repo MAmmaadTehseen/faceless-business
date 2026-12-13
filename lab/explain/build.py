@@ -980,7 +980,7 @@ def _patch_audio(sp, out: Path) -> None:
         f = lambda cues, total: soundkit.track(cues, total, sp.data["channel"], synth)  # noqa: E731
         f._kit = True
         kit.audio.sfx_track = f
-    (out / "sound_kit.txt").write_text(str(soundkit.kit_dir(sp.data["channel"]) or "none (synthesised SFX)") + "\n")
+    (out / "sound_kit.txt").write_text(str(soundkit.kit_dir(sp.data["channel"]) or ("none (silence: strict natural channel)" if sp.data["channel"] in soundkit.STRICT_NATURAL else "none (synthesised SFX)")) + "\n")
     if sp.VOICE.startswith("lux-") and not getattr(kit.audio.build_voice, "_lux", False):
         import luxvoice
         kokoro_voice, kokoro_build = sp.cfg["voice"]["kokoro"], kit.audio.build_voice

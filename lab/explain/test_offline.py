@@ -307,3 +307,35 @@ import re  # noqa: E402
 _ids = re.findall(r'id="([A-Za-z0-9]+)"', (HERE.parents[1] / "motion/src/Root.tsx").read_text())
 assert len(_ids) == len(set(_ids)), sorted(x for x in _ids if _ids.count(x) > 1)   # a duplicate id breaks every render
 print("composition ids ok")
+
+# natural sound only (owner 2026-12-11): Islam Heritage uses real recordings with a source page and licence, or silence
+import importlib.util  # noqa: E402
+import tempfile  # noqa: E402
+import numpy as np  # noqa: E402
+for _p in (HERE.parent / "explain3d" / "soundkit.py", HERE / "soundkit.py"):
+    _s = importlib.util.spec_from_file_location("sk_" + _p.parent.name, _p)
+    _m = importlib.util.module_from_spec(_s)
+    _s.loader.exec_module(_m)
+    assert "islamheritage" in _m.STRICT_NATURAL
+    _bad = {"source": {"source": "earshot", "recording": True, "recording_note": "x", "landing_url": "https://x", "licence": "cc0"}}
+    _ok = {"source": {"source": "freesound", "recording": True, "recording_note": "river", "landing_url": "https://x", "licence": "cc0"}}
+    assert _m.is_recording(_ok) and not _m.is_recording(_bad) and not _m.is_recording({"source": {**_ok["source"], "recording": False}})
+    assert not _m.is_recording({"source": {**_ok["source"], "landing_url": ""}}) and not _m.is_recording({})
+    _cues = [{"kind": k, "t": 0.2, "dur": 1.0, "actions": [], "sets": ["river"]} for k in ("tick", "whoosh", "hit", "chime", "scene")]
+
+    def _synth(*_a):
+        raise AssertionError("synthesised sound on a natural-sound-only channel")
+    with tempfile.TemporaryDirectory() as _d:      # no kit, or a kit with only tool-made sounds: silence
+        os.environ["EXPLAIN_SOUNDKIT"] = _d
+        assert not np.any(_m.track(_cues, 1.0, "islamheritage", _synth))
+        _k = Path(_d) / "islamheritage"
+        _k.mkdir()
+        (_k / "bed_fake.wav").write_bytes(b"x")
+        (_k / "kit.json").write_text(json.dumps([{"name": "bed_fake", "role": "bed", "status": "ok", "file": "bed_fake.wav", **_bad}]))
+        assert not np.any(_m.track(_cues, 1.0, "islamheritage", _synth))
+    os.environ.pop("EXPLAIN_SOUNDKIT", None)
+    for _kit in (HERE.parent / "explain3d" / "sound", HERE.parent / "assets" / "sound"):   # what is committed
+        _e = json.loads((_kit / "islamheritage" / "kit.json").read_text())
+        assert _e and all(_m.is_recording(x) for x in _e), [x["name"] for x in _e if not _m.is_recording(x)]
+        assert {x.stem for x in (_kit / "islamheritage").glob("*.ogg")} == {x["name"] for x in _e}
+print("natural sound only ok")

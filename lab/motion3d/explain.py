@@ -136,6 +136,9 @@ def render_style(job: dict) -> dict:
     except Exception as e:  # noqa: BLE001  the caller's mix still works
         sound_err = f"{type(e).__name__}: {str(e)[:300]}"
         mix = None
+        if channel in __import__("soundkit").STRICT_NATURAL:      # never the caller's SFX on a natural-sound-only channel: voice alone
+            mk.audio.mix(v, np.zeros(int(N / mk.FPS * mk.audio.RATE), np.float32), N / mk.FPS, out / "mix3d.wav")
+            mix = out / "mix3d.wav"
 
     # 4. assets + bundle + render
     ensure_runtime(props, log)
@@ -149,7 +152,8 @@ def render_style(job: dict) -> dict:
     render_s = time.time() - tr
     meta = {"planner": pl["planner"], "plan_sources": [x["source"] for x in pl["beats"]], "plan_rejected": len(pl["rejected"]),
             "plan_error": pl.get("error"), "plan_missing": pl.get("missing"), "frames": N, "render_s": round(render_s, 1), "total_s": round(time.time() - t0, 1),
-            "sound": "explain3d soundkit" if mix else f"caller mix ({sound_err})",
+            "sound": f"voice only, natural-sound channel ({sound_err})" if mix and sound_err else "explain3d soundkit" if mix else f"caller mix ({sound_err})",
+            "sound_files": sorted(__import__("soundkit").USED),
             "shots": [{k: x.get(k) for k in ("name", "kind", "shows", "from", "to")} for x in shots]}
     (out / "meta3d.json").write_text(json.dumps(meta, indent=1))
     if not mix:

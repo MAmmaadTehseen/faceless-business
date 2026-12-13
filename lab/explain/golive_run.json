@@ -1,11 +1,11 @@
 {
- "note": "hold run 4: World in Numbers, closing shot shows the fresh, unfrozen glass",
+ "note": "hold run 5: Islam Heritage with real recordings only",
  "runs": [
   {
-   "channel": "worldinnumbers",
+   "channel": "islamheritage",
    "style": "3d",
    "hold": true,
-   "data": "worldinnumbers-a"
+   "data": "islamheritage-a"
   }
  ]
 }

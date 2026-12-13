@@ -1,134 +1,347 @@
 [
  {
-  "name": "transition_air",
-  "role": "transition",
+  "channel": "islamheritage",
+  "name": "foley_waterwheel",
+  "role": "foley",
   "status": "ok",
-  "file": "transition_air.ogg",
-  "z": 2.55,
+  "file": "foley_waterwheel.ogg",
   "source": {
-   "source": "openverse",
-   "title": "Deep Whoosh #1",
-   "creator": "Kinoton",
-   "landing_url": "https://freesound.org/people/Kinoton/sounds/351256",
+   "source": "freesound",
+   "recording": true,
+   "recording_note": "The old flour mill at Woodbridge in Suffolk, England is powered by water from a tidal pond, which refills at every high tide. It is one of only two in the country. The sound is of the vertical wooden main drive shaft creaking in its bearings, with the mill-whe",
+   "title": "200912_01 Woodbridge Tidemill. (edited).WAV",
+   "creator": "phonoflora",
+   "creator_url": "https://freesound.org/people/phonoflora",
+   "provider": "freesound",
+   "url": "https://cdn.freesound.org/previews/535/535013_401348-hq.mp3",
+   "landing_url": "https://freesound.org/people/phonoflora/sounds/535013/",
+   "licence": "cc0",
+   "licence_version": "1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "trim_s": [
+    30.0,
+    36.0
+   ],
    "licence_short": "CC0 1.0"
+  },
+  "loudness": {
+   "lufs_i": -23.0,
+   "true_peak_db": -3.0,
+   "seconds": 6.0
   }
  },
  {
+  "channel": "islamheritage",
   "name": "transition_cloth",
   "role": "transition",
   "status": "ok",
   "file": "transition_cloth.ogg",
-  "z": 4.06,
   "source": {
    "source": "openverse",
+   "openverse_id": "e484e2f1-c49e-40b4-a415-a3c1090aa6b5",
    "title": "Clothing rustles",
    "creator": "trettfilms",
+   "creator_url": "https://freesound.org/people/trettfilms",
+   "provider": "freesound",
+   "source_site": "freesound",
+   "url": "https://cdn.freesound.org/previews/128/128233_151842-hq.mp3",
    "landing_url": "https://freesound.org/people/trettfilms/sounds/128233",
-   "licence_short": "CC0 1.0"
-  }
+   "licence": "cc0",
+   "licence_version": "1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "original_seconds": 8.53,
+   "trim_s": [
+    0.0,
+    1.52
+   ],
+   "licence_short": "CC0 1.0",
+   "recording": true,
+   "recording_note": "Sounds of clothing rustling (Freesound page, read 2026-12-13)"
+  },
+  "loudness": {
+   "lufs_i": -19.73,
+   "lufs_m_max": -18.0,
+   "true_peak_db": -3.77,
+   "seconds": 1.52,
+   "peak_at_s": 0.943
+  },
+  "z": 4.06,
+  "verdict": "strong"
  },
  {
-  "name": "transition_page",
-  "role": "transition",
-  "status": "ok",
-  "file": "transition_page.ogg",
-  "z": 2.81,
-  "source": {
-   "source": "earshot",
-   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
-   "request": "a page of a book turning"
-  }
- },
- {
+  "channel": "islamheritage",
   "name": "hit_soft_thud",
   "role": "hit",
   "status": "ok",
   "file": "hit_soft_thud.ogg",
-  "z": 2.7,
   "source": {
    "source": "openverse",
+   "openverse_id": "e73e480f-ed41-4739-9f44-4a5783236d2e",
    "title": "CINDER BLOCK THUD IN GRASS.wav",
    "creator": "djouppi10",
+   "creator_url": "https://freesound.org/people/djouppi10",
+   "provider": "freesound",
+   "source_site": "freesound",
+   "url": "https://cdn.freesound.org/previews/150/150491_1891036-hq.mp3",
    "landing_url": "https://freesound.org/people/djouppi10/sounds/150491",
-   "licence_short": "CC0 1.0"
-  }
+   "licence": "cc0",
+   "licence_version": "1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "original_seconds": 72.43,
+   "trim_s": [
+    66.668,
+    67.055
+   ],
+   "licence_short": "CC0 1.0",
+   "recording": true,
+   "recording_note": "Sounds of a heavy battery falling onto the grass (Freesound page, read 2026-12-13)"
+  },
+  "loudness": {
+   "lufs_i": -22.25,
+   "lufs_m_max": -22.25,
+   "true_peak_db": -3.0,
+   "seconds": 0.387,
+   "peak_at_s": 0.022
+  },
+  "z": 2.7,
+  "verdict": "plausible"
  },
  {
-  "name": "hit_sand",
-  "role": "hit",
-  "status": "ok",
-  "file": "hit_sand.ogg",
-  "z": 4.6,
-  "source": {
-   "source": "earshot",
-   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
-   "request": "landing on dirt"
-  }
- },
- {
-  "name": "bed_desert_wind",
-  "role": "bed",
-  "status": "ok",
-  "file": "bed_desert_wind.ogg",
-  "z": 2.66,
-  "source": {
-   "source": "earshot",
-   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
-   "request": "a soft desert wind, loop"
-  }
- },
- {
-  "name": "bed_water_birds",
-  "role": "bed",
-  "status": "ok",
-  "file": "bed_water_birds.ogg",
-  "z": 3.33,
-  "source": {
-   "source": "earshot",
-   "licence_short": "earshot render (MIT tool; output free for any use, no credit; public-domain-derived)",
-   "request": "a babbling brook, loop"
-  }
- },
- {
+  "channel": "islamheritage",
   "name": "foley_steps_stone",
   "role": "foley",
   "status": "ok",
   "file": "foley_steps_stone.ogg",
-  "z": 3.0,
   "source": {
    "source": "openverse",
+   "openverse_id": "e91fee6d-fb88-4f1a-8c25-5fddb8ea2343",
    "title": "Footsteps Stone (1).wav",
    "creator": "Wdomino",
+   "creator_url": "https://freesound.org/people/Wdomino",
+   "provider": "freesound",
+   "source_site": "freesound",
+   "url": "https://cdn.freesound.org/previews/517/517118_5026978-hq.mp3",
    "landing_url": "https://freesound.org/people/Wdomino/sounds/517118",
-   "licence_short": "CC0 1.0"
-  }
+   "licence": "cc0",
+   "licence_version": "1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "original_seconds": 0.66,
+   "trim_s": [
+    0.0,
+    0.595
+   ],
+   "licence_short": "CC0 1.0",
+   "recording": true,
+   "recording_note": "Footstep on stone (Freesound page, read 2026-12-13)"
+  },
+  "loudness": {
+   "lufs_i": -22.29,
+   "lufs_m_max": -22.27,
+   "true_peak_db": -3.0,
+   "seconds": 0.595,
+   "peak_at_s": 0.313
+  },
+  "z": 3.0,
+  "verdict": "strong"
  },
  {
+  "channel": "islamheritage",
   "name": "foley_market_murmur",
   "role": "foley",
   "status": "ok",
   "file": "foley_market_murmur.ogg",
-  "z": 2.75,
   "source": {
    "source": "openverse",
+   "openverse_id": "0d57e471-fb1a-4764-9e9e-1a3b7af33728",
    "title": "market ext busy on big open street second hand clothing medium active crowd close and nearby vendors shout in Logandan2 +distant bassy traffic Kampala, Uganda, Africa 2016.wav",
    "creator": "kyles",
+   "creator_url": "https://freesound.org/people/kyles",
+   "provider": "freesound",
+   "source_site": "freesound",
+   "url": "https://cdn.freesound.org/previews/407/407150_612689-hq.mp3",
    "landing_url": "https://freesound.org/people/kyles/sounds/407150",
-   "licence_short": "CC0 1.0"
-  }
+   "licence": "cc0",
+   "licence_version": "1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "original_seconds": 259.03,
+   "trim_s": [
+    134.42,
+    140.42
+   ],
+   "licence_short": "CC0 1.0",
+   "recording": true,
+   "recording_note": "Open street market, Kampala 2016 (Freesound title)"
+  },
+  "loudness": {
+   "lufs_i": -22.84,
+   "lufs_m_max": -18.0,
+   "true_peak_db": -7.63,
+   "seconds": 6.0,
+   "peak_at_s": 2.1
+  },
+  "z": 2.75,
+  "verdict": "plausible"
  },
  {
+  "channel": "islamheritage",
   "name": "foley_birds",
   "role": "foley",
   "status": "ok",
   "file": "foley_birds.ogg",
-  "z": 3.6,
   "source": {
    "source": "openverse",
+   "openverse_id": "41401047-ffc5-43be-b56c-6f6495598117",
    "title": "Birds Chirping on a Tree 2",
    "creator": "freelibras",
+   "creator_url": "https://freesound.org/people/freelibras",
+   "provider": "freesound",
+   "source_site": "freesound",
+   "url": "https://cdn.freesound.org/previews/327/327445_4028726-hq.mp3",
    "landing_url": "https://freesound.org/people/freelibras/sounds/327445",
+   "licence": "cc0",
+   "licence_version": "1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "original_seconds": 56.48,
+   "trim_s": [
+    0.0,
+    5.08
+   ],
+   "licence_short": "CC0 1.0",
+   "recording": true,
+   "recording_note": "Recorded the birds chirping on the tree outside my window (Freesound page, read 2026-12-13)"
+  },
+  "loudness": {
+   "lufs_i": -21.44,
+   "lufs_m_max": -18.0,
+   "true_peak_db": -6.65,
+   "seconds": 5.08,
+   "peak_at_s": 1.82
+  },
+  "z": 3.6,
+  "verdict": "strong"
+ },
+ {
+  "channel": "islamheritage",
+  "name": "bed_desert_wind",
+  "role": "bed",
+  "status": "ok",
+  "file": "bed_desert_wind.ogg",
+  "source": {
+   "source": "freesound",
+   "recording": true,
+   "recording_note": "Silent breeze, insect noises and birds slightly singing, wind blows up a little in the desert at Arivaca canyon frontier Sound recorded by a MS setup Schoeps CCM41+CCM8 Sound Devices 788T recorder with CL8 MS is encoded in STEREO Left-Right Recorded in septemb",
+   "title": "Silent breeze, insect noises and birds slightly singing, wind blows up a little in the desert at Arivaca canyon frontier",
+   "creator": "felix.blume",
+   "creator_url": "https://freesound.org/people/felix.blume",
+   "provider": "freesound",
+   "url": "https://cdn.freesound.org/previews/649/649866_1661766-hq.mp3",
+   "landing_url": "https://freesound.org/people/felix.blume/sounds/649866/",
+   "licence": "cc0",
+   "licence_version": "1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "trim_s": [
+    38.0,
+    78.0
+   ],
    "licence_short": "CC0 1.0"
+  },
+  "loudness": {
+   "lufs_i": -30.4,
+   "true_peak_db": -14.3,
+   "seconds": 40.0
+  }
+ },
+ {
+  "channel": "islamheritage",
+  "name": "bed_water_birds",
+  "role": "bed",
+  "status": "ok",
+  "file": "bed_water_birds.ogg",
+  "source": {
+   "source": "freesound",
+   "recording": true,
+   "recording_note": "River flow bubbling with a bird singing behind, slight wind blowing recorded 5 m away from the water close to a field river in Missouri Sound recorded by a MS setup Schoeps CCM41+CCM8 Sound Devices 788T recorder with CL8 MS is encoded in STEREO Left-Right Reco",
+   "title": "River flow bubbling with a bird singing behind, slight wind blowing recorded 5 m away from the water close to a field river in Missouri",
+   "creator": "felix.blume",
+   "creator_url": "https://freesound.org/people/felix.blume",
+   "provider": "freesound",
+   "url": "https://cdn.freesound.org/previews/655/655508_1661766-hq.mp3",
+   "landing_url": "https://freesound.org/people/felix.blume/sounds/655508/",
+   "licence": "cc0",
+   "licence_version": "1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "trim_s": [
+    31.0,
+    71.0
+   ],
+   "licence_short": "CC0 1.0"
+  },
+  "loudness": {
+   "lufs_i": -30.0,
+   "true_peak_db": -17.5,
+   "seconds": 40.0
+  }
+ },
+ {
+  "channel": "islamheritage",
+  "name": "transition_page",
+  "role": "transition",
+  "status": "ok",
+  "file": "transition_page.ogg",
+  "source": {
+   "source": "freesound",
+   "recording": true,
+   "recording_note": "Turning pages in a magazine at various speeds. Recorded with a Neumann LM 103.",
+   "title": "page turns.aif",
+   "creator": "trundlefly",
+   "creator_url": "https://freesound.org/people/trundlefly",
+   "provider": "freesound",
+   "url": "https://cdn.freesound.org/previews/196/196577_1812925-hq.mp3",
+   "landing_url": "https://freesound.org/people/trundlefly/sounds/196577/",
+   "licence": "cc0",
+   "licence_version": "1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "trim_s": [
+    0.13,
+    1.23
+   ],
+   "licence_short": "CC0 1.0"
+  },
+  "loudness": {
+   "lufs_i": -29.4,
+   "true_peak_db": -3.0,
+   "seconds": 1.1
+  }
+ },
+ {
+  "channel": "islamheritage",
+  "name": "hit_sand",
+  "role": "hit",
+  "status": "ok",
+  "file": "hit_sand.ogg",
+  "source": {
+   "source": "freesound",
+   "recording": true,
+   "recording_note": "Recorded in stereo with a Zoom H6. Stabbing a shovel into a bucket of dirt and withdrawing it several times.",
+   "title": "Shovel in dirt",
+   "creator": "RavenWolfProds",
+   "creator_url": "https://freesound.org/people/RavenWolfProds",
+   "provider": "freesound",
+   "url": "https://cdn.freesound.org/previews/503/503672_9619518-hq.mp3",
+   "landing_url": "https://freesound.org/people/RavenWolfProds/sounds/503672/",
+   "licence": "cc0",
+   "licence_version": "1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "trim_s": [
+    0.06,
+    0.76
+   ],
+   "licence_short": "CC0 1.0"
+  },
+  "loudness": {
+   "lufs_i": -21.4,
+   "true_peak_db": -3.0,
+   "seconds": 0.7
   }
  }
 ]
