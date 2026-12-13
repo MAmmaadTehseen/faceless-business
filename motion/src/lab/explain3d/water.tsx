@@ -1,7 +1,8 @@
 // explain3d/water.tsx: the Earth's water as one hundred glasses (round 4, 2026-12-13).
 //   thing water: pour (a globe pours its water into a glass), hundred (a 10 x 10 tray of glasses fills up), salt (97 turn
 //   sea-green and crusted with salt, 3 stay clear), fresh (push in on the 3; two freeze), ground (the last glass, not
-//   full, soaks into a block of earth and fills the rock below), wide (the whole tray at rest)
+//   full, soaks into a block of earth and fills the rock below), wide (the sum at the end: 97 salt, 2 ice, and the one
+//   glass that is fresh and not frozen, not quite full, rises out of the tray)
 import React, { useMemo } from "react";
 import * as THREE from "three";
 import { CamOut } from "./look";
@@ -93,23 +94,28 @@ const Tray: React.FC<{ t: number; D: number; mode: string }> = ({ t, D, mode }) 
     const order = (r * 0.7 + c * 0.3 + h1(i, 3) * 0.6) / 10;                    // a wave from the back to the front
     const fill = mode === "hundred" ? sm(order * 0.45, order * 0.45 + 0.2, t / D) : 1;
     const drop = mode === "hundred" ? 1 - sm(order * 0.34 - 0.14, order * 0.34 + 0.02, t / D) : 0;
-    const salted = isFresh(i) ? 0 : mode === "salt" ? sm(order * 0.38, order * 0.38 + 0.16, t / D) : mode === "fresh" ? 1 : 0;
-    const y = 0.5 * drop * drop;
+    const salted = isFresh(i) ? 0 : mode === "salt" ? sm(order * 0.38, order * 0.38 + 0.16, t / D) : mode === "fresh" || mode === "wide" ? 1 : 0;
+    const up = mode === "wide" && i === FRESH[2] ? sm(0.12, 0.34, t / D) : 0;
+    const y = 0.5 * drop * drop + up * (0.13 + 0.008 * Math.sin(t * 2.4));
     const vis = mode === "hundred" ? sm(order * 0.34 - 0.14, order * 0.34 - 0.06, t / D) : 1;
     p.set(gx(c), y, gz(r)); s.setScalar(Math.max(0.001, vis)); M.compose(p, q, s); m.glasses.setMatrixAt(i, M);
-    const lv = fill * (isFresh(i) && mode === "fresh" && i === FRESH[2] ? 0.8 : 0.96 + 0.04 * h1(i, 8)) * (1 + 0.012 * Math.sin(t * 4 + i));
+    const lv = fill * ((mode === "fresh" || mode === "wide") && i === FRESH[2] ? 0.78 : 0.96 + 0.04 * h1(i, 8)) * (1 + 0.012 * Math.sin(t * 4 + i));
     s.set(Math.max(0.001, vis), Math.max(0.001, lv * vis), Math.max(0.001, vis)); p.y = y + GH * 0.07; M.compose(p, q, s); m.water.setMatrixAt(i, M);
     col.copy(CLEAR).lerp(SALT, salted);
     if (mode === "fresh" && (i === FRESH[0] || i === FRESH[1])) col.lerp(ICE, sm(0.45, 0.62, t / D));
+    if (mode === "wide" && (i === FRESH[0] || i === FRESH[1])) col.copy(ICE);
     m.water.setColorAt(i, col);
     const k = salted * vis; s.setScalar(Math.max(0.001, k)); p.y = y + 0.1 * (1 - k); M.compose(p, q, s); m.salt.setMatrixAt(i, M);
   }
   for (const x of [m.glasses, m.water, m.salt]) x.instanceMatrix.needsUpdate = true;
   if (m.water.instanceColor) m.water.instanceColor.needsUpdate = true;
-  const fz = mode === "fresh" ? sm(0.42, 0.62, t / D) : 0;
+  const fz = mode === "fresh" ? sm(0.42, 0.62, t / D) : mode === "wide" ? 1 : 0;
   m.ices.forEach((c, k) => { c.visible = fz > 0.01; c.scale.set(1, Math.max(0.01, fz), 1); c.position.y = 0.014 + 0.01 * Math.sin(k); });
   const on = mode === "salt" ? sm(0.6, 0.74, t / D) : mode === "fresh" ? 1 : 0;
-  m.pads.forEach((x) => { x.visible = on > 0.01; x.scale.set(Math.max(0.01, on), 1, Math.max(0.01, on)); });
+  m.pads.forEach((x, k) => {
+    const o = mode === "wide" ? (k === 2 ? sm(0.08, 0.2, t / D) * (1.12 + 0.1 * Math.sin(t * 4)) : 0) : on;   // wide: only the glass that counts
+    x.visible = o > 0.01; x.scale.set(Math.max(0.01, o), 1, Math.max(0.01, o));
+  });
   return <primitive object={m.g} />;
 };
 
@@ -202,6 +208,7 @@ export const waterCam = (t: number, D: number, mode: string, seed: number): CamO
   if (mode === "pour") return at(v(0.05, 0.94), mix(4.1, 3.8, e), 0.1, side * mix(0.25, -0.1, e));
   if (mode === "ground") return at(v(0, mix(-0.12, -0.42, sm(0.1, 0.6, u)), 0.1), mix(2.9, 3.3, e), 0.18, side * mix(0.3, 0.12, e));
   if (mode === "fresh") { const c = gx(5), z = gz(9); return at(v(c, 0.05, z - 0.02).lerp(v(0, 0, 0), 1 - sm(0, 0.35, u)), mix(5.5, 1.5, sm(0, 0.4, u)), mix(0.95, 0.42, sm(0, 0.4, u)), side * mix(0.1, -0.12, e)); }
+  if (mode === "wide") { const k = sm(0.02, 0.4, u); return at(v(0, 0, 0.14).lerp(v(gx(6), 0.1, gz(9) - 0.02), k), mix(5.6, 1.75, k) - 0.12 * u, mix(0.95, 0.44, k), side * mix(0.12, -0.16, e)); }
   if (mode === "salt") return at(v(0, 0, 0.14), mix(5.7, 5.5, e), 0.98, side * mix(-0.05, 0.04, e));
   return at(v(0, 0.02, 0.14), mix(5.9, 5.6, e), mix(0.78, 1.0, e), side * mix(0.1, 0.0, e));
 };

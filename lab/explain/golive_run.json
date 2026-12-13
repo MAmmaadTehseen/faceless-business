@@ -1,35 +1,11 @@
 {
- "note": "hold run 3: hand-written scripts from page-checked facts",
+ "note": "hold run 4: World in Numbers, closing shot shows the fresh, unfrozen glass",
  "runs": [
-  {
-   "channel": "hiddenpowers",
-   "style": "3d",
-   "hold": true,
-   "data": "hiddenpowers-a"
-  },
   {
    "channel": "worldinnumbers",
    "style": "3d",
    "hold": true,
    "data": "worldinnumbers-a"
-  },
-  {
-   "channel": "howitworksdrawn",
-   "style": "3d",
-   "hold": true,
-   "data": "howitworksdrawn-a"
-  },
-  {
-   "channel": "whereitallbegan",
-   "style": "3d",
-   "hold": true,
-   "data": "whereitallbegan-a"
-  },
-  {
-   "channel": "islamheritage",
-   "style": "3d",
-   "hold": true,
-   "data": "islamheritage-a"
   }
  ]
 }
