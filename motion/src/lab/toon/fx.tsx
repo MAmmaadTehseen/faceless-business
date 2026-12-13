@@ -2,7 +2,7 @@
 // crumbs, debris, drips). Symbols only, never words.
 import React from "react";
 
-export type FxItem = { k: string; f0: number; f1: number; x: number; y: number; a: string | null; y2?: number; p?: string };
+export type FxItem = { k: string; f0: number; f1: number; x: number; y: number; a: string | null; y2?: number; p?: string; text?: string; env?: number[] };
 export type ActorAt = (id: string, f: number) => { x: number; y: number; hx: number; hy: number; fc: number; h: number; rig: string };
 
 const star = (cx: number, cy: number, r: number, n = 5, inner = 0.45): string => {

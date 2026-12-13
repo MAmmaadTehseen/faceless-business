@@ -178,6 +178,12 @@ def build(series_key: str, ep: dict, out: Path, steps: str = "all", concurrency:
         raise ValueError("episode invalid: " + "; ".join(errs[:6]))
     (out / "episode.json").write_text(json.dumps(ep, indent=1, ensure_ascii=False))
     t0 = time.time()
+    import voices
+    if voices.lines_of(ep):
+        try:
+            print("voiced lines:", voices.voice_lines(ep, S, out))
+        except ImportError:
+            print("::warning::kokoro missing: the lines stay silent (subtitles only)")
     res = props_step(S, ep, out)
     info = {"frames": res["props"]["frames"], "seconds": res["props"]["seconds"]}
     if steps in ("all", "audio"):

@@ -31,6 +31,16 @@ SFX = ["boing", "slide_up", "slide_down", "pop", "crash", "smash", "thud", "spla
        "hiss", "click", "clank", "tick", "gulp", "munch", "rattle", "kettle_whistle", "alarm", "record_scratch", "dun_dun",
        "rimshot", "snore", "spring", "toast_pop", "squawk"]
 
+# spoken lines, (actor, text) -> {"s": seconds, "env": mouth opening per frame, "wav": path}; filled by voices.py
+VOICED: dict[tuple[str, str], dict] = {}
+MAX_LINE_WORDS = 9
+
+
+def line_seconds(actor: str, text: str) -> float:
+    v = VOICED.get((actor, text))
+    return v["s"] if v else 0.35 + 0.33 * len(text.split())
+
+
 # verb -> (required args, optional args, one-line doc for the prompt)
 VERBS = {
     "walk_to": (["actor", "to"], ["gait"], "move along the same surface to a mark; gait walk|run|sneak"),
@@ -45,7 +55,8 @@ VERBS = {
              "reach (on: who); anyone can later grab it off the wearer's head"),
     "chase": (["actor", "target", "to"], [], "actor chases target; both run to the mark (target arrives first)"),
     "hide": (["actor", "behind"], [], "go behind a prop on the same surface and crouch (hidden until it moves again)"),
-    "react": (["actor", "expr"], ["pose"], "a held reaction: expression (+ optional pose); the comic 'take'"),
+    "react": (["actor", "expr"], ["pose", "line"], "a held reaction: expression (+ optional pose); the comic 'take'. line: an optional "
+              "short spoken line (at most 9 words)"),
     "prop_break": (["prop"], ["by"], "a prop breaks (optionally by a character within reach)"),
     "toggle": (["actor", "prop"], [], "switch a switchable prop on/off (within reach)"),
     "sfx": (["name"], [], "a sound effect at this moment"),
@@ -538,10 +549,11 @@ class Sim:
                 end = max(end, t0 + d)
                 self.t = end
             self.beats.append({"t0": round(b0, 3), "t1": round(end, 3), "what": str(b.get("what", ""))[:120]})
-            if end - b0 > (11 if W > H else 9):   # told 9 s; the 16:9 episode tolerates 11 (run 49084408679 lost a story at 9.6 s)
+            if end - b0 > (11 if W > H else 9) + (4 if any(isinstance(a, dict) and a.get("line") for a in acts) else 0):   # told 9 s; the 16:9 episode tolerates 11 (run 49084408679 lost a story at 9.6 s)
                 self.err(f"beat {bi + 1}", f"too long ({end - b0:.1f} s); keep each beat under 9 s")
         total = self.t + END_HOLD
-        if not MIN_S <= total <= MAX_S + (5 if W > H else 0):   # the 16:9 episode may run to 45 s
+        spoken = any(f["k"] == "say" for f in self.fx)   # lines take time: a spoken episode may run to 57 s (a Short stays under 60)
+        if not MIN_S <= total <= MAX_S + ((17 if spoken else 5) if W > H else 0):   # the 16:9 episode may run to 45 s
             self.errs.append(f"episode runs {total:.1f} s; it must be {MIN_S:.0f}-{MAX_S:.0f} s "
                              "(use dur on react/pause beats or add/remove actions)")
         if beats and isinstance(beats[-1], dict):
@@ -1288,6 +1300,12 @@ class Sim:
         default = {"shocked": 1.0, "sleepy": 1.8, "smug": 1.3, "angry": 1.3, "happy": 1.2, "sad": 1.4,
                    "scared": 1.2, "dizzy": 1.4, "suspicious": 1.3, "determined": 1.0, "neutral": 0.8}[e]
         d = self._dur(a, default, 0.6, 3.5)
+        line = a.get("line")
+        if line is not None and (not isinstance(line, str) or not line.strip() or len(line.split()) > MAX_LINE_WORDS):
+            self.err(where, f"line must be 1-{MAX_LINE_WORDS} spoken words")
+            line = None
+        if line:
+            d = max(d, line_seconds(n, line) + 0.3)   # the pose holds until the line is out
         if self.busy(n, t0, t0 + d, where):
             return 0.3
         if st["surf"] == "air" and pose in ("sit", "lie"):
@@ -1303,7 +1321,12 @@ class Sim:
         st["facing"] = facing
         st["rest"] = "fly" if st["surf"] == "air" else (pose if pose in ("sit", "lie", "sneak") else ("sit" if e == "sleepy" else "idle"))
         self.set_expr(n, t0, e)
-        self.cue(t0 + 0.05, "grunt", actor=n, expr=e, dur=min(d, 1.4))
+        if line:
+            self.cue(t0 + 0.1, "say", actor=n, line=line, dur=line_seconds(n, line))
+            self.add_fx("say", t0 + 0.1, t0 + 0.1 + line_seconds(n, line), actor=n)
+            self.fx[-1].update(text=line, env=VOICED.get((n, line), {}).get("env", []))
+        else:
+            self.cue(t0 + 0.05, "grunt", actor=n, expr=e, dur=min(d, 1.4))
         if e in ("shocked",):
             self.events.append((t0 + 0.3, f"{n} shocked"))
             self.cue(t0, "stab")
@@ -1770,7 +1793,7 @@ def _ground(sim: Sim, a: str, t: float, o: dict) -> float:
 
 
 def portrait_camera(sim: Sim, A: dict, P: dict, S: dict, N: int) -> dict:
-    return action_camera(sim, A, P, S, N, 1080, 1920, 1.2, 2.3, 0.9, 480, establish=0.0)
+    return action_camera(sim, A, P, S, N, 1080, 1920, 1.05, 2.1, 0.92, 620, establish=0.0)
 
 
 def landscape_camera(sim: Sim, A: dict, P: dict, S: dict, N: int) -> dict:
@@ -1788,7 +1811,8 @@ def action_camera(sim: Sim, A: dict, P: dict, S: dict, N: int, VW: int, VH: int,
     def box(b: str, f: int) -> tuple[float, float, float, float]:
         if b in A:
             h = sim.cast(b)["h"]
-            hw = max(sim.cast(b).get("half_w", h * 0.35), h * 0.32) + 12
+            # pets are long: their real body length counts (half a dog hung out of the Shorts)
+            hw = max(sim.cast(b).get("half_w", h * 0.35), sim.cast(b).get("body_hw", 0), h * 0.32) + 12
             x, y = A[b]["x"][f], A[b]["y"][f]
             return x - hw, x + hw, y - h * 1.12, y
         d = S["props"][b]
@@ -1842,9 +1866,25 @@ def action_camera(sim: Sim, A: dict, P: dict, S: dict, N: int, VW: int, VH: int,
         tall = VH > VW
         # feet line as a share of the frame height: a Short keeps its feet at 86% (the app's buttons cover the bottom,
         # but run 49026466784 left 40% of the frame as empty grass), the episode at 86%
-        feet = 0.86 if tall else 0.88   # the 3D floor runs towards the lens below the feet line: keep it short
+        feet = 0.76 if tall else 0.88   # the 3D floor runs towards the lens below the feet line: keep it short
         z = min(Z_MAX, max(Z_MIN, min(VW * FIT / max(1, x1 - x0), VH * (feet - 0.1) / max(1, y1 - y0))))
         x = (x0 + x1) / 2
+        if tall:   # nobody is cut in half by the edge of a Short: take them in if they fit, otherwise leave them out
+            for a in sorted((a for a in A if a not in keep and seen(a, f)), key=lambda a: abs(A[a]["x"][f] - x)):
+                b0, b1 = box(a, f)[:2]
+                half = VW / 2 / z
+                part = (min(x + half, b1) - max(x - half, b0)) / (b1 - b0)
+                if not 0.04 < part < 0.99:
+                    continue
+                n0, n1 = min(x0, b0), max(x1, b1)
+                if (n1 - n0) * Z_MIN <= VW * 0.97:
+                    x0, x1 = n0, n1
+                    z = min(z, VW * 0.97 / (x1 - x0))
+                    x = (x0 + x1) / 2
+                elif b0 + b1 > 2 * x:   # on the right: slide left, but never past the shot's own people
+                    x = max(min(x, b0 - half), x1 - half)
+                else:
+                    x = min(max(x, b1 + half), x0 + half)
         # anybody else standing inside the shot keeps their head in frame (run 49026466784 cut Grandpa's head off while
         # the camera framed the cat beside him)
         for a in A:

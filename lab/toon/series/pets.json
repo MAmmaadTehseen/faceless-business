@@ -89,7 +89,12 @@
    },
    "kit_voice": "cat",
    "kit_pitch": 1.0,
-   "body_hw": 150
+   "body_hw": 150,
+   "tts": {
+    "voice": "bf_emma",
+    "pitch": 1.08,
+    "speed": 0.98
+   }
   },
   "biscuit": {
    "rig": "dog",
@@ -150,7 +155,12 @@
    },
    "kit_voice": "dog",
    "kit_pitch": 0.95,
-   "body_hw": 170
+   "body_hw": 170,
+   "tts": {
+    "voice": "am_puck",
+    "pitch": 1.06,
+    "speed": 1.12
+   }
   },
   "sal": {
    "rig": "adult",
@@ -215,7 +225,12 @@
     "beat": 0.3
    },
    "kit_voice": "oldman",
-   "kit_pitch": 1.0
+   "kit_pitch": 1.0,
+   "tts": {
+    "voice": "am_fenrir",
+    "pitch": 0.86,
+    "speed": 0.92
+   }
   },
   "zoe": {
    "rig": "adult",
@@ -275,7 +290,12 @@
     "beat": 0.15
    },
    "kit_voice": "girl",
-   "kit_pitch": 0.9
+   "kit_pitch": 0.9,
+   "tts": {
+    "voice": "af_nova",
+    "pitch": 1.06,
+    "speed": 1.05
+   }
   }
  },
  "props": {

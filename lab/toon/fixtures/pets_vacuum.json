@@ -15,7 +15,7 @@
   "pepper": "sofa",
   "biscuit": "rug",
   "zoe": "tv",
-  "sal": "right",
+  "sal": "sofa_left",
   "vacuum": "door",
   "box": "mirror"
  },
@@ -28,26 +28,43 @@
      "actor": "pepper",
      "expr": "smug",
      "pose": "sit",
-     "dur": 0.9
+     "dur": 0.9,
+     "line": "My sofa. My rules."
+    },
+    {
+     "verb": "react",
+     "actor": "sal",
+     "expr": "sleepy",
+     "pose": "sit",
+     "dur": 1.4,
+     "together": true
     },
     {
      "verb": "react",
      "actor": "biscuit",
      "expr": "happy",
      "pose": "celebrate",
-     "dur": 0.9
+     "dur": 0.9,
+     "line": "Please? Just one paw?"
     },
     {
      "verb": "react",
      "actor": "pepper",
      "expr": "angry",
-     "dur": 0.9
+     "dur": 0.9,
+     "line": "No."
     }
    ]
   },
   {
    "what": "Zoe switches on the vacuum and wanders off",
    "actions": [
+    {
+     "verb": "react",
+     "actor": "zoe",
+     "expr": "happy",
+     "line": "Time to clean up!"
+    },
     {
      "verb": "toggle",
      "actor": "zoe",
@@ -65,7 +82,8 @@
      "expr": "shocked",
      "pose": "jump",
      "together": true,
-     "dur": 1.0
+     "dur": 1.0,
+     "line": "The monster is awake!"
     },
     {
      "verb": "react",
@@ -112,14 +130,15 @@
      "verb": "react",
      "actor": "pepper",
      "expr": "suspicious",
-     "dur": 1.0
+     "dur": 1.0,
+     "line": "This is my box."
     },
     {
      "verb": "react",
      "actor": "biscuit",
      "expr": "happy",
-     "together": true,
-     "dur": 1.0
+     "dur": 1.0,
+     "line": "Our box!"
     }
    ]
   },
@@ -131,7 +150,8 @@
      "actor": "pepper",
      "expr": "determined",
      "pose": "point",
-     "dur": 0.9
+     "dur": 0.9,
+     "line": "One of us must be brave. You."
     },
     {
      "verb": "walk_to",
@@ -162,7 +182,8 @@
      "actor": "biscuit",
      "expr": "happy",
      "pose": "celebrate",
-     "dur": 1.0
+     "dur": 1.0,
+     "line": "I did it! I am a hero!"
     }
    ]
   },
@@ -174,7 +195,8 @@
      "actor": "sal",
      "expr": "sleepy",
      "pose": "sit",
-     "dur": 1.4
+     "dur": 1.4,
+     "line": "Such a quiet day."
     },
     {
      "verb": "sfx",

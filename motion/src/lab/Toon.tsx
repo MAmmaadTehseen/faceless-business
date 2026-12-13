@@ -9,6 +9,7 @@ import { RIGS, RIG_BASE } from "./toon/rigs";
 import { SetBack, SetFront, Weather } from "./toon/sets";
 import { PROPS_FAMILY } from "./toon/props_family";
 import { RIGS_FAMILY } from "./toon/rigs_family";
+import { ensurePoppins, FONT } from "./kit";
 import { FamilySet2D } from "./toon/sets_family";
 
 const FAMILY = new Set(["leomia", "pets"]);   // the 2D family cartoons (owner 2026-12-13: cartoons are 2D)
@@ -46,6 +47,20 @@ export const Toon: React.FC<ToonProps> = (p) => {
   };
   const cx = p.cam.x[Math.min(f, p.cam.x.length - 1)], cy = p.cam.y[Math.min(f, p.cam.y.length - 1)], cz = p.cam.z[Math.min(f, p.cam.z.length - 1)];
 
+  // spoken lines: the speaker's mouth follows the recording, the words show as a subtitle (most people watch muted)
+  const says = p.fx.filter((x) => x.k === "say" && x.f0 <= f && f <= x.f1);
+  if (p.fx.some((x) => x.k === "say")) ensurePoppins();
+  const talkOf = (id: string) => {
+    const s = says.find((x) => x.a === id);
+    return s ? s.env?.[f - s.f0] ?? 0.5 + 0.5 * Math.sin((f - s.f0) * 1.1) : undefined;
+  };
+  const said = says[says.length - 1]?.text;
+  const size = VH > VW ? 68 : 58, perLine = VH > VW ? 20 : 44;
+  const lines = (said ?? "").split(" ").reduce<string[]>((ls, w) => {
+    const l = ls[ls.length - 1];
+    return l && (l + " " + w).length <= perLine ? [...ls.slice(0, -1), l + " " + w] : [...ls, w];
+  }, []);
+
   const actor = (c: CastItem) => {
     const t = p.A[c.id];
     const Rig = RIGS_FAMILY[c.rig] ?? RIGS[c.rig];
@@ -57,7 +72,7 @@ export const Toon: React.FC<ToonProps> = (p) => {
       <g key={c.id} transform={`translate(${t.x[f]},${t.y[f] + drop}) rotate(${r}, 0, ${-c.h / 2}) scale(${t.fc[f] * t.sx[f] * k}, ${t.sy[f] * k})`}>
         <Rig col={c.colors} pose={p.poses[t.pose[f]]} expr={p.exprs[t.expr[f]] as Expr} ph={t.ph[f]} blink={t.blink[f] === 1}
           look={[t.lx[f], t.ly[f]]} frame={frame} ink={ink} h={c.h} carry={t.carry?.[f] === 1}
-          {...(RIGS_FAMILY[c.rig] ? { carryN: t.carry?.[f] ?? 0, bald: t.bald?.[f] === 1 } : {})} />
+          {...(RIGS_FAMILY[c.rig] ? { carryN: t.carry?.[f] ?? 0, bald: t.bald?.[f] === 1, talk: talkOf(c.id) } : {})} />
       </g>
     );
   };
@@ -108,6 +123,10 @@ export const Toon: React.FC<ToonProps> = (p) => {
           </radialGradient>
         </defs>
         <rect x={0} y={0} width={VW} height={VH} fill="url(#tvig)" />
+        {said && lines.map((l, i) => (
+          <text key={i} x={VW / 2} y={(VH > VW ? VH * 0.17 : VH * 0.95 - (lines.length - 1) * size * 1.15) + i * size * 1.15} textAnchor="middle" fontFamily={FONT}
+            fontWeight={800} fontSize={size} fill="#FFFFFF" stroke={ink} strokeWidth={size * 0.24} strokeLinejoin="round" paintOrder="stroke">{l}</text>
+        ))}
       </svg>
     </AbsoluteFill>
   );

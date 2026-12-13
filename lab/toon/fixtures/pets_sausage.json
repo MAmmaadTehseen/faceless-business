@@ -30,7 +30,8 @@
      "verb": "react",
      "actor": "pepper",
      "expr": "smug",
-     "dur": 1.0
+     "dur": 1.0,
+     "line": "Watch this. He falls for it every time."
     },
     {
      "verb": "camera_zoom",
@@ -65,7 +66,8 @@
      "verb": "react",
      "actor": "biscuit",
      "expr": "shocked",
-     "dur": 0.8
+     "dur": 0.8,
+     "line": "Is that a sausage?"
     },
     {
      "verb": "walk_to",
@@ -109,7 +111,8 @@
      "verb": "react",
      "actor": "biscuit",
      "expr": "dizzy",
-     "dur": 1.2
+     "dur": 1.2,
+     "line": "Worth it."
     }
    ]
   },
@@ -127,7 +130,8 @@
      "verb": "react",
      "actor": "sal",
      "expr": "shocked",
-     "dur": 0.8
+     "dur": 0.8,
+     "line": "What was that?"
     },
     {
      "verb": "walk_to",
@@ -140,13 +144,15 @@
      "actor": "sal",
      "expr": "angry",
      "pose": "point",
-     "dur": 1.4
+     "dur": 1.4,
+     "line": "Pepper! Bad cat!"
     },
     {
      "verb": "react",
      "actor": "pepper",
      "expr": "shocked",
-     "dur": 1.2
+     "dur": 1.2,
+     "line": "Me? It was the dog!"
     },
     {
      "verb": "camera_zoom",
@@ -160,7 +166,7 @@
    "actions": [
     {
      "verb": "pause",
-     "dur": 1.2
+     "dur": 0.6
     },
     {
      "verb": "camera_zoom",
@@ -170,7 +176,8 @@
      "verb": "react",
      "actor": "pepper",
      "expr": "sad",
-     "dur": 1.0
+     "dur": 1.0,
+     "line": "Nobody ever believes the cat."
     }
    ]
   },
@@ -181,7 +188,8 @@
      "verb": "react",
      "actor": "biscuit",
      "expr": "sad",
-     "dur": 0.9
+     "dur": 0.9,
+     "line": "Sorry, Pepper."
     },
     {
      "verb": "walk_to",
@@ -224,7 +232,8 @@
      "verb": "react",
      "actor": "pepper",
      "expr": "smug",
-     "dur": 1.0
+     "dur": 1.0,
+     "line": "Fine. Apology accepted."
     }
    ]
   },
@@ -254,7 +263,8 @@
      "actor": "pepper",
      "expr": "smug",
      "pose": "sit",
-     "dur": 1.2
+     "dur": 1.2,
+     "line": "Same time tomorrow?"
     }
    ]
   }

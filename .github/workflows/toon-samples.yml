@@ -90,6 +90,13 @@ jobs:
       - name: Set dressing (Poly Haven CC0 models + textures, md5-checked)
         if: env.TOON_3D == '1'
         run: python lab/toon/assets3d.py fetch || echo "::warning::set dressing missing (primitive sets)"
+      - uses: actions/cache@v4
+        with: { path: .hf, key: kokoro-82m-v1 }
+      - name: Voices (Kokoro, free, Apache-2.0)
+        run: |
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q kokoro soundfile || echo "::warning::kokoro missing (silent lines)"
+          echo "HF_HOME=$PWD/.hf" >> $GITHUB_ENV
       - name: Instruments + sound kit
         env:
           GH_TOKEN: ${{ github.token }}
@@ -123,6 +130,7 @@ jobs:
             lab/out/toon-3d-*/build_log.txt
             lab/out/toon-3d-*/sheet*.jpg
             lab/out/toon-3d-*/*.json
+            lab/out/toon-3d-*/voices/
             lab/out/toon-3d-*/timing.txt
           retention-days: 7
           if-no-files-found: ignore
@@ -181,6 +189,13 @@ jobs:
       - name: Set dressing (Poly Haven CC0 models + textures, md5-checked)
         if: env.TOON_3D == '1'
         run: python lab/toon/assets3d.py fetch || echo "::warning::set dressing missing (primitive sets)"
+      - uses: actions/cache@v4
+        with: { path: .hf, key: kokoro-82m-v1 }
+      - name: Voices (Kokoro, free, Apache-2.0)
+        run: |
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q kokoro soundfile || echo "::warning::kokoro missing (silent lines)"
+          echo "HF_HOME=$PWD/.hf" >> $GITHUB_ENV
       - name: Instruments + sound kit
         env:
           GH_TOKEN: ${{ github.token }}

@@ -20,6 +20,8 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
+import engine
+
 RATE = 48000
 
 
@@ -624,7 +626,7 @@ def ambience(kind: str, weather: str, total: float, rng) -> np.ndarray:
 
 # ------------------------------------------------------------------ mix
 LEVEL = {  # dB before the loudness pass
-    "bed": -21, "ambience": -33, "motif": -13, "grunt": -9, "step": -24, "flap": -22, "stab": -10, "sfx": -11,
+    "bed": -21, "ambience": -33, "motif": -13, "grunt": -9, "say": -4, "step": -24, "flap": -22, "stab": -10, "sfx": -11,
     "drip": -15, "whoosh": -18, "thud": -12, "boing": -13, "pop": -16, "twinkle": -20, "click": -14,
 }
 
@@ -700,6 +702,9 @@ def render_cue(c: dict, series: dict, rng) -> tuple[np.ndarray, str]:
     cast = series["cast"]
     a = c.get("actor")
     rig = cast[a]["rig"] if a in cast else ""
+    if k == "say":
+        v = engine.VOICED.get((a, c["line"]))
+        return (sf.read(v["wav"])[0] if v else np.zeros(1)), "say"
     if k == "grunt":
         kv = kit_voice(series, a, c.get("expr", "neutral"), rng) if a in cast else None
         if kv is not None:
@@ -766,10 +771,10 @@ def build(cues: list[dict], series: dict, weather: str, total: float, out_wav: P
         e = min(len(mix), s + len(y))
         mix[s:e] += y[: e - s]
         used[bus] = used.get(bus, 0) + 1
-        if bus in ("motif", "grunt"):
-            voices_at.append((s, e))
-    for s, e in voices_at:   # the bed ducks a little under voices and motifs
-        duck[s:e] = np.minimum(duck[s:e], 0.6)
+        if bus in ("motif", "grunt", "say"):
+            voices_at.append((s, e, 0.35 if bus == "say" else 0.6))
+    for s, e, lv in voices_at:   # the bed ducks a little under voices and motifs
+        duck[s:e] = np.minimum(duck[s:e], lv)
     mix = mix[:n]
     peak = np.max(np.abs(mix)) or 1
     mix = mix / peak * 0.7

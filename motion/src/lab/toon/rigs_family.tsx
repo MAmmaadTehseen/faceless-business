@@ -8,7 +8,7 @@ import React from "react";
 import { Eyes, Expr, Mouth } from "./face";
 import { poseArms, RigProps } from "./rigs";
 
-export type FamilyRigProps = RigProps & { carryN?: number; bald?: boolean };
+export type FamilyRigProps = RigProps & { carryN?: number; bald?: boolean; talk?: number };   // talk: mouth opening 0..1 while speaking, undefined = silent
 
 const D = Math.PI / 180;
 const OL = 6;
@@ -32,6 +32,19 @@ const Tube: React.FC<{ d: string; w: number; c: string; ink: string }> = ({ d, w
 
 /** point at angle a (deg, 0 = +x, 90 = up) and length L from (x, y) */
 const at = (x: number, y: number, a: number, L: number): [number, number] => [x + Math.cos(a * D) * L, y - Math.sin(a * D) * L];
+
+/** the expression's mouth, or an open one that follows the voice while the character speaks */
+const Talk: React.FC<{ talk?: number; expr: Expr; x: number; y: number; w: number; ink: string; frame: number }> = ({ talk, ...m }) => {
+  if (talk === undefined) return <Mouth {...m} />;
+  const rx = m.w * (0.46 - 0.12 * talk), ry = m.w * (0.07 + 0.42 * talk), cy = m.y + ry * 0.35;
+  return (
+    <g>
+      <ellipse cx={m.x} cy={cy} rx={rx} ry={ry} fill="#5A1F24" stroke={m.ink} strokeWidth={Math.max(4, m.w * 0.11)} />
+      {talk > 0.3 && <ellipse cx={m.x} cy={cy + ry * 0.55} rx={rx * 0.6} ry={ry * 0.3} fill="#E5707A" />}
+      {talk > 0.3 && <path d={`M ${m.x - rx * 0.66} ${cy - ry * 0.62} Q ${m.x} ${cy - ry * 1.05} ${m.x + rx * 0.66} ${cy - ry * 0.62} Z`} fill="#FFFFFF" />}
+    </g>
+  );
+};
 
 const MOVING = new Set(["walk", "run", "sneak"]);
 
@@ -114,7 +127,7 @@ const Hair: React.FC<{ style: string; c: string; R: number; ink: string; frame: 
 };
 
 const human = (B: Build) => {
-  const Rig: React.FC<FamilyRigProps> = ({ col, pose: pose0, expr, ph, blink, look, frame, ink, h, carryN = 0, bald }) => {
+  const Rig: React.FC<FamilyRigProps> = ({ col, pose: pose0, expr, ph, blink, look, frame, ink, h, carryN = 0, bald, talk }) => {
     const pose = pose0 === "seat" ? "seat" : pose0;
     const seat = pose === "seat", sit = pose === "sit";
     const R = B.R * h, limbW = B.limb * h, tw = B.tw * h;
@@ -239,7 +252,7 @@ const human = (B: Build) => {
             <path d={`M ${ex(0.3)} ${headY + R * 0.5} Q ${ex(0.55)} ${headY + R * 0.32} ${ex(0.88)} ${headY + R * 0.46} Q ${ex(0.95)} ${headY + R * 0.62} ${ex(0.75)} ${headY + R * 0.58}
               Q ${ex(0.55)} ${headY + R * 0.5} ${ex(0.38)} ${headY + R * 0.62} Z`} fill={col.moustache} stroke={ink} strokeWidth={OL * 0.7} strokeLinejoin="round" />
           )}
-          <Mouth expr={expr as Expr} x={ex(0.5)} y={headY + R * (col.moustache ? 0.72 : 0.6)} w={R * 0.5} ink={ink} frame={frame} />
+          <Talk talk={talk} expr={expr as Expr} x={ex(0.5)} y={headY + R * (col.moustache ? 0.72 : 0.6)} w={R * 0.5} ink={ink} frame={frame} />
           {arm(frontSh, ar.fa, true)}
         </g>
       </g>
@@ -258,7 +271,7 @@ const CAT: Quad = { by: 0.34, bl: 0.35, bh: 0.14, hx: 0.35, hy: 0.52, R: 0.19, l
 
 const quad = (cat: boolean) => {
   const Q = cat ? CAT : DOG;
-  const Rig: React.FC<FamilyRigProps> = ({ col, pose: pose0, expr, ph, blink, look, frame, ink, h }) => {
+  const Rig: React.FC<FamilyRigProps> = ({ col, pose: pose0, expr, ph, blink, look, frame, ink, h, talk }) => {
     const pose = pose0 === "seat" ? "lie" : pose0;
     const body = col.body ?? (cat ? "#9AA3AD" : "#E7A04B"), dark = col.dark ?? tone(body, 0.7), belly = col.belly ?? "#FFF4E0";
     const moving = MOVING.has(pose);
@@ -356,7 +369,7 @@ const quad = (cat: boolean) => {
             <path d={`M ${muzzle.x - R * 0.2} ${muzzle.y + k * R * 0.08} l ${-R * 0.55} ${k * R * 0.14 - R * 0.04}`} />
           </g>
         ))}
-        <Mouth expr={expr as Expr} x={muzzle.x + (cat ? R * 0.1 : R * 0.15)} y={muzzle.y + muzzle.ry * 0.45} w={R * (cat ? 0.38 : 0.5)} ink={ink} frame={frame} />
+        <Talk talk={talk} expr={expr as Expr} x={muzzle.x + (cat ? R * 0.1 : R * 0.15)} y={muzzle.y + muzzle.ry * 0.45} w={R * (cat ? 0.38 : 0.5)} ink={ink} frame={frame} />
         {!cat && expr === "happy" && (
           <path d={`M ${muzzle.x + R * 0.05} ${muzzle.y + muzzle.ry * 0.8} q ${R * 0.12} ${R * (0.45 + 0.08 * Math.sin(frame * 0.7))} ${R * 0.26} 0 Z`} fill="#E5707A" stroke={ink} strokeWidth={OL * 0.6} />
         )}
