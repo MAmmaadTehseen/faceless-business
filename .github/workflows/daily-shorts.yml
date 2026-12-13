@@ -88,10 +88,13 @@ jobs:
     needs: guard
     if: needs.guard.outputs.proceed == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ vars.LAB_HOLD_MODE == 'true' && 90 || 60 }}
+    # explain slots may render 3D (one runner, ~13-29 min per render, plus one repair render): 150 min; chant unchanged
+    timeout-minutes: ${{ matrix.style == 'explain' && 150 || (vars.LAB_HOLD_MODE == 'true' && 90 || 60) }}
     strategy:
       fail-fast: false
-      max-parallel: 3
+      # every channel at once (public repo: 20 concurrent jobs): with 3D an explain job can take ~1-2 h, and three at a
+      # time would keep the run (concurrency group daily-shorts) busy into the next Ten Tongues slot
+      max-parallel: 7
       matrix:
         include:
           - { channel: tentongues, key: TENTONGUES, style: chant, review: 0 }
@@ -121,6 +124,10 @@ jobs:
       HF_HOME: ${{ github.workspace }}/.hf
       PIPER_VOICES_DIR: ${{ github.workspace }}/.piper
       LAB_HOLD_MODE: ${{ inputs.hold && 'true' || vars.LAB_HOLD_MODE }}
+      # explain styles (claude/golive-styles): each channel's own LuxTTS narrator (lab/assets/voices/<key>.wav; the
+      # channel's own Kokoro voice if LuxTTS fails); a style render that runs past this falls back to classic
+      EXPLAIN_VOICE: ${{ matrix.style == 'explain' && 'lux' || '' }}
+      LAB_STYLE_TIMEOUT_S: "3000"
     steps:
       - if: github.event_name == 'workflow_dispatch' && inputs.channel && inputs.channel != 'all' && inputs.channel != matrix.channel
         run: echo "SKIP_CHANNEL=1" >> "$GITHUB_ENV"
@@ -193,6 +200,38 @@ jobs:
           pip install -r requirements.txt -r lab-src/requirements.txt
           pip install torch --index-url https://download.pytorch.org/whl/cpu
           pip install kokoro soundfile "misaki[zh]" piper-tts fugashi jaconv mojimoji unidic-lite pyopenjtalk-plus fonttools
+          if [ "${{ matrix.style }}" = explain ]; then pip install faster-whisper num2words scipy; fi   # LuxTTS timings, numbers as words
+      - name: Pick style (explain; lab/explain/styles/pick.py, setting explain_styles_live decides what may run)
+        if: env.SKIP_CHANNEL != '1' && matrix.style == 'explain'
+        id: pick
+        working-directory: lab-src
+        env:
+          SLOT: ${{ needs.guard.outputs.schedule }}
+        run: |
+          S=$(python lab/explain/styles/pick.py --channel "${{ matrix.channel }}" --slot "$SLOT" 2>/dev/null || echo classic)
+          case "$S" in classic|3d|cartoon|pictures) ;; *) S=classic ;; esac
+          echo "style=$S" >> "$GITHUB_OUTPUT"; echo "picked style: $S"
+      - name: Channel narrator (LuxTTS in its own venv; the channel's own Kokoro voice if this fails)
+        if: env.SKIP_CHANNEL != '1' && matrix.style == 'explain'
+        continue-on-error: true
+        timeout-minutes: 15
+        run: |
+          git clone --depth 1 https://github.com/ysharma3501/LuxTTS /tmp/LuxTTS
+          python -m venv /tmp/luxenv
+          /tmp/luxenv/bin/pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          /tmp/luxenv/bin/pip install -q -r /tmp/LuxTTS/requirements.txt soundfile
+          /tmp/luxenv/bin/pip install -q --force-reinstall --no-deps torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+      - name: Style extras (only what the picked style needs)
+        if: env.SKIP_CHANNEL != '1' && matrix.style == 'explain'
+        continue-on-error: true   # a failed install makes the style unavailable -> classic, logged in result.json
+        env:
+          S: ${{ steps.pick.outputs.style }}
+        run: |
+          case "$S" in
+            pictures) pip install torchvision --index-url https://download.pytorch.org/whl/cpu
+                      pip install transformers opencv-python-headless ;;
+            *) echo "no python extras for $S (3d: npm deps come with motion/package.json, assets are fetched by render_style)" ;;
+          esac
       - uses: actions/cache@v4
         if: env.SKIP_CHANNEL != '1'
         with:
@@ -216,6 +255,8 @@ jobs:
           CH: ${{ matrix.channel }}
           RID: ${{ matrix.channel }}-${{ github.run_id }}
           TOPIC: ${{ inputs.topic }}
+          PICKED: ${{ steps.pick.outputs.style }}
+          SLOT: ${{ needs.guard.outputs.schedule }}
         run: |
           set +e
           if [ "$STYLE" = chant ]; then
@@ -224,7 +265,7 @@ jobs:
             env $(env | grep -o '^LAB_STEP_[A-Z0-9_]*' | sed 's/^/-u /') python lab/chant/test_offline.py || exit 1
             python lab/chant/daily.py --id "$RID" --max-usd 0.60
           else
-            python lab/$STYLE/daily.py --channel "$CH" --id "$RID" --max-usd 0.60 ${TOPIC:+--topic "$TOPIC"}
+            python lab/$STYLE/daily.py --channel "$CH" --id "$RID" --max-usd 0.60 --style "${PICKED:-classic}" --slot "$SLOT" ${TOPIC:+--topic "$TOPIC"}
           fi
           code=$?
           R=lab/out/$STYLE-$RID/result.json
@@ -327,6 +368,8 @@ jobs:
             lab-src/lab/out/*/final.mp4
             lab-src/lab/out/*/sheet.jpg
             lab-src/lab/out/*/*.json
+            lab-src/lab/out/*/style-*/*.json
+            lab-src/lab/out/*/style-*/*.log
             lab-src/lab/chant/*.json
             lab-src/lab/explain/*.json
           retention-days: 3
