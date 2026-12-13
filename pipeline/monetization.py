@@ -158,6 +158,9 @@ def channel_snapshot(db, channel, prev: dict, *, now: datetime, http=requests, y
     # Instagram
     tok = _ig_token(db, channel)
     try:
+        from .publish import meta
+        if meta.ig_paused(channel.key):  # setting instagram_paused: no Instagram request, keep the last numbers
+            raise RuntimeError("Instagram is paused")
         if not tok:
             raise RuntimeError("no Instagram token")
         snap["instagram"] = {**instagram_numbers(tok, http), "at": at}

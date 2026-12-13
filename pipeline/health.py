@@ -162,6 +162,9 @@ def ig_token(db, key: str) -> tuple[str, str]:
 
 
 def check_instagram(db, key: str, handle: str, http=requests) -> dict:
+    from .publish import meta
+    if meta.ig_paused(key):  # setting instagram_paused: no Instagram request at all
+        return result("amber", "Not checked: Instagram is paused.", "")
     tok, _ = ig_token(db, key)
     if not tok:
         return result("red", "No Instagram token.", missing_fix([f"IG_ACCESS_TOKEN_{key.upper()}", f"META_IG_USER_ID_{key.upper()}"],

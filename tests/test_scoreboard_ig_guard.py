@@ -49,3 +49,35 @@ def test_unpaused_reads_insights(http, monkeypatch):
 
 def test_network_error_never_shows_the_token():
     assert sb.safe_error(requests.ConnectionError("https://x/?access_token=SECRET")) == "ConnectionError"
+
+
+class NoInstagram:
+    """Fails the test on any Instagram request; everything else answers with a Page."""
+
+    def get(self, url, **kw):
+        assert "instagram.com" not in url, f"Instagram called while paused: {url}"
+        r = Mock(status_code=200, content=b"x")
+        r.json.return_value = {"followers_count": 9, "name": "Page"}
+        return r
+
+
+def test_health_makes_no_instagram_request_while_paused(monkeypatch):
+    from pipeline import health
+    monkeypatch.setattr(meta, "_ig_paused_cache", {"v": True})
+    r = health.check_instagram(Mock(), "escapevelocity", "x", NoInstagram())
+    assert r["status"] == "amber" and "paused" in r["detail"]
+
+
+def test_monetization_keeps_last_numbers_while_paused(monkeypatch):
+    from datetime import datetime, timezone
+    from pipeline import monetization
+    monkeypatch.setattr(meta, "_ig_paused_cache", {"v": ["escapevelocity"]})
+    db = Mock()
+    db.setting.return_value = "tok"
+    channel = Mock(key="escapevelocity")
+    channel.env.side_effect = lambda n: {"META_ACCESS_TOKEN": "t", "META_PAGE_ID": "p"}.get(n, "")
+    snap = monetization.channel_snapshot(db, channel, {"instagram": {"followers": 30}},
+                                         now=datetime(2026, 12, 13, tzinfo=timezone.utc), http=NoInstagram(),
+                                         yt_clients=(Mock(), Mock()))
+    assert snap["instagram"]["followers"] == 30 and "paused" in snap["instagram"]["error"]
+    assert snap["facebook"]["followers"] == 9
