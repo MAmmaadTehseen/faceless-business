@@ -1,0 +1,396 @@
+{
+ "channel": "worldinnumbers",
+ "topic": "The weight of a typical cumulus cloud, compared with elephants",
+ "title": "How heavy is one fluffy cloud? ☁️ #worldfacts",
+ "description": "A typical cumulus cloud, about one kilometre across, holds roughly 500,000 kilograms of water. That is 500 tonnes, about the weight of 100 African bush elephants at 11,000 pounds (about 5 tonnes) each. Bigger and darker clouds differ.\n\nSources:\n- EarthDate (September 2023): https://www.earthdate.org/episodes/puffy-clouds-weigh-in\n- Live Science (December 2022): https://livescience.com/how-much-does-a-cloud-weigh",
+ "hashtags": [
+  "#shorts",
+  "#worldfacts",
+  "#clouds",
+  "#weather",
+  "#geography"
+ ],
+ "hook_title": "How Heavy Is a Cloud?",
+ "beats": [
+  {
+   "say": "How much does one fluffy cloud weigh?",
+   "visual": {
+    "type": "hook",
+    "icon": "bridge",
+    "badge": "500 tonnes"
+   }
+  },
+  {
+   "say": "A 2023 report puts a typical cumulus cloud at about 500,000 kilograms.",
+   "visual": {
+    "type": "bignum",
+    "value": "500,000",
+    "label": "kg, a typical cumulus (2023)"
+   }
+  },
+  {
+   "say": "That is 500 tonnes, about as heavy as 100 elephants.",
+   "visual": {
+    "type": "bignum",
+    "value": "100",
+    "label": "elephants, about 5 tonnes each (2023)"
+   }
+  },
+  {
+   "say": "So why doesn't it crash down?",
+   "visual": {
+    "type": "icon",
+    "icon": "bridge",
+    "label": "Why doesn't it fall?"
+   }
+  },
+  {
+   "say": "The water is tiny droplets, about half a gram per cubic metre.",
+   "visual": {
+    "type": "bignum",
+    "value": "0.5 g",
+    "label": "of water per cubic metre (2022)"
+   }
+  },
+  {
+   "say": "Rising warm air keeps them up.",
+   "visual": {
+    "type": "icon",
+    "icon": "bridge",
+    "label": "Warm air rises",
+    "namecard": "Warm air rises"
+   }
+  },
+  {
+   "say": "100 elephants, floating over your head. Follow for more comparisons.",
+   "visual": {
+    "type": "takeaway",
+    "text": "100 elephants over your head"
+   }
+  }
+ ],
+ "storyboard": [
+  {
+   "beat": 0,
+   "scene": "cl.scale",
+   "sfx": [
+    {
+     "file": "hiddenpowers/hit_soft_thud",
+     "at": 0.12,
+     "db": -4
+    },
+    {
+     "file": "howitworksdrawn/transition_ratchet",
+     "at": 0.2,
+     "db": -10
+    }
+   ]
+  },
+  {
+   "beat": 1,
+   "scene": "cl.grow",
+   "cut": "whip",
+   "label": "2023",
+   "cues": {
+    "year": "2023"
+   },
+   "sfx": [
+    {
+     "file": "howitworksdrawn/hit_pop",
+     "at": "2023",
+     "db": -9
+    },
+    {
+     "file": "hiddenpowers/transition_wind_gust",
+     "at": 0.05,
+     "db": -13,
+     "len": 2
+    }
+   ]
+  },
+  {
+   "beat": 1,
+   "scene": "cl.count",
+   "at": "about",
+   "cues": {
+    "kilo": "kilograms"
+   },
+   "sfx": [
+    {
+     "file": "howitworksdrawn/foley_gears",
+     "at": 0.02,
+     "db": -11,
+     "len": 1.6
+    },
+    {
+     "file": "howitworksdrawn/hit_metal_clank",
+     "at": "kilograms",
+     "db": -8
+    }
+   ]
+  },
+  {
+   "beat": 2,
+   "scene": "cl.seesaw",
+   "cut": "whip",
+   "sfx": [
+    {
+     "file": "hiddenpowers/hit_soft_thud",
+     "at": 0.16,
+     "db": -3
+    },
+    {
+     "file": "whereitallbegan/transition_cloth_swish",
+     "at": 0.22,
+     "db": -6
+    }
+   ]
+  },
+  {
+   "beat": 2,
+   "scene": "cl.herd",
+   "at": "about",
+   "label": "100",
+   "sfx": [
+    {
+     "file": "howitworksdrawn/transition_ratchet",
+     "at": 0.02,
+     "db": -9
+    },
+    {
+     "file": "howitworksdrawn/hit_pop",
+     "at": 0.55,
+     "db": -7
+    }
+   ]
+  },
+  {
+   "beat": 3,
+   "scene": "cl.fall",
+   "cut": "whip",
+   "sfx": [
+    {
+     "file": "hiddenpowers/transition_wind_gust",
+     "at": 0.02,
+     "db": -6,
+     "len": 1.5
+    },
+    {
+     "file": "howitworksdrawn/hit_pop",
+     "at": 0.3,
+     "db": -8
+    }
+   ]
+  },
+  {
+   "beat": 4,
+   "scene": "cl.drops",
+   "sfx": [
+    {
+     "file": "whereitallbegan/transition_cloth_swish",
+     "at": 0.02,
+     "db": -9
+    }
+   ]
+  },
+  {
+   "beat": 4,
+   "scene": "cl.cube",
+   "at": "about",
+   "label": "0.5 g",
+   "cues": {
+    "half": "half"
+   },
+   "sfx": [
+    {
+     "file": "howitworksdrawn/hit_pop",
+     "at": "gram",
+     "db": -6
+    }
+   ]
+  },
+  {
+   "beat": 5,
+   "scene": "cl.rise",
+   "cut": "whip",
+   "sfx": [
+    {
+     "file": "hiddenpowers/transition_wind_gust",
+     "at": 0.02,
+     "db": -9,
+     "len": 2
+    }
+   ]
+  },
+  {
+   "beat": 6,
+   "scene": "cl.overhead"
+  },
+  {
+   "beat": 6,
+   "scene": "cl.overhead",
+   "mode": "end",
+   "at": "Follow"
+  }
+ ],
+ "icons": {
+  "bridge": {
+   "shapes": [
+    {
+     "t": "ellipse",
+     "fill": "#000000",
+     "opacity": 0.3,
+     "cx": 100,
+     "cy": 183,
+     "rx": 78,
+     "ry": 9
+    },
+    {
+     "t": "circle",
+     "fill": "#FFC107",
+     "cx": 163,
+     "cy": 32,
+     "r": 11,
+     "anim": "pulse"
+    },
+    {
+     "t": "rect",
+     "fill": "#F57C00",
+     "stroke": "#263238",
+     "sw": 5,
+     "x": 52,
+     "y": 62,
+     "w": 16,
+     "h": 94
+    },
+    {
+     "t": "rect",
+     "fill": "#F57C00",
+     "stroke": "#263238",
+     "sw": 5,
+     "x": 132,
+     "y": 62,
+     "w": 16,
+     "h": 94
+    },
+    {
+     "t": "rect",
+     "fill": "#FFB74D",
+     "x": 48,
+     "y": 54,
+     "w": 24,
+     "h": 12,
+     "stroke": "#263238",
+     "sw": 4
+    },
+    {
+     "t": "rect",
+     "fill": "#FFB74D",
+     "x": 128,
+     "y": 54,
+     "w": 24,
+     "h": 12,
+     "stroke": "#263238",
+     "sw": 4
+    },
+    {
+     "t": "path",
+     "fill": "none",
+     "stroke": "#37474F",
+     "sw": 5,
+     "d": "M20,150 L60,68 Q100,132 140,68 L180,150"
+    },
+    {
+     "t": "path",
+     "fill": "none",
+     "stroke": "#546E7A",
+     "sw": 3,
+     "d": "M80,96 L80,146 M100,124 L100,146 M120,96 L120,146 M40,110 L40,146 M160,110 L160,146"
+    },
+    {
+     "t": "rect",
+     "fill": "#42A5F5",
+     "stroke": "#263238",
+     "sw": 5,
+     "x": 14,
+     "y": 146,
+     "w": 172,
+     "h": 14
+    },
+    {
+     "t": "rect",
+     "fill": "#1565C0",
+     "x": 14,
+     "y": 152,
+     "w": 172,
+     "h": 8
+    },
+    {
+     "t": "rect",
+     "fill": "#FFFFFF",
+     "opacity": 0.55,
+     "x": 18,
+     "y": 148,
+     "w": 164,
+     "h": 3
+    },
+    {
+     "t": "rect",
+     "fill": "#EF6C00",
+     "x": 56,
+     "y": 66,
+     "w": 4,
+     "h": 88
+    },
+    {
+     "t": "rect",
+     "fill": "#EF6C00",
+     "x": 136,
+     "y": 66,
+     "w": 4,
+     "h": 88
+    }
+   ]
+  }
+ },
+ "facts": [
+  {
+   "claim": "As of 2023, the mass of a typical cumulus cloud is given as around 500,000 kg, or 1.1 million pounds, for a cloud the size of a one-kilometer cube.",
+   "source_name": "EarthDate (September 2023)",
+   "source_url": "https://www.earthdate.org/episodes/puffy-clouds-weigh-in"
+  },
+  {
+   "claim": "As of 2023, that is about 100 elephants at 11,000 pounds average each (African bush elephants).",
+   "source_name": "EarthDate (September 2023)",
+   "source_url": "https://www.earthdate.org/episodes/puffy-clouds-weigh-in"
+  },
+  {
+   "claim": "In 2022, Live Science reported that the density of water droplets in a cumulus cloud is around 1/2 gram per cubic meter, which gives around 499 metric tons of water.",
+   "source_name": "Live Science (December 2022)",
+   "source_url": "https://livescience.com/how-much-does-a-cloud-weigh"
+  },
+  {
+   "claim": "As of 2023, cloud water droplets are described as so small that warm updrafts easily overcome the pull of gravity, keeping them aloft.",
+   "source_name": "EarthDate (September 2023)",
+   "source_url": "https://www.earthdate.org/episodes/puffy-clouds-weigh-in"
+  }
+ ],
+ "accent2": "#7FD6FF",
+ "end_question": "What should we weigh next?",
+ "channel_name": "World in Numbers",
+ "quran": null,
+ "format": "any",
+ "id": "worldinnumbers-b",
+ "sources": [
+  {
+   "name": "EarthDate (September 2023)",
+   "url": "https://www.earthdate.org/episodes/puffy-clouds-weigh-in",
+   "publisher": "EarthDate"
+  },
+  {
+   "name": "Live Science (December 2022)",
+   "url": "https://livescience.com/how-much-does-a-cloud-weigh",
+   "publisher": "Live Science"
+  }
+ ]
+}

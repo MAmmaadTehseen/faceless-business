@@ -11,6 +11,7 @@ import { INK, R, SP } from "./story2d/kit";
 import { BUBBLEWRAP } from "./story2d/bubblewrap";
 import { BEETLE } from "./story2d/beetle";
 import { LOCK } from "./story2d/lock";
+import { CLOUD } from "./story2d/cloud";
 import { SKYCRANE } from "./story2d/skycrane";
 
 export type S2Shot = { from: number; to: number; scene: string; mode?: string; label?: string; cut?: "whip" | "flash" | "none"; cues?: Record<string, number> };
@@ -19,7 +20,7 @@ export type Story2DProps = {
   hook: { text: string; from: number; to: number }; endcard?: EndCardProps; cap: { y: number; size: number };
   sources: { t: string; from: number; to: number }[];
 };
-export const SCENES: Record<string, React.FC<SP>> = { ...BUBBLEWRAP, ...BEETLE, ...LOCK, ...SKYCRANE };
+export const SCENES: Record<string, React.FC<SP>> = { ...BUBBLEWRAP, ...BEETLE, ...LOCK, ...SKYCRANE, ...CLOUD };
 
 const Title: React.FC<{ h: Story2DProps["hook"]; f: number; accent: string }> = ({ h, f, accent }) => {
   if (f < h.from || f >= h.to) return null;
