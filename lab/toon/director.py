@@ -106,6 +106,28 @@ def _auto(a: dict, n: int) -> str:
     return "follow"
 
 
+def speaker_shots(shots: list[dict], says: list, A: dict, N: int, W: int) -> list[dict]:
+    """Whoever speaks is on screen (judge 2026-12-14: lines played over the wrong character read as theirs).
+    A line whose covering shot frames someone else gets its own shot: the speaker with the nearest listener."""
+    out = list(shots)
+    for f0, f1, who in says:
+        if who not in A:
+            continue               # the narrator is a voice, not a body
+        f0, f1 = max(0, f0), min(N, f1 + 6)
+        if f1 - f0 < 6:
+            continue
+        cover = None
+        for s in out:              # the last shot listed wins a frame, as in camera()
+            if s["f0"] <= f0 < s["f1"]:
+                cover = s
+        if cover is not None and (cover["type"] == "name" or who in (cover["who"], cover.get("near"))):
+            continue               # a wide or base shot is not enough: the Short is a narrow vertical crop
+        others = sorted((abs(A[b]["x"][f0] - A[who]["x"][f0]), b) for b in A if b != who and 0 <= A[b]["x"][f0] <= W)
+        near = others[0][1] if others and others[0][0] < 620 else None
+        out.append({"f0": f0, "f1": f1, "type": "two" if near else "medium", "who": who, "near": near, "k": set(), "solo": False})
+    return out
+
+
 def direct(res: dict, S: dict) -> dict:
     pr = res["props"]
     A0, P0, N0 = pr["A"], pr["P"], pr["frames"]
@@ -320,6 +342,15 @@ def direct(res: dict, S: dict) -> dict:
         end = max([s["f1"] for s in shots] + [0])
         if last["who"] in A and N - end > 20:     # the closing shot stays on whoever has the last joke
             shots.append({"f0": max(end, N - 70), "f1": N, "type": "medium", "who": last["who"], "near": None, "k": set(), "solo": False})
+    # the eye must see the key action (judge 2026-12-14: "Leo is never shown eating the cone")
+    for p in plan:
+        a, who = p["a"], p["who"]
+        if a["verb"] in ("eat", "grab") and who in A:
+            f0 = out(p["t0"] * FPS)
+            f1 = min(N, max(f0 + 30, out(p["t1"] * FPS)))
+            if not any(s["f0"] <= f0 < s["f1"] and who in (s["who"], s["near"]) for s in shots):
+                shots.append({"f0": f0, "f1": f1, "type": "medium", "who": who, "near": None, "k": set(), "solo": False})
+    shots[:] = speaker_shots(shots, says, A, N, W)
     for o in ov:                   # a comic word belongs to its shot
         if o["k"] == "word":
             o["f1"] = min([o["f1"]] + [s["f0"] for s in shots if o["f0"] + 5 < s["f0"] < o["f1"]] + [x["f0"] for x in ov if x["k"] in ("cut", "card", "name") and o["f0"] + 5 < x["f0"]])

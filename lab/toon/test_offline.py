@@ -192,3 +192,13 @@ if __name__ == "__main__":
             n += 1
             print("ok", name)
     print(f"{n} tests passed")
+
+
+def test_speaker_is_framed_when_talking():
+    import director
+    A = {"leo": {"x": [100] * 200}, "rex": {"x": [900] * 200}, "mia": {"x": [300] * 200}}
+    shots = [{"f0": 0, "f1": 120, "type": "medium", "who": "rex", "near": None, "k": set(), "solo": False}]
+    says = [(10, 40, "leo"), (60, 90, "rex"), (100, 110, "narrator")]
+    out = director.speaker_shots(shots, says, A, 200, 1920)
+    added = out[1:]
+    assert len(added) == 1 and added[0]["who"] == "leo" and added[0]["near"] == "mia" and added[0]["f0"] == 10
