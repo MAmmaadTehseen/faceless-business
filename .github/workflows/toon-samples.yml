@@ -62,9 +62,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { series: leomia, fixture: leomia_beanie }
-          - { series: pets, fixture: pets_vacuum }
-          - { series: pets, fixture: pets_sausage }
+          - { series: leomia, fixture: leomia_dadslick }
+          - { series: leomia, fixture: leomia_freecone }
+          - { series: pets, fixture: pets_guard }
+          - { series: pets, fixture: pets_goodhuman }
     env:
       PYTHON_DOTENV_DISABLED: "1"
       TOON_3D: "0"   # owner 2026-12-13: the cartoons are 2D; "1" = the parked 3D renderer

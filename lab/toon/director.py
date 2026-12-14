@@ -438,10 +438,49 @@ def direct(res: dict, S: dict) -> dict:
                     cam["z"][f] = round(cam["z"][f] * (1 + 0.07 * q), 4)
         return cam
 
-    pr.update(A=A, P=P, fx=fx, frames=N, seconds=round(N / FPS, 3), cam=camera(pr["cam"], W, H), tm=[round(x, 2) for x in src], ov=ov,
-              bgs=bgs)
+    def keep_speaker(cam: dict, VW: int, VH: int) -> dict:
+        """Hard rule (judge 2026-12-14, many times): while a character talks, their face is in the picture.
+        Shift the camera just enough, eased so it never jumps."""
+        dx, dy = [0.0] * N, [0.0] * N
+        for f0, f1, who in says:
+            if who not in A:
+                continue
+            for f in range(max(0, f0), min(N, f1 + 1)):
+                x, y, R = head(who, f)
+                z = cam["z"][f]
+                sx, sy, r = VW / 2 + (x - cam["x"][f]) * z, VH / 2 + (y - cam["y"][f]) * z, R * z
+                lo_x, hi_x = VW * 0.06 + r, VW * 0.94 - r
+                lo_y, hi_y = VH * 0.08 + r, VH * (0.72 if VH > VW else 0.8) - r   # above the subtitles
+                if lo_x <= hi_x:
+                    dx[f] = (min(0.0, sx - lo_x) + max(0.0, sx - hi_x)) / z
+                if lo_y <= hi_y:
+                    dy[f] = (min(0.0, sy - lo_y) + max(0.0, sy - hi_y)) / z
+        k = 8                      # ease in and out over about a quarter second
+        for d, key in ((dx, "x"), (dy, "y")):
+            if not any(d):
+                continue
+            hold = [max(d[max(0, f - k):f + k + 1], key=abs) for f in range(N)]   # reach the shift early, keep it a little after
+            sm = [sum(hold[max(0, f - k):f + k + 1]) / len(hold[max(0, f - k):f + k + 1]) for f in range(N)]
+            for f in range(N):
+                cam[key][f] = round(cam[key][f] + sm[f], 1)
+        return cam
+
+    # a solo cut-in draws only its own character: never over somebody else's line
+    for f0, f1, who in says:
+        if who not in A:
+            continue
+        for b in list(bgs):
+            if b["who"] != who and b["f0"] <= f1 and f0 < b["f1"]:
+                if b["f0"] < f0:
+                    b["f1"] = f0
+                elif b["f1"] > f1 + 1:
+                    b["f0"] = f1 + 1
+                else:
+                    bgs.remove(b)
+    pr.update(A=A, P=P, fx=fx, frames=N, seconds=round(N / FPS, 3), cam=keep_speaker(camera(pr["cam"], W, H), W, H), tm=[round(x, 2) for x in src],
+              ov=ov, bgs=bgs)
     if pr.get("cam_v"):
-        pr["cam_v"] = camera(pr["cam_v"], 1080, 1920)
+        pr["cam_v"] = keep_speaker(camera(pr["cam_v"], 1080, 1920), 1080, 1920)
     cues.sort(key=lambda c: c["t"])
     beats = [{**b, "t0": round(ot(b["t0"]), 3), "t1": round(ot(b["t1"]), 3)} for b in res["beats"]]
     ev = [(round(ot(t), 3), lab) for t, lab in res["events"]]
