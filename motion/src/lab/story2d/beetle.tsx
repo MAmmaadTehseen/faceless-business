@@ -40,10 +40,13 @@ const Beetle: React.FC<{ x: number; y: number; s?: number; f: number; walk?: num
 };
 /** A pulsing hot jet from (x, y) toward `a` degrees. */
 const Jet: React.FC<{ f: number; x: number; y: number; a: number; len: number; on: number; w?: number }> = ({ f, x, y, a, len, on, w = 1 }) => on <= 0 ? null : (
-  <g transform={`translate(${x} ${y}) rotate(${a})`} opacity={Math.min(1, on * 1.4)}>
-    <P d={`M 0 -12 Q ${len * 0.5} ${-70 * w} ${len} ${-120 * w} Q ${len * 1.12} 0 ${len} ${120 * w} Q ${len * 0.5} ${70 * w} 0 12 Z`} c="#FFE9A8" w={9} />
-    <path d={`M 0 -6 Q ${len * 0.5} ${-36 * w} ${len * 0.82} ${-60 * w} Q ${len * 0.9} 0 ${len * 0.82} ${60 * w} Q ${len * 0.5} ${36 * w} 0 6 Z`} fill="#FF8A3C" />
-    {Array.from({ length: 16 }, (_, i) => { const u = ((f * 0.13 + R(1, i)) % 1), yy = (R(2, i) - 0.5) * 240 * w * u; return <circle key={i} cx={len * (0.15 + u)} cy={yy} r={8 + 15 * R(3, i)} fill={i % 2 ? "#FFF6DC" : "#FFC04D"} stroke={INK} strokeWidth={5} opacity={1 - u * 0.6} />; })}
+  <g transform={`translate(${x} ${y}) rotate(${a})`}>
+    {[-1, 0, 1].map((k) => <Line key={k} d={`M 10 ${k * 6} L ${len * (0.55 + 0.2 * on)} ${k * 62 * w}`} w={k ? 8 : 12} c="#FFF6DC" o={0.9 * on} />)}
+    {Array.from({ length: 26 }, (_, i) => {   // hot droplets and steam that swell as they fly, oldest drawn first
+      const u = ((f * 0.075 + (26 - i) / 26) % 1), yy = (R(2, i) - 0.5) * 250 * w * u, r = (10 + 62 * u * (0.6 + 0.6 * R(3, i))) * Math.min(1.25, w);
+      return <circle key={i} cx={30 + len * 1.1 * u} cy={yy - 60 * u * u} r={r * (0.5 + 0.5 * on)} fill={["#FFFFFF", "#FFE9C9", "#FFB05C", "#FFFFFF"][i % 4]} stroke={INK} strokeWidth={5} opacity={on * (1 - u * u * 0.75)} />;
+    })}
+    {Array.from({ length: 12 }, (_, i) => { const u = ((f * 0.16 + R(1, i)) % 1); return <circle key={i} cx={len * 1.3 * u} cy={(R(4, i) - 0.5) * 330 * w * u} r={7 + 6 * R(5, i)} fill="#FF7A2E" stroke={INK} strokeWidth={4} opacity={on * (1 - u * 0.5)} />; })}
   </g>
 );
 const Grass: React.FC<{ y: number; f: number; c?: string }> = ({ y, f, c = "#5C9E3F" }) => (
@@ -62,7 +65,7 @@ const Gulp: Scene = ({ f, n, cue }) => {
   const at = Math.max(16, Math.min(cue("swallows", 0.6) - 6, n - 34)), tx = 880, go = A(f, at, 4), bk = A(f, at + 5, 6), ext = go * (1 - bk), gone = f > at + 11;
   const bx = L(1010, tx, A(f, -6, at + 4)), by = 1150, mx = 360, my = 830, ex = L(mx, tx - 40, ext), ey = L(my, by - 90, ext), gulp = ring(f, at + 13, 18);
   return (
-    <Cam x={L(520, 480, io(f, at, 16))} y={860} z={L(0.94, 1.12, io(f, at - 4, 22))} sy={840} shake={10 * ring(f, at + 11, 10)} f={f}>
+    <Cam x={L(520, 480, io(f, at, 16))} y={860} z={L(0.94, 1.04, io(f, at - 4, 22))} sy={890} shake={10 * ring(f, at + 11, 10)} f={f}>
       <Night id="beN1" f={f} /><Grass y={1150} f={f} />
       <Toad x={340} y={1170} f={f} s={0.96} open={f >= at - 2 && !gone ? 0.75 : 0} lx={gone ? 0 : 0.85} ly={gone ? 0 : 0.7} pupil={gone ? 0.36 : 0.56} bulge={gone ? 0.1 + 0.08 * gulp : 0} sq={0.08 * gulp} />
       {ext > 0 && !gone ? <g><Tube d={`M ${mx} ${my} Q ${(mx + ex) / 2} ${my - 50} ${ex} ${ey}`} c="#FF8FA3" w={46} k={9} /><Dot x={ex} y={ey} r={48} c="#FF8FA3" k={9} /></g> : null}
@@ -103,7 +106,7 @@ const Mix: Scene = ({ f, n, cue }) => {
 const Spray: Scene = ({ f, n }) => {
   const p = Math.max(0, Math.sin(f * 0.95)), on = f > 3 ? 0.55 + 0.45 * p : f / 6;
   return (
-    <Cam x={L(560, 500, io(f, 0, n))} y={860} z={L(1.0, 1.14, io(f, 0, n))} sy={810} shake={7 * p} f={f}>
+    <Cam x={L(590, 560, io(f, 0, n))} y={860} z={L(0.94, 1.04, io(f, 0, n))} sy={810} shake={7 * p} f={f}>
       <Back id="beS" a="#C0392B" b="#7B1E3A" /><Rays x={420} y={900} c="#E35B45" f={f} o={0.7} /><Grass y={1150} f={f} c="#4F7F3A" />
       <Jet f={f} x={474} y={965} a={194 + 4 * Math.sin(f * 0.7)} len={420 + 110 * p} on={on} w={1.15} />
       <Beetle x={760} y={1155} f={f} s={1.75} walk={0} r={6 + 3 * p} pump={p} look={-0.6} />
@@ -136,7 +139,7 @@ const Lab: Scene = ({ f, n, label, cue }) => {
       <g key={k}>
         <Box x={x - 225} y={700} w={450} h={470} r={24} c="#CDEFF5" k={12} o={1} /><rect x={x - 205} y={1070} width={410} height={88} fill="#C9A36B" />
         <Toad x={x} y={1150} f={f + k * 13} s={0.44} c={c} lx={0} ly={g ? 0 : -0.7} open={!g && u > 0.5 ? 0.6 : 0} bulge={g ? 0.12 : 0} />
-        {!g ? <g><Line d={`M ${x + 40} 560 L ${x + 40} ${L(600, 800, u)}`} w={9} /><g transform={`translate(0 ${L(-200, 0, u)})`}><Beetle x={x} y={850} f={f} s={0.5} walk={0.4} /></g></g> : null}
+        {!g ? <g><Line d={`M ${x} -300 L ${x} ${L(600, 800, u)}`} w={9} /><g transform={`translate(0 ${L(-200, 0, u)})`}><Beetle x={x} y={850} f={f} s={0.5} walk={0.4} /></g></g> : null}
         <path d={`M ${x - 190} 740 L ${x - 190} 980 M ${x - 160} 740 L ${x - 160} 860`} stroke="#fff" strokeWidth={14} strokeLinecap="round" opacity={0.8} /><Bang f={f} at={a + 13} x={x} y={960} r={90} />
       </g>
     );
@@ -186,12 +189,13 @@ const OutShot: Scene = ({ f, n }) => {
 const Alive: Scene = ({ f, n, cue }) => {
   const at = Math.min(cue("alive", 0.75), n - 12);
   return (
-    <Cam x={540} y={900} z={L(1.0, 1.12, io(f, 0, n))} sy={800}>
-      <Back id="beA" a="#8FD6F5" b="#D9F3C8" /><Rays x={540} y={760} c="#BDE9F7" f={f} o={0.8} /><Dot x={170} y={560} r={96} c="#FFD23F" k={10} />
+    <Cam x={540} y={930} z={L(1.02, 1.12, io(f, 0, n))} sy={800}>
+      <Back id="beA" a="#8FD6F5" b="#D9F3C8" /><Rays x={540} y={760} c="#BDE9F7" f={f} o={0.8} /><Dot x={190} y={520} r={120} c="#FFD23F" k={10} /><P d="M -300 1180 Q 120 860 520 1060 Q 860 880 1400 1120 L 1400 1400 L -300 1400 Z" c="#A5D989" w={8} />
+      {[[110, 250], [420, 330], [700, 230], [980, 320]].map(([x, h], i) => { const b = 12 * Math.sin(f * 0.1 + i); return <g key={i}><Tube d={`M ${x} 1150 Q ${x} ${1150 - h * 0.5} ${x + b} ${1150 - h}`} c="#4E9A3C" w={16} />{[0, 1, 2, 3, 4].map((k) => <Dot key={k} x={x + b + 46 * Math.cos(k * 1.257 + f * 0.02)} y={1150 - h + 46 * Math.sin(k * 1.257 + f * 0.02)} r={34} c={["#FF7FA5", "#FFFFFF", "#B98AF0", "#FF9F45"][i]} k={7} />)}<Dot x={x + b} y={1150 - h} r={28} c="#FFD23F" k={7} /></g>; })}
       <Grass y={1140} f={f} c="#74B84C" />
-      {[0, 1, 2].map((i) => { const x = L(-60 - i * 330, 860 - i * 330, A(f, -14, n + 4)), j = 60 * Math.abs(Math.sin(Math.max(0, f - at) * 0.35 + i * 0.6)) * (f > at ? 1 : 0); return (
-        <g key={i}><Beetle x={x} y={1150 - j} f={f + i * 5} s={1.12 - i * 0.06} />
-          {Array.from({ length: 7 }, (_, k) => { const u = ((f * 0.07 + k / 7 + i * 0.3) % 1), a = -0.3 - k * 0.42; return <circle key={k} cx={x - 40 + Math.cos(a) * (70 + 140 * u)} cy={1030 + Math.sin(a) * (60 + 150 * u)} r={10 * (1 - u) + 4} fill="#DDF08A" stroke={INK} strokeWidth={4} opacity={(1 - u) * L(1, 0.3, A(f, 10, 30))} />; })}</g>); })}
+      {[0, 1, 2].map((i) => { const x = L(420 - i * 430, 1010 - i * 430, A(f, 0, n)), j = 60 * Math.abs(Math.sin(Math.max(0, f - at) * 0.35 + i * 0.6)) * (f > at ? 1 : 0); return (
+        <g key={i}><Beetle x={x} y={1150 - j} f={f + i * 5} s={1.5 - i * 0.06} />
+          {Array.from({ length: 7 }, (_, k) => { const u = ((f * 0.07 + k / 7 + i * 0.3) % 1), a = -0.3 - k * 0.42; return <circle key={k} cx={x - 40 + Math.cos(a) * (120 + 170 * u)} cy={990 - j + Math.sin(a) * (60 + 150 * u)} r={10 * (1 - u) + 4} fill="#DDF08A" stroke={INK} strokeWidth={4} opacity={(1 - u) * L(1, 0.3, A(f, 10, 30))} />; })}</g>); })}
     </Cam>
   );
 };
