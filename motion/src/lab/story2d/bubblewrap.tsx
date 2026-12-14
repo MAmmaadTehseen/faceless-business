@@ -355,7 +355,7 @@ const Parcels: Scene = ({ f, n }) => (
     {Array.from({ length: 26 }, (_, i) => {   // parcels orbiting on three tilted rings
       const ringI = i % 3, a = (i / 26) * Math.PI * 2 * 3 + f * (0.035 + 0.006 * ringI), rx = 470 + ringI * 60, ry = 150 + ringI * 90, tilt = [-0.35, 0.3, 0.05][ringI];
       const ex = Math.cos(a) * rx, ey = Math.sin(a) * ry, x = 540 + ex * Math.cos(tilt) - ey * Math.sin(tilt), y = 860 + ex * Math.sin(tilt) + ey * Math.cos(tilt), front = Math.sin(a) > -0.15, s = 0.8 + 0.45 * Math.sin(a);
-      return front ? <g key={i} transform={`translate(${x} ${y}) rotate(${8 * Math.sin(f * 0.2 + i)}) scale(${s})`}><Box x={-58} y={-48} w={116} h={96} r={20} c="#D79A55" k={8} /><rect x={-58} y={-48} width={116} height={96} rx={20} fill="url(#bwP11)" opacity={0.85} stroke={INK} strokeWidth={8} /><rect x={-9} y={-48} width={18} height={96} fill="#FFD23F" /></g> : null;
+      return front ? <g key={i} transform={`translate(${x} ${y}) rotate(${8 * Math.sin(f * 0.2 + i)}) scale(${s})`}><Box x={-58} y={-48} w={116} h={96} r={20} c="#D79A55" k={8} /><rect x={-58} y={-48} width={116} height={96} rx={20} fill="url(#bwP11)" opacity={0.35} stroke={INK} strokeWidth={8} /><rect x={-58} y={-48} width={116} height={96} rx={20} fill="none" stroke={INK} strokeWidth={8} /><rect x={-11} y={-44} width={22} height={88} fill="#F3D9A8" /><rect x={18} y={12} width={30} height={22} rx={3} fill="#FFFFFF" /></g> : null;
     })}
   </Cam>
 );
