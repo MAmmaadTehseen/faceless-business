@@ -45,7 +45,7 @@ def voice_lines(ep: dict, series: dict, out: Path) -> int:
     d = out / "voices"
     d.mkdir(parents=True, exist_ok=True)
     for actor, text in lines_of(ep):
-        v = series["cast"][actor]["tts"] if actor in series["cast"] else series.get("narrator", {"voice": "bm_george", "speed": 1.05})
+        v = series["cast"][actor]["tts"] if actor in series["cast"] else series.get("narrator", {"voice": "bm_george", "speed": 1.2})
         pitch = v.get("pitch", 1.0)
         y = _trim(_synth(text, v["voice"], v.get("speed", 1.0) / pitch), SRC)   # slower first: the pitch-up speeds it up again
         sr = 48000

@@ -71,7 +71,7 @@
      "expr": "happy",
      "line": "Come to papa!",
      "dir": "close push dream",
-     "cut": "glory|The sausage. Fresh from Grandpa's plate."
+     "cut": "glory|Fresh from Grandpa's plate."
     },
     {
      "verb": "walk_to",
@@ -136,7 +136,7 @@
      "actor": "sal",
      "to": "right",
      "expr": "angry",
-     "freeze": "GRANDPA SAL|Has blamed the cat since 2009."
+     "freeze": "GRANDPA SAL|Always blames the cat."
     },
     {
      "verb": "react",

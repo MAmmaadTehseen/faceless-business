@@ -136,7 +136,7 @@
      "actor": "waffles",
      "expr": "determined",
      "dur": 0.9,
-     "freeze": "WAFFLES|Good boy. Bad news for Rex."
+     "freeze": "WAFFLES|Bad news for Rex."
     }
    ]
   },

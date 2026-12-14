@@ -110,14 +110,28 @@ def direct(res: dict, S: dict) -> dict:
             ins.setdefault(min(N0 - 1, max(0, f0)), []).append((max(38, int((said(narration(a)[0]) + 0.5) * FPS)), "card", p))
         if a.get("freeze"):
             at = f1 - 2 if a.get("line") else min(f1 - 2, f0 + 14)
-            ins.setdefault(min(N0 - 1, max(0, at)), []).append((max(54, int((said(narration({"freeze": a["freeze"]})[0]) + 0.75) * FPS)), "freeze", p))
+            ins.setdefault(min(N0 - 1, max(0, at)), []).append((max(46, int((said(narration({"freeze": a["freeze"]})[0]) + 0.5) * FPS)), "freeze", p))
         if a.get("cut"):
-            ins.setdefault(min(N0 - 1, f1), []).append((max(66, int((said(narration({"cut": a["cut"]})[0]) + 0.9) * FPS)), "cut", p))
+            ins.setdefault(min(N0 - 1, f1), []).append((max(52, int((said(narration({"cut": a["cut"]})[0]) + 0.6) * FPS)), "cut", p))
         if "hit" in p["k"] and p["hit"]:
             ins.setdefault(min(N0 - 1, int(p["hit"] * FPS) + 1), []).append((6, "hit", p))
         if "slow" in p["k"] and not a.get("line"):
             for f in range(f0, min(N0, f1, f0 + 34)):   # a taste of slow motion, then back to speed
                 rate[f] = 0.6
+    # pace (owner 2026-12-14 "fix the slow parts"): nobody waits for a walk. Errands scurry, a daze is short; acting,
+    # speech and directed slow motion keep their own time
+    FAST = {"walk_to": 1.8, "hide": 2.2, "wear": 2.0, "grab": 1.9, "place": 1.8, "chase": 1.45, "jump": 1.3, "slip": 1.9, "eat": 1.2, "toggle": 1.2}
+    quick = [0.0] * N0
+    for p in plan:
+        v, f0, f1 = p["a"]["verb"], int(p["t0"] * FPS), min(N0, int(p["t1"] * FPS))
+        if v == "react" and p["a"].get("expr") == "sleepy" and not p["a"].get("line"):
+            continue               # a sleeper in the background never holds the others back
+        for f in range(f0, f1):
+            x = 1.0 if "slow" in p["k"] or (v == "slip" and f < f0 + 30) else FAST.get(v, 1.0)   # the fall itself plays in full
+            quick[f] = min(quick[f] or x, x)
+    for f in range(N0):
+        if rate[f] == 1.0 and quick[f] > 1.0:
+            rate[f] = quick[f]
     says0 = [(x["f0"], x["f1"]) for x in pr["fx"] if x["k"] == "say"]
     for f0, f1 in says0:           # speech always runs at normal speed and is never interrupted
         for f in range(max(0, f0), min(N0, f1 + 1)):
@@ -209,6 +223,13 @@ def direct(res: dict, S: dict) -> dict:
                 cue(f0 / FPS, "stab")
             if bg == "chill":
                 cue(f0 / FPS, "dun_dun")
+        if not kind and who in A and a["verb"] in ("walk_to", "chase", "hide", "wear", "grab") and f1 - f0 > 40:
+            # a long errand gets a cut: the chased one's face first, otherwise the walker on the way
+            chase = a["verb"] == "chase"
+            lead = a["target"] if chase else who
+            c0, c1 = (f0, f0 + int((f1 - f0) * 0.45)) if chase else (f0 + (f1 - f0) // 2, f1)
+            if all(60 < A[lead]["x"][f] < W - 60 for f in range(c0, min(N, c1))):
+                shots.append({"f0": c0, "f1": c1, "type": "medium", "who": lead, "near": None, "k": set(), "solo": False})
         if "bars" in k:
             ov.append({"k": "bars", "f0": f0, "f1": f1})
         if "hush" in k:            # the music stops for an awkward beat
@@ -240,7 +261,7 @@ def direct(res: dict, S: dict) -> dict:
             bgs.append({"f0": f0, "f1": f1, "k": "burst", "c": "#FFC93C" if sum(map(ord, name)) % 2 else "#2EC4B6", "who": p["who"]})
             shots.append({"f0": f0, "f1": f1, "type": "name", "who": p["who"], "near": None, "k": {"push"}, "solo": True})
             cue(f0 / FPS, "record_scratch")
-            vo(f0 / FPS + 0.5, narration({"freeze": p["a"]["freeze"]})[0])
+            vo(f0 / FPS + 0.3, narration({"freeze": p["a"]["freeze"]})[0])
             mutes.append([f0 / FPS, f1 / FPS])
         elif kind == "cut":
             scene, _, cap = p["a"]["cut"].partition("|")
@@ -249,7 +270,7 @@ def direct(res: dict, S: dict) -> dict:
             for dt, s in {"monster": [(0.15, "dun_dun"), (0.9, "crash")], "brain": [(0.2, "pop"), (0.6, "snore")], "glory": [(0.15, "twinkle"), (1.1, "twinkle")],
                           "hats": [(0.2, "ding"), (0.85, "boing")], "album": [(0.2, "click"), (0.65, "click"), (1.1, "click")]}[scene]:
                 cue(f0 / FPS + dt, s)
-            vo(f0 / FPS + 0.45, cap.strip())
+            vo(f0 / FPS + 0.3, cap.strip())
             mutes.append([f0 / FPS, f1 / FPS])
     last = next((p for p in reversed(plan) if p["who"] in A), None)
     if last:
