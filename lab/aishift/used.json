@@ -2,21 +2,25 @@
  "topics": [
   "Claude is now on Apple Watch, on all plans",
   "Claude Science moves into the Claude app, standalone app closes",
-  "Dots, ChatGPT's proactive assistant, now for Plus users worldwide"
+  "Dots, ChatGPT's proactive assistant, now for Plus users worldwide",
+  "Claude's new Explore page helps you find coworkers' artifacts"
  ],
  "keywords": [
   "WATCH",
   "SCIENCE",
-  "DOTS"
+  "DOTS",
+  "EXPLORE"
  ],
  "slugs": [
   "claude-apple-watch",
   "claude-science-in-claude",
-  "chatgpt-dots-plus-worldwide"
+  "chatgpt-dots-plus-worldwide",
+  "claude-explore-beta"
  ],
  "items": [
   "20684910d5c0077a",
   "f25beaaeba0e1910",
-  "472e764eb88a464d"
+  "472e764eb88a464d",
+  "9313f2748198406c"
  ]
 }
