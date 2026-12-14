@@ -352,7 +352,12 @@
  },
  "facts": [
   {
-   "claim": "As of 2026, the UCAR Center for Science Education says a small cumulus cloud weighs about 550 US tons, which is about 500 tonnes (500,000 kilograms).",
+   "claim": "As of 2026, the UCAR Center for Science Education page for kids says a small cumulus cloud weighs about 550 tons (these are US tons).",
+   "source_name": "UCAR Center for Science Education",
+   "source_url": "https://scied.ucar.edu/kids/clouds-raindrops/cloud-questions"
+  },
+  {
+   "claim": "Unit conversion of that figure: 550 US tons is about 500 tonnes, which is 500,000 kilograms.",
    "source_name": "UCAR Center for Science Education",
    "source_url": "https://scied.ucar.edu/kids/clouds-raindrops/cloud-questions"
   },
