@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Owner/agent helper: N AI Shift Daily samples in a row. Keys are read from the main checkout's .env into this
+# Owner/agent helper: N AI Shift Today samples in a row. Keys are read from the main checkout's .env into this
 # process only (never printed). Usage: lab/aishift/run_samples.sh <id-prefix> [N] [extra daily.py args]
 cd "$(dirname "$0")/../.." || exit 1
 ENVF="${FACELESS_ENV:-$HOME/Documents/faceless-business/.env}"

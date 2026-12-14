@@ -1,4 +1,4 @@
-# Belief system: AI Shift Daily
+# Belief system: AI Shift Today
 
 ## Who the narrator is
 - A calm, practical friend who reads the release notes so you don't have to: what changed, who it is for, how to try it. Never a hype account.

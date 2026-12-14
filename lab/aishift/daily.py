@@ -1,4 +1,4 @@
-"""lab/aishift/daily.py: one AI Shift Daily Short (YouTube version + Instagram "comment KEYWORD" version).
+"""lab/aishift/daily.py: one AI Shift Today Short (YouTube version + Instagram "comment KEYWORD" version).
 
   python lab/aishift/daily.py --id <id> [--max-usd 0.60] [--url <official page>] [--no-poll] [--evergreen]
 
@@ -268,7 +268,7 @@ def pick(cli, items: list[dict], used: dict) -> list[dict]:
     lines = [f"{i}. [{it.get('org')}, {it.get('published') or 'undated'}] {it['title']} :: {(it.get('summary') or '')[:300]}"
              for i, it in enumerate(items, 1)]
     got = DX.step_fb(cli, "topic", (
-        "You choose today's 25-second Short for AI Shift Daily, a channel that tells everyday users of ChatGPT, Claude and "
+        "You choose today's 25-second Short for AI Shift Today, a channel that tells everyday users of ChatGPT, Claude and "
         "Gemini what just changed and how to use it. Candidates (from the companies' own pages):\n" + "\n".join(lines) +
         "\n\nPick up to 3, best first: a change an ordinary user (student, office worker, small business, developer at most "
         "for one pick) can try or will notice, explained from the official page alone. Skip corporate news, partnerships, "

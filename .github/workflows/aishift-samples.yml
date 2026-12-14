@@ -1,5 +1,5 @@
 name: aishift-samples
-# AI Shift Daily samples (2026-12-11) on the acting-scenes engine: official page -> verbatim-quoted facts (code-checked)
+# AI Shift Today samples (2026-12-11) on the acting-scenes engine: official page -> verbatim-quoted facts (code-checked)
 # -> two fact checks -> beats -> acting plan (cartoon cast acts every sentence) -> render -> checks -> Opus judge (>= 75)
 # -> Instagram copy ("Comment KEYWORD for the link"). NEVER posts, never writes the database, never pushes.
 # Runs only on branch claude/aishift-acting, only when the head commit message contains "[samples]".

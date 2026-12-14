@@ -1,4 +1,4 @@
-# Long videos for AI Shift Daily and the cartoon channel (plan, 2026-12-11)
+# Long videos for AI Shift Today and the cartoon channel (plan, 2026-12-11)
 
 Status: plan only. Nothing is built for long videos yet and nothing goes live without the owner's go.
 
@@ -13,7 +13,7 @@ kept) is for footage we did NOT render ourselves: transcribe -> pick segments ->
 vertical -> animated captions. It is built as an interactive Claude Code skill (Claude scores the segments, a human
 approves them). Test result on a GitHub runner: see "claude-shorts test" below.
 
-## AI Shift Daily: weekly roundup
+## AI Shift Today: weekly roundup
 - Length: 6-8 minutes, 16:9, once a week (Sunday), on top of the Short every 2 days.
 - Structure:
   1. Cold open (15 s): the week's biggest change, acted out (someone trying it on a laptop/phone).

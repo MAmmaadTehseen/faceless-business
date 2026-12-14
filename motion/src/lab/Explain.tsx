@@ -372,7 +372,7 @@ const LowerScene: React.FC<{ p: ExplainProps; f: number }> = ({ p, f }) => {
       </g>
     );
   }
-  if (t.bg === "circuit") {   // AI Shift Daily: a signal line with packets running along it, over a soft floor glow
+  if (t.bg === "circuit") {   // AI Shift Today: a signal line with packets running along it, over a soft floor glow
     const pts: string[] = [];
     for (let x = 0; x <= 1080; x += 20) pts.push(`${x},${1700 + 46 * Math.sin(x / 90 + f / 14) * Math.sin(x / 420 + f / 70)}`);
     return (
@@ -461,7 +461,7 @@ const Backdrop: React.FC<{ p: ExplainProps; f: number }> = ({ p, f }) => {
     }
     return <g>{st}</g>;
   }
-  if (t.bg === "circuit") {   // AI Shift Daily: dark graphite, a circuit-trace grid with pulses travelling on it
+  if (t.bg === "circuit") {   // AI Shift Today: dark graphite, a circuit-trace grid with pulses travelling on it
     const tr = [];
     for (let i = 0; i < 9; i++) {
       const y = 140 + i * 210, x0 = (i * 173) % 400, x1 = 680 + ((i * 97) % 360), yy = y + (i % 2 ? 90 : -90);

@@ -1,4 +1,4 @@
-"""lab/aishift/sources.py: the AI Shift Daily source watcher (official pages only).
+"""lab/aishift/sources.py: the AI Shift Today source watcher (official pages only).
 
   python lab/aishift/sources.py poll            # poll every feed that is due, print new items
   python lab/aishift/sources.py top [N]         # best N candidate items (scored), no network

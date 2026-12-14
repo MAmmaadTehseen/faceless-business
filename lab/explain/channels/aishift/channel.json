@@ -1,8 +1,8 @@
 {
   "key": "aishift",
-  "name": "AI Shift Daily",
-  "handle": "aishiftdaily",
-  "instagram_handle": "aishift.daily",
+  "name": "AI Shift Today",
+  "handle": "aishifttoday",
+  "instagram_handle": "aishift.today",
   "format": "lab_shorts",
   "tagline": "What just changed in AI tools, and how to use it, from the official source.",
   "niche_keywords": [
@@ -50,7 +50,7 @@
   "synthetic_media": false,
   "category_id": "28",
   "primary_sources_only": true,
-  "youtube_url": "https://www.youtube.com/@aishiftdaily",
+  "youtube_url": "https://www.youtube.com/@aishifttoday",
   "description_footer": "Independent channel, not affiliated with any AI company. Facts come only from the companies' own pages (linked). Narration is AI-generated.",
   "length": {
     "words": [

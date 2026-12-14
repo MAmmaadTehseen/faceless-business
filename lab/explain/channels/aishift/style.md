@@ -1,4 +1,4 @@
-# Voice and style: AI Shift Daily
+# Voice and style: AI Shift Today
 
 ## Rhythm
 - Plain, quick, friendly. Short sentences of 6-14 words. One idea per sentence.

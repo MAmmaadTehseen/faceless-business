@@ -1,4 +1,4 @@
-"""Offline tests for the AI Shift Daily watcher + engine rules (no network, no model calls).
+"""Offline tests for the AI Shift Today watcher + engine rules (no network, no model calls).
 
   .venv/bin/python -m pytest -q lab/aishift/test_aishift.py
 """
@@ -140,7 +140,7 @@ def test_pick_rules():
 
 
 def beats_fixture():
-    return {"id": "aishift-test", "channel": "aishift", "channel_name": "AI Shift Daily", "hook_title": "Claude on your wrist?",
+    return {"id": "aishift-test", "channel": "aishift", "channel_name": "AI Shift Today", "hook_title": "Claude on your wrist?",
             "title": "Claude on Apple Watch: what it does", "description": "x", "hashtags": ["#shorts"], "quran": None,
             "sources": [{"name": "Anthropic: watch", "url": URL, "publisher": "Anthropic, 1 Dec 2026"}],
             "icons": {"watch": {"shapes": [{"t": "circle", "cx": 100, "cy": 100, "r": 80, "fill": "#FFFFFF"}]}},
