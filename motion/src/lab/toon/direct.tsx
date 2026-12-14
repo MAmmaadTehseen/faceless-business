@@ -4,6 +4,7 @@
 // Everything is in view pixels; `pt` gives a character's head on screen (x, y, head radius).
 import React from "react";
 import { FONT } from "../kit";
+import { Cutaway } from "./cutaway";
 import { tone } from "./rigs_family";
 
 export type Bg = { f0: number; f1: number; k: string; c: string; who: string };
@@ -111,7 +112,7 @@ export const Backdrop: React.FC<VP & { bg: Bg }> = ({ VW, VH, f, pt, bg }) => {
 export const Overlay: React.FC<VP & { ov: Ov }> = ({ VW, VH, f, ink, pt, ov }) => {
   if (f < ov.f0 || f >= ov.f1) return null;
   const t = f - ov.f0, n = ov.f1 - ov.f0, tall = VH > VW, M = Math.min(VW, VH);
-  const h = ov.who ? pt(ov.who) : null;
+  const h = ov.who && ov.k !== "cut" ? pt(ov.who) : null;
   switch (ov.k) {
     case "flash":
       return <rect width={VW} height={VH} fill="#FFFFFF" opacity={[1, 0.75, 0.4, 0.15][t] ?? 0} />;
@@ -123,9 +124,9 @@ export const Overlay: React.FC<VP & { ov: Ov }> = ({ VW, VH, f, ink, pt, ov }) =
       );
     case "word": {
       const text = ov.text ?? "", s = t < 8 ? outBack(t / 7) : 1 + 0.02 * Math.sin(t * 0.9), fade = c01((n - t) / 5);
-      const size = Math.min(M * 0.15, (VW * 0.72) / (text.length * 0.66)), w = text.length * size * 0.5 + size * 0.9, hh = size * 1.25;
+      const size = Math.min(M * 0.12, (VW * 0.62) / (text.length * 0.66)), w = text.length * size * 0.5 + size * 0.9, hh = size * 1.25;
       const x = Math.max(w, Math.min(VW - w, (h?.x ?? VW / 2) + (h && h.x > VW / 2 ? -1 : 1) * (h?.r ?? 0) * 1.3));
-      const y = Math.max(hh * 1.1, Math.min(VH * 0.7, (h?.y ?? VH / 2) - (h?.r ?? 0) * 1.5));
+      const y = Math.max(hh * 1.1 + (tall ? VH * 0.12 : 0), Math.min(VH * 0.62, (h?.y ?? VH / 2) - (h?.r ?? 0) * 1.4 - hh));   // above the head: never over the gag
       return (
         <g transform={`translate(${x} ${y}) rotate(${-9 + (t < 10 ? Math.sin(t * 2.2) * 4 : 0)}) scale(${Math.max(0.01, s)})`} opacity={fade}>
           <path d={spiky(8, 12, w, hh, 13, 0.7, text.length)} fill={ink} />
@@ -180,12 +181,14 @@ export const Overlay: React.FC<VP & { ov: Ov }> = ({ VW, VH, f, ink, pt, ov }) =
         </g>
       );
     }
+    case "cut":
+      return <Cutaway scene={ov.who ?? ""} caption={ov.text ?? ""} t={t} n={n} VW={VW} VH={VH} ink={ink} />;
     case "bars": {
       const u = Math.min(c01(t / 6), c01((n - t) / 5)), b = VH * (tall ? 0.13 : 0.115) * u;
       return <g fill="#0E0C12"><rect width={VW} height={b} /><rect y={VH - b} width={VW} height={b} /></g>;
     }
     case "iris": {   // closes on the last joke, waits, shuts
-      const p = h ?? { x: VW / 2, y: VH / 2, r: 150 }, far = Math.hypot(VW, VH), hold = p.r * 1.75;
+      const p = h ?? { x: VW / 2, y: VH / 2, r: 150 }, far = Math.hypot(VW, VH), hold = p.r * 2.2;
       const r = t < 14 ? hold + (far - hold) * Math.pow(1 - t / 14, 2) : t < 30 ? hold * (1 + 0.03 * Math.sin(t * 0.8)) : hold * c01(1 - (t - 30) / 6);
       return <path fillRule="evenodd" fill="#0E0C12" d={`M 0 0 H ${VW} V ${VH} H 0 Z M ${p.x - r} ${p.y} a ${r} ${r} 0 1 0 ${r * 2} 0 a ${r} ${r} 0 1 0 ${-r * 2} 0 Z`} />;
     }

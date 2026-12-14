@@ -80,7 +80,8 @@
      "actor": "zoe",
      "prop": "vacuum",
      "dir": "prop close crash red",
-     "word": "VROOOM!"
+     "word": "VROOOM!",
+     "cut": "monster|What the pets see."
     },
     {
      "verb": "walk_to",
@@ -166,7 +167,8 @@
      "expr": "shocked",
      "dur": 1.1,
      "dir": "eyes crash burst hush",
-     "freeze": "BISCUIT|Has one brain cell. It is asleep."
+     "freeze": "BISCUIT|Has one brain cell.",
+     "cut": "brain|It is asleep."
     }
    ]
   },

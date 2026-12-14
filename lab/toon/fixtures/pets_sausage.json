@@ -70,7 +70,8 @@
      "actor": "biscuit",
      "expr": "happy",
      "line": "Come to papa!",
-     "dir": "close push dream"
+     "dir": "close push dream",
+     "cut": "glory|The sausage. Fresh from Grandpa's plate."
     },
     {
      "verb": "walk_to",
@@ -143,7 +144,8 @@
      "expr": "angry",
      "line": "Pepper! Bad cat!",
      "pose": "point",
-     "dir": "close tilt red"
+     "dir": "close tilt red",
+     "cut": "album|He keeps records."
     },
     {
      "verb": "react",
@@ -170,6 +172,14 @@
      "expr": "sad",
      "line": "Nobody ever believes the cat.",
      "dir": "close pull spot"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "sal",
+     "to": "off_right",
+     "gait": "run",
+     "expr": "angry",
+     "together": true
     }
    ]
   },

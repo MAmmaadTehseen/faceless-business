@@ -62,14 +62,15 @@
      "expr": "smug",
      "line": "Ha! Mine now!",
      "pose": "celebrate",
-     "dir": "close crash burst"
+     "dir": "close crash burst",
+     "cut": "hats|He has a problem."
     },
     {
      "verb": "react",
      "actor": "mia",
      "expr": "sad",
      "line": "Hey! Give it back!",
-     "dir": "close push"
+     "dir": "close push spot"
     },
     {
      "verb": "react",
@@ -147,14 +148,14 @@
      "actor": "waffles",
      "expr": "determined",
      "dur": 1.0,
-     "dir": "eyes push bars hush"
+     "dir": "eyes push bars hush red"
     },
     {
      "verb": "react",
      "actor": "rex",
      "expr": "scared",
      "dur": 0.9,
-     "dir": "eyes push bars hush"
+     "dir": "eyes push bars hush chill"
     },
     {
      "verb": "react",
@@ -240,7 +241,7 @@
      "actor": "mia",
      "expr": "happy",
      "line": "It looks better on you!",
-     "dir": "close push"
+     "dir": "close push burst"
     },
     {
      "verb": "react",

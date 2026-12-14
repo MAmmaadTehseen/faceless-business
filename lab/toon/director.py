@@ -12,12 +12,16 @@ An action may carry directions; without them the defaults below apply:
   "word":   a comic word at the moment of impact ("YOINK!")
   "card":   a time card shown before the action ("3 SECONDS LATER")
   "freeze": "NAME|one funny line" - freeze frame that introduces the character
+  "cut":    "scene|caption" - B-roll after the action: a drawn cutaway (SCENES) the narrator reads out
+The narrator also reads the name cards and the time cards.
 """
 from __future__ import annotations
 
 import math
 
 FPS = 30
+NARRATOR = "narrator"
+SCENES = {"monster", "brain", "hats", "album", "glory"}   # motion/src/lab/toon/cutaway.tsx
 SHOTS = {"eyes", "close", "medium", "two", "wide", "follow"}
 MOVES = {"push", "pull", "crash", "whip", "tilt"}
 BGS = {"burst", "red", "chill", "spot", "dream", "speed"}
@@ -36,8 +40,21 @@ def check(a: dict) -> str | None:
             return f"{k} must be a text of 1-28 characters"
     if "freeze" in a and (not isinstance(a["freeze"], str) or len(a["freeze"]) > 60):
         return 'freeze must look like "NAME|one funny line" (60 characters at most)'
+    if "cut" in a and (str(a["cut"]).partition("|")[0] not in SCENES or not 0 < len(str(a["cut"]).partition("|")[2]) <= 60):
+        return f'cut must look like "scene|caption" with a scene from {sorted(SCENES)}'
     bad = [t for t in str(a.get("dir", "")).split() if t not in TOKENS]
     return f"unknown direction {bad}; use {sorted(TOKENS)}" if bad else None
+
+
+def narration(a: dict) -> list[str]:
+    """what the narrator says for this action, in order"""
+    out = [a["card"].strip(". ").capitalize() + "."] if a.get("card") else []
+    if a.get("freeze"):
+        name, _, tag = a["freeze"].partition("|")
+        out.append(f"{name.strip().title()}. {tag.strip()}")
+    if a.get("cut"):
+        out.append(a["cut"].partition("|")[2].strip())
+    return out
 
 
 def _auto(a: dict, n: int) -> str:
@@ -64,6 +81,8 @@ def direct(res: dict, S: dict) -> dict:
     acts = res.pop("acts")
     cast = {c["id"]: c for c in pr["cast"]}
     W, H = pr["width"], pr["height"]
+    import engine
+    said = lambda text: engine.line_seconds(NARRATOR, text)   # noqa: E731
     plan, n_line, n_slip = [], 0, 0
     for a, t0, t1 in acts:
         a = dict(a)
@@ -88,14 +107,16 @@ def direct(res: dict, S: dict) -> dict:
     for p in plan:
         a, f0, f1 = p["a"], int(p["t0"] * FPS), int(p["t1"] * FPS)
         if a.get("card"):
-            ins.setdefault(min(N0 - 1, max(0, f0)), []).append((38, "card", p))
+            ins.setdefault(min(N0 - 1, max(0, f0)), []).append((max(38, int((said(narration(a)[0]) + 0.5) * FPS)), "card", p))
         if a.get("freeze"):
             at = f1 - 2 if a.get("line") else min(f1 - 2, f0 + 14)
-            ins.setdefault(min(N0 - 1, max(0, at)), []).append((54, "freeze", p))
+            ins.setdefault(min(N0 - 1, max(0, at)), []).append((max(54, int((said(narration({"freeze": a["freeze"]})[0]) + 0.75) * FPS)), "freeze", p))
+        if a.get("cut"):
+            ins.setdefault(min(N0 - 1, f1), []).append((max(66, int((said(narration({"cut": a["cut"]})[0]) + 0.9) * FPS)), "cut", p))
         if "hit" in p["k"] and p["hit"]:
             ins.setdefault(min(N0 - 1, int(p["hit"] * FPS) + 1), []).append((6, "hit", p))
         if "slow" in p["k"] and not a.get("line"):
-            for f in range(f0, min(N0, f1)):
+            for f in range(f0, min(N0, f1, f0 + 34)):   # a taste of slow motion, then back to speed
                 rate[f] = 0.6
     says0 = [(x["f0"], x["f1"]) for x in pr["fx"] if x["k"] == "say"]
     for f0, f1 in says0:           # speech always runs at normal speed and is never interrupted
@@ -158,9 +179,12 @@ def direct(res: dict, S: dict) -> dict:
     shots: list[dict] = []
     mutes: list[list[float]] = []
     cue = lambda t, k, **kw: cues.append({"t": round(max(0.0, t), 3), "kind": k, **kw})   # noqa: E731
+    vo = lambda t, text: cue(t, "say", actor=NARRATOR, line=text, dur=said(text))   # noqa: E731
     for p in plan:
         a, k, who = p["a"], p["k"], p["who"]
         f0, f1 = out(p["t0"] * FPS), out(p["t1"] * FPS)
+        if "slow" in k:
+            f1 = min(f1, f0 + 58)
         sp = next((x for x in says if x[2] == who and f0 - 2 <= x[0] <= f1), None) if a.get("line") else None
         if sp:
             f1 = max(sp[1] + 4, f1)
@@ -207,6 +231,7 @@ def direct(res: dict, S: dict) -> dict:
             ov.append({"k": "card", "f0": f0, "f1": f1, "text": p["a"]["card"]})
             cue(f0 / FPS, "whoosh")
             cue(f0 / FPS + 0.3, "ding")
+            vo(f0 / FPS + 0.25, narration({"card": p["a"]["card"]})[0])
             mutes.append([f0 / FPS, f1 / FPS])
         elif kind == "freeze":
             name, _, tag = p["a"]["freeze"].partition("|")
@@ -215,6 +240,16 @@ def direct(res: dict, S: dict) -> dict:
             bgs.append({"f0": f0, "f1": f1, "k": "burst", "c": "#FFC93C" if sum(map(ord, name)) % 2 else "#2EC4B6", "who": p["who"]})
             shots.append({"f0": f0, "f1": f1, "type": "name", "who": p["who"], "near": None, "k": {"push"}, "solo": True})
             cue(f0 / FPS, "record_scratch")
+            vo(f0 / FPS + 0.5, narration({"freeze": p["a"]["freeze"]})[0])
+            mutes.append([f0 / FPS, f1 / FPS])
+        elif kind == "cut":
+            scene, _, cap = p["a"]["cut"].partition("|")
+            ov.append({"k": "cut", "f0": f0, "f1": f1, "text": cap.strip(), "who": scene})
+            cue(f0 / FPS, "whoosh")
+            for dt, s in {"monster": [(0.15, "dun_dun"), (0.9, "crash")], "brain": [(0.2, "pop"), (0.6, "snore")], "glory": [(0.15, "twinkle"), (1.1, "twinkle")],
+                          "hats": [(0.2, "ding"), (0.85, "boing")], "album": [(0.2, "click"), (0.65, "click"), (1.1, "click")]}[scene]:
+                cue(f0 / FPS + dt, s)
+            vo(f0 / FPS + 0.45, cap.strip())
             mutes.append([f0 / FPS, f1 / FPS])
     last = next((p for p in reversed(plan) if p["who"] in A), None)
     if last:
@@ -255,6 +290,8 @@ def direct(res: dict, S: dict) -> dict:
                 z, cx, cy = full, x + fc * 0.45 * R, y + (0.15 * R if tall else 0.55 * R)
                 if sh["type"] == "eyes":
                     z, cy = full * 1.75, y
+                elif sh["type"] == "medium" and cast.get(sh["who"], {}).get("rig") in ("dog", "cat"):   # the whole animal, centred
+                    z, cx, cy = full * (0.6 if tall else 0.74), x - fc * 1.5 * R, y + 1.0 * R
                 elif sh["type"] == "medium":
                     z, cy = full * 0.56, y + (1.2 if tall else 1.7) * R
                 elif sh["type"] == "name":

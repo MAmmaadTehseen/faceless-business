@@ -65,7 +65,7 @@ VERBS = {
     "camera_zoom": (["target"], ["amount"], "camera eases onto a character/prop (amount 1.0-2.2) or 'wide'"),
     "pause": ([], [], "a comic pause (dur 0.3-2.5 s)"),
 }
-COMMON = ["verb", "expr", "together", "dur", "what", "dir", "word", "card", "freeze"]   # the last four: director.py
+COMMON = ["verb", "expr", "together", "dur", "what", "dir", "word", "card", "freeze", "cut"]   # the last five: director.py
 VISIBLE = {"walk_to", "fly_to", "jump", "slip", "grab", "throw", "place", "wear", "eat", "chase", "hide", "react", "prop_break", "toggle"}
 
 MIN_BEATS, MAX_BEATS = 6, 10
@@ -2068,12 +2068,13 @@ def compile_episode(ep: dict, S: dict) -> dict:
         hx, hy = c["overhead"] if pose in ("hold", "celebrate", "jump") and c["rig"] not in ("dog", "cat") else c["hand"]
         return tr["x"][f] + fc * hx * tr["sx"][f], tr["y"][f] + hy * tr["sy"][f] + Pd["h"] / 2
 
+    sim_ids = list(sim.actors)   # same order as props.cast
     lifted: dict[str, list] = {}
     for a in A:
         A[a]["carry"] = [0] * N
         A[a]["bald"] = [0] * N   # 1 = wears a bald cap: the 3D rig drops its hair (a cap drawn over hair read as a lump)
     for p in order:
-        tr = {k: [] for k in ("x", "y", "r", "s", "st", "front")}
+        tr = {k: [] for k in ("x", "y", "r", "s", "st", "front", "own")}
         Pd = S["props"][p]
         for f in range(N):
             t = f / FPS
@@ -2148,6 +2149,7 @@ def compile_episode(ep: dict, S: dict) -> dict:
                         if math.hypot(x - bx, y - by_) < 150:
                             front = 1
             tr["front"].append(front)
+            tr["own"].append(sim_ids.index(anc[1]) if anc[0] in ("held", "worn") and anc[1] in sim_ids else -1)
         P[p] = tr
     fx = list(sim.fx)
     for p, rows in lifted.items():

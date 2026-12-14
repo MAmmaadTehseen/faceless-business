@@ -247,7 +247,7 @@ export const Fx: React.FC<{ fx: FxItem; f: number; at: ActorAt; ink: string; pro
       return (
         <g opacity={fade}>
           {[-1, 1].map((s) => [0, 1, 2, 3, 4].map((i) => {
-            const k = ((f - fx.f0) * 0.06 + i / 5) % 1, x = A.hx + s * A.h * (0.1 + 0.34 * k), y = A.hy - A.h * 0.02 - A.h * 0.3 * k + A.h * 0.75 * k * k;
+            const k = ((f - fx.f0) * 0.06 + i / 5) % 1, x = A.hx + s * A.h * (0.1 + 0.34 * k), y = A.hy + A.h * 0.02 - A.h * 0.16 * k + A.h * 0.6 * k * k;
             return <ellipse key={`${s}${i}`} cx={x} cy={y} rx={8 * (1 - k * 0.4)} ry={12 * (1 - k * 0.4)} fill="#8FD3F4" stroke={ink} strokeWidth={2.5} transform={`rotate(${s * 35 * (1 - k)} ${x} ${y})`} />;
           }))}
         </g>

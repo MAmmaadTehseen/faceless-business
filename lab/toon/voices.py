@@ -13,6 +13,7 @@ from pathlib import Path
 
 import numpy as np
 
+import director
 import engine
 
 SRC = 24000
@@ -34,7 +35,9 @@ def _trim(y: np.ndarray, sr: int) -> np.ndarray:
 
 
 def lines_of(ep: dict) -> list[tuple[str, str]]:
-    return [(a["actor"], a["line"]) for b in ep.get("beats", []) for a in b.get("actions", []) if a.get("line") and a.get("actor")]
+    acts = [a for b in ep.get("beats", []) for a in b.get("actions", [])]
+    return ([(a["actor"], a["line"]) for a in acts if a.get("line") and a.get("actor")]
+            + [(director.NARRATOR, t) for a in acts for t in director.narration(a)])
 
 
 def voice_lines(ep: dict, series: dict, out: Path) -> int:
@@ -42,7 +45,7 @@ def voice_lines(ep: dict, series: dict, out: Path) -> int:
     d = out / "voices"
     d.mkdir(parents=True, exist_ok=True)
     for actor, text in lines_of(ep):
-        v = series["cast"][actor]["tts"]
+        v = series["cast"][actor]["tts"] if actor in series["cast"] else series.get("narrator", {"voice": "bm_george", "speed": 1.05})
         pitch = v.get("pitch", 1.0)
         y = _trim(_synth(text, v["voice"], v.get("speed", 1.0) / pitch), SRC)   # slower first: the pitch-up speeds it up again
         sr = 48000

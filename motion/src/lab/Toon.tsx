@@ -79,8 +79,8 @@ export const Toon: React.FC<ToonProps> = (p) => {
   };
   const bg = (p.bgs ?? []).filter((b) => b.f0 <= f && f < b.f1).slice(-1)[0];   // a solo cut-in: only this character is drawn
   const soloNear = (id: string) => {
-    const c = castBy[bg!.who], q = p.P[id];
-    return id === bg!.who || (c && Math.hypot(q.x[f] - p.A[c.id].x[f], q.y[f] - p.A[c.id].y[f] + c.h * 0.6) < c.h * 0.75 && !!q.front[f]);
+    const own = p.P[id].own?.[f] ?? -1;   // only what this character holds or wears (a rival's beanie floated beside name cards)
+    return id === bg!.who || (own >= 0 && p.cast[own]?.id === bg!.who);
   };
   const spin = `translate(${VW / 2} ${VH / 2}) rotate(${cr}) scale(${cz}) translate(${-cx} ${-cy})`;
 
