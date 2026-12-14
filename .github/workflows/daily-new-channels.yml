@@ -174,7 +174,9 @@ jobs:
           fi
       - name: Fetch the finished Short of the earlier run
         if: env.SKIP != '1' && inputs.post_from != ''
-        run: gh run download "$POST_FROM" -n "new-$CH-$POST_FROM" -D lab-src/lab
+        run: |
+          gh run download "$POST_FROM" -n "new-$CH-$POST_FROM" -D "$RUNNER_TEMP/prev"
+          cp -rf "$RUNNER_TEMP/prev/." lab-src/lab/
       - name: Keep outputs
         if: always() && env.MAKE == '1'
         uses: actions/upload-artifact@v4
