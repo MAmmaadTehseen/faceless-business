@@ -64,15 +64,19 @@ def hold_on() -> bool:
         return False
 
 
-def cmd_env(style: str) -> int:
-    if not hold_on():
+def cmd_env(style: str, free: bool = False) -> int:
+    """free: a free retry (scripts/lab_retry.py) uses the same free routes but posts a passing Short as usual. Real hold
+    mode always wins, so nothing is posted while it is on."""
+    hold = hold_on()
+    if not hold and not free:
         print("hold mode off: normal routes, normal posting")
         return 0
-    lines = ["LAB_HOLD=1"]
+    lines = ["LAB_HOLD=1"] if hold else ["LAB_FREE=1"]
     lines += [f"LAB_STEP_{step.upper()}={spec}" for step, spec in ROUTES[style].items()]
     lines += [f"LAB_STEP_MAX_TOKENS_{step.upper()}={n}" for step, n in MAX_TOKENS.items()]
     lines += [f"LAB_STEP_RETRIES_{step.upper()}={n}" for step, n in RETRIES.items()]
-    print("::notice::HOLD MODE: free models for the paid steps; a Short that passes is held for owner review, not posted")
+    print("::notice::HOLD MODE: free models for the paid steps; a Short that passes is held for owner review, not posted"
+          if hold else "::notice::FREE RETRY: free models for the paid steps; a Short that passes is posted as usual")
     print("\n".join(lines))
     if os.environ.get("GITHUB_ENV"):
         with open(os.environ["GITHUB_ENV"], "a") as f:
@@ -166,6 +170,7 @@ def main() -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     e = sub.add_parser("env")
     e.add_argument("--style", choices=sorted(ROUTES), required=True)
+    e.add_argument("--free", action="store_true", help="free retry: free routes, normal posting")
     b = sub.add_parser("bundle")
     for k in ("--channel", "--style", "--rid", "--run", "--out"):
         b.add_argument(k, required=True)
@@ -179,7 +184,7 @@ def main() -> int:
     s.add_argument("--channel", required=True)
     a = ap.parse_args()
     if a.cmd == "env":
-        return cmd_env(a.style)
+        return cmd_env(a.style, a.free)
     if a.cmd == "bundle":
         return cmd_bundle(a)
     return cmd_mark(a) if a.cmd == "mark" else cmd_status(a)
