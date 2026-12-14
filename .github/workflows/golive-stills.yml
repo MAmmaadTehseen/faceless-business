@@ -7,7 +7,23 @@ on:
     paths: [lab/explain3d/stills.json]
 permissions: { contents: read }
 jobs:
+  cfg:
+    runs-on: ubuntu-latest
+    outputs: { names: "${{ steps.c.outputs.names }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - id: c
+        run: python3 -c "import json;s=json.load(open('lab/explain3d/stills.json'));print('names='+json.dumps(s.get('samples') or s['channels']))" >> "$GITHUB_OUTPUT"
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -q numpy scipy pillow num2words soundfile requests && python lab/explain/test_offline.py
   stills:
+    needs: cfg
+    strategy: { fail-fast: false, matrix: { name: "${{ fromJson(needs.cfg.outputs.names) }}" } }
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env: { EXPLAIN_VOICE: kokoro }
@@ -24,16 +40,22 @@ jobs:
       - run: cd motion && npm ci && npx remotion browser ensure && npx tsc --noEmit -p .
       - run: |
           # {"data": {"<channel>": "<golive_data name>"}}: preview a hand-written script instead of the sample
+          # {"samples": ["pen", ...]}: scripts of lab/explain3d/samples.json, one job each
+          export NAME="${{ matrix.name }}"
           python3 - <<'PY'
-          import json
+          import json, os
           s = json.load(open("lab/explain3d/stills.json")); f = "lab/explain3d/scripts.json"; d = json.load(open(f))
           for ch, n in (s.get("data") or {}).items():
               x = json.load(open(f"lab/explain/golive_data/{n}.json"))
               d[ch] = {"id": n, "title": x["title"], "hook": x["hook_title"], "narration": [b["say"] for b in x["beats"]], "facts": []}
-          json.dump(d, open(f, "w"))
+          ch = os.environ["NAME"]
+          if s.get("samples"):
+              x = json.load(open("lab/explain3d/samples.json"))[ch]
+              ch = x["channel"]; d[ch] = {"id": os.environ["NAME"], "facts": [], **x}
+          json.dump(d, open(f, "w")); open("/tmp/ch", "w").write(ch)
           PY
-          for CH in $(python3 -c "import json;print(' '.join(json.load(open('lab/explain3d/stills.json'))['channels']))"); do
-            O=out/$CH; mkdir -p $O
+          for CH in $(cat /tmp/ch); do
+            O=out/$NAME; mkdir -p $O
             python lab/explain3d/make.py prep --channel $CH --out $O --no-llm
             python lab/explain3d/fetch.py --only "$(python3 -c "import json;n=json.load(open('$O/props.json'))['needs'];print(','.join(n['models']+n['tex']+n['hdr']) or 'none')")"
             python lab/motion3d/assets.py      # NASA Earth and Moon maps
@@ -42,7 +64,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: stills-${{ github.run_id }}
+          name: stills-${{ github.run_id }}-${{ matrix.name }}
           retention-days: 5
           path: |
             out/*/*.jpg

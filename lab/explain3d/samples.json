@@ -1,0 +1,147 @@
+{
+ "_note": "Hand-written 3D samples, one per subject added on 2026-12-14: stills previews (golive-stills) and the offline test that every subject can be acted from start to end. Shape only; the daily path writes its own script from checked facts.",
+ "pen": {
+  "channel": "howitworksdrawn",
+  "title": "How Does a Ballpoint Pen Work?",
+  "hook": "How Pens Write",
+  "narration": [
+   "How does a ballpoint pen write so smoothly?",
+   "Its tip is a tiny steel ball, held in a socket.",
+   "As you write, the ball rolls and carries ink onto the paper.",
+   "The ink is thick, so it flows slowly and does not leak.",
+   "Fountain pens could blot and smear the page.",
+   "Follow for more explainers."
+  ]
+ },
+ "pen-origin": {
+  "channel": "whereitallbegan",
+  "title": "Where the Ballpoint Pen Began",
+  "hook": "Marbles Made the Pen?",
+  "narration": [
+   "Where did the ballpoint pen begin?",
+   "Fountain pens kept blotting and smearing.",
+   "The story says Laszlo Biro saw a marble roll through a puddle and leave a trail.",
+   "So he put a tiny ball in the tip of a pen.",
+   "The hard part was the ink: not too thick, not too thin.",
+   "In 1938 he applied for patents. Follow for more origins."
+  ]
+ },
+ "clock": {
+  "channel": "howitworksdrawn",
+  "title": "Why Does a Pendulum Clock Tick?",
+  "hook": "Why Clocks Tick",
+  "narration": [
+   "Why does a pendulum clock go tick, tock?",
+   "A falling weight pulls on the wheels.",
+   "The long pendulum swings in an even beat.",
+   "Each swing rocks a lever that lets one tooth escape.",
+   "So the second hand moves one step at a time.",
+   "Follow for more explainers."
+  ]
+ },
+ "clock-origin": {
+  "channel": "whereitallbegan",
+  "title": "Where the Pendulum Clock Began",
+  "hook": "The First Pendulum Clock",
+  "narration": [
+   "Where did the pendulum clock begin?",
+   "Galileo saw that a pendulum takes about the same time for big swings and small swings.",
+   "In 1656 Christiaan Huygens put one in a clock.",
+   "Each swing lets one tooth of a wheel go by.",
+   "Suddenly the hands could keep far better time.",
+   "Follow for more origins."
+  ]
+ },
+ "saturn": {
+  "channel": "escapevelocity",
+  "title": "What Are Saturn's Rings Made Of?",
+  "hook": "Saturn's Rings Are Thin?",
+  "narration": [
+   "What are Saturn's rings really made of?",
+   "Billions of chunks of ice and rock.",
+   "The main rings are only about 10 metres thick.",
+   "Each ring orbits Saturn at a different speed.",
+   "They may be moons and comets torn apart by gravity.",
+   "Follow for more space."
+  ]
+ },
+ "giants": {
+  "channel": "escapevelocity",
+  "title": "How Many Earths Fit Inside Jupiter?",
+  "hook": "Earths Inside Jupiter?",
+  "narration": [
+   "How big is Jupiter next to the Earth?",
+   "If Earth were a grape, Jupiter would be a basketball.",
+   "Eleven Earths would line up across it.",
+   "If it were hollow, 1,000 Earths could fit inside.",
+   "Yet it spins once in under ten hours.",
+   "Follow for more space."
+  ]
+ },
+ "depth": {
+  "channel": "worldinnumbers",
+  "title": "Could Mount Everest Hide in the Ocean?",
+  "hook": "Everest Under Water?",
+  "narration": [
+   "How deep is the deepest ocean trench?",
+   "NOAA puts the Challenger Deep at 10,935 metres down.",
+   "Drop in Mount Everest, 8,848 metres tall.",
+   "Its summit would still be under water.",
+   "The average ocean depth is just 3,682 metres.",
+   "Follow for more comparisons."
+  ]
+ },
+ "gold": {
+  "channel": "worldinnumbers",
+  "title": "How Big Is All the Gold Ever Mined?",
+  "hook": "All the Gold on Earth",
+  "narration": [
+   "How much gold have humans ever mined?",
+   "About 222,600 tonnes, the World Gold Council says in 2026.",
+   "Put it all together and it makes one cube.",
+   "Each side would be only about 22.6 metres.",
+   "Two thirds of it was mined since 1950.",
+   "Follow for more comparisons."
+  ]
+ },
+ "firefly": {
+  "channel": "hiddenpowers",
+  "title": "Why Do These Fireflies Flash Together?",
+  "hook": "Fireflies in Sync",
+  "narration": [
+   "How do thousands of fireflies flash together?",
+   "Each beetle mixes chemicals with oxygen in its belly.",
+   "The light makes almost no heat.",
+   "They give five to eight flashes in a row.",
+   "Then eight seconds of darkness, and females answer from the ground.",
+   "Follow for more powers."
+  ]
+ },
+ "web": {
+  "channel": "hiddenpowers",
+  "title": "How Does a Spider Cross the Gap?",
+  "hook": "First Thread of a Web",
+  "narration": [
+   "How does a spider start its web?",
+   "It lets a silk line drift across the gap on the breeze.",
+   "Next come straight threads, like the spokes of a wheel.",
+   "Then it lays a sticky spiral.",
+   "Now it waits until an insect shakes the web.",
+   "When the web wears out, it eats the silk to recycle it. Follow for more powers."
+  ]
+ },
+ "qanat": {
+  "channel": "islamheritage",
+  "title": "How a Qanat Brings Water Across a Desert",
+  "hook": "A River Under the Desert?",
+  "narration": [
+   "What are these craters in the Iranian desert?",
+   "Under the hills lies an aquifer, water in the gravel.",
+   "A mother well goes down to reach it.",
+   "From there a tunnel slopes gently, so gravity moves the water.",
+   "More shafts let soil out and air in.",
+   "At the end it comes out and waters the fields.",
+   "That is a qanat. Follow for more heritage."
+  ]
+ }
+}

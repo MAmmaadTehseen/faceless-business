@@ -43,30 +43,52 @@ SUBJECTS: dict[str, list[tuple[str, str]]] = {
          r"apollo 8\b|earthrise"),
         ("Apollo 10 in May 1969: the Saturn V launch, the flight to the Moon and its orbits around it (the 3D scenes show no "
          "landing or lunar module, so the script never mentions them)", r"apollo 10\b"),
+        ("What Saturn's rings are made of: billions of chunks of ice and rock, how thin the main rings are, and how each ring orbits at its own speed",
+         r"saturn'?s rings?|rings of saturn"),
+        ("How big Jupiter is next to the Earth: a grape beside a basketball, eleven Earths across, and a day of under ten hours",
+         r"jupiter"),
     ],
     "hiddenpowers": [
         ("The honeybee waggle dance: how one bee tells the hive the direction and distance of flowers",
          r"waggle|bee dance|honeybee dance"),
         ("How far a honeybee flies from the hive to find flowers: her foraging range in kilometres and the flowers she visits",
          r"forag|how far.*bee|bee.*how far"),
+        ("How synchronous fireflies in the Great Smoky Mountains flash together: the chemicals in the lantern, the burst of flashes and the dark pause",
+         r"firefl"),
+        ("How a garden spider builds its web: the first silk line across a gap on the breeze, the straight threads and the spiral",
+         r"spider"),
     ],
     "howitworksdrawn": [
         ("Why sewer gas never comes up your toilet: the water that stays in the S-shaped bend of the toilet trap "
          "(Alexander Cumming's 1775 patent)", r"s-bend|s-trap|sewer gas|toilet trap|s-shaped"),
         ("How the Saturn V rocket dropped its stages: engines, separation and the last stage leaving Earth orbit (Apollo 8, 1968)",
          r"stag(e|ing)|saturn v"),
+        ("How a ballpoint pen writes: the tiny ball that rolls in its socket, the thick ink above it and the line it leaves",
+         r"ball ?point|ball ?pen"),
+        ("Why a pendulum clock ticks: the falling weight, the swinging pendulum and the rocking lever that lets one tooth of a wheel go at a time",
+         r"pendulum"),
     ],
     "whereitallbegan": [
         ("Where the toilet's S-bend began: Alexander Cumming's 1775 patent for the water-filled S-shaped trap",
          r"cumming|1775|s-bend|s-trap|s-shaped"),
+        ("Where the ballpoint pen began: Laszlo Biro, the marble and the puddle, the right ink and his 1938 patents",
+         r"ball ?point|b[ií]r[oó]"),
+        ("Where the pendulum clock began: Galileo's pendulum, and the first pendulum clock by Christiaan Huygens in 1656",
+         r"pendulum|huygens"),
     ],
     "islamheritage": [   # a machine and its buildings only: no people, no religious figures (lab/explain3d/plan.py ONLY_TOPICS)
         ("How a noria (giant wooden water wheel) of Hama, built in 1361, used only the river's current to lift water into an aqueduct "
          "for a mosque and gardens", r"noria|water ?wheel"),
+        ("How a Persian qanat of Iran brings water from under the hills to dry fields by gravity alone: mother well, sloping tunnel and shafts",
+         r"qanat"),
     ],
     "worldinnumbers": [
         ("How much of Earth's water can we drink? All of Earth's water pictured as one hundred glasses: salt, frozen and underground",
          r"earth'?s water|100 glasses|hundred glasses"),
+        ("How big a cube all the gold ever mined would make: the World Gold Council's tonnes and the metres of each side",
+         r"gold ever mined|all the gold|gold.*cube"),
+        ("How deep the Challenger Deep in the Mariana Trench is: Mount Everest placed inside it, and the average depth of the ocean",
+         r"mariana|challenger deep"),
     ],
 }
 
@@ -86,6 +108,101 @@ PINNED: dict[str, list[dict]] = {
         {"claim": "On the norias of Hama each box holds between 4 and 12 litres.", "source_name": "American Society of Mechanical Engineers, Landmark 241 booklet", "source_url": _ASME_PDF},
         {"claim": "The noria's aqueduct carried the water to a mosque, a public bath, gardens, houses and fountains.",
          "source_name": "American Society of Mechanical Engineers, Landmark 241 booklet", "source_url": _ASME_PDF},
+    ],
+    # read on the pages themselves on 2026-12-14
+    r"saturn'?s rings": [
+        {"claim": "Saturn's rings are made of billions of small chunks of ice and rock coated with other materials such as dust.",
+         "source_name": "NASA", "source_url": "https://science.nasa.gov/saturn/facts/"},
+        {"claim": "The ring particles range from dust-sized icy grains to chunks as big as a house, and a few are as large as mountains.",
+         "source_name": "NASA", "source_url": "https://science.nasa.gov/saturn/facts/"},
+        {"claim": "The vertical height of Saturn's main rings is typically about 10 metres (30 feet).",
+         "source_name": "NASA", "source_url": "https://science.nasa.gov/saturn/facts/"},
+        {"claim": "Saturn's ring system extends up to 282,000 kilometres (175,000 miles) from the planet.",
+         "source_name": "NASA", "source_url": "https://science.nasa.gov/saturn/facts/"},
+        {"claim": "Each of Saturn's rings orbits at a different speed around the planet.",
+         "source_name": "NASA", "source_url": "https://science.nasa.gov/saturn/facts/"},
+        {"claim": "Saturn's rings are thought to be pieces of comets, asteroids or shattered moons, torn apart by Saturn's powerful gravity.",
+         "source_name": "NASA", "source_url": "https://science.nasa.gov/saturn/facts/"},
+    ],
+    r"jupiter": [
+        {"claim": "Jupiter is 11 times wider than Earth.",
+         "source_name": "NASA", "source_url": "https://science.nasa.gov/jupiter/jupiter-facts/"},
+        {"claim": "If Earth were the size of a grape, Jupiter would be about as big as a basketball.",
+         "source_name": "NASA", "source_url": "https://science.nasa.gov/jupiter/jupiter-facts/"},
+        {"claim": "If Jupiter were a hollow shell, 1,000 Earths could fit inside.",
+         "source_name": "NASA", "source_url": "https://science.nasa.gov/jupiter/jupiter-facts/"},
+        {"claim": "Jupiter takes about 9.9 hours to spin around once on its axis.",
+         "source_name": "NASA", "source_url": "https://science.nasa.gov/jupiter/jupiter-facts/"},
+    ],
+    r"gold ever mined": [
+        {"claim": "As of 2026, the World Gold Council's page says around 222,600 tonnes of gold have been mined throughout history.",
+         "source_name": "World Gold Council", "source_url": "https://www.gold.org/goldhub/data/how-much-gold"},
+        {"claim": "As of 2026, the World Gold Council says all the gold ever mined, put together, would make a cube of about 22.6 metres on each side.",
+         "source_name": "World Gold Council", "source_url": "https://www.gold.org/goldhub/data/how-much-gold"},
+        {"claim": "Around two-thirds of all mined gold has been mined since 1950, the World Gold Council says.",
+         "source_name": "World Gold Council", "source_url": "https://www.gold.org/goldhub/data/how-much-gold"},
+    ],
+    r"challenger deep": [
+        {"claim": "In NOAA's figures, updated in 2024, the Challenger Deep in the Pacific Ocean's Mariana Trench is 10,935 metres (35,876 feet) deep.",
+         "source_name": "NOAA Ocean Exploration", "source_url": "https://oceanexplorer.noaa.gov/ocean-fact/ocean-depth/"},
+        {"claim": "The average depth of the ocean is 3,682 metres (12,080 feet), an estimate calculated in 2010 by NOAA and Woods Hole scientists.",
+         "source_name": "NOAA Ocean Exploration", "source_url": "https://oceanexplorer.noaa.gov/ocean-fact/ocean-depth/"},
+        {"claim": "In NOAA's figures, as of 2026, Mount Everest reaches 8,848 metres (29,029 feet) above sea level at its summit.",
+         "source_name": "NOAA National Ocean Service", "source_url": "https://oceanservice.noaa.gov/facts/highestpoint.html"},
+    ],
+    r"biro|ballpoint pen began": [
+        {"claim": "It is said that László Bíró got the idea for his pen from a ball that rolled through a puddle and left a trail on the dry ground.",
+         "source_name": "German Patent and Trade Mark Office", "source_url": "https://www.dpma.de/en/explore/milestones/inventions-that-made-history/ballpoint-pen"},
+        {"claim": "At that time fountain pens tended to blot and smear.",
+         "source_name": "German Patent and Trade Mark Office", "source_url": "https://www.dpma.de/en/explore/milestones/inventions-that-made-history/ballpoint-pen"},
+        {"claim": "The ink was the biggest problem: it had to be neither too liquid nor too viscous.",
+         "source_name": "German Patent and Trade Mark Office", "source_url": "https://www.dpma.de/en/explore/milestones/inventions-that-made-history/ballpoint-pen"},
+        {"claim": "László Bíró applied for patents on his ballpoint pen in several countries in 1938.",
+         "source_name": "German Patent and Trade Mark Office", "source_url": "https://www.dpma.de/en/explore/milestones/inventions-that-made-history/ballpoint-pen"},
+    ],
+    r"huygens": [
+        {"claim": "Galileo found that the time of a pendulum's swing is (almost) the same for wide swings and small swings.",
+         "source_name": "The Galileo Project, Rice University", "source_url": "https://galileo.library.rice.edu/sci/instruments/pendulum.html"},
+        {"claim": "Christiaan Huygens patented a pendulum clock in 1656, which greatly increased the accuracy of time measurement.",
+         "source_name": "MacTutor, University of St Andrews", "source_url": "https://mathshistory.st-andrews.ac.uk/Biographies/Huygens/"},
+        {"claim": "In a pendulum clock the swinging pendulum rocks a lever called an escapement, which locks and unlocks the wheels driven by a falling weight.",
+         "source_name": "Explain That Stuff", "source_url": "https://www.explainthatstuff.com/how-pendulum-clocks-work.html"},
+    ],
+    r"synchronous fireflies": [
+        {"claim": "Fireflies make light by mixing the chemical luciferin with oxygen and the enzyme luciferase in their lanterns, a part of their abdomens.",
+         "source_name": "US National Park Service", "source_url": "https://www.nps.gov/grsm/learn/nature/fireflies.htm"},
+        {"claim": "The glow of a firefly is a cool light: nearly 100% light with minimal heat.",
+         "source_name": "US National Park Service", "source_url": "https://www.nps.gov/grsm/learn/nature/fireflies.htm"},
+        {"claim": "The synchronous firefly Photinus carolinus gives five to eight flashes, followed by a dark pause of eight seconds, and then repeats.",
+         "source_name": "US National Park Service", "source_url": "https://www.nps.gov/grsm/learn/nature/fireflies.htm"},
+        {"claim": "The flashing may first appear random, but as more males join in, their rhythms align.",
+         "source_name": "US National Park Service", "source_url": "https://www.nps.gov/grsm/learn/nature/fireflies.htm"},
+        {"claim": "The much dimmer females respond during the pauses in the males' flashing.",
+         "source_name": "US National Park Service", "source_url": "https://www.nps.gov/grsm/learn/nature/fireflies.htm"},
+    ],
+    r"garden spider": [
+        {"claim": "To start its web, an orb-weaving spider drifts a silk line across a gap on the breeze.",
+         "source_name": "Natural History Museum, London", "source_url": "https://www.nhm.ac.uk/discover/spider-webs.html"},
+        {"claim": "After strengthening the first line, the spider adds the radial threads and the spiral threads.",
+         "source_name": "Natural History Museum, London", "source_url": "https://www.nhm.ac.uk/discover/spider-webs.html"},
+        {"claim": "A new web takes the spider about two hours to build.",
+         "source_name": "Natural History Museum, London", "source_url": "https://www.nhm.ac.uk/discover/spider-webs.html"},
+        {"claim": "When a web is badly damaged or loses its stickiness, the spider rolls the threads into a ball and eats them to recycle the silk, usually every day or two.",
+         "source_name": "Natural History Museum, London", "source_url": "https://www.nhm.ac.uk/discover/spider-webs.html"},
+    ],
+    r"qanat": [
+        {"claim": "A Persian qanat is an almost horizontal tunnel that collects water from an underground source.",
+         "source_name": "UNESCO World Heritage Centre", "source_url": "https://whc.unesco.org/en/list/1506/"},
+        {"claim": "A mother well is sunk to the level of the aquifer, the underground water.",
+         "source_name": "UNESCO World Heritage Centre", "source_url": "https://whc.unesco.org/en/list/1506/"},
+        {"claim": "Shafts are sunk at regular intervals along the tunnel to remove the dug-out earth and to let in air, and from above they look like craters.",
+         "source_name": "UNESCO World Heritage Centre", "source_url": "https://whc.unesco.org/en/list/1506/"},
+        {"claim": "The water moves along the tunnel by gravity alone, thanks to its gentle slope.",
+         "source_name": "UNESCO World Heritage Centre", "source_url": "https://whc.unesco.org/en/list/1506/"},
+        {"claim": "At the exit, channels distribute the water to the farm land.",
+         "source_name": "UNESCO World Heritage Centre", "source_url": "https://whc.unesco.org/en/list/1506/"},
+        {"claim": "Eleven qanats in Iran represent this system on the UNESCO World Heritage List.",
+         "source_name": "UNESCO World Heritage Centre", "source_url": "https://whc.unesco.org/en/list/1506/"},
     ],
 }
 
@@ -142,9 +259,11 @@ def beat_rules(channel: str, topic: str) -> str:
         return ""
     ex = ""
     try:
-        sc = json.loads((LAB / "explain3d" / "scripts.json").read_text()).get(channel)
-        if isinstance(sc, dict) and _on_topic(next(c for c in pl.CATALOGUE.values() if _on_topic(c, " ".join(sc["narration"]))),
-                                              topic):
+        scs = [json.loads((LAB / "explain3d" / "scripts.json").read_text()).get(channel)]
+        scs += [x for x in json.loads((LAB / "explain3d" / "samples.json").read_text()).values() if isinstance(x, dict) and x["channel"] == channel]
+        sc = next((x for x in scs if isinstance(x, dict) and any(_on_topic(c, topic) and _on_topic(c, " ".join(x["narration"]))
+                                                                 for c in pl.CATALOGUE.values())), None)
+        if sc:
             ex = ("\nA checked 3D script that every scene could act (its shape, not its facts; use only YOUR checked facts): "
                   + " / ".join(sc["narration"][:-1]))
     except (StopIteration, OSError, ValueError, KeyError):

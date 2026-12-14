@@ -28,7 +28,7 @@ sys.path[:0] = [str(LAB / "kit")]
 
 # Islam Heritage (strict visual rules; added 2026-12-13, awaiting the owner's yes for automatic use): only scenes of machines and buildings made for it, never a person,
 # a face or a religious figure; any script that names one is refused below.
-ONLY_TOPICS = {"islamheritage": ("noria_", "asbad_")}
+ONLY_TOPICS = {"islamheritage": ("noria_", "asbad_", "qanat_")}
 NEVER = re.compile(r"\b(prophets?|companions?|qur'?an|allah|muhammad|hadith)\b", re.I)
 
 
@@ -44,7 +44,16 @@ APOLLO = r"\b(apollo (?:8|10|11|12|14|15|16|17|eight|ten|eleven|twelve)|saturn v
 BEE = r"\b(honey ?bees?|bees?)\b"
 TRAP = r"\b(toilet|s-bend|s-trap|s-shaped trap|drain trap|sewer gas)\b"
 NORIA = r"\b(norias?)\b"
-ASBAD = r"\b(persian windmills?|asbads?|nashtifan|nehbandan|iran\w*)\b"
+ASBAD = r"\b(persian windmills?|asbads?|nashtifan|nehbandan)\b"
+PEN = r"\b(ball ?points?|ball ?pens?|b[ií]ros?)\b"
+CLOCK = r"\bpendulum\w*\b"
+SATURN = r"\bsaturn(?:'s)?\b(?! v\b)"
+GIANT = r"\bjupiter(?:'s)?\b"
+DEPTH = r"\b(mariana trench|challenger deep)\b"
+GOLD = r"\bgold\b"
+FIREFLY = r"\b(firefl(?:y|ies)|lightning bugs?)\b"
+WEB = r"\bspiders?(?:'s)?\b"
+QANAT = r"\bqanats?\b"
 WATER = r"\b(earth'?s water|world'?s water|fresh ?water|water on earth)\b"
 # name: shot + topic (regex on the whole script; "" = any) + covers (regex on the beat) + shows (for the model) + role
 #   open = may play under the opening question, close = may play under the follow line, beat2 = needs at least this second
@@ -107,6 +116,69 @@ CATALOGUE: dict[str, dict] = {
     "asbad_shake": {"set": "asbadHill", "thing": ["asbad", "shake"], "topic": ASBAD, "covers": r"\b(stick|shak\w*|trembl\w*|rattl\w*|trickl\w*)\b", "shows": "a small stick trembles on the turning stone and shakes grain down a gutter into the stone", "rank": 6},
     "asbad_flour": {"set": "asbadHill", "thing": ["asbad", "flour"], "topic": ASBAD, "covers": r"\b(flour|more grain|faster|stronger wind)\b", "shows": "the mill speeds up, more grain pours in and flour heaps up around the stone", "rank": 5},
     "asbad_wide": {"set": "asbadHill", "thing": ["asbad", "wide"], "topic": ASBAD, "covers": r"\b(windmills?|asbads?)\b", "shows": "the whole row of windmills turning in the wind, calm closing view", "rank": 0, "close": 1},
+    # ---- a ballpoint pen, cut open (2026-12-14)
+    "pen_write": {"set": "penDesk", "thing": ["pen", "write"], "topic": PEN, "covers": r"\b(pens?|writ\w*|ball ?points?|paper|smooth\w*)\b", "shows": "a giant ballpoint pen writes blue loops on paper by itself", "rank": 1, "open": 1},
+    "pen_ball": {"set": "penDesk", "thing": ["pen", "ball"], "topic": PEN, "covers": r"\b(tiny ball|metal ball|steel ball|small ball|ball|socket|tip)\b", "shows": "close on the cut-open tip: a steel ball in its socket with thick blue ink above it", "rank": 4},
+    "pen_roll": {"set": "penDesk", "thing": ["pen", "roll"], "topic": PEN, "covers": r"\b(rolls?|rolling|turns?|spins?|carr\w+|picks? up|line)\b", "shows": "the ball rolls over the paper, picks up ink and lays a blue line", "rank": 5},
+    "pen_ink": {"set": "penDesk", "thing": ["pen", "ink"], "topic": PEN, "covers": r"\b(ink|thick\w*|reservoir|refill|gravity|flows?)\b", "shows": "the pen moves along and the column of ink in its clear barrel sinks", "rank": 3},
+    "pen_marble": {"set": "penDesk", "thing": ["pen", "marble"], "topic": PEN, "covers": r"\b(marbles?|puddles?|trail)\b", "shows": "a marble rolls through a puddle and leaves a wet trail", "rank": 6},
+    "pen_blot": {"set": "penDesk", "thing": ["pen", "blot"], "topic": PEN, "covers": r"\b(fountain pens?|blots?|blott\w*|smudg\w*|smear\w*|nib)\b", "shows": "a fountain pen nib drips and ink blots spread on the paper", "rank": 6},
+    "pen_wide": {"set": "penDesk", "thing": ["pen", "wide"], "topic": PEN, "covers": r"\b(pens?|ball ?points?)\b", "shows": "the pen stands beside its finished line, calm closing view", "rank": 0, "close": 1},
+    # ---- a pendulum clock with its works open
+    "clock_swing": {"set": "clockWall", "thing": ["clock", "swing"], "topic": CLOCK, "covers": r"\b(pendulum|swing\w*|clocks?|tick\w*)\b", "shows": "a tall clock, its long pendulum swings from side to side", "rank": 2, "open": 1},
+    "clock_tick": {"set": "clockWall", "thing": ["clock", "tick"], "topic": CLOCK, "covers": r"\b(escapement|anchor|lever|tooth|teeth|lock\w*|unlock\w*|releas\w*|lets go|catch\w*|tick\w*)\b", "shows": "close on the works: a rocking lever lets one tooth of the wheel pass at every swing", "rank": 6},
+    "clock_weight": {"set": "clockWall", "thing": ["clock", "weight"], "topic": CLOCK, "covers": r"\b(weights?|falling|pulls?|gravity|energy|power\w*)\b", "shows": "the heavy weight sinks and its cord turns the drum and the big wheel", "rank": 5},
+    "clock_hands": {"set": "clockWall", "thing": ["clock", "hands"], "topic": CLOCK, "covers": r"\b(second hand|hands?|seconds?|dial|clock face|minutes?|accura\w*)\b", "shows": "the clock face: the second hand steps once for every swing", "rank": 4},
+    "clock_free": {"set": "clockWall", "thing": ["clock", "free"], "topic": CLOCK, "covers": r"\b(same time|equal|big swings?|small swings?|wide swings?)\b", "shows": "two pendulums, one swings wide and one swings small, and they keep the same beat", "rank": 5},
+    "clock_wide": {"set": "clockWall", "thing": ["clock", "wide"], "topic": CLOCK, "covers": r"\b(clocks?)\b", "shows": "the whole clock ticking on, calm closing view", "rank": 0, "close": 1},
+    # ---- Saturn and its rings
+    "saturn_whole": {"set": "deepSpace", "thing": ["saturn", "whole"], "topic": SATURN, "covers": r"\b(saturn|rings?|planet)\b", "shows": "Saturn turns in space, its wide rings around it", "rank": 1, "open": 1, "close": 1},
+    "saturn_chunks": {"set": "deepSpace", "thing": ["saturn", "chunks"], "topic": SATURN, "covers": r"\b(ice|icy|rock\w*|chunks?|pieces|lumps?|dust|billions)\b", "shows": "the camera flies down into the rings: billions of lumps of ice and rock", "rank": 5},
+    "saturn_thin": {"set": "deepSpace", "thing": ["saturn", "thin"], "topic": SATURN, "covers": r"\b(thin\w*|edge|metres|meters|feet|flat|paper|disappear\w*|vanish\w*|tall|thick)\b", "shows": "the rings turn edge-on and shrink to a thin line", "rank": 6},
+    "saturn_lanes": {"set": "deepSpace", "thing": ["saturn", "lanes"], "topic": SATURN, "covers": r"\b(speeds?|faster|slower|orbits?|overtak\w*|race\w*)\b", "shows": "seen from above the rings, inner lumps overtake outer lumps", "rank": 5},
+    "saturn_torn": {"set": "deepSpace", "thing": ["saturn", "torn"], "topic": SATURN, "covers": r"\b(torn|tore|broke\w*|break\w*|shatter\w*|moons?|comets?|asteroids?|gravity)\b", "shows": "an icy moon comes too close, breaks apart and spreads into a ring", "rank": 6},
+    # ---- Jupiter beside the Earth
+    "giants_whole": {"set": "deepSpace", "thing": ["giants", "whole"], "topic": GIANT, "covers": r"\b(jupiter|planet|giant)\b", "shows": "striped Jupiter turns, the small Earth beside it", "rank": 1, "open": 1, "close": 1},
+    "giants_grape": {"set": "deepSpace", "thing": ["giants", "grape"], "topic": GIANT, "covers": r"\b(grape|basketball)\b", "shows": "a grape rolls across a table and a basketball lands beside it", "rank": 6},
+    "giants_across": {"set": "deepSpace", "thing": ["giants", "across"], "topic": GIANT, "covers": r"\b(across|wider|eleven|11|side by side|line up)\b", "shows": "eleven Earths line up across the face of Jupiter", "rank": 5},
+    "giants_fill": {"set": "deepSpace", "thing": ["giants", "fill"], "topic": GIANT, "covers": r"\b(fit inside|fill\w*|inside|hollow|thousand|1,000|1000|shell)\b", "shows": "Earths pour into a hollow glass Jupiter until it is full", "rank": 6},
+    "giants_spin": {"set": "deepSpace", "thing": ["giants", "spin"], "topic": GIANT, "covers": r"\b(spin\w*|rotat\w*|days?|hours?|turns?)\b", "shows": "Jupiter spins much faster than the Earth beside it", "rank": 5},
+    # ---- the deepest place in the sea, cut open (heights to scale)
+    "depth_surface": {"set": "oceanCut", "thing": ["depth", "surface"], "topic": DEPTH, "covers": r"\b(ocean|sea|pacific|deep\w*|trench)\b", "shows": "a ship on the waves, then the view drops into the dark trench below it", "rank": 1, "open": 1},
+    "depth_dive": {"set": "oceanCut", "thing": ["depth", "dive"], "topic": DEPTH, "covers": r"\b(dive\w*|sink\w*|down|metres|meters|kilomet\w+|deepest|challenger deep|bottom)\b", "shows": "a small yellow submersible sinks to the bottom of the trench", "rank": 4},
+    "depth_everest": {"set": "oceanCut", "thing": ["depth", "everest"], "topic": DEPTH, "covers": r"\b(everest|mountain)\b", "shows": "Mount Everest slides into the trench and its top stays under water", "rank": 6},
+    "depth_gap": {"set": "oceanCut", "thing": ["depth", "gap"], "topic": DEPTH, "covers": r"\b(above (?:the|its) (?:summit|top|peak)|still under ?water|under ?water|to spare|left over|summit|peak)\b", "shows": "close on the mountain top under the waves, an arrow measures the water above it", "rank": 6},
+    "depth_average": {"set": "oceanCut", "thing": ["depth", "average"], "topic": DEPTH, "covers": r"\b(average|most of the ocean|usual\w*|typical)\b", "shows": "a line shows the average depth of the ocean, far above the trench floor", "rank": 5},
+    "depth_wide": {"set": "oceanCut", "thing": ["depth", "wide"], "topic": DEPTH, "covers": r"\b(trench|ocean)\b", "shows": "the whole cut-open trench with the mountain inside, calm closing view", "rank": 0, "close": 1},
+    # ---- all the gold ever mined
+    "gold_scatter": {"set": "vault", "thing": ["gold", "scatter"], "topic": GOLD, "covers": r"\b(gold|rings?|jewell?ery|coins?|bars?|mined)\b", "shows": "gold rings, coins and bars float and turn in a bright hall", "rank": 1, "open": 1},
+    "gold_cube": {"set": "vault", "thing": ["gold", "cube"], "topic": GOLD, "covers": r"\b(cube|melt\w*|block|one piece|stack\w*|together)\b", "shows": "the rings, coins and bars rush together into one golden cube that lands", "rank": 6},
+    "gold_size": {"set": "vault", "thing": ["gold", "size"], "topic": GOLD, "covers": r"\b(metres|meters|side|sides|wide|tall|house|building|feet)\b", "shows": "a house slides in beside the gold cube and a line measures its side", "rank": 5},
+    "gold_recent": {"set": "vault", "thing": ["gold", "recent"], "topic": GOLD, "covers": r"\b(since 1950|two[- ]thirds|1950|recent\w*|most of it)\b", "shows": "the cube splits into small blocks and two thirds of them light up", "rank": 6},
+    "gold_wide": {"set": "vault", "thing": ["gold", "wide"], "topic": GOLD, "covers": r"\b(gold|cube)\b", "shows": "the gold cube beside a house, calm closing view", "rank": 0, "close": 1},
+    # ---- fireflies at night
+    "firefly_random": {"set": "nightWood", "thing": ["firefly", "random"], "topic": FIREFLY, "covers": r"\b(firefl\w+|flash\w*|glow\w*|light\w*|random\w*|alone|own)\b", "shows": "fireflies flash here and there in a dark wood", "rank": 1, "open": 2},
+    "firefly_sync": {"set": "nightWood", "thing": ["firefly", "sync"], "topic": FIREFLY, "covers": r"\b(together|in sync|synchron\w*|same time|at once|unison|as one|rhythm\w*)\b", "shows": "the scattered flashes fall into step until the whole wood flashes as one", "rank": 6, "open": 1},
+    "firefly_body": {"set": "nightWood", "thing": ["firefly", "body"], "topic": FIREFLY, "covers": r"\b(chemicals?|luciferin|oxygen|belly|bod(?:y|ies)|abdomen|lantern|heat|cool|cold light|beetles?)\b", "shows": "close on one flying beetle, the lantern in its tail glows on and off", "rank": 5},
+    "firefly_burst": {"set": "nightWood", "thing": ["firefly", "burst"], "topic": FIREFLY, "covers": r"\b(five to eight|5 to 8|bursts?|times in a row|quick flashes|flashes in a row)\b", "shows": "quick flashes in a row, all together", "rank": 6},
+    "firefly_dark": {"set": "nightWood", "thing": ["firefly", "dark"], "topic": FIREFLY, "covers": r"\b(dark\w*|pauses?|stops?|silen\w*|wait\w*|females?|answers?|respon\w*|ground|seconds)\b", "shows": "everything goes dark, then dim lights answer from the ground", "rank": 6},
+    "firefly_wide": {"set": "nightWood", "thing": ["firefly", "wide"], "topic": FIREFLY, "covers": r"\b(firefl\w+|forest|wood)\b", "shows": "the whole wood flashing together, calm closing view", "rank": 0, "close": 1},
+    # ---- a garden spider and its web
+    "web_wide": {"set": "gardenGap", "thing": ["web", "wide"], "topic": WEB, "covers": r"\b(spiders?|webs?)\b", "shows": "a finished web between two branches, the spider in its middle", "rank": 1, "open": 1, "close": 1},
+    "web_drift": {"set": "gardenGap", "thing": ["web", "drift"], "topic": WEB, "covers": r"\b(gap|breeze|wind|drift\w*|float\w*|first (?:thread|line)|bridge)\b", "shows": "a silk line floats across the gap on the breeze and sticks to the far branch", "rank": 6},
+    "web_spokes": {"set": "gardenGap", "thing": ["web", "spokes"], "topic": WEB, "covers": r"\b(spokes?|straight|radial|wheel|frame|scaffold\w*)\b", "shows": "straight threads go out from the middle like the spokes of a wheel", "rank": 5},
+    "web_spiral": {"set": "gardenGap", "thing": ["web", "spiral"], "topic": WEB, "covers": r"\b(spirals?|sticky|glue|round and round|circles?)\b", "shows": "the spider walks round and lays the sticky spiral", "rank": 6},
+    "web_wait": {"set": "gardenGap", "thing": ["web", "wait"], "topic": WEB, "covers": r"\b(waits?|waiting|middle|centre|center|head[- ]down|sits?|legs?)\b", "shows": "close on the spider waiting head-down in the middle of its web", "rank": 4},
+    "web_catch": {"set": "gardenGap", "thing": ["web", "catch"], "topic": WEB, "covers": r"\b(fly|flies|insects?|vibrat\w*|shak\w*|trembl\w*|trap\w*|caught|catch\w*|lands?|prey|dinner)\b", "shows": "a fly hits the web, the web shakes and the spider runs to it", "rank": 6},
+    "web_ball": {"set": "gardenGap", "thing": ["web", "ball"], "topic": WEB, "covers": r"\b(eats? (?:it|the|its)|recycl\w*|rolls? (?:it|the|up)|old web|rebuil\w*|new web|worn)\b", "shows": "the old web is rolled up into a small ball of silk", "rank": 6},
+    # ---- a Persian qanat, the hillside cut open (no people)
+    "qanat_craters": {"set": "qanatHill", "thing": ["qanat", "craters"], "topic": QANAT, "covers": r"\b(desert|craters?|holes?|dry|line of|field|farm\w*|village|town)\b", "shows": "a line of craters crosses a dry hillside towards a green field", "rank": 2, "open": 1},
+    "qanat_aquifer": {"set": "qanatHill", "thing": ["qanat", "aquifer"], "topic": QANAT, "covers": r"\b(aquifers?|underground water|water under\w*|mountains?|hills?|gravel|source|rain)\b", "shows": "water seeps into the gravel under the mountain and fills it", "rank": 5},
+    "qanat_well": {"set": "qanatHill", "thing": ["qanat", "well"], "topic": QANAT, "covers": r"\b(mother well|well|dug down|digs? down|sunk)\b", "shows": "the mother well goes down from the hill to the water", "rank": 6},
+    "qanat_tunnel": {"set": "qanatHill", "thing": ["qanat", "tunnel"], "topic": QANAT, "covers": r"\b(tunnels?|slopes?|sloping|gravity|downhill|flows?|no pumps?)\b", "shows": "a gently sloping tunnel opens and the water runs down it", "rank": 6},
+    "qanat_shafts": {"set": "qanatHill", "thing": ["qanat", "shafts"], "topic": QANAT, "covers": r"\b(shafts?|air|soil|earth out|ventilat\w*|breathe)\b", "shows": "soil goes up the shafts and air comes down them", "rank": 6},
+    "qanat_exit": {"set": "qanatHill", "thing": ["qanat", "exit"], "topic": QANAT, "covers": r"\b(fields?|crops?|farms?|comes? out|exit|channels?|green|garden\w*|daylight|surface)\b", "shows": "the water runs out into channels and the field turns green", "rank": 5},
+    "qanat_wide": {"set": "qanatHill", "thing": ["qanat", "wide"], "topic": QANAT, "covers": r"\b(qanats?)\b", "shows": "the whole cut-open hillside from mountain to field, calm closing view", "rank": 0, "close": 1},
 }
 CHANNEL_TOPIC = {"escapevelocity": "space", "hiddenpowers": "nature", "howitworksdrawn": "machines", "worldinnumbers": "amounts"}
 

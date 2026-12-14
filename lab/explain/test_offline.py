@@ -1,5 +1,6 @@
 """Offline tests for the explain engine (no network, no model calls). Run before any paid step."""
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -302,6 +303,19 @@ assert "noria" in T3.topics("islamheritage", [])[0]["topic"]
 assert not T3.suits([{"say": "A saint flew to Apollo 8."}, {"say": "The noria turned."}, {"say": "Follow."}], "x", "islamheritage")[0]   # only its own scenes
 _kv = {k: json.loads((HERE / "channels" / k / "channel.json").read_text())["voice"]["kokoro"] for k in DY.FORMATS}
 assert len(set(_kv.values())) == len(_kv), _kv   # every channel has its own Kokoro fallback voice
+# 2026-12-14: one hand-written sample per new 3D subject; each must be actable from start to end and match its own seed
+_smp = {k: v for k, v in json.loads((HERE.parent / "explain3d" / "samples.json").read_text()).items() if isinstance(v, dict)}
+for _k, _v in _smp.items():
+    assert T3.suits([{"say": x} for x in _v["narration"]], _v["title"], _v["channel"]) == (True, "every beat has a scene"), _k
+for _ch in T3.SUBJECTS:
+    _new = [t for t in T3.topics(_ch, []) if "A checked 3D script" in T3.beat_rules(_ch, t["topic"])]
+    assert len(T3.topics(_ch, [])) >= (2 if _ch == "islamheritage" else 3), _ch
+    assert _new, _ch
+    for _t in T3.topics(_ch, []):
+        for _f in _t["facts"] or []:
+            assert _f["source_url"].startswith("https://") and _f["claim"] and _f["source_name"], _t
+            assert _ch != "worldinnumbers" or re.search(r"\b(1[5-9]|20)\d\d\b", _f["claim"]), _f
+assert not T3.suits([{"say": "Who first mined gold?"}, {"say": "Saturn V flew in 1967."}, {"say": "Follow for more."}], "x", "escapevelocity")[0]
 print("go-live style tests ok")
 import re  # noqa: E402
 _ids = re.findall(r'id="([A-Za-z0-9]+)"', (HERE.parents[1] / "motion/src/Root.tsx").read_text())
