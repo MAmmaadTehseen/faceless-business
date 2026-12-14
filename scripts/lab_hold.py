@@ -35,7 +35,10 @@ ROUTES = {
 # Token floors (raise only) and retries per step. Thinking is disabled for every overridden lunaroute step (lab/kit/llm.py).
 MAX_TOKENS = {"judge": 8000, "verify": 8000, "facts": 5000, "picture": 9000, "hook": 1500, "title": 2500,
               "repair": 9000, "beats_fb": 9000, "icon_fb": 9000, "topic_fb": 4000, "pick": 2000}
-RETRIES = {"judge": 1, "verify": 1, "pick": 1}   # pick is free GLM already; it overflowed 600 tokens in the first hold test
+RETRIES = {"judge": 1, "verify": 1, "pick": 1}
+# Owner 2026-12-14: a free retry still posts publicly, so it keeps the two Claude safety gates (Sonnet fact check and the
+# Opus final judge, ~0.04-0.10 USD a retry, paid from the day's share by scripts/lab_budget.py). Hold mode stays all free.
+PAID_GATES = ("verify", "judge")   # pick is free GLM already; it overflowed 600 tokens in the first hold test
 
 
 def client():
@@ -72,11 +75,12 @@ def cmd_env(style: str, free: bool = False) -> int:
         print("hold mode off: normal routes, normal posting")
         return 0
     lines = ["LAB_HOLD=1"] if hold else ["LAB_FREE=1"]
-    lines += [f"LAB_STEP_{step.upper()}={spec}" for step, spec in ROUTES[style].items()]
-    lines += [f"LAB_STEP_MAX_TOKENS_{step.upper()}={n}" for step, n in MAX_TOKENS.items()]
-    lines += [f"LAB_STEP_RETRIES_{step.upper()}={n}" for step, n in RETRIES.items()]
+    keep = () if hold else PAID_GATES   # free retry: the safety gates keep their normal Claude routes
+    lines += [f"LAB_STEP_{step.upper()}={spec}" for step, spec in ROUTES[style].items() if step not in keep]
+    lines += [f"LAB_STEP_MAX_TOKENS_{step.upper()}={n}" for step, n in MAX_TOKENS.items() if step not in keep]
+    lines += [f"LAB_STEP_RETRIES_{step.upper()}={n}" for step, n in RETRIES.items() if step not in keep]
     print("::notice::HOLD MODE: free models for the paid steps; a Short that passes is held for owner review, not posted"
-          if hold else "::notice::FREE RETRY: free models for the paid steps; a Short that passes is posted as usual")
+          if hold else "::notice::FREE RETRY: free models except the Claude fact check and final judge; a Short that passes is posted as usual")
     print("\n".join(lines))
     if os.environ.get("GITHUB_ENV"):
         with open(os.environ["GITHUB_ENV"], "a") as f:
