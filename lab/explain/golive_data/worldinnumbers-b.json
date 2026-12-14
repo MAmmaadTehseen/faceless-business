@@ -89,7 +89,7 @@
   },
   {
    "beat": 1,
-   "scene": "cl.grow",
+   "scene": "cl.station",
    "cut": "whip",
    "label": "2026",
    "cues": {
@@ -102,10 +102,22 @@
      "db": -9
     },
     {
+     "file": "howitworksdrawn/transition_ratchet",
+     "at": 0.04,
+     "db": -12
+    }
+   ]
+  },
+  {
+   "beat": 1,
+   "scene": "cl.grow",
+   "at": "put",
+   "sfx": [
+    {
      "file": "hiddenpowers/transition_wind_gust",
-     "at": 0.05,
-     "db": -13,
-     "len": 2
+     "at": 0.03,
+     "db": -11,
+     "len": 1.4
     }
    ]
   },

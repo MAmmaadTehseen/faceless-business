@@ -70,6 +70,23 @@ const Scale: Scene = ({ f, n }) => {
     </Cam>
   );
 };
+/** 2a a weather radar swings round and pings the cloud; the wind cups spin. */
+const Station: Scene = ({ f, n, label, cue }) => {
+  const at = cue("year", 0.3) - 4, sw = L(-62, -34, back(f, 2, 16)), hit = 14;
+  return (
+    <Cam x={L(500, 540, io(f, 0, n))} y={L(880, 840, io(f, 0, n))} z={L(1.0, 1.08, io(f, 0, n))} sy={830}>
+      <Fields id="clS" y={1080} px={f * 2} a="#4C8FE0" b="#FFE3B8" /><Puff f={f} at={hit} x={800} y={560} r={120} c="#EAF5FF" />
+      <Cloud x={800 + 8 * ring(f, hit, 20)} y={600} f={f} s={0.56 * back(f, -6, 16)} sq={0.12 * ring(f, hit, 18)} />
+      {Array.from({ length: 4 }, (_, i) => { const u = ((f + i * 9) % 36) / 36, d = 130 + 330 * u; return <g key={i} transform={`translate(330 830) rotate(${sw + 4})`} opacity={f > 8 ? Math.sin(u * 3.14) : 0}><path d={`M ${d} ${-40 - 70 * u} Q ${d + 46} 0 ${d} ${40 + 70 * u}`} fill="none" stroke={INK} strokeWidth={26} strokeLinecap="round" /><path d={`M ${d} ${-40 - 70 * u} Q ${d + 46} 0 ${d} ${40 + 70 * u}`} fill="none" stroke="#FF8A5C" strokeWidth={13} strokeLinecap="round" /></g>; })}
+      <Box x={190} y={1000} w={290} h={170} r={14} c="#F5F1E6" k={11} /><Box x={236} y={1060} w={76} h={110} c="#E5534B" k={9} /><Box x={362} y={1046} w={84} h={60} r={8} c="#7FD6FF" k={9} />
+      <P d="M 290 1004 L 312 840 L 350 840 L 372 1004 Z" c="#8E97A8" w={11} />
+      <g transform={`translate(330 830) rotate(${sw})`}><P d="M 20 -150 Q -110 0 20 150 Z" c="#FFFFFF" w={12} /><P d="M 20 -150 Q 62 0 20 150 Q -16 0 20 -150 Z" c="#C9D6E8" w={9} /><Line d="M 24 0 L 112 0" w={14} /><Dot x={118} y={0} r={18} c="#FFD23F" k={8} /></g>
+      <Line d="M 780 1170 L 780 930" w={16} /><Dot x={780} y={930} r={13} c="#FFD23F" k={7} />
+      {[0, 2.09, 4.19].map((k) => { const x = 780 + 92 * Math.cos(f * 0.42 + k), y = 930 + 18 * Math.sin(f * 0.42 + k); return <g key={k}><Line d={`M 780 930 L ${x} ${y}`} w={9} /><Dot x={x} y={y} r={27} c="#E5534B" k={8} /></g>; })}
+      {label ? <g transform={`translate(270 400) rotate(${-6 + 5 * ring(f, at, 24)}) scale(${0.8 * back(f, at, 9)})`}><Box x={-230} y={-112} w={460} h={206} r={34} c="#FFD23F" k={12} /><Word t={label} x={0} y={50} s={152} /></g> : null}
+    </Cam>
+  );
+};
 /** 2 a cumulus grows over the fields, its shadow on the farm. */
 const Grow: Scene = ({ f, n, label, cue }) => {
   const at = cue("year", 0.2) - 4, g = 0.3 + 0.95 * back(f, 0, 24), y = 760 - 30 * io(f, 0, n);
@@ -198,6 +215,6 @@ const Overhead: Scene = ({ f, n, mode }) => {
 };
 
 export const CLOUD: Record<string, Scene> = {
-  "cl.scale": Scale, "cl.grow": Grow, "cl.count": Count, "cl.seesaw": Seesaw, "cl.herd": Herd, "cl.fall": Fall, "cl.drops": Drops,
+  "cl.scale": Scale, "cl.station": Station, "cl.grow": Grow, "cl.count": Count, "cl.seesaw": Seesaw, "cl.herd": Herd, "cl.fall": Fall, "cl.drops": Drops,
   "cl.cube": Cube, "cl.rise": Rise, "cl.overhead": Overhead,
 };
