@@ -38,7 +38,8 @@ def queue(channel: str, tries: int) -> list[dict]:
     done = {u.get("episode") for u in load(HERE / f"used_{channel}.json", [])} | set(load(HERE / f"failed_{channel}.json", []))
     ready = [e for e in load(HERE / "ready.json", {}).get(channel, []) if e not in done and (HERE / "fixtures" / f"{channel}_{e}.json").exists()]
     q = [{"episode": e, "fixture": f"{channel}_{e}"} for e in ready]
-    return (q + [{"episode": "auto", "fixture": ""}] * tries)[:tries]
+    auto = [{"episode": "auto", "fixture": ""}] * tries
+    return (q[:max(1, tries - 2)] + auto)[:tries]   # new episodes get a turn too: they are written, doctored and repaired
 
 
 def hashtags(ep: dict) -> list[str]:
@@ -133,7 +134,7 @@ def main() -> int:
                     costs += c
                     why.update(score=j["score"], blocking=j["blocking"][:3], notes=j.get("notes", "")[:300])
                     print(f"final judge: {j['score']} funny {j['funny']} blocking {j['blocking']}", flush=True)
-                    if R.passes(j, True) or k == 2 or e["fixture"] or spent() + FINAL_WORST_USD > a.max_usd:
+                    if R.passes(j, True) or k == 2 or spent() + FINAL_WORST_USD > a.max_usd:   # a saved episode is repaired too
                         break
                     cli = R.Client(src, max_usd=0.01)
                     seed = {"id": r["episode"], "seed": r["seed"], "set": ep["set"], "weather": ep["weather"]}

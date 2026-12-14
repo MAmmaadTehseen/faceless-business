@@ -382,7 +382,7 @@ def run(a, res: dict) -> dict:
     res.update({"id": a.id, "series": a.series, "episode": seed["id"], "seed": seed["seed"],
                 "started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())})
     if a.fixture:   # calibration: judge an episode the owner already approved, nothing is written
-        ep = json.loads((HERE / "fixtures" / f"{a.fixture}.json").read_text())
+        ep = writer.tidy(json.loads((HERE / "fixtures" / f"{a.fixture}.json").read_text()), S)   # slips code can put right (a speaker drawn asleep)
         res["title"] = ep["title"]
         j, checks = build_and_judge(cli, S, ep, out, res, "first")
         res.update({"pass": passes(j, checks["_all_ok"]), "judge": j, "fixture": a.fixture})

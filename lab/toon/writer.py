@@ -79,6 +79,31 @@ def seed_errors(ep: dict, seed: dict, S: dict | None = None) -> list[str]:
     return e
 
 
+# words that name a series prop; a line or caption that names one the episode never puts on screen confuses the viewer
+# (final judge 2026-12-14: "the cape is a sausage" with no sausage, "every word of this poster" with no poster)
+PROP_WORDS = {"ice_cream": ("ice cream", "cone", "cones"), "beanie": ("beanie",), "cap": ("cap",), "cupcake": ("cupcake",), "flower": ("flower",),
+              "frisbee": ("frisbee",), "hose": ("hose",), "bucket": ("bucket",), "box": ("box",), "ball": ("ball",), "sign": ("sign", "poster"),
+              "cookie_jar": ("cookie jar", "cookies", "cookie"), "cushion": ("cushion", "pillow"), "fish": ("fish",), "newspaper": ("newspaper", "paper"),
+              "sausage": ("sausage", "sausages"), "vacuum": ("vacuum", "hoover"), "vase": ("vase",), "yarn": ("yarn", "wool")}
+NEVER_DRAWN = ("cape", "crown", "poster", "phone", "camera", "medal", "trophy", "sword", "pizza", "cake")
+
+
+def story_errors(ep: dict, S: dict) -> list[str]:
+    """what the viewer is told must be what the viewer is shown"""
+    e, shown = [], set(ep.get("start") or {})
+    heard = [(a, t) for a in actions(ep) for t in (a.get("line"), a.get("card"), (a.get("freeze") or "").replace("|", " "),
+                                                  (a.get("cut") or "").partition("|")[2]) if t]
+    for a, text in heard:
+        low = f" {re.sub(r'[^a-z ]', ' ', text.lower())} "
+        for k, words in PROP_WORDS.items():
+            if k in S["props"] and k not in shown and not (k == "beanie" and "mia" in shown) and any(f" {w} " in low for w in words):
+                e.append(f"{text!r} talks about a {words[0]}, but no {k} is in the episode: add it to start and show it, or change the line")
+        for w in NEVER_DRAWN:
+            if f" {w} " in low and w not in S["props"]:
+                e.append(f"{text!r} talks about a {w}, which this cartoon cannot draw: change the line to something on screen")
+    return e[:4]
+
+
 def style_errors(ep: dict, S: dict) -> list[str]:
     acts, e = actions(ep), []
     lines = [a for a in acts if a.get("line")]
@@ -164,7 +189,7 @@ def pace_errors(res: dict) -> list[str]:
 
 def check(ep: dict, S: dict, used: list[dict] | None = None, out: Path | None = None) -> list[str]:
     """every problem of a directed episode; with `out` the lines are recorded first, so timing is real"""
-    errs = engine.validate(ep, S, used) + style_errors(ep, S)
+    errs = engine.validate(ep, S, used) + style_errors(ep, S) + story_errors(ep, S)
     if errs:
         return errs
     if out:
@@ -212,6 +237,13 @@ def tidy(ep: dict, S: dict) -> dict:
                 held.pop(n, None)
             new.append(a)
         b["actions"] = new
+    last: dict[str, str] = {}
+    for a in actions(ep):          # whoever speaks is awake (a "sleepy" line drew Zoe asleep with Zzz while she talked)
+        n = a.get("actor")
+        if a.get("line") and (a.get("expr") or last.get(n)) == "sleepy":
+            a["expr"] = "neutral"
+        if n and a.get("expr"):
+            last[n] = a["expr"]
     if "mia" in ep["start"] and not any(k == "beanie" or k.startswith("bald_cap") for k in ep["start"]):
         ep["start"]["beanie"] = "on:mia"   # she always wears it, unless the plot is about bald heads
     acts = actions(ep)

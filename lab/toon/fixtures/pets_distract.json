@@ -2,7 +2,7 @@
  "twists": [
   "Grandpa wakes up mid-heist, sees Pepper with the jar, and decides she is part of his dream."
  ],
- "title": "Subtle Like a Sausage. 🐶🍪",
+ "title": "Subtle Like a Dog. 🐶🍪",
  "hook": "Pepper wants Grandpa's cookie jar. Biscuit is her distraction. Biscuit is Biscuit.",
  "gags": [
   "yarn slip crash",
@@ -260,7 +260,7 @@
      "pose": "celebrate",
      "dur": 1.0,
      "dir": "medium crash burst",
-     "cut": "hero:biscuit|The cape is a sausage."
+     "cut": "hero:biscuit|In his head, the cookies are already his."
     },
     {
      "verb": "react",

@@ -37,7 +37,7 @@
      "verb": "react",
      "actor": "rex",
      "expr": "smug",
-     "line": "Bow to the crown.",
+     "line": "Bow to the cap.",
      "pose": "point",
      "dir": "close push dream",
      "freeze": "REX|Has never said please. Ever."
@@ -61,7 +61,7 @@
      "verb": "react",
      "actor": "rex",
      "expr": "angry",
-     "line": "He touched my crown!",
+     "line": "He touched my cap!",
      "pose": "point",
      "dir": "close crash red"
     }

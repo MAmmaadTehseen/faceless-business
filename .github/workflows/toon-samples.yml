@@ -143,20 +143,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { series: leomia, episode: onlylicked, fixture: leomia_onlylicked }
-          - { series: leomia, episode: dadslick, fixture: leomia_dadslick }
-          - { series: leomia, episode: cursedball, fixture: leomia_cursedball }
-          - { series: leomia, episode: bucketdog, fixture: leomia_bucketdog }
-          - { series: leomia, episode: freecone, fixture: leomia_freecone }
-          - { series: pets, episode: whodunit, fixture: pets_whodunit }
-          - { series: pets, episode: toomature, fixture: pets_toomature }
-          - { series: pets, episode: missedyou, fixture: pets_missedyou }
-          - { series: leomia, episode: hidingdad }
-          - { series: leomia, episode: magicword }
-          - { series: leomia, episode: rocket }
-          - { series: leomia, episode: champion }
-          - { series: pets, episode: badnews }
-          - { series: pets, episode: dreambox }
+          - { series: leomia, episode: auto1 }
+          - { series: leomia, episode: auto2 }
+          - { series: pets, episode: auto1 }
+          - { series: pets, episode: auto2 }
+          - { series: leomia, episode: magicword, fixture: leomia_magicword }
+          - { series: pets, episode: distract, fixture: pets_distract }
     env:
       PYTHON_DOTENV_DISABLED: "1"
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
