@@ -210,7 +210,7 @@ def test_beats_cannot_overstate_facts():
 
 def test_description_tail_survives_repair_split():
     t = AD.description_tail("Anthropic", "2026-12-01", URL, "6 Dec 2026", "https://hub.ammaad.online/go/x")
-    assert t.startswith("\n\nSources:") and "utm_source=yt_desc" in t and AD.NOT_AFFILIATED in t
+    assert t.startswith("\n\nSources:") and URL in t and "hub." not in t   # no link to the unbuilt go/ page; the channel footer carries NOT_AFFILIATED
     assert ("Body." + t).split("\n\nSources:")[0] == "Body."
 
 

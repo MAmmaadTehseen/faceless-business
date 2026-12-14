@@ -330,8 +330,7 @@ def check_facts(cli, topic, facts, rules, res) -> list[dict]:
 
 def description_tail(pub: str, day: str, src_url: str, as_of: str, hub: str) -> str:
     """Starts with '\n\nSources:' so lab/explain's repair step strips it before rewriting the description."""
-    return (f"\n\nSources:\n- {pub} ({human_date(day)}): {src_url}\n\nAs of {as_of}. Official links and the full summary: "
-            f"{hub}?utm_source=yt_desc\n\n{NOT_AFFILIATED} Narration is AI-generated.")
+    return (f"\n\nSources:\n- {pub} ({human_date(day)}): {src_url}\n\nAs of {as_of}.")   # the go/ page (hub) is not built yet; the channel footer says the rest
 
 
 # ------------------------------------------------------------------ Instagram copy
