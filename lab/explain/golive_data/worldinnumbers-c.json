@@ -29,7 +29,7 @@
    }
   },
   {
-   "say": "If Earth were a grape, Jupiter would be about a basketball.",
+   "say": "If Earth were the size of a grape, Jupiter would be about as big as a basketball.",
    "visual": {
     "type": "icon",
     "icon": "bridge",
@@ -45,7 +45,7 @@
    }
   },
   {
-   "say": "And this giant spins around once in about 9.9 hours.",
+   "say": "And this giant spins once in about 9.9 hours.",
    "visual": {
     "type": "bignum",
     "value": "9.9 hours",

@@ -271,7 +271,9 @@ def beat_rules(channel: str, topic: str) -> str:
     return ("\n\nTHIS SHORT IS A 3D ANIMATION MADE ONLY OF THE SCENES BELOW (no people, faces or astronauts are ever shown). "
             "Every beat except the last must be ACTED by one of these scenes: each beat's say contains one of that scene's "
             "cue words, used in the plain sense of the scene. Never say an event or object no scene shows (no landing, no "
-            "moonwalk, no people doing things, no maps). Only the checked facts. Scenes:\n" + "\n".join(rows) + ex)
+            "moonwalk, no people doing things, no maps). Only the checked facts, as narrow as the facts say them: no added 'never', "
+            "'always' or 'every', no size or comparison a fact does not give, and a distance or width measured from the same place "
+            "the fact measures it. A story the facts call a story stays one ('the story goes'), in the title and hook too. Scenes:\n" + "\n".join(rows) + ex)
 
 
 def suits(beats: list[dict], title: str, channel: str) -> tuple[bool, str]:
