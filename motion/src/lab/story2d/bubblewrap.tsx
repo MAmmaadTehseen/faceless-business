@@ -23,16 +23,16 @@ const Room: React.FC<{ children?: React.ReactNode; tilt?: number; f: number }> =
     <Bg id="bwRoom" a="#F7C873" b="#EFA95B" />
     {Array.from({ length: 16 }, (_, i) => <rect key={i} x={-400 + i * 130} y={-200} width={60} height={1660} fill="#FFDD9A" opacity={0.45} />)}
     {children}
-    <rect x={-1000} y={1400} width={3200} height={900} fill="#B8683F" />
-    {Array.from({ length: 6 }, (_, i) => <line key={i} x1={-900} x2={2000} y1={1470 + i * i * 22} y2={1470 + i * i * 22} stroke="#8F4B2B" strokeWidth={6} />)}
-    <Box x={-1000} y={1362} w={3200} h={52} c="#FFF3DC" />
+    <rect x={-1000} y={1250} width={3200} height={1050} fill="#B8683F" />
+    {Array.from({ length: 6 }, (_, i) => <line key={i} x1={-900} x2={2000} y1={1320 + i * i * 26} y2={1320 + i * i * 26} stroke="#8F4B2B" strokeWidth={6} />)}
+    <Box x={-1000} y={1212} w={3200} h={52} c="#FFF3DC" />
     {/* armchair + lamp in front of the wall */}
     <g transform="translate(60 0)">
-      <Line d="M 60 1520 L 60 900" w={26} /><Line d="M 60 1520 L 60 900" w={12} c="#D9A441" />
-      <P d="M -70 900 L 190 900 L 130 740 L -10 740 Z" c="#FFF0B8" /><ellipse cx={60} cy={1530} rx={90} ry={22} fill={INK} />
-      <path d="M -70 900 L 190 900 L 420 1500 L -300 1500 Z" fill="#FFF3C0" opacity={0.18 + 0.02 * Math.sin(f * 0.3)} />
+      <Line d="M 60 1370 L 60 750" w={26} /><Line d="M 60 1370 L 60 750" w={12} c="#D9A441" />
+      <P d="M -70 750 L 190 750 L 130 590 L -10 590 Z" c="#FFF0B8" /><ellipse cx={60} cy={1380} rx={90} ry={22} fill={INK} />
+      <path d="M -70 750 L 190 750 L 420 1350 L -300 1350 Z" fill="#FFF3C0" opacity={0.18 + 0.02 * Math.sin(f * 0.3)} />
     </g>
-    <g transform={`translate(905 1180) rotate(${tilt})`}>
+    <g transform={`translate(905 1030) rotate(${tilt})`}>
       <Box x={-150} y={-190} w={290} h={330} r={70} c="#2F8F8A" /><Box x={-175} y={20} w={340} h={210} r={44} c="#3BAAA3" />
       <Box x={-210} y={-40} w={90} h={270} r={42} c="#2F8F8A" /><Box x={112} y={-40} w={90} h={270} r={42} c="#2F8F8A" />
       <Box x={-150} y={228} w={32} h={50} c="#6B3B22" /><Box x={110} y={228} w={32} h={50} c="#6B3B22" />
@@ -42,7 +42,7 @@ const Room: React.FC<{ children?: React.ReactNode; tilt?: number; f: number }> =
 
 /** 1 hook: the roll runs down the wall and papers it with bubbles; bubbles pop as it goes. */
 const Wall: Scene = ({ f, n, u }) => {
-  const y = L(560, 1330, io(f, -10, n * 0.92)), spin = y * 0.9;
+  const y = L(560, 1150, io(f, -10, n * 0.92)), spin = y * 0.9;
   return (
     <Cam x={540} y={L(900, 860, u)} z={L(1.16, 1.02, io(f, 0, n))} sy={900}>
       <defs><BubbleDefs id="bwP1" s={1.25} /></defs>
@@ -86,7 +86,7 @@ const curtain = (x: number, w: number, f: number, c: string, dot: string, dir: n
 };
 /** 2 two shower curtains rattle along the rail and meet. */
 const Curtains: Scene = ({ f, n }) => {
-  const hit = n * 0.62, k = io(f, 0, hit), v = f < hit ? (1 - Math.abs(f / hit - 0.5) * 2) : ring(f, hit, 24) * 1.1;
+  const hit = n * 0.62, k = L(0.3, 1, io(f, -4, hit + 4)), v = f < hit ? (1 - Math.abs(f / hit - 0.5) * 2) : ring(f, hit, 24) * 1.1;
   return (
     <Cam x={540} y={860} z={L(0.98, 1.16, io(f, 0, n))} sy={830} shake={5 * ring(f, hit, 10)} f={f}>
       <Back id="bwBath" a="#9FE0D6" b="#6FC7C1" />
@@ -145,7 +145,7 @@ const Seal: Scene = ({ f, n }) => {
 /** 4 macro: the top film lifts into domes around trapped puffs of air. */
 const Air: Scene = ({ f, n, cue }) => {
   const at = Math.min(cue("trapped", 0.35), n * 0.5), N = 5, w = 300, Y = 980;
-  const h = (i: number) => { const a = back(f, at - 14 + i * 5, 12); return 210 * a * (1 + 0.04 * Math.sin(f * 0.35 + i)); };
+  const h = (i: number) => { const a = L(0.22 + 0.06 * Math.sin(f * 0.6 + i), 1, back(f, at - 14 + i * 5, 12)); return 210 * a * (1 + 0.04 * Math.sin(f * 0.35 + i)); };
   let top = `M -420 ${Y}`;
   for (let i = 0; i < N; i++) { const x = -210 + i * w, hh = h(i); top += ` L ${x - 130} ${Y} C ${x - 130} ${Y - hh * 1.3} ${x + 130} ${Y - hh * 1.3} ${x + 130} ${Y}`; }
   top += ` L 1500 ${Y}`;
@@ -154,7 +154,7 @@ const Air: Scene = ({ f, n, cue }) => {
       <Back id="bwMac" a="#1E4B7A" b="#0F2C54" />
       <Rays x={540} y={980} c="#2A5F96" f={f} o={0.5} />
       {Array.from({ length: 22 }, (_, i) => {   // air rushing in, caught under the domes
-        const k = (i % N), x0 = -300 + R(1, i) * 1700, x1 = -210 + k * w + (R(2, i) - 0.5) * 150, u = io(f, at - 34 + (i % 7) * 2, 26);
+        const k = (i % N), x0 = -300 + R(1, i) * 1700, x1 = -210 + k * w + (R(2, i) - 0.5) * 150, u = io(f, Math.min(at - 34, -8) + (i % 7) * 2, 26);
         const x = L(x0, x1, u), y = L(250 + R(3, i) * 300, Y - 60 - R(4, i) * 80, u) + 8 * Math.sin(f * 0.25 + i);
         return <g key={i} opacity={0.95}><circle cx={x} cy={y} r={20} fill="#9FE8FF" stroke={INK} strokeWidth={5} /><circle cx={x - 6} cy={y - 6} r={5} fill="#fff" /></g>;
       })}
@@ -172,26 +172,26 @@ const Air: Scene = ({ f, n, cue }) => {
 const Flop: Scene = ({ f, n, cue }) => {
   const at = Math.min(Math.max(cue("flopped", 0.55) - 14, 8), n - 34), k = A(f, at, 20), land = at + 20;
   const sag = 24 * Math.sin(f * 0.3) * A(f, 0, 20), peel = k * k;
-  const ty = L(250, 1240, peel), bend = 240 * Math.sin(Math.min(1, peel * 1.1) * Math.PI);
+  const ty = L(250, 1100, peel), bend = 240 * Math.sin(Math.min(1, peel * 1.1) * Math.PI);
   return (
-    <Cam x={540} y={L(800, 980, io(f, at, 18))} z={L(0.98, 1.14, io(f, at, 22))} sy={820} shake={14 * ring(f, land, 14)} f={f}>
+    <Cam x={540} y={L(800, 900, io(f, at, 18))} z={L(0.98, 1.14, io(f, at, 22))} sy={820} shake={14 * ring(f, land, 14)} f={f}>
       <defs><BubbleDefs id="bwP5" s={1.1} /></defs>
       <Room f={f} tilt={5 * ring(f, land, 18)}>
         {[[290, 430], [760, 640], [400, 980]].map(([x, y], i) => <g key={i} opacity={k}><Dot x={x} y={y} r={46} c="#E8B25C" k={0} /><Dot x={x + 60} y={y + 40} r={26} c="#E8B25C" k={0} /></g>)}
       </Room>
       {k < 1 ? (
         <g>
-          <path d={`M 210 ${ty} Q 520 ${ty + sag + bend} 810 ${ty + 30 + sag * 0.6} L 830 ${L(1370, 1480, peel)} L 190 ${L(1370, 1480, peel)} Z`} fill="url(#bwP5)" stroke={INK} strokeWidth={10} strokeLinejoin="round" />
+          <path d={`M 210 ${ty} Q 520 ${ty + sag + bend} 810 ${ty + 30 + sag * 0.6} L 830 ${L(1180, 1300, peel)} L 190 ${L(1180, 1300, peel)} Z`} fill="url(#bwP5)" stroke={INK} strokeWidth={10} strokeLinejoin="round" />
           <path d={`M 210 ${ty} Q 520 ${ty + sag + bend} 810 ${ty + 30 + sag * 0.6} L 790 ${ty + 110 + sag} Q 520 ${ty + 120 + sag + bend} 230 ${ty + 90} Z`} fill="#8CCBE0" stroke={INK} strokeWidth={9} strokeLinejoin="round" />
           {k > 0 ? <Speed f={f} x={520} y={ty - 60} dx={0} dy={-260} spread={280} /> : null}
         </g>
       ) : (
         <g transform={`translate(0 ${-40 * Math.max(0, ring(f, land, 16))})`}>
-          <path d="M 120 1500 Q 150 1360 290 1390 Q 340 1240 480 1320 Q 560 1200 670 1320 Q 820 1290 850 1420 Q 950 1440 930 1520 Z" fill="url(#bwP5)" stroke={INK} strokeWidth={10} strokeLinejoin="round" />
-          <path d="M 250 1480 Q 380 1380 470 1470 M 520 1460 Q 620 1360 740 1460" fill="none" stroke="#4D8FAB" strokeWidth={10} strokeLinecap="round" />
+          <path d="M 120 1310 Q 150 1170 290 1200 Q 340 1050 480 1130 Q 560 1010 670 1130 Q 820 1100 850 1230 Q 950 1250 930 1330 Z" fill="url(#bwP5)" stroke={INK} strokeWidth={10} strokeLinejoin="round" />
+          <path d="M 250 1290 Q 380 1190 470 1280 M 520 1270 Q 620 1170 740 1270" fill="none" stroke="#4D8FAB" strokeWidth={10} strokeLinecap="round" />
         </g>
       )}
-      <Puff f={f} at={land} x={250} y={1480} r={120} c="#FFE9C9" /><Puff f={f} at={land} x={820} y={1480} r={120} c="#FFE9C9" seed={5} />
+      <Puff f={f} at={land} x={250} y={1300} r={120} c="#FFE9C9" /><Puff f={f} at={land} x={820} y={1300} r={120} c="#FFE9C9" seed={5} />
     </Cam>
   );
 };
