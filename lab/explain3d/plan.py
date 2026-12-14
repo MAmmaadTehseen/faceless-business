@@ -153,9 +153,9 @@ CATALOGUE: dict[str, dict] = {
     # ---- all the gold ever mined
     "gold_scatter": {"set": "vault", "thing": ["gold", "scatter"], "topic": GOLD, "covers": r"\b(gold|rings?|jewell?ery|coins?|bars?|mined)\b", "shows": "gold rings, coins and bars float and turn in a bright hall", "rank": 1, "open": 1},
     "gold_cube": {"set": "vault", "thing": ["gold", "cube"], "topic": GOLD, "covers": r"\b(cube|melt\w*|block|one piece|stack\w*|together)\b", "shows": "the rings, coins and bars rush together into one golden cube that lands", "rank": 6},
-    "gold_size": {"set": "vault", "thing": ["gold", "size"], "topic": GOLD, "covers": r"\b(metres|meters|side|sides|wide|tall|house|building|feet)\b", "shows": "a house slides in beside the gold cube and a line measures its side", "rank": 5},
+    "gold_size": {"set": "vault", "thing": ["gold", "size"], "topic": GOLD, "covers": r"\b(metres|meters|side|sides|wide|tall|house|building|feet)\b", "shows": "a small house slides in beside the gold cube, which towers over it, and a line measures the cube's side", "rank": 5},
     "gold_recent": {"set": "vault", "thing": ["gold", "recent"], "topic": GOLD, "covers": r"\b(since 1950|two[- ]thirds|1950|recent\w*|most of it)\b", "shows": "the cube splits into small blocks and two thirds of them light up", "rank": 6},
-    "gold_wide": {"set": "vault", "thing": ["gold", "wide"], "topic": GOLD, "covers": r"\b(gold|cube)\b", "shows": "the gold cube beside a house, calm closing view", "rank": 0, "close": 1},
+    "gold_wide": {"set": "vault", "thing": ["gold", "wide"], "topic": GOLD, "covers": r"\b(gold|cube)\b", "shows": "the gold cube towering over a small house, calm closing view", "rank": 0, "close": 1},
     # ---- fireflies at night
     "firefly_random": {"set": "nightWood", "thing": ["firefly", "random"], "topic": FIREFLY, "covers": r"\b(firefl\w+|flash\w*|glow\w*|light\w*|random\w*|alone|own)\b", "shows": "fireflies flash here and there in a dark wood", "rank": 1, "open": 2},
     "firefly_sync": {"set": "nightWood", "thing": ["firefly", "sync"], "topic": FIREFLY, "covers": r"\b(together|in sync|synchron\w*|same time|at once|unison|as one|rhythm\w*)\b", "shows": "the scattered flashes fall into step until the whole wood flashes as one", "rank": 6, "open": 1},

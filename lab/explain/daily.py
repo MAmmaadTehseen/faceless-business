@@ -1030,7 +1030,15 @@ def repair(cli, key, cfg, text, d, facts, q, res, style_rules: str = "") -> dict
          f"one sentence (<= 10 words) with visual hook, last beat takeaway ending with exactly '{CTA[key]}'. {length_rule} "
          + titles.prompt_rules(key) + "\n"
          "Current data:\n" + json.dumps(cur, ensure_ascii=False) + style_rules)
-    return cli.json_step("repair", p, BEATS_SCHEMA, max_tokens=7000, check=beats_check(key, cfg, facts, q, set(d["icons"])))
+    check = beats_check(key, cfg, facts, q, set(d["icons"]))
+
+    def filled(o):   # a hook or icon beat that came back without its icon keeps one this Short already drew
+        for b in o.get("beats") or []:
+            v = b.get("visual") or {}
+            if v.get("type") in ("hook", "icon") and not v.get("namecard") and not v.get("icon") and d["icons"]:
+                v["icon"] = sorted(d["icons"])[0]
+        return check(o)
+    return cli.json_step("repair", p, BEATS_SCHEMA, max_tokens=7000, check=filled)
 
 
 def main():

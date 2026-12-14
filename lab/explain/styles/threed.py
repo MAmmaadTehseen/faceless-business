@@ -85,8 +85,8 @@ SUBJECTS: dict[str, list[tuple[str, str]]] = {
     "worldinnumbers": [
         ("How much of Earth's water can we drink? All of Earth's water pictured as one hundred glasses: salt, frozen and underground",
          r"earth'?s water|100 glasses|hundred glasses"),
-        ("How big a cube all the gold ever mined would make: the World Gold Council's tonnes and the metres of each side",
-         r"gold ever mined|all the gold|gold.*cube"),
+        # not a seed: "how big a cube all the gold ever mined would make". The scenes (gold_*) and pinned facts are ready, but the
+        # only source is the World Gold Council, which is not on this channel's source list (channels/worldinnumbers/beliefs.md).
         ("How deep the Challenger Deep in the Mariana Trench is: Mount Everest placed inside it, and the average depth of the ocean",
          r"mariana|challenger deep"),
     ],

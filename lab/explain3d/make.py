@@ -172,7 +172,7 @@ def timeline(script: dict, channel: str, timings: list[dict], pl: dict, N: int, 
             if x.get("label"):
                 f = word_frame(timings[b["beat"]], x["label_word"])
                 if f is not None:
-                    callouts.append({"t": x["label"], "from": f, "to": min(f + 60, int(timings[b["beat"]]["end"] * FPS) + 12)})
+                    callouts.append({"t": x["label"], "from": f, "to": min(f + 60, int(timings[b["beat"]]["end"] * FPS) + 2)})   # gone before the next beat: a "1950" stayed on the 2026 cube
             shots.append(x)
     shots = [x for x in shots if x["to"] > x["from"]]
     merged: list[dict] = []
