@@ -1,5 +1,1 @@
-{
- "note": "cartoons: pin lock held round 2, sky crane held round 1",
- "runs": [{"channel": "howitworksdrawn", "style": "cartoon", "hold": true, "data": "howitworksdrawn-b"},
-          {"channel": "escapevelocity", "style": "cartoon", "hold": true, "data": "escapevelocity-b"}]
-}
+{"note":"windmill: facts in the sources own words, no measurement","runs":[{"channel":"islamheritage","style":"3d","hold":true,"data":"islamheritage-b"}]}

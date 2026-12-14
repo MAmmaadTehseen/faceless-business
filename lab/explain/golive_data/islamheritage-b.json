@@ -2,7 +2,7 @@
  "channel": "islamheritage",
  "topic": "How the asbad (upright windmill) at Nehbandan, Iran, grinds grain with only the wind",
  "title": "This windmill in Iran spins like a carousel 🌾 #islamicheritage",
- "description": "The windmill at Nehbandan in eastern Iran is a mud-brick asbad: its blades turn around an upright pole. Wind rushes through one opening in the wall, and the same pole turns the millstone in the room below.\n\nSources:\n- Heritage Science (2021), survey of the Nehbandan windmill: https://www.nature.com/articles/s40494-021-00587-0\n- UNESCO Tentative List entry submitted by Iran: https://whc.unesco.org/en/tentativelists/6192/",
+ "description": "The windmill at Nehbandan in eastern Iran is a mud-brick asbad: its blades turn around an upright pole. Wind comes in through one opening in the wall, and the same pole turns the millstone in the room below.\n\nSources:\n- UNESCO Tentative List entry submitted by Iran: https://whc.unesco.org/en/tentativelists/6192/\n- Heritage Science (2021), survey of the Nehbandan windmill: https://www.nature.com/articles/s40494-021-00587-0",
  "hashtags": [
   "#shorts",
   "#islamicheritage",
@@ -17,15 +17,15 @@
    "visual": {
     "type": "hook",
     "icon": "mosque",
-    "badge": "1 m gap"
+    "badge": "100 km/h"
    }
   },
   {
-   "say": "At Nehbandan, Iran, wind squeezes through an opening about one metre wide.",
+   "say": "At Nehbandan, Iran, the wind rushes in through a gap in the wall.",
    "visual": {
     "type": "bignum",
-    "value": "1 m",
-    "label": "opening at Nehbandan"
+    "value": "100 km/h",
+    "label": "winds in eastern Iran"
    }
   },
   {
@@ -164,34 +164,34 @@
  },
  "facts": [
   {
-   "claim": "The asbad (Persian windmill) at Nehbandan, Iran, has a wall facing the wind with an opening 1 to 1.2 metres wide; the wind blows through it and turns the wind wheel.",
-   "source_name": "Heritage Science (2021), survey of the Nehbandan windmill",
-   "source_url": "https://www.nature.com/articles/s40494-021-00587-0"
-  },
-  {
-   "claim": "At Nehbandan, the wind wheel has tall vertical wooden blades, 3 metres long, fixed to a central vertical axis, and it rotates clockwise.",
-   "source_name": "Heritage Science (2021), survey of the Nehbandan windmill",
-   "source_url": "https://www.nature.com/articles/s40494-021-00587-0"
-  },
-  {
-   "claim": "The vertical axis passes through an opening in the roof of the lower storey and turns the upper millstone, the runner stone.",
-   "source_name": "Heritage Science (2021), survey of the Nehbandan windmill",
-   "source_url": "https://www.nature.com/articles/s40494-021-00587-0"
-  },
-  {
-   "claim": "As the mill turns, a wooden stick resting on the runner stone vibrates and shakes a gutter, so wheat flows into the stone and becomes flour.",
-   "source_name": "Heritage Science (2021), survey of the Nehbandan windmill",
-   "source_url": "https://www.nature.com/articles/s40494-021-00587-0"
-  },
-  {
-   "claim": "The faster the axis rotates, the more wheat enters the mill.",
-   "source_name": "Heritage Science (2021), survey of the Nehbandan windmill",
-   "source_url": "https://www.nature.com/articles/s40494-021-00587-0"
-  },
-  {
-   "claim": "Iran's windmills (asbads) stand in eastern Iran, where strong winds of up to 100 kilometres per hour sometimes blow.",
+   "claim": "In the spring and summer, eastern Iran has the '120 days winds', the speed of which sometimes gets to 100 km / hour.",
    "source_name": "UNESCO Tentative List entry submitted by Iran",
    "source_url": "https://whc.unesco.org/en/tentativelists/6192/"
+  },
+  {
+   "claim": "Windmills locally called Asbad were built there to use this wind. They have two storeys and a vertical axis, and wood, mud and brick are the main materials.",
+   "source_name": "UNESCO Tentative List entry submitted by Iran",
+   "source_url": "https://whc.unesco.org/en/tentativelists/6192/"
+  },
+  {
+   "claim": "The windmill surveyed at Nehbandan, Iran, has a wall facing the wind with an opening in it. The wind blows through the opening and rotates the wind wheel.",
+   "source_name": "Heritage Science (2021), survey of the Nehbandan windmill",
+   "source_url": "https://www.nature.com/articles/s40494-021-00587-0"
+  },
+  {
+   "claim": "In this kind of windmill, the turning vertical axis also turns the upper millstone (the runner stone) in the room below.",
+   "source_name": "Heritage Science (2021), survey of the Nehbandan windmill",
+   "source_url": "https://www.nature.com/articles/s40494-021-00587-0"
+  },
+  {
+   "claim": "In the Nehbandan windmill, a piece of wood resting on the turning millstone vibrates, and the vibration makes the wheat flow into the stone, which turns it into flour.",
+   "source_name": "Heritage Science (2021), survey of the Nehbandan windmill",
+   "source_url": "https://www.nature.com/articles/s40494-021-00587-0"
+  },
+  {
+   "claim": "In the Nehbandan windmill, more wheat enters the mill when the axis turns faster.",
+   "source_name": "Heritage Science (2021), survey of the Nehbandan windmill",
+   "source_url": "https://www.nature.com/articles/s40494-021-00587-0"
   }
  ],
  "accent2": "#E8C27A",
@@ -202,14 +202,14 @@
  "id": "islamheritage-b",
  "sources": [
   {
-   "name": "Heritage Science (2021), survey of the Nehbandan windmill",
-   "url": "https://www.nature.com/articles/s40494-021-00587-0",
-   "publisher": "Nature"
-  },
-  {
    "name": "UNESCO Tentative List entry submitted by Iran",
    "url": "https://whc.unesco.org/en/tentativelists/6192/",
    "publisher": "UNESCO"
+  },
+  {
+   "name": "Heritage Science (2021), survey of the Nehbandan windmill",
+   "url": "https://www.nature.com/articles/s40494-021-00587-0",
+   "publisher": "Nature"
   }
  ]
 }

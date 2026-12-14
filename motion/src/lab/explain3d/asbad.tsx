@@ -1,8 +1,7 @@
 // explain3d/asbad.tsx: an asbad, the upright (vertical-axis) windmill of eastern Iran, which grinds grain (2026-12-14).
 // One machine tells the whole story and everything that is said moves. No people, no faces, no writing.
 //   set    asbadHill: a row of two-storey mud-brick mills on a dry hilltop; the middle mill's lower room is cut open
-//   thing  asbad: spin (the rotors turn like carousels), gap (the wind squeezes through the wall opening, a measuring line
-//          across it), blades (gusts push the blades on one side), shaft (down the pole, through the roof, to the stone),
+//   thing  asbad: spin (the rotors turn like carousels), gap (the wind rushes through the wall opening), blades (gusts push the blades on one side), shaft (down the pole, through the roof, to the stone),
 //          stone (the top millstone turns), shake (the stick trembles, grain slides into the stone's eye),
 //          flour (faster wind, more grain, flour heaps up), wide (a calm closing view of the row)
 // Shape and sizes follow the measured mill in Nehbandan (nature.com/articles/s40494-021-00587-0): two storeys; upper walls
@@ -187,10 +186,7 @@ export const Asbad: React.FC<ThingP> = ({ L, t, D, mode, vt, accent }) => {
   m.wind.instanceMatrix.needsUpdate = true;
   for (let i = 0; i < 70; i++) { const k = (vt * (0.2 + 0.1 * h1(i, 1)) + h1(i, 2)) % 1, r = (0.15 + 0.5 * h1(i, 3)) * Math.sin(Math.PI * k); M.compose(p.set((h1(i, 4) - 0.5) * 26, 0.15 + 0.5 * h1(i, 5) * k, mix(-14, 12, k)), q.identity(), s.set(r * 2.4, r * 0.6, r)); m.dust.setMatrixAt(i, M); }
   m.dust.instanceMatrix.needsUpdate = true;
-  // measuring line across the opening, on the windward face
-  const sz = mode === "gap" ? sm(0.25, 0.5, u) : 0, zb = ZW - T / 2 - 0.06, yb = 3.55;
-  for (const x of [m.bar, m.e0, m.e1]) x.visible = sz > 0.02;
-  m.bar.scale.x = GW * Math.max(0.01, sz); m.bar.position.set(GX, yb, zb); m.e0.position.set(GX - (GW * sz) / 2, yb, zb); m.e1.position.set(GX + (GW * sz) / 2, yb, zb);
+  for (const x of [m.bar, m.e0, m.e1]) x.visible = false;
   return <primitive object={m.g} />;
 };
 
