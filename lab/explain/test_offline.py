@@ -315,7 +315,7 @@ for _ch in T3.SUBJECTS:
         for _f in _t["facts"] or []:
             assert _f["source_url"].startswith("https://") and _f["claim"] and _f["source_name"], _t
             assert _ch != "worldinnumbers" or re.search(r"\b(1[5-9]|20)\d\d\b", _f["claim"]), _f
-assert not T3.suits([{"say": "Who first mined gold?"}, {"say": "Saturn V flew in 1967."}, {"say": "Follow for more."}], "x", "escapevelocity")[0]
+assert not T3.suits([{"say": "Who first mined gold?"}, {"say": "Kings wore heavy crowns."}, {"say": "Follow for more."}], "x", "escapevelocity")[0]
 print("go-live style tests ok")
 import re  # noqa: E402
 _ids = re.findall(r'id="([A-Za-z0-9]+)"', (HERE.parents[1] / "motion/src/Root.tsx").read_text())
