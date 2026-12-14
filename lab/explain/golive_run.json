@@ -1,4 +1,5 @@
 {
- "note": "Islam Heritage 3D: the Nehbandan windmill, held round 1",
- "runs": [{"channel": "islamheritage", "style": "3d", "hold": true, "data": "islamheritage-b"}]
+ "note": "cartoons: pin lock held round 2, sky crane held round 1",
+ "runs": [{"channel": "howitworksdrawn", "style": "cartoon", "hold": true, "data": "howitworksdrawn-b"},
+          {"channel": "escapevelocity", "style": "cartoon", "hold": true, "data": "escapevelocity-b"}]
 }

@@ -89,7 +89,7 @@ const Chute: Scene = ({ f, n, cue }) => {
       <g transform={`rotate(${sw} 540 1050)`}>
         {f >= at ? <g>{[-1, -0.6, -0.2, 0.2, 0.6, 1].map((k) => <Line key={k} d={`M ${540 + k * 340 * o} ${470 + (1 - o) * 300} L ${540 + k * 50} 930`} w={7} />)}
           <g transform={`translate(540 ${L(800, 470, o)}) scale(${Math.max(0.1, o)})`}><P d="M -360 0 Q -340 -250 0 -260 Q 340 -250 360 0 Q 270 40 180 0 Q 90 44 0 0 Q -90 44 -180 0 Q -270 40 -360 0 Z" c="#FF7A3C" w={11} />{[[-180, -1], [0, 0], [180, 1]].map(([a, k]) => <path key={a} d={`M ${a} 0 Q ${a * 0.9} -190 ${k * 30} -258`} fill="none" stroke={INK} strokeWidth={7} />)}<P d="M -180 0 Q -170 -180 -30 -256 L 0 -260 L 0 0 Q -90 44 -180 0 Z" c="#FFF3DC" w={8} /><P d="M 180 0 Q 170 -180 30 -256 L 60 -257 Q 340 -240 360 0 Q 270 40 180 0 Z" c="#FFF3DC" w={8} /></g></g> : null}
-        {hot > 0.05 ? <path d={`M 300 1060 Q 540 ${1290 + 30 * Math.sin(f)} 780 1060 L 760 800 L 320 800 Z`} fill="#FFB347" opacity={0.75 * hot} /> : null}
+        {hot > 0.05 ? <g opacity={hot}><P d={`M 280 1070 Q 300 1230 540 ${1250 + 20 * Math.sin(f)} Q 780 1230 800 1070 Q 850 ${900 + 30 * Math.sin(f * 1.7)} 790 ${760 + 40 * Math.sin(f * 1.1)} Q 770 900 730 1000 L 350 1000 Q 310 900 290 ${760 + 40 * Math.cos(f * 1.3)} Q 230 900 280 1070 Z`} c="#FF8A3C" w={9} /><path d={`M 330 1080 Q 360 1190 540 1205 Q 720 1190 750 1080 Q 770 990 750 900 L 330 900 Q 310 990 330 1080 Z`} fill="#FFE08A" /></g> : null}
         <P d="M 330 1080 L 450 920 L 630 920 L 750 1080 Z" c="#E9EDF3" w={11} /><P d="M 330 1080 Q 540 1200 750 1080 Z" c="#A8653C" w={11} /><path d="M 400 1030 L 680 1030" stroke={INK} strokeWidth={7} />
       </g>
     </Cam>
@@ -176,7 +176,7 @@ const Crash: Scene = ({ f, n }) => {
   return (
     <Cam x={L(560, 600, io(f, 0, n))} y={900} z={L(1.02, 1.12, io(f, 0, n))} sy={830} shake={6 * ring(f, at + 3, 14)} f={f}>
       <Hills id="scJ" y={1060} />
-      {f < at ? <g><Jetpack x={L(640, 880, u)} y={L(560, 1020, u * u)} f={f} s={L(0.34, 0.2, u)} r={60} fire={0.6} /></g> : <g><P d={`M 820 1062 Q ${800} ${1062 - 150 * out(f, at, 16)} 850 ${1062 - 190 * out(f, at, 18)} Q 880 ${1062 - 250 * out(f, at, 20)} 915 ${1062 - 190 * out(f, at, 18)} Q 965 ${1062 - 140 * out(f, at, 16)} 944 1062 Z`} c="#F3C79C" w={8} /><Puff f={f} at={at} x={882} y={1040} r={90} c="#FFE0B8" len={30} /></g>}
+      {f < at ? <g><Jetpack x={L(640, 880, u)} y={L(560, 1020, u * u)} f={f} s={L(0.34, 0.2, u)} r={60} fire={0.6} /></g> : <g>{[0, 1, 2, 3, 4].map((i) => { const u = out(f, at + i * 2, 26); return <circle key={i} cx={882 + 26 * Math.sin(i * 2 + f * 0.1) * (i + 1) * 0.4} cy={1040 - 250 * u * ((i + 1) / 5)} r={(30 + i * 13) * u} fill={i % 2 ? "#F3C79C" : "#E9A877"} stroke={INK} strokeWidth={6} />; })}<Puff f={f} at={at} x={882} y={1040} r={90} c="#FFE0B8" len={30} /></g>}
       <Bang f={f} at={at} x={882} y={1030} r={110} len={9} />
       <Rover x={370} y={1210} f={f} s={0.98} tilt={-12} look={1} blink={f > at && f < at + 5 ? 0.1 : 1} />
       <path d={`M 560 1170 L 800 1080`} stroke="#fff" strokeWidth={10} strokeDasharray="22 20" strokeDashoffset={-f * 3} opacity={0.7} />
