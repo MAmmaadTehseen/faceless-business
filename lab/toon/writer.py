@@ -30,7 +30,8 @@ MIN_RATE = 8.0           # new things (cut, line, card, effect) per 10 s; approv
 LENGTH = (30.0, 57.0)    # s of the finished Short
 LINES = (8, 16)
 BANNED = re.compile(r"\b(cancer|chemo\w*|hospital|sick|illness|disease|medicine|doctor|treatment|die|dead|death|kill\w*|stupid|idiot|"
-                    r"shut up|hate|damn|hell|ugly|fat|bald(?!\s+is\s+cool))\b", re.I)
+                    r"shut up|hate|damn|hell|ugly|fat|bald(?!\s+is\s+cool)|"
+                    r"balls|doggy style|sexy|naked)\b", re.I)   # second line: double meanings have no place in a family show
 ANGLES = [
     "THE PLAN BACKFIRES: someone has a brilliant plan, says it out loud with total confidence, and it goes wrong in the one way they ruled out",
     "THE MISUNDERSTANDING: two characters are sure they are talking about the same thing, and the pictures show they are not",
@@ -61,6 +62,12 @@ def transcript(ep: dict) -> list[str]:
 
 
 # ------------------------------------------------------------------------------------------------ checks
+def seed_errors(ep: dict, seed: dict) -> list[str]:
+    """disguises only where the plot asks for them: a bald cap out of nowhere is nonsense on screen (run 49250983185)"""
+    odd = [k for k in (ep.get("start") or {}) if k.startswith("bald_cap")] if "bald" not in seed["seed"].lower() else []
+    return [f"{', '.join(odd)}: there is no disguise in this plot, leave it out"] if odd else []
+
+
 def style_errors(ep: dict, S: dict) -> list[str]:
     acts, e = actions(ep), []
     lines = [a for a in acts if a.get("line")]
@@ -183,6 +190,8 @@ def tidy(ep: dict, S: dict) -> dict:
             ok = set(engine.VERBS[v][0]) | set(engine.VERBS[v][1]) | set(engine.COMMON)
             a = {k: x for k, x in a.items() if k in ok and x not in (None, "")}
             n, p = a.get("actor"), a.get("prop")
+            if a.get("together") and a.get("line"):   # one voice and one camera at a time
+                a.pop("together")
             if v in ("throw", "place", "wear") and n in cast and p in props and held.get(n) != p:
                 new.append({"verb": "grab", "actor": n, "prop": p, **({"expr": a["expr"]} if a.get("expr") else {})})   # hands first
             if v == "grab" and n in cast:
@@ -257,6 +266,7 @@ STYLE = """THE SHOW'S STYLE (approved by the owner; a fast, talking 2D cartoon f
   switched on, broken, someone slips, hides, is chased or soaked. One object everybody wants or fears drives the whole episode. Talk only about
   characters and props that are on screen; if a thing is not in the prop list it does not exist, so never mention it.
 - A stranger with no context must follow every step: who wants what, what they do about it, what goes wrong because of it.
+- Families watch this: no line that could be heard with a second, dirty meaning ("balls", "doggy style").
 - Never use the words hate, stupid, idiot, kill, dead, die, sick, doctor, hospital, ugly or fat.
 - No filler, no greetings, no "let's go", no moral at the end. Never mean about looks, illness or body."""
 
@@ -319,7 +329,7 @@ def premise(cli, S: dict, used: list[dict], salt: str = "") -> dict:
         "recognisable situation from family or pet life, who wants what and who is in the way, why THIS pair of characters makes it funny, and "
         f"a turn at the end. At most 80 words each. The object at the centre of all five: {star} ({S['props'][star]['what']}). It is the thing everybody wants or fears; tell the story as three physical things that "
         "HAPPEN with it (snatched, thrown, eaten, worn, switched on, broken...), each caused by the one before. At most 2 props and 4 characters. Write each exactly in the form above: WANT, numbered steps, TURN, BUTTON. Then name the best one (index from 0): the one a "
-        "stranger would retell to a friend."), PREMISE_SCHEMA, max_tokens=3000, check=ok)
+        "stranger would retell to a friend."), PREMISE_SCHEMA, max_tokens=4000, check=ok)
     p = o["premises"][int(o["best"])]
     return {"id": p["id"], "seed": p["premise"], "set": p["set"], "weather": p["weather"]}
 

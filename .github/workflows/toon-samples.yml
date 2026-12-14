@@ -142,15 +142,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { series: pets, episode: guard }
-          - { series: pets, episode: goodhuman }
-          - { series: pets, episode: whodunit }
-          - { series: pets, episode: distract }
           - { series: leomia, episode: cursedball }
           - { series: leomia, episode: freecone }
           - { series: leomia, episode: dadslick }
           - { series: leomia, episode: bucketdog }
-          - { series: leomia, episode: auto }
+          - { series: leomia, episode: magicword }
+          - { series: leomia, episode: hidingdad }
+          - { series: leomia, episode: onlylicked }
+          - { series: pets, episode: whodunit }
+          - { series: pets, episode: missedyou }
+          - { series: pets, episode: toomature }
           - { series: pets, episode: vacuum, fixture: pets_vacuum }   # calibration: the judge on an owner-approved episode
     env:
       PYTHON_DOTENV_DISABLED: "1"

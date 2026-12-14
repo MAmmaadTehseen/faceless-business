@@ -788,10 +788,14 @@ def build(cues: list[dict], series: dict, weather: str, total: float, out_wav: P
     mix = (mix * duck + talk)[:n]
     peak = np.max(np.abs(mix)) or 1
     mix = mix / peak * 0.7
-    raw = out_wav.with_suffix(".raw.wav")
+    raw, flat = out_wav.with_suffix(".raw.wav"), out_wav.with_suffix(".flat.wav")
     sf.write(raw, mix.astype(np.float32), RATE)
-    js = loudnorm(raw, out_wav)
+    # tame the peaks first: with a few loud hits loudnorm cannot reach -14 LUFS (run 49250983185: -16)
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(raw), "-af", "acompressor=threshold=-20dB:ratio=2.5:attack=5:release=150:makeup=1.6,"
+                    "alimiter=limit=0.6:attack=3:release=60:level=disabled", "-ar", str(RATE), str(flat)], check=True)
+    js = loudnorm(flat, out_wav)
     raw.unlink(missing_ok=True)
+    flat.unlink(missing_ok=True)
     return {"seconds": round(total, 2), "cues": used, "lufs_in": js.get("input_i"), **loudness(out_wav)}
 
 

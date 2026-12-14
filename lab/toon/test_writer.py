@@ -102,6 +102,12 @@ def test_bucket_soaks():
     assert not any(x["k"] == "stars" for x in sim.fx)
 
 
+def test_no_stray_disguise_or_double_meaning():
+    assert writer.seed_errors({"start": {"bald_cap": "left"}}, {"seed": "Rex takes the ball"})
+    assert not writer.seed_errors({"start": {"bald_cap": "left"}}, {"seed": "free cones for bald people"})
+    assert any("never use" in e for e in change(V, lambda ep: writer.actions(ep)[0].update(line="Everyone touches balls!")))
+
+
 def test_plot_bank():
     for s in writer.APPROVED:
         S = engine.load_series(s)
