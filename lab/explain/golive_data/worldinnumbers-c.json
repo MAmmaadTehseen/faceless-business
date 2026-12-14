@@ -21,7 +21,7 @@
    }
   },
   {
-   "say": "As of 2026, NASA lists it as 11 times wider than Earth.",
+   "say": "As of 2026, NASA says it is 11 times wider than Earth.",
    "visual": {
     "type": "bignum",
     "value": "11x",
@@ -37,7 +37,7 @@
    }
   },
   {
-   "say": "Now make Jupiter a hollow shell. 1,000 Earths could fit inside.",
+   "say": "If Jupiter were a hollow shell, 1,000 Earths could fit inside.",
    "visual": {
     "type": "bignum",
     "value": "1,000",
@@ -53,10 +53,10 @@
    }
   },
   {
-   "say": "That is room for 1,000 Earths in one planet. Follow for more comparisons.",
+   "say": "One giant planet, 11 Earths wide. Follow for more comparisons.",
    "visual": {
     "type": "takeaway",
-    "text": "Room for 1,000 Earths"
+    "text": "11 Earths wide"
    }
   }
  ],
