@@ -44,13 +44,17 @@ on:
         description: "Explain only: force this topic (retries of a topic that passed its fact checks)"
         required: false
         default: ""
+      lab_ref:
+        description: "Internal, tests only: lab code branch instead of shorts-test (used words are then not saved)"
+        required: false
+        default: ""
       hold:
         description: "Extra run (owner asks in chat): free models, no API credit; a passing Short is held for review and scheduled after"
         type: boolean
         default: false
 concurrency:
   # retries queue in their own lane so a dispatched retry never replaces a pending scheduled slot
-  group: daily-shorts${{ inputs.retry_id && '-retry' || (inputs.hold && '-extra' || '') }}
+  group: daily-shorts${{ inputs.retry_id && '-retry' || (inputs.hold && '-extra' || '') }}${{ inputs.dry_run && '-test' || '' }}
   cancel-in-progress: false
 permissions:
   contents: write
@@ -88,7 +92,7 @@ jobs:
     needs: guard
     if: needs.guard.outputs.proceed == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ vars.LAB_HOLD_MODE == 'true' && 90 || 60 }}
+    timeout-minutes: ${{ (inputs.retry_id || vars.LAB_HOLD_MODE == 'true') && 120 || 90 }}   # posting waits ~33 min when the home server is off
     strategy:
       fail-fast: false
       max-parallel: 3
@@ -121,6 +125,7 @@ jobs:
       HF_HOME: ${{ github.workspace }}/.hf
       PIPER_VOICES_DIR: ${{ github.workspace }}/.piper
       LAB_HOLD_MODE: ${{ inputs.hold && 'true' || vars.LAB_HOLD_MODE }}
+      LAB_RETRY_TEST: ${{ inputs.dry_run && '1' || '' }}
     steps:
       - if: github.event_name == 'workflow_dispatch' && inputs.channel && inputs.channel != 'all' && inputs.channel != matrix.channel
         run: echo "SKIP_CHANNEL=1" >> "$GITHUB_ENV"
@@ -129,7 +134,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Lab code (styles live on branch shorts-test)
         uses: actions/checkout@v4
-        with: { ref: shorts-test, path: lab-src }
+        with: { ref: "${{ inputs.lab_ref || 'shorts-test' }}", path: lab-src }
       - name: Channel tokens
         env:
           YT: ${{ secrets[format('YT_REFRESH_TOKEN_{0}', matrix.key)] }}
@@ -161,18 +166,18 @@ jobs:
         with: { python-version: "3.12", cache: pip }
       - uses: actions/setup-node@v4
         with: { node-version: "22", cache: npm, cache-dependency-path: lab-src/motion/package-lock.json }
-      - name: Hold mode (free models, no automatic posting)
+      - name: Hold mode or free retry (free models)
         if: env.SKIP_CHANNEL != '1'
         run: |
           pip install -q supabase
-          python scripts/lab_hold.py env --style "${{ matrix.style }}"
+          python scripts/lab_hold.py env --style "${{ matrix.style }}" ${{ inputs.retry_id && '--free' || '' }}
       - name: Budget and pause check
         if: env.SKIP_CHANNEL != '1'
         env:
           SLOT: ${{ needs.guard.outputs.schedule }}
         run: |
-          python scripts/lab_budget.py check --channel "${{ matrix.channel }}" --slot "$([ "$SLOT" = tt ] && echo eve || echo "$SLOT")" ${{ inputs.ignore_budget && '--ignore-budget' || '' }} $([ "$LAB_HOLD" = 1 ] && echo --hold) ${{ inputs.retry_id && '--retry' || '' }}
-      - name: Claim the retry (a budget-skipped retry stays queued for a later slot)
+          python scripts/lab_budget.py check --channel "${{ matrix.channel }}" --slot "$([ "$SLOT" = tt ] && echo eve || echo "$SLOT")" ${{ inputs.ignore_budget && '--ignore-budget' || '' }} $([ "$LAB_HOLD" = 1 ] && echo --hold) ${{ inputs.retry_id && '--free' || '' }}
+      - name: Claim the retry (sets the pass mark; skipped if the channel has posted today)
         if: env.SKIP_CHANNEL != '1' && inputs.retry_id
         id: claim
         run: |
@@ -243,12 +248,12 @@ jobs:
           RID: ${{ matrix.channel }}-${{ github.run_id }}
           STYLE: ${{ matrix.style }}
         run: |
-          python scripts/lab_budget.py log --channel "$CH" --costs "lab-src/lab/out/$STYLE-$RID/costs.json" ${{ inputs.ignore_budget && '--dev' || '' }}
+          python scripts/lab_budget.py log --channel "$CH" --costs "lab-src/lab/out/$STYLE-$RID/costs.json" ${{ (inputs.ignore_budget || inputs.dry_run) && '--dev' || '' }} ${{ inputs.retry_id && '--free' || '' }}
           if [ "${{ steps.make.outputs.passed }}" != 1 ]; then
             python scripts/lab_budget.py skip --channel "$CH" --result "lab-src/lab/out/$STYLE-$RID/result.json" --run "${{ github.run_id }}" || true
           fi
           if [ "${{ steps.make.outputs.quality_fail }}" = 1 ] && [ "${{ inputs.dry_run }}" != true ]; then
-            # learn why (lessons go into this channel's next prompts) and queue one retry; a failed retry only teaches
+            # learn why (lessons go into this channel's next prompts) and queue it; a failed retry is re-queued by "done"
             python scripts/lab_retry.py fail --channel "$CH" --style "$STYLE" --result "lab-src/lab/out/$STYLE-$RID/result.json" \
               --run "${{ github.run_id }}" $([ -n "${{ inputs.retry_id }}" ] || [ "$LAB_HOLD" = 1 ] && echo --no-queue) || true
           fi
@@ -281,7 +286,7 @@ jobs:
           retention-days: 14
       - name: Remember used words/topics (no new run is started by this push)
         # Chant also runs on failure so lab/chant/failed.json (words that failed checks) is kept and never re-picked.
-        if: always() && env.SKIP_CHANNEL != '1' && steps.make.outcome != 'skipped' && (steps.make.outputs.passed == '1' || matrix.style == 'chant')
+        if: always() && env.SKIP_CHANNEL != '1' && !inputs.lab_ref && steps.make.outcome != 'skipped' && (steps.make.outputs.passed == '1' || matrix.style == 'chant')
         working-directory: lab-src
         env:
           PASSED: ${{ steps.make.outputs.passed }}
@@ -332,10 +337,11 @@ jobs:
           retention-days: 3
           if-no-files-found: ignore
   retry:
-    # After every full slot: dispatch ONE retry of the oldest failed Short (owner 2026-12-13). The retry is a normal
-    # run (same checks, judge and daily USD share) with the channel's failure lessons in its prompts.
+    # After every slot and after every retry: hand out the next free retry (owner 2026-12-14). Channels with no Short today
+    # get up to 5 a day, one at a time, each with the channel's failure lessons in its prompts. All counting, the pass mark
+    # and the stop rules are in scripts/lab_retry.py.
     needs: [guard, short]
-    if: always() && needs.guard.outputs.proceed == 'true' && !inputs.retry_id && !inputs.hold && (github.event_name == 'schedule' || inputs.channel == 'all' || inputs.slot != '') && !inputs.dry_run
+    if: always() && needs.guard.outputs.proceed == 'true' && !inputs.hold && (github.event_name == 'schedule' || inputs.channel == 'all' || inputs.slot != '' || inputs.retry_id) && (!inputs.dry_run || inputs.retry_id)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: { actions: write, contents: read }
@@ -343,15 +349,20 @@ jobs:
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
       GH_TOKEN: ${{ github.token }}
+      LAB_RETRY_TEST: ${{ inputs.dry_run && '1' || '' }}
     steps:
       - uses: actions/checkout@v4
         with: { sparse-checkout: scripts }
       - run: pip install -q supabase
       - id: next
-        run: python scripts/lab_retry.py next
+        # --backfill only right after a slot that ran every channel, so a Ten Tongues slot never jumps ahead of the paid run
+        run: python scripts/lab_retry.py next ${{ !inputs.retry_id && needs.guard.outputs.schedule != 'tt' && '--backfill' || '' }}
       - if: steps.next.outputs.channel != ''
         env:
           CH: ${{ steps.next.outputs.channel }}
           TOPIC: ${{ steps.next.outputs.topic }}
           ID: ${{ steps.next.outputs.retry_id }}
-        run: gh workflow run daily-shorts.yml --ref "${{ github.ref_name }}" -f channel="$CH" -f topic="$TOPIC" -f retry_id="$ID"
+          LAB_REF: ${{ inputs.lab_ref }}
+        run: |
+          gh workflow run daily-shorts.yml --ref "${{ github.ref_name }}" -f channel="$CH" -f topic="$TOPIC" -f retry_id="$ID" \
+            -f dry_run=${{ inputs.dry_run && 'true' || 'false' }} -f lab_ref="$LAB_REF"

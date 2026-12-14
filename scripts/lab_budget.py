@@ -59,10 +59,13 @@ def day_spend(sb, now) -> float:
 
 
 def channel_runs_today(sb, channel: str, now) -> int:
-    """Distinct lab content ids (posted or failed) this channel spent money on today, plus failed runs."""
+    """Distinct Short runs (posted or failed) of this channel today. Blog articles (lab_article*, pipeline/lab_articles.py)
+    are not Shorts: counted, one written just after 00:00 UTC used up the channel's only Short of the day (2026-12-11, -14).
+    Free retries log as labfree_* and are capped by scripts/lab_retry.py instead."""
     start = now.replace(hour=0, minute=0, second=0, microsecond=0).isoformat()
-    rows = (sb.table("costs").select("content_id,at").gte("at", start).eq("channel", channel)
+    rows = (sb.table("costs").select("content_id,at,step").gte("at", start).eq("channel", channel)
             .like("step", "lab\\_%").limit(5000).execute().data)
+    rows = [r for r in rows if not str(r.get("step") or "").startswith("lab_article")]
     # Costs of one run are logged in one insert with one timestamp; count distinct timestamps (minute).
     return len({str(r.get("at"))[:16] for r in rows})
 
@@ -78,13 +81,16 @@ def decide(spent_today: float, budget: float, slot: str, now: datetime, run_usd:
     return True, f"{slot}: ok ({spent_today:.2f} of today's {share:.2f} USD)"
 
 
-def check(slot: str, ignore_budget: bool = False, channel: str | None = None, hold: bool = False, retry: bool = False) -> int:
+def check(slot: str, ignore_budget: bool = False, channel: str | None = None, hold: bool = False, retry: bool = False,
+          free: bool = False) -> int:
     sb, now = client(), datetime.now(timezone.utc)
     spent, budget = day_spend(sb, now), float(setting(sb, "shorts_budget_usd", 90))
     ok, why = decide(spent, budget, slot, now, TT_RUN_USD if channel == "tentongues" else RUN_USD)
     if hold:   # hold mode (scripts/lab_hold.py): every step runs on free LunaRoute, so the USD share cannot be spent
         ok, why = True, f"{slot}: hold mode, no Claude spend (USD share not checked)"
-    if ok and channel:
+    if free:   # free retry (scripts/lab_retry.py): every step on LunaRoute, at most 5 per channel, so no share and no cap
+        ok, why = True, f"{slot}: free retry, no Claude spend"
+    if ok and channel and not free:
         caps = {**DEFAULT_DAILY_MAX, **(setting(sb, "lab_channel_daily_max", {}) or {})}
         cap = int(caps.get(channel, DEFAULT_EXPLAIN_MAX)) + (1 if retry else 0)   # a retry of a failed Short (scripts/lab_retry.py) gets one extra run
         runs = channel_runs_today(sb, channel, now)
@@ -105,7 +111,7 @@ def check(slot: str, ignore_budget: bool = False, channel: str | None = None, ho
     return 0
 
 
-def log_costs(channel: str, path: Path, content_id: str | None, dev: bool = False) -> int:
+def log_costs(channel: str, path: Path, content_id: str | None, dev: bool = False, free: bool = False) -> int:
     if not path.exists():
         print(f"no costs file at {path}")
         return 0
@@ -114,7 +120,11 @@ def log_costs(channel: str, path: Path, content_id: str | None, dev: bool = Fals
     # Owner-requested test runs (ignore_budget) are development spend: step "devlab_*" so the
     # daily Shorts share (which counts "lab_*" only) is never used up by tests.
     prefix = "devlab_" if dev else "lab_"
-    out = [{"at": now, "step": f"{prefix}{r.get('step', '?')}", "channel": channel, "content_id": content_id,
+    # A free retry's $0 calls must not count as the channel's Short of the day; a call that did cost money always counts.
+    def step(r: dict) -> str:
+        return f"{'labfree_' if free and not float(r.get('usd') or 0) else prefix}{r.get('step', '?')}"
+
+    out = [{"at": now, "step": step(r), "channel": channel, "content_id": content_id,
             "model": f"{r.get('provider', '')}/{r.get('model', '')}" if r.get("provider") == "lunaroute" else r.get("model"),
             "input_tokens": int(r.get("in") or 0), "cache_read_tokens": 0, "output_tokens": int(r.get("out") or 0),
             "usd": float(r.get("usd") or 0)} for r in rows]
@@ -154,11 +164,13 @@ def main() -> int:
     c.add_argument("--ignore-budget", action="store_true", help="owner-requested retry; lab_paused still applies")
     c.add_argument("--retry", action="store_true", help="retry of a failed Short: one run over the channel cap; the USD share still applies")
     c.add_argument("--hold", action="store_true", help="hold mode: free models only; daily caps and lab_paused still apply")
+    c.add_argument("--free", action="store_true", help="free retry: free models only, capped by lab_retry.py; lab_paused still applies")
     lg = sub.add_parser("log")
     lg.add_argument("--channel", required=True)
     lg.add_argument("--costs", type=Path, required=True)
     lg.add_argument("--content-id")
     lg.add_argument("--dev", action="store_true", help="development/test run: not counted in the daily Shorts share")
+    lg.add_argument("--free", action="store_true", help="free retry: $0 calls are logged as labfree_*")
     sk = sub.add_parser("skip")
     sk.add_argument("--channel", required=True)
     sk.add_argument("--result", type=Path, required=True)
@@ -166,7 +178,7 @@ def main() -> int:
     a = ap.parse_args()
     if a.cmd == "skip":
         return log_skip(a.channel, a.result, a.run)
-    return check(a.slot, a.ignore_budget, a.channel, a.hold, a.retry) if a.cmd == "check" else log_costs(a.channel, a.costs, a.content_id, a.dev)
+    return check(a.slot, a.ignore_budget, a.channel, a.hold, a.retry, a.free) if a.cmd == "check" else log_costs(a.channel, a.costs, a.content_id, a.dev, a.free)
 
 
 if __name__ == "__main__":
