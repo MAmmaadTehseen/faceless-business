@@ -1,0 +1,365 @@
+{
+ "channel": "howitworksdrawn",
+ "topic": "How a pin lock recognises its key (Linus Yale Jr's 1865 patent)",
+ "title": "How does a lock know your key? 🔑 #howitworks",
+ "description": "Inside a pin lock, every pin is cut in two. Only a key that lines up every split lets the cylinder turn, as Linus Yale Jr described in his 1865 patent.\n\nSources:\n- Linus Yale Jr, US patent 48,475 (1865): https://patents.google.com/patent/US48475A/en",
+ "hashtags": [
+  "#shorts",
+  "#howitworks",
+  "#engineering",
+  "#lock",
+  "#science"
+ ],
+ "hook_title": "How a Lock Knows Your Key",
+ "beats": [
+  {
+   "say": "How does a lock know your key?",
+   "visual": {
+    "type": "hook",
+    "icon": "tower",
+    "badge": "1865"
+   }
+  },
+  {
+   "say": "Inside are small split pins, pushed down by springs.",
+   "visual": {
+    "type": "icon",
+    "icon": "tower",
+    "label": "Split pins and springs"
+   }
+  },
+  {
+   "say": "Without a key, they jam the cylinder.",
+   "visual": {
+    "type": "icon",
+    "icon": "tower",
+    "label": "The pins block it",
+    "namecard": "The pins block it"
+   }
+  },
+  {
+   "say": "Your key's bumps lift each pin to a different height.",
+   "visual": {
+    "type": "icon",
+    "icon": "tower",
+    "label": "Bumps lift the pins",
+    "namecard": "Bumps lift the pins"
+   }
+  },
+  {
+   "say": "When every split lines up, the cylinder turns.",
+   "visual": {
+    "type": "verdict",
+    "stamp": "FACT",
+    "claim": "All splits on one line"
+   }
+  },
+  {
+   "say": "The wrong key leaves a pin too high. Stuck.",
+   "visual": {
+    "type": "icon",
+    "icon": "tower",
+    "label": "One pin too high",
+    "namecard": "One pin too high"
+   }
+  },
+  {
+   "say": "Linus Yale Junior patented his version in 1865. Follow for more explainers.",
+   "visual": {
+    "type": "takeaway",
+    "text": "Every split on one line"
+   }
+  }
+ ],
+ "storyboard": [
+  {
+   "beat": 0,
+   "scene": "lk.peek",
+   "sfx": [
+    {
+     "file": "howitworksdrawn/hit_metal_clank",
+     "at": 0.1,
+     "db": -13
+    }
+   ]
+  },
+  {
+   "beat": 1,
+   "scene": "lk.pins",
+   "cut": "whip",
+   "cues": {
+    "split": "split",
+    "springs": "springs"
+   },
+   "sfx": [
+    {
+     "file": "howitworksdrawn/transition_ratchet",
+     "at": 0.02,
+     "db": -10
+    },
+    {
+     "file": "howitworksdrawn/hit_pop",
+     "at": "split",
+     "db": -10
+    },
+    {
+     "file": "howitworksdrawn/hit_pop",
+     "at": "springs",
+     "db": -8
+    }
+   ]
+  },
+  {
+   "beat": 2,
+   "scene": "lk.jam",
+   "cut": "whip",
+   "sfx": [
+    {
+     "file": "howitworksdrawn/hit_metal_clank",
+     "at": 0.15,
+     "db": -8
+    },
+    {
+     "file": "howitworksdrawn/hit_metal_clank",
+     "at": 0.6,
+     "db": -9
+    }
+   ]
+  },
+  {
+   "beat": 3,
+   "scene": "lk.lift",
+   "cut": "whip",
+   "sfx": [
+    {
+     "file": "howitworksdrawn/foley_switch_click",
+     "at": 0.2,
+     "db": -8
+    },
+    {
+     "file": "howitworksdrawn/foley_switch_click",
+     "at": 0.4,
+     "db": -8
+    },
+    {
+     "file": "howitworksdrawn/foley_switch_click",
+     "at": 0.6,
+     "db": -8
+    },
+    {
+     "file": "howitworksdrawn/foley_switch_click",
+     "at": 0.78,
+     "db": -8
+    }
+   ]
+  },
+  {
+   "beat": 4,
+   "scene": "lk.line",
+   "cut": "flash",
+   "sfx": [
+    {
+     "file": "howitworksdrawn/foley_switch_click",
+     "at": 0.3,
+     "db": -7
+    },
+    {
+     "file": "howitworksdrawn/hit_pop",
+     "at": 0.6,
+     "db": -8
+    }
+   ]
+  },
+  {
+   "beat": 4,
+   "scene": "lk.turn",
+   "at": "cylinder",
+   "sfx": [
+    {
+     "file": "howitworksdrawn/hit_metal_clank",
+     "at": 0.55,
+     "db": -5
+    }
+   ]
+  },
+  {
+   "beat": 5,
+   "scene": "lk.wrong",
+   "cut": "whip",
+   "cues": {
+    "pin": "pin",
+    "Stuck": "Stuck"
+   },
+   "sfx": [
+    {
+     "file": "howitworksdrawn/foley_switch_click",
+     "at": 0.2,
+     "db": -8
+    },
+    {
+     "file": "howitworksdrawn/hit_metal_clank",
+     "at": "Stuck",
+     "db": -5
+    }
+   ]
+  },
+  {
+   "beat": 6,
+   "scene": "lk.patent",
+   "cut": "whip",
+   "label": "1865",
+   "cues": {
+    "year": "1865"
+   },
+   "sfx": [
+    {
+     "file": "whereitallbegan/transition_cloth_swish",
+     "at": 0.03,
+     "db": -8
+    },
+    {
+     "file": "howitworksdrawn/hit_pop",
+     "at": "1865",
+     "db": -8
+    }
+   ]
+  },
+  {
+   "beat": 6,
+   "scene": "lk.home",
+   "at": "Follow"
+  }
+ ],
+ "icons": {
+  "tower": {
+   "shapes": [
+    {
+     "t": "ellipse",
+     "cx": 100,
+     "cy": 188,
+     "rx": 55,
+     "ry": 7,
+     "fill": "#000000",
+     "opacity": 0.35
+    },
+    {
+     "t": "path",
+     "fill": "#FFD54F",
+     "d": "M 70 185 L 82 120 L 88 70 L 96 30 L 104 30 L 112 70 L 118 120 L 130 185 L 112 185 L 100 130 L 88 185 Z"
+    },
+    {
+     "t": "rect",
+     "x": 78,
+     "y": 118,
+     "w": 44,
+     "h": 7,
+     "rx": 3,
+     "fill": "#FFB300"
+    },
+    {
+     "t": "rect",
+     "x": 91,
+     "y": 62,
+     "w": 18,
+     "h": 5,
+     "rx": 2,
+     "fill": "#FFB300"
+    },
+    {
+     "t": "rect",
+     "x": 95,
+     "y": 24,
+     "w": 10,
+     "h": 10,
+     "rx": 2,
+     "fill": "#FFB300"
+    },
+    {
+     "t": "path",
+     "fill": "#FFB300",
+     "opacity": 0.55,
+     "d": "M 104 30 L 112 70 L 118 120 L 130 185 L 112 185 L 100 130 L 104 128 Z"
+    },
+    {
+     "t": "path",
+     "fill": "#FFF59D",
+     "opacity": 0.8,
+     "d": "M 96 30 L 90 70 L 93 72 L 97 34 Z"
+    },
+    {
+     "t": "path",
+     "fill": "none",
+     "stroke": "#4E342E",
+     "sw": 5,
+     "d": "M 70 185 L 82 120 L 88 70 L 96 30 L 96 26 L 92 26 L 92 22 L 100 14 L 108 22 L 108 26 L 104 26 L 104 30 L 112 70 L 118 120 L 130 185"
+    },
+    {
+     "t": "path",
+     "fill": "none",
+     "stroke": "#4E342E",
+     "sw": 4,
+     "d": "M 78 120 L 100 122 L 122 120 M 91 62 L 100 66 L 109 62 M 95 24 L 105 24"
+    },
+    {
+     "t": "path",
+     "fill": "none",
+     "stroke": "#4E342E",
+     "sw": 4,
+     "d": "M 88 185 C 90 160 97 150 100 150 C 103 150 110 160 112 185"
+    },
+    {
+     "t": "path",
+     "fill": "none",
+     "stroke": "#4E342E",
+     "sw": 4,
+     "d": "M 74 150 L 126 150"
+    },
+    {
+     "t": "rect",
+     "x": 93,
+     "y": 34,
+     "w": 14,
+     "h": 4,
+     "rx": 2,
+     "fill": "#FFF59C",
+     "anim": "pulse"
+    }
+   ]
+  }
+ },
+ "facts": [
+  {
+   "claim": "In Linus Yale Jr's pin lock, each tumbler (pin) is made of two parts and each is provided with a spring.",
+   "source_name": "Linus Yale Jr, US patent 48,475 (1865)",
+   "source_url": "https://patents.google.com/patent/US48475A/en"
+  },
+  {
+   "claim": "The two-part tumblers are of different lengths and must all be arranged by the key, so that the dividing lines between their two parts are all in the same line, before the cylinder can be turned.",
+   "source_name": "Linus Yale Jr, US patent 48,475 (1865)",
+   "source_url": "https://patents.google.com/patent/US48475A/en"
+  },
+  {
+   "claim": "The key is a thin piece of steel shaped to bring the dividing lines of the tumblers into line, flush with the edge of the cylinder.",
+   "source_name": "Linus Yale Jr, US patent 48,475 (1865)",
+   "source_url": "https://patents.google.com/patent/US48475A/en"
+  },
+  {
+   "claim": "Linus Yale Jr of Massachusetts was granted a US patent for improvements in locks, dated June 27, 1865.",
+   "source_name": "Linus Yale Jr, US patent 48,475 (1865)",
+   "source_url": "https://patents.google.com/patent/US48475A/en"
+  }
+ ],
+ "accent2": "#FFD23F",
+ "end_question": "What should we open up next?",
+ "channel_name": "How It Works, Drawn",
+ "quran": null,
+ "format": "any",
+ "id": "howitworksdrawn-b",
+ "sources": [
+  {
+   "name": "Linus Yale Jr, US patent 48,475 (1865)",
+   "url": "https://patents.google.com/patent/US48475A/en",
+   "publisher": "Google Patents"
+  }
+ ]
+}
