@@ -221,9 +221,17 @@ const Newspaper: React.FC<PP> = ({ ink }) => (
 
 const Cushion: React.FC<PP> = ({ ink }) => (
   <g>
-    <path d="M -58 -6 Q -64 -26 -54 -46 Q 0 -54 54 -46 Q 64 -26 58 -6 Q 0 4 -58 -6 Z" fill="#F5C542" {...S(ink)} />
-    <circle cx={0} cy={-26} r={5} fill="#D9A62A" />
-    {shine("M -36 -40 Q 0 -46 30 -42")}
+    {/* plump purple throne cushion: pinched corners with gold tassels, piping, a button that pulls folds */}
+    {[[-70, -62, -1, -1], [70, -62, 1, -1], [-72, -4, -1, 1], [72, -4, 1, 1]].map(([x, y, dx], i) => (
+      <g key={i}>
+        <path d={`M ${x} ${y} l ${dx * 20} -7 l ${dx * 3} 7 l ${-dx * 3} 7 Z`} fill="#F2B632" {...S(ink, 4)} />
+        <circle cx={x} cy={y} r={7} fill="#F2B632" {...S(ink, 4)} />
+      </g>
+    ))}
+    <path d="M -70 -62 Q -34 -78 0 -78 Q 34 -78 70 -62 Q 60 -34 72 -4 Q 36 2 0 2 Q -36 2 -72 -4 Q -60 -34 -70 -62 Z" fill="#8E5BC7" {...S(ink)} />
+    <path d="M -58 -53 Q -28 -66 0 -66 Q 28 -66 58 -53 Q 50 -32 59 -13 Q 30 -9 0 -9 Q -30 -9 -59 -13 Q -50 -32 -58 -53 Z" fill="none" stroke="#C9A2EE" strokeWidth={4} />
+    <path d="M -8 -40 Q -24 -44 -36 -52 M 8 -40 Q 24 -44 36 -52 M -8 -34 Q -24 -28 -36 -22 M 8 -34 Q 24 -28 36 -22" fill="none" stroke="#6C3FA3" strokeWidth={5} strokeLinecap="round" />
+    <circle cx={0} cy={-37} r={8} fill="#F2B632" {...S(ink, 4)} />
   </g>
 );
 

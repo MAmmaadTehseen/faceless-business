@@ -1,0 +1,285 @@
+{
+ "twists": [
+  "Pepper tests Biscuit again with his own slobbery ball, and he guards that one from the inside too."
+ ],
+ "title": "He guarded the fish. From the inside. 🐟🐶",
+ "hook": "Pepper hires Biscuit to guard her fish. Biscuit eats it and calls that guarding.",
+ "gags": [
+  "fish guard duty",
+  "silent interrogation",
+  "ball gone too"
+ ],
+ "set": "living",
+ "weather": "sun",
+ "start": {
+  "pepper": "rug",
+  "biscuit": "left",
+  "zoe": "sofa_right",
+  "fish": "rug",
+  "ball": "sofa_left"
+ },
+ "beats": [
+  {
+   "what": "The general gives orders",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "smug",
+     "line": "One fish. One guard. One chance.",
+     "pose": "point",
+     "dir": "medium push"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "happy",
+     "line": "My whole life, captain!",
+     "pose": "point",
+     "dir": "close push"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "determined",
+     "line": "Guard it. Do not BE it.",
+     "dir": "close crash"
+    },
+    {
+     "verb": "react",
+     "actor": "zoe",
+     "expr": "happy",
+     "line": "Filming this. For the internet.",
+     "dir": "close push"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "pepper",
+     "to": "mirror",
+     "gait": "sneak",
+     "expr": "smug",
+     "dir": "follow"
+    }
+   ]
+  },
+  {
+   "what": "Ten silent seconds of guarding",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "determined",
+     "dur": 1.2,
+     "freeze": "BISCUIT|Has one job. One.",
+     "dir": "medium push"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "happy",
+     "line": "Guarding. Guarding. Guarding.",
+     "dir": "close push dream"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "biscuit",
+     "to": "rug",
+     "gait": "sneak",
+     "expr": "happy",
+     "dir": "eyes push dream"
+    },
+    {
+     "verb": "eat",
+     "actor": "biscuit",
+     "prop": "fish",
+     "expr": "happy",
+     "word": "GULP!",
+     "card": "THREE SECONDS LATER",
+     "dir": "close crash hit"
+    }
+   ]
+  },
+  {
+   "what": "The empty rug",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "pepper",
+     "to": "left",
+     "gait": "run",
+     "expr": "smug",
+     "dir": "follow"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "shocked",
+     "dur": 1.0,
+     "dir": "eyes crash chill"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "angry",
+     "line": "Where is my fish?",
+     "dir": "close push spot"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "shocked",
+     "line": "Never met him.",
+     "dir": "close crash burst"
+    }
+   ]
+  },
+  {
+   "what": "The silent interrogation",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "suspicious",
+     "dur": 1.0,
+     "dir": "eyes push bars hush"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "scared",
+     "dur": 1.4,
+     "dir": "eyes push bars hush"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "sad",
+     "line": "OKAY! I guarded it! All night, probably!",
+     "dir": "close crash",
+     "cut": "wanted:biscuit|Wanted. Fish-napping. Reward: one sausage."
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "angry",
+     "line": "Guard it? Or EAT it?",
+     "dir": "close tilt red"
+    }
+   ]
+  },
+  {
+   "what": "The proud confession",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "happy",
+     "line": "I guarded it from the INSIDE.",
+     "pose": "celebrate",
+     "dir": "close crash burst"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "shocked",
+     "dur": 1.0,
+     "dir": "close crash"
+    }
+   ]
+  },
+  {
+   "what": "The second chance",
+   "actions": [
+    {
+     "verb": "jump",
+     "actor": "pepper",
+     "to": "sofa_left",
+     "expr": "smug",
+     "dir": "follow"
+    },
+    {
+     "verb": "grab",
+     "actor": "pepper",
+     "prop": "ball",
+     "expr": "smug",
+     "word": "YOINK!",
+     "dir": "close crash flash"
+    },
+    {
+     "verb": "jump",
+     "actor": "pepper",
+     "to": "rug",
+     "expr": "smug",
+     "dir": "follow"
+    },
+    {
+     "verb": "place",
+     "actor": "pepper",
+     "prop": "ball",
+     "to": "rug",
+     "expr": "smug"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "smug",
+     "line": "Guard this one too.",
+     "pose": "point",
+     "dir": "close push spot"
+    }
+   ]
+  },
+  {
+   "what": "GULP. The button",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "biscuit",
+     "to": "rug",
+     "gait": "run",
+     "expr": "happy",
+     "dir": "medium speed"
+    },
+    {
+     "verb": "grab",
+     "actor": "biscuit",
+     "prop": "ball",
+     "expr": "happy",
+     "word": "GULP!",
+     "dir": "close crash hit"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "happy",
+     "dur": 1.2,
+     "pose": "sit",
+     "dir": "close push dream",
+     "word": "NOPE."
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "smug",
+     "line": "My sofa. My rules.",
+     "dir": "close push spot"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "happy",
+     "line": "Best guard ever.",
+     "pose": "celebrate",
+     "dir": "close push burst"
+    }
+   ]
+  }
+ ],
+ "description": "Pepper gives Biscuit one job: guard her fish. Biscuit eats it, and calls that guarding from the inside. So Pepper gives him something else to guard.",
+ "hashtags": [
+  "#BiscuitAndPepper",
+  "#guardedit",
+  "#catvsdog",
+  "#onelobrain"
+ ]
+}

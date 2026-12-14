@@ -1,0 +1,316 @@
+{
+ "twists": [
+  "Biscuit discovers he can train the human to fetch for him, and Zoe obeys without ever looking up from her phone."
+ ],
+ "title": "The Dog Trained the Human. Nobody Paid Him. 🐶",
+ "hook": "Zoe throws the ball once. Biscuit decides humans can fetch too.",
+ "gags": [
+  "self-serve fetch",
+  "human fetches for dog",
+  "cat falls off throne"
+ ],
+ "set": "yard",
+ "weather": "sun",
+ "start": {
+  "zoe": "porch",
+  "biscuit": "left",
+  "pepper": "tree",
+  "ball": "left",
+  "cushion": "bench"
+ },
+ "beats": [
+  {
+   "what": "The ball delivery and the one throw",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "zoe",
+     "expr": "sleepy",
+     "line": "Fine. Once.",
+     "dir": "close push"
+    },
+    {
+     "verb": "grab",
+     "actor": "biscuit",
+     "prop": "ball",
+     "expr": "happy"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "biscuit",
+     "to": "porch",
+     "dir": "follow"
+    },
+    {
+     "verb": "place",
+     "actor": "biscuit",
+     "prop": "ball",
+     "to": "porch"
+    },
+    {
+     "verb": "grab",
+     "actor": "zoe",
+     "prop": "ball"
+    },
+    {
+     "verb": "throw",
+     "actor": "zoe",
+     "prop": "ball",
+     "at": "tree",
+     "dir": "follow"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "biscuit",
+     "to": "tree",
+     "gait": "run",
+     "expr": "happy",
+     "dir": "medium speed"
+    },
+    {
+     "verb": "grab",
+     "actor": "biscuit",
+     "prop": "ball"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "happy",
+     "line": "Best fetch of my life.",
+     "dir": "medium push dream"
+    }
+   ]
+  },
+  {
+   "what": "The human says no, in full frame",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "zoe",
+     "to": "left",
+     "gait": "walk",
+     "expr": "neutral"
+    },
+    {
+     "verb": "react",
+     "actor": "zoe",
+     "expr": "neutral",
+     "line": "Ball is done.",
+     "dir": "medium push hush"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "shocked",
+     "dur": 1.2,
+     "dir": "eyes crash chill hush",
+     "freeze": "BISCUIT|Has never heard 'no' before."
+    }
+   ]
+  },
+  {
+   "what": "Self-serve fetch",
+   "actions": [
+    {
+     "verb": "throw",
+     "actor": "biscuit",
+     "prop": "ball",
+     "at": "gate",
+     "expr": "determined",
+     "word": "YEET!",
+     "dir": "close crash speed"
+    },
+    {
+     "verb": "react",
+     "actor": "zoe",
+     "expr": "shocked",
+     "line": "Did you just...?",
+     "dir": "medium crash"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "zoe",
+     "to": "gate",
+     "gait": "walk",
+     "expr": "sleepy"
+    },
+    {
+     "verb": "grab",
+     "actor": "zoe",
+     "prop": "ball"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "shocked",
+     "line": "It... works?",
+     "dir": "close push dream",
+     "cut": "mind:biscuit:ball|Every thought he has. All of them."
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "shocked",
+     "line": "It works?",
+     "dir": "close push"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "happy",
+     "line": "IT WORKS!",
+     "pose": "celebrate",
+     "dir": "close crash burst"
+    }
+   ]
+  },
+  {
+   "what": "The dog gives orders",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "biscuit",
+     "to": "left",
+     "gait": "run",
+     "expr": "smug"
+    },
+    {
+     "verb": "grab",
+     "actor": "biscuit",
+     "prop": "ball",
+     "expr": "smug"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "smug",
+     "line": "Good. Very good.",
+     "dir": "close tilt",
+     "cut": "hero:biscuit|He believes every word of this poster."
+    },
+    {
+     "verb": "throw",
+     "actor": "biscuit",
+     "prop": "ball",
+     "at": "gate",
+     "dir": "medium speed"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "smug",
+     "line": "Fetch! Good throw, me!",
+     "pose": "celebrate",
+     "dir": "close crash burst"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "zoe",
+     "to": "gate",
+     "gait": "walk",
+     "expr": "sleepy",
+     "dir": "follow"
+    },
+    {
+     "verb": "grab",
+     "actor": "zoe",
+     "prop": "ball"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "smug",
+     "line": "The dog. Trained the human.",
+     "dir": "close push spot"
+    }
+   ]
+  },
+  {
+   "what": "Pepper wants in; Biscuit pats the human",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "pepper",
+     "to": "left",
+     "gait": "sneak",
+     "expr": "smug",
+     "dir": "follow"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "smug",
+     "line": "Drop and give me twenty treats.",
+     "pose": "sit",
+     "dir": "close tilt spot"
+    },
+    {
+     "verb": "grab",
+     "actor": "biscuit",
+     "prop": "ball",
+     "expr": "happy",
+     "word": "NOPE."
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "happy",
+     "line": "Who is a good girl?",
+     "pose": "hold",
+     "dir": "two push dream"
+    },
+    {
+     "verb": "react",
+     "actor": "zoe",
+     "expr": "happy",
+     "line": "Such a good boy.",
+     "dir": "two push dream"
+    },
+    {
+     "verb": "slip",
+     "actor": "pepper",
+     "word": "BONK!",
+     "dir": "follow hit"
+    }
+   ]
+  },
+  {
+   "what": "The final audit",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "pepper",
+     "to": "left",
+     "gait": "sneak",
+     "expr": "dizzy"
+    },
+    {
+     "verb": "jump",
+     "actor": "pepper",
+     "to": "left",
+     "expr": "smug",
+     "dir": "close"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "smug",
+     "pose": "lie",
+     "line": "Three years. I got treats. He got staff.",
+     "dir": "close two pull spot hush"
+    },
+    {
+     "verb": "pause",
+     "dur": 0.8
+    }
+   ]
+  }
+ ],
+ "description": "Zoe throws the ball once without looking, and Biscuit discovers he can train the human to fetch. Pepper can only watch in horror as the dog gets his own staff.",
+ "hashtags": [
+  "#doglogic",
+  "#catjudgment",
+  "#fetchreversed",
+  "#goodgirl"
+ ]
+}

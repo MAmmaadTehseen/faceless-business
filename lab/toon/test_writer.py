@@ -108,6 +108,15 @@ def test_no_stray_disguise_or_double_meaning():
     assert any("never use" in e for e in change(V, lambda ep: writer.actions(ep)[0].update(line="Everyone touches balls!")))
 
 
+def test_no_line_twice_across_episodes_and_beanie_stays_on():
+    S = engine.load_series("leomia")
+    ep = {"title": "new", "start": {"mia": "left"}, "beats": [{"actions": [{"actor": "leo", "verb": "react", "line": "I am a vault!"}]}]}
+    assert any("already used" in e for e in writer.seed_errors(ep, {"seed": "x"}, S))
+    assert writer.tidy(ep, S)["start"]["beanie"] == "on:mia"
+    ep["start"]["bald_cap"] = "left"
+    assert "beanie" not in writer.tidy(ep, S)["start"]
+
+
 def test_plot_bank():
     for s in writer.APPROVED:
         S = engine.load_series(s)
@@ -115,9 +124,10 @@ def test_plot_bank():
         assert len(bank) >= 10 and len({e["id"] for e in bank}) == len(bank)
         for e in bank:
             assert e["set"] in S["sets"] and e["weather"] in S["weathers"] and "BUTTON" in e["seed"], e["id"]
-        used = [{"episode": e["id"], "title": "t", "gags": []} for e in bank[1:]]
-        assert writer.next_plot(S, used, "x")["id"] == bank[0]["id"]
-        assert writer.next_plot(S, used + [{"episode": bank[0]["id"]}], "x") is None
+        todo = [e for e in bank if not (HERE / "fixtures" / f"{s}_{e['id']}.json").exists()]   # finished episodes are never picked again
+        used = [{"episode": e["id"], "title": "t", "gags": []} for e in todo[1:]]
+        assert not todo or writer.next_plot(S, used, "x")["id"] == todo[0]["id"]
+        assert writer.next_plot(S, used + [{"episode": e["id"]} for e in todo[:1]], "x") is None
         assert "finished plot" in writer.script_prompt(S, bank[0], [], writer.ANGLES[0])
 
 

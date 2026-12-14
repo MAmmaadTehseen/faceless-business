@@ -29,7 +29,7 @@ SLACK = 0.4              # quicken() works from MAX_GAP on; only a gap beyond th
 MIN_RATE = 8.0           # new things (cut, line, card, effect) per 10 s; approved: 10-12
 LENGTH = (30.0, 57.0)    # s of the finished Short
 LINES = (8, 16)
-BANNED = re.compile(r"\b(cancer|chemo\w*|hospital|sick|illness|disease|medicine|doctor|treatment|die|dead|death|kill\w*|stupid|idiot|"
+BANNED = re.compile(r"\b(yellow person|yellow people|small brain|romance|romantic|cancer|chemo\w*|hospital|sick|illness|disease|medicine|doctor|treatment|die|dead|death|kill\w*|stupid|idiot|"
                     r"shut up|hate|damn|hell|ugly|fat|bald(?!\s+is\s+cool)|"
                     r"balls|doggy style|sexy|naked)\b", re.I)   # second line: double meanings have no place in a family show
 ANGLES = [
@@ -62,10 +62,21 @@ def transcript(ep: dict) -> list[str]:
 
 
 # ------------------------------------------------------------------------------------------------ checks
-def seed_errors(ep: dict, seed: dict) -> list[str]:
+def made(S: dict) -> list[dict]:
+    """every finished episode of this series (fixtures/<series>_<episode>.json)"""
+    return [json.loads(p.read_text()) for p in sorted((HERE / "fixtures").glob(f"{S['key']}_*.json"))]
+
+
+def seed_errors(ep: dict, seed: dict, S: dict | None = None) -> list[str]:
     """disguises only where the plot asks for them: a bald cap out of nowhere is nonsense on screen (run 49250983185)"""
     odd = [k for k in (ep.get("start") or {}) if k.startswith("bald_cap")] if "bald" not in seed["seed"].lower() else []
-    return [f"{', '.join(odd)}: there is no disguise in this plot, leave it out"] if odd else []
+    e = [f"{', '.join(odd)}: there is no disguise in this plot, leave it out"] if odd else []
+    if S:
+        plain = lambda t: re.sub(r"[^a-z0-9 ]", "", str(t).partition("|")[2].lower() or str(t).lower()).strip()   # noqa: E731
+        old = {plain(a[k]) for f in made(S) if f.get("title") != ep.get("title") for a in actions(f) for k in ("line", "freeze", "cut") if a.get(k)}
+        e += [f"{a[k]!r} was already used in an earlier episode; write a new one" for a in actions(ep) for k in ("line", "freeze", "cut")
+              if a.get(k) and len(plain(a[k]).split()) > 2 and plain(a[k]) in old]
+    return e
 
 
 def style_errors(ep: dict, S: dict) -> list[str]:
@@ -201,6 +212,8 @@ def tidy(ep: dict, S: dict) -> dict:
                 held.pop(n, None)
             new.append(a)
         b["actions"] = new
+    if "mia" in ep["start"] and not any(k == "beanie" or k.startswith("bald_cap") for k in ep["start"]):
+        ep["start"]["beanie"] = "on:mia"   # she always wears it, unless the plot is about bald heads
     acts = actions(ep)
     words = [a for a in acts if a.get("word")]   # too many comic words: keep the ones on impacts
     for a in sorted(words, key=lambda a: a.get("verb") in GAG_VERBS)[:max(0, len(words) - 6)]:
@@ -264,10 +277,11 @@ STYLE = """THE SHOW'S STYLE (approved by the owner; a fast, talking 2D cartoon f
 - Each character is funny in their own way (see their personality): the joke could not be given to somebody else.
 - IT IS A CARTOON, NOT A RADIO PLAY. Every joke hangs on something the viewer SEES happen: a thing is snatched, thrown, eaten, worn,
   switched on, broken, someone slips, hides, is chased or soaked. One object everybody wants or fears drives the whole episode. Talk only about
-  characters and props that are on screen; if a thing is not in the prop list it does not exist, so never mention it.
+  characters and props that are on screen; if a thing is not in the prop list it does not exist, so never mention it. Nothing lies around unused: no prop that the story does not touch.
 - A stranger with no context must follow every step: who wants what, what they do about it, what goes wrong because of it.
 - Families watch this: no line that could be heard with a second, dirty meaning ("balls", "doggy style").
 - Never use the words hate, stupid, idiot, kill, dead, die, sick, doctor, hospital, ugly or fat.
+- Leo and Mia are brother and sister, the neighbours are friends: no romance, no flirting. No line about skin colour or about somebody being stupid.
 - No filler, no greetings, no "let's go", no moral at the end. Never mean about looks, illness or body."""
 
 
@@ -295,8 +309,7 @@ def scenes_text(S: dict) -> str:
 
 def used_text(S: dict, used: list[dict]) -> str:
     L = [f"- {x['title']}: {x.get('gags')}" for x in used[-30:]]
-    for f in APPROVED.get(S["key"], []):
-        ep = json.loads((HERE / "fixtures" / f"{f}.json").read_text())
+    for ep in made(S):
         L.append(f"- {ep['title']}: {ep.get('gags')}; lines: " + " / ".join(a["line"] for a in actions(ep) if a.get("line")))
     return "\n".join(L) or "- (none yet)"
 
@@ -314,7 +327,7 @@ PREMISE_SCHEMA = {"type": "object", "required": ["premises", "best"], "propertie
 
 
 def premise(cli, S: dict, used: list[dict], salt: str = "") -> dict:
-    seen_before = json.dumps([json.loads((HERE / "fixtures" / f"{f}.json").read_text())["start"] for f in APPROVED.get(S["key"], [])] + [u.get("gags") for u in used[-12:]])
+    seen_before = json.dumps([f["start"] for f in made(S)] + [u.get("gags") for u in used[-12:]])
     fresh = [k for k in S["props"] if k not in seen_before and not re.search(r"_\d$", k)] or list(S["props"])
     star = fresh[zlib.crc32((salt + str(len(used))).encode()) % len(fresh)]   # every run starts from another object, so episodes differ
     done = "\n".join(f"- {e['id']}: {e['seed'][:160]}" for e in S["episodes"]) + "\n" + used_text(S, used)
@@ -425,7 +438,7 @@ DOCTOR_SCHEMA = {"type": "object", "required": ["story", "clear", "funny", "prob
 
 def next_plot(S: dict, used: list[dict], salt: str = "") -> dict | None:
     """a plot from the series' bank (hand-written, "WANT:" in the text) that was not used yet"""
-    done = {u.get("episode") for u in used}
+    done = {u.get("episode") for u in used} | {p.stem.partition("_")[2] for p in (HERE / "fixtures").glob(f"{S['key']}_*.json")}
     left = [e for e in S["episodes"] if "WANT:" in e["seed"] and e["id"] not in done]
     return left[zlib.crc32(salt.encode()) % len(left)] if left else None
 

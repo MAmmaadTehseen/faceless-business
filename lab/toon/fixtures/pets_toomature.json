@@ -1,0 +1,336 @@
+{
+ "title": "The Yarn Attacked Her. Really. 🐱",
+ "hook": "Biscuit begs Pepper to play. She refuses. Then she plays harder than anyone.",
+ "gags": [
+  "yarn refusal",
+  "secret wild cat play",
+  "crash into the box",
+  "the yarn attacked me"
+ ],
+ "set": "living",
+ "weather": "evening",
+ "start": {
+  "pepper": "sofa",
+  "biscuit": "rug",
+  "yarn": "rug",
+  "cushion": "sofa",
+  "box": "right"
+ },
+ "beats": [
+  {
+   "what": "Biscuit offers the yarn; Pepper declines",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "happy",
+     "line": "Play! Play! Play!",
+     "dir": "medium push"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "biscuit",
+     "to": "rug",
+     "gait": "walk",
+     "expr": "happy"
+    },
+    {
+     "verb": "grab",
+     "actor": "biscuit",
+     "prop": "yarn",
+     "expr": "happy",
+     "dir": "follow"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "smug",
+     "line": "I am a grown cat.",
+     "dir": "close push spot"
+    }
+   ]
+  },
+  {
+   "what": "The throw she pretends not to see",
+   "actions": [
+    {
+     "verb": "throw",
+     "actor": "biscuit",
+     "prop": "yarn",
+     "at": "right",
+     "expr": "happy",
+     "dir": "follow"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "neutral",
+     "dur": 1.0,
+     "dir": "eyes follow hush"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "smug",
+     "line": "No.",
+     "dir": "close crash",
+     "freeze": "PEPPER|Above toys. Allegedly."
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "happy",
+     "line": "Just one paw?",
+     "dir": "close push dream"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "determined",
+     "line": "Still no.",
+     "dir": "close tilt"
+    }
+   ]
+  },
+  {
+   "what": "Biscuit gives up and leaves",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "biscuit",
+     "to": "off_left",
+     "gait": "walk",
+     "expr": "sad",
+     "dir": "medium pull"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "smug",
+     "dur": 1.0,
+     "dir": "close push",
+     "cut": "mind:pepper:yarn|She is above this. Clearly."
+    }
+   ]
+  },
+  {
+   "what": "Pepper checks and grabs",
+   "actions": [
+    {
+     "verb": "jump",
+     "actor": "pepper",
+     "to": "rug",
+     "expr": "suspicious"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "suspicious",
+     "dur": 0.8,
+     "dir": "eyes follow"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "pepper",
+     "to": "right",
+     "gait": "sneak",
+     "dir": "follow"
+    },
+    {
+     "verb": "grab",
+     "actor": "pepper",
+     "prop": "yarn",
+     "expr": "smug",
+     "word": "YOINK!",
+     "dir": "close crash burst",
+     "card": "3 SECONDS LATER"
+    }
+   ]
+  },
+  {
+   "what": "The wild cat play",
+   "actions": [
+    {
+     "verb": "throw",
+     "actor": "pepper",
+     "prop": "yarn",
+     "at": "rug",
+     "expr": "happy",
+     "dir": "medium speed"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "pepper",
+     "to": "rug",
+     "gait": "run",
+     "expr": "happy",
+     "dir": "follow speed"
+    },
+    {
+     "verb": "jump",
+     "actor": "pepper",
+     "expr": "happy",
+     "dir": "follow",
+     "word": "WHOOSH!"
+    },
+    {
+     "verb": "slip",
+     "actor": "pepper",
+     "dir": "follow crash"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "happy",
+     "line": "Who is the baby now!",
+     "pose": "celebrate",
+     "dir": "close crash dream"
+    }
+   ]
+  },
+  {
+   "what": "Crash into the box",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "pepper",
+     "to": "right",
+     "gait": "run",
+     "expr": "happy",
+     "dir": "medium speed"
+    },
+    {
+     "verb": "sfx",
+     "name": "crash"
+    },
+    {
+     "verb": "jump",
+     "actor": "pepper",
+     "expr": "happy",
+     "dir": "follow"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "dizzy",
+     "line": "Nobody saw that.",
+     "pose": "lie",
+     "dir": "close push hush"
+    }
+   ]
+  },
+  {
+   "what": "Biscuit has seen everything",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "biscuit",
+     "to": "rug",
+     "gait": "walk",
+     "expr": "shocked",
+     "dir": "follow"
+    },
+    {
+     "verb": "pause",
+     "dur": 1.0
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "smug",
+     "line": "The yarn attacked me.",
+     "dir": "close push spot"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "shocked",
+     "line": "It WHAT?",
+     "dir": "close crash",
+     "freeze": "BISCUIT|Believes everything. Everything."
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "neutral",
+     "line": "It jumped first.",
+     "dir": "close pull",
+     "cut": "news:pepper|Local cat survives yarn. Barely."
+    }
+   ]
+  },
+  {
+   "what": "Biscuit saves the day",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "determined",
+     "line": "Fear not, small cat!",
+     "pose": "point",
+     "dir": "close push burst"
+    },
+    {
+     "verb": "jump",
+     "actor": "biscuit",
+     "expr": "determined",
+     "dir": "follow"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "happy",
+     "pose": "sit",
+     "dur": 1.0,
+     "dir": "medium burst"
+    }
+   ]
+  },
+  {
+   "what": "Pepper takes her yarn back",
+   "actions": [
+    {
+     "verb": "grab",
+     "actor": "pepper",
+     "prop": "yarn",
+     "expr": "smug",
+     "word": "NOPE.",
+     "dir": "close crash"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "sad",
+     "line": "Is it... over?",
+     "dir": "medium pull spot"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "smug",
+     "line": "Leave us. It is still dangerous.",
+     "pose": "hold",
+     "dir": "close push"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "happy",
+     "dur": 0.8,
+     "dir": "two pull"
+    }
+   ]
+  }
+ ],
+ "twists": [
+  "Pepper, who refused to play, is caught playing wildly - and blames the yarn. Biscuit believes her."
+ ],
+ "description": "Biscuit begs Pepper to play with the yarn. She refuses with dignity, waits until he leaves, then goes completely wild. When Biscuit catches her, the yarn takes the blame.",
+ "hashtags": [
+  "#cats",
+  "#dogs",
+  "#yarn",
+  "#petcomedy",
+  "#BiscuitAndPepper"
+ ]
+}

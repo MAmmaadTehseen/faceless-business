@@ -1,0 +1,263 @@
+{
+ "twists": [
+  "The pets frame Zoe, and the cat gets away with it again."
+ ],
+ "title": "Nobody confesses. Everyone blames Zoe. 🐶🐱",
+ "hook": "Biscuit breaks Grandpa's vase with one forbidden throw, so Pepper finds a bigger suspect.",
+ "gags": [
+  "ball snatch",
+  "vase smash",
+  "frame the kid",
+  "synchronized pointing"
+ ],
+ "set": "living",
+ "weather": "sun",
+ "start": {
+  "pepper": "right",
+  "biscuit": "left",
+  "sal": "sofa",
+  "zoe": "off_left",
+  "ball": "rug",
+  "vase": "tv",
+  "cushion": "right"
+ },
+ "beats": [
+  {
+   "what": "Pepper's house rules",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "smug",
+     "pose": "sit",
+     "line": "House rule one. No ball inside.",
+     "dir": "medium push spot"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "sad",
+     "line": "But... my ball.",
+     "dir": "close pull dream"
+    }
+   ]
+  },
+  {
+   "what": "The snatch and the smash",
+   "actions": [
+    {
+     "verb": "pause",
+     "dur": 0.4,
+     "dir": "eyes"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "biscuit",
+     "to": "rug",
+     "gait": "sneak",
+     "expr": "happy",
+     "dir": "follow"
+    },
+    {
+     "verb": "grab",
+     "actor": "biscuit",
+     "prop": "ball",
+     "expr": "happy",
+     "word": "YOINK!",
+     "dir": "follow hit"
+    },
+    {
+     "verb": "throw",
+     "actor": "biscuit",
+     "prop": "ball",
+     "at": "tv",
+     "dir": "follow"
+    },
+    {
+     "verb": "prop_break",
+     "prop": "vase",
+     "word": "KRAK!",
+     "dir": "close crash hit"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "happy",
+     "line": "...Oopsie.",
+     "dir": "close crash burst"
+    }
+   ]
+  },
+  {
+   "what": "Pepper turns around",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "neutral",
+     "line": "I turned my back. Once.",
+     "dir": "close push spot",
+     "cut": "mind:biscuit:ball|One thought. It bounces."
+    },
+    {
+     "verb": "react",
+     "actor": "sal",
+     "expr": "shocked",
+     "line": "Who did this?!",
+     "pose": "point",
+     "dir": "close crash"
+    }
+   ]
+  },
+  {
+   "what": "The synchronized pointing",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "smug",
+     "pose": "point",
+     "line": "Him. Obviously him.",
+     "dir": "two push bars",
+     "freeze": "PEPPER|Blames others. Professionally."
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "shocked",
+     "pose": "point",
+     "line": "Her! Definitely her!",
+     "dir": "two push bars"
+    },
+    {
+     "verb": "react",
+     "actor": "sal",
+     "expr": "suspicious",
+     "dir": "eyes push hush chill"
+    }
+   ]
+  },
+  {
+   "what": "The silent pact",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "determined",
+     "line": "We need a bigger suspect.",
+     "dir": "medium spot"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "suspicious",
+     "line": "Bigger than you?",
+     "dir": "close push",
+     "card": "THE PERFECT CRIME. PROBABLY."
+    }
+   ]
+  },
+  {
+   "what": "Zoe walks in",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "zoe",
+     "to": "right",
+     "gait": "walk",
+     "expr": "sleepy",
+     "dir": "follow"
+    },
+    {
+     "verb": "react",
+     "actor": "zoe",
+     "expr": "sleepy",
+     "line": "Uh huh. Sure. Whatever.",
+     "dir": "close push chill"
+    }
+   ]
+  },
+  {
+   "what": "The frame job",
+   "actions": [
+    {
+     "verb": "slip",
+     "actor": "zoe",
+     "word": "NOPE.",
+     "dir": "medium speed"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "smug",
+     "pose": "point",
+     "line": "Her. It was her.",
+     "dir": "two crash burst"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "happy",
+     "pose": "point",
+     "dir": "two crash burst"
+    },
+    {
+     "verb": "react",
+     "actor": "sal",
+     "expr": "angry",
+     "pose": "point",
+     "line": "Zoe! My vase!",
+     "dir": "medium tilt red"
+    }
+   ]
+  },
+  {
+   "what": "Zoe gets the blame",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "zoe",
+     "expr": "shocked",
+     "line": "Wait, what? I just got here!",
+     "dir": "close crash",
+     "cut": "news:pepper|Cat gets away with it. Again."
+    },
+    {
+     "verb": "react",
+     "actor": "zoe",
+     "expr": "sad",
+     "pose": "point",
+     "line": "You two are the worst!",
+     "dir": "close pull"
+    }
+   ]
+  },
+  {
+   "what": "The button",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "sad",
+     "line": "Classic Zoe.",
+     "dir": "medium pull"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "smug",
+     "pose": "lie",
+     "line": "Crime doesn't pay. For her.",
+     "dir": "close push dream"
+    }
+   ]
+  }
+ ],
+ "description": "Biscuit breaks Grandpa's vase with one forbidden throw, so Pepper organizes a bigger suspect: Zoe. The cat gets away with it, as usual.",
+ "hashtags": [
+  "BiscuitAndPepper",
+  "NotMe",
+  "CatCrimes",
+  "BlameTheTeen"
+ ]
+}

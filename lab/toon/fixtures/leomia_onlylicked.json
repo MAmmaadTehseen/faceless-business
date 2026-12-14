@@ -1,0 +1,270 @@
+{
+ "title": "Nobody Touches the Cupcake. The Dog Disagrees. 🧁",
+ "hook": "Leo guards the cupcake, Mia smells it with her whole face, Rex swipes it. Then Waffles arrives.",
+ "gags": [
+  "cupcake guard duty",
+  "whole-face smelling",
+  "rival snatch",
+  "dog swallows the evidence"
+ ],
+ "twists": [
+  "Rex snatches the cupcake mid-argument, but Waffles chases him down and the dog eats it whole."
+ ],
+ "set": "living",
+ "weather": "evening",
+ "start": {
+  "leo": "left",
+  "rex": "rug",
+  "dad": "right",
+  "mia": "off_left",
+  "waffles": "off_left",
+  "cupcake": "rug",
+  "beanie": "on:mia"
+ },
+ "beats": [
+  {
+   "what": "Operation Cupcake Guard",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "leo",
+     "expr": "determined",
+     "line": "Operation Cupcake Guard. Flawless.",
+     "dir": "close push",
+     "freeze": "LEO|Has a plan. Sort of."
+    },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "smug",
+     "line": "Guarding it? From me?",
+     "dir": "two tilt bars"
+    },
+    {
+     "verb": "react",
+     "actor": "leo",
+     "expr": "determined",
+     "pose": "point",
+     "line": "Step one: guard the cupcake.",
+     "dir": "close tilt burst"
+    }
+   ]
+  },
+  {
+   "what": "The smell thief",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "mia",
+     "to": "rug",
+     "gait": "walk",
+     "expr": "happy",
+     "dir": "follow"
+    },
+    {
+     "verb": "grab",
+     "actor": "mia",
+     "prop": "cupcake",
+     "word": "YOINK!",
+     "dir": "follow"
+    },
+    {
+     "verb": "react",
+     "actor": "mia",
+     "expr": "happy",
+     "line": "I am only smelling it.",
+     "dir": "close crash dream"
+    }
+   ]
+  },
+  {
+   "what": "Whole-face smelling",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "leo",
+     "expr": "suspicious",
+     "line": "Smelling with your mouth open?",
+     "dir": "two push hush"
+    },
+    {
+     "verb": "react",
+     "actor": "mia",
+     "expr": "smug",
+     "line": "I smell with my whole face.",
+     "dir": "medium dream",
+     "cut": "mind:mia:cupcake|Dozens of cupcakes. Nothing else."
+    }
+   ]
+  },
+  {
+   "what": "Decorative crumbs",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "dad",
+     "to": "rug",
+     "gait": "walk",
+     "expr": "happy",
+     "dir": "follow"
+    },
+    {
+     "verb": "react",
+     "actor": "dad",
+     "expr": "smug",
+     "line": "I would NEVER eat that cupcake.",
+     "dir": "medium pull"
+    },
+    {
+     "verb": "react",
+     "actor": "leo",
+     "expr": "angry",
+     "line": "Said the man with crumbs on his shirt.",
+     "dir": "eyes tilt red"
+    },
+    {
+     "verb": "react",
+     "actor": "dad",
+     "expr": "shocked",
+     "line": "Those are... decorative crumbs.",
+     "dir": "close push spot"
+    }
+   ]
+  },
+  {
+   "what": "Rex strikes",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "mia",
+     "to": "tv",
+     "gait": "walk",
+     "expr": "smug",
+     "dir": "follow"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "rex",
+     "to": "tv",
+     "gait": "run",
+     "expr": "smug",
+     "dir": "medium speed"
+    },
+    {
+     "verb": "grab",
+     "actor": "rex",
+     "prop": "cupcake",
+     "word": "YOINK!",
+     "dir": "close crash burst"
+    },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "smug",
+     "line": "Mine now, tiny guards!",
+     "dir": "close crash burst"
+    }
+   ]
+  },
+  {
+   "what": "Chase and gulp",
+   "actions": [
+    {
+     "verb": "chase",
+     "actor": "waffles",
+     "target": "rex",
+     "to": "door",
+     "dir": "follow speed"
+    },
+    {
+     "verb": "throw",
+     "actor": "rex",
+     "prop": "cupcake",
+     "at": "rug",
+     "word": "TAKE IT!",
+     "dir": "follow"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "waffles",
+     "to": "rug",
+     "gait": "run",
+     "expr": "happy",
+     "dir": "medium speed"
+    },
+    {
+     "verb": "eat",
+     "actor": "waffles",
+     "prop": "cupcake",
+     "word": "GULP.",
+     "dir": "close hit flash"
+    }
+   ]
+  },
+  {
+   "what": "Burp and blame",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "waffles",
+     "expr": "happy",
+     "line": "Burp.",
+     "dir": "close crash burst"
+    },
+    {
+     "verb": "react",
+     "actor": "leo",
+     "expr": "shocked",
+     "line": "My plan had one weakness.",
+     "dir": "eyes push hush"
+    },
+    {
+     "verb": "react",
+     "actor": "mia",
+     "expr": "happy",
+     "line": "The dog.",
+     "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "dad",
+     "expr": "happy",
+     "line": "YES! The dog did it! Only the dog!",
+     "dir": "medium crash burst"
+    }
+   ]
+  },
+  {
+   "what": "Hero Waffles",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "mia",
+     "expr": "happy",
+     "pose": "celebrate",
+     "line": "Waffles. My hero.",
+     "dir": "medium crash burst"
+    },
+    {
+     "verb": "react",
+     "actor": "dad",
+     "expr": "smug",
+     "line": "Good. Then nobody noticed I already licked it.",
+     "dir": "close push spot",
+     "freeze": "DAD|Decorative crumbs. Sure."
+    },
+    {
+     "verb": "sfx",
+     "name": "squeak"
+    }
+   ]
+  }
+ ],
+ "description": "Leo guards the cupcake, Mia smells it with her whole face and Rex swipes it. Waffles settles the case in one bite.",
+ "hashtags": [
+  "LeoAndMia",
+  "CupcakeStandoff",
+  "GoodBoyWaffles",
+  "FamilyComedy"
+ ]
+}

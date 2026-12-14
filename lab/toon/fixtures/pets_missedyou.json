@@ -1,0 +1,366 @@
+{
+ "title": "The Throne Wept. Twice. 🐶🐱",
+ "hook": "Biscuit hugs Pepper's throne. It gets very personal.",
+ "gags": [
+  "cushion cuddle",
+  "throne grew ears",
+  "drool throne"
+ ],
+ "twists": [
+  "The slobbered cushion turns out softer, so Pepper keeps it — then it drips on her head."
+ ],
+ "set": "living",
+ "weather": "sun",
+ "start": {
+  "pepper": "rug",
+  "biscuit": "left",
+  "cushion": "rug",
+  "box": "left",
+  "yarn": "sofa_left"
+ },
+ "beats": [
+  {
+   "what": "The throne is introduced",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "smug",
+     "line": "My throne. Nobody touches it.",
+     "pose": "sit",
+     "dir": "close push spot"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "pepper",
+     "to": "mirror",
+     "gait": "walk",
+     "expr": "smug",
+     "dir": "follow"
+    }
+   ]
+  },
+  {
+   "what": "The snatch and the hug",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "biscuit",
+     "to": "rug",
+     "gait": "run",
+     "expr": "happy",
+     "dir": "medium speed"
+    },
+    {
+     "verb": "grab",
+     "actor": "biscuit",
+     "prop": "cushion",
+     "expr": "happy",
+     "word": "YOINK!",
+     "dir": "follow hit"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "happy",
+     "line": "My fluffy friend!",
+     "pose": "hold",
+     "dir": "close push dream",
+     "cut": "mind:biscuit:cushion|His whole world. It squeaks."
+    },
+    {
+     "verb": "sfx",
+     "name": "squeak"
+    }
+   ]
+  },
+  {
+   "what": "The throne grew ears",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "pepper",
+     "to": "left",
+     "gait": "walk",
+     "expr": "suspicious",
+     "dir": "follow"
+    },
+    {
+     "verb": "hide",
+     "actor": "biscuit",
+     "behind": "box",
+     "expr": "scared"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "scared",
+     "line": "No dog here. Only box.",
+     "pose": "sneak",
+     "dir": "close push hush spot"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "suspicious",
+     "line": "Odd. My throne grew ears.",
+     "dir": "close two push"
+    }
+   ]
+  },
+  {
+   "what": "Nothing happened",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "biscuit",
+     "to": "rug",
+     "gait": "sneak",
+     "expr": "neutral"
+    },
+    {
+     "verb": "place",
+     "actor": "biscuit",
+     "prop": "cushion",
+     "to": "rug",
+     "expr": "happy"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "happy",
+     "pose": "sit",
+     "dur": 1.0,
+     "dir": "medium burst"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "pepper",
+     "to": "rug",
+     "gait": "walk",
+     "expr": "suspicious"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "suspicious",
+     "line": "Nothing happened. Obviously.",
+     "dir": "close tilt"
+    }
+   ]
+  },
+  {
+   "what": "Why is it wet",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "shocked",
+     "pose": "push",
+     "word": "SQUELCH!",
+     "dur": 0.9,
+     "dir": "close crash"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "angry",
+     "line": "Why is it wet?",
+     "dir": "close push chill"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "happy",
+     "line": "Dog kisses! Every corner. Twice!",
+     "dir": "close push burst",
+     "freeze": "BISCUIT|Loves things to pieces. Literally."
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "shocked",
+     "pose": "hold",
+     "dur": 0.8,
+     "dir": "eyes hush"
+    }
+   ]
+  },
+  {
+   "what": "Fix it. Now.",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "angry",
+     "line": "Fix it. Now.",
+     "pose": "point",
+     "dir": "close tilt red"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "determined",
+     "pose": "sit",
+     "dur": 1.0,
+     "dir": "close push",
+     "card": "4 SECONDS LATER"
+    },
+    {
+     "verb": "grab",
+     "actor": "biscuit",
+     "prop": "cushion",
+     "expr": "determined"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "biscuit",
+     "to": "right",
+     "gait": "run",
+     "expr": "determined",
+     "dir": "medium speed"
+    }
+   ]
+  },
+  {
+   "what": "All clean",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "determined",
+     "pose": "push",
+     "dur": 1.2,
+     "dir": "medium speed"
+    },
+    {
+     "verb": "slip",
+     "actor": "biscuit",
+     "expr": "shocked",
+     "word": "NOPE."
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "dizzy",
+     "line": "I am okay!",
+     "dir": "close push hush spot"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "biscuit",
+     "to": "rug",
+     "gait": "run",
+     "expr": "happy",
+     "dir": "follow"
+    },
+    {
+     "verb": "grab",
+     "actor": "biscuit",
+     "prop": "cushion",
+     "expr": "happy"
+    },
+    {
+     "verb": "place",
+     "actor": "biscuit",
+     "prop": "cushion",
+     "to": "rug",
+     "expr": "happy"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "happy",
+     "line": "All clean! You're welcome!",
+     "pose": "celebrate",
+     "dir": "close crash burst"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "suspicious",
+     "line": "It is worse now.",
+     "dir": "close push"
+    }
+   ]
+  },
+  {
+   "what": "It is worse. It is softer.",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "shocked",
+     "pose": "sit",
+     "dur": 1.0,
+     "dir": "close push chill"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "smug",
+     "line": "...It is softer now.",
+     "dir": "close push dream"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "smug",
+     "line": "One rule. Never wash it again.",
+     "dir": "close push spot"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "happy",
+     "line": "Deal! It missed you!",
+     "pose": "celebrate",
+     "dir": "close two push burst"
+    },
+    {
+     "verb": "sfx",
+     "name": "boing"
+    }
+   ]
+  },
+  {
+   "what": "The throne weeps",
+   "actions": [
+    {
+     "verb": "sfx",
+     "name": "drip"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "shocked",
+     "line": "It still weeps!",
+     "dir": "close crash chill"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "happy",
+     "line": "It just loves you more!",
+     "pose": "hold",
+     "dir": "close push dream"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "angry",
+     "pose": "hold",
+     "dur": 1.0,
+     "dir": "eyes push hush red"
+    }
+   ]
+  }
+ ],
+ "description": "Pepper's cushion throne gets one hundred dog kisses. Somehow it is better. Somehow it is worse.",
+ "hashtags": [
+  "#BiscuitAndPepper",
+  "#catvsdog",
+  "#throne",
+  "#petcomedy"
+ ]
+}

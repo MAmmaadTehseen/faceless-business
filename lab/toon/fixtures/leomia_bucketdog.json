@@ -1,0 +1,311 @@
+{
+ "twists": [
+  "The dog steals the bully's own bucket and hands it to Leo, so Rex gets soaked by his own plan."
+ ],
+ "title": "He Brought a Bucket. Big Mistake. 💦",
+ "hook": "Rex declares water war, but Waffles has other orders.",
+ "gags": [
+  "bucket heist",
+  "standoff tease",
+  "cap caper",
+  "self-soak splash"
+ ],
+ "set": "yard",
+ "weather": "sun",
+ "start": {
+  "rex": "right",
+  "leo": "tree",
+  "mia": "swing",
+  "waffles": "left",
+  "bucket": "right",
+  "flower": "tree",
+  "cap": "on:rex",
+  "beanie": "on:mia"
+ },
+ "beats": [
+  {
+   "what": "Operation Soak",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "determined",
+     "line": "Operation Soak begins.",
+     "pose": "sneak",
+     "dir": "close push spot",
+     "freeze": "REX|Declares war on a nine-year-old."
+    },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "smug",
+     "dur": 1.0,
+     "dir": "close spot",
+     "cut": "mind:rex:bucket|He has thought about this. A lot."
+    }
+   ]
+  },
+  {
+   "what": "A weed with ambition",
+   "actions": [
+    {
+     "verb": "grab",
+     "actor": "leo",
+     "prop": "flower",
+     "expr": "happy",
+     "dir": "close push"
+    },
+    {
+     "verb": "react",
+     "actor": "leo",
+     "expr": "happy",
+     "line": "Behold. A rare orchid.",
+     "pose": "point",
+     "dir": "close push dream"
+    },
+    {
+     "verb": "react",
+     "actor": "mia",
+     "expr": "smug",
+     "line": "It is a weed with ambition.",
+     "dir": "close"
+    }
+   ]
+  },
+  {
+   "what": "The heist",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "waffles",
+     "to": "right",
+     "gait": "sneak",
+     "expr": "happy",
+     "dir": "follow"
+    },
+    {
+     "verb": "grab",
+     "actor": "waffles",
+     "prop": "bucket",
+     "word": "YOINK!",
+     "dir": "close crash"
+    },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "shocked",
+     "line": "Hey! That is military equipment!",
+     "dir": "close crash burst"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "waffles",
+     "to": "tree",
+     "gait": "run",
+     "expr": "happy",
+     "dir": "medium speed"
+    }
+   ]
+  },
+  {
+   "what": "A gift for Leo",
+   "actions": [
+    {
+     "verb": "place",
+     "actor": "waffles",
+     "prop": "bucket",
+     "to": "tree",
+     "expr": "happy",
+     "dir": "follow"
+    },
+    {
+     "verb": "react",
+     "actor": "waffles",
+     "expr": "happy",
+     "line": "Woof.",
+     "pose": "celebrate",
+     "dir": "close push dream"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "rex",
+     "to": "left",
+     "gait": "run",
+     "expr": "angry",
+     "dir": "follow"
+    },
+    {
+     "verb": "grab",
+     "actor": "waffles",
+     "prop": "cap",
+     "expr": "happy",
+     "word": "NOPE.",
+     "dir": "close crash"
+    },
+    {
+     "verb": "wear",
+     "actor": "waffles",
+     "prop": "cap",
+     "expr": "happy",
+     "dir": "close crash burst"
+    },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "angry",
+     "dur": 0.8,
+     "dir": "close tilt red"
+    }
+   ]
+  },
+  {
+   "what": "Say no more",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "mia",
+     "expr": "happy",
+     "line": "Leo. Throw it at Rex.",
+     "dir": "close push spot"
+    },
+    {
+     "verb": "react",
+     "actor": "leo",
+     "expr": "determined",
+     "line": "I heard everything. Say no more.",
+     "dir": "close tilt",
+     "cut": "hero:leo|The hero Leo believes he is."
+    }
+   ]
+  },
+  {
+   "what": "Put. It. Down.",
+   "actions": [
+    {
+     "verb": "grab",
+     "actor": "leo",
+     "prop": "bucket",
+     "expr": "smug",
+     "dir": "medium push"
+    },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "scared",
+     "line": "Put. It. Down.",
+     "dir": "eyes crash chill"
+    },
+    {
+     "verb": "react",
+     "actor": "leo",
+     "expr": "smug",
+     "line": "Down? Like this?",
+     "dir": "close push"
+    },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "scared",
+     "line": "Not near ME!",
+     "dir": "eyes push bars hush"
+    },
+    {
+     "verb": "react",
+     "actor": "leo",
+     "expr": "smug",
+     "line": "Be specific, Rex.",
+     "dir": "close push bars"
+    }
+   ]
+  },
+  {
+   "what": "The splash",
+   "actions": [
+    {
+     "verb": "throw",
+     "actor": "leo",
+     "prop": "bucket",
+     "at": "rex",
+     "word": "SPLASH!",
+     "expr": "happy",
+     "dir": "follow hit flash"
+    },
+    {
+     "verb": "slip",
+     "actor": "rex",
+     "dir": "medium"
+    },
+    {
+     "verb": "react",
+     "actor": "mia",
+     "expr": "happy",
+     "line": "Ten out of ten!",
+     "pose": "celebrate",
+     "dir": "close crash burst"
+    },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "smug",
+     "line": "I meant to do that. Tactical cooling.",
+     "pose": "lie",
+     "dir": "close pull"
+    }
+   ]
+  },
+  {
+   "what": "Truce. For now.",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "rex",
+     "to": "swing",
+     "gait": "walk",
+     "expr": "sad",
+     "dir": "follow",
+     "card": "2 SECONDS OF DRIPPING LATER"
+    },
+    {
+     "verb": "sfx",
+     "name": "drip"
+    },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "happy",
+     "line": "Truce. For now.",
+     "pose": "sit",
+     "dir": "close push"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "waffles",
+     "to": "swing",
+     "gait": "walk",
+     "expr": "happy"
+    },
+    {
+     "verb": "react",
+     "actor": "waffles",
+     "expr": "happy",
+     "line": "Woof woof!",
+     "dir": "two push dream"
+    },
+    {
+     "verb": "react",
+     "actor": "mia",
+     "expr": "smug",
+     "line": "Bad soldier. Best bucket.",
+     "dir": "close push"
+    }
+   ]
+  }
+ ],
+ "description": "Rex sneaks in with a bucket to soak Mia, but Waffles steals it, plus Rex's cap, and delivers everything to the good guys. Operation Soak succeeds on exactly the wrong target.",
+ "hashtags": [
+  "LeoAndMia",
+  "BucketFail",
+  "GoodBoyWaffles",
+  "SiblingPower"
+ ]
+}

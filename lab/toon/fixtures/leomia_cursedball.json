@@ -1,0 +1,320 @@
+{
+ "twists": [
+  "The ball was never magic: Mia and Leo just scared Rex into handing it back with a haunted-ball bluff."
+ ],
+ "title": "He Stole Her Ball. Big Mistake. ⚽",
+ "hook": "Rex grabs Mia's ball and learns it is a very haunted ball.",
+ "gags": [
+  "haunted ball bluff",
+  "double step back",
+  "cap yoink"
+ ],
+ "set": "playground",
+ "weather": "sun",
+ "start": {
+  "mia": "sandbox",
+  "rex": "sandbox",
+  "leo": "center",
+  "waffles": "off_left",
+  "ball": "sandbox",
+  "cap": "on:rex",
+  "beanie": "on:mia"
+ },
+ "beats": [
+  {
+   "what": "The snatch",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "mia",
+     "expr": "happy",
+     "line": "Best ball ever.",
+     "pose": "celebrate",
+     "dir": "close push dream"
+    },
+    {
+     "verb": "grab",
+     "actor": "rex",
+     "prop": "ball",
+     "expr": "smug",
+     "word": "YOINK!",
+     "dir": "follow crash"
+    },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "smug",
+     "line": "Mine now!",
+     "dir": "close crash burst",
+     "freeze": "REX|Takes things. Regrets things."
+    }
+   ]
+  },
+  {
+   "what": "Keep it",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "rex",
+     "to": "center",
+     "expr": "smug"
+    },
+    {
+     "verb": "react",
+     "actor": "mia",
+     "expr": "happy",
+     "line": "Keep it.",
+     "dir": "close push spot"
+    },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "suspicious",
+     "line": "Keep it? Why?",
+     "dir": "close push"
+    },
+    {
+     "verb": "react",
+     "actor": "mia",
+     "expr": "neutral",
+     "dur": 1.1,
+     "dir": "close pull hush"
+    }
+   ]
+  },
+  {
+   "what": "The curse",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "leo",
+     "expr": "shocked",
+     "line": "You touched it? With your hands?",
+     "dir": "two crash chill"
+    },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "scared",
+     "line": "Hands wash off! Right?!",
+     "dir": "close push chill"
+    },
+    {
+     "verb": "react",
+     "actor": "leo",
+     "expr": "suspicious",
+     "line": "Not that ball.",
+     "dir": "close tilt red"
+    },
+    {
+     "verb": "react",
+     "actor": "mia",
+     "expr": "happy",
+     "line": "It likes some people.",
+     "dir": "close push spot",
+     "cut": "mind:rex:ball|Every stolen ball. Now this one."
+    }
+   ]
+  },
+  {
+   "what": "Panic",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "scared",
+     "line": "It LIKES me?!",
+     "pose": "jump",
+     "dir": "close crash chill"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "mia",
+     "to": "climb",
+     "gait": "walk",
+     "expr": "neutral"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "leo",
+     "to": "right",
+     "gait": "walk",
+     "expr": "suspicious",
+     "together": true
+    },
+    {
+     "verb": "react",
+     "actor": "leo",
+     "expr": "suspicious",
+     "line": "Don't breathe on him.",
+     "dir": "two push bars hush"
+    }
+   ]
+  },
+  {
+   "what": "The begging",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "scared",
+     "dur": 1.0,
+     "pose": "hold",
+     "dir": "medium push chill",
+     "card": "3 DAYS LATER."
+    },
+    {
+     "verb": "walk_to",
+     "actor": "rex",
+     "to": "sandbox",
+     "expr": "scared"
+    },
+    {
+     "verb": "place",
+     "actor": "rex",
+     "prop": "ball",
+     "to": "sandbox",
+     "expr": "scared",
+     "dir": "follow"
+    },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "sad",
+     "line": "Take it! TAKE IT!",
+     "pose": "sit",
+     "dir": "close push spot"
+    }
+   ]
+  },
+  {
+   "what": "Nothing. It's a ball",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "mia",
+     "to": "sandbox",
+     "gait": "sneak",
+     "expr": "happy"
+    },
+    {
+     "verb": "grab",
+     "actor": "mia",
+     "prop": "ball",
+     "expr": "happy"
+    },
+    {
+     "verb": "jump",
+     "actor": "mia",
+     "dir": "follow",
+     "expr": "happy"
+    },
+    {
+     "verb": "sfx",
+     "name": "boing"
+    },
+    {
+     "verb": "react",
+     "actor": "mia",
+     "expr": "happy",
+     "line": "Nothing. It's a ball.",
+     "dir": "close pull burst"
+    }
+   ]
+  },
+  {
+   "what": "Rex flops",
+   "actions": [
+    {
+     "verb": "slip",
+     "actor": "rex",
+     "expr": "dizzy",
+     "word": "THUD.",
+     "dir": "follow hit flash"
+    },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "dizzy",
+     "line": "I need to lie down.",
+     "pose": "lie",
+     "dur": 1.2,
+     "dir": "close pull"
+    }
+   ]
+  },
+  {
+   "what": "Waffles taxes him",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "waffles",
+     "to": "sandbox",
+     "gait": "run",
+     "expr": "happy",
+     "dir": "medium speed"
+    },
+    {
+     "verb": "grab",
+     "actor": "waffles",
+     "prop": "cap",
+     "expr": "happy",
+     "word": "NOPE.",
+     "dir": "follow crash"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "waffles",
+     "to": "off_right",
+     "gait": "run",
+     "expr": "happy",
+     "dir": "follow speed"
+    },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "shocked",
+     "line": "MY CAP! That's mine!",
+     "pose": "jump",
+     "dir": "close crash red"
+    }
+   ]
+  },
+  {
+   "what": "Button",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "leo",
+     "expr": "smug",
+     "line": "Says the ball thief.",
+     "dir": "two push spot"
+    },
+    {
+     "verb": "react",
+     "actor": "mia",
+     "expr": "happy",
+     "line": "Works on Dad too!",
+     "pose": "celebrate",
+     "dir": "close push dream"
+    },
+    {
+     "verb": "react",
+     "actor": "leo",
+     "expr": "happy",
+     "pose": "celebrate",
+     "dur": 1.0,
+     "dir": "close crash burst",
+     "cut": "hero:mia|Small. Yellow. Undefeated."
+    }
+   ]
+  }
+ ],
+ "description": "Rex steals Mia's ball, so Leo and Mia convince him it is cursed until he begs to give it back. Then Waffles collects his cap as payment.",
+ "hashtags": [
+  "LeoAndMia",
+  "BigBrother",
+  "PlaygroundJustice",
+  "WafflesTheDog"
+ ]
+}

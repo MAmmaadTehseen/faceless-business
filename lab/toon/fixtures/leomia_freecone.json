@@ -1,0 +1,336 @@
+{
+ "title": "Free Ice Cream. Shiny Heads Only. 🍦",
+ "hook": "Mia runs the strictest ice cream queue on Earth: shiny heads only.",
+ "gags": [
+  "shiny cap queue",
+  "dad born shiny yesterday",
+  "CHOMP plot twist"
+ ],
+ "twists": [
+  "Mia inspects the fake shiny heads she lured in, then eats the prize herself."
+ ],
+ "set": "yard",
+ "weather": "sun",
+ "start": {
+  "mia": "gate",
+  "leo": "left",
+  "rex": "tree",
+  "dad": "off_left",
+  "ice_cream": "gate",
+  "bald_cap": "porch",
+  "bald_cap_2": "on:dad",
+  "bald_cap_3": "left"
+ },
+ "beats": [
+  {
+   "what": "The strictest queue on Earth",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "mia",
+     "expr": "happy",
+     "pose": "celebrate",
+     "line": "Free ice cream! Shiny people only!",
+     "dir": "close pull burst",
+     "freeze": "MIA|Runs the strictest queue on Earth."
+    },
+    {
+     "verb": "grab",
+     "actor": "mia",
+     "prop": "ice_cream",
+     "expr": "smug"
+    },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "smug",
+     "dur": 0.8,
+     "dir": "follow"
+    },
+    {
+     "verb": "react",
+     "actor": "leo",
+     "expr": "determined",
+     "dur": 0.8,
+     "dir": "follow"
+    }
+   ]
+  },
+  {
+   "what": "Leo was born shiny",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "leo",
+     "to": "porch",
+     "gait": "run",
+     "expr": "determined",
+     "dir": "medium speed"
+    },
+    {
+     "verb": "slip",
+     "actor": "leo",
+     "dir": "follow hit"
+    },
+    {
+     "verb": "grab",
+     "actor": "leo",
+     "prop": "bald_cap",
+     "expr": "smug"
+    },
+    {
+     "verb": "wear",
+     "actor": "leo",
+     "prop": "bald_cap",
+     "dir": "medium"
+    },
+    {
+     "verb": "sfx",
+     "name": "ding"
+    },
+    {
+     "verb": "react",
+     "actor": "leo",
+     "expr": "smug",
+     "line": "I was born shiny.",
+     "dir": "close push dream"
+    },
+    {
+     "verb": "react",
+     "actor": "mia",
+     "expr": "suspicious",
+     "line": "Since when?",
+     "dir": "eyes push"
+    },
+    {
+     "verb": "react",
+     "actor": "leo",
+     "expr": "smug",
+     "line": "Since breakfast.",
+     "dir": "close push dream",
+     "cut": "mind:leo:ice_cream|His mind. Mostly strawberry."
+    }
+   ]
+  },
+  {
+   "what": "Dad, born shiny yesterday",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "dad",
+     "to": "left",
+     "expr": "determined",
+     "dir": "follow"
+    },
+    {
+     "verb": "react",
+     "actor": "dad",
+     "expr": "determined",
+     "line": "One ice cream, madam.",
+     "dir": "medium push"
+    },
+    {
+     "verb": "react",
+     "actor": "dad",
+     "expr": "smug",
+     "pose": "push",
+     "line": "Born this way. Yesterday.",
+     "dir": "close push dream"
+    },
+    {
+     "verb": "react",
+     "actor": "mia",
+     "expr": "suspicious",
+     "pose": "point",
+     "line": "Dads don't count.",
+     "dir": "close push spot"
+    },
+    {
+     "verb": "react",
+     "actor": "dad",
+     "expr": "sad",
+     "dur": 1.2,
+     "dir": "close pull hush"
+    }
+   ]
+  },
+  {
+   "what": "Rex folds fast for strawberry",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "smug",
+     "pose": "point",
+     "line": "You two look like eggs!",
+     "dir": "close tilt red"
+    },
+    {
+     "verb": "react",
+     "actor": "mia",
+     "expr": "happy",
+     "line": "Eggs get ice cream.",
+     "dir": "close push"
+    },
+    {
+     "verb": "sfx",
+     "name": "drip"
+    },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "shocked",
+     "dur": 0.8,
+     "dir": "eyes crash chill"
+    },
+    {
+     "verb": "sfx",
+     "name": "gulp"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "rex",
+     "to": "left",
+     "gait": "run",
+     "expr": "determined",
+     "dir": "medium speed"
+    },
+    {
+     "verb": "grab",
+     "actor": "rex",
+     "prop": "bald_cap_3",
+     "word": "YOINK!",
+     "expr": "smug"
+    },
+    {
+     "verb": "wear",
+     "actor": "rex",
+     "prop": "bald_cap_3",
+     "dir": "medium"
+    },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "happy",
+     "dur": 0.9,
+     "dir": "close push spot",
+     "freeze": "REX|Folds fast for strawberry."
+    }
+   ]
+  },
+  {
+   "what": "Inspection of the shiny heads",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "mia",
+     "to": "left",
+     "expr": "suspicious",
+     "dir": "follow"
+    },
+    {
+     "verb": "react",
+     "actor": "leo",
+     "expr": "happy",
+     "dur": 0.7,
+     "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "dad",
+     "expr": "happy",
+     "pose": "hold",
+     "dur": 0.7,
+     "together": true,
+     "dir": "follow"
+    },
+    {
+     "verb": "react",
+     "actor": "mia",
+     "expr": "suspicious",
+     "pose": "point",
+     "line": "Eggs. You said eggs.",
+     "dir": "close push spot"
+    },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "scared",
+     "dur": 0.8,
+     "dir": "eyes crash chill"
+    },
+    {
+     "verb": "react",
+     "actor": "mia",
+     "expr": "smug",
+     "pose": "point",
+     "line": "Turn around, gentlemen.",
+     "dir": "close push"
+    },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "happy",
+     "pose": "idle",
+     "dur": 0.7,
+     "dir": "follow"
+    },
+    {
+     "verb": "eat",
+     "actor": "mia",
+     "prop": "ice_cream",
+     "word": "CHOMP!",
+     "expr": "smug",
+     "dir": "close hit burst"
+    },
+    {
+     "verb": "pause",
+     "dur": 0.5
+    }
+   ]
+  },
+  {
+   "what": "Real ones first",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "leo",
+     "expr": "shocked",
+     "pose": "jump",
+     "line": "That is MY free ice cream!",
+     "dir": "close crash burst"
+    },
+    {
+     "verb": "react",
+     "actor": "dad",
+     "expr": "sad",
+     "line": "I shone for nothing!",
+     "dir": "close pull hush"
+    },
+    {
+     "verb": "react",
+     "actor": "mia",
+     "expr": "smug",
+     "line": "Real ones first.",
+     "dir": "close push spot"
+    },
+    {
+     "verb": "react",
+     "actor": "mia",
+     "expr": "happy",
+     "pose": "celebrate",
+     "dur": 1.0,
+     "dir": "close push burst"
+    }
+   ]
+  }
+ ],
+ "description": "Mia offers free ice cream to shiny-headed customers only, so Leo, Dad and Rex all line up with gleaming swim caps. The inspector has her own plan for the prize.",
+ "hashtags": [
+  "LeoAndMia",
+  "FreeIceCream",
+  "SisterBoss",
+  "FamilyComedy",
+  "ShinyIsCool"
+ ]
+}

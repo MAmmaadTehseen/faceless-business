@@ -239,7 +239,7 @@ def write_story(cli: Client, S: dict, seed: dict, used: list[dict], res: dict) -
     if S.get("directed"):   # talking, directed cartoons: writers' room, then staging (writer.py)
         script = writer.room(cli, S, seed, used, res)
         base = writer.stage_prompt(S, seed, used, script, bible(S))
-        loop = lambda p, key, n: _sheet_loop(cli, [("toon_stage", n)], p, S, used, res, key, lambda e: writer.seed_errors(e, seed) + writer.check(e, S, used, cli.out), lambda e: writer.tidy(e, S))   # noqa: E731
+        loop = lambda p, key, n: _sheet_loop(cli, [("toon_stage", n)], p, S, used, res, key, lambda e: writer.seed_errors(e, seed, S) + writer.check(e, S, used, cli.out), lambda e: writer.tidy(e, S))   # noqa: E731
         ep = None
         for script_no in range(3):   # a script that cannot be staged is dropped for the next best one
             try:
@@ -345,7 +345,7 @@ def repair_story(cli: Client, S: dict, seed: dict, used: list[dict], ep: dict, j
          "every problem below (you may change the twist and the gags; keep what works):\n- " + "\n- ".join(probs) +
          "\n\nPrevious beat sheet:\n" + json.dumps(ep, ensure_ascii=False))
     return _sheet_loop(cli, [("toon_repair", 6 if directed else 3)], p, S, used, res, "repair_failures",
-                       (lambda e: writer.seed_errors(e, seed) + writer.check(e, S, used, cli.out)) if directed else None, (lambda e: writer.tidy(e, S)) if directed else None)
+                       (lambda e: writer.seed_errors(e, seed, S) + writer.check(e, S, used, cli.out)) if directed else None, (lambda e: writer.tidy(e, S)) if directed else None)
 
 
 def build_and_judge(cli: Client, S: dict, ep: dict, out: Path, res: dict, tag: str) -> tuple[dict, dict]:

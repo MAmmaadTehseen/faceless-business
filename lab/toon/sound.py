@@ -780,8 +780,8 @@ def build(cues: list[dict], series: dict, weather: str, total: float, out_wav: P
         (talk if bus == "say" else mix)[s:e] += y[: e - s]   # speech on its own track, so everything else can dip under it
         used[bus] = used.get(bus, 0) + 1
         if bus == "say":
-            voices_at.append((s, e, 0.28))
-    for s, e, lv in voices_at:   # music and effects dip ~11 dB under speech (2026-12-13: the duck was computed, never applied)
+            voices_at.append((s, e, 0.2))
+    for s, e, lv in voices_at:   # music and effects dip ~14 dB under speech (2026-12-13: the duck was computed, never applied)
         duck[max(0, s - RATE // 12):e + RATE // 12] = lv
     ramp = RATE // 10
     duck = np.convolve(duck, np.ones(ramp) / ramp, mode="same")

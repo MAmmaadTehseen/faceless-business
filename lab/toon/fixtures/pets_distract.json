@@ -1,0 +1,310 @@
+{
+ "twists": [
+  "Grandpa wakes up mid-heist, sees Pepper with the jar, and decides she is part of his dream."
+ ],
+ "title": "Subtle Like a Sausage. 🐶🍪",
+ "hook": "Pepper wants Grandpa's cookie jar. Biscuit is her distraction. Biscuit is Biscuit.",
+ "gags": [
+  "yarn slip crash",
+  "jar heist freeze",
+  "dream grandpa",
+  "jar helmet"
+ ],
+ "set": "living",
+ "weather": "evening",
+ "start": {
+  "pepper": "sofa_left",
+  "biscuit": "rug",
+  "sal": "sofa",
+  "cookie_jar": "sofa",
+  "yarn": "rug",
+  "newspaper": "sofa"
+ },
+ "beats": [
+  {
+   "what": "The target",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "happy",
+     "pose": "hold",
+     "dur": 0.8,
+     "dir": "eyes push dream"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "smug",
+     "line": "You distract. I take.",
+     "pose": "point",
+     "dir": "two push spot"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "happy",
+     "dur": 0.6,
+     "dir": "close push dream"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "smug",
+     "line": "Be subtle.",
+     "dir": "close push spot"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "happy",
+     "dur": 1.0,
+     "freeze": "BISCUIT|Has one brain cell.",
+     "dir": "medium push",
+     "cut": "brain|It is asleep."
+    }
+   ]
+  },
+  {
+   "what": "Subtlety begins",
+   "actions": [
+    {
+     "verb": "jump",
+     "actor": "biscuit",
+     "expr": "happy",
+     "dir": "follow slow"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "happy",
+     "line": "I AM BEING SUBTLE!",
+     "pose": "celebrate",
+     "dir": "close crash burst"
+    },
+    {
+     "verb": "slip",
+     "actor": "biscuit",
+     "expr": "shocked",
+     "word": "SPLAT!",
+     "dir": "follow hit"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "dizzy",
+     "line": "I am okay!",
+     "dir": "close push hush spot"
+    }
+   ]
+  },
+  {
+   "what": "Chaos escalates, Grandpa does not notice",
+   "actions": [
+    {
+     "verb": "grab",
+     "actor": "biscuit",
+     "prop": "yarn",
+     "expr": "happy"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "happy",
+     "line": "Subtle subtle subtle!",
+     "dir": "medium speed"
+    },
+    {
+     "verb": "react",
+     "actor": "sal",
+     "expr": "sleepy",
+     "line": "...nice cat burglar... just one biscuit...",
+     "dir": "medium pull hush"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "neutral",
+     "line": "Word does not mean that.",
+     "dir": "eyes pull chill"
+    },
+    {
+     "verb": "sfx",
+     "name": "snore"
+    }
+   ]
+  },
+  {
+   "what": "The heist",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "pepper",
+     "to": "sofa",
+     "gait": "sneak",
+     "expr": "smug",
+     "dir": "follow"
+    },
+    {
+     "verb": "grab",
+     "actor": "pepper",
+     "prop": "cookie_jar",
+     "expr": "smug",
+     "word": "YOINK!",
+     "dir": "close push"
+    },
+    {
+     "verb": "jump",
+     "actor": "pepper",
+     "to": "rug",
+     "expr": "smug",
+     "dir": "follow"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "happy",
+     "line": "WELL DONE!",
+     "dir": "medium crash"
+    }
+   ]
+  },
+  {
+   "what": "The longest three seconds",
+   "actions": [
+    {
+     "verb": "sfx",
+     "name": "squeak"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "scared",
+     "line": "...Meow?",
+     "card": "THE LONGEST THREE SECONDS",
+     "dir": "close crash chill"
+    },
+    {
+     "verb": "jump",
+     "actor": "sal",
+     "expr": "shocked",
+     "dir": "medium crash"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "scared",
+     "dur": 0.8,
+     "dir": "eyes push bars hush"
+    }
+   ]
+  },
+  {
+   "what": "Grandpa investigates, sort of",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "sal",
+     "expr": "sleepy",
+     "line": "A cat burglar... in my living room...",
+     "dir": "two push"
+    },
+    {
+     "verb": "react",
+     "actor": "sal",
+     "expr": "sleepy",
+     "line": "...knew this dream... well trained...",
+     "dir": "close pull hush"
+    },
+    {
+     "verb": "sfx",
+     "name": "snore"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "smug",
+     "dur": 0.9,
+     "dir": "close push spot"
+    }
+   ]
+  },
+  {
+   "what": "The reward",
+   "actions": [
+    {
+     "verb": "place",
+     "actor": "pepper",
+     "prop": "cookie_jar",
+     "to": "rug",
+     "expr": "smug"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "biscuit",
+     "to": "rug",
+     "gait": "run",
+     "expr": "happy"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "smug",
+     "line": "Congratulations. You broke him.",
+     "dir": "close push spot"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "happy",
+     "pose": "celebrate",
+     "dur": 1.0,
+     "dir": "medium crash burst",
+     "cut": "hero:biscuit|The cape is a sausage."
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "happy",
+     "line": "WAS THAT SUBTLE?",
+     "dir": "two push dream"
+    }
+   ]
+  },
+  {
+   "what": "The helmet",
+   "actions": [
+    {
+     "verb": "jump",
+     "actor": "sal",
+     "expr": "shocked",
+     "dir": "medium crash"
+    },
+    {
+     "verb": "grab",
+     "actor": "pepper",
+     "prop": "cookie_jar",
+     "expr": "scared",
+     "word": "NOPE.",
+     "dir": "close crash"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "neutral",
+     "line": "Next time, I distract.",
+     "pose": "hold",
+     "dur": 1.3,
+     "dir": "close push spot hush"
+    }
+   ]
+  }
+ ],
+ "description": "Pepper sends Biscuit to distract Grandpa while she steals the cookie jar. Biscuit's idea of subtle is everything but. Grandpa wakes up mid-heist and decides the cat burglar is just a dream.",
+ "hashtags": [
+  "#BiscuitAndPepper",
+  "#SubtleLikeASausage",
+  "#CatBurglar",
+  "#CookieHeist"
+ ]
+}

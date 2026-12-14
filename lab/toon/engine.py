@@ -419,7 +419,7 @@ class Sim:
         hero = S["hero"]
         if hero not in start:
             self.err("start", f"the hero {hero} must be in the episode")
-        if not any(r in start for r in S["rivals"]):
+        if not S.get("directed") and not any(r in start for r in S["rivals"]):
             self.err("start", f"at least one of {S['rivals']} must be in the episode")
         # a wearable can start on someone's head: {"beanie": "on:mia"} (placed after the actors below)
         worn = {n: m[3:] for n, m in start.items() if isinstance(m, str) and m.startswith("on:") and self.is_prop(n)}
@@ -1283,7 +1283,7 @@ class Sim:
         if abs(py - st["y"]) > 40:
             self.err(where, f"{p} is not on the same surface as {n}")
             return 0.3
-        if self.S["props"][p]["h"] < c["h"] * 0.45:
+        if not self.S.get("directed") and self.S["props"][p]["h"] < c["h"] * 0.45:   # talking cartoons: a huge Dad behind one flower IS the joke
             self.err(where, f"{p} is too small to hide {n}")
             return 0.3
         dist = abs(px - st["x"])

@@ -1,0 +1,317 @@
+{
+ "twists": [
+  "The vault who ate the evidence is Leo himself, and the family dog is called as the only honest witness."
+ ],
+ "title": "Leo Ate the Evidence. The Dog Testified. 🍦",
+ "hook": "Mia trusts Leo with her ice cream. The dog takes the stand.",
+ "gags": [
+  "vault custody",
+  "secret munch",
+  "dog courtroom",
+  "cap apology"
+ ],
+ "set": "yard",
+ "weather": "sun",
+ "start": {
+  "mia": "left",
+  "leo": "porch",
+  "rex": "tree",
+  "waffles": "swing",
+  "ice_cream": "left",
+  "cap": "on:rex",
+  "beanie": "on:mia"
+ },
+ "beats": [
+  {
+   "what": "The vault",
+   "actions": [
+    {
+     "verb": "grab",
+     "actor": "mia",
+     "prop": "ice_cream",
+     "expr": "happy",
+     "dir": "close"
+    },
+    {
+     "verb": "react",
+     "actor": "mia",
+     "expr": "determined",
+     "line": "Hold this. Do not eat it.",
+     "pose": "point",
+     "dir": "close push"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "leo",
+     "to": "left",
+     "gait": "walk",
+     "expr": "smug",
+     "dir": "follow"
+    },
+    {
+     "verb": "grab",
+     "actor": "leo",
+     "prop": "ice_cream",
+     "expr": "smug",
+     "word": "YOINK.",
+     "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "leo",
+     "expr": "smug",
+     "line": "I am a vault.",
+     "dir": "close push",
+     "freeze": "LEO|Has never resisted a snack."
+    },
+    {
+     "verb": "react",
+     "actor": "mia",
+     "expr": "happy",
+     "line": "Vaults do not have tongues.",
+     "dir": "two"
+    }
+   ]
+  },
+  {
+   "what": "Not even a lick",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "mia",
+     "to": "swing",
+     "gait": "walk",
+     "expr": "happy"
+    },
+    {
+     "verb": "react",
+     "actor": "leo",
+     "expr": "smug",
+     "pose": "sneak",
+     "line": "Not even a lick.",
+     "dir": "close push dream"
+    },
+    {
+     "verb": "eat",
+     "actor": "leo",
+     "prop": "ice_cream",
+     "word": "MUNCH!",
+     "card": "3 SECONDS LATER",
+     "dir": "close crash burst",
+     "cut": "mind:leo:ice_cream|One cone. Zero seconds."
+    },
+    {
+     "verb": "react",
+     "actor": "leo",
+     "expr": "shocked",
+     "line": "What have I done?",
+     "dir": "close crash chill"
+    }
+   ]
+  },
+  {
+   "what": "Where is it",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "mia",
+     "to": "left",
+     "gait": "run",
+     "expr": "suspicious",
+     "dir": "follow"
+    },
+    {
+     "verb": "react",
+     "actor": "mia",
+     "expr": "suspicious",
+     "line": "Where is it?",
+     "dir": "close tilt"
+    },
+    {
+     "verb": "react",
+     "actor": "leo",
+     "expr": "scared",
+     "line": "Waffles.",
+     "dir": "close push hush"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "waffles",
+     "to": "left",
+     "gait": "walk",
+     "expr": "suspicious",
+     "dir": "follow"
+    },
+    {
+     "verb": "react",
+     "actor": "mia",
+     "expr": "determined",
+     "line": "Waffles. True or not?",
+     "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "smug",
+     "dur": 0.9,
+     "dir": "close push spot"
+    },
+    {
+     "verb": "react",
+     "actor": "waffles",
+     "expr": "suspicious",
+     "pose": "sneak",
+     "dur": 1.0,
+     "dir": "close push"
+    }
+   ]
+  },
+  {
+   "what": "The witness speaks",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "waffles",
+     "expr": "smug",
+     "pose": "point",
+     "word": "NOPE.",
+     "dir": "close crash burst",
+     "cut": "wanted:waffles|Key witness. Accepts snacks."
+    },
+    {
+     "verb": "react",
+     "actor": "leo",
+     "expr": "scared",
+     "line": "Objection! Dogs cannot testify.",
+     "dir": "close push spot"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "leo",
+     "to": "tree",
+     "gait": "run",
+     "expr": "scared",
+     "dir": "medium speed"
+    },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "smug",
+     "line": "Some vault. Tin foil.",
+     "dir": "medium tilt"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "waffles",
+     "to": "tree",
+     "gait": "run",
+     "expr": "smug",
+     "dir": "follow"
+    },
+    {
+     "verb": "grab",
+     "actor": "waffles",
+     "prop": "cap",
+     "expr": "smug",
+     "word": "YOINK!",
+     "dir": "medium crash",
+     "cut": "glory:cap|The witness takes a fee."
+    }
+   ]
+  },
+  {
+   "what": "The confession",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "leo",
+     "expr": "sad",
+     "line": "It was me! Every drop!",
+     "dir": "close push spot"
+    },
+    {
+     "verb": "react",
+     "actor": "mia",
+     "expr": "suspicious",
+     "line": "Every drop, Leo?",
+     "dir": "close tilt"
+    },
+    {
+     "verb": "react",
+     "actor": "leo",
+     "expr": "sad",
+     "line": "Even the crunchy bit.",
+     "dir": "close pull"
+    }
+   ]
+  },
+  {
+   "what": "The verdict",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "mia",
+     "expr": "smug",
+     "line": "Three cones. Big ones.",
+     "dir": "close push"
+    },
+    {
+     "verb": "wear",
+     "actor": "waffles",
+     "prop": "cap",
+     "dir": "medium"
+    },
+    {
+     "verb": "react",
+     "actor": "waffles",
+     "expr": "smug",
+     "dur": 1.0,
+     "dir": "close push"
+    },
+    {
+     "verb": "react",
+     "actor": "leo",
+     "expr": "happy",
+     "line": "Am I forgiven?",
+     "dir": "close push dream"
+    }
+   ]
+  },
+  {
+   "what": "The button",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "waffles",
+     "expr": "smug",
+     "pose": "sneak",
+     "dur": 1.0,
+     "dir": "eyes push"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "mia",
+     "to": "porch",
+     "gait": "walk",
+     "expr": "happy",
+     "dir": "follow"
+    },
+    {
+     "verb": "react",
+     "actor": "mia",
+     "expr": "happy",
+     "line": "Ask the vault.",
+     "dir": "close crash burst"
+    }
+   ]
+  }
+ ],
+ "description": "Mia leaves her ice cream with Leo, the self-declared vault. The evidence vanishes in three bites and only one witness can be trusted: Waffles. The sentence is three big cones.",
+ "hashtags": [
+  "LeoAndMia",
+  "WafflesTheWitness",
+  "FamilyComedy",
+  "IceCreamCourt",
+  "NotAVault"
+ ]
+}
