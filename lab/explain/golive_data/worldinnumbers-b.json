@@ -355,7 +355,7 @@
  },
  "facts": [
   {
-   "claim": "As of 2023, the mass of a typical cumulus cloud is given as around 500,000 kg, or 1.1 million pounds, for a cloud the size of a one-kilometer cube.",
+   "claim": "As of 2023, the mass of a typical cumulus cloud is given as around 500,000 kg (500 tonnes), or 1.1 million pounds, for a cloud the size of a one-kilometer cube.",
    "source_name": "EarthDate (September 2023)",
    "source_url": "https://www.earthdate.org/episodes/puffy-clouds-weigh-in"
   },
@@ -365,7 +365,7 @@
    "source_url": "https://www.earthdate.org/episodes/puffy-clouds-weigh-in"
   },
   {
-   "claim": "The density of water droplets in an average cumulus cloud is around 1/2 gram per cubic meter, which gives about 500 tonnes (499 metric tons) of water.",
+   "claim": "The density of water droplets in an average cumulus cloud was estimated at around 1/2 gram per cubic meter, and that cloud at around 550 tons (499 metric tons) of water.",
    "source_name": "Live Science (December 2022)",
    "source_url": "https://livescience.com/how-much-does-a-cloud-weigh"
   },
