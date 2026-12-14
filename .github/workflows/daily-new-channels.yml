@@ -23,6 +23,10 @@ on:
         description: "Post the finished Short of this run id instead of making one (one channel only)"
         required: false
         default: ""
+      force:
+        description: "Owner request: run now even if today's runs or share are used up (lab_paused still applies)"
+        type: boolean
+        default: false
 concurrency:
   group: daily-new-channels-${{ inputs.channel || 'all' }}
   cancel-in-progress: false
@@ -84,7 +88,7 @@ jobs:
         if: env.SKIP != '1'
         run: |
           pip install -q supabase
-          python scripts/lab_budget.py check --channel "$CH" --slot am --until-posted
+          python scripts/lab_budget.py check --channel "$CH" --slot am --until-posted ${{ inputs.force && '--ignore-budget' || '' }}
           if grep -q SKIP_CHANNEL=1 "$GITHUB_ENV"; then echo "SKIP=1" >> "$GITHUB_ENV"; fi
       - name: What to do
         if: env.SKIP != '1' && inputs.post_from == ''
