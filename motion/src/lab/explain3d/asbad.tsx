@@ -50,7 +50,7 @@ const sideWall = (mat: THREE.Material, y0: number): THREE.Mesh => {
   return m;
 };
 
-export const asbadHill = (_L: Lib): SetDef => {
+export const asbadHill = (_L: Lib, mode = ""): SetDef => {
   const g = new THREE.Group();
   const sand = canvasTex(1024, 1024, (c) => {
     c.fillStyle = "#cfae7c"; c.fillRect(0, 0, 1024, 1024);
@@ -86,8 +86,8 @@ export const asbadHill = (_L: Lib): SetDef => {
     g.add(m);
   }
   shadow(g, true, true);
-  return { group: g, hdr: "nature", bg: "#d9e2e6", fog: ["#e3cfae", 26, 190], exposure: 0.88, env: 0.5, tone: "neutral", sat: 1.14, con: 0.22, blur: 0.35, ao: false, warm: 1.1,
-    key: { dir: [0.5, 0.72, 0.85], int: 2.6, color: "#ffe6bd" },
+  return { group: g, hdr: "nature", bg: "#d9e2e6", fog: ["#e3cfae", 26, 190], exposure: 0.96, env: 0.62, tone: "neutral", sat: 1.04, con: 0.18, blur: 0.35, ao: false, warm: 0.7,
+    key: { dir: mode === "gap" ? [-0.55, 0.7, -0.85] : [0.5, 0.72, 0.85], int: 2.6, color: "#ffe6bd" },
     slots: { work: { x: 0, z: 0, ry: 0 }, stand: [], path: [], thing: [0, 0, 0] }, subject: [0, 3.6, 0], cam: { dist: 12, height: 1, az: 0 } };
 };
 
@@ -177,11 +177,12 @@ export const Asbad: React.FC<ThingP> = ({ L, t, D, mode, vt, accent }) => {
   const heap = mode === "flour" ? mix(0.45, 1.25, u) : 0.45; m.ring.scale.set(1, 1, heap); m.ring.position.y = 0.44 + 0.05 * heap;
   // wind: thin bright streaks that follow the squeeze through the opening
   const strong = mode === "gap" || mode === "blades" || mode === "spin" ? 1 : mode === "wide" ? 0.6 : 0.35;
-  m.wm.opacity = 0.7 * strong; m.wind.visible = !["stone", "shake", "flour"].includes(mode) || false;
+  m.wm.opacity = 0.6 * strong; m.wind.visible = !["stone", "shake", "flour"].includes(mode) || false;
   for (let i = 0; i < NWIND; i++) {
     const c = i % 3 === 0 && mode !== "gap" && mode !== "blades" ? MILLS[Math.floor(h1(i, 8) * MILLS.length)] * PITCH : 0, sp = 0.42 + 0.2 * h1(i, 5), k = (vt * sp + h1(i, 6)) % 1;
     windAt(i, k, p); windAt(i, Math.min(1, k + 0.035), p2); const d = p2.clone().sub(p), len = d.length(); p.add(p2).multiplyScalar(0.5); p.x += c;
-    const th = 0.018 * (0.6 + 0.8 * h1(i, 7)) * Math.sin(Math.PI * k) ** 0.5; q.setFromUnitVectors(X, d.multiplyScalar(1 / Math.max(1e-6, len))); M.compose(p, q, s.set(len * 1.5, th, th)); m.wind.setMatrixAt(i, M);
+    const near = mode === "gap" ? sat((p.z + 5.6) / 1.6) : 1 - sat((p.z - 0.6) / 1.6);   // none right in front of the lens
+    const th = 0.0001 + 0.011 * near * (0.6 + 0.8 * h1(i, 7)) * Math.sin(Math.PI * k) ** 0.5; q.setFromUnitVectors(X, d.multiplyScalar(1 / Math.max(1e-6, len))); M.compose(p, q, s.set(len * 1.8, th, th)); m.wind.setMatrixAt(i, M);
   }
   m.wind.instanceMatrix.needsUpdate = true;
   for (let i = 0; i < 70; i++) { const k = (vt * (0.2 + 0.1 * h1(i, 1)) + h1(i, 2)) % 1, r = (0.15 + 0.5 * h1(i, 3)) * Math.sin(Math.PI * k); M.compose(p.set((h1(i, 4) - 0.5) * 26, 0.15 + 0.5 * h1(i, 5) * k, mix(-14, 12, k)), q.identity(), s.set(r * 2.4, r * 0.6, r)); m.dust.setMatrixAt(i, M); }
@@ -203,9 +204,9 @@ export const asbadCam = (t: number, D: number, mode: string, seed: number): CamO
   if (mode === "spin") return at(v(0, mix(3.1, 3.2, e), 0), mix(9.6, 7.6, e), mix(0.5, 0.42, e), mix(-0.42, 0.1, e));                // from above: a carousel
   if (mode === "gap") return at(v(mix(0.5, GX, e), mix(3.2, 3.35, e), ZW), mix(9.2, 5.2, e), mix(0.12, 0.05, e), Math.PI + mix(0.5, 0.16, e));   // from the windward side
   if (mode === "blades") return at(v(0.25, 3.35, 0), mix(6.0, 5.2, e), mix(0.34, 0.2, e), mix(0.42, -0.2, e));
-  if (mode === "shaft") { const f = sm(0.12, 0.85, u); return at(v(0, mix(3.5, 0.95, f), 0), mix(5.6, 4.6, f), mix(0.12, 0.22, f), mix(0.28, 0.02, f)); }
-  if (mode === "stone") return at(v(0, 0.75, 0), mix(3.6, 3.0, e), mix(0.5, 0.36, e), mix(-0.3, 0.2, e));
-  if (mode === "shake") return at(v(-0.24, 1.02, 0.05), mix(2.5, 1.9, e), mix(0.2, 0.3, e), mix(0.5, 0.22, e));
-  if (mode === "flour") return at(v(0, 0.72, 0), mix(2.9, 3.3, e), mix(0.3, 0.46, e), mix(0.35, -0.15, e));
+  if (mode === "shaft") { const f = sm(0.12, 0.85, u); return at(v(0, mix(3.5, 0.6, f), 0), mix(5.6, 4.6, f), mix(0.12, 0.22, f), mix(0.28, 0.02, f)); }
+  if (mode === "stone") return at(v(0, 0.42, 0), mix(3.9, 3.3, e), mix(0.5, 0.36, e), mix(-0.3, 0.2, e));
+  if (mode === "shake") return at(v(-0.2, 0.8, 0.05), mix(2.6, 2.05, e), mix(0.24, 0.32, e), mix(0.5, 0.22, e));
+  if (mode === "flour") return at(v(0.1, 0.3, 0.25), mix(3.0, 3.7, e), mix(0.85, 0.98, e), mix(0.7, 0.35, e));
   return at(v(mix(0.4, 0, e) * side, 2.9, 0), mix(14.5, 17.5, e), mix(0.12, 0.2, e), side * mix(0.5, 0.3, e));
 };

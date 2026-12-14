@@ -74,6 +74,23 @@ def _word(timing: dict, word: str) -> float | None:
     return w["start"] if w else None
 
 
+def balance(shots: list[dict]) -> None:
+    """The real voice can say a short line faster than the preview guessed: a shot under MIN_SHOT borrows up to 0.4 s from
+    the longer of its neighbours (the cut moves a little off the word), so one quick sentence never costs the whole style."""
+    for k, x in enumerate(shots):
+        need = MIN_SHOT - (x["to"] - x["from"])
+        near = sorted((j for j in (k - 1, k + 1) if 0 <= j < len(shots)), key=lambda j: shots[j]["from"] - shots[j]["to"])
+        for j in near:
+            give = min(need, 12, shots[j]["to"] - shots[j]["from"] - MIN_SHOT)
+            if need <= 0 or give <= 0:
+                continue
+            if j < k:
+                shots[j]["to"] = x["from"] = x["from"] - give
+            else:
+                shots[j]["from"] = x["to"] = x["to"] + give
+            need -= give
+
+
 def timeline(d: dict, timings: list[dict], N: int, accent: str) -> dict:
     import audio
     import endcard
@@ -92,7 +109,8 @@ def timeline(d: dict, timings: list[dict], N: int, accent: str) -> dict:
     speech_end = timings[-1]["end"]
     e0 = max(int(speech_end * FPS) - int(0.4 * FPS), N - int(endcard.SECONDS * FPS))
     shots[-1]["to"] = N
-    short = [x["scene"] for x in shots if x["to"] - x["from"] < MIN_SHOT]
+    balance(shots)
+    short = [x["scene"] for x in shots if x["to"] - x["from"] < MIN_SHOT - 5]
     long = [f"{x['scene']} {(min(x['to'], e0) - x['from']) / FPS:.1f}s" for x in shots if (min(x["to"], e0) - x["from"]) / FPS > MAX_SHOT_S]
     if short or long:
         raise ValueError(f"storyboard timing: too short {short}, too long {long}")

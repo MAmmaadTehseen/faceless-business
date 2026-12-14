@@ -385,3 +385,10 @@ assert DY.number_errors(say("It took up to 107 minutes."), nf, None) == []
 assert DY.number_errors(say("It visits fifty flowers."), nf, None) and DY.number_errors(say("It visits 10 flowers."), nf, None)
 assert DY.number_errors(say("It took a while.", storyboard=[{"beat": 0, "label": "99 minutes"}]), nf, None)
 print("numbers-on-cited-page gate: ok")
+
+# storyboard cartoons: a line the voice says quickly borrows time from its neighbours (run 49233496831 lost its style to this)
+from styles import storyboard as SB  # noqa: E402
+_sh = [{"from": 0, "to": 80}, {"from": 80, "to": 98}, {"from": 98, "to": 130}]
+SB.balance(_sh)
+assert _sh[1]["to"] - _sh[1]["from"] >= SB.MIN_SHOT and all(x["to"] == y["from"] for x, y in zip(_sh, _sh[1:])) and _sh[2]["to"] - _sh[2]["from"] >= SB.MIN_SHOT, _sh
+print("storyboard timing ok")
