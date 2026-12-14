@@ -1,0 +1,301 @@
+{
+ "twists": [
+  "The password really was sausage, and the sausage gets Pepper to open the castle."
+ ],
+ "title": "The Password Was Sausage. Obviously. 🐶🐱",
+ "hook": "Pepper guards a cardboard castle. Biscuit knows the password: sausage.",
+ "gags": [
+  "cardboard castle",
+  "sausage password",
+  "dog in the box",
+  "nose-nudge bribe"
+ ],
+ "set": "living",
+ "weather": "sun",
+ "start": {
+  "pepper": "rug",
+  "biscuit": "left",
+  "box": "rug",
+  "sausage": "tv"
+ },
+ "beats": [
+  {
+   "what": "The queen on her castle",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "smug",
+     "line": "My castle. My rules.",
+     "pose": "sit",
+     "dir": "medium push",
+     "freeze": "PEPPER|Rules a cardboard castle. Alone."
+    },
+    {
+     "verb": "walk_to",
+     "actor": "biscuit",
+     "to": "rug",
+     "gait": "run",
+     "expr": "happy"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "happy",
+     "line": "Ooh! A house!",
+     "dir": "close push",
+     "word": "SNIFF!"
+    }
+   ]
+  },
+  {
+   "what": "The password is planted",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "smug",
+     "line": "No entry. Castle rules.",
+     "dir": "medium push",
+     "cut": "glory:box|One previous owner. Zero regrets."
+    },
+    {
+     "verb": "jump",
+     "actor": "biscuit",
+     "to": "rug",
+     "expr": "happy"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "smug",
+     "line": "What is the password?",
+     "pose": "push",
+     "dir": "close crash burst"
+    }
+   ]
+  },
+  {
+   "what": "The password attempt",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "happy",
+     "line": "Sausage.",
+     "dir": "close push dream"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "neutral",
+     "line": "Wrong.",
+     "dir": "eyes push hush"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "happy",
+     "line": "Sausage, but louder?",
+     "dir": "close push",
+     "pose": "point"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "determined",
+     "line": "SAUSAAAGE!",
+     "dir": "close crash",
+     "word": "WOOF!"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "smug",
+     "line": "Still wrong.",
+     "dir": "eyes push",
+     "cut": "brain|The idea is lonely in there."
+    }
+   ]
+  },
+  {
+   "what": "Biscuit fetches the negotiator",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "biscuit",
+     "to": "tv",
+     "gait": "run",
+     "expr": "determined"
+    },
+    {
+     "verb": "grab",
+     "actor": "biscuit",
+     "prop": "sausage",
+     "word": "YOINK!",
+     "dir": "follow hit"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "biscuit",
+     "to": "rug",
+     "gait": "run",
+     "expr": "happy"
+    },
+    {
+     "verb": "place",
+     "actor": "biscuit",
+     "prop": "sausage",
+     "to": "rug",
+     "expr": "happy",
+     "dir": "medium speed"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "happy",
+     "line": "I brought the negotiator.",
+     "pose": "celebrate",
+     "dir": "close crash burst"
+    }
+   ]
+  },
+  {
+   "what": "A long, silent moment",
+   "actions": [
+    {
+     "verb": "pause",
+     "dur": 1.2,
+     "card": "A LONG, SILENT MOMENT..."
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "happy",
+     "pose": "push",
+     "dir": "medium push",
+     "dur": 1.0
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "suspicious",
+     "dir": "eyes push spot hush",
+     "dur": 1.2
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "smug",
+     "line": "...The password was sausage.",
+     "dir": "close push spot"
+    }
+   ]
+  },
+  {
+   "what": "The knight enters the castle",
+   "actions": [
+    {
+     "verb": "jump",
+     "actor": "biscuit",
+     "to": "rug",
+     "expr": "determined",
+     "word": "FLOMP!",
+     "dir": "follow hit slow"
+    },
+    {
+     "verb": "grab",
+     "actor": "pepper",
+     "prop": "sausage",
+     "expr": "smug"
+    },
+    {
+     "verb": "eat",
+     "actor": "pepper",
+     "prop": "sausage",
+     "word": "GULP!",
+     "dir": "close push",
+     "dur": 1.0
+    },
+    {
+     "verb": "jump",
+     "actor": "biscuit",
+     "expr": "happy",
+     "dir": "medium push"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "smug",
+     "line": "Rise, Sir Biscuit.",
+     "dir": "close push spot"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "happy",
+     "pose": "sit",
+     "dur": 1.0,
+     "dir": "close crash burst",
+     "freeze": "BISCUIT|Solved it. By accident. Again."
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "smug",
+     "line": "Welcome to my castle.",
+     "dir": "close push dream"
+    }
+   ]
+  },
+  {
+   "what": "The button",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "biscuit",
+     "to": "left",
+     "gait": "walk",
+     "expr": "happy"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "happy",
+     "pose": "lie",
+     "dir": "close push",
+     "dur": 1.0
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "shocked",
+     "line": "...Wait. Did I win?",
+     "dir": "close crash hush"
+    },
+    {
+     "verb": "jump",
+     "actor": "pepper",
+     "to": "sofa_right",
+     "expr": "sleepy"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "smug",
+     "line": "Quiet, my brave little knight.",
+     "pose": "sit",
+     "dir": "medium push dream"
+    }
+   ]
+  }
+ ],
+ "description": "Pepper rules a cardboard castle and demands a password. Biscuit knows only one word, and luckily it is the right one. Sausage solves everything, as usual.",
+ "hashtags": [
+  "#BiscuitAndPepper",
+  "#CatRules",
+  "#SausageDiplomacy",
+  "#CardboardCastle",
+  "#PasswordWrong"
+ ]
+}

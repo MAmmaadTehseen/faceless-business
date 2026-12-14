@@ -1,0 +1,313 @@
+{
+ "title": "Rex Learned One Word. The Dog Regrets It. 🧢",
+ "hook": "Waffles steals the cap; Leo will only trade it back for one magic word.",
+ "description": "Waffles snatches Rex's cap and Leo will only trade it back for one magic word. Rex would rather sit in the sandbox forever.",
+ "hashtags": [
+  "#LeoAndMia",
+  "#WafflesTheDog",
+  "#MagicWord",
+  "#Siblings"
+ ],
+ "gags": [
+  "cap crown heist",
+  "ball bounce slip",
+  "please standoff",
+  "dog double-cross"
+ ],
+ "set": "playground",
+ "weather": "sun",
+ "start": {
+  "leo": "left",
+  "mia": "sandbox",
+  "rex": "center",
+  "waffles": "right",
+  "cap": "on:rex",
+  "ball": "slide_base",
+  "ice_cream": "left",
+  "beanie": "on:mia"
+ },
+ "twists": [
+  "Waffles grants the cap for the 'please', but delivers it to Leo, and instantly re-steals it after the thank-you."
+ ],
+ "beats": [
+  {
+   "what": "The crown falls",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "smug",
+     "line": "Bow to the crown.",
+     "pose": "point",
+     "dir": "close push dream",
+     "freeze": "REX|Has never said please. Ever."
+    },
+    {
+     "verb": "walk_to",
+     "actor": "waffles",
+     "to": "center",
+     "gait": "run",
+     "expr": "happy"
+    },
+    {
+     "verb": "grab",
+     "actor": "waffles",
+     "prop": "cap",
+     "expr": "smug",
+     "word": "YOINK!",
+     "dir": "close crash"
+    },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "angry",
+     "line": "He touched my crown!",
+     "pose": "point",
+     "dir": "close crash red"
+    }
+   ]
+  },
+  {
+   "what": "Chase and crash landing",
+   "actions": [
+    {
+     "verb": "chase",
+     "actor": "rex",
+     "target": "waffles",
+     "to": "slide_base",
+     "dir": "medium speed"
+    },
+    {
+     "verb": "grab",
+     "actor": "rex",
+     "prop": "ball",
+     "expr": "determined"
+    },
+    {
+     "verb": "throw",
+     "actor": "rex",
+     "prop": "ball",
+     "at": "slide_top",
+     "dir": "follow"
+    },
+    {
+     "verb": "slip",
+     "actor": "rex",
+     "expr": "shocked",
+     "word": "SPLAT!",
+     "dir": "follow hit"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "waffles",
+     "to": "right",
+     "gait": "walk",
+     "expr": "smug",
+     "together": true
+    },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "angry",
+     "line": "Smooth. Very smooth.",
+     "pose": "sit",
+     "dur": 1.0,
+     "dir": "close push spot"
+    }
+   ]
+  },
+  {
+   "what": "The magic word",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "leo",
+     "expr": "smug",
+     "line": "Say the magic word. He comes running.",
+     "dir": "close push spot"
+    },
+    {
+     "verb": "grab",
+     "actor": "leo",
+     "prop": "ice_cream",
+     "expr": "smug"
+    },
+    {
+     "verb": "react",
+     "actor": "leo",
+     "expr": "smug",
+     "line": "Waffles loves polite people.",
+     "pose": "hold",
+     "dir": "close push dream"
+    },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "suspicious",
+     "line": "Pl... pl... never gonna happen.",
+     "pose": "sit",
+     "dir": "close push bars",
+     "cut": "mind:rex:cap|His whole brain. One hat."
+    }
+   ]
+  },
+  {
+   "what": "The please, and the wrong delivery",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "sad",
+     "line": "Fine! Please!",
+     "pose": "sit",
+     "dir": "close crash burst"
+    },
+    {
+     "verb": "eat",
+     "actor": "leo",
+     "prop": "ice_cream",
+     "expr": "happy",
+     "word": "GULP!",
+     "together": true
+    },
+    {
+     "verb": "walk_to",
+     "actor": "waffles",
+     "to": "left",
+     "gait": "run",
+     "expr": "happy",
+     "dir": "follow",
+     "card": "2 SECONDS LATER"
+    },
+    {
+     "verb": "wear",
+     "actor": "waffles",
+     "prop": "cap",
+     "on": "leo",
+     "word": "POP!",
+     "dir": "close crash"
+    },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "shocked",
+     "line": "That is not the deal!",
+     "pose": "point",
+     "dir": "close crash red"
+    },
+    {
+     "verb": "react",
+     "actor": "leo",
+     "expr": "smug",
+     "line": "You said please. He picked a guy.",
+     "dir": "close push"
+    }
+   ]
+  },
+  {
+   "what": "The proper ask",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "rex",
+     "to": "left",
+     "gait": "walk",
+     "expr": "determined"
+    },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "determined",
+     "line": "Leo. May I have my cap. Please.",
+     "pose": "hold",
+     "dir": "close push spot"
+    },
+    {
+     "verb": "grab",
+     "actor": "leo",
+     "prop": "cap"
+    },
+    {
+     "verb": "wear",
+     "actor": "leo",
+     "prop": "cap",
+     "on": "rex",
+     "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "sad",
+     "line": "This changes nothing.",
+     "dir": "close pull"
+    },
+    {
+     "verb": "react",
+     "actor": "mia",
+     "expr": "happy",
+     "line": "And what do we say now?",
+     "dir": "close push"
+    },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "sad",
+     "line": "...Thank you, Waffles.",
+     "dir": "eyes push hush"
+    },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "angry",
+     "line": "This REALLY changes nothing.",
+     "dir": "close tilt red"
+    }
+   ]
+  },
+  {
+   "what": "The dog regrets nothing",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "rex",
+     "to": "right",
+     "gait": "walk",
+     "expr": "happy"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "waffles",
+     "to": "right",
+     "gait": "sneak",
+     "expr": "smug",
+     "card": "4 SECONDS LATER",
+     "dir": "follow"
+    },
+    {
+     "verb": "grab",
+     "actor": "waffles",
+     "prop": "cap",
+     "expr": "smug",
+     "word": "NOPE.",
+     "dir": "close crash"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "waffles",
+     "to": "off_right",
+     "gait": "run",
+     "expr": "happy",
+     "dir": "medium speed"
+    },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "shocked",
+     "line": "No! Bad please!",
+     "pose": "point",
+     "dir": "close crash red"
+    }
+   ]
+  }
+ ]
+}
