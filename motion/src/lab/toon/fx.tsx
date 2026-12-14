@@ -236,6 +236,39 @@ export const Fx: React.FC<{ fx: FxItem; f: number; at: ActorAt; ink: string; pro
         </g>
       );
     }
+    case "puff":   // kicked up by running feet
+      return (
+        <g opacity={(1 - u) * 0.8}>
+          {[0, 1, 2].map((i) => <circle key={i} cx={fx.x - 14 * i + 20 * u} cy={fx.y - 8 - 34 * u * (1 + i * 0.4)} r={9 + 16 * u + i * 4} fill="#F3EBDD" stroke={ink} strokeWidth={2.5} strokeOpacity={0.35} />)}
+        </g>
+      );
+    case "tears": {   // two cartoon fountains
+      if (!A) return null;
+      return (
+        <g opacity={fade}>
+          {[-1, 1].map((s) => [0, 1, 2, 3, 4].map((i) => {
+            const k = ((f - fx.f0) * 0.06 + i / 5) % 1, x = A.hx + s * A.h * (0.1 + 0.34 * k), y = A.hy - A.h * 0.02 - A.h * 0.3 * k + A.h * 0.75 * k * k;
+            return <ellipse key={`${s}${i}`} cx={x} cy={y} rx={8 * (1 - k * 0.4)} ry={12 * (1 - k * 0.4)} fill="#8FD3F4" stroke={ink} strokeWidth={2.5} transform={`rotate(${s * 35 * (1 - k)} ${x} ${y})`} />;
+          }))}
+        </g>
+      );
+    }
+    case "hearts": {
+      if (!A) return null;
+      return (
+        <g>
+          {[0, 1, 2, 3, 4].map((i) => {
+            const k = ((f - fx.f0) * 0.025 + i / 5) % 1;
+            return <path key={i} transform={`translate(${A.hx + Math.sin(i * 2.4 + k * 4) * A.h * 0.35} ${A.hy - A.h * (0.1 + 0.5 * k)}) scale(${0.7 + 0.6 * k})`} d="M 0 18 C -30 -4 -18 -26 0 -10 C 18 -26 30 -4 0 18 Z" fill="#FF4F79" stroke={ink} strokeWidth={3} opacity={(1 - k) * fade} />;
+          })}
+        </g>
+      );
+    }
+    case "glint": {   // a smug eye catches the light
+      if (!A) return null;
+      const q = Math.sin(u * Math.PI), x = A.hx + A.fc * A.h * 0.12, y = A.hy - A.h * 0.07;
+      return <path d={star(x, y, A.h * 0.16 * q + 1, 4, 0.16)} fill="#FFFFFF" stroke={ink} strokeWidth={2} transform={`rotate(${u * 70} ${x} ${y})`} />;
+    }
     default:
       return null;
   }

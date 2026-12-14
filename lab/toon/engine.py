@@ -20,6 +20,8 @@ import math
 import re
 from pathlib import Path
 
+import director
+
 HERE = Path(__file__).resolve().parent
 FPS = 30
 W, H = 1080, 1920
@@ -63,7 +65,7 @@ VERBS = {
     "camera_zoom": (["target"], ["amount"], "camera eases onto a character/prop (amount 1.0-2.2) or 'wide'"),
     "pause": ([], [], "a comic pause (dur 0.3-2.5 s)"),
 }
-COMMON = ["verb", "expr", "together", "dur", "what"]
+COMMON = ["verb", "expr", "together", "dur", "what", "dir", "word", "card", "freeze"]   # the last four: director.py
 VISIBLE = {"walk_to", "fly_to", "jump", "slip", "grab", "throw", "place", "wear", "eat", "chase", "hide", "react", "prop_break", "toggle"}
 
 MIN_BEATS, MAX_BEATS = 6, 10
@@ -206,6 +208,7 @@ class Sim:
         self.fx: list[dict] = []
         self.cam: list[dict] = [{"t": 0.0, "target": "wide", "zoom": 1.0}]
         self.shakes: list[dict] = []
+        self.acts_t: list[tuple[dict, float, float]] = []   # (action, start, end) for the director
         self.beats: list[dict] = []
         self.events: list[tuple[float, str]] = []   # the big visible moments, for the judge's keyframe sheet
         self.focus: list[tuple[float, float, list[str]]] = []   # (t0, t1, who/what): the auto director frames these
@@ -545,6 +548,10 @@ class Sim:
                     t0 = self.beats[-1]["t0"] if self.beats else self.t
                 self.t = t0
                 d = self.act(a, where, t0)
+                bad = director.check(a)
+                if bad:
+                    self.err(where, bad)
+                self.acts_t.append((a, t0, t0 + d))
                 prev_start = t0
                 end = max(end, t0 + d)
                 self.t = end
@@ -2292,10 +2299,14 @@ def compile_episode(ep: dict, S: dict) -> dict:
              "head": sim.cast(a)["head"]} for a in sim.actors]
     props_meta = [{"id": p, "kind": p, "h": S["props"][p]["h"], "w": S["props"][p]["w"]} for p in P]
     cues.sort(key=lambda c: c["t"])
-    return {
+    res = {
         "props": {"series": S["key"], "set": ep["set"], "weather": ep.get("weather") or S["weathers"][0],
                   "palette": S["palette"], "frames": N, "seconds": round(N / FPS, 3), "width": W, "height": H,
                   "cast": cast, "propList": props_meta, "A": A, "P": P, "cam": cam, "cam_v": cam_v, "fx": fx,
                   "poses": POSES, "exprs": EXPRS, "seed": sum(map(ord, ep.get("title", "")))},
         "cues": cues, "beats": sim.beats, "total": sim.total, "events": sorted(sim.events),
     }
+    if S.get("directed"):
+        res["acts"] = sim.acts_t
+        res = director.direct(res, S)
+    return res

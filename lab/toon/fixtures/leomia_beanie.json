@@ -1,6 +1,6 @@
 {
- "title": "He took her beanie. The dog took it back. 🐶",
- "hook": "Rex snatches Mia's beanie off her head and waves it like a trophy.",
+ "title": "He stole her beanie. Then the dog showed up. 🐶",
+ "hook": "Rex snatches Mia's beanie. Leo calls Waffles.",
  "gags": [
   "beanie snatch",
   "dog chase",
@@ -14,75 +14,75 @@
  "start": {
   "leo": "left",
   "mia": "sandbox",
-  "rex": "center",
-  "waffles": "climb",
+  "rex": "climb",
+  "waffles": "off_right",
   "beanie": "on:mia"
  },
  "beats": [
   {
-   "what": "Rex snatches the beanie",
+   "what": "Mia loves her beanie; trouble arrives",
    "actions": [
     {
      "verb": "react",
      "actor": "mia",
      "expr": "happy",
-     "dur": 0.8,
-     "line": "I love my new beanie!"
+     "line": "I love my new beanie!",
+     "dir": "medium push"
     },
     {
-     "verb": "grab",
+     "verb": "walk_to",
      "actor": "rex",
-     "prop": "beanie",
+     "to": "center",
+     "gait": "run",
      "expr": "smug"
     },
     {
      "verb": "react",
      "actor": "rex",
      "expr": "smug",
-     "pose": "celebrate",
-     "dur": 1.2,
-     "line": "Ha! Mine now!"
+     "dur": 1.0,
+     "freeze": "REX|Collects hats. None are his."
     }
    ]
   },
   {
-   "what": "Mia covers her head; Leo is furious",
+   "what": "The snatch",
    "actions": [
     {
-     "verb": "react",
-     "actor": "mia",
-     "expr": "sad",
-     "dur": 1.4,
-     "line": "Hey! Give it back!"
+     "verb": "grab",
+     "actor": "rex",
+     "prop": "beanie",
+     "expr": "smug",
+     "word": "YOINK!",
+     "dir": "follow hit"
     },
     {
      "verb": "react",
      "actor": "rex",
      "expr": "smug",
-     "pose": "hold",
-     "dur": 1.4,
-     "together": true
+     "line": "Ha! Mine now!",
+     "pose": "celebrate",
+     "dir": "close crash burst"
+    },
+    {
+     "verb": "react",
+     "actor": "mia",
+     "expr": "sad",
+     "line": "Hey! Give it back!",
+     "dir": "close push"
     },
     {
      "verb": "react",
      "actor": "leo",
      "expr": "angry",
+     "line": "Leave my sister alone!",
      "pose": "point",
-     "dur": 1.2,
-     "line": "Leave my sister alone!"
-    },
-    {
-     "verb": "react",
-     "actor": "rex",
-     "expr": "smug",
-     "pose": "hold",
-     "dur": 1.4,
-     "together": true
+     "dir": "close tilt red"
     }
    ]
   },
   {
-   "what": "Leo charges and slips",
+   "what": "Leo charges",
    "actions": [
     {
      "verb": "walk_to",
@@ -101,52 +101,96 @@
     },
     {
      "verb": "slip",
-     "actor": "leo"
+     "actor": "leo",
+     "word": "SPLAT!"
     },
     {
      "verb": "react",
      "actor": "leo",
      "expr": "dizzy",
-     "line": "I am okay!"
+     "line": "I am okay!",
+     "dir": "close push hush"
     }
    ]
   },
   {
-   "what": "Waffles has had enough",
+   "what": "Call the dog",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "leo",
+     "expr": "determined",
+     "line": "Waffles! Get him!",
+     "dir": "close crash speed"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "waffles",
+     "to": "climb",
+     "gait": "run",
+     "expr": "determined"
+    },
+    {
+     "verb": "react",
+     "actor": "waffles",
+     "expr": "determined",
+     "dur": 0.9,
+     "freeze": "WAFFLES|Good boy. Bad news for Rex."
+    }
+   ]
+  },
+  {
+   "what": "The stand-off",
    "actions": [
     {
      "verb": "react",
      "actor": "waffles",
      "expr": "determined",
-     "dur": 0.9
+     "dur": 1.0,
+     "dir": "eyes push bars hush"
     },
     {
      "verb": "react",
      "actor": "rex",
      "expr": "scared",
-     "line": "Uh oh. Nice doggy?"
+     "dur": 0.9,
+     "dir": "eyes push bars hush"
     },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "scared",
+     "line": "Uh oh. Nice doggy?",
+     "dir": "close crash chill"
+    }
+   ]
+  },
+  {
+   "what": "The chase",
+   "actions": [
     {
      "verb": "chase",
      "actor": "waffles",
      "target": "rex",
      "to": "slide_base"
-    }
-   ]
-  },
-  {
-   "what": "Rex trips over his own feet",
-   "actions": [
+    },
     {
      "verb": "slip",
-     "actor": "rex"
+     "actor": "rex",
+     "word": "BONK!"
     },
     {
      "verb": "react",
      "actor": "rex",
      "expr": "sad",
-     "line": "Ow! My bottom!"
-    },
+     "line": "Ow! My bottom!",
+     "dir": "close push"
+    }
+   ]
+  },
+  {
+   "what": "Hero run",
+   "actions": [
     {
      "verb": "grab",
      "actor": "waffles",
@@ -154,22 +198,12 @@
      "expr": "happy"
     },
     {
-     "verb": "react",
-     "actor": "leo",
-     "expr": "happy",
-     "line": "Go, Waffles, go!"
-    }
-   ]
-  },
-  {
-   "what": "Waffles brings it home",
-   "actions": [
-    {
      "verb": "walk_to",
      "actor": "waffles",
      "to": "sandbox",
      "gait": "run",
-     "expr": "happy"
+     "expr": "happy",
+     "dir": "medium dream slow"
     },
     {
      "verb": "wear",
@@ -181,9 +215,8 @@
      "verb": "react",
      "actor": "mia",
      "expr": "happy",
-     "pose": "celebrate",
-     "dur": 1.0,
-     "line": "Good boy, Waffles!"
+     "line": "Good boy, Waffles!",
+     "dir": "close push dream"
     }
    ]
   },
@@ -206,38 +239,34 @@
      "verb": "react",
      "actor": "mia",
      "expr": "happy",
-     "line": "It looks better on you!"
+     "line": "It looks better on you!",
+     "dir": "close push"
     },
     {
      "verb": "react",
      "actor": "waffles",
      "expr": "happy",
      "pose": "celebrate",
-     "dur": 1.2
-    },
-    {
-     "verb": "react",
-     "actor": "leo",
-     "expr": "happy",
-     "pose": "celebrate",
-     "dur": 1.2,
-     "line": "Best dog ever!"
+     "dur": 1.3,
+     "dir": "close crash burst",
+     "word": "FABULOUS!"
     }
    ]
   },
   {
-   "what": "Rex, dizzy in the sand",
+   "what": "Meanwhile",
    "actions": [
     {
      "verb": "react",
      "actor": "rex",
      "expr": "dizzy",
-     "dur": 1.2,
-     "line": "I want my mum."
+     "line": "I want my mum.",
+     "card": "MEANWHILE...",
+     "dir": "close pull spot"
     },
     {
      "verb": "pause",
-     "dur": 0.6
+     "dur": 0.4
     }
    ]
   }

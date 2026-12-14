@@ -3,6 +3,7 @@
  "name": "Leo & Mia",
  "logline": "Leo (9) is the clumsy, loyal big brother of Mia (6), who is bald from her treatment and wears a yellow pompom beanie. Whenever someone teases or excludes Mia, Leo, with their scruffy dog Waffles, finds a funny, clever way to turn it around. Their mum and dad are always one step behind the chaos.",
  "tone": "Warm family comedy with a big heart for all ages (kids, teens and parents). Slapstick happens AROUND Mia, never AT her: she is brave, cheeky and funny, never pitiful. A teaser's meanness always backfires through his own action, or he ends up kind. No hospitals, needles, medicine or medical words; her bald head and the beanie are the only signs. No violence by Leo: he out-thinks, he never hits. Every episode ends on a warm or funny payoff, never on someone crying alone.",
+ "directed": true,
  "stage": [1920, 1080],
  "hero": "leo",
  "rivals": ["rex"],

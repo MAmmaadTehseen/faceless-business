@@ -4,8 +4,8 @@
   "Biscuit eats the sausage so fast he headbutts the jar onto the floor, then guiltily pushes Pepper's fish to her as an apology while taking the blame himself.",
   "Sal wakes mid-plan, sleepwalks past the whole crime scene, grabs the sausage himself and eats it, leaving both pets stunned and outsmarted."
  ],
- "title": "The cat set him up. The dog ate the evidence. 🐶",
- "hook": "Pepper baits Biscuit with a sausage so he'll crash into Grandpa's cookie jar, but the dog wolfs down everything and Pepper is left holding the blame.",
+ "title": "She framed the dog. It backfired. 🐱🐶",
+ "hook": "Pepper's sausage trap works too well.",
  "gags": [
   "sausage bait",
   "cookie jar crash",
@@ -20,23 +20,18 @@
   "sal": "sofa",
   "sausage": "sofa_right",
   "cookie_jar": "tv",
-  "fish": "rug"
+  "fish": "left"
  },
  "beats": [
   {
-   "what": "Pepper sees the cookie jar and plots",
+   "what": "The bait",
    "actions": [
     {
      "verb": "react",
      "actor": "pepper",
      "expr": "smug",
-     "dur": 1.0,
-     "line": "Watch this. He falls for it every time."
-    },
-    {
-     "verb": "camera_zoom",
-     "target": "cookie_jar",
-     "amount": 1.6
+     "line": "Watch this. He falls for it every time.",
+     "dir": "close push spot"
     },
     {
      "verb": "grab",
@@ -60,235 +55,176 @@
    ]
   },
   {
-   "what": "Biscuit smells the sausage and charges",
+   "what": "Biscuit sees it",
    "actions": [
     {
      "verb": "react",
      "actor": "biscuit",
      "expr": "shocked",
-     "dur": 0.8,
-     "line": "Is that a sausage?"
+     "line": "Is that a sausage?",
+     "dir": "close crash burst",
+     "freeze": "BISCUIT|Will do anything for meat."
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "happy",
+     "line": "Come to papa!",
+     "dir": "close push dream"
     },
     {
      "verb": "walk_to",
      "actor": "biscuit",
      "to": "right",
      "gait": "run",
-     "expr": "happy"
-    },
-    {
-     "verb": "react",
-     "actor": "biscuit",
      "expr": "happy",
-     "line": "Come to papa!"
-    }
-   ]
-  },
-  {
-   "what": "Biscuit inhales the sausage and crashes into the jar",
-   "actions": [
+     "dir": "medium dream slow"
+    },
     {
      "verb": "eat",
      "actor": "biscuit",
      "prop": "sausage",
-     "expr": "happy"
-    },
+     "expr": "happy",
+     "word": "NOM NOM!",
+     "dir": "close"
+    }
+   ]
+  },
+  {
+   "what": "The crash",
+   "actions": [
     {
      "verb": "walk_to",
      "actor": "biscuit",
      "to": "tv",
      "gait": "run",
-     "expr": "determined"
+     "expr": "happy"
     },
     {
      "verb": "slip",
-     "actor": "biscuit"
+     "actor": "biscuit",
+     "word": "WHOOPS!"
     },
     {
      "verb": "prop_break",
      "prop": "cookie_jar",
-     "by": "biscuit"
-    },
-    {
-     "verb": "sfx",
-     "name": "smash"
+     "by": "biscuit",
+     "word": "CRASH!"
     },
     {
      "verb": "react",
      "actor": "biscuit",
      "expr": "dizzy",
-     "dur": 1.2,
-     "line": "Worth it."
+     "line": "Worth it.",
+     "dir": "close push hush"
     }
    ]
   },
   {
-   "what": "Pepper strolls in to inspect, Sal wakes and blames the cat",
+   "what": "Grandpa wakes",
    "actions": [
-    {
-     "verb": "walk_to",
-     "actor": "pepper",
-     "to": "tv",
-     "gait": "sneak",
-     "expr": "suspicious"
-    },
-    {
-     "verb": "react",
-     "actor": "pepper",
-     "expr": "smug",
-     "line": "Oh dear. What a mess."
-    },
     {
      "verb": "react",
      "actor": "sal",
      "expr": "shocked",
-     "dur": 0.8,
-     "line": "What was that?"
+     "line": "What was that?",
+     "dir": "close crash burst"
     },
     {
      "verb": "walk_to",
      "actor": "sal",
      "to": "right",
-     "expr": "sleepy"
+     "expr": "angry",
+     "freeze": "GRANDPA SAL|Has blamed the cat since 2009."
     },
     {
      "verb": "react",
      "actor": "sal",
      "expr": "angry",
+     "line": "Pepper! Bad cat!",
      "pose": "point",
-     "dur": 1.4,
-     "line": "Pepper! Bad cat!"
+     "dir": "close tilt red"
     },
     {
      "verb": "react",
      "actor": "pepper",
      "expr": "shocked",
-     "dur": 1.2,
-     "line": "Me? It was the dog!"
+     "line": "Me? It was the dog!",
+     "dir": "close crash"
     },
     {
-     "verb": "camera_zoom",
-     "target": "pepper",
-     "amount": 1.8
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "happy",
+     "dur": 1.2,
+     "dir": "close push dream hush"
     }
    ]
   },
   {
-   "what": "The deadpan hold on the framed cat",
+   "what": "Nobody believes the cat",
    "actions": [
-    {
-     "verb": "pause",
-     "dur": 0.6
-    },
-    {
-     "verb": "camera_zoom",
-     "target": "wide"
-    },
     {
      "verb": "react",
      "actor": "pepper",
      "expr": "sad",
-     "dur": 1.0,
-     "line": "Nobody ever believes the cat."
+     "line": "Nobody ever believes the cat.",
+     "dir": "close pull spot"
     }
    ]
   },
   {
-   "what": "Guilty Biscuit fetches Pepper's fish as an apology",
+   "what": "The apology",
    "actions": [
     {
      "verb": "react",
      "actor": "biscuit",
      "expr": "sad",
-     "dur": 0.9,
-     "line": "Sorry, Pepper."
+     "line": "Sorry, Pepper.",
+     "card": "ONE GUILTY MINUTE LATER",
+     "dir": "close push"
     },
-    {
-     "verb": "walk_to",
-     "actor": "biscuit",
-     "to": "rug",
-     "gait": "walk",
-     "expr": "sad"
-    },
-    {
-     "verb": "grab",
-     "actor": "biscuit",
-     "prop": "fish"
-    }
-   ]
-  },
-  {
-   "what": "Biscuit delivers the fish beside Pepper",
-   "actions": [
     {
      "verb": "walk_to",
      "actor": "biscuit",
      "to": "left",
-     "gait": "walk",
+     "gait": "run",
      "expr": "happy"
-    },
-    {
-     "verb": "place",
-     "actor": "biscuit",
-     "prop": "fish",
-     "to": "left"
     },
     {
      "verb": "react",
      "actor": "biscuit",
      "expr": "happy",
-     "line": "I brought you a fish."
-    },
-    {
-     "verb": "walk_to",
-     "actor": "biscuit",
-     "to": "rug",
-     "gait": "walk",
-     "expr": "happy"
-    },
-    {
-     "verb": "react",
-     "actor": "pepper",
-     "expr": "smug",
-     "dur": 1.0,
-     "line": "Fine. Apology accepted."
+     "line": "I brought you a fish.",
+     "dir": "medium push"
     }
    ]
   },
   {
-   "what": "Same side: Pepper dines, Biscuit beams, Sal snores",
+   "what": "Same side",
    "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "pepper",
+     "to": "left",
+     "gait": "walk",
+     "expr": "suspicious"
+    },
     {
      "verb": "eat",
      "actor": "pepper",
      "prop": "fish",
-     "expr": "smug"
-    },
-    {
-     "verb": "react",
-     "actor": "pepper",
      "expr": "happy",
-     "line": "Mmm. Forgiven."
-    },
-    {
-     "verb": "react",
-     "actor": "biscuit",
-     "expr": "happy",
-     "pose": "celebrate",
-     "together": true,
-     "dur": 1.2
-    },
-    {
-     "verb": "sfx",
-     "name": "snore"
+     "word": "MMM!",
+     "dir": "close"
     },
     {
      "verb": "react",
      "actor": "pepper",
      "expr": "smug",
+     "line": "Same time tomorrow?",
      "pose": "sit",
-     "dur": 1.2,
-     "line": "Same time tomorrow?"
+     "dir": "close push"
     }
    ]
   }

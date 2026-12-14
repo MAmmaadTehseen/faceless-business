@@ -1,6 +1,6 @@
 {
- "title": "Enemies until the vacuum turned on 🐱🐶",
- "hook": "The cat and the dog hate each other, until the vacuum roars.",
+ "title": "The monster woke up. Only one of them was brave. 🐶🐱",
+ "hook": "The vacuum is on. The cat volunteers the dog.",
  "gags": [
   "vacuum panic",
   "two in one box",
@@ -14,22 +14,23 @@
  "start": {
   "pepper": "sofa",
   "biscuit": "rug",
-  "zoe": "tv",
+  "zoe": "off_right",
   "sal": "sofa_left",
   "vacuum": "door",
   "box": "mirror"
  },
  "beats": [
   {
-   "what": "Pepper owns the sofa; Biscuit begs to come up",
+   "what": "Pepper owns the sofa",
    "actions": [
     {
      "verb": "react",
      "actor": "pepper",
      "expr": "smug",
+     "line": "My sofa. My rules.",
      "pose": "sit",
-     "dur": 0.9,
-     "line": "My sofa. My rules."
+     "dir": "close pull",
+     "freeze": "PEPPER|Owns the sofa. Owns you."
     },
     {
      "verb": "react",
@@ -37,71 +38,76 @@
      "expr": "sleepy",
      "pose": "sit",
      "dur": 1.4,
-     "together": true
+     "together": true,
+     "dir": "follow"
     },
     {
      "verb": "react",
      "actor": "biscuit",
      "expr": "happy",
+     "line": "Please? Just one paw?",
      "pose": "celebrate",
-     "dur": 0.9,
-     "line": "Please? Just one paw?"
+     "dir": "close crash dream"
     },
     {
      "verb": "react",
      "actor": "pepper",
      "expr": "angry",
-     "dur": 0.9,
-     "line": "No."
+     "line": "No.",
+     "dir": "eyes push hush"
     }
    ]
   },
   {
-   "what": "Zoe switches on the vacuum and wanders off",
+   "what": "The monster",
    "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "zoe",
+     "to": "tv",
+     "gait": "run",
+     "expr": "happy"
+    },
     {
      "verb": "react",
      "actor": "zoe",
      "expr": "happy",
-     "line": "Time to clean up!"
+     "line": "Time to clean up!",
+     "dir": "medium push"
     },
     {
      "verb": "toggle",
      "actor": "zoe",
-     "prop": "vacuum"
+     "prop": "vacuum",
+     "dir": "prop close crash red",
+     "word": "VROOOM!"
     },
     {
      "verb": "walk_to",
      "actor": "zoe",
      "to": "off_right",
+     "gait": "run",
      "expr": "happy"
-    },
+    }
+   ]
+  },
+  {
+   "what": "Panic",
+   "actions": [
     {
      "verb": "react",
      "actor": "pepper",
      "expr": "shocked",
+     "line": "The monster is awake!",
      "pose": "jump",
-     "together": true,
-     "dur": 1.0,
-     "line": "The monster is awake!"
+     "dir": "close crash chill"
     },
     {
      "verb": "react",
      "actor": "biscuit",
      "expr": "scared",
-     "together": true,
-     "dur": 1.0
-    }
-   ]
-  },
-  {
-   "what": "Both flee to the box",
-   "actions": [
-    {
-     "verb": "react",
-     "actor": "pepper",
-     "expr": "scared",
-     "line": "To the box! Run!"
+     "dur": 0.9,
+     "dir": "eyes crash chill"
     },
     {
      "verb": "jump",
@@ -118,13 +124,8 @@
      "verb": "react",
      "actor": "biscuit",
      "expr": "scared",
-     "line": "Wait for me!"
-    },
-    {
-     "verb": "jump",
-     "actor": "biscuit",
-     "to": "rug",
-     "expr": "scared"
+     "line": "Wait for me!",
+     "dir": "close speed"
     },
     {
      "verb": "walk_to",
@@ -136,78 +137,79 @@
    ]
   },
   {
-   "what": "Rivals, face to face",
+   "what": "The box",
    "actions": [
     {
      "verb": "react",
      "actor": "pepper",
      "expr": "suspicious",
-     "dur": 1.0,
-     "line": "This is my box."
+     "line": "This is my box.",
+     "dir": "close push"
     },
     {
      "verb": "react",
      "actor": "biscuit",
      "expr": "happy",
-     "dur": 1.0,
-     "line": "Our box!"
-    }
-   ]
-  },
-  {
-   "what": "The plan",
-   "actions": [
+     "line": "Our box!",
+     "dir": "close crash dream"
+    },
     {
      "verb": "react",
      "actor": "pepper",
      "expr": "determined",
-     "pose": "point",
-     "dur": 0.9,
-     "line": "One of us must be brave. You."
+     "line": "One of us must be brave. You.",
+     "dir": "close push spot"
     },
     {
      "verb": "react",
      "actor": "biscuit",
+     "expr": "shocked",
+     "dur": 1.1,
+     "dir": "eyes crash burst hush",
+     "freeze": "BISCUIT|Has one brain cell. It is asleep."
+    }
+   ]
+  },
+  {
+   "what": "The hero",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "biscuit",
      "expr": "determined",
-     "line": "For the sofa!"
+     "line": "For the sofa!",
+     "card": "3 SECONDS LATER",
+     "dir": "close tilt burst"
     },
     {
      "verb": "walk_to",
      "actor": "biscuit",
      "to": "door",
      "gait": "run",
-     "expr": "determined"
+     "expr": "determined",
+     "dir": "medium speed"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "determined",
+     "dur": 0.9,
+     "dir": "eyes push bars hush"
     },
     {
      "verb": "toggle",
      "actor": "biscuit",
-     "prop": "vacuum"
-    }
-   ]
-  },
-  {
-   "what": "Silence",
-   "actions": [
-    {
-     "verb": "walk_to",
-     "actor": "pepper",
-     "to": "rug",
-     "gait": "walk",
-     "expr": "smug"
+     "prop": "vacuum",
+     "word": "CLICK.",
+     "dir": "follow hit"
     },
     {
      "verb": "react",
      "actor": "biscuit",
      "expr": "happy",
+     "line": "I did it! I am a hero!",
      "pose": "celebrate",
-     "dur": 1.0,
-     "line": "I did it! I am a hero!"
-    },
-    {
-     "verb": "react",
-     "actor": "pepper",
-     "expr": "smug",
-     "line": "We make a good team."
+     "dir": "close crash burst"
     }
    ]
   },
@@ -215,12 +217,27 @@
    "what": "Grandpa never woke up",
    "actions": [
     {
+     "verb": "walk_to",
+     "actor": "pepper",
+     "to": "rug",
+     "gait": "walk",
+     "expr": "smug",
+     "dur": 1.5
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "smug",
+     "line": "We make a good team.",
+     "dir": "close push"
+    },
+    {
      "verb": "react",
      "actor": "sal",
      "expr": "sleepy",
+     "line": "Such a quiet day.",
      "pose": "sit",
-     "dur": 1.4,
-     "line": "Such a quiet day."
+     "dir": "close pull"
     },
     {
      "verb": "sfx",
@@ -228,7 +245,7 @@
     },
     {
      "verb": "pause",
-     "dur": 0.6
+     "dur": 0.4
     }
    ]
   }

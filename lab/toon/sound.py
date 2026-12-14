@@ -741,7 +741,8 @@ def render_cue(c: dict, series: dict, rng) -> tuple[np.ndarray, str]:
     return fn(), bus
 
 
-def build(cues: list[dict], series: dict, weather: str, total: float, out_wav: Path, seed: int = 0, set_key: str | None = None) -> dict:
+def build(cues: list[dict], series: dict, weather: str, total: float, out_wav: Path, seed: int = 0, set_key: str | None = None,
+          mutes: list | None = None) -> dict:
     rng = np.random.default_rng(seed)
     n = int(total * RATE)
     stops = [c["t"] for c in cues if c["kind"] == "stab"]
@@ -749,6 +750,12 @@ def build(cues: list[dict], series: dict, weather: str, total: float, out_wav: P
     bed = scored(series["score"], total, stops) if series.get("score") else None
     if bed is None:
         bed = underscore(series["music"], total, stops)
+    if mutes:   # the music stops dead for a freeze frame, a time card or an awkward beat
+        gate = np.ones(len(bed))
+        for t0, t1 in mutes:
+            gate[int(t0 * RATE):int(t1 * RATE)] = 0
+        r = RATE // 60
+        bed = bed * np.convolve(gate, np.ones(r) / r, mode="same")
     mix[: len(bed)] += norm(bed) * _db(LEVEL["bed"])
     amb = None
     bed_slot = series.get("sets", {}).get(set_key or "", {}).get("kit_bed")

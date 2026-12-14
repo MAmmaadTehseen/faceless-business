@@ -1,0 +1,308 @@
+"""lab/toon/director.py: the director (owner 2026-12-13: "work hard on the direction and effects, it should be entertaining").
+
+engine.py decides WHAT happens; this pass decides how it is SHOWN. It runs on the compiled episode:
+  time    freeze frames (character intros), time cards, hit-stops on impacts, slow motion - a map from output frame to
+          story frame that every track, cue and effect goes through
+  shots   close-up / eyes / medium / two-shot per action, with push-in, crash zoom, whip pan or a tilt, cut on the action
+  colour  a drawn background behind a solo close-up (burst, red, chill, spot, dream, speed), like a cartoon cut-in
+  comedy  comic words, letterbox bars for a stand-off, the iris on the last joke, dust, tears, hearts, glints
+
+An action may carry directions; without them the defaults below apply:
+  "dir":    space separated words from TOKENS, e.g. "close crash red"
+  "word":   a comic word at the moment of impact ("YOINK!")
+  "card":   a time card shown before the action ("3 SECONDS LATER")
+  "freeze": "NAME|one funny line" - freeze frame that introduces the character
+"""
+from __future__ import annotations
+
+import math
+
+FPS = 30
+SHOTS = {"eyes", "close", "medium", "two", "wide", "follow"}
+MOVES = {"push", "pull", "crash", "whip", "tilt"}
+BGS = {"burst", "red", "chill", "spot", "dream", "speed"}
+EXTRA = {"flash", "bars", "slow", "hit", "iris", "hush", "plain", "shake", "prop"}   # prop: the shot is of the action's prop
+TOKENS = SHOTS | MOVES | BGS | EXTRA
+HEAD_R = {"kid": 0.19, "adult": 0.128, "dog": 0.2, "cat": 0.19}
+SMOOTH = {"x", "y", "r", "sx", "sy", "ph", "lx", "ly", "s"}
+BURST = {"happy": "#FFC93C", "smug": "#9B5DE5", "determined": "#2EC4B6", "shocked": "#FF8C42"}
+SLIP_WORDS = ["SPLAT!", "BONK!", "WHAM!"]
+
+
+def check(a: dict) -> str | None:
+    """a validation message for an action's directions, or None"""
+    for k in ("word", "card"):
+        if k in a and (not isinstance(a[k], str) or not 0 < len(a[k]) <= 28):
+            return f"{k} must be a text of 1-28 characters"
+    if "freeze" in a and (not isinstance(a["freeze"], str) or len(a["freeze"]) > 60):
+        return 'freeze must look like "NAME|one funny line" (60 characters at most)'
+    bad = [t for t in str(a.get("dir", "")).split() if t not in TOKENS]
+    return f"unknown direction {bad}; use {sorted(TOKENS)}" if bad else None
+
+
+def _auto(a: dict, n: int) -> str:
+    """the default direction of an action the writer left undirected"""
+    v, e = a.get("verb"), a.get("expr")
+    if v == "react":
+        if e == "shocked":
+            return "close crash burst"
+        if e == "angry":
+            return "close tilt red"
+        if a.get("line"):
+            return ("close push", "medium push", "two")[n % 3]
+        return "close push" if n % 2 else "follow"
+    if v == "slip":
+        return "follow hit flash"
+    if v == "prop_break":
+        return "follow hit flash"
+    return "follow"
+
+
+def direct(res: dict, S: dict) -> dict:
+    pr = res["props"]
+    A0, P0, N0 = pr["A"], pr["P"], pr["frames"]
+    acts = res.pop("acts")
+    cast = {c["id"]: c for c in pr["cast"]}
+    W, H = pr["width"], pr["height"]
+    plan, n_line, n_slip = [], 0, 0
+    for a, t0, t1 in acts:
+        a = dict(a)
+        toks = set((a["dir"] if a.get("dir") else _auto(a, n_line)).split())
+        n_line += a["verb"] == "react"
+        who = a["prop"] if "prop" in toks and a.get("prop") else a.get("actor") or a.get("target") or a.get("prop")
+        hit = None
+        if a["verb"] == "slip":
+            hit = t0 + 0.3
+            a.setdefault("word", SLIP_WORDS[n_slip % 3])
+            n_slip += 1
+        elif a["verb"] == "prop_break":
+            hit = t0 + 0.45
+            a.setdefault("word", "CRASH!")
+        elif a["verb"] == "grab":
+            hit = t0 + 0.3
+        plan.append({"a": a, "t0": t0, "t1": t1, "k": toks, "who": who, "hit": hit})
+
+    # ---------------------------------------------------------------- time
+    ins: dict[int, list] = {}      # story frame -> [(frames, kind, payload)] held before it
+    rate = [1.0] * N0
+    for p in plan:
+        a, f0, f1 = p["a"], int(p["t0"] * FPS), int(p["t1"] * FPS)
+        if a.get("card"):
+            ins.setdefault(min(N0 - 1, max(0, f0)), []).append((38, "card", p))
+        if a.get("freeze"):
+            at = f1 - 2 if a.get("line") else min(f1 - 2, f0 + 14)
+            ins.setdefault(min(N0 - 1, max(0, at)), []).append((54, "freeze", p))
+        if "hit" in p["k"] and p["hit"]:
+            ins.setdefault(min(N0 - 1, int(p["hit"] * FPS) + 1), []).append((6, "hit", p))
+        if "slow" in p["k"] and not a.get("line"):
+            for f in range(f0, min(N0, f1)):
+                rate[f] = 0.6
+    says0 = [(x["f0"], x["f1"]) for x in pr["fx"] if x["k"] == "say"]
+    for f0, f1 in says0:           # speech always runs at normal speed and is never interrupted
+        for f in range(max(0, f0), min(N0, f1 + 1)):
+            rate[f] = 1.0
+        for f in [f for f in ins if f0 <= f <= f1]:
+            ins.setdefault(min(N0 - 1, f1 + 1), []).extend(ins.pop(f))
+    src: list[float] = []
+    first = [0] * (N0 + 1)
+    held: list[tuple[int, int, str, dict]] = []
+    s = 0.0
+    done = -1
+    while s < N0:
+        f = int(s)
+        if f != done:
+            for k in range(done + 1, f + 1):
+                for frames, kind, p in ins.get(k, []):
+                    held.append((len(src), len(src) + frames, kind, p))
+                    src += [float(k)] * frames
+                first[k] = len(src)
+            done = f
+        src.append(s)
+        s += rate[f]
+    for k in range(done + 1, N0 + 1):
+        first[k] = len(src)
+    tail = 26                      # a breath on the last joke for the iris
+    src += [float(N0 - 1)] * tail
+    N = len(src)
+    out = lambda f: first[max(0, min(N0, int(f)))]   # noqa: E731
+    ot = lambda t: out(t * FPS) / FPS                # noqa: E731
+
+    def warp(tr: dict) -> dict:
+        new = {}
+        for k, v in tr.items():
+            if len(v) != N0:
+                new[k] = v
+            elif k in SMOOTH:
+                new[k] = [round(v[int(x)] + (v[min(N0 - 1, int(x) + 1)] - v[int(x)]) * (x % 1), 3) if abs(v[min(N0 - 1, int(x) + 1)] - v[int(x)]) < 200
+                          else v[int(x)] for x in src]
+            else:
+                new[k] = [v[int(x)] for x in src]
+        return new
+    A = {k: warp(v) for k, v in A0.items()}
+    P = {k: warp(v) for k, v in P0.items()}
+    fx = []
+    for x in pr["fx"]:
+        f0 = out(x["f0"])
+        fx.append({**x, "f0": f0, "f1": f0 + x["f1"] - x["f0"] if x["k"] == "say" else max(f0 + 1, out(x["f1"]))})
+    cues = [{**c, "t": round(ot(c["t"]), 3)} for c in res["cues"]]
+    says = [(x["f0"], x["f1"], x["a"]) for x in fx if x["k"] == "say"]
+
+    # ---------------------------------------------------------------- effects on the characters
+    for a, tr in A.items():
+        h = cast[a]["h"]
+        for f in range(0, N, 4):
+            if src[f] != src[max(0, f - 1)] and pr["poses"][tr["pose"][f]] == "run" and tr["gy"][f] >= 0 and abs(tr["y"][f] - tr["gy"][f]) < 12:
+                fx.append({"k": "puff", "f0": f, "f1": f + 15, "x": round(tr["x"][f] - tr["fc"][f] * h * 0.25, 1), "y": tr["y"][f], "a": None})
+    ov: list[dict] = []
+    bgs: list[dict] = []
+    shots: list[dict] = []
+    mutes: list[list[float]] = []
+    cue = lambda t, k, **kw: cues.append({"t": round(max(0.0, t), 3), "kind": k, **kw})   # noqa: E731
+    for p in plan:
+        a, k, who = p["a"], p["k"], p["who"]
+        f0, f1 = out(p["t0"] * FPS), out(p["t1"] * FPS)
+        sp = next((x for x in says if x[2] == who and f0 - 2 <= x[0] <= f1), None) if a.get("line") else None
+        if sp:
+            f1 = max(sp[1] + 4, f1)
+        e = a.get("expr")
+        real = who in A or who in P
+        kind = next((t for t in ("eyes", "close", "medium", "two", "wide") if t in k), None)
+        bg = next((t for t in BGS if t in k), None)
+        if kind and real and f1 - f0 >= 12:
+            near = None
+            if kind == "two" and who in A:
+                others = sorted((abs(A[b]["x"][f0] - A[who]["x"][f0]), b) for b in A if b != who and 0 <= A[b]["x"][f0] <= W)
+                near = others[0][1] if others and others[0][0] < 620 else None
+            shots.append({"f0": f0, "f1": f1, "type": kind, "who": who, "near": near, "k": k, "solo": bg is not None})
+            if bg:
+                bgs.append({"f0": f0, "f1": f1, "k": bg, "c": BURST.get(e, "#FFC93C"), "who": who})
+            if "crash" in k:
+                cue(f0 / FPS, "zoom_hit")
+            if "whip" in k:
+                cue(f0 / FPS - 0.05, "whoosh")
+                ov.append({"k": "whip", "f0": f0, "f1": f0 + 7})
+            if bg == "red":
+                cue(f0 / FPS, "stab")
+            if bg == "chill":
+                cue(f0 / FPS, "dun_dun")
+        if "bars" in k:
+            ov.append({"k": "bars", "f0": f0, "f1": f1})
+        if "hush" in k:            # the music stops for an awkward beat
+            mutes.append([f0 / FPS, f1 / FPS])
+        hit = out(p["hit"] * FPS + 1) if p["hit"] else f0
+        if "flash" in k:
+            ov.append({"k": "flash", "f0": hit, "f1": hit + 4})
+        if a.get("word") and real:
+            ov.append({"k": "word", "f0": hit, "f1": hit + 26, "text": a["word"], "who": who, "c": "#FF5A4E" if p["hit"] else "#FFD23F"})
+            if a["verb"] == "grab":
+                cue(hit / FPS, "boing")
+        if who in A and e == "sad":
+            fx.append({"k": "tears", "f0": f0 + 4, "f1": f1, "x": 0, "y": 0, "a": who})
+        if who in A and e == "smug":
+            fx.append({"k": "glint", "f0": f0 + 8, "f1": f0 + 26, "x": 0, "y": 0, "a": who})
+        if who in A and bg == "dream":
+            fx.append({"k": "hearts", "f0": f0, "f1": f1 + 12, "x": 0, "y": 0, "a": who})
+    for f0, f1, kind, p in held:
+        if kind == "card":
+            ov.append({"k": "card", "f0": f0, "f1": f1, "text": p["a"]["card"]})
+            cue(f0 / FPS, "whoosh")
+            cue(f0 / FPS + 0.3, "ding")
+            mutes.append([f0 / FPS, f1 / FPS])
+        elif kind == "freeze":
+            name, _, tag = p["a"]["freeze"].partition("|")
+            ov.append({"k": "name", "f0": f0, "f1": f1, "text": name.strip(), "tag": tag.strip(), "who": p["who"]})
+            ov.append({"k": "flash", "f0": f0, "f1": f0 + 4})
+            bgs.append({"f0": f0, "f1": f1, "k": "burst", "c": "#FFC93C" if sum(map(ord, name)) % 2 else "#2EC4B6", "who": p["who"]})
+            shots.append({"f0": f0, "f1": f1, "type": "name", "who": p["who"], "near": None, "k": {"push"}, "solo": True})
+            cue(f0 / FPS, "record_scratch")
+            mutes.append([f0 / FPS, f1 / FPS])
+    last = next((p for p in reversed(plan) if p["who"] in A), None)
+    if last:
+        ov.append({"k": "iris", "f0": N - 40, "f1": N, "who": last["who"]})
+        cue((N - 40) / FPS, "rimshot")
+
+    # ---------------------------------------------------------------- camera
+    def head(i: str, f: int) -> tuple[float, float, float]:
+        if i in P:
+            d = S["props"][i]
+            return P[i]["x"][f], P[i]["y"][f] - d["h"] / 2, max(d["h"], d["w"]) * 0.42
+        c, t = cast[i], A[i]
+        fc = 1 if t["fc"][f] >= 0 else -1
+        x, y = fc * c["head"][0] * t["sx"][f], c["head"][1] * t["sy"][f] + c["h"] / 2
+        r = math.radians(t["r"][f])
+        drop = abs(math.sin(r)) * c["h"] * 0.3
+        return (t["x"][f] + x * math.cos(r) - y * math.sin(r), t["y"][f] - c["h"] / 2 + drop + x * math.sin(r) + y * math.cos(r),
+                c["h"] * HEAD_R.get(c["rig"], 0.18))
+
+    def camera(base: dict, VW: int, VH: int) -> dict:
+        cam = {k: [base[k][int(x)] for x in src] for k in ("x", "y", "z")}
+        cam["r"] = [0.0] * N
+        tall = VH > VW
+        taken = [-1] * N
+        for i, sh in enumerate(shots):
+            for f in range(sh["f0"], min(N, sh["f1"])):
+                taken[f] = i
+        for i, sh in enumerate(shots):
+            fs = [f for f in range(sh["f0"], min(N, sh["f1"])) if taken[f] == i]
+            if not fs:
+                continue
+            sx = sy = None
+            for j, f in enumerate(fs):
+                u = j / max(1, len(fs) - 1)
+                x, y, R = head(sh["who"], f)
+                fc = A[sh["who"]]["fc"][f] if sh["who"] in A else 0
+                full = VW / (5.4 * R) if tall else VH / (5.6 * R)
+                z, cx, cy = full, x + fc * 0.45 * R, y + (0.15 * R if tall else 0.55 * R)
+                if sh["type"] == "eyes":
+                    z, cy = full * 1.75, y
+                elif sh["type"] == "medium":
+                    z, cy = full * 0.56, y + (1.2 if tall else 1.7) * R
+                elif sh["type"] == "name":
+                    z = full * (0.72 if tall else 0.62)
+                    cx, cy = x + (0 if tall else 2.6 * R), y + (0.9 if tall else 0.8) * R
+                elif sh["type"] == "two" and sh["near"]:
+                    x2, y2, R2 = head(sh["near"], f)
+                    lo, hi = min(x - 2.2 * R, x2 - 2.2 * R2), max(x + 2.2 * R, x2 + 2.2 * R2)
+                    z = min(full * 0.75, VW * 0.94 / (hi - lo))
+                    cx, cy = (lo + hi) / 2, (y + y2) / 2 + 0.9 * max(R, R2)
+                elif sh["type"] == "two":
+                    z, cy = full * 0.6, y + 1.4 * R
+                elif sh["type"] == "wide":
+                    z, cx, cy = (1.0, W / 2, H / 2) if not tall else (cam["z"][f], cam["x"][f], cam["y"][f])
+                k = sh["k"]
+                if "push" in k:
+                    z *= 0.95 + 0.13 * u
+                if "pull" in k:
+                    z *= 1.35 - 0.45 * (1 - (1 - u) ** 3)
+                if "crash" in k and j < 9:     # in fast, a little too far, then settle
+                    q = j / 8
+                    z *= 0.34 + 0.66 * (1 + 1.9 * (q - 1) ** 3 + 0.9 * (q - 1) ** 2)
+                if "whip" in k and j < 7:
+                    cx -= (1 - j / 7) ** 2 * VW * 1.1 / z * (fc or 1)
+                if "tilt" in k:
+                    cam["r"][f] = -7.0 * (fc or 1) * min(1, 0.4 + j / 10)
+                if "red" in k or "shake" in k:
+                    cx += 5 * math.sin(f * 2.3) / z * 2
+                    cy += 5 * math.cos(f * 2.9) / z * 2
+                z = max(0.9, min(z, 5.5))
+                # the head moves, the camera glides after it
+                sx, sy = (cx, cy) if sx is None or "whip" in k or "crash" in k else (sx + (cx - sx) * 0.35, sy + (cy - sy) * 0.35)
+                cam["x"][f], cam["y"][f], cam["z"][f] = round(sx, 1), round(sy, 1), round(z, 4)
+        for f0, f1, kind, _ in held:           # impact: the held frame jolts
+            if kind == "hit":
+                for f in range(f0, min(N, f1 + 6)):
+                    q = 1 - (f - f0) / (f1 + 6 - f0)
+                    cam["x"][f] = round(cam["x"][f] + 26 * q * (-1) ** f / cam["z"][f], 1)
+                    cam["y"][f] = round(cam["y"][f] + 18 * q * (-1) ** (f // 2) / cam["z"][f], 1)
+                    cam["z"][f] = round(cam["z"][f] * (1 + 0.07 * q), 4)
+        return cam
+
+    pr.update(A=A, P=P, fx=fx, frames=N, seconds=round(N / FPS, 3), cam=camera(pr["cam"], W, H), tm=[round(x, 2) for x in src], ov=ov,
+              bgs=bgs)
+    if pr.get("cam_v"):
+        pr["cam_v"] = camera(pr["cam_v"], 1080, 1920)
+    cues.sort(key=lambda c: c["t"])
+    beats = [{**b, "t0": round(ot(b["t0"]), 3), "t1": round(ot(b["t1"]), 3)} for b in res["beats"]]
+    res.update(cues=cues, beats=beats, total=N / FPS, events=sorted((round(ot(t), 3), lab) for t, lab in res["events"]), mutes=mutes,
+               shots=[{k: (sorted(v) if isinstance(v, set) else v) for k, v in s.items()} for s in shots])
+    return res

@@ -69,7 +69,7 @@ def props_step(series: dict, ep: dict, out: Path) -> dict:
 def audio_step(series: dict, ep: dict, out: Path, res: dict) -> dict:
     seed = sum(map(ord, ep.get("title", "")))
     st = sound.build(res["cues"], series, ep.get("weather") or series["weathers"][0], res["props"]["seconds"], out / "mix.wav", seed,
-                     set_key=ep.get("set"))
+                     set_key=ep.get("set"), mutes=res.get("mutes"))
     (out / "audio_stats.json").write_text(json.dumps(st, indent=1))
     return st
 
