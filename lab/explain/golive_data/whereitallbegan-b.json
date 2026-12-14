@@ -53,7 +53,7 @@
    }
   },
   {
-   "say": "Now that failed wallpaper protects billions of products a year. Follow for more origins.",
+   "say": "Today that failed wallpaper protects parcels around the world. Follow for more origins.",
    "visual": {
     "type": "takeaway",
     "text": "A failed wallpaper became packing material"
@@ -86,6 +86,10 @@
    "beat": 1,
    "scene": "bw.curtains",
    "cut": "whip",
+   "label": "1957",
+   "cues": {
+    "year": "1957"
+   },
    "sfx": [
     {
      "file": "whereitallbegan/transition_cloth_swish",
@@ -230,7 +234,7 @@
   {
    "beat": 5,
    "scene": "bw.parcels",
-   "at": "billions"
+   "at": "around"
   }
  ],
  "icons": {
@@ -401,7 +405,7 @@
    "source_url": "https://www.smithsonianmag.com/innovation/accidental-invention-bubble-wrap-180971325/"
   },
   {
-   "claim": "Bubble Wrap protects billions of products shipped worldwide each year, according to Smithsonian Magazine (January 2019).",
+   "claim": "Bubble Wrap protects products shipped worldwide.",
    "source_name": "Smithsonian Magazine",
    "source_url": "https://www.smithsonianmag.com/innovation/accidental-invention-bubble-wrap-180971325/"
   }

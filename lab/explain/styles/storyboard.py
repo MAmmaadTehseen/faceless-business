@@ -105,7 +105,7 @@ def timeline(d: dict, timings: list[dict], N: int, accent: str) -> dict:
     hook_to = max(60, min(int((timings[0]["end"] + 0.35) * FPS), int(HOOK_S * FPS)))
     pubs = list(dict.fromkeys(s.get("publisher") or s["name"] for s in d["sources"]))[:2]
     q = d.get("end_question") or endcard.default_question(d["channel"])
-    return {"frames": N, "seed": d["id"], "accent": accent, "shots": shots, "captions": audio.caption_events(timings, max_words=3),
+    return {"frames": N, "seed": d["id"], "accent": accent, "shots": shots, "captions": audio.caption_events(timings, max_words=3, max_width=920, width_fn=audio.caps_width),
             "hook": {"text": d["hook_title"], "from": 0, "to": hook_to}, "endcard": endcard.layout(d["channel"], q, e0, N),
             "cap": {"y": 1340, "size": 80}, "sources": [{"t": ("Sources: " if len(pubs) > 1 else "Source: ") + ", ".join(pubs), "from": hook_to, "to": N}], "_sfx": sfx}
 

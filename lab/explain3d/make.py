@@ -186,7 +186,7 @@ def timeline(script: dict, channel: str, timings: list[dict], pl: dict, N: int, 
             else:
                 shots[k - 1]["to"] = shots[k]["to"]
             del shots[k]
-    events = audio.caption_events(timings, max_words=3)
+    events = audio.caption_events(timings, max_words=3, max_width=920, width_fn=audio.caps_width)
     hook_to = min(int((timings[0]["end"] + 0.35) * FPS), int(2.8 * FPS))
     hook = {"text": script["hook"], "from": 0, "to": max(hook_to, 60)}
     # a callout never shares the screen with the hook title: it waits until the title has gone (or is dropped)

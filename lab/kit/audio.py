@@ -211,6 +211,18 @@ def _ends(t: dict) -> bool:
     return t["t"][-1] in ".!?:,;"
 
 
+_EB: dict[str, float] = {}
+
+
+def caps_width(texts: list[str], size: float = 80, gap: float = 34) -> float:
+    """Width of a caption line as Captions (motion/src/lab/Broll.tsx) draws it: capitals, Poppins ExtraBold, word gaps.
+    A line wider than the frame is drawn smaller there, so callers split on this instead."""
+    if not _EB:
+        src = (Path(__file__).resolve().parents[2] / "motion/src/lab/kit/metrics.ts").read_text()
+        _EB.update({json.loads(f'"{k}"'): float(v) for k, v in re.findall(r'"((?:[^"\\\\]|\\\\.)+)"\s*:\s*([0-9.]+)', src)})
+    return sum(_EB.get(c, 0.62) for t in texts for c in t.upper()) * size + gap * (len(texts) - 1)
+
+
 def chunk_phrases(toks: list[dict], max_words: int = 3, max_width: float = 810, width_fn=None) -> list[list[dict]]:
     """Split one paragraph's tokens into 2-3 word caption chunks.
     - break after sentence/clause punctuation;

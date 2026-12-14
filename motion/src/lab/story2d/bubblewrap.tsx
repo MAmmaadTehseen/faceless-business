@@ -1,6 +1,6 @@
 // story2d/bubblewrap.tsx: "Was Bubble Wrap really invented as wallpaper?" Every line acted by the sheet itself. No people.
 import React from "react";
-import { A, Bang, Bg, Box, Bg as Back, Cam, Dot, INK, L, Line, P, Puff, R, Rays, SP, Scene, Speed, Steam, Tube, back, drop, io, out, ring, shade } from "./kit";
+import { A, Bang, Bg, Box, Bg as Back, Cam, Dot, INK, L, Line, P, Puff, R, Rays, SP, Scene, Speed, Steam, Tube, Word, back, drop, io, out, ring, shade } from "./kit";
 
 const FILM = "#BFE9F5";
 /** Sheet of bubbles seen from the front (pattern fill, so hundreds of bubbles cost nothing). */
@@ -85,8 +85,8 @@ const curtain = (x: number, w: number, f: number, c: string, dot: string, dir: n
   );
 };
 /** 2 two shower curtains rattle along the rail and meet. */
-const Curtains: Scene = ({ f, n }) => {
-  const hit = n * 0.62, k = L(0.3, 1, io(f, -4, hit + 4)), v = f < hit ? (1 - Math.abs(f / hit - 0.5) * 2) : ring(f, hit, 24) * 1.1;
+const Curtains: Scene = ({ f, n, label, cue }) => {
+  const hit = n * 0.62, k = L(0.5, 1, io(f, -6, hit + 4)), v = f < hit ? (1 - Math.abs(f / hit - 0.5) * 2) : ring(f, hit, 24) * 1.1;
   return (
     <Cam x={540} y={860} z={L(0.98, 1.16, io(f, 0, n))} sy={830} shake={5 * ring(f, hit, 10)} f={f}>
       <Back id="bwBath" a="#9FE0D6" b="#6FC7C1" />
@@ -97,6 +97,8 @@ const Curtains: Scene = ({ f, n }) => {
       {curtain(L(-560, 70, k), 560, f, "#5B8DEF", "#FFE27A", 1, 0, v)}
       {curtain(L(1080, 440, k), 560, f, "#FF7FA5", "#FFFFFF", -1, 2, -v)}
       <Bang f={f} at={hit} x={545} y={860} r={190} />
+      {label ? <g transform={`translate(540 300) rotate(${-4 + 5 * ring(f, cue("year", 0.1), 26)}) scale(${0.9 * back(f, cue("year", 0.1) - 3, 9)})`}>
+        <Box x={-270} y={-135} w={540} h={250} r={34} c="#FFD23F" k={12} /><Word t={label} x={0} y={62} s={190} /></g> : null}
       {f < hit ? <><Speed f={f} x={40} y={900} dx={-260} dy={0} /><Speed f={f} x={1040} y={900} dx={260} dy={0} /></> : null}
     </Cam>
   );
