@@ -548,7 +548,7 @@ class Sim:
                     t0 = self.beats[-1]["t0"] if self.beats else self.t
                 self.t = t0
                 d = self.act(a, where, t0)
-                bad = director.check(a)
+                bad = director.check(a, self.S)
                 if bad:
                     self.err(where, bad)
                 self.acts_t.append((a, t0, t0 + d))

@@ -4,11 +4,11 @@
 // Everything is in view pixels; `pt` gives a character's head on screen (x, y, head radius).
 import React from "react";
 import { FONT } from "../kit";
-import { Cutaway } from "./cutaway";
+import { Cutaway, CutProp, Star } from "./cutaway";
 import { tone } from "./rigs_family";
 
 export type Bg = { f0: number; f1: number; k: string; c: string; who: string; bare?: boolean };
-export type Ov = { k: string; f0: number; f1: number; text?: string; tag?: string; who?: string; c?: string };
+export type Ov = { k: string; f0: number; f1: number; text?: string; tag?: string; who?: string; c?: string; star?: Star; prop?: CutProp };
 export type Pt = (id: string) => { x: number; y: number; r: number } | null;
 type VP = { VW: number; VH: number; f: number; ink: string; pt: Pt };
 
@@ -182,7 +182,7 @@ export const Overlay: React.FC<VP & { ov: Ov }> = ({ VW, VH, f, ink, pt, ov }) =
       );
     }
     case "cut":
-      return <Cutaway scene={ov.who ?? ""} caption={ov.text ?? ""} t={t} n={n} VW={VW} VH={VH} ink={ink} />;
+      return <Cutaway scene={ov.who ?? ""} caption={ov.text ?? ""} t={t} n={n} VW={VW} VH={VH} ink={ink} star={ov.star} prop={ov.prop} />;
     case "bars": {
       const u = Math.min(c01(t / 6), c01((n - t) / 5)), b = VH * (tall ? 0.13 : 0.115) * u;
       return <g fill="#0E0C12"><rect width={VW} height={b} /><rect y={VH - b} width={VW} height={b} /></g>;

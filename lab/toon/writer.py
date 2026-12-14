@@ -1,0 +1,329 @@
+"""lab/toon/writer.py: the writers' room of the directed, talking cartoons (Leo & Mia, Biscuit & Pepper).
+
+The owner approved three hand-directed episodes on 2026-12-14 ("pace is good, teach the automatic writer this style").
+This file is that style, as work steps and as checks:
+  premise  when the list of ideas is used up (or --episode auto): new premises, the best one
+  script   several short comedy scripts on different comic angles (free model, so many tries cost nothing)
+  pick     a comedy editor picks the funniest and punches up its lines
+  stage    the script becomes a beat sheet with directions (director.py), looped against `check` until it passes
+`check` = physics (engine), style (what every approved episode has) and pace, measured on the compiled episode with the
+real voice recordings. The approved fixtures must always pass it (test_offline.py).
+"""
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+
+import director
+import engine
+
+HERE = Path(__file__).resolve().parent
+APPROVED = {"leomia": ["leomia_beanie"], "pets": ["pets_vacuum", "pets_sausage"]}
+EXAMPLE = {"leomia": "pets_vacuum", "pets": "leomia_beanie"}   # always from the other series: format and craft, not jokes
+MAX_GAP = 3.4            # longest stretch (s) in which nothing new happens; approved episodes: 2.9 at most
+MIN_RATE = 8.0           # new things (cut, line, card, effect) per 10 s; approved: 10-12
+LENGTH = (30.0, 57.0)    # s of the finished Short
+LINES = (8, 16)
+BANNED = re.compile(r"\b(cancer|chemo\w*|hospital|sick|illness|disease|medicine|doctor|treatment|die|dead|death|kill\w*|stupid|idiot|"
+                    r"shut up|hate|damn|hell|ugly|fat|bald(?!\s+is\s+cool))\b", re.I)
+ANGLES = [
+    "THE PLAN BACKFIRES: someone has a brilliant plan, says it out loud with total confidence, and it goes wrong in the one way they ruled out",
+    "THE MISUNDERSTANDING: two characters are sure they are talking about the same thing, and the pictures show they are not",
+    "THE ESCALATION: a tiny, petty problem is treated as a war; every step is more absurdly serious than the last",
+    "THE UNLIKELY HERO: the least capable character is sent to fix it, and wins for completely the wrong reason",
+]
+
+
+def actions(ep: dict) -> list[dict]:
+    return [a for b in ep.get("beats", []) if isinstance(b, dict) for a in b.get("actions", []) if isinstance(a, dict)]
+
+
+def transcript(ep: dict) -> list[str]:
+    """what the viewer hears and reads, in order"""
+    out = []
+    for a in actions(ep):
+        if a.get("card"):
+            out.append(f"[time card, read by the narrator] {a['card']}")
+        if a.get("line"):
+            out.append(f"{a.get('actor')} ({a.get('expr')}): {a['line']}")
+        if a.get("word"):
+            out.append(f"[comic word on screen: {a['word']}]")
+        if a.get("freeze"):
+            out.append(f"[freeze frame, narrator] {a['freeze'].replace('|', ': ')}")
+        if a.get("cut"):
+            out.append(f"[b-roll cutaway '{a['cut'].partition('|')[0]}', narrator] {a['cut'].partition('|')[2]}")
+    return out
+
+
+# ------------------------------------------------------------------------------------------------ checks
+def style_errors(ep: dict, S: dict) -> list[str]:
+    acts, e = actions(ep), []
+    lines = [a for a in acts if a.get("line")]
+    n = lambda k: [a for a in acts if a.get(k)]   # noqa: E731
+    if not LINES[0] <= len(lines) <= LINES[1]:
+        e.append(f"{len(lines)} spoken lines; the style needs {LINES[0]}-{LINES[1]} (react actions with \"line\")")
+    if len({a.get("actor") for a in lines}) < 2:
+        e.append("at least two characters must speak")
+    texts = [a["line"].strip().lower() for a in lines if isinstance(a["line"], str)]
+    if len(set(texts)) < len(texts):
+        e.append("the same line is spoken twice")
+    beats = [b for b in ep.get("beats", []) if isinstance(b, dict)]
+    if beats and not any(a.get("line") for a in beats[0].get("actions", [])[:2] if isinstance(a, dict)):
+        e.append("one of the first two actions must be a react with a spoken line: the attitude or the conflict in second one")
+    if beats and not any(a.get("line") for a in beats[-1].get("actions", []) if isinstance(a, dict)):
+        e.append("the last beat needs a spoken punchline (a react with \"line\")")
+    for k, lo, hi, what in (("freeze", 1, 2, "freeze-frame name cards"), ("cut", 1, 3, "b-roll cutaways"), ("word", 2, 6, "comic words"),
+                            ("card", 0, 2, "time cards")):
+        if not lo <= len(n(k)) <= hi:
+            e.append(f"{len(n(k))} {what} (\"{k}\"); use {lo}-{hi}")
+    cuts = [str(a["cut"]).partition("|")[0].split(":")[0] for a in n("cut")]
+    if len(set(cuts)) < len(cuts):
+        e.append("every cutaway must use a different scene")
+    for a in n("freeze"):
+        if len(str(a["freeze"]).partition("|")[2].split()) > 7:
+            e.append(f"name card text too long to read: {a['freeze']!r}; at most 7 words after the |")
+        if not a.get("actor"):
+            e.append("freeze belongs on an action with an actor")
+    for a in n("cut"):
+        if len(str(a["cut"]).partition("|")[2].split()) > 7:
+            e.append(f"cutaway caption too long: {a['cut']!r}; at most 7 words after the |")
+    dirs = [str(a.get("dir", "")) for a in lines]
+    bgs = {t for d in dirs for t in d.split() if t in director.BGS}
+    if len(bgs) < 3:
+        e.append(f"only {len(bgs)} different drawn backgrounds on spoken lines; use at least 3 of {sorted(director.BGS)}, each where its mood fits")
+    for d in set(dirs):
+        if d and dirs.count(d) > 3:
+            e.append(f"direction {d!r} is used {dirs.count(d)} times; vary the shots")
+    words = " ".join(texts + [str(a.get(k, "")) for a in acts for k in ("card", "freeze", "cut", "word")] + [str(ep.get("title", ""))])
+    bad = BANNED.search(words)
+    if bad:
+        e.append(f"never use the word {bad.group(0)!r}")
+    return e
+
+
+def novelty(res: dict) -> list[int]:
+    """frames where the viewer gets something new: a cut, a line, a card, an effect"""
+    p = res["props"]
+    N, f = p["frames"], set()
+    for s in res["shots"]:
+        f |= {s["f0"], s["f1"]}
+    f |= {o["f0"] for o in p["ov"]} | {x["f0"] for x in p["fx"] if x["k"] == "say"}
+    return sorted({min(N - 1, max(0, x)) for x in f} | {0, N - 1})
+
+
+def pace(res: dict) -> dict:
+    ix, N = novelty(res), res["props"]["frames"]
+    gaps = sorted(((b - a) / 30, a / 30) for a, b in zip(ix, ix[1:]))
+    return {"seconds": round(N / 30, 1), "per_10s": round(len(ix) / (N / 300), 1), "longest": round(gaps[-1][0], 1), "at": round(gaps[-1][1], 1),
+            "slow": [(round(g, 1), round(t, 1)) for g, t in gaps if g > MAX_GAP]}
+
+
+def pace_errors(res: dict) -> list[str]:
+    q, e = pace(res), []
+    if not LENGTH[0] <= q["seconds"] <= LENGTH[1]:
+        e.append(f"the finished film runs {q['seconds']} s; it must be {LENGTH[0]:.0f}-{LENGTH[1]:.0f} s ({'cut actions' if q['seconds'] > LENGTH[1] else 'add a joke'})")
+    if q["per_10s"] < MIN_RATE:
+        e.append(f"too slow: {q['per_10s']} new things per 10 s, needs {MIN_RATE:.0f} (more lines and directed shots, fewer walks)")
+    for g, t in q["slow"]:
+        i = next((i for i, b in enumerate(res["beats"]) if b["t0"] <= t + 0.05 <= b["t1"] + 0.05), len(res["beats"]) - 1)
+        e.append(f"slow stretch: nothing new for {g} s in beat {i + 1} ({res['beats'][i]['what']!r}); cut a walk there, or put a line, "
+                 "a \"dir\" or a \"word\" on one of its actions")
+    return e
+
+
+def check(ep: dict, S: dict, used: list[dict] | None = None, out: Path | None = None) -> list[str]:
+    """every problem of a directed episode; with `out` the lines are recorded first, so timing is real"""
+    errs = engine.validate(ep, S, used) + style_errors(ep, S)
+    if errs:
+        return errs
+    if out:
+        try:
+            import voices
+            voices.voice_lines(ep, S, out)
+        except ImportError:
+            pass
+        errs = engine.validate(ep, S, used)
+        if errs:
+            return errs
+    return pace_errors(engine.compile_episode(ep, S))
+
+
+# ------------------------------------------------------------------------------------------------ prompts
+STYLE = """THE SHOW'S STYLE (approved by the owner; a fast, talking 2D cartoon for all ages that adults laugh at too):
+- Short lines, big attitude. 2-6 words is best ("My sofa. My rules." / "Please? Just one paw?" / "No."). Characters say what they
+  want, boast, deny, accuse. Nobody explains the plot or describes what the picture already shows.
+- Comedy is contrast: a grand claim followed at once by the picture proving it wrong. "I am okay!" said by someone clearly not okay.
+- A deadpan British narrator reads the name cards, the time cards and the cutaways. He is dry, brief and slightly cruel to whoever
+  deserves it: "Has one brain cell." then the cutaway: "It is asleep."
+- Setup, two or three escalations, a turn nobody expected but that makes sense, then a button that calls back the opening.
+- Each character is funny in their own way (see their personality): the joke could not be given to somebody else.
+- No filler, no greetings, no "let's go", no moral at the end. Never mean about looks, illness or body."""
+
+
+def voices_text(S: dict) -> str:
+    return "\n".join(f"- {k}{' (hero)' if k == S['hero'] else ''}: {c['personality']}" for k, c in S["cast"].items())
+
+
+def toys_text(S: dict) -> str:
+    return ("PROPS that exist: " + "; ".join(f"{k} ({p['what']})" for k, p in S["props"].items()) +
+            "\nPLACES: " + "; ".join(f"{k}: {v['what']}" for k, v in S["sets"].items()) +
+            "\nCHARACTERS CAN: walk, run, jump, slip and fall, grab, throw, put down, eat, put a hat on someone, chase, hide behind a "
+            "prop, switch a switchable prop on or off, break a breakable prop, react with a face and a pose, and speak. Nothing else.")
+
+
+def scenes_text(S: dict) -> str:
+    L = []
+    for k, d in director.SCENES.items():
+        if d.get("series") in (None, S["key"]):
+            L.append(f'  - "{d["use"]}": {d["what"]}')
+    return "\n".join(L)
+
+
+def used_text(S: dict, used: list[dict]) -> str:
+    L = [f"- {x['title']}: {x.get('gags')}" for x in used[-30:]]
+    for f in APPROVED.get(S["key"], []):
+        ep = json.loads((HERE / "fixtures" / f"{f}.json").read_text())
+        L.append(f"- {ep['title']}: {ep.get('gags')}; lines: " + " / ".join(a["line"] for a in actions(ep) if a.get("line")))
+    return "\n".join(L) or "- (none yet)"
+
+
+def model_script(S: dict) -> str:
+    ep = json.loads((HERE / "fixtures" / f"{EXAMPLE.get(S['key'], 'pets_vacuum')}.json").read_text())
+    return "\n".join(transcript(ep))
+
+
+PREMISE_SCHEMA = {"type": "object", "required": ["premises", "best"], "properties": {
+    "premises": {"type": "array", "minItems": 4, "items": {"type": "object", "required": ["id", "set", "weather", "premise"], "properties": {
+        "id": {"type": "string", "pattern": "^[a-z][a-z0-9_]{2,20}$"}, "set": {"type": "string"}, "weather": {"type": "string"},
+        "premise": {"type": "string", "minLength": 60, "maxLength": 500}}}},
+    "best": {"type": "number", "minimum": 0, "maximum": 9}}}
+
+
+def premise(cli, S: dict, used: list[dict]) -> dict:
+    done = "\n".join(f"- {e['id']}: {e['seed'][:160]}" for e in S["episodes"]) + "\n" + used_text(S, used)
+
+    def ok(o: dict) -> list[str]:
+        e = [f"premise {i}: set must be one of {list(S['sets'])} and weather one of {S['weathers']}" for i, p in enumerate(o["premises"])
+             if p["set"] not in S["sets"] or p["weather"] not in S["weathers"]]
+        return e or ([] if int(o["best"]) < len(o["premises"]) else ["best must be the index (from 0) of a premise"])
+    o = cli.json_step("toon_premise", (
+        f"You are the head writer of '{S['name']}'. {S['logline']}\nTONE: {S['tone']}\n\nCHARACTERS:\n{voices_text(S)}\n\n{toys_text(S)}\n\n"
+        f"ALREADY MADE (do not come near these):\n{done}\n\nInvent 5 new episode premises for a 45-second cartoon. Each: one petty, instantly "
+        "recognisable situation from family or pet life, who wants what and who is in the way, why THIS pair of characters makes it funny, and "
+        "a turn at the end. Use at most 2 props from the list and at most 4 characters. Then name the best one (index from 0): the one a "
+        "stranger would retell to a friend."), PREMISE_SCHEMA, max_tokens=3000, check=ok)
+    p = o["premises"][int(o["best"])]
+    return {"id": p["id"], "seed": p["premise"], "set": p["set"], "weather": p["weather"]}
+
+
+SCRIPT_SCHEMA = {"type": "object", "required": ["title", "script"], "properties": {
+    "title": {"type": "string", "minLength": 8, "maxLength": 60}, "script": {"type": "array", "minItems": 12, "maxItems": 40, "items": {"type": "string", "maxLength": 200}}}}
+
+
+def script_prompt(S: dict, seed: dict, used: list[dict], angle: str) -> str:
+    return (f"You write for '{S['name']}', a fast, talking 2D cartoon. {S['logline']}\nTONE: {S['tone']}\n\nCHARACTERS:\n{voices_text(S)}\n\n"
+            f"{toys_text(S)}\n\n{STYLE}\n\nB-ROLL CUTAWAYS the animators can draw (use 1-2, as a joke, never as decoration):\n{scenes_text(S)}\n\n"
+            f"HOW AN APPROVED EPISODE OF OUR OTHER SHOW SOUNDS (for rhythm and density; never reuse its jokes):\n{model_script(S)}\n\n"
+            f"ALREADY USED (titles, gags, lines; never repeat):\n{used_text(S, used)}\n\n"
+            f"PREMISE: {seed['seed']}\nPLACE: {seed['set']}\nCOMIC ANGLE FOR THIS VERSION: {angle}. Follow the angle even if you must bend the premise.\n\n"
+            "Write the episode as a script of 18-30 short entries, in order. Each entry is one of:\n"
+            "  ACTION: what a character physically does (only what characters can do, only listed props)\n"
+            "  NAME (feeling): \"spoken line\" (at most 8 words)\n  NAME CARD: character | one dry line (at most 6 words)\n"
+            "  CUTAWAY: scene | narrator's line (at most 6 words)\n  TIME CARD: e.g. 3 SECONDS LATER\n"
+            "9-14 spoken lines, 1-2 name cards, 1-2 cutaways, 0-1 time cards, at most 4 characters and 3 props. Start in the middle of the "
+            "conflict. The last spoken line is the biggest laugh.")
+
+
+PICK_SCHEMA = {"type": "object", "required": ["scores", "best", "why", "title", "script"], "properties": {
+    "scores": {"type": "array", "items": {"type": "number", "minimum": 1, "maximum": 10}}, "best": {"type": "number", "minimum": 0, "maximum": 9},
+    "why": {"type": "string"}, **SCRIPT_SCHEMA["properties"]}}
+
+
+def room(cli, S: dict, seed: dict, used: list[dict], res: dict, n: int = 4) -> dict:
+    """several scripts, then an editor picks and sharpens one; a failed try is simply skipped"""
+    tries = []
+    for angle in ANGLES[:n]:
+        try:
+            tries.append(cli.json_step("toon_script", script_prompt(S, seed, used, angle), SCRIPT_SCHEMA, max_tokens=4000))
+        except Exception as e:  # noqa: BLE001 - one lost draft does not stop the room
+            res.setdefault("script_failures", []).append(str(e)[:200])
+    if not tries:
+        raise RuntimeError("no script from the writers' room")
+    drafts = "\n\n".join(f"SCRIPT {i}: {t['title']}\n" + "\n".join(t["script"]) for i, t in enumerate(tries))
+    try:
+        best = cli.json_step("toon_pick", (
+            f"You are the comedy editor of '{S['name']}'. TONE: {S['tone']}\n\nCHARACTERS:\n{voices_text(S)}\n\n{STYLE}\n\n{toys_text(S)}\n\nCUTAWAYS:\n"
+            f"{scenes_text(S)}\n\n{drafts}\n\nScore every script 1-10 for how hard a stranger laughs (surprise, character, the last line), not for how "
+            "tidy it is. Take the best one and punch it up: replace every flat or explaining line with a shorter, more surprising one that only this "
+            "character would say, steal the best joke of the other scripts if it fits, cut whatever does not set up or pay off a joke, and make the "
+            "last line the biggest laugh. Keep the entry format and the limits (18-30 entries, 9-14 spoken lines of at most 8 words, 1-2 name cards, "
+            "1-2 cutaways, only listed props and abilities). Return the improved script."), PICK_SCHEMA, max_tokens=5000)
+    except Exception as e:  # noqa: BLE001
+        res.setdefault("script_failures", []).append("pick: " + str(e)[:200])
+        best = {**tries[0], "best": 0, "scores": [], "why": "editor failed, first draft used"}
+    res["room"] = {"drafts": tries, "pick": best}
+    return best
+
+
+def grammar(S: dict) -> str:
+    verbs = "\n".join(f"- {v}: needs {req}{' optional ' + str(opt) if opt else ''}: {doc}" for v, (req, opt, doc) in engine.VERBS.items()
+                      if v not in ("fly_to", "camera_zoom"))
+    return f"""BEAT SHEET GRAMMAR (strict; only these verbs; extra fields are errors):
+{verbs}
+Every action may also have "expr" (the character's face as it starts), "together": true (starts with the previous action; different
+characters only), "dur" (react, pause, slip, eat only) and the DIRECTIONS below.
+Expressions: {engine.EXPRS}. React poses: {engine.REACT_POSES}. sfx names: {engine.SFX}.
+PHYSICS (checked by code):
+- walk_to only between marks on the same surface; to change surface use jump. To leave the scene walk to an off_ mark.
+- To grab, eat, toggle or break a prop the character must stand at its mark: walk there first. One held prop at a time; throw and place need it in hand.
+- Two characters never stand on the same spot: the newcomer stops beside the other. Someone in the way of a jump must move first.
+- The hero and one rival start on screen, close to each other. Anyone who first acts later starts off screen and walks in by himself.
+- A wearable can start on a head ("start": {{"beanie": "on:mia"}}).
+DIRECTIONS (what makes it look directed; put them on the actions):
+- "dir": a few words. SHOTS: close (default for a spoken line), eyes (silent stare or panic), medium (whole body), two (both faces), follow (normal
+  wide camera, for movement). MOVES: push (slow zoom in), pull (zoom out), crash (fast zoom, for a shock), tilt (crooked, for anger), whip.
+  DRAWN BACKGROUNDS behind a solo shot: burst (triumph or shock), red (anger), chill (fear), spot (a confession, sad or scheming), dream (love, food,
+  longing), speed (running or charging). EXTRAS: hush (music stops, for an awkward beat), bars (stand-off), slow (slow motion, once at most), hit and flash (impact).
+  Good combinations: "close crash burst", "close tilt red", "close push spot", "close push dream", "eyes push bars hush", "eyes crash chill", "medium speed", "close push".
+- "line": spoken words on a react (at most 8 words).
+- "word": a comic word at the impact: "YOINK!", "SPLAT!", "NOPE.". Put them on grab, slip, toggle, eat, prop_break or a big react.
+- "freeze": "NAME|dry line": the picture freezes and the narrator introduces the character. Put it on the character's first strong moment.
+- "card": "3 SECONDS LATER": a time card before the action.
+- "cut": "scene|narrator's line": a b-roll cutaway right after the action. Scenes:
+{scenes_text(S)}
+STYLE CHECKS (code rejects the sheet otherwise): {LINES[0]}-{LINES[1]} spoken lines, at least 2 speakers, a line in the first two actions and in the last beat;
+1-2 freeze; 1-3 cut (different scenes); 2-6 word; at most 2 card; at least 3 different drawn backgrounds; finished film {LENGTH[0]:.0f}-{LENGTH[1]:.0f} s;
+never more than {MAX_GAP} s without a cut, a line or an effect. Walks and runs are sped up by the engine, so keep them few and short."""
+
+
+def stage_prompt(S: dict, seed: dict, used: list[dict], script: dict, bible: str) -> str:
+    ex = json.loads((HERE / "fixtures" / f"{EXAMPLE.get(S['key'], 'pets_vacuum')}.json").read_text())
+    return (f"You are the director of '{S['name']}'. Turn the script below into a beat sheet that a code animation engine acts out exactly.\n\n{bible}\n\n"
+            f"{grammar(S)}\n\n{STYLE}\n\nA FINISHED, APPROVED BEAT SHEET of our other show (learn how it is directed; never copy its jokes, lines or cards):\n"
+            f"{json.dumps(ex, ensure_ascii=False)}\n\nALREADY USED (never repeat these gags):\n{used_text(S, used)}\n\n"
+            f"SCRIPT TO STAGE: {script['title']}\n" + "\n".join(script["script"]) +
+            f"\n\nUse set '{seed['set']}' and weather '{seed['weather']}'. Keep the script's jokes and lines in order; change only what the engine cannot show. "
+            "6-9 beats of 2-5 actions. Every spoken line is a react with its own \"dir\". It is also filmed as a vertical Short: keep characters who share a gag "
+            "within about 500 px. At most 4 characters and 3 props, all of them in start. In 'twists' write the one turn of the story. "
+            "TITLE: plain, funny, at most 60 characters, at most one emoji. DESCRIPTION: 1-2 plain sentences. HASHTAGS: 3-5. GAGS: 2-4 short names.")
+
+
+def judge_prompt(S: dict, ep: dict, cues: list[dict], pass_score: int) -> str:
+    cast = "; ".join(f"{k}: {c['personality']}" for k, c in S["cast"].items() if k in ep["start"])
+    said = "\n".join(f"{c['t']:.1f}s {c['actor']}: {c['line']}" for c in cues if c["kind"] == "say")
+    return ("You are a strict comedy editor judging a short TALKING 2D cartoon for YouTube. The first image is the keyframe sheet (time at the top left of "
+            "each panel, in order: the first is 0.5 s in, the last is the end). The second image is the frame at 0.5 s. Below is what the viewer HEARS "
+            f"(also shown as subtitles, word by word).\nSeries: {S['name']} ({S['logline']}). Cast: {cast}.\nTitle: {ep['title']}\n\nSPOKEN:\n{said}\n\n"
+            "Cutaways, drawn backgrounds behind close-ups, freeze-frame name cards, time cards, comic words and a closing circle are the show's style, not faults.\n"
+            "Judge pictures and words together, as a scrolling viewer would. Be honest and strict: most model-written comedy is not funny.\n"
+            "- what_you_see: the story you can follow (max 60 words).\n"
+            "- first_second_clear: in the first second, is it clear who this is about and that there is an attitude or a conflict?\n"
+            "- joke_clear: does a viewer get the jokes and the last punchline?\n"
+            "- funny: 1-10 (4 = flat, 5 = mildly amusing, 6 = a real smile, 7 = would rewatch, 8+ = would share).\n"
+            "- look: 1-10 (drawing, framing, readability on a phone).\n"
+            f"- score: 0-100 overall publishability; {pass_score} = good enough to publish.\n"
+            "- blocking: defects that must stop release: an action that cannot be read; a speaker who cannot be seen; props in impossible places; broken, "
+            "empty or cut-off frames; anything aimed at small children; anything that resembles an existing cartoon's characters; anything offensive or "
+            "unsafe; a joke whose target is someone's illness, disability or looks. Empty if none. Do not list taste here.\n"
+            "- fixes: up to 4 concrete changes to lines, jokes, order or shots that would make it funnier or clearer.\n- notes: at most 60 words.")

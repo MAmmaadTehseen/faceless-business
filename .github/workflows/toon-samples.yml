@@ -142,10 +142,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { series: leomia, episode: beanie }
-          - { series: leomia, episode: baldcap }
-          - { series: pets, episode: vacuum }
-          - { series: pets, episode: sausage }
+          - { series: leomia, episode: icecream }
+          - { series: leomia, episode: auto }   # auto: the writers' room invents the premise
+          - { series: pets, episode: cushion }
+          - { series: pets, episode: auto }
+          - { series: pets, episode: vacuum, fixture: pets_vacuum }   # calibration: the judge on an owner-approved episode
     env:
       PYTHON_DOTENV_DISABLED: "1"
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -181,7 +182,9 @@ jobs:
           npm install --no-save three@0.187.0 @react-three/fiber@9.8.2 @remotion/three@4.0.547
           npx remotion browser ensure
       - name: Offline tests
-        run: python lab/toon/test_offline.py || echo "::warning::toon offline tests failed"
+        run: |
+          python lab/toon/test_offline.py || echo "::warning::toon offline tests failed (parked crab series)"
+          python lab/toon/test_writer.py
       - uses: actions/cache@v4
         with: { path: lab/out/vsco, key: "vsco-440300901d-v1" }
       - uses: actions/cache@v4
@@ -209,7 +212,7 @@ jobs:
         run: |
           set +e
           RID="tg-${{ matrix.series }}-${{ matrix.episode }}-${{ github.run_id }}"
-          python lab/toon/run.py --series ${{ matrix.series }} --episode ${{ matrix.episode }} --id "$RID" --max-usd 0.40
+          python lab/toon/run.py --series ${{ matrix.series }} --episode ${{ matrix.episode }} --id "$RID" --max-usd 0.40 --fixture "${{ matrix.fixture }}"
           echo "run exit $? (1 = did not pass; still a sample)"
           python lab/toon/report.py "toon-$RID" || true
           exit 0

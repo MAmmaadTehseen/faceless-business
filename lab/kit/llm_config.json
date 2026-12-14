@@ -21,6 +21,10 @@
   "icon_fb": "anthropic:claude-sonnet-5-5",
   "topic_fb": "anthropic:claude-sonnet-5-5",
   "toon_story": "lunaroute:glm-5.3",
+  "toon_premise": "lunaroute:glm-5.3",
+  "toon_script": "lunaroute:glm-5.3",
+  "toon_pick": "lunaroute:glm-5.3",
+  "toon_stage": "lunaroute:glm-5.3",
   "toon_story_fb": "anthropic:claude-sonnet-5-5",
   "toon_judge": "anthropic:claude-opus-5-5",
   "toon_repair": "anthropic:claude-sonnet-5-5"
@@ -35,7 +39,11 @@
   "promise",
   "beats",
   "icon",
-  "toon_story"
+  "toon_story",
+  "toon_premise",
+  "toon_script",
+  "toon_pick",
+  "toon_stage"
  ],
  "prices": {
   "claude-opus-5-5": [

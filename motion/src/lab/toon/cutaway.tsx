@@ -3,10 +3,13 @@
 // Drawn in a 1000 x 1000 box centred in the view, so the same scene works in 16:9 and 9:16. t = frames since the cut.
 import React from "react";
 import { FONT } from "../kit";
-import { Cat, Dog, tone } from "./rigs_family";
+import { Cat, Dog, RIGS_FAMILY, tone } from "./rigs_family";
+import { Expr } from "./face";
 import { PROPS_FAMILY } from "./props_family";
 
-type SP = { t: number; n: number; ink: string; D: number };
+export type Star = { name: string; rig: string; col: Record<string, string>; h: number };
+export type CutProp = { kind: string; h: number; w: number };
+type SP = { t: number; n: number; ink: string; D: number; star?: Star; prop?: CutProp };
 const rnd = (i: number) => { const v = Math.sin(i * 77.7 + 1.9) * 43758.5453; return v - Math.floor(v); };
 const c01 = (u: number) => Math.max(0, Math.min(1, u));
 const back = (u: number) => 1 + 2.7 * Math.pow(c01(u) - 1, 3) + 1.7 * Math.pow(c01(u) - 1, 2);
@@ -153,8 +156,8 @@ const Album: React.FC<SP> = ({ t, ink, D }) => {
 };
 
 // ---- the sausage, filmed like a luxury advert
-const Glory: React.FC<SP> = ({ t, ink, D }) => {
-  const Sausage = PROPS_FAMILY.sausage;
+const Glory: React.FC<SP> = ({ t, ink, D, prop }) => {
+  const pk = prop ?? { kind: "sausage", h: 40, w: 130 }, Thing = PROPS_FAMILY[pk.kind] ?? PROPS_FAMILY.sausage, fit = Math.min(530 / pk.w, 330 / pk.h);
   return (
     <g>
       <Fill D={D} c="#3B0F1E" />
@@ -163,17 +166,106 @@ const Glory: React.FC<SP> = ({ t, ink, D }) => {
       <path d="M -120 250 L 120 250 L 170 470 L -170 470 Z" fill="#8E1F3B" {...S(ink, 10)} />
       <ellipse cy={216} rx={360} ry={56} fill="#C9D3DB" {...S(ink, 10)} /><ellipse cy={204} rx={286} ry={36} fill="#EEF3F6" />
       {Array.from({ length: 9 }, (_, i) => <path key={i} d={`M ${-240 + i * 60} 206 q 12 -42 34 -30 q 22 -14 24 26 Z`} fill={i % 2 ? "#6CBF5A" : "#8AD672"} {...S(ink, 5)} />)}
-      <g transform={`translate(0 ${176 + 10 * Math.sin(t * 0.09)}) rotate(${-8 + 3 * Math.sin(t * 0.07)}) scale(4.1)`}><Sausage st={0} ink={ink} frame={t} pal={{}} /></g>
+      <g transform={`translate(0 ${176 + 10 * Math.sin(t * 0.09)}) rotate(${-8 + 3 * Math.sin(t * 0.07)}) scale(${fit})`}><Thing st={0} ink={ink} frame={t} pal={{}} /></g>
       {[0, 1, 2].map((i) => { const k = (t * 0.016 + i / 3) % 1; return <path key={i} d={`M ${-130 + i * 130} ${20 - 190 * k} q 34 -34 0 -70 q -34 -34 0 -70`} fill="none" stroke="#FFFFFF" strokeWidth={15} strokeLinecap="round" opacity={0.5 * (1 - k) * c01(k * 5)} />; })}
       {Array.from({ length: 10 }, (_, i) => { const s = 34 * Math.abs(Math.sin(t * 0.12 + i * 1.3)), x = (rnd(i) - 0.5) * 820, y = -360 + rnd(i + 9) * 520; return <path key={i} d={`M ${x} ${y - s} Q ${x} ${y} ${x + s} ${y} Q ${x} ${y} ${x} ${y + s} Q ${x} ${y} ${x - s} ${y} Q ${x} ${y} ${x} ${y - s} Z`} fill="#FFF3A0" />; })}
     </g>
   );
 };
 
-export const SCENES: Record<string, React.FC<SP>> = { monster: Monster, brain: Brain, hats: Hats, album: Album, glory: Glory };
+// ---- scenes about any character (`star`) or prop
+const Actor: React.FC<{ star?: Star; x: number; y: number; H: number; pose: string; expr: Expr; t: number; ink: string; flip?: boolean }> = ({ star, x, y, H, pose, expr, t, ink, flip }) => {
+  const Rig = star && RIGS_FAMILY[star.rig];
+  if (!star || !Rig) return null;
+  return <g transform={`translate(${x} ${y}) scale(${(H / star.h) * (flip ? -1 : 1)} ${H / star.h})`}><Rig {...rig} col={star.col} pose={pose} expr={expr} frame={t} ink={ink} h={star.h} /></g>;
+};
+const animal = (s?: Star) => s?.rig === "dog" || s?.rig === "cat";
+
+const Mind: React.FC<SP> = ({ t, ink, D, star, prop }) => {   // nothing but that prop
+  const pk = prop ?? { kind: "ball", h: 70, w: 70 }, Thing = PROPS_FAMILY[pk.kind] ?? PROPS_FAMILY.ball, k = 120 / Math.max(pk.h, pk.w);
+  return (
+    <g>
+      <Fill D={D} c="#F7B2C9" />
+      {Array.from({ length: 12 }, (_, i) => { const a = (i / 12) * Math.PI * 2 + t * 0.008; return <path key={i} d={`M 0 -120 L ${Math.cos(a) * D * 1.6} ${Math.sin(a) * D * 1.6} L ${Math.cos(a + 0.26) * D * 1.6} ${Math.sin(a + 0.26) * D * 1.6} Z`} fill="#FBC9DA" />; })}
+      <circle cx={-150} cy={265} r={22} fill="#FFFFFF" {...S(ink, 8)} /><circle cx={-110} cy={215} r={34} fill="#FFFFFF" {...S(ink, 8)} />
+      <path d="M -330 60 C -470 40 -470 -170 -330 -190 C -330 -360 -110 -410 -20 -320 C 70 -420 300 -380 310 -220 C 450 -200 450 40 310 60 C 260 190 60 200 0 120 C -70 200 -270 180 -330 60 Z" fill="#FFFFFF" {...S(ink, 12)} />
+      {Array.from({ length: 15 }, (_, i) => {
+        const r = i === 0 ? 0 : 130 + 105 * ((i - 1) % 2), a = i * 2.4 + t * 0.02, s = back((t - i * 2.2) / 8) * (i === 0 ? 1.7 : 1);
+        return s > 0 ? <g key={i} transform={`translate(${Math.cos(a) * r * 1.25} ${-115 + Math.sin(a) * r * 0.8}) rotate(${Math.sin(t * 0.1 + i) * 14}) scale(${s * k})`}><g transform={`translate(0 ${pk.h / 2})`}><Thing st={0} ink={ink} frame={t} pal={{}} /></g></g> : null;
+      })}
+      <Actor star={star} x={animal(star) ? -300 : -270} y={animal(star) ? 470 : 640} H={animal(star) ? 330 : 520} pose="idle" expr="happy" t={t} ink={ink} />
+    </g>
+  );
+};
+
+const Wanted: React.FC<SP> = ({ t, ink, D, star }) => {
+  const u = c01(t / 6);
+  return (
+    <g>
+      <Fill D={D} c="#8A5A34" />
+      {Array.from({ length: 12 }, (_, i) => <g key={i}><rect x={-D + i * (D / 6)} y={-D} width={D / 6 - 10} height={D * 2} fill={i % 2 ? "#99663C" : "#915F38"} /><path d={`M ${-D + i * (D / 6) + D / 12} ${-D} q 30 ${D} 0 ${D * 2}`} fill="none" stroke="#744A28" strokeWidth={6} /></g>)}
+      <g transform={`rotate(${-4 + (1 - u) * 24}) scale(${2.2 - 1.2 * u})`} opacity={u}>
+        <path d="M -290 -440 L -120 -428 L 60 -444 L 290 -432 L 280 -180 L 294 60 L 284 440 L 90 428 L -100 444 L -286 430 L -276 120 L -294 -120 Z" fill="#F0DCAE" {...S(ink, 10)} />
+        <text y={-330} textAnchor="middle" fontFamily={FONT} fontWeight={800} fontSize={118} fill="#5A3418">WANTED</text>
+        <clipPath id="wp"><rect x={-205} y={-296} width={410} height={420} /></clipPath>
+        <rect x={-205} y={-296} width={410} height={420} fill="#E2C486" {...S("#5A3418", 9)} />
+        <g clipPath="url(#wp)"><Actor star={star} x={animal(star) ? -40 : 0} y={animal(star) ? 112 : 340} H={animal(star) ? 340 : 600} pose="idle" expr="suspicious" t={0} ink={ink} /></g>
+        <text y={205} textAnchor="middle" fontFamily={FONT} fontWeight={800} fontSize={Math.min(84, 520 / Math.max(4, (star?.name ?? "").length) * 1.3)} fill="#5A3418">{(star?.name ?? "").toUpperCase()}</text>
+        <text y={290} textAnchor="middle" fontFamily={FONT} fontWeight={800} fontSize={50} fill="#A33222">REWARD</text>
+        <text y={378} textAnchor="middle" fontFamily={FONT} fontWeight={800} fontSize={76} fill="#A33222">1 BISCUIT</text>
+        <circle cy={-412} r={15} fill="#C9D3DB" {...S(ink, 6)} />
+      </g>
+    </g>
+  );
+};
+
+const Hero: React.FC<SP> = ({ t, ink, D, star }) => {
+  const an = animal(star), w = 24 * Math.sin(t * 0.22), y = an ? 285 : 300;
+  return (
+    <g>
+      <Fill D={D} c="#2B2F77" />
+      <circle cx={170} cy={-190} r={250} fill="#FFE27A" /><circle cx={170} cy={-190} r={330} fill="#FFE27A" opacity={0.2} />
+      {Array.from({ length: 26 }, (_, i) => <circle key={i} cx={(rnd(i) - 0.5) * D * 2} cy={-D * rnd(i + 30) * 0.9} r={3 + 4 * rnd(i + 4)} fill="#FFFFFF" opacity={0.4 + 0.5 * Math.abs(Math.sin(t * 0.1 + i))} />)}
+      {Array.from({ length: 16 }, (_, i) => { const bw = D / 7, x = -D + i * bw * 0.9, hh = 200 + 330 * rnd(i + 12); return <g key={i}><rect x={x} y={470 - hh} width={bw * 0.8} height={D} fill="#171A48" />{[0, 1, 2].map((j) => <rect key={j} x={x + bw * (0.14 + 0.22 * j)} y={500 - hh + 60 * (j % 2)} width={bw * 0.11} height={28} fill="#FFD23F" opacity={rnd(i * 3 + j) > 0.4 ? 0.9 : 0} />)}</g>; })}
+      <rect x={-330} y={290} width={660} height={D} fill="#4A4F5C" {...S(ink, 10)} /><rect x={-360} y={268} width={720} height={44} rx={8} fill="#6B7280" {...S(ink, 10)} />
+      <path d={an ? `M 60 ${y - 270} C -120 ${y - 330 + w} -300 ${y - 250 - w} -430 ${y - 190 + w} C -370 ${y - 150} -390 ${y - 90 + w} -340 ${y - 50} C -220 ${y - 130} -60 ${y - 130} 60 ${y - 190} Z`
+        : `M 20 ${y - 400} C -130 ${y - 420 + w} -290 ${y - 340 - w} -400 ${y - 250 + w} C -340 ${y - 190} -370 ${y - 100 + w} -310 ${y - 40} C -190 ${y - 120} -70 ${y - 110} 30 ${y - 170} Z`} fill="#E5402F" {...S(ink, 10)} />
+      <Actor star={star} x={0} y={y - 10} H={an ? 420 : 540} pose={an ? "idle" : "celebrate"} expr="determined" t={t} ink={ink} />
+      {[0, 1, 2].map((i) => { const k = (t * 0.02 + i / 3) % 1, s = 46 * Math.sin(k * Math.PI), x = [-250, 250, 40][i], yy = [-240, 60, -420][i]; return <path key={i} d={`M ${x} ${yy - s} Q ${x} ${yy} ${x + s} ${yy} Q ${x} ${yy} ${x} ${yy + s} Q ${x} ${yy} ${x - s} ${yy} Q ${x} ${yy} ${x} ${yy - s} Z`} fill="#FFFFFF" />; })}
+    </g>
+  );
+};
+
+const News: React.FC<SP> = ({ t, ink, D, star }) => {
+  const an = animal(star), run = (t * 7) % 1400;
+  return (
+    <g>
+      <Fill D={D} c="#12305E" />
+      {Array.from({ length: 10 }, (_, i) => <path key={i} d={`M ${-D} ${-D + i * (D / 5)} h ${D * 2}`} stroke="#1C4583" strokeWidth={8} />)}
+      <circle cx={-250} cy={-180} r={230} fill="#1F58A8" opacity={0.6} /><path d="M -480 -180 H -20 M -250 -410 V 50 M -430 -300 Q -250 -230 -70 -300 M -430 -60 Q -250 -130 -70 -60" fill="none" stroke="#3D7BD9" strokeWidth={8} opacity={0.7} />
+      <rect x={-400} y={-400} width={800} height={620} rx={18} fill="#CBE6EE" {...S(ink, 14)} />
+      <clipPath id="nw"><rect x={-392} y={-392} width={784} height={604} rx={14} /></clipPath>
+      <g clipPath="url(#nw)">
+        <rect x={-400} y={40} width={800} height={200} fill="#7CC46A" /><path d="M -400 50 q 200 -120 400 -30 t 400 -10 V 60 H -400 Z" fill="#9AD78A" />
+        <Actor star={star} x={an ? -30 : 0} y={an ? 170 : 400} H={an ? 420 : 720} pose="idle" expr="shocked" t={t} ink={ink} />
+        {t % 22 < 3 && <rect x={-400} y={-400} width={800} height={620} fill="#FFFFFF" opacity={0.75} />}
+        <g opacity={t % 30 < 18 ? 1 : 0.25}><circle cx={-330} cy={-338} r={20} fill="#E5281E" /><text x={-295} y={-320} fontFamily={FONT} fontWeight={800} fontSize={50} fill="#E5281E">LIVE</text></g>
+      </g>
+      <rect x={-470} y={170} width={940} height={104} fill="#E5281E" {...S(ink, 10)} />
+      <text x={0} y={248} textAnchor="middle" fontFamily={FONT} fontWeight={800} fontSize={78} fill="#FFFFFF">BREAKING NEWS</text>
+      <clipPath id="tk"><rect x={-470} y={280} width={940} height={58} /></clipPath>
+      <rect x={-470} y={274} width={940} height={62} fill="#FFE27A" {...S(ink, 8)} />
+      <g clipPath="url(#tk)"><text x={470 - run} y={320} fontFamily={FONT} fontWeight={800} fontSize={38} fill={ink}>{`${(star?.name ?? "").toUpperCase()} DENIES EVERYTHING  +++  NEIGHBOURS SHOCKED  +++  SOFA UNDER REVIEW`}</text></g>
+    </g>
+  );
+};
+
+export const SCENES: Record<string, React.FC<SP>> = {
+  monster: Monster, brain: Brain, hats: Hats, album: Album, glory: Glory, mind: Mind, wanted: Wanted, hero: Hero, news: News,
+};
 
 /** the cutaway: pops in, drifts closer, caption in a band (the narrator reads it) */
-export const Cutaway: React.FC<{ scene: string; caption: string; t: number; n: number; VW: number; VH: number; ink: string }> = ({ scene, caption, t, n, VW, VH, ink }) => {
+export const Cutaway: React.FC<{ scene: string; caption: string; t: number; n: number; VW: number; VH: number; ink: string; star?: Star; prop?: CutProp }> = ({ scene, caption, t, n, VW, VH, ink, star, prop }) => {
   const Scene = SCENES[scene];
   if (!Scene) return null;
   const M = Math.min(VW, VH), k = (M / 1000) * (1 + 0.1 * (t / n)), D = (Math.max(VW, VH) / M) * 620, tall = VH > VW;
@@ -184,7 +276,7 @@ export const Cutaway: React.FC<{ scene: string; caption: string; t: number; n: n
     <g>
       <clipPath id="cut"><circle cx={VW / 2} cy={VH / 2} r={R} /></clipPath>
       <g clipPath="url(#cut)">
-        <g transform={`translate(${VW / 2} ${VH * (tall ? 0.52 : 0.47)}) scale(${k * (tall ? 1 : 0.92)})`}><Scene t={t} n={n} ink={ink} D={D * 1.25} /></g>
+        <g transform={`translate(${VW / 2} ${VH * (tall ? 0.52 : 0.47)}) scale(${k * (tall ? 1 : 0.92)})`}><Scene t={t} n={n} ink={ink} D={D * 1.25} star={star} prop={prop} /></g>
         {lines.map((l, i) => (
           <g key={i} opacity={c01((t - 5) / 5)}>
             <rect x={VW / 2 - l.length * size * 0.31 - 26} y={y0 + i * size * 1.42 - size * 1.02} width={l.length * size * 0.62 + 52} height={size * 1.42} fill={ink} />

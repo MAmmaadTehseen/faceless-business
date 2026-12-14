@@ -42,6 +42,8 @@ def key_frames(beats: list[dict], frames: int, events: list | None = None, n_max
     first = (15, "first second")
     last = (frames - 4, "last frame")
     ev = [(int(t * engine.FPS), lab) for t, lab in (events or [])]
+    if len(ev) > n_max - 2:          # a directed episode has more moments than panels: spread them, the ending stays in
+        ev = [ev[round(i * (len(ev) - 1) / (n_max - 3))] for i in range(n_max - 2)]
     mids = [(int((b["t0"] + b["t1"]) / 2 * engine.FPS), f"beat {i + 1}") for i, b in enumerate(beats)]
     picked: list[tuple[int, str]] = []
 
@@ -95,7 +97,7 @@ def video_step(out: Path, frames: int, concurrency: int = 6, props: str = "props
 def sheet_step(out: Path, beats: list[dict], frames: int, events: list | None = None, video: str = "final.mp4") -> list[tuple[int, str]]:
     """keyframe contact sheet from the final video (what viewers see), 4 columns, labels with time."""
     from PIL import Image, ImageDraw, ImageFont
-    ks = key_frames(beats, frames, events)
+    ks = key_frames(beats, frames, events, 24 if len(events or []) > 16 else 16)
     kd = out / "keys"
     shutil.rmtree(kd, ignore_errors=True)
     kd.mkdir(exist_ok=True)
@@ -107,7 +109,7 @@ def sheet_step(out: Path, beats: list[dict], frames: int, events: list | None = 
                 "-vf", "scale=360:640", kd / f"{f:04d}.png"])
             if (kd / f"{f:04d}.png").exists():
                 break
-    cols = 4
+    cols = 6 if len(ks) > 16 else 4
     rows = math.ceil(len(ks) / cols)
     W, H = 360, 640
     sheet = Image.new("RGB", (cols * W, rows * H), "white")

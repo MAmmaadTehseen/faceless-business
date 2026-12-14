@@ -26,6 +26,7 @@ REPO = LAB.parent
 sys.path[:0] = [str(LAB / "kit"), str(HERE)]
 from llm import BudgetExceeded, Client, StepFailed  # noqa: E402
 import engine  # noqa: E402
+import writer  # noqa: E402
 import importlib.util  # noqa: E402
 
 _spec = importlib.util.spec_from_file_location("toon_build", HERE / "build.py")   # lab/kit has its own build.py
@@ -199,7 +200,7 @@ def story_prompt(S: dict, seed: dict, used: list[dict]) -> str:
             f"joke on a phone). Put every character and prop the episode uses in start.")
 
 
-def _sheet_loop(cli: Client, steps: list[tuple[str, int]], prompt: str, S: dict, used: list[dict], res: dict, key: str) -> dict:
+def _sheet_loop(cli: Client, steps: list[tuple[str, int]], prompt: str, S: dict, used: list[dict], res: dict, key: str, check=None) -> dict:
     """prompted JSON + the code validator; GLM gets several free repair rounds before the paid fallback is tried"""
     from llm import extract_json, validate as schema_errors
     full = prompt + "\n\nReply with one JSON object only, matching this JSON Schema:\n" + json.dumps(STORY_SCHEMA)
@@ -213,7 +214,7 @@ def _sheet_loop(cli: Client, steps: list[tuple[str, int]], prompt: str, S: dict,
                 break
             try:
                 ep = extract_json(text)
-                errs = schema_errors(ep, STORY_SCHEMA) or engine.validate(ep, S, used)
+                errs = schema_errors(ep, STORY_SCHEMA) or (check or (lambda e: engine.validate(e, S, used)))(ep)
             except Exception as e:  # noqa: BLE001
                 ep, errs = None, [f"not JSON: {e}"]
             if not errs:
@@ -228,11 +229,19 @@ def _sheet_loop(cli: Client, steps: list[tuple[str, int]], prompt: str, S: dict,
 
 
 def write_story(cli: Client, S: dict, seed: dict, used: list[dict], res: dict) -> dict:
+    if S.get("directed"):   # talking, directed cartoons: writers' room, then staging (writer.py)
+        script = writer.room(cli, S, seed, used, res)
+        return _sheet_loop(cli, [("toon_stage", 8)], writer.stage_prompt(S, seed, used, script, bible(S)), S, used, res, "story_failures",
+                           lambda e: writer.check(e, S, used, cli.out))
     return _sheet_loop(cli, [("toon_story", 6), ("toon_story_fb", 2)], story_prompt(S, seed, used), S, used, res,
                        "story_failures")
 
 
 def judge(cli: Client, S: dict, ep: dict, out: Path) -> dict:
+    if S.get("directed"):
+        cues = json.loads((out / "cues.json").read_text())
+        return cli.json_step("toon_judge", writer.judge_prompt(S, ep, cues, PASS_SCORE), JUDGE_SCHEMA,
+                             images=[out / "sheet_judge.jpg", out / "first_second_judge.jpg"], max_tokens=3000)
     cast = "; ".join(f"{k}: {c['personality']}" for k, c in S["cast"].items() if k in ep["start"])
     return cli.json_step("toon_judge", (
         "You are a strict comedy editor judging a WORDLESS cartoon Short (no dialogue, no on-screen text; music, sound "
@@ -271,10 +280,13 @@ def repair_story(cli: Client, S: dict, seed: dict, used: list[dict], ep: dict, j
     if not j["joke_clear"]:
         probs.append("the joke does not read without words: make cause and effect visible and give the payoff a clear reaction")
     probs += [f"automatic check failed: {k} = {v['value']}" for k, v in checks.items() if not k.startswith("_") and not v["ok"]]
-    p = (story_prompt(S, seed, used) + "\n\nYour previous beat sheet was rendered and REJECTED by the editor. Rewrite it to fix "
+    directed = S.get("directed")
+    base = writer.stage_prompt(S, seed, used, res["room"]["pick"], bible(S)) if directed else story_prompt(S, seed, used)
+    p = (base + "\n\nYour previous beat sheet was rendered and REJECTED by the editor. Rewrite it to fix "
          "every problem below (you may change the twist and the gags; keep what works):\n- " + "\n- ".join(probs) +
          "\n\nPrevious beat sheet:\n" + json.dumps(ep, ensure_ascii=False))
-    return _sheet_loop(cli, [("toon_repair", 3)], p, S, used, res, "repair_failures")
+    return _sheet_loop(cli, [("toon_repair", 6 if directed else 3)], p, S, used, res, "repair_failures",
+                       (lambda e: writer.check(e, S, used, cli.out)) if directed else None)
 
 
 def build_and_judge(cli: Client, S: dict, ep: dict, out: Path, res: dict, tag: str) -> tuple[dict, dict]:
@@ -300,13 +312,21 @@ def run(a, res: dict) -> dict:
     seed = next((e for e in S["episodes"] if e["id"] == a.episode), None)
     if a.seed_text:
         seed = {"id": a.episode, "seed": a.seed_text, "set": a.set or list(S["sets"])[0], "weather": a.weather or S["weathers"][0]}
-    if not seed:
-        raise SystemExit(f"unknown episode {a.episode}; known: {[e['id'] for e in S['episodes']]}")
     out = LAB / "out" / f"toon-{a.id}"
     cli = Client(out, max_usd=a.max_usd)
+    if a.episode == "auto" and not seed:   # nobody supplied an idea: the room invents one
+        seed = writer.premise(cli, S, load_used(a.series))
+    if not seed:
+        raise SystemExit(f"unknown episode {a.episode}; known: {[e['id'] for e in S['episodes']]}")
     used = load_used(a.series)
     res.update({"id": a.id, "series": a.series, "episode": seed["id"], "seed": seed["seed"],
                 "started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())})
+    if a.fixture:   # calibration: judge an episode the owner already approved, nothing is written
+        ep = json.loads((HERE / "fixtures" / f"{a.fixture}.json").read_text())
+        res["title"] = ep["title"]
+        j, checks = build_and_judge(cli, S, ep, out, res, "first")
+        res.update({"pass": passes(j, checks["_all_ok"]), "judge": j, "fixture": a.fixture})
+        return res
     ep = write_story(cli, S, seed, used, res)
     res["title"] = ep["title"]
     j, checks = build_and_judge(cli, S, ep, out, res, "first")
@@ -329,6 +349,7 @@ def main():
     ap.add_argument("--episode", required=True)
     ap.add_argument("--id", default="")
     ap.add_argument("--max-usd", type=float, default=0.40)
+    ap.add_argument("--fixture", default="", help="judge a hand-made episode instead of writing one")
     ap.add_argument("--seed-text", default="")
     ap.add_argument("--set", default="")
     ap.add_argument("--weather", default="")
@@ -347,7 +368,7 @@ def main():
     res["usd"] = round(sum(c.get("usd", 0) for c in costs), 4)
     res["calls"] = [{k: c.get(k) for k in ("step", "attempt", "model", "in", "out", "usd", "seconds", "error")} for c in costs]
     res["seconds"] = round(time.time() - t0, 1)
-    if res.get("pass"):   # remember the gags so the series never repeats them (YouTube repetitive-content rule)
+    if res.get("pass") and not a.fixture:   # remember the gags so the series never repeats them (YouTube repetitive-content rule)
         ep = res["episode_json"]
         used = load_used(a.series)
         used.append({"id": a.id, "title": ep["title"], "gags": ep.get("gags", []), "signature": engine.signature(ep)})

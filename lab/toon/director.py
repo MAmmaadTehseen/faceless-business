@@ -21,7 +21,33 @@ import math
 
 FPS = 30
 NARRATOR = "narrator"
-SCENES = {"monster", "brain", "hats", "album", "glory"}   # motion/src/lab/toon/cutaway.tsx
+# motion/src/lab/toon/cutaway.tsx. "series": a scene drawn for one series only; "sub": what it is about (scene:subject)
+SCENES: dict[str, dict] = {
+    "glory": {"sub": ("prop",), "use": "glory:<prop>", "what": "any prop filmed like a luxury advert, on a pedestal with sparkles"},
+    "mind": {"sub": ("actor", "prop"), "use": "mind:<character>:<prop>", "what": "inside a character's thoughts: nothing but that prop, dozens of them"},
+    "wanted": {"sub": ("actor",), "use": "wanted:<character>", "what": "an old WANTED poster of the character, with a ridiculous reward"},
+    "hero": {"sub": ("actor",), "use": "hero:<character>", "what": "the character as they see themselves: a superhero poster with a cape on a rooftop"},
+    "news": {"sub": ("actor",), "use": "news:<character>", "what": "a BREAKING NEWS broadcast about the character, filmed as if it were a national emergency"},
+    "monster": {"series": "pets", "use": "monster", "what": "the vacuum cleaner as a giant monster with teeth (only if the vacuum is in the story)"},
+    "brain": {"series": "pets", "use": "brain", "what": "inside Biscuit's head: one tiny sleeping brain cell"},
+    "album": {"series": "pets", "use": "album", "what": "Grandpa's photo album: Pepper stamped BLAMED in every picture"},
+    "hats": {"series": "leomia", "use": "hats", "what": "Rex's museum of hats he took from other people"},
+}
+
+
+def scene_error(spec: str, S: dict | None) -> str | None:
+    name, *sub = spec.split(":")
+    d = SCENES.get(name)
+    if not d:
+        return f"unknown cutaway scene {name!r}; use {[x['use'] for x in SCENES.values()]}"
+    if not S:
+        return None
+    if d.get("series") not in (None, S["key"]):
+        return f"cutaway {name!r} does not exist in this series; use {[x['use'] for x in SCENES.values() if x.get('series') in (None, S['key'])]}"
+    need = d.get("sub", ())
+    if len(sub) != len(need) or any(x not in S["cast" if k == "actor" else "props"] for x, k in zip(sub, need)):
+        return f"cutaway must be written {d['use']!r} with names from this series, got {spec!r}"
+    return None
 SHOTS = {"eyes", "close", "medium", "two", "wide", "follow"}
 MOVES = {"push", "pull", "crash", "whip", "tilt"}
 BGS = {"burst", "red", "chill", "spot", "dream", "speed"}
@@ -33,15 +59,20 @@ BURST = {"happy": "#FFC93C", "smug": "#9B5DE5", "determined": "#2EC4B6", "shocke
 SLIP_WORDS = ["SPLAT!", "BONK!", "WHAM!"]
 
 
-def check(a: dict) -> str | None:
+def check(a: dict, S: dict | None = None) -> str | None:
     """a validation message for an action's directions, or None"""
     for k in ("word", "card"):
         if k in a and (not isinstance(a[k], str) or not 0 < len(a[k]) <= 28):
             return f"{k} must be a text of 1-28 characters"
     if "freeze" in a and (not isinstance(a["freeze"], str) or len(a["freeze"]) > 60):
         return 'freeze must look like "NAME|one funny line" (60 characters at most)'
-    if "cut" in a and (str(a["cut"]).partition("|")[0] not in SCENES or not 0 < len(str(a["cut"]).partition("|")[2]) <= 60):
-        return f'cut must look like "scene|caption" with a scene from {sorted(SCENES)}'
+    if "cut" in a:
+        spec, _, cap = str(a["cut"]).partition("|")
+        if not 0 < len(cap.strip()) <= 60:
+            return 'cut must look like "scene|caption" (caption 1-60 characters)'
+        bad = scene_error(spec.strip(), S)
+        if bad:
+            return bad
     bad = [t for t in str(a.get("dir", "")).split() if t not in TOKENS]
     return f"unknown direction {bad}; use {sorted(TOKENS)}" if bad else None
 
@@ -265,10 +296,20 @@ def direct(res: dict, S: dict) -> dict:
             mutes.append([f0 / FPS, f1 / FPS])
         elif kind == "cut":
             scene, _, cap = p["a"]["cut"].partition("|")
-            ov.append({"k": "cut", "f0": f0, "f1": f1, "text": cap.strip(), "who": scene})
+            scene, *sub = scene.strip().split(":")
+            o = {"k": "cut", "f0": f0, "f1": f1, "text": cap.strip(), "who": scene}
+            for x, kind_ in zip(sub, SCENES[scene].get("sub", ())):
+                if kind_ == "actor":
+                    c = S["cast"][x]
+                    o["star"] = {"name": x, "rig": c["rig"], "col": c["colors"], "h": c["h"]}
+                else:
+                    o["prop"] = {"kind": x, "h": S["props"][x]["h"], "w": S["props"][x]["w"]}
+            ov.append(o)
             cue(f0 / FPS, "whoosh")
             for dt, s in {"monster": [(0.15, "dun_dun"), (0.9, "crash")], "brain": [(0.2, "pop"), (0.6, "snore")], "glory": [(0.15, "twinkle"), (1.1, "twinkle")],
-                          "hats": [(0.2, "ding"), (0.85, "boing")], "album": [(0.2, "click"), (0.65, "click"), (1.1, "click")]}[scene]:
+                          "hats": [(0.2, "ding"), (0.85, "boing")], "album": [(0.2, "click"), (0.65, "click"), (1.1, "click")],
+                          "mind": [(0.15, "pop"), (0.5, "pop"), (0.85, "pop")], "wanted": [(0.15, "thud"), (0.9, "dun_dun")],
+                          "hero": [(0.15, "whoosh"), (0.5, "twinkle")], "news": [(0.1, "stab"), (0.6, "ding")]}[scene]:
                 cue(f0 / FPS + dt, s)
             vo(f0 / FPS + 0.3, cap.strip())
             mutes.append([f0 / FPS, f1 / FPS])
@@ -369,6 +410,9 @@ def direct(res: dict, S: dict) -> dict:
         pr["cam_v"] = camera(pr["cam_v"], 1080, 1920)
     cues.sort(key=lambda c: c["t"])
     beats = [{**b, "t0": round(ot(b["t0"]), 3), "t1": round(ot(b["t1"]), 3)} for b in res["beats"]]
-    res.update(cues=cues, beats=beats, total=N / FPS, events=sorted((round(ot(t), 3), lab) for t, lab in res["events"]), mutes=mutes,
+    ev = [(round(ot(t), 3), lab) for t, lab in res["events"]]
+    ev += [(round((o["f0"] + (o["f1"] - o["f0"]) * 0.65) / FPS, 3), o["k"]) for o in ov if o["k"] in ("cut", "name", "card")]
+    ev += [(round((x["f0"] * 0.35 + x["f1"] * 0.65) / FPS, 3), "line") for x in fx if x["k"] == "say"]
+    res.update(cues=cues, beats=beats, total=N / FPS, events=sorted(ev), mutes=mutes,
                shots=[{k: (sorted(v) if isinstance(v, set) else v) for k, v in s.items()} for s in shots])
     return res

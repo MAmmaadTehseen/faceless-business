@@ -71,7 +71,7 @@
      "expr": "happy",
      "line": "Come to papa!",
      "dir": "close push dream",
-     "cut": "glory|Fresh from Grandpa's plate."
+     "cut": "glory:sausage|Fresh from Grandpa's plate."
     },
     {
      "verb": "walk_to",
