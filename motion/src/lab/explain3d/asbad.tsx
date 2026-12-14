@@ -140,8 +140,8 @@ export const Asbad: React.FC<ThingP> = ({ L, t, D, mode, vt, accent }) => {
     const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.026, 0.42, 12), std(accent, { roughness: 0.6 }));
     g.add(shadow(gut), stick);
     const grain = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), std("#f0b840", { roughness: 0.6 }), NGRAIN); grain.frustumCulled = false; grain.castShadow = true;
-    const flour = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 7, 5), std("#fff8ea", { roughness: 1, emissive: "#fff3da", emissiveIntensity: 0.25 }), NFLOUR); flour.frustumCulled = false;
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.585, 0.13, 14, 60), std("#fff6e4", { roughness: 1 })); ring.rotation.x = Math.PI / 2;
+    const flour = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 7, 5), std("#f1e6d0", { roughness: 1 }), NFLOUR); flour.frustumCulled = false;
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.585, 0.13, 14, 60), std("#e9dcc3", { roughness: 1 })); ring.rotation.x = Math.PI / 2;
     const wm = new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.62, depthWrite: false });
     const wind = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), wm, NWIND); wind.frustumCulled = false; wind.renderOrder = 4;
     const dm = new THREE.MeshBasicMaterial({ color: "#edd5ac", transparent: true, opacity: 0.16, depthWrite: false });
@@ -207,6 +207,6 @@ export const asbadCam = (t: number, D: number, mode: string, seed: number): CamO
   if (mode === "shaft") { const f = sm(0.12, 0.85, u); return at(v(0, mix(3.5, 0.6, f), 0), mix(5.6, 4.6, f), mix(0.12, 0.22, f), mix(0.28, 0.02, f)); }
   if (mode === "stone") return at(v(0, 0.42, 0), mix(3.9, 3.3, e), mix(0.5, 0.36, e), mix(-0.3, 0.2, e));
   if (mode === "shake") return at(v(-0.2, 0.8, 0.05), mix(2.6, 2.05, e), mix(0.24, 0.32, e), mix(0.5, 0.22, e));
-  if (mode === "flour") return at(v(0.1, 0.3, 0.25), mix(3.0, 3.7, e), mix(0.85, 0.98, e), mix(0.7, 0.35, e));
+  if (mode === "flour") return at(v(0.05, 0.34, 0.15), mix(2.75, 3.0, e), mix(0.5, 0.6, e), mix(0.5, 0.15, e));
   return at(v(mix(0.4, 0, e) * side, 2.9, 0), mix(14.5, 17.5, e), mix(0.12, 0.2, e), side * mix(0.5, 0.3, e));
 };

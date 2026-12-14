@@ -1,0 +1,378 @@
+{
+ "channel": "escapevelocity",
+ "topic": "Curiosity's sky crane landing on Mars, August 2012",
+ "title": "Why did NASA lower a Mars rover on ropes? 🪂 #space",
+ "description": "Curiosity was too big and heavy for airbags. On August 5, 2012, a robotic jetpack lowered it onto Mars with nylon ropes, then flew off and crashed safely away.\n\nSources:\n- NASA Jet Propulsion Laboratory (August 2024): https://www.jpl.nasa.gov/news/heres-how-curiositys-sky-crane-changed-the-way-nasa-explores-mars/",
+ "hashtags": [
+  "#shorts",
+  "#space",
+  "#mars",
+  "#nasa",
+  "#curiosity"
+ ],
+ "hook_title": "A Mars Rover on Ropes?",
+ "beats": [
+  {
+   "say": "Why lower a Mars rover on ropes?",
+   "visual": {
+    "type": "hook",
+    "icon": "tower",
+    "badge": "2012"
+   }
+  },
+  {
+   "say": "In 2012, NASA's Curiosity was too heavy for bouncing airbags.",
+   "visual": {
+    "type": "bignum",
+    "value": "2012",
+    "label": "Curiosity lands on Mars"
+   }
+  },
+  {
+   "say": "So a parachute slowed it, then a rocket jetpack took over.",
+   "visual": {
+    "type": "icon",
+    "icon": "tower",
+    "label": "Parachute, then jetpack"
+   }
+  },
+  {
+   "say": "The rockets stayed high, because their blast could dig a hole.",
+   "visual": {
+    "type": "verdict",
+    "stamp": "FACT",
+    "claim": "Thrusters could dig a hole"
+   }
+  },
+  {
+   "say": "Nylon ropes lowered Curiosity until its wheels touched the ground.",
+   "visual": {
+    "type": "icon",
+    "icon": "tower",
+    "label": "Lowered on nylon ropes",
+    "namecard": "Lowered on nylon ropes"
+   }
+  },
+  {
+   "say": "Then the ropes were cut, and the jetpack crashed safely away. Follow for more space.",
+   "visual": {
+    "type": "takeaway",
+    "text": "Lowered from a flying crane"
+   }
+  }
+ ],
+ "storyboard": [
+  {
+   "beat": 0,
+   "scene": "sc.hang",
+   "sfx": [
+    {
+     "file": "escapevelocity/foley_rocket_rumble",
+     "at": 0.02,
+     "db": -12,
+     "len": 2.6
+    }
+   ]
+  },
+  {
+   "beat": 1,
+   "scene": "sc.airbags",
+   "cut": "whip",
+   "label": "2012",
+   "cues": {
+    "year": "2012",
+    "heavy": "heavy",
+    "airbags": "airbags"
+   },
+   "sfx": [
+    {
+     "file": "howitworksdrawn/hit_pop",
+     "at": "2012",
+     "db": -11
+    },
+    {
+     "file": "hiddenpowers/hit_soft_thud",
+     "at": "heavy",
+     "db": -4
+    },
+    {
+     "file": "howitworksdrawn/hit_pop",
+     "at": "airbags",
+     "db": -4
+    }
+   ]
+  },
+  {
+   "beat": 2,
+   "scene": "sc.chute",
+   "cut": "whip",
+   "cues": {
+    "parachute": "parachute"
+   },
+   "sfx": [
+    {
+     "file": "whereitallbegan/transition_cloth_swish",
+     "at": "parachute",
+     "db": -4
+    },
+    {
+     "file": "hiddenpowers/transition_wind_gust",
+     "at": 0.05,
+     "db": -9,
+     "len": 2
+    }
+   ]
+  },
+  {
+   "beat": 2,
+   "scene": "sc.ignite",
+   "at": "rocket",
+   "sfx": [
+    {
+     "file": "escapevelocity/foley_rocket_rumble",
+     "at": 0.12,
+     "db": -6,
+     "len": 1.7
+    }
+   ]
+  },
+  {
+   "beat": 3,
+   "scene": "sc.high",
+   "sfx": [
+    {
+     "file": "escapevelocity/foley_rocket_rumble",
+     "at": 0.02,
+     "db": -14,
+     "len": 1.4
+    }
+   ]
+  },
+  {
+   "beat": 3,
+   "scene": "sc.pit",
+   "at": "because",
+   "cues": {
+    "hole": "hole"
+   },
+   "sfx": [
+    {
+     "file": "escapevelocity/hit_far_explosion",
+     "at": 0.1,
+     "db": -8,
+     "len": 2
+    }
+   ]
+  },
+  {
+   "beat": 4,
+   "scene": "sc.lower",
+   "cut": "whip",
+   "sfx": [
+    {
+     "file": "howitworksdrawn/transition_ratchet",
+     "at": 0.05,
+     "db": -9
+    },
+    {
+     "file": "escapevelocity/foley_rocket_rumble",
+     "at": 0.02,
+     "db": -15,
+     "len": 2
+    }
+   ]
+  },
+  {
+   "beat": 4,
+   "scene": "sc.touch",
+   "at": "wheels",
+   "sfx": [
+    {
+     "file": "hiddenpowers/hit_soft_thud",
+     "at": 0.28,
+     "db": -4
+    }
+   ]
+  },
+  {
+   "beat": 5,
+   "scene": "sc.cut",
+   "cut": "whip",
+   "cues": {
+    "cut": "cut"
+   },
+   "sfx": [
+    {
+     "file": "howitworksdrawn/hit_metal_clank",
+     "at": "cut",
+     "db": -7
+    },
+    {
+     "file": "escapevelocity/transition_flyby",
+     "at": "cut",
+     "db": -7
+    }
+   ]
+  },
+  {
+   "beat": 5,
+   "scene": "sc.crash",
+   "at": "crashed",
+   "sfx": [
+    {
+     "file": "escapevelocity/hit_far_explosion",
+     "at": 0.3,
+     "db": -6,
+     "len": 2
+    }
+   ]
+  },
+  {
+   "beat": 5,
+   "scene": "sc.drive",
+   "at": "Follow"
+  }
+ ],
+ "icons": {
+  "tower": {
+   "shapes": [
+    {
+     "t": "ellipse",
+     "cx": 100,
+     "cy": 188,
+     "rx": 55,
+     "ry": 7,
+     "fill": "#000000",
+     "opacity": 0.35
+    },
+    {
+     "t": "path",
+     "fill": "#FFD54F",
+     "d": "M 70 185 L 82 120 L 88 70 L 96 30 L 104 30 L 112 70 L 118 120 L 130 185 L 112 185 L 100 130 L 88 185 Z"
+    },
+    {
+     "t": "rect",
+     "x": 78,
+     "y": 118,
+     "w": 44,
+     "h": 7,
+     "rx": 3,
+     "fill": "#FFB300"
+    },
+    {
+     "t": "rect",
+     "x": 91,
+     "y": 62,
+     "w": 18,
+     "h": 5,
+     "rx": 2,
+     "fill": "#FFB300"
+    },
+    {
+     "t": "rect",
+     "x": 95,
+     "y": 24,
+     "w": 10,
+     "h": 10,
+     "rx": 2,
+     "fill": "#FFB300"
+    },
+    {
+     "t": "path",
+     "fill": "#FFB300",
+     "opacity": 0.55,
+     "d": "M 104 30 L 112 70 L 118 120 L 130 185 L 112 185 L 100 130 L 104 128 Z"
+    },
+    {
+     "t": "path",
+     "fill": "#FFF59D",
+     "opacity": 0.8,
+     "d": "M 96 30 L 90 70 L 93 72 L 97 34 Z"
+    },
+    {
+     "t": "path",
+     "fill": "none",
+     "stroke": "#4E342E",
+     "sw": 5,
+     "d": "M 70 185 L 82 120 L 88 70 L 96 30 L 96 26 L 92 26 L 92 22 L 100 14 L 108 22 L 108 26 L 104 26 L 104 30 L 112 70 L 118 120 L 130 185"
+    },
+    {
+     "t": "path",
+     "fill": "none",
+     "stroke": "#4E342E",
+     "sw": 4,
+     "d": "M 78 120 L 100 122 L 122 120 M 91 62 L 100 66 L 109 62 M 95 24 L 105 24"
+    },
+    {
+     "t": "path",
+     "fill": "none",
+     "stroke": "#4E342E",
+     "sw": 4,
+     "d": "M 88 185 C 90 160 97 150 100 150 C 103 150 110 160 112 185"
+    },
+    {
+     "t": "path",
+     "fill": "none",
+     "stroke": "#4E342E",
+     "sw": 4,
+     "d": "M 74 150 L 126 150"
+    },
+    {
+     "t": "rect",
+     "x": 93,
+     "y": 34,
+     "w": 14,
+     "h": 4,
+     "rx": 2,
+     "fill": "#FFF59C",
+     "anim": "pulse"
+    }
+   ]
+  }
+ },
+ "facts": [
+  {
+   "claim": "NASA's Curiosity rover landed on Mars on August 5, 2012, using a new technique, the sky crane maneuver.",
+   "source_name": "NASA Jet Propulsion Laboratory (August 2024)",
+   "source_url": "https://www.jpl.nasa.gov/news/heres-how-curiositys-sky-crane-changed-the-way-nasa-explores-mars/"
+  },
+  {
+   "claim": "Curiosity was too big and heavy to land as its predecessors had, encased in airbags that bounced across the Martian surface.",
+   "source_name": "NASA Jet Propulsion Laboratory (August 2024)",
+   "source_url": "https://www.jpl.nasa.gov/news/heres-how-curiositys-sky-crane-changed-the-way-nasa-explores-mars/"
+  },
+  {
+   "claim": "Curiosity descended through the Martian atmosphere on a parachute.",
+   "source_name": "NASA Jet Propulsion Laboratory (August 2024)",
+   "source_url": "https://www.jpl.nasa.gov/news/heres-how-curiositys-sky-crane-changed-the-way-nasa-explores-mars/"
+  },
+  {
+   "claim": "A robotic jetpack delivered Curiosity to its landing area and lowered it to the surface with nylon ropes, then cut the ropes and flew off to a controlled crash landing safely out of range of the rover.",
+   "source_name": "NASA Jet Propulsion Laboratory (August 2024)",
+   "source_url": "https://www.jpl.nasa.gov/news/heres-how-curiositys-sky-crane-changed-the-way-nasa-explores-mars/"
+  },
+  {
+   "claim": "The thrusters were put above the rover, as far from the ground as possible, because a lander's thrusters could dig a hole that a rover would not be able to drive out of.",
+   "source_name": "NASA Jet Propulsion Laboratory (August 2024)",
+   "source_url": "https://www.jpl.nasa.gov/news/heres-how-curiositys-sky-crane-changed-the-way-nasa-explores-mars/"
+  },
+  {
+   "claim": "With the thrusters above the rover, its wheels touched down directly on the surface.",
+   "source_name": "NASA Jet Propulsion Laboratory (August 2024)",
+   "source_url": "https://www.jpl.nasa.gov/news/heres-how-curiositys-sky-crane-changed-the-way-nasa-explores-mars/"
+  }
+ ],
+ "accent2": "#FFB347",
+ "end_question": "Where should we land next?",
+ "channel_name": "Escape Velocity",
+ "quran": null,
+ "format": "any",
+ "id": "escapevelocity-b",
+ "sources": [
+  {
+   "name": "NASA Jet Propulsion Laboratory (August 2024)",
+   "url": "https://www.jpl.nasa.gov/news/heres-how-curiositys-sky-crane-changed-the-way-nasa-explores-mars/",
+   "publisher": "NASA JPL"
+  }
+ ]
+}
