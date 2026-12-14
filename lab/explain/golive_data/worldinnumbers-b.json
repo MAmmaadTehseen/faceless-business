@@ -2,7 +2,7 @@
  "channel": "worldinnumbers",
  "topic": "The weight of a typical cumulus cloud, compared with elephants",
  "title": "How heavy is one fluffy cloud? ☁️ #worldfacts",
- "description": "A typical cumulus cloud, about one kilometre across, holds roughly 500,000 kilograms of water. That is 500 tonnes, about the weight of 100 African bush elephants at 11,000 pounds (about 5 tonnes) each. Bigger and darker clouds differ.\n\nSources:\n- EarthDate (September 2023): https://www.earthdate.org/episodes/puffy-clouds-weigh-in\n- Live Science (December 2022): https://livescience.com/how-much-does-a-cloud-weigh",
+ "description": "A typical cumulus cloud, about one kilometre across, holds roughly 500,000 kilograms of water. That is 500 tonnes, about as heavy as 100 African bush elephants at an average of 11,000 pounds each. Bigger and darker clouds differ.\n\nSources:\n- EarthDate (September 2023): https://www.earthdate.org/episodes/puffy-clouds-weigh-in\n- Live Science (December 2022): https://livescience.com/how-much-does-a-cloud-weigh",
  "hashtags": [
   "#shorts",
   "#worldfacts",
@@ -25,7 +25,7 @@
    "visual": {
     "type": "bignum",
     "value": "500,000",
-    "label": "kg, a typical cumulus (2023)"
+    "label": "kg in one cloud, 2023"
    }
   },
   {
@@ -33,7 +33,7 @@
    "visual": {
     "type": "bignum",
     "value": "100",
-    "label": "elephants, about 5 tonnes each (2023)"
+    "label": "elephants, 2023"
    }
   },
   {
@@ -49,7 +49,7 @@
    "visual": {
     "type": "bignum",
     "value": "0.5 g",
-    "label": "of water per cubic metre (2022)"
+    "label": "per cubic metre, 2022"
    }
   },
   {
@@ -360,17 +360,17 @@
    "source_url": "https://www.earthdate.org/episodes/puffy-clouds-weigh-in"
   },
   {
-   "claim": "As of 2023, that is about 100 elephants at 11,000 pounds average each (African bush elephants).",
+   "claim": "A typical cumulus cloud is as heavy as about 100 elephants at 11,000 pounds average each (African bush elephants).",
    "source_name": "EarthDate (September 2023)",
    "source_url": "https://www.earthdate.org/episodes/puffy-clouds-weigh-in"
   },
   {
-   "claim": "In 2022, Live Science reported that the density of water droplets in a cumulus cloud is around 1/2 gram per cubic meter, which gives around 499 metric tons of water.",
+   "claim": "The density of water droplets in an average cumulus cloud is around 1/2 gram per cubic meter, which gives about 500 tonnes (499 metric tons) of water.",
    "source_name": "Live Science (December 2022)",
    "source_url": "https://livescience.com/how-much-does-a-cloud-weigh"
   },
   {
-   "claim": "As of 2023, cloud water droplets are described as so small that warm updrafts easily overcome the pull of gravity, keeping them aloft.",
+   "claim": "Cloud water droplets are so small that warm updrafts easily overcome the pull of gravity, keeping them aloft.",
    "source_name": "EarthDate (September 2023)",
    "source_url": "https://www.earthdate.org/episodes/puffy-clouds-weigh-in"
   }

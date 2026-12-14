@@ -92,7 +92,7 @@ const Count: Scene = ({ f, n, cue }) => {
       <Line d={`M 250 1190 l ${-70 * A(f, 4, 12)} ${40 * A(f, 4, 12)} l ${-40 * A(f, 8, 12)} ${-14 * A(f, 8, 12)} M 830 1190 l ${70 * A(f, 4, 12)} ${46 * A(f, 4, 12)} l ${60 * A(f, 8, 12)} ${-18 * A(f, 8, 12)}`} w={10} />
       <Cloud x={540} y={850 + 10 * w} f={f} s={1.0} sq={0.1 * out(f, 0, at) + 0.1 * w} />
       <Box x={190} y={846 + 10 * w} w={700} h={46} r={18} c="#AEB6C4" k={11} /><P d="M 240 892 L 840 892 L 890 1180 L 190 1180 Z" c="#FFB347" w={12} />
-      <Box x={236} y={946} w={608} h={170} r={22} c="#1C2A22" k={11} /><text x={540} y={1066} textAnchor="middle" fontSize={108} fontWeight={800} fontFamily={FONT} fill={done ? "#FFE27A" : "#7CF29A"}>{`${v.toLocaleString("en-US")} kg`}</text>
+      <Box x={236} y={946} w={608} h={170} r={22} c="#1C2A22" k={11} /><text x={540} y={1062} textAnchor="middle" fontSize={92} fontWeight={800} fontFamily={FONT} fill={done ? "#FFE27A" : "#7CF29A"}>{`${v.toLocaleString("en-US")} kg`}</text>
       <Bang f={f} at={at} x={200} y={930} r={120} /><Bang f={f} at={at + 2} x={880} y={930} r={120} />
     </Cam>
   );
@@ -113,7 +113,7 @@ const Seesaw: Scene = ({ f, n }) => {
 };
 /** 5 one hundred elephants drop in on a balance until it is level with the cloud. */
 const Herd: Scene = ({ f, n, label }) => {
-  const m = Math.round(100 * A(f, 0, Math.min(26, n * 0.55))), lvl = out(f, 2, Math.min(28, n * 0.6)), t = L(15, 0, lvl) + 2 * Math.sin(f * 0.2), a = (t * Math.PI) / 180, lx = 540 - 330 * Math.cos(a), ly = 470 - 330 * Math.sin(a), rx = 540 + 330 * Math.cos(a), ry = 470 + 330 * Math.sin(a);
+  const m = Math.round(100 * A(f, 0, Math.min(26, n * 0.55))), lvl = out(f, 2, Math.min(28, n * 0.6)), t = L(15, 0, lvl) + 2 * Math.sin(f * 0.2), a = (t * Math.PI) / 180, lx = 540 - 296 * Math.cos(a), ly = 470 - 296 * Math.sin(a), rx = 540 + 296 * Math.cos(a), ry = 470 + 296 * Math.sin(a);
   // the cloud hangs on the right and starts low, the elephants go in on the left
   return (
     <Cam x={540} y={820} z={L(1.0, 1.05, io(f, 0, n))} sy={830}>
