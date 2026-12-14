@@ -49,7 +49,7 @@ jobs:
       # free steps get more tries (owner: retry $0 steps until they pass); a held 3D run never becomes a classic Short
       LAB_3D_TRIES: "4"
       LAB_3D_SCRIPT_TRIES: "4"
-      LAB_REPAIRS: "3"
+      LAB_REPAIRS: "1"
       LAB_3D_ONLY: ${{ matrix.hold == true && '1' || '' }}
       # hold-mode routes (scripts/lab_hold.py ROUTES["explain"], MAX_TOKENS, RETRIES)
       LAB_HOLD: "1"

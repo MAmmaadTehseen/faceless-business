@@ -85,14 +85,14 @@ const Grow: Scene = ({ f, n, label, cue }) => {
 };
 /** 3 an industrial scale counts up under the cloud and cracks the ground. */
 const Count: Scene = ({ f, n, cue }) => {
-  const at = Math.max(10, Math.min(cue("kilo", 0.6), n - 16)), v = Math.round(500000 * out(f, 1, at) / 1000) * 1000, done = f >= at + 1, w = ring(f, at, 18);
+  const at = Math.max(10, Math.min(cue("kilo", 0.6) - 8, n - 20)), done = f >= at + 1, w = ring(f, at, 18);
   return (
     <Cam x={540} y={860} z={L(1.0, 1.1, io(f, 0, n))} sy={830} shake={3 + 10 * w} f={f}>
       <Back id="clC" a="#3B2F6B" b="#8E6BC4" /><Rays x={540} y={800} c="#FFFFFF" f={f} o={0.1} /><rect x={-1200} y={1180} width={3600} height={1600} fill="#4C3B78" /><Line d="M -1200 1180 L 2400 1180" w={9} />
       <Line d={`M 250 1190 l ${-70 * A(f, 4, 12)} ${40 * A(f, 4, 12)} l ${-40 * A(f, 8, 12)} ${-14 * A(f, 8, 12)} M 830 1190 l ${70 * A(f, 4, 12)} ${46 * A(f, 4, 12)} l ${60 * A(f, 8, 12)} ${-18 * A(f, 8, 12)}`} w={10} />
       <Cloud x={540} y={850 + 10 * w} f={f} s={1.0} sq={0.1 * out(f, 0, at) + 0.1 * w} />
       <Box x={190} y={846 + 10 * w} w={700} h={46} r={18} c="#AEB6C4" k={11} /><P d="M 240 892 L 840 892 L 890 1180 L 190 1180 Z" c="#FFB347" w={12} />
-      <Box x={236} y={946} w={608} h={170} r={22} c="#1C2A22" k={11} /><text x={540} y={1062} textAnchor="middle" fontSize={92} fontWeight={800} fontFamily={FONT} fill={done ? "#FFE27A" : "#7CF29A"}>{`${v.toLocaleString("en-US")} kg`}</text>
+      <Box x={236} y={946} w={608} h={170} r={22} c="#1C2A22" k={11} /><text x={540} y={1062} textAnchor="middle" fontSize={92} fontWeight={800} fontFamily={FONT} fill={done ? "#FFE27A" : "#7CF29A"}>{done ? "500,000 kg" : ".".repeat(1 + (Math.floor(f / 4) % 3))}</text>
       <Bang f={f} at={at} x={200} y={930} r={120} /><Bang f={f} at={at + 2} x={880} y={930} r={120} />
     </Cam>
   );
@@ -124,7 +124,7 @@ const Herd: Scene = ({ f, n, label }) => {
       {Array.from({ length: m }, (_, i) => { const r = Math.floor(i / 10), k = i % 10, y0 = ly + 512 - r * 36, d = out(f, (i / 100) * Math.min(26, n * 0.55), 5); return <Elephant key={i} x={lx - 170 + k * 36 + (r % 2 ? 7 : 0)} y={y0 - 160 * (1 - d)} s={0.115} c={["#9AA7BD", "#8796AF", "#AAB5C8"][(i * 7) % 3]} />; })}
       <Box x={lx - 205} y={ly + 512} w={410} h={34} r={17} c="#E9EDF3" k={10} />
       <Cloud x={rx} y={ry + 514} s={0.56} f={f} /><Box x={rx - 195} y={ry + 512} w={390} h={34} r={17} c="#E9EDF3" k={10} />
-      {label ? <g transform={`translate(${lx} ${ly + 640}) scale(${back(f, 3, 9) * (1 + 0.08 * ring(f, Math.min(26, n * 0.55), 14))})`}><Word t={String(m)} x={0} y={30} s={120} c="#FFE27A" /></g> : null}
+      {label && m === 100 ? <g transform={`translate(${lx} ${ly + 640}) scale(${back(f, Math.min(26, n * 0.55), 8) * (1 + 0.08 * ring(f, Math.min(26, n * 0.55), 14))})`}><Word t={label} x={0} y={30} s={120} c="#FFE27A" /></g> : null}
     </Cam>
   );
 };
