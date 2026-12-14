@@ -211,8 +211,7 @@ const Wanted: React.FC<SP> = ({ t, ink, D, star }) => {
         <rect x={-205} y={-296} width={410} height={420} fill="#E2C486" {...S("#5A3418", 9)} />
         <g clipPath="url(#wp)"><Actor star={star} x={animal(star) ? -40 : 0} y={animal(star) ? 112 : 340} H={animal(star) ? 340 : 600} pose="idle" expr="suspicious" t={0} ink={ink} /></g>
         <text y={205} textAnchor="middle" fontFamily={FONT} fontWeight={800} fontSize={Math.min(84, 520 / Math.max(4, (star?.name ?? "").length) * 1.3)} fill="#5A3418">{(star?.name ?? "").toUpperCase()}</text>
-        <text y={290} textAnchor="middle" fontFamily={FONT} fontWeight={800} fontSize={50} fill="#A33222">REWARD</text>
-        <text y={378} textAnchor="middle" fontFamily={FONT} fontWeight={800} fontSize={76} fill="#A33222">1 BISCUIT</text>
+        <text y={345} textAnchor="middle" fontFamily={FONT} fontWeight={800} fontSize={92} fill="#A33222">REWARD</text>
         <circle cy={-412} r={15} fill="#C9D3DB" {...S(ink, 6)} />
       </g>
     </g>

@@ -142,12 +142,15 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { series: leomia, episode: hose }
-          - { series: leomia, episode: auto }   # auto*: the writers' room invents the premise
-          - { series: leomia, episode: auto2 }
-          - { series: pets, episode: hose }
-          - { series: pets, episode: auto }
-          - { series: pets, episode: auto2 }
+          - { series: pets, episode: guard }
+          - { series: pets, episode: goodhuman }
+          - { series: pets, episode: whodunit }
+          - { series: pets, episode: distract }
+          - { series: leomia, episode: cursedball }
+          - { series: leomia, episode: freecone }
+          - { series: leomia, episode: dadslick }
+          - { series: leomia, episode: bucketdog }
+          - { series: leomia, episode: auto }
           - { series: pets, episode: vacuum, fixture: pets_vacuum }   # calibration: the judge on an owner-approved episode
     env:
       PYTHON_DOTENV_DISABLED: "1"
@@ -223,8 +226,9 @@ jobs:
         with:
           name: toon-${{ matrix.series }}-${{ matrix.episode }}-${{ github.run_id }}
           path: |
-            lab/out/toon-tg-*/final*.mp4
-            lab/out/toon-tg-*/short*.mp4
+            lab/out/toon-tg-*/final.mp4
+            lab/out/toon-tg-*/short.mp4
+            lab/out/toon-tg-*/voices/*.wav
             lab/out/toon-tg-*/sheet*.jpg
             lab/out/toon-tg-*/first_second*.png
             lab/out/toon-tg-*/*.json

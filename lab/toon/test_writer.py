@@ -102,6 +102,19 @@ def test_bucket_soaks():
     assert not any(x["k"] == "stars" for x in sim.fx)
 
 
+def test_plot_bank():
+    for s in writer.APPROVED:
+        S = engine.load_series(s)
+        bank = [e for e in S["episodes"] if "WANT:" in e["seed"]]
+        assert len(bank) >= 10 and len({e["id"] for e in bank}) == len(bank)
+        for e in bank:
+            assert e["set"] in S["sets"] and e["weather"] in S["weathers"] and "BUTTON" in e["seed"], e["id"]
+        used = [{"episode": e["id"], "title": "t", "gags": []} for e in bank[1:]]
+        assert writer.next_plot(S, used, "x")["id"] == bank[0]["id"]
+        assert writer.next_plot(S, used + [{"episode": bank[0]["id"]}], "x") is None
+        assert "finished plot" in writer.script_prompt(S, bank[0], [], writer.ANGLES[0])
+
+
 def test_viewer_transcript():
     t = writer.seen(EPS[V], engine.load_series("pets"))
     assert "My sofa" in t and "zoe switches" in t and "{" not in t, t

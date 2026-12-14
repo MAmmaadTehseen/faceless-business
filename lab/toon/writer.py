@@ -25,6 +25,7 @@ EXAMPLE = {"leomia": "pets_vacuum", "pets": "leomia_beanie"}   # always from the
 GAG_VERBS = {"jump", "slip", "grab", "throw", "place", "eat", "wear", "chase", "hide", "prop_break", "toggle"}   # what a viewer can SEE happen
 MIN_GAGS = 4             # approved episodes: 4-8
 MAX_GAP = 3.4            # longest stretch (s) in which nothing new happens; approved episodes: 2.9 at most
+SLACK = 0.4              # quicken() works from MAX_GAP on; only a gap beyond this too sends the sheet back to the writer
 MIN_RATE = 8.0           # new things (cut, line, card, effect) per 10 s; approved: 10-12
 LENGTH = (30.0, 57.0)    # s of the finished Short
 LINES = (8, 16)
@@ -136,7 +137,7 @@ def pace_errors(res: dict) -> list[str]:
         e.append(f"the finished film runs {q['seconds']} s; it must be {LENGTH[0]:.0f}-{LENGTH[1]:.0f} s ({'cut actions' if q['seconds'] > LENGTH[1] else 'add a joke'})")
     if q["per_10s"] < MIN_RATE:
         e.append(f"too slow: {q['per_10s']} new things per 10 s, needs {MIN_RATE:.0f} (more lines and directed shots, fewer walks)")
-    for g, t in q["slow"]:
+    for g, t in [x for x in q["slow"] if x[0] > MAX_GAP + SLACK]:
         i = next((i for i, b in enumerate(res["beats"]) if b["t0"] <= t + 0.05 <= b["t1"] + 0.05), len(res["beats"]) - 1)
         e.append(f"slow stretch: nothing new for {g} s in beat {i + 1} ({res['beats'][i]['what']!r}); cut a walk there, or put a line, "
                  "a \"dir\" or a \"word\" on one of its actions")
@@ -204,7 +205,7 @@ def quicken(ep: dict, res: dict) -> bool:
     for g, t in pace(res)["slow"]:
         i = next((i for i, b in enumerate(res["beats"]) if b["t0"] <= t + 0.05 <= b["t1"] + 0.05), None)
         for a in (ep["beats"][i]["actions"] if i is not None and g < MAX_GAP + 1.2 else []):
-            if not a.get("dir") and a.get("actor") and a.get("verb") != "pause":
+            if a.get("dir", "follow") == "follow" and a.get("actor") and a.get("verb") not in ("pause", "sfx"):
                 a["dir"] = "medium speed" if a.get("gait") == "run" or a["verb"] == "chase" else "medium push"
                 changed = True
                 break
@@ -314,10 +315,10 @@ def premise(cli, S: dict, used: list[dict], salt: str = "") -> dict:
         return e or ([] if int(o["best"]) < len(o["premises"]) else ["best must be the index (from 0) of a premise"])
     o = cli.json_step("toon_premise", (
         f"You are the head writer of '{S['name']}'. {S['logline']}\nTONE: {S['tone']}\n\nCHARACTERS:\n{voices_text(S)}\n\n{toys_text(S)}\n\n"
-        f"ALREADY MADE (do not come near these):\n{done}\n\nInvent 5 new episode premises for a 45-second cartoon. Each: one petty, instantly "
+        f"ALREADY MADE (do not come near these):\n{done}\n\nHOW A GOOD PLOT OF THIS SHOW IS WRITTEN (the form, never the ideas):\n{plots_text(S)}\n\nInvent 5 new episode premises for a 45-second cartoon. Each: one petty, instantly "
         "recognisable situation from family or pet life, who wants what and who is in the way, why THIS pair of characters makes it funny, and "
         f"a turn at the end. At most 80 words each. The object at the centre of all five: {star} ({S['props'][star]['what']}). It is the thing everybody wants or fears; tell the story as three physical things that "
-        "HAPPEN with it (snatched, thrown, eaten, worn, switched on, broken...), each caused by the one before. At most 2 props and 4 characters. Then name the best one (index from 0): the one a "
+        "HAPPEN with it (snatched, thrown, eaten, worn, switched on, broken...), each caused by the one before. At most 2 props and 4 characters. Write each exactly in the form above: WANT, numbered steps, TURN, BUTTON. Then name the best one (index from 0): the one a "
         "stranger would retell to a friend."), PREMISE_SCHEMA, max_tokens=3000, check=ok)
     p = o["premises"][int(o["best"])]
     return {"id": p["id"], "seed": p["premise"], "set": p["set"], "weather": p["weather"]}
@@ -332,7 +333,9 @@ def script_prompt(S: dict, seed: dict, used: list[dict], angle: str) -> str:
             f"{toys_text(S)}\n\n{STYLE}\n\nB-ROLL CUTAWAYS the animators can draw (use 1-2, as a joke, never as decoration):\n{scenes_text(S)}\n\n"
             f"HOW AN APPROVED EPISODE OF OUR OTHER SHOW SOUNDS (for rhythm and density; never reuse its jokes):\n{model_script(S)}\n\n"
             f"ALREADY USED (titles, gags, lines; never repeat):\n{used_text(S, used)}\n\n"
-            f"PREMISE: {seed['seed']}\nPLACE: {seed['set']}\nCOMIC ANGLE FOR THIS VERSION: {angle}. Follow the angle even if you must bend the premise.\n\n"
+            f"PREMISE: {seed['seed']}\nPLACE: {seed['set']}\nCOMIC ANGLE FOR THIS VERSION: {angle}. "
+            + ("The premise is a finished plot: keep its steps, their order, the turn and the idea of the last line exactly; add no other events. The angle only "
+               "colours how the characters talk.\n\n" if "BUTTON" in seed["seed"] else "Follow the angle even if you must bend the premise.\n\n") +
             "Write the episode as a script of 18-30 short entries, in order. Each entry is one of:\n"
             "  ACTION: what a character physically does (only what characters can do, only listed props)\n"
             "  NAME (feeling): \"spoken line\" (at most 8 words)\n  NAME CARD: character | one dry line (at most 6 words)\n"
@@ -408,6 +411,18 @@ never more than {MAX_GAP} s without a cut, a line or an effect. Walks and runs a
 DOCTOR_SCHEMA = {"type": "object", "required": ["story", "clear", "funny", "problems"], "properties": {
     "story": {"type": "string"}, "clear": {"type": "number", "minimum": 1, "maximum": 10}, "funny": {"type": "number", "minimum": 1, "maximum": 10},
     "problems": {"type": "array", "items": {"type": "string"}}}}
+
+
+def next_plot(S: dict, used: list[dict], salt: str = "") -> dict | None:
+    """a plot from the series' bank (hand-written, "WANT:" in the text) that was not used yet"""
+    done = {u.get("episode") for u in used}
+    left = [e for e in S["episodes"] if "WANT:" in e["seed"] and e["id"] not in done]
+    return left[zlib.crc32(salt.encode()) % len(left)] if left else None
+
+
+def plots_text(S: dict) -> str:
+    other = [e["seed"] for e in S["episodes"] if "WANT:" in e["seed"]][:3]
+    return "\n".join(f"- {t}" for t in other)
 
 
 def doctor(cli, S: dict, ep: dict) -> dict:

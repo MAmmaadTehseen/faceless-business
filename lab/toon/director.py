@@ -25,7 +25,7 @@ NARRATOR = "narrator"
 SCENES: dict[str, dict] = {
     "glory": {"sub": ("prop",), "use": "glory:<prop>", "what": "any prop filmed like a luxury advert, on a pedestal with sparkles"},
     "mind": {"sub": ("actor", "prop"), "use": "mind:<character>:<prop>", "what": "inside a character's thoughts: nothing but that prop, dozens of them"},
-    "wanted": {"sub": ("actor",), "use": "wanted:<character>", "what": "an old WANTED poster of the character, with a ridiculous reward"},
+    "wanted": {"sub": ("actor",), "use": "wanted:<character>", "what": "an old WANTED poster of the character (the caption names the crime or a ridiculous reward)"},
     "hero": {"sub": ("actor",), "use": "hero:<character>", "what": "the character as they see themselves: a superhero poster with a cape on a rooftop"},
     "news": {"sub": ("actor",), "use": "news:<character>", "what": "a BREAKING NEWS broadcast about the character, filmed as if it were a national emergency"},
     "monster": {"series": "pets", "use": "monster", "what": "the vacuum cleaner as a giant monster with teeth (only if the vacuum is in the story)"},

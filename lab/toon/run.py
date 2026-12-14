@@ -352,6 +352,7 @@ def build_and_judge(cli: Client, S: dict, ep: dict, out: Path, res: dict, tag: s
     res.setdefault("render_seconds", 0)
     res["render_seconds"] += info.get("render_seconds_short", 0)
     shutil.copyfile(out / "sheet_judge.jpg", out / f"sheet_{tag}.jpg")
+    shutil.copyfile(out / "cues.json", out / f"cues_{tag}.json")
     return j, info["checks"]
 
 
@@ -363,7 +364,7 @@ def run(a, res: dict) -> dict:
     out = LAB / "out" / f"toon-{a.id}"
     cli = Client(out, max_usd=a.max_usd)
     if a.episode.startswith("auto") and not seed:   # nobody supplied an idea: the room invents one
-        seed = writer.premise(cli, S, load_used(a.series), a.id)
+        seed = (writer.next_plot(S, load_used(a.series), a.id) if S.get("directed") else None) or writer.premise(cli, S, load_used(a.series), a.id)
     if not seed:
         raise SystemExit(f"unknown episode {a.episode}; known: {[e['id'] for e in S['episodes']]}")
     used = load_used(a.series)
@@ -380,14 +381,18 @@ def run(a, res: dict) -> dict:
     j, checks = build_and_judge(cli, S, ep, out, res, "first")
     res["pass"] = passes(j, checks["_all_ok"])
     if not res["pass"]:
-        ep2 = repair_story(cli, S, seed, used, ep, j, checks, res)
+        try:
+            ep2 = repair_story(cli, S, seed, used, ep, j, checks, res)
+        except StepFailed as e:   # no valid rewrite: the first version and its verdict stand
+            res.update(judge=j, episode_json=ep, repair_error=str(e)[:300])
+            return res
         res["repaired"] = True
         res["title"] = ep2["title"]
         j2, checks2 = build_and_judge(cli, S, ep2, out, res, "repair")
         res["pass"] = passes(j2, checks2["_all_ok"])
         if S.get("directed") and not res["pass"] and (j["score"], j["funny"]) > (j2["score"], j2["funny"]):   # the rewrite was worse: keep the first
             res["title"], res["kept"] = ep["title"], "first"
-            for a_, b_ in (("final_first.mp4", "final.mp4"), ("short_first.mp4", "short.mp4"), ("sheet_first.jpg", "sheet_judge.jpg")):
+            for a_, b_ in (("final_first.mp4", "final.mp4"), ("short_first.mp4", "short.mp4"), ("sheet_first.jpg", "sheet_judge.jpg"), ("cues_first.json", "cues.json")):
                 if (out / a_).exists():
                     shutil.copyfile(out / a_, out / b_)
         else:
@@ -425,7 +430,7 @@ def main():
     if res.get("pass") and not a.fixture:   # remember the gags so the series never repeats them (YouTube repetitive-content rule)
         ep = res["episode_json"]
         used = load_used(a.series)
-        used.append({"id": a.id, "title": ep["title"], "gags": ep.get("gags", []), "signature": engine.signature(ep)})
+        used.append({"id": a.id, "episode": res.get("episode"), "title": ep["title"], "gags": ep.get("gags", []), "signature": engine.signature(ep)})
         used_path(a.series).write_text(json.dumps(used, indent=1, ensure_ascii=False))
     (out / "result.json").write_text(json.dumps(res, indent=1, ensure_ascii=False))
     print(json.dumps({k: v for k, v in res.items() if k not in ("trace", "episode_json", "calls")}, indent=1, ensure_ascii=False))

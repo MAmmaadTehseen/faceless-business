@@ -129,7 +129,7 @@ def sheet_step(out: Path, beats: list[dict], frames: int, events: list | None = 
     return ks
 
 
-def checks_step(out: Path, res: dict, st: dict) -> dict:
+def checks_step(out: Path, res: dict, st: dict, S: dict | None = None) -> dict:
     """automatic gates (format, length, loudness, motion, no frozen stretch)"""
     import numpy as np
     from PIL import Image
@@ -147,7 +147,11 @@ def checks_step(out: Path, res: dict, st: dict) -> dict:
     if vid == "short.mp4":   # landscape series: the episode itself must be 1920x1080
         lw = json.loads(sh(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "json", out / "final.mp4"]))["streams"][0]
         put("episode_1920x1080", lw["width"] == 1920 and lw["height"] == 1080, f"{lw['width']}x{lw['height']}")
-    put("length_20_40s", 20 <= dur <= 41, round(dur, 2))
+    if S and S.get("directed"):   # the talking format the owner approved on 2026-12-14 (42-46 s; writer.LENGTH)
+        import writer
+        put("length_30_57s", writer.LENGTH[0] - 0.5 <= dur <= writer.LENGTH[1] + 0.5, round(dur, 2))
+    else:
+        put("length_20_40s", 20 <= dur <= 41, round(dur, 2))
     put("has_audio", any(s["codec_type"] == "audio" for s in pr["streams"]), True)
     put("loudness_-14", abs(st["lufs"] + 14) <= 1.5, st["lufs"])
     put("true_peak", st["true_peak"] <= -1.0, st["true_peak"])
@@ -158,7 +162,8 @@ def checks_step(out: Path, res: dict, st: dict) -> dict:
     prev = None
     for f in range(0, p["frames"], 3):
         sig = tuple(round(p["A"][a][k][f], 0) for a in p["A"] for k in ("x", "y", "pose", "expr")) + \
-            tuple(round(p["cam"][k][f], 1) for k in ("x", "y", "z"))
+            tuple(round(p["cam"][k][f], 1) for k in ("x", "y", "z")) + \
+            tuple((o["k"], (f - o["f0"]) // 12) for o in p.get("ov", []) if o["f0"] <= f < o["f1"] and o["k"] in ("cut", "card", "name"))   # drawn scenes move by themselves
         still = still + 3 if sig == prev else 0
         worst = max(worst, still)
         prev = sig
@@ -199,7 +204,7 @@ def build(series_key: str, ep: dict, out: Path, steps: str = "all", concurrency:
         ks = sheet_step(out, res["beats"], res["props"]["frames"], res.get("events"), vid)
         info["keyframes"] = ks
         st = info.get("audio") or json.loads((out / "audio_stats.json").read_text())
-        info["checks"] = checks_step(out, res, st)
+        info["checks"] = checks_step(out, res, st, S)
     info["build_seconds"] = round(time.time() - t0, 1)
     (out / "build.json").write_text(json.dumps(info, indent=1, default=str))
     return info

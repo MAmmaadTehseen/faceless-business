@@ -560,8 +560,9 @@ class Sim:
                 self.err(f"beat {bi + 1}", f"too long ({end - b0:.1f} s); keep each beat under 9 s")
         total = self.t + END_HOLD
         spoken = any(f["k"] == "say" for f in self.fx)   # lines take time: a spoken episode may run to 57 s (a Short stays under 60)
-        if not MIN_S <= total <= MAX_S + ((17 if spoken else 5) if W > H else 0):   # the 16:9 episode may run to 45 s
-            self.errs.append(f"episode runs {total:.1f} s; it must be {MIN_S:.0f}-{MAX_S:.0f} s "
+        top = 70 if self.S.get("directed") else MAX_S + ((17 if spoken else 5) if W > H else 0)   # directed: writer.pace_errors measures the finished film
+        if not MIN_S <= total <= top:   # the 16:9 episode may run to 45 s
+            self.errs.append(f"episode runs {total:.1f} s; it must be {MIN_S:.0f}-{top if self.S.get('directed') else MAX_S:.0f} s "
                              "(use dur on react/pause beats or add/remove actions)")
         if beats and isinstance(beats[-1], dict):
             last = [a for a in beats[-1].get("actions", []) if isinstance(a, dict)]
