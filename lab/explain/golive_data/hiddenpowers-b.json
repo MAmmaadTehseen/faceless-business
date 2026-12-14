@@ -1,0 +1,411 @@
+{
+ "channel": "hiddenpowers",
+ "topic": "Bombardier beetles that toads swallow and throw back up alive (2018 lab study)",
+ "title": "What happens when a toad swallows this beetle? 🐸 #animalfacts",
+ "description": "Bombardier beetles mix two chemicals into a boiling spray. In a 2018 lab study with two Japanese toad species, 43 percent of toads threw the beetle back up, alive.\n\nSources:\n- MIT News: https://news.mit.edu/2015/how-bombardier-beetles-produce-defensive-spray-0430\n- Smithsonian Magazine: https://www.smithsonianmag.com/smart-news/how-exploding-beetles-cause-japanese-toads-vomit-180968095/\n- National Geographic: https://www.nationalgeographic.com/animals/article/beetle-survives-toad-vomit-animals",
+ "hashtags": [
+  "#shorts",
+  "#animals",
+  "#animalfacts",
+  "#beetle",
+  "#nature"
+ ],
+ "hook_title": "A Toad Swallows This Beetle",
+ "beats": [
+  {
+   "say": "What happens when a toad swallows this beetle?",
+   "visual": {
+    "type": "hook",
+    "icon": "bee",
+    "badge": "43%"
+   }
+  },
+  {
+   "say": "The bombardier beetle mixes two chemicals inside its body.",
+   "visual": {
+    "type": "icon",
+    "icon": "bee",
+    "label": "Two chemicals, one chamber"
+   }
+  },
+  {
+   "say": "Out comes a boiling spray, even inside the toad's belly.",
+   "visual": {
+    "type": "verdict",
+    "stamp": "FACT",
+    "claim": "It sprays inside the toad"
+   }
+  },
+  {
+   "say": "In a 2018 study of two Japanese toad species, 43 percent threw the beetle back up.",
+   "visual": {
+    "type": "bignum",
+    "value": "43%",
+    "label": "of toads threw it up"
+   }
+  },
+  {
+   "say": "Every one of those beetles came out alive.",
+   "visual": {
+    "type": "icon",
+    "icon": "bee",
+    "label": "All alive",
+    "namecard": "All alive"
+   }
+  },
+  {
+   "say": "Nearly all beetles without spray stayed lunch. Follow for more powers.",
+   "visual": {
+    "type": "takeaway",
+    "text": "The lunch that fights back"
+   }
+  }
+ ],
+ "storyboard": [
+  {
+   "beat": 0,
+   "scene": "be.gulp",
+   "cues": {
+    "swallows": "swallows"
+   },
+   "sfx": [
+    {
+     "file": "hiddenpowers/foley_frog",
+     "at": 0.03,
+     "db": -9,
+     "len": 1.4
+    },
+    {
+     "file": "hiddenpowers/hit_water_plop",
+     "at": "swallows",
+     "db": -6
+    }
+   ]
+  },
+  {
+   "beat": 1,
+   "scene": "be.hero",
+   "cut": "whip"
+  },
+  {
+   "beat": 1,
+   "scene": "be.mix",
+   "at": "mixes",
+   "cues": {
+    "chemicals": "chemicals"
+   },
+   "sfx": [
+    {
+     "file": "howitworksdrawn/foley_faucet",
+     "at": 0.02,
+     "db": -12,
+     "len": 2
+    },
+    {
+     "file": "howitworksdrawn/hit_pop",
+     "at": "chemicals",
+     "db": -9
+    }
+   ]
+  },
+  {
+   "beat": 2,
+   "scene": "be.spray",
+   "cut": "whip",
+   "sfx": [
+    {
+     "file": "hiddenpowers/transition_wind_gust",
+     "at": 0.05,
+     "db": -6,
+     "len": 1.6
+    }
+   ]
+  },
+  {
+   "beat": 2,
+   "scene": "be.belly",
+   "at": "even",
+   "sfx": [
+    {
+     "file": "hiddenpowers/hit_soft_thud",
+     "at": 0.1,
+     "db": -6
+    },
+    {
+     "file": "hiddenpowers/hit_soft_thud",
+     "at": 0.5,
+     "db": -8
+    }
+   ]
+  },
+  {
+   "beat": 3,
+   "scene": "be.lab",
+   "cut": "whip",
+   "label": "2018",
+   "cues": {
+    "year": "2018",
+    "two": "two"
+   },
+   "sfx": [
+    {
+     "file": "hiddenpowers/hit_water_plop",
+     "at": 0.35,
+     "db": -10
+    }
+   ]
+  },
+  {
+   "beat": 3,
+   "scene": "be.grid",
+   "at": "43",
+   "label": "43%",
+   "sfx": [
+    {
+     "file": "worldinnumbers/foley_count_ticks_run",
+     "at": 0.02,
+     "db": -10,
+     "len": 1.2
+    }
+   ]
+  },
+  {
+   "beat": 3,
+   "scene": "be.out",
+   "at": "beetle",
+   "sfx": [
+    {
+     "file": "hiddenpowers/hit_water_plop",
+     "at": 0.28,
+     "db": -5
+    },
+    {
+     "file": "hiddenpowers/foley_frog",
+     "at": 0.2,
+     "db": -9,
+     "len": 1.2
+    }
+   ]
+  },
+  {
+   "beat": 4,
+   "scene": "be.alive",
+   "cut": "whip",
+   "cues": {
+    "alive": "alive"
+   },
+   "sfx": [
+    {
+     "file": "hiddenpowers/transition_wings",
+     "at": 0.1,
+     "db": -9
+    }
+   ]
+  },
+  {
+   "beat": 5,
+   "scene": "be.empty",
+   "cut": "whip",
+   "cues": {
+    "stayed": "stayed"
+   },
+   "sfx": [
+    {
+     "file": "howitworksdrawn/hit_pop",
+     "at": 0.15,
+     "db": -14
+    },
+    {
+     "file": "hiddenpowers/foley_frog",
+     "at": "stayed",
+     "db": -9,
+     "len": 1.2
+    }
+   ]
+  },
+  {
+   "beat": 5,
+   "scene": "be.truce",
+   "at": "Follow",
+   "cut": "whip"
+  }
+ ],
+ "icons": {
+  "bee": {
+   "shapes": [
+    {
+     "t": "ellipse",
+     "fill": "#000000",
+     "opacity": 0.35,
+     "cx": 100,
+     "cy": 178,
+     "rx": 52,
+     "ry": 10
+    },
+    {
+     "t": "ellipse",
+     "fill": "#9FC7F2",
+     "cx": 66,
+     "cy": 88,
+     "rx": 30,
+     "ry": 20,
+     "opacity": 0.9,
+     "anim": "bob"
+    },
+    {
+     "t": "ellipse",
+     "fill": "#9FC7F2",
+     "cx": 134,
+     "cy": 88,
+     "rx": 30,
+     "ry": 20,
+     "opacity": 0.9,
+     "anim": "bob"
+    },
+    {
+     "t": "ellipse",
+     "fill": "#F5C518",
+     "cx": 100,
+     "cy": 120,
+     "rx": 44,
+     "ry": 34
+    },
+    {
+     "t": "rect",
+     "fill": "#2B2B2B",
+     "x": 78,
+     "y": 88,
+     "w": 10,
+     "h": 66,
+     "rx": 5
+    },
+    {
+     "t": "rect",
+     "fill": "#2B2B2B",
+     "x": 96,
+     "y": 88,
+     "w": 10,
+     "h": 66,
+     "rx": 5
+    },
+    {
+     "t": "rect",
+     "fill": "#2B2B2B",
+     "x": 114,
+     "y": 88,
+     "w": 10,
+     "h": 66,
+     "rx": 5
+    },
+    {
+     "t": "circle",
+     "fill": "#2B2B2B",
+     "cx": 100,
+     "cy": 82,
+     "r": 22
+    },
+    {
+     "t": "circle",
+     "fill": "#FFFFFF",
+     "cx": 93,
+     "cy": 78,
+     "r": 5
+    },
+    {
+     "t": "circle",
+     "fill": "#2B2B2B",
+     "cx": 93,
+     "cy": 78,
+     "r": 2.5
+    },
+    {
+     "t": "path",
+     "fill": "#2B2B2B",
+     "d": "M92 62 C86 52 76 48 72 44 M108 62 C114 52 124 48 128 44",
+     "stroke": "#2B2B2B",
+     "sw": 4
+    },
+    {
+     "t": "ellipse",
+     "fill": "#E0A413",
+     "cx": 126,
+     "cy": 128,
+     "rx": 16,
+     "ry": 24,
+     "opacity": 0.6
+    },
+    {
+     "t": "polygon",
+     "fill": "#2B2B2B",
+     "points": "144,120 158,126 144,132"
+    },
+    {
+     "t": "path",
+     "fill": "#FFF6C9",
+     "d": "M64 104 C56 110 54 120 58 126 C64 122 68 112 64 104",
+     "opacity": 0.7
+    },
+    {
+     "t": "ellipse",
+     "fill": "none",
+     "stroke": "#2B2B2B",
+     "sw": 5,
+     "cx": 100,
+     "cy": 120,
+     "rx": 44,
+     "ry": 34
+    }
+   ]
+  }
+ },
+ "facts": [
+  {
+   "claim": "Bombardier beetles mix two chemical precursors in a protective chamber in their hindquarters, which gives off heat and expels a jet of boiling, irritating liquid.",
+   "source_name": "MIT News",
+   "source_url": "https://news.mit.edu/2015/how-bombardier-beetles-produce-defensive-spray-0430"
+  },
+  {
+   "claim": "Bombardier beetles (Pheropsophus jessoensis) swallowed by toads released their hot chemical spray inside the toad; an explosion was audible inside several toads.",
+   "source_name": "Smithsonian Magazine",
+   "source_url": "https://www.smithsonianmag.com/smart-news/how-exploding-beetles-cause-japanese-toads-vomit-180968095/"
+  },
+  {
+   "claim": "In a lab study of two Japanese toad species, published in February 2018, about 43 percent of toads threw up the bombardier beetles they had swallowed.",
+   "source_name": "Smithsonian Magazine",
+   "source_url": "https://www.smithsonianmag.com/smart-news/how-exploding-beetles-cause-japanese-toads-vomit-180968095/"
+  },
+  {
+   "claim": "The bombardier beetles that toads regurgitated were all alive after being ejected.",
+   "source_name": "National Geographic",
+   "source_url": "https://www.nationalgeographic.com/animals/article/beetle-survives-toad-vomit-animals"
+  },
+  {
+   "claim": "Nearly all bombardier beetles whose supply of chemicals had been used up before they were fed to toads perished after being eaten.",
+   "source_name": "Smithsonian Magazine",
+   "source_url": "https://www.smithsonianmag.com/smart-news/how-exploding-beetles-cause-japanese-toads-vomit-180968095/"
+  }
+ ],
+ "accent2": "#FFD23F",
+ "end_question": "Which animal power surprised you?",
+ "channel_name": "Hidden Powers",
+ "quran": null,
+ "format": "any",
+ "id": "hiddenpowers-b",
+ "sources": [
+  {
+   "name": "MIT News",
+   "url": "https://news.mit.edu/2015/how-bombardier-beetles-produce-defensive-spray-0430",
+   "publisher": "MIT News"
+  },
+  {
+   "name": "Smithsonian Magazine",
+   "url": "https://www.smithsonianmag.com/smart-news/how-exploding-beetles-cause-japanese-toads-vomit-180968095/",
+   "publisher": "Smithsonian"
+  },
+  {
+   "name": "National Geographic",
+   "url": "https://www.nationalgeographic.com/animals/article/beetle-survives-toad-vomit-animals",
+   "publisher": "National Geographic"
+  }
+ ]
+}

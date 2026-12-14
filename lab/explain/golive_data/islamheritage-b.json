@@ -1,8 +1,8 @@
 {
  "channel": "islamheritage",
- "topic": "How an asbad, the upright windmill of eastern Iran, grinds grain with only the wind",
- "title": "This Persian windmill spins like a carousel 🌾 #islamicheritage",
- "description": "The asbads of eastern Iran are mud-brick windmills whose blades turn around an upright pole. Wind rushes through one opening in the wall, and the same pole turns the millstone in the room below.\n\nSources:\n- Heritage Science (2021), survey of the Nehbandan windmill: https://www.nature.com/articles/s40494-021-00587-0\n- UNESCO Tentative List entry submitted by Iran: https://whc.unesco.org/en/tentativelists/6192/",
+ "topic": "How the asbad (upright windmill) at Nehbandan, Iran, grinds grain with only the wind",
+ "title": "This windmill in Iran spins like a carousel 🌾 #islamicheritage",
+ "description": "The windmill at Nehbandan in eastern Iran is a mud-brick asbad: its blades turn around an upright pole. Wind rushes through one opening in the wall, and the same pole turns the millstone in the room below.\n\nSources:\n- Heritage Science (2021), survey of the Nehbandan windmill: https://www.nature.com/articles/s40494-021-00587-0\n- UNESCO Tentative List entry submitted by Iran: https://whc.unesco.org/en/tentativelists/6192/",
  "hashtags": [
   "#shorts",
   "#islamicheritage",
@@ -21,11 +21,11 @@
    }
   },
   {
-   "say": "Strong wind squeezes through a wall opening about one metre wide.",
+   "say": "At Nehbandan, Iran, wind squeezes through an opening about one metre wide.",
    "visual": {
     "type": "bignum",
     "value": "1 m",
-    "label": "opening in the wall"
+    "label": "opening at Nehbandan"
    }
   },
   {
@@ -169,7 +169,7 @@
    "source_url": "https://www.nature.com/articles/s40494-021-00587-0"
   },
   {
-   "claim": "The wind wheel has tall vertical wooden blades, 3 metres long, fixed to a central vertical axis, and it rotates clockwise.",
+   "claim": "At Nehbandan, the wind wheel has tall vertical wooden blades, 3 metres long, fixed to a central vertical axis, and it rotates clockwise.",
    "source_name": "Heritage Science (2021), survey of the Nehbandan windmill",
    "source_url": "https://www.nature.com/articles/s40494-021-00587-0"
   },
