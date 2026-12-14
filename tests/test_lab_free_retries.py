@@ -1,4 +1,5 @@
-"""Free retries of the daily lab Shorts (owner 2026-12-14): 5 a day per channel, pass mark 70 only for retries 4 and 5."""
+"""Free retries of the daily lab Shorts (owner 2026-12-14): 5 a day per channel, pass mark 70 only for retries 4 and 5;
+the Claude fact check and final judge stay on every retry, paid from the day's share."""
 import json
 import sys
 from argparse import Namespace
@@ -157,8 +158,29 @@ def test_blog_articles_and_free_retries_do_not_use_up_the_daily_short(db, monkey
     c.write_text(json.dumps([{"step": "judge", "provider": "lunaroute", "model": "m", "usd": 0}]))
     lab_budget.log_costs("worldinnumbers", c, None, free=True)
     assert db["costs"][-1]["step"] == "labfree_judge" and lab_budget.channel_runs_today(sb, "worldinnumbers", NOW) == 0
+    # the retry's paid Claude checks count in the day's spend, not as the channel's Short of the day
+    c.write_text(json.dumps([{"step": "judge", "provider": "anthropic", "model": "claude-opus-5-5", "usd": 0.03}]))
+    lab_budget.log_costs("worldinnumbers", c, None, free=True)
+    assert db["costs"][-1]["step"] == "lab_gate_judge" and lab_budget.channel_runs_today(sb, "worldinnumbers", NOW) == 0
+    assert lab_budget.day_spend(sb, NOW) == pytest.approx(0.03)
     lab_budget.log_costs("worldinnumbers", c, None)
     assert lab_budget.channel_runs_today(sb, "worldinnumbers", NOW) == 1
+
+
+def test_retries_keep_the_claude_gates_and_wait_for_budget(db, tmp_path):
+    db["settings"]["shorts_budget_usd"] = 75                       # 2.42 a day in December, 0.6 kept for Ten Tongues
+    fail(tmp_path, "hiddenpowers", "1")
+    db["costs"] = [{"at": NOW.isoformat(), "step": "lab_judge", "channel": "x", "usd": 1.75}]
+    assert nxt(db) == {}                                           # 0.07 left: not enough for the Claude checks
+    assert db["settings"][R.QUEUE][0]["state"] == "queued" and not db["settings"].get(R.ATTEMPTS)
+    db["costs"][0]["usd"] = 1.5
+    assert nxt(db)["channel"] == "hiddenpowers"
+    db["env"].write_text("")
+    lab_budget.check("pm", channel="hiddenpowers", free=True)
+    assert "SKIP_CHANNEL" not in db["env"].read_text()
+    db["costs"][0]["usd"] = 1.8
+    lab_budget.check("pm", channel="hiddenpowers", free=True)
+    assert "SKIP_CHANNEL=1" in db["env"].read_text()
 
 
 def test_free_route_posts_and_hold_mode_still_wins(db, monkeypatch):
@@ -166,10 +188,12 @@ def test_free_route_posts_and_hold_mode_still_wins(db, monkeypatch):
     db["env"].write_text("")
     lab_hold.cmd_env("explain", free=True)
     t = db["env"].read_text()
-    assert "LAB_FREE=1" in t and "LAB_HOLD=1" not in t and "anthropic" not in t and "LAB_STEP_JUDGE=lunaroute:" in t
+    assert "LAB_FREE=1" in t and "LAB_HOLD=1" not in t and "anthropic" not in t and "LAB_STEP_FACTS=lunaroute:" in t
+    for gate in ("JUDGE", "VERIFY"):                               # Claude fact check + final judge keep their routes
+        assert f"LAB_STEP_{gate}=" not in t and f"LAB_STEP_MAX_TOKENS_{gate}=" not in t and f"LAB_STEP_RETRIES_{gate}=" not in t
     db["env"].write_text("")
     lab_hold.cmd_env("explain")
     assert db["env"].read_text() == ""
     monkeypatch.setenv("LAB_HOLD_MODE", "true")
     lab_hold.cmd_env("explain", free=True)
-    assert "LAB_HOLD=1" in db["env"].read_text()
+    assert "LAB_HOLD=1" in db["env"].read_text() and "LAB_STEP_JUDGE=lunaroute:" in db["env"].read_text()   # hold: all free

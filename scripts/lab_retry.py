@@ -14,6 +14,8 @@ day keeps retrying on the free models, up to 5 retries a day; retries 1-3 need j
   python scripts/lab_retry.py done  --id ID [--passed] -> passed: removed; failed: queued again until 5 retries are used
 
 Rules: only blocking-free Shorts that pass every automatic check and both fact checkers can post, whatever the pass mark.
+The Sonnet fact check and the Opus final judge stay on Claude for retries (scripts/lab_hold.py PAID_GATES); a retry is
+handed out only while today's share has room for them (lab_budget.gate_ok, after the Ten Tongues reserve).
 Every retry is counted when it is handed out, so a crashing run can never loop. Entries expire after 48 h. A channel that
 has a public lab Short today (UTC) leaves the queue. Kill switches: lab_paused, or lab_free_retries_enabled = false.
 LAB_RETRY_TEST=1 (dry runs) uses separate settings and ignores what was posted today. Stdlib + supabase only.
@@ -29,7 +31,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from lab_budget import client, setting  # noqa: E402
+from lab_budget import client, day_spend, gate_ok, setting  # noqa: E402
 
 TEST = os.environ.get("LAB_RETRY_TEST") == "1"
 _P = "test_" if TEST else ""
@@ -191,6 +193,12 @@ def cmd_next(a) -> int:
         _save(sb, QUEUE, q)
         print(f"retry {flying['id']} is in flight" if flying else f"nothing to retry ({len(q)} in queue, tries today {tries})")
         return 0
+    if not TEST:   # the retry's Claude checks are paid from today's share; wait for the next day when it is used up
+        ok, why = gate_ok(sb, day_spend(sb, _now()), float(setting(sb, "shorts_budget_usd", 90)), _now())
+        if not ok:
+            _save(sb, QUEUE, q)
+            print(f"retry {e['id']} waits: {why}")
+            return 0
     n = tries.get(e["channel"], 0) + 1
     e.update(state="dispatched", started=_now().isoformat(), n=n)
     _save(sb, QUEUE, q)

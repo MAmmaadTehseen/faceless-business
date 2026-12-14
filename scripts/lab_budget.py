@@ -27,6 +27,7 @@ from pathlib import Path
 DEFAULT_DAILY_MAX = {"tentongues": 8}
 DEFAULT_EXPLAIN_MAX = 1
 TT_RUN_USD = 0.08
+GATE_USD = 0.10  # a free retry's Claude gates (Sonnet verify ~0.011 x2-3 + Opus judge ~0.032 x1-2, measured Dec 2026)
 RUN_USD = 0.20  # measured average Short incl. repairs (explain ~0.16, Ten Tongues ~0.10), 2026-12-04 (each run is still hard-capped by its own --max-usd 0.60)
 
 
@@ -61,11 +62,12 @@ def day_spend(sb, now) -> float:
 def channel_runs_today(sb, channel: str, now) -> int:
     """Distinct Short runs (posted or failed) of this channel today. Blog articles (lab_article*, pipeline/lab_articles.py)
     are not Shorts: counted, one written just after 00:00 UTC used up the channel's only Short of the day (2026-12-11, -14).
-    Free retries log as labfree_* and are capped by scripts/lab_retry.py instead."""
+    Free retries log as labfree_* ($0) and lab_gate_* (their paid Claude checks, counted in the day's spend) and are
+    capped by scripts/lab_retry.py instead."""
     start = now.replace(hour=0, minute=0, second=0, microsecond=0).isoformat()
     rows = (sb.table("costs").select("content_id,at,step").gte("at", start).eq("channel", channel)
             .like("step", "lab\\_%").limit(5000).execute().data)
-    rows = [r for r in rows if not str(r.get("step") or "").startswith("lab_article")]
+    rows = [r for r in rows if not str(r.get("step") or "").startswith(("lab_article", "lab_gate_"))]
     # Costs of one run are logged in one insert with one timestamp; count distinct timestamps (minute).
     return len({str(r.get("at"))[:16] for r in rows})
 
@@ -75,6 +77,14 @@ def posted_today(sb, channel: str, now) -> bool:
     rows = (sb.table("publications").select("content_id,status").eq("platform", "youtube")
             .like("content_id", f"{channel}-{now:%Y-%m-%d}-lab-%").execute().data)
     return any(r.get("status") != "failed" for r in rows)
+
+
+def gate_ok(sb, spent: float, budget: float, now: datetime) -> tuple[bool, str]:
+    """Room in today's share for one free retry's Claude gates, keeping the Ten Tongues reserve."""
+    room = daily_share(budget, now) - float(setting(sb, "lab_tt_reserve_usd", 0.6)) - spent
+    if room < GATE_USD:
+        return False, f"no room for the Claude checks ({spent:.2f} spent, {room:.2f} left after the Ten Tongues reserve)"
+    return True, f"Claude checks fit ({spent:.2f} spent, {room:.2f} left)"
 
 
 def daily_share(budget: float, now: datetime) -> float:
@@ -95,8 +105,9 @@ def check(slot: str, ignore_budget: bool = False, channel: str | None = None, ho
     ok, why = decide(spent, budget, slot, now, TT_RUN_USD if channel == "tentongues" else RUN_USD)
     if hold:   # hold mode (scripts/lab_hold.py): every step runs on free LunaRoute, so the USD share cannot be spent
         ok, why = True, f"{slot}: hold mode, no Claude spend (USD share not checked)"
-    if free:   # free retry (scripts/lab_retry.py): every step on LunaRoute, at most 5 per channel, so no share and no cap
-        ok, why = True, f"{slot}: free retry, no Claude spend"
+    if free:   # free retry (scripts/lab_retry.py): LunaRoute except the two Claude gates; no channel cap (lab_retry caps it)
+        ok, why = gate_ok(sb, spent, budget, now)
+        why = f"{slot}: free retry, {why}"
     if ok and channel and not free:
         caps = {**DEFAULT_DAILY_MAX, **(setting(sb, "lab_channel_daily_max", {}) or {})}
         cap = int(caps.get(channel, DEFAULT_EXPLAIN_MAX)) + (1 if retry else 0)   # a retry of a failed Short (scripts/lab_retry.py) gets one extra run
@@ -131,9 +142,12 @@ def log_costs(channel: str, path: Path, content_id: str | None, dev: bool = Fals
     # Owner-requested test runs (ignore_budget) are development spend: step "devlab_*" so the
     # daily Shorts share (which counts "lab_*" only) is never used up by tests.
     prefix = "devlab_" if dev else "lab_"
-    # A free retry's $0 calls must not count as the channel's Short of the day; a call that did cost money always counts.
+    # A free retry must not count as the channel's Short of the day: its $0 calls are labfree_*, and its paid Claude
+    # checks are lab_gate_* (still lab_*, so the day's spend counts them; channel_runs_today skips them).
     def step(r: dict) -> str:
-        return f"{'labfree_' if free and not float(r.get('usd') or 0) else prefix}{r.get('step', '?')}"
+        if free and not dev:
+            return f"{'lab_gate_' if float(r.get('usd') or 0) else 'labfree_'}{r.get('step', '?')}"
+        return f"{prefix}{r.get('step', '?')}"
 
     out = [{"at": now, "step": step(r), "channel": channel, "content_id": content_id,
             "model": f"{r.get('provider', '')}/{r.get('model', '')}" if r.get("provider") == "lunaroute" else r.get("model"),
