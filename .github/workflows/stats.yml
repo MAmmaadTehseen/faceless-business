@@ -82,5 +82,12 @@ jobs:
         with: { python-version: "3.12", cache: pip }
       - run: pip install -r requirements.txt
       - run: python -m pipeline.sync --stats-only --recent-days "${{ inputs.recent_days || '3' }}"
+      # Jarvis's 30-minute and 2-hour updates read these, not the dashboard (Vercel blocked it 2026-12-12).
+      - name: Send the numbers to Jarvis
+        continue-on-error: true
+        env:
+          JARVIS_WEBHOOK_URL: ${{ secrets.JARVIS_WEBHOOK_URL }}
+          JARVIS_WEBHOOK_SECRET: ${{ secrets.JARVIS_WEBHOOK_SECRET }}
+        run: python -m pipeline.jarvis_stats
       - name: Refresh the dashboard cache when new numbers landed
         run: curl -fsS --max-time 90 https://faceless.ammaad.online/api/warm || true
