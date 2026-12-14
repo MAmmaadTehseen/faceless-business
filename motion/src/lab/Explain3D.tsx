@@ -21,6 +21,7 @@ import { Dance, Flight, MeadowSky, danceCam, flightCam, meadow } from "./explain
 import { Trap, cutaway, trapCam } from "./explain3d/machine";
 import { Water, waterCam, waterSet } from "./explain3d/water";
 import { Noria, noriaCam, noriaRiver } from "./explain3d/noria";
+import { Asbad, asbadCam, asbadHill } from "./explain3d/asbad";
 import { Lib, Needs, SETS, SetDef, ThingP, useLib } from "./explain3d/lib";
 
 type Thing = { kind: string; mode?: string; text?: string };
@@ -34,11 +35,11 @@ export type Explain3DProps = {
   needs: Needs; rs?: number;
 };
 
-const THINGS: Record<string, React.FC<ThingP>> = { dance: Dance, flight: Flight, trap: Trap, water: Water, noria: Noria, ...MORE_THINGS };
-const ALL_SETS: Record<string, (L: Lib, mode: string) => SetDef> = { ...SETS, ...MORE_SETS, meadow, cutaway, waterworld: waterSet, noriaRiver };
+const THINGS: Record<string, React.FC<ThingP>> = { dance: Dance, flight: Flight, trap: Trap, water: Water, noria: Noria, asbad: Asbad, ...MORE_THINGS };
+const ALL_SETS: Record<string, (L: Lib, mode: string) => SetDef> = { ...SETS, ...MORE_SETS, meadow, cutaway, waterworld: waterSet, noriaRiver, asbadHill };
 // objects that direct their own camera (the picture is the explanation); every other object uses the planner's move
 const THING_CAMFN: Record<string, (t: number, D: number, mode: string, seed: number) => CamOut> = {
-  dance: danceCam, flight: flightCam, trap: trapCam, water: waterCam, noria: noriaCam,
+  dance: danceCam, flight: flightCam, trap: trapCam, water: waterCam, noria: noriaCam, asbad: asbadCam,
 };
 
 const Exposure: React.FC<{ v: number; tone: "agx" | "neutral" }> = ({ v, tone }) => {
@@ -75,8 +76,8 @@ const StageShot: React.FC<{ L: Lib; s: E3Shot; f: number; accent: string }> = ({
     c = camAt(spec, t / D, vt, s.from);
   }
   const T = thing ? THINGS[thing.kind] : null;
-  const noria = s.set === "noriaRiver";
-  const outdoor = s.set === "meadow" || noria;
+  const noria = s.set === "noriaRiver", asbad = s.set === "asbadHill";
+  const outdoor = s.set === "meadow" || noria || asbad;
   return (
     <>
       <Exposure v={set.exposure} tone={set.tone ?? "agx"} />

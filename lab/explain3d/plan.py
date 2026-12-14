@@ -28,7 +28,7 @@ sys.path[:0] = [str(LAB / "kit")]
 
 # Islam Heritage (strict visual rules; added 2026-12-13, awaiting the owner's yes for automatic use): only scenes of machines and buildings made for it, never a person,
 # a face or a religious figure; any script that names one is refused below.
-ONLY_TOPICS = {"islamheritage": "noria_"}
+ONLY_TOPICS = {"islamheritage": ("noria_", "asbad_")}
 NEVER = re.compile(r"\b(prophets?|companions?|qur'?an|allah|muhammad|hadith)\b", re.I)
 
 
@@ -44,6 +44,7 @@ APOLLO = r"\b(apollo (?:8|10|11|12|14|15|16|17|eight|ten|eleven|twelve)|saturn v
 BEE = r"\b(honey ?bees?|bees?)\b"
 TRAP = r"\b(toilet|s-bend|s-trap|s-shaped trap|drain trap|sewer gas)\b"
 NORIA = r"\b(norias?)\b"
+ASBAD = r"\b(persian windmills?|asbads?|nashtifan|nehbandan|iran\w*)\b"
 WATER = r"\b(earth'?s water|world'?s water|fresh ?water|water on earth)\b"
 # name: shot + topic (regex on the whole script; "" = any) + covers (regex on the beat) + shows (for the model) + role
 #   open = may play under the opening question, close = may play under the follow line, beat2 = needs at least this second
@@ -97,6 +98,15 @@ CATALOGUE: dict[str, dict] = {
     "noria_pour": {"set": "noriaRiver", "thing": ["noria", "pour"], "topic": NORIA, "covers": r"\b(pour\w*|empt\w*|spill\w*|tip\w*|top)\b", "shows": "at the top the full boxes tip out into the aqueduct", "rank": 6},
     "noria_aqueduct": {"set": "noriaRiver", "thing": ["noria", "aqueduct"], "topic": NORIA, "covers": r"\b(aqueducts?|gardens?|mosques?|arches)\b", "shows": "the water runs along the arches to a mosque and its gardens, and the plants grow green", "rank": 5},
     "noria_wide": {"set": "noriaRiver", "thing": ["noria", "wide"], "topic": NORIA, "covers": r"\b(norias?)\b", "shows": "the whole wheel turning by the river, calm closing view", "rank": 0, "close": 1},
+    # ---- an upright windmill (the asbads of eastern Iran; mud brick, timber, stone, grain; no people)
+    "asbad_spin": {"set": "asbadHill", "thing": ["asbad", "spin"], "topic": ASBAD, "covers": r"\b(windmills?|asbads?|carousel|spin\w*)\b", "shows": "seen from above, the upright rotors of a row of mud-brick windmills turn like carousels", "rank": 1, "open": 1},
+    "asbad_gap": {"set": "asbadHill", "thing": ["asbad", "gap"], "topic": ASBAD, "covers": r"\b(opening|gap|squeez\w*|funnel\w*|rush\w*)\b", "shows": "the wind squeezes through the opening in the tall wall, a measuring line marks its width", "rank": 6, "label": "1 metre"},
+    "asbad_blades": {"set": "asbadHill", "thing": ["asbad", "blades"], "topic": ASBAD, "covers": r"\b(blades?|sails?|push\w*)\b", "shows": "gusts of wind push the tall wooden blades round an upright pole", "rank": 5},
+    "asbad_shaft": {"set": "asbadHill", "thing": ["asbad", "shaft"], "topic": ASBAD, "covers": r"\b(pole|axle|shaft|through the roof|room below|downstairs)\b", "shows": "the camera follows the turning pole down through the roof to the millstone in the room below", "rank": 5},
+    "asbad_stone": {"set": "asbadHill", "thing": ["asbad", "stone"], "topic": ASBAD, "covers": r"\b(millstones?|stones?|grind\w*)\b", "shows": "close on the heavy round millstone turning", "rank": 3},
+    "asbad_shake": {"set": "asbadHill", "thing": ["asbad", "shake"], "topic": ASBAD, "covers": r"\b(stick|shak\w*|trembl\w*|rattl\w*|trickl\w*)\b", "shows": "a small stick trembles on the turning stone and shakes grain down a gutter into the stone", "rank": 6},
+    "asbad_flour": {"set": "asbadHill", "thing": ["asbad", "flour"], "topic": ASBAD, "covers": r"\b(flour|more grain|faster|stronger wind)\b", "shows": "the mill speeds up, more grain pours in and flour heaps up around the stone", "rank": 5},
+    "asbad_wide": {"set": "asbadHill", "thing": ["asbad", "wide"], "topic": ASBAD, "covers": r"\b(windmills?|asbads?)\b", "shows": "the whole row of windmills turning in the wind, calm closing view", "rank": 0, "close": 1},
 }
 CHANNEL_TOPIC = {"escapevelocity": "space", "hiddenpowers": "nature", "howitworksdrawn": "machines", "worldinnumbers": "amounts"}
 

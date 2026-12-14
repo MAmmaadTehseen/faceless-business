@@ -40,12 +40,13 @@ FONT = REPO / "assets/fonts/ofl/Poppins-ExtraBold.ttf"
 # set -> (models, PBR textures, HDRI); acting object -> extra models; rocket shots -> NASA images (raw: linearised in the shader)
 SET_NEEDS = {"meadow": ([], [], "nature"), "comb": ([], [], "home"), "cutaway": ([], [], "home"), "waterworld": ([], [], "lab"),
              "noriaRiver": ([], ["wall_sandstone", "oak_planks", "ground_grass"], "nature"),
+             "asbadHill": ([], ["oak_planks"], "nature"),
              "tabletop": ([], ["wood_table"], "home"), "studio": ([], [], "lab"),
              "workshop": (["table", "crate", "bookshelf", "jug", "lantern", "bowl"], ["floor_oldwood", "wall_beige"], "oldroom")}
 THING_NEEDS = {"bulb": ["bulb"]}
 EARTH = "launch3d/earth_day.jpg"
 NASA = [f"raw:launch3d/{k}.jpg" for k in ("earth_day", "earth_clouds", "moon_color", "moon_height", "moon_patch_color", "moon_patch_height")]
-FOLEY_SET = {"meadow": "nature", "cutaway": "bathroom", "waterworld": "bathroom", "noriaRiver": "river"}
+FOLEY_SET = {"meadow": "nature", "cutaway": "bathroom", "waterworld": "bathroom", "noriaRiver": "river", "asbadHill": "desert"}
 # relative render cost per shot (seconds per frame on a runner, measured; used only to cut equal slices)
 COST = {"default": 1.0}
 try:
