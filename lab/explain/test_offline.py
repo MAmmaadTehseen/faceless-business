@@ -339,3 +339,49 @@ for _p in (HERE.parent / "explain3d" / "soundkit.py", HERE / "soundkit.py"):
         assert _e and all(_m.is_recording(x) for x in _e), [x["name"] for x in _e if not _m.is_recording(x)]
         assert {x.stem for x in (_kit / "islamheritage").glob("*.ogg")} == {x["name"] for x in _e}
 print("natural sound only ok")
+
+
+# 2026-12-14: a fact's numbers must be on the page it cites (code gate; the bee Short said "50 to 100 flowers" from a page without it)
+import numcheck  # noqa: E402
+BEE = "A bee visits 50 to 100 flowers on one foraging trip from the hive."
+page_without = ("Honey bees. A foraging bee leaves the hive and visits many flowers for nectar on each trip. The colony keeps 50 frames. "
+                + "Beekeepers check their equipment in spring. " * 12 + "Copyright 100 Media, 1250 Main Street.")
+assert numcheck.missing(BEE, page_without) == ["50", "100"], numcheck.missing(BEE, page_without)
+assert numcheck.missing(BEE, "On each foraging trip a bee visits fifty to one hundred flowers.") == []
+assert numcheck.missing(BEE, "On each foraging trip a bee visits 50\u2013100 flowers.") == []
+assert numcheck.missing(BEE, None) == numcheck.missing(BEE, "  ") == ["50", "100"]          # unreadable page: not verified
+CL = "A typical cumulus cloud holds about 500,000 kg of water."
+assert numcheck.missing(CL, "The water in a typical cumulus cloud weighs about 1.1 million pounds.") == []      # other unit
+assert numcheck.missing(CL, "The water in a typical cumulus cloud weighs about 500 tonnes.") == []
+assert numcheck.missing(CL, "The water in a typical cumulus cloud weighs about 300 tonnes.") == ["500,000"]
+assert numcheck.missing("The rope is 20 metres long.", "The rope is 20 feet long, says the rope maker.") == ["20"]   # same digits, other unit
+assert numcheck.missing("The spray reaches 100 \u00b0C.", "The beetle's spray reaches 212 \u00b0F, the boiling point.") == []
+assert numcheck.missing("Two men built the wheel.", None) == []                                # small counts are ordinary English
+assert numcheck.missing("The wheel was built in 1361.", "The wheel was built in 1631.") == ["1361"]
+
+
+class _NoModel:   # the gate needs no model: these fail the test when a checker or writer is reached with a bad number
+    def json_step(self, step, *a, **k):
+        raise AssertionError(f"model step {step} reached with an unverified number")
+
+
+_saved = DY.fetch_text
+DY.fetch_text = lambda url, timeout=12: page_without if "bee" in url else None
+seed = {"topic": "bees", "format": "any", "facts": [{"claim": BEE, "source_name": "Wikipedia", "source_url": "https://en.wikipedia.org/wiki/bee"},
+        {"claim": "Bees fly up to 10 km from the hive.", "source_name": "Wikipedia", "source_url": "https://en.wikipedia.org/wiki/unreadable"},
+        {"claim": "Bees live in a hive.", "source_name": "Wikipedia", "source_url": "https://en.wikipedia.org/wiki/bee"}]}
+_res: dict = {}
+try:
+    DY.facts_for(_NoModel(), "hiddenpowers", "", seed, False, _res)
+    raise SystemExit("a fact with numbers that are not on its page must be blocked")
+except DY.StepFailed as e:
+    assert "cited page" in str(e), e
+assert [x["numbers"] for x in _res["number_blocks"][0]["facts"]] == [["50", "100"], ["10"]], _res
+DY.fetch_text = _saved
+# spoken and on-screen numbers must come from those verified facts, also when they are spelled out or drawn by a storyboard
+nf = [{"claim": "The beetle came back up after 12 to 107 minutes."}]
+say = lambda t, **k: {"beats": [{"say": t, "visual": {"type": "icon"}}], "hook_title": "", "title": "", **k}  # noqa: E731
+assert DY.number_errors(say("It took up to 107 minutes."), nf, None) == []
+assert DY.number_errors(say("It visits fifty flowers."), nf, None) and DY.number_errors(say("It visits 10 flowers."), nf, None)
+assert DY.number_errors(say("It took a while.", storyboard=[{"beat": 0, "label": "99 minutes"}]), nf, None)
+print("numbers-on-cited-page gate: ok")

@@ -32,6 +32,7 @@ import titles  # noqa: E402  (lab/kit/titles.py: one emoji, one niche hashtag, b
 sys.path.insert(0, str(HERE))
 import importlib.util  # noqa: E402
 import humanize  # noqa: E402  (lab/explain/humanize.py: caption/script hygiene)
+import numcheck  # noqa: E402  (lab/explain/numcheck.py: a fact's numbers must be on the page it cites)
 # two stale-record checks, loaded by path (both modules are named superlatives):
 # lab/kit/superlatives.py (sentence list + dated prompt rule) and lab/explain/superlatives.py (data-file errors)
 _ksp = importlib.util.spec_from_file_location("kit_superlatives", LAB / "kit" / "superlatives.py")
@@ -369,6 +370,18 @@ def facts_for(cli, key, text, topic, strict, result) -> tuple[list[dict], dict |
             facts.append({**f, "_page": page})
         if len(facts) < 3:
             raise StepFailed(f"fewer than 3 facts with a loading source: {result.get('dropped_sources', [])[-5:]}")
+        # code gate: a number that is not on the cited page (or a page that cannot be read) never reaches a script
+        off = numcheck.unsupported(facts)
+        if off:
+            result.setdefault("number_blocks", []).append({"topic": topic["topic"], "facts": off})
+            print("numbers not on the cited page:", [x["note"][:160] for x in off], flush=True)
+            gone = {x["fact"] for x in off}
+            facts = [f for f in facts if f["claim"] not in gone]
+        if len(facts) < 3:
+            if attempt == 2 or pinned:
+                raise StepFailed(f"fewer than 3 facts whose numbers are on the cited page: {[x['note'] for x in off][:4]}")
+            got = get_facts(cli, key, text, topic, strict, off, [f["claim"] for f in got["facts"]])
+            continue
         doubts = check_facts(cli, topic, facts, rules, result)
         if not doubts:
             q = None
@@ -393,7 +406,8 @@ def number_errors(d: dict, facts: list[dict], q: dict | None) -> list[str]:
         allowed |= _digits(f["claim"])
     if q:
         allowed |= _digits(q["ref"])
-    allowed |= {"1", "2", "3", "4", "5", "10"}   # counts like 'two people', 'one word'
+    for f in facts:   # spelled-out numbers of the facts ("six inventors"), and digits behind a scale word (1.1 million)
+        allowed |= {f"{n['value']:.10g}" for n in numcheck.numbers(f["claim"])}
     base = [float(x) for x in allowed if re.fullmatch(r"\d+(\.\d+)?", x) and float(x) > 0]
     for x in base:   # ratios and differences of two checked numbers (computed, not invented): '3.5 times', '93 more'
         for y in base:
@@ -401,6 +415,7 @@ def number_errors(d: dict, facts: list[dict], q: dict | None) -> list[str]:
                 for v in (x / y, x - y):
                     if v > 0:
                         allowed |= {f"{v:.0f}", f"{v:.1f}"}
+    allowed |= {"1", "2", "3"}   # counts like 'two people', 'one word'
 
     def ok(n):
         if n in allowed or any(n == a.split(".")[0] for a in allowed):
@@ -411,9 +426,13 @@ def number_errors(d: dict, facts: list[dict], q: dict | None) -> list[str]:
         return False
     bad = []
     for i, b in enumerate(d["beats"]):
-        for n in _digits(b["say"]) | _digits(json.dumps(b["visual"], ensure_ascii=False)):
+        drawn = [x.get("label", "") for x in d.get("storyboard") or [] if x.get("beat") == i]   # words a storyboard cartoon draws
+        for n in _digits(b["say"]) | _digits(json.dumps(b["visual"], ensure_ascii=False)) | _digits(" ".join(drawn)):
             if not ok(n):
                 bad.append(f"beat {i + 1}: number {n} is not in the checked facts; use only those numbers")
+        for w in numcheck.wanted(b["say"]):   # "fifty flowers" is a number too
+            if not w["digits"] and not ok(f"{w['value']:.10g}"):
+                bad.append(f"beat {i + 1}: number {w['text']!r} is not in the checked facts; use only those numbers")
     for n in _digits(d.get("hook_title", "")) | _digits(d.get("title", "")):
         if not ok(n):
             bad.append(f"title/hook number {n} is not in the checked facts")
@@ -895,6 +914,10 @@ def run_data(a, res: dict | None = None) -> dict:
         style = pick_style(key, slot=getattr(a, "slot", None) or None, force="auto")["style"]
     facts = [{**f, "_page": fetch_text(f["source_url"])} for f in d["facts"]]
     res["sources_loaded"] = {f["source_url"]: f["_page"] is not None for f in facts}
+    off = numcheck.unsupported(facts)
+    if off:   # same gate as the automatic path: nothing is rendered on a number its page does not carry
+        res["number_blocks"] = off
+        raise StepFailed(f"numbers not on the cited page: {[x['note'] for x in off][:4]}")
     try:
         res["fact_doubts"] = check_facts(cli, {"topic": d["topic"]}, facts, rules, res)
     except StepFailed as e:
@@ -1030,7 +1053,7 @@ def main():
     except (BudgetExceeded, StepFailed, Exception) as e:  # fail loudly, but always write result.json
         # keep what the run already knew (style pick/log, first judge) so a failed repair still shows why
         keep = {k: partial[k] for k in ("topic", "style_pick", "style_log", "style", "style_fallback", "judge",
-                                        "checks_pass", "checks_failed", "first_try", "rejected", "build_seconds") if k in partial}
+                                        "checks_pass", "checks_failed", "first_try", "rejected", "build_seconds", "number_blocks", "fact_doubts") if k in partial}
         res = {"id": a.id, "channel": a.channel, **keep, "pass": False, "error": f"{type(e).__name__}: {e}",
                "trace": traceback.format_exc()[-2000:]}
     costs = json.loads((out / "costs.json").read_text()) if (out / "costs.json").exists() else []
