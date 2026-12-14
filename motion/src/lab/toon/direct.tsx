@@ -7,7 +7,7 @@ import { FONT } from "../kit";
 import { Cutaway } from "./cutaway";
 import { tone } from "./rigs_family";
 
-export type Bg = { f0: number; f1: number; k: string; c: string; who: string };
+export type Bg = { f0: number; f1: number; k: string; c: string; who: string; bare?: boolean };
 export type Ov = { k: string; f0: number; f1: number; text?: string; tag?: string; who?: string; c?: string };
 export type Pt = (id: string) => { x: number; y: number; r: number } | null;
 type VP = { VW: number; VH: number; f: number; ink: string; pt: Pt };

@@ -231,6 +231,7 @@ const human = (B: Build) => {
           {dress && <path d={`M ${-wb * 0.9} ${hem - limbW * 0.5} Q 0 ${hem} ${wb * 0.9} ${hem - limbW * 0.5}`} fill="none" stroke="#FFFFFF" strokeOpacity={0.5} strokeWidth={limbW * 0.25} strokeDasharray={`${limbW * 0.3} ${limbW * 0.35}`} />}
           {/* neck + head */}
           <rect x={headX - R * 0.22} y={shY - R * 0.45} width={R * 0.44} height={R * 0.5} fill={tone(skin, 0.86)} stroke={ink} strokeWidth={OL} />
+          {ar.fa > 40 && arm(frontSh, ar.fa, true)}{/* a raised arm goes behind the head: it never covers the face */}
           <g transform={`translate(${headX} ${headY + R}) scale(${tk[2]} ${tk[3]}) translate(${-headX} ${-(headY + R)})`}>
           <ellipse cx={headX - R * 0.62} cy={headY + R * 0.12} rx={R * 0.2} ry={R * 0.26} fill={tone(skin, 0.92)} stroke={ink} strokeWidth={OL} />
           <path d={`M ${headX - R} ${headY} C ${headX - R} ${headY - R * 1.38} ${headX + R * 1.02} ${headY - R * 1.38} ${headX + R * 1.02} ${headY - R * 0.05}
@@ -264,7 +265,7 @@ const human = (B: Build) => {
           )}
           <Talk talk={talk} expr={expr as Expr} x={ex(0.5)} y={headY + R * (col.moustache ? 0.72 : 0.6)} w={R * 0.5 * tk[1]} ink={ink} frame={frame} />
           </g>
-          {arm(frontSh, ar.fa, true)}
+          {ar.fa <= 40 && arm(frontSh, ar.fa, true)}
         </g>
       </g>
     );

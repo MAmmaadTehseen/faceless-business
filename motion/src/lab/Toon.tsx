@@ -46,7 +46,9 @@ export const Toon: React.FC<ToonProps> = (p) => {
     const t = p.A[id], c = castBy[id];
     const k = Math.max(0, Math.min(ff, (t?.x.length ?? 1) - 1));
     const fc = t.fc[k];
-    return { x: t.x[k], y: t.y[k], hx: t.x[k] + fc * c.head[0] * t.sx[k], hy: t.y[k] + c.head[1] * t.sy[k], fc, h: c.h, rig: c.rig };
+    // seated people: the head is lower than the standing head point of the series (z's and the last iris hung over Grandpa)
+    const down = ["seat", "sit"].includes(p.poses[t.pose[k]]) ? (c.rig === "adult" ? 0.4 : c.rig === "kid" ? 0.25 : 0) * c.h : 0;
+    return { x: t.x[k], y: t.y[k], hx: t.x[k] + fc * c.head[0] * t.sx[k], hy: t.y[k] + c.head[1] * t.sy[k] + down, fc, h: c.h, rig: c.rig };
   };
   const cx = p.cam.x[Math.min(f, p.cam.x.length - 1)], cy = p.cam.y[Math.min(f, p.cam.y.length - 1)], cz = p.cam.z[Math.min(f, p.cam.z.length - 1)], cr = p.cam.r?.[f] ?? 0;
 
@@ -79,6 +81,7 @@ export const Toon: React.FC<ToonProps> = (p) => {
   };
   const bg = (p.bgs ?? []).filter((b) => b.f0 <= f && f < b.f1).slice(-1)[0];   // a solo cut-in: only this character is drawn
   const soloNear = (id: string) => {
+    if (bg!.bare) return false;   // an eyes shot shows eyes
     const own = p.P[id].own?.[f] ?? -1;   // only what this character holds or wears (a rival's beanie floated beside name cards)
     return id === bg!.who || (own >= 0 && p.cast[own]?.id === bg!.who);
   };

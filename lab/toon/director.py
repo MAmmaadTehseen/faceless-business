@@ -199,7 +199,7 @@ def direct(res: dict, S: dict) -> dict:
                 near = others[0][1] if others and others[0][0] < 620 else None
             shots.append({"f0": f0, "f1": f1, "type": kind, "who": who, "near": near, "k": k, "solo": bg is not None})
             if bg:
-                bgs.append({"f0": f0, "f1": f1, "k": bg, "c": BURST.get(e, "#FFC93C"), "who": who})
+                bgs.append({"f0": f0, "f1": f1, "k": bg, "c": BURST.get(e, "#FFC93C"), "who": who, "bare": kind == "eyes"})
             if "crash" in k:
                 cue(f0 / FPS, "zoom_hit")
             if "whip" in k:
@@ -255,6 +255,12 @@ def direct(res: dict, S: dict) -> dict:
     if last:
         ov.append({"k": "iris", "f0": N - 40, "f1": N, "who": last["who"]})
         cue((N - 40) / FPS, "rimshot")
+        end = max([s["f1"] for s in shots] + [0])
+        if last["who"] in A and N - end > 20:     # the closing shot stays on whoever has the last joke
+            shots.append({"f0": max(end, N - 70), "f1": N, "type": "medium", "who": last["who"], "near": None, "k": set(), "solo": False})
+    for o in ov:                   # a comic word belongs to its shot
+        if o["k"] == "word":
+            o["f1"] = min([o["f1"]] + [s["f0"] for s in shots if o["f0"] + 5 < s["f0"] < o["f1"]] + [x["f0"] for x in ov if x["k"] in ("cut", "card", "name") and o["f0"] + 5 < x["f0"]])
 
     # ---------------------------------------------------------------- camera
     def head(i: str, f: int) -> tuple[float, float, float]:
@@ -264,6 +270,8 @@ def direct(res: dict, S: dict) -> dict:
         c, t = cast[i], A[i]
         fc = 1 if t["fc"][f] >= 0 else -1
         x, y = fc * c["head"][0] * t["sx"][f], c["head"][1] * t["sy"][f] + c["h"] / 2
+        if pr["poses"][t["pose"][f]] in ("seat", "sit"):
+            y += {"adult": 0.4, "kid": 0.25}.get(c["rig"], 0) * c["h"]
         r = math.radians(t["r"][f])
         drop = abs(math.sin(r)) * c["h"] * 0.3
         return (t["x"][f] + x * math.cos(r) - y * math.sin(r), t["y"][f] - c["h"] / 2 + drop + x * math.sin(r) + y * math.cos(r),

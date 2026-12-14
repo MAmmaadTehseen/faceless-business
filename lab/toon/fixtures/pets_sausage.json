@@ -117,7 +117,7 @@
      "actor": "biscuit",
      "expr": "dizzy",
      "line": "Worth it.",
-     "dir": "close push hush"
+     "dir": "close push hush spot"
     }
    ]
   },
@@ -152,7 +152,7 @@
      "actor": "pepper",
      "expr": "shocked",
      "line": "Me? It was the dog!",
-     "dir": "close crash"
+     "dir": "close crash burst"
     },
     {
      "verb": "react",

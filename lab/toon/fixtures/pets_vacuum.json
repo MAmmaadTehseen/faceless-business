@@ -114,7 +114,8 @@
      "verb": "jump",
      "actor": "pepper",
      "to": "left",
-     "expr": "scared"
+     "expr": "scared",
+     "dir": "medium speed"
     },
     {
      "verb": "hide",

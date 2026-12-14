@@ -128,7 +128,7 @@ const Album: React.FC<SP> = ({ t, ink, D }) => {
     ["2015", <g key="b"><rect x={-118} y={30} width={236} height={62} fill="#5FB4E8" /><path d="M -118 34 q 20 -16 40 0 t 40 0 t 40 0 t 40 0 t 40 0 t 36 0" fill="none" stroke="#FFFFFF" strokeWidth={7} /></g>],
     ["2021", <g key="c"><path d="M 40 -104 L 96 -60 L 66 -20 L 24 -50 Z" fill="#7A6A5C" {...S(ink, 6)} /><path d="M 70 -110 L 118 -150 M 96 -84 L 130 -104" stroke="#FF8A2A" strokeWidth={14} strokeLinecap="round" /></g>],
   ];
-  const pos = [[-250, -110, -8], [40, 60, 5], [270, -170, 9]];
+  const pos = [[-262, -40, -8], [14, 150, 5], [276, -70, 9]];
   return (
     <g>
       <Fill D={D} c="#6B4A32" />

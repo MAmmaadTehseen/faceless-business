@@ -110,7 +110,7 @@
      "actor": "leo",
      "expr": "dizzy",
      "line": "I am okay!",
-     "dir": "close push hush"
+     "dir": "close push hush spot"
     }
    ]
   },
@@ -162,6 +162,7 @@
      "actor": "rex",
      "expr": "scared",
      "line": "Uh oh. Nice doggy?",
+     "pose": "hold",
      "dir": "close crash chill"
     }
    ]
