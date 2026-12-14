@@ -63,7 +63,7 @@ export const Story2D: React.FC<Story2DProps> = (p) => {
   if (!S) throw new Error(`Story2D: unknown scene ${s.scene}`);
   const n = s.to - s.from, t = f - s.from;
   const endOn = p.endcard && f >= p.endcard.from;
-  const src = p.sources.find((x) => f >= x.from && f < x.to);
+  const src = p.sources.find((x) => f >= x.from && f < x.to), ss = src ? [40, 36, 32].find((z) => textW(src.t, z) <= 860) ?? 30 : 30;   // readable on a phone
   return (
     <AbsoluteFill style={{ backgroundColor: "#111" }}>
       <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
@@ -76,8 +76,8 @@ export const Story2D: React.FC<Story2DProps> = (p) => {
         {!endOn ? <Title h={p.hook} f={f} accent={p.accent} /> : null}
         {!endOn ? <Captions events={p.captions} frame={f} y={p.cap.y} size={p.cap.size} /> : null}
         {src && !endOn ? (
-          <g><rect x={W / 2 - textW(src.t, 30) / 2 - 22} y={1448} width={textW(src.t, 30) + 44} height={50} rx={25} fill={rgba(C.ink, 0.72)} />
-            <text x={W / 2} y={1484} textAnchor="middle" fontFamily={FONT} fontWeight={800} fontSize={30} fill="#E6EBF2">{src.t}</text></g>
+          <g><rect x={W / 2 - textW(src.t, ss) / 2 - 24} y={1444} width={textW(src.t, ss) + 48} height={62} rx={31} fill={rgba(C.ink, 0.8)} />
+            <text x={W / 2} y={1475 + ss * 0.36} textAnchor="middle" fontFamily={FONT} fontWeight={800} fontSize={ss} fill="#F4F7FB">{src.t}</text></g>
         ) : null}
         {p.endcard ? <EndCard e={p.endcard} f={f} fillOf={(c) => (c === "accent" ? p.accent : c === "muted" ? C.muted : C.text)} /> : null}
       </svg>

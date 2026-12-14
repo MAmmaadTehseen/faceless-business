@@ -1,8 +1,8 @@
 {
  "channel": "worldinnumbers",
- "topic": "The weight of a typical cumulus cloud, compared with elephants",
+ "topic": "The weight of a small cumulus cloud, compared with elephants",
  "title": "How heavy is one fluffy cloud? ☁️ #worldfacts",
- "description": "A typical cumulus cloud, about one kilometre across, holds roughly 500,000 kilograms of water. That is 500 tonnes, about as heavy as 100 African bush elephants at an average of 11,000 pounds each. Bigger and darker clouds differ.\n\nSources:\n- EarthDate (September 2023): https://www.earthdate.org/episodes/puffy-clouds-weigh-in\n- Live Science (December 2022): https://livescience.com/how-much-does-a-cloud-weigh",
+ "description": "A small cumulus cloud weighs about 550 US tons, roughly 500 tonnes, as much as about a hundred elephants. It stays up because its water is millions of tiny, light droplets. Bigger and darker clouds differ.\n\nSources:\n- UCAR Center for Science Education: https://scied.ucar.edu/kids/clouds-raindrops/cloud-questions\n- Smithsonian's National Zoo: https://nationalzoo.si.edu/animals/asian-elephant",
  "hashtags": [
   "#shorts",
   "#worldfacts",
@@ -21,11 +21,11 @@
    }
   },
   {
-   "say": "A 2023 report puts a typical cumulus cloud at about 500,000 kilograms.",
+   "say": "As of 2026, US atmosphere scientists put a small cumulus cloud at about 500,000 kilograms.",
    "visual": {
     "type": "bignum",
     "value": "500,000",
-    "label": "kg in one cloud, 2023"
+    "label": "kg in one cloud, 2026"
    }
   },
   {
@@ -33,7 +33,7 @@
    "visual": {
     "type": "bignum",
     "value": "100",
-    "label": "elephants, 2023"
+    "label": "elephants, 2026"
    }
   },
   {
@@ -45,20 +45,21 @@
    }
   },
   {
-   "say": "The water is tiny droplets, about half a gram per cubic metre.",
-   "visual": {
-    "type": "bignum",
-    "value": "0.5 g",
-    "label": "per cubic metre, 2022"
-   }
-  },
-  {
-   "say": "Rising warm air keeps them up.",
+   "say": "It is millions of tiny water droplets.",
    "visual": {
     "type": "icon",
     "icon": "bridge",
-    "label": "Warm air rises",
-    "namecard": "Warm air rises"
+    "label": "Millions of droplets",
+    "namecard": "Millions of droplets"
+   }
+  },
+  {
+   "say": "Each one is so light, it floats.",
+   "visual": {
+    "type": "icon",
+    "icon": "bridge",
+    "label": "So light, it floats",
+    "namecard": "So light, it floats"
    }
   },
   {
@@ -90,14 +91,14 @@
    "beat": 1,
    "scene": "cl.grow",
    "cut": "whip",
-   "label": "2023",
+   "label": "2026",
    "cues": {
-    "year": "2023"
+    "year": "2026"
    },
    "sfx": [
     {
      "file": "howitworksdrawn/hit_pop",
-     "at": "2023",
+     "at": "2026",
      "db": -9
     },
     {
@@ -190,22 +191,6 @@
      "file": "whereitallbegan/transition_cloth_swish",
      "at": 0.02,
      "db": -9
-    }
-   ]
-  },
-  {
-   "beat": 4,
-   "scene": "cl.cube",
-   "at": "about",
-   "label": "0.5 g",
-   "cues": {
-    "half": "half"
-   },
-   "sfx": [
-    {
-     "file": "howitworksdrawn/hit_pop",
-     "at": "gram",
-     "db": -6
     }
    ]
   },
@@ -355,24 +340,24 @@
  },
  "facts": [
   {
-   "claim": "As of 2023, the mass of a typical cumulus cloud is given as around 500,000 kg (500 tonnes), or 1.1 million pounds, for a cloud the size of a one-kilometer cube.",
-   "source_name": "EarthDate (September 2023)",
-   "source_url": "https://www.earthdate.org/episodes/puffy-clouds-weigh-in"
+   "claim": "As of 2026, the UCAR Center for Science Education says a small cumulus cloud weighs about 550 US tons, which is about 500 tonnes (500,000 kilograms).",
+   "source_name": "UCAR Center for Science Education",
+   "source_url": "https://scied.ucar.edu/kids/clouds-raindrops/cloud-questions"
   },
   {
-   "claim": "EarthDate compares the 1.1 million pounds of a typical cumulus cloud with about 100 elephants at 11,000 pounds average each.",
-   "source_name": "EarthDate (September 2023)",
-   "source_url": "https://www.earthdate.org/episodes/puffy-clouds-weigh-in"
+   "claim": "UCAR says that a small cumulus cloud weighs about as much as a hundred elephants.",
+   "source_name": "UCAR Center for Science Education",
+   "source_url": "https://scied.ucar.edu/kids/clouds-raindrops/cloud-questions"
   },
   {
-   "claim": "Atmospheric scientist Margaret LeMone estimated the density of water droplets in a cumulus cloud at around 1/2 gram per cubic meter.",
-   "source_name": "Live Science (December 2022)",
-   "source_url": "https://livescience.com/how-much-does-a-cloud-weigh"
+   "claim": "Adult Asian elephants weigh on average between 2,750 and 5,420 kilograms (6,000 and 12,000 pounds).",
+   "source_name": "Smithsonian's National Zoo",
+   "source_url": "https://nationalzoo.si.edu/animals/asian-elephant"
   },
   {
-   "claim": "Cloud water droplets are so small that warm updrafts easily overcome the pull of gravity, keeping them aloft.",
-   "source_name": "EarthDate (September 2023)",
-   "source_url": "https://www.earthdate.org/episodes/puffy-clouds-weigh-in"
+   "claim": "Each cloud is made of millions of tiny water droplets, and each droplet is so small and light that it can float in the air.",
+   "source_name": "UCAR Center for Science Education",
+   "source_url": "https://scied.ucar.edu/kids/clouds-raindrops/cloud-questions"
   }
  ],
  "accent2": "#7FD6FF",
@@ -383,14 +368,14 @@
  "id": "worldinnumbers-b",
  "sources": [
   {
-   "name": "EarthDate (September 2023)",
-   "url": "https://www.earthdate.org/episodes/puffy-clouds-weigh-in",
-   "publisher": "EarthDate"
+   "name": "UCAR Center for Science Education",
+   "url": "https://scied.ucar.edu/kids/clouds-raindrops/cloud-questions",
+   "publisher": "UCAR"
   },
   {
-   "name": "Live Science (December 2022)",
-   "url": "https://livescience.com/how-much-does-a-cloud-weigh",
-   "publisher": "Live Science"
+   "name": "Smithsonian's National Zoo",
+   "url": "https://nationalzoo.si.edu/animals/asian-elephant",
+   "publisher": "Smithsonian"
   }
  ]
 }
