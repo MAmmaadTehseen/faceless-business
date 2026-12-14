@@ -63,12 +63,12 @@ export const Pen: React.FC<ThingP> = ({ t, D, mode, vt }) => {
 };
 export const penCam = (t: number, D: number, mode: string, seed: number): CamOut => {
   const u = sat(t / D), e = sm(0, 1, u), s = seed % 2 ? 1 : -1;
-  if (mode === "ball") return orb(v(-4 + 0.55 * t, 1.25, 0), mix(8.2, 6.2, e), mix(0.12, 0.06, e), mix(0.35, 0.05, e));
-  if (mode === "roll") return orb(v(-4.6 + 1.5 * t, 0.7, 0), mix(6.4, 7.6, e), mix(0.2, 0.3, e), mix(-0.35, 0.25, e));
-  if (mode === "ink") return orb(v(-2.4 + 2.2 * t, mix(7.2, 6.4, e), 0), mix(22, 20, e), 0.1, mix(-0.2, 0.2, e));
+  if (mode === "ball") return orb(v(-4 + 0.55 * t, 0.35, 0), mix(8.6, 7.2, e), mix(0.12, 0.06, e), mix(0.35, 0.05, e));
+  if (mode === "roll") return orb(v(-4.4 + 1.5 * t, 0.1, 0), mix(7.4, 8.4, e), mix(0.2, 0.3, e), mix(-0.35, 0.25, e));
+  if (mode === "ink") return orb(v(-2.4 + 2.2 * t, mix(4.6, 4.0, e), 0), mix(25, 23, e), 0.1, mix(-0.2, 0.2, e));
   if (mode === "marble") return orb(v(mix(-4.2, 1.8, e), 0.7, 0), mix(11, 13, e), mix(0.4, 0.5, e), mix(-0.35, 0.2, e));
-  if (mode === "blot") return orb(v(0.2, 1.2, 0), mix(12, 9.5, e), mix(0.34, 0.5, e), mix(0.45, 0.1, e));
-  if (mode === "wide") return orb(v(0.6, 4.4, 0), mix(27, 30, e), 0.36, s * mix(0.3, 0.1, e));
-  return orb(v(mix(-3.5, 3.5, e), 3.2, 0), mix(21, 19, e), mix(0.42, 0.36, e), mix(-0.3, 0.15, e));
+  if (mode === "blot") return orb(v(0.2, 0.2, 0), mix(13, 11, e), mix(0.34, 0.5, e), mix(0.45, 0.1, e));
+  if (mode === "wide") return orb(v(1.6, 2.6, 0), mix(29, 32, e), 0.36, s * mix(0.3, 0.1, e));
+  return orb(v(mix(-2.8, 4.6, e), 1.4, 0), mix(22, 20, e), mix(0.42, 0.36, e), mix(-0.3, 0.15, e));
 };
 void aim; void rod;

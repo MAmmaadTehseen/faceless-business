@@ -70,8 +70,8 @@ export const Gold: React.FC<ThingP> = ({ t, D, mode, vt, accent }) => {
   }, [accent]);
   const u = sat(t / D), sc = mode === "scatter", land = mode === "cube"; for (const o of [m.rings, m.coins, m.bars]) o.visible = sc || (land && u < 0.5); m.cube.visible = mode === "size" || mode === "wide" || (land && u >= 0.3); m.cells.visible = mode === "recent"; m.house.visible = mode === "size" || mode === "wide";
   if (sc || land) { const k = land ? sm(0, 0.42, u) : 0; [m.rings, m.coins, m.bars].forEach((o, j) => { for (let i = 0; i < m.n; i++) { const q = i * 3 + j, a = h1(q, 1) * 6.283 + vt * (0.25 + 0.3 * h1(q, 6)), r = (1.4 + 3.4 * h1(q, 2)) * (1 - k), y = mix(0.6 + 5 * h1(q, 3) + 0.25 * Math.sin(vt * 2 + q), CS / 2, k), s = (0.75 + 0.6 * h1(q, 4)) * (1 - 0.6 * k) * sm(0, 0.12, u * (sc ? 1 : 99) - 0.1 * h1(q, 5) * (sc ? 1 : 0)); put(o, i, Math.cos(a) * r, y, Math.sin(a) * r * 0.8, s, [vt * (1 + h1(q, 7)), vt + q, q]); } done(o); }); }
-  if (land) { const g0 = sm(0.3, 0.45, u), f = sat((u - 0.45) / 0.14), b = u > 0.59 ? Math.abs(Math.sin((u - 0.59) * 26)) * Math.exp(-(u - 0.59) * 14) * 0.5 : 0; m.cube.scale.setScalar(Math.max(0.01, g0)); m.cube.position.y = mix(1.4, 0, f * f) + b; m.cube.rotation.y = mix(1.2, 0.35, sm(0.3, 0.6, u)); } else { m.cube.scale.setScalar(1); m.cube.position.y = 0; m.cube.rotation.y = mode === "size" ? 0 : 0.35 + 0.15 * Math.sin(vt * 0.5); }
-  m.house.position.set(mode === "size" ? mix(8, 4.0, sm(0.05, 0.35, u)) : 4.4, 0, 0.6); m.house.scale.setScalar(0.86);
+  if (land) { const g0 = sm(0.3, 0.45, u), f = sat((u - 0.45) / 0.14), b = u > 0.59 ? Math.abs(Math.sin((u - 0.59) * 26)) * Math.exp(-(u - 0.59) * 14) * 0.5 : 0; m.cube.scale.setScalar(Math.max(0.01, g0)); m.cube.position.y = CS / 2 + mix(1.4, 0, f * f) + b; m.cube.rotation.y = mix(1.2, 0.35, sm(0.3, 0.6, u)); } else { m.cube.scale.setScalar(1); m.cube.position.y = CS / 2; m.cube.rotation.y = mode === "size" ? 0 : 0.35 + 0.15 * Math.sin(vt * 0.5); }
+  m.house.position.set(mode === "size" ? mix(8, 3.7, sm(0.05, 0.35, u)) : 4.2, 0, 0.6); m.house.scale.setScalar(0.86);
   const z = mode === "size" ? sm(0.35, 0.65, u) : 0; m.bar.visible = m.e0.visible = m.e1.visible = z > 0.01; m.bar.scale.x = CS * Math.max(0.01, z); m.bar.position.set(0, CS + 0.35, CS / 2); m.e0.position.set(-(CS * z) / 2, CS + 0.1, CS / 2); m.e1.position.set((CS * z) / 2, CS + 0.1, CS / 2);
   if (mode === "recent") { const hi = new THREE.Color("#ffd23f"), lo = new THREE.Color("#8a5a1c"), c = new THREE.Color(), th = 2 / 3; for (let i = 0; i < N3 ** 3; i++) { const x = i % N3, y = Math.floor(i / N3) % N3, zz = Math.floor(i / N3 / N3), l = (y * 100 + zz * 10 + x) / 1000, top = l >= 1 - th, k = top ? sm(0.15 + 0.4 * (l - (1 - th)) / th, 0.25 + 0.4 * (l - (1 - th)) / th, u) : 0, up = top ? 0.5 * k : 0; put(m.cells, i, (x - 4.5) * 0.44, 0.22 + y * 0.44 + up, (zz - 4.5) * 0.44, 1); m.cells.setColorAt(i, c.copy(lo).lerp(hi, k)); } done(m.cells); }
   return <primitive object={m.g} />;
@@ -79,8 +79,8 @@ export const Gold: React.FC<ThingP> = ({ t, D, mode, vt, accent }) => {
 export const goldCam = (t: number, D: number, mode: string, seed: number): CamOut => {
   const e = sm(0, 1, sat(t / D)), s = seed % 2 ? 1 : -1;
   if (mode === "scatter") return orb(v(0, 3, 0), mix(10.5, 12.5, e), mix(0.14, 0.2, e), mix(-0.4, 0.1, e), 40);
-  if (mode === "size") return orb(v(mix(0.6, 1.7, e), 2.3, 0), mix(14.5, 16, e), 0.12, mix(0.1, -0.12, e), 40);
-  if (mode === "recent") return orb(v(0, 2.4, 0), mix(13, 12, e), mix(0.35, 0.25, e), mix(0.8, 0.5, e), 40);
-  if (mode === "wide") return orb(v(1.4, 2.2, 0), mix(17, 19, e), 0.16, s * mix(0.3, 0.1, e), 40);
-  return orb(v(0, 2.5, 0), mix(14, 12.5, e), 0.16, mix(-0.5, 0.1, e), 40);
+  if (mode === "size") return orb(v(mix(0.4, 1.1, e), 1.9, 0), mix(17, 19, e), 0.12, mix(0.1, -0.12, e), 40);
+  if (mode === "recent") return orb(v(0, 1.9, 0), mix(17, 16, e), mix(0.35, 0.25, e), mix(0.8, 0.5, e), 40);
+  if (mode === "wide") return orb(v(1.1, 1.6, 0), mix(21, 23, e), 0.16, s * mix(0.3, 0.1, e), 40);
+  return orb(v(0, 2.0, 0), mix(17, 16.5, e), 0.16, mix(-0.5, 0.1, e), 40);
 };

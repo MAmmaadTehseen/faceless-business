@@ -26,7 +26,7 @@ const beetle = () => {
   const ab = ball(0.5, std("#4a3a30", { roughness: 0.6 }), -0.75, 0, 0); ab.scale.set(1.9, 0.72, 0.95); const la = ball(0.5, lm, -1.32, -0.08, 0); la.scale.set(0.82, 0.66, 0.86); const sh = ball(0.5, std("#e98d5f", { roughness: 0.5 }), 0.42, 0.12, 0); sh.scale.set(0.8, 0.55, 1.05); const sp = ball(0.2, dk, 0.44, 0.34, 0); sp.scale.set(1, 0.5, 1); const hd = ball(0.27, dk, 0.86, 0, 0); g.add(ab, la, sh, sp, hd);
   for (const s of [-1, 1]) { g.add(ball(0.13, new THREE.MeshPhysicalMaterial({ color: "#0f0f16", roughness: 0.1, clearcoat: 1 }), 0.98, 0.06, 0.2 * s)); g.add(tube([v(1.02, 0.16, 0.08 * s), v(1.35, 0.42, 0.22 * s), v(1.75, 0.46, 0.42 * s)], 0.035, dk, 16)); for (let k = 0; k < 3; k++) g.add(tube([v(0.45 - k * 0.45, -0.2, 0.25 * s), v(0.55 - k * 0.5, -0.5, 0.62 * s), v(0.5 - k * 0.62, -0.95, 0.72 * s)], 0.045, dk, 12)); }
   const wings = [-1, 1].map((s) => { const w = new THREE.Group(), e = ball(0.5, shell, -0.85, 0.02, 0.1 * s); e.scale.set(1.9, 0.22, 0.6); const e2 = ball(0.5, trim, -0.85, 0, 0.2 * s); e2.scale.set(1.86, 0.16, 0.56); w.add(e, e2); w.position.set(0.15, 0.3, 0.12 * s); g.add(w); const hw = mesh(new THREE.CircleGeometry(1.0, 24), clear("#dfeaff", 0.25)); hw.scale.set(1, 0.36, 1); const p = new THREE.Group(); hw.position.set(-0.5, 0, 0); p.add(hw); p.rotation.x = Math.PI / 2; p.position.set(0.1, 0.36, 0.25 * s); g.add(p); return { w, p, s }; });
-  const halo = [1.0, 1.7].map((r, i) => { const b = ball(r * 0.8, new THREE.MeshBasicMaterial({ color: "#d9ff5a", transparent: true, opacity: 0.2, depthWrite: false, blending: THREE.AdditiveBlending }), -1.35, -0.1, 0); b.renderOrder = 5 + i; g.add(b); return b; });
+  const halo = [0.62, 0.86].map((r, i) => { const b = ball(r * 0.8, new THREE.MeshBasicMaterial({ color: "#d9ff5a", transparent: true, opacity: 0.2, depthWrite: false, blending: THREE.AdditiveBlending }), -1.35, -0.1, 0); b.renderOrder = 5 + i; g.add(b); return b; });
   return { g, lm, wings, halo };
 };
 const N = 120;
@@ -53,8 +53,8 @@ export const Firefly: React.FC<ThingP> = ({ t, D, mode, vt }) => {
 };
 export const fireflyCam = (t: number, D: number, mode: string, seed: number): CamOut => {
   const e = sm(0, 1, sat(t / D)), s = seed % 2 ? 1 : -1;
-  if (mode === "body") return orb(v(-0.35, 2.55, 2), mix(5.6, 4.4, e), mix(0.0, -0.08, e), mix(-0.25, 0.25, e), 40);
-  if (mode === "dark") return orb(v(0, mix(1.9, 1.1, e), 1), mix(8.5, 6.2, e), 0.12, mix(-0.1, 0.1, e), 40);
+  if (mode === "body") return orb(v(-0.3, 2.3, 2), mix(7.6, 6.4, e), mix(0.0, -0.08, e), mix(-0.25, 0.25, e), 40);
+  if (mode === "dark") return orb(v(0, mix(1.4, 0.15, e), 1.4), mix(8.5, 6.6, e), 0.2, mix(-0.1, 0.1, e), 40);
   if (mode === "wide") return orb(v(0, 3, 0), mix(14, 16, e), 0.04, s * mix(0.15, 0.05, e), 44);
   if (mode === "burst") return orb(v(0, 2.8, 0), mix(9.5, 8.5, e), 0.06, mix(0.2, 0, e), 42);
   return orb(v(0, 2.9, 0), mix(12.5, 11, e), 0.03, mix(mode === "sync" ? 0.25 : -0.25, 0, e), 44);
@@ -103,7 +103,7 @@ export const Web: React.FC<ThingP> = ({ t, D, mode, vt }) => {
 };
 export const webCam = (t: number, D: number, mode: string, seed: number): CamOut => {
   const u = sat(t / D), e = sm(0, 1, u), s = seed % 2 ? 1 : -1;
-  if (mode === "drift") return orb(v(mix(-1.3, 0, e), 4.9, 0), mix(9, 10.5, e), 0, mix(0.4, 0.1, e), 40, -9);
+  if (mode === "drift") return orb(v(mix(-2.0, 0, e), 4.5, 0), mix(9.5, 18, sm(0.2, 0.85, u)), 0, mix(0.25, 0.05, e), 40, -9);
   if (mode === "wait") return orb(v(0, CY, 0.2), mix(5.6, 3.4, e), mix(0.05, -0.05, e), mix(-0.5, 0.25, e), 40, -9);
   if (mode === "catch") return orb(v(mix(0.3, 0.75, e), mix(CY + 0.2, CY + 0.6, e), 0), mix(8, 4.8, sm(0.2, 0.9, u)), 0.03, mix(-0.35, 0.2, e), 40, -9);
   if (mode === "ball") return orb(v(0.2, CY, 0), mix(9, 6, e), 0, mix(0.2, -0.1, e), 40, -9);

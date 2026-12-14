@@ -50,7 +50,7 @@ export const saturnCam = (t: number, D: number, mode: string, seed: number): Cam
   const e = sm(0, 1, sat(t / D)), s = seed % 2 ? 1 : -1, F = -99;
   if (mode === "chunks") return orb(v(0, 0, mix(4.4, 3.9, e)), mix(7, 1.5, e), mix(0.5, 0.2, e), mix(0.5, 0.2, e), 40, F);
   if (mode === "thin") return orb(v(0, 0, 0), mix(17, 14, e), mix(0.34, 0.004, sm(0, 0.75, sat(t / D))), mix(0.3, 0.05, e), 40, F);
-  if (mode === "lanes") return orb(v(0, 0, 3.7), mix(6.4, 5.6, e), mix(1.0, 0.8, e), mix(-0.1, 0.1, e), 40, F);
+  if (mode === "lanes") return orb(v(0, -0.5, 4.2), mix(6.8, 6.0, e), mix(1.0, 0.8, e), mix(-0.1, 0.1, e), 40, F);
   if (mode === "torn") return orb(v(0, -0.2, 0), mix(15, 17, e), mix(0.42, 0.5, e), mix(-0.5, -0.1, e), 40, F);
   return orb(v(0, 0, 0), mix(20, 17, e), mix(0.5, 0.3, e), s * mix(0.5, 0.1, e), 40, F);
 };
@@ -65,18 +65,18 @@ export const Giants: React.FC<ThingP> = ({ t, D, mode, vt }) => {
     g.add(j, es, big, shell, rimr, bb, grape); return { g, j, es, big, shell, rimr, bb, grape };
   }, []);
   const u = sat(t / D), n = 420; for (const o of [m.j, m.es, m.big, m.shell, m.rimr, m.bb, m.grape]) o.visible = false;
-  if (mode === "grape") { const k = sm(0.3, 0.5, u), b = Math.abs(Math.cos(sat((u - 0.5) / 0.3) * Math.PI * 1.5)) * (1 - sat((u - 0.5) / 0.3)) * 0.9; m.grape.visible = m.bb.visible = true; m.grape.position.set(mix(-5, 2.9, sm(0, 0.3, u)), 0.22, 1.6); m.grape.rotation.z = -mix(0, 36, sm(0, 0.3, u)); m.bb.position.set(-0.9, 2.4 + (1 - k) * 12 + (u > 0.5 ? b : 0), 0); m.bb.rotation.set(0.3, t * 0.8, 0.3); m.bb.visible = u > 0.28; }
+  if (mode === "grape") { const k = sm(0.3, 0.5, u), b = Math.abs(Math.cos(sat((u - 0.5) / 0.3) * Math.PI * 1.5)) * (1 - sat((u - 0.5) / 0.3)) * 0.9; m.grape.visible = m.bb.visible = true; m.grape.position.set(mix(-3.2, 1.9, sm(0, 0.34, u)), 0.22, 2.7); m.grape.rotation.z = -mix(0, 36, sm(0, 0.3, u)); m.bb.position.set(-0.9, 2.4 + (1 - k) * 12 + (u > 0.5 ? b : 0), 0); m.bb.rotation.set(0.3, t * 0.8, 0.3); m.bb.visible = u > 0.28; }
   else if (mode === "fill") { m.shell.visible = m.es.visible = m.rimr.visible = true; m.rimr.rotation.y = t * 0.3; const c = mix(0.08, 1, u);
     for (let i = 0; i < n; i++) { const l = i / n, st = l * c * 0 + l * 0.9, k = sat((u - st) / 0.09), lev = -JR + 0.25 + 2 * (JR - 0.3) * Math.pow(l, 0.86), rr = Math.sqrt(Math.max(0, (JR - 0.25) ** 2 - lev * lev)) * Math.sqrt(h1(i, 1)), a = h1(i, 2) * 6.283; put(m.es, i, Math.cos(a) * rr * Math.min(1, k * 1.4), mix(5.4, lev, k * k), Math.sin(a) * rr * Math.min(1, k * 1.4), k > 0 ? 1 : 0.0001, [i, t * 0.6 + i, 0]); } done(m.es); }
   else if (mode === "across") { m.j.visible = m.es.visible = true; m.j.rotation.y = vt * 0.3; for (let i = 0; i < n; i++) { const k = i < 11 ? sm(i * 0.06, i * 0.06 + 0.13, u) : 0; put(m.es, i, (i - 5) * ER * 2, mix(3.4, 0, k), JR + ER + 0.05, k > 0 ? 1 : 0.0001, [0, vt + i, 0]); } done(m.es); }
-  else { m.j.visible = m.big.visible = true; m.j.rotation.set(0.05, vt * (mode === "spin" ? 2.4 : 0.5), 0); m.big.position.set(3.7, mode === "spin" ? -0.5 : 1.4, 1.2); m.big.rotation.y = vt * (mode === "spin" ? 1.0 : 0.3); m.big.scale.setScalar(mode === "spin" ? 1 : 1 / 2.2); }
+  else { m.j.visible = m.big.visible = true; m.j.rotation.set(0.05, vt * (mode === "spin" ? 2.4 : 0.5), 0); m.big.position.set(3.0, mode === "spin" ? 0.6 : 1.5, 1.0); m.big.rotation.y = vt * (mode === "spin" ? 1.0 : 0.3); m.big.scale.setScalar(mode === "spin" ? 1 : 1 / 2.2); }
   return <primitive object={m.g} />;
 };
 export const giantsCam = (t: number, D: number, mode: string, seed: number): CamOut => {
   const e = sm(0, 1, sat(t / D)), s = seed % 2 ? 1 : -1, F = -99;
-  if (mode === "grape") return orb(v(0.4, mix(1.4, 2.3, e), 0), mix(11, 14.5, e), 0.16, mix(0.25, -0.05, e), 40);
-  if (mode === "across") return orb(v(0, 0, 0), mix(13, 12, e), mix(0.12, 0.22, e), mix(-0.35, 0, e), 40, F);
+  if (mode === "grape") return orb(v(-0.3, mix(0.6, 1.7, e), 0), mix(12.5, 17, e), 0.16, mix(0.1, -0.05, e), 40);
+  if (mode === "across") return orb(v(0, -0.2, 0), mix(16.5, 17.5, e), mix(0.12, 0.2, e), mix(-0.3, 0, e), 40, F);
   if (mode === "fill") return orb(v(0, 0.5, 0), mix(15, 13.5, e), 0.12, mix(-0.3, 0.2, e), 40, F);
-  if (mode === "spin") return orb(v(0.9, 0, 0), mix(15, 14, e), 0.08, mix(0.1, -0.05, e), 40, F);
-  return orb(v(0.5, 0, 0), mix(17, 14, e), mix(0.2, 0.08, e), s * mix(0.3, 0, e), 40, F);
+  if (mode === "spin") return orb(v(0.6, -0.4, 0), mix(18, 17, e), 0.08, mix(0.1, -0.05, e), 40, F);
+  return orb(v(0.4, -0.4, 0), mix(19, 16.5, e), mix(0.16, 0.08, e), s * mix(0.16, 0, e), 40, F);
 };

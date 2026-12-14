@@ -49,7 +49,7 @@ export const clockCam = (t: number, D: number, mode: string, seed: number): CamO
   if (mode === "tick") return orb(v(0, mix(6.65, 6.8, e), 0.1), mix(5.2, 3.9, e), 0.06, mix(0.42, 0.12, e));
   if (mode === "weight") return orb(v(0.2, mix(3.9, 3.0, e), 0), mix(8.6, 7.8, e), 0.08, mix(-0.45, -0.2, e));
   if (mode === "hands") return orb(v(0, 8.6, 0.2), mix(6.6, 5.2, e), 0.03, mix(-0.3, 0.1, e));
-  if (mode === "free") return orb(v(0, 5.9, 1.3), mix(12.5, 11.5, e), 0.04, mix(0.22, -0.1, e));
+  if (mode === "free") return orb(v(-0.25, 5.2, 1.3), mix(18, 17, e), 0.04, mix(0.16, -0.06, e));
   if (mode === "wide") return orb(v(0, 5.6, 0), mix(17, 19, e), 0.06, s * mix(0.4, 0.25, e));
   return orb(v(0, mix(5.6, 5.3, e), 0), mix(16, 12.5, e), 0.05, mix(-0.4, 0.05, e));
 };
