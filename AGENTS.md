@@ -614,3 +614,17 @@ main checkout). All guards live in `pipeline/publish/meta.py`; every Instagram G
   `ig_account_started_<key>` (set to now on first sight), then at most `ig_max_replies_per_day` (default 10) per account;
   never a roast on Instagram. Drafts are still written; owner-approved replies are not capped. Instagram comment
   polling at most every 2 h per account (`comment_poll_ig_at_<key>`).
+
+## Three new channels: AI Shift Today, The Leo & Mia Show, Biscuit & Pepper (live 2026-12-14)
+- Keys `aishift`, `leomia`, `pets` (YouTube only so far; handles and ids in docs/setup). One Short a day each:
+  `.github/workflows/daily-new-channels.yml`, crons 12:10 / 16:10 / 20:10 UTC. The later slots are backups: the gate
+  `lab_budget.py check --until-posted` skips a channel that already posted today (max 3 runs a day, same even daily
+  USD share and `lab_paused` switch as the other lab Shorts). The homelab scheduler does not know this workflow yet.
+- Engines run from branches **aishift-live** (`lab/aishift/live.py`) and **toon-live** (`lab/toon/daily.py`); develop on
+  `claude/aishift-acting` and `claude/toon-pilot-1fbc1b`, then push to the live branch. The bot commits used topics and
+  episodes to the live branches, so merge, never force-push.
+- Writing is free LunaRoute; AI Shift's second fact check and every final judge (>= 75, no blocking item) are Claude. A try
+  that fails is followed by another one (up to 4 per run). Cartoons first use `lab/toon/ready.json`, then write new ones.
+- Test without posting: `gh workflow run daily-new-channels.yml -f channel=leomia -f dry_run=true`; post that result with
+  `-f channel=leomia -f post_from=<run id>`. Cartoon sound kit: release `lab-kits`.
+- channel.json `"articles": false` keeps a channel out of the blog (`pipeline/lab_articles.py`).

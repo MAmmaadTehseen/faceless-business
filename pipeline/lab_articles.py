@@ -664,7 +664,8 @@ def promote(db: DB, content_id: str, stats: dict) -> None:
 def candidates(db: DB, since_days: int = 30) -> list[dict]:
     since = (datetime.now(timezone.utc) - timedelta(days=since_days)).isoformat()
     rows = db.select("content", {"kind": "short", "status": "published"}, gte={"created_at": since}, order="created_at")
-    return [r for r in rows if "-lab-" in r["id"]]
+    no_articles = {k for k in Channel.keys() if Channel(k).cfg.get("articles") is False}   # cartoons and AI Shift: no blog
+    return [r for r in rows if "-lab-" in r["id"] and r["channel"] not in no_articles]
 
 
 def live_youtube(db: DB, content_id: str) -> str | None:

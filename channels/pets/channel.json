@@ -1,0 +1,63 @@
+{
+  "key": "pets",
+  "name": "Biscuit & Pepper",
+  "handle": "biscuitandpeppertoons",
+  "format": "lab_shorts",
+  "tagline": "One dog. One cat. No apologies.",
+  "niche_keywords": [
+    "cat and dog",
+    "cartoon",
+    "funny cat",
+    "funny dog",
+    "comedy cartoon",
+    "animated shorts"
+  ],
+  "voice": {
+    "kokoro": "am_puck",
+    "lang": "a"
+  },
+  "style": {
+    "accent": [
+      255,
+      201,
+      60
+    ],
+    "bg": [
+      155,
+      93,
+      229
+    ],
+    "fonts": {
+      "caption": "Poppins-ExtraBold.ttf",
+      "headline": "Poppins-ExtraBold.ttf"
+    }
+  },
+  "footage": {
+    "providers": []
+  },
+  "schedule": {
+    "days": [
+      "Mon",
+      "Tue",
+      "Wed",
+      "Thu",
+      "Fri",
+      "Sat",
+      "Sun"
+    ],
+    "utc_hour": 16
+  },
+  "daily_short_hour_utc": 16,
+  "max_youtube_per_day": 1,
+  "shorts_per_long": 0,
+  "synthetic_media": false,
+  "articles": false,
+  "category_id": "23",
+  "youtube_url": "https://www.youtube.com/@biscuitandpeppertoons",
+  "description_footer": "Short cartoons for everyone who lives with a pet and suspects it has opinions. Original characters; voices are AI-generated.",
+  "first_comment_questions": [
+    "Team Biscuit or Team Pepper?",
+    "Which one is your pet?",
+    "What would your pet have done?"
+  ]
+}

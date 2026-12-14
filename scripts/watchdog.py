@@ -16,7 +16,7 @@ import time
 from datetime import datetime, timedelta, timezone
 
 ACTIVE = ["tentongues", "escapevelocity", "worldinnumbers", "howitworksdrawn",
-          "hiddenpowers", "whereitallbegan", "islamheritage"]
+          "hiddenpowers", "whereitallbegan", "islamheritage", "aishift", "leomia", "pets"]
 
 
 def live_since(sb, since: str) -> dict[str, int]:

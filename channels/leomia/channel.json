@@ -1,0 +1,63 @@
+{
+  "key": "leomia",
+  "name": "The Leo & Mia Show",
+  "handle": "theleoandmiashow",
+  "format": "lab_shorts",
+  "tagline": "Big plans. Small disasters. One hungry dog.",
+  "niche_keywords": [
+    "cartoon",
+    "comedy cartoon",
+    "animated shorts",
+    "funny animation",
+    "siblings",
+    "family comedy"
+  ],
+  "voice": {
+    "kokoro": "am_puck",
+    "lang": "a"
+  },
+  "style": {
+    "accent": [
+      255,
+      201,
+      60
+    ],
+    "bg": [
+      46,
+      196,
+      182
+    ],
+    "fonts": {
+      "caption": "Poppins-ExtraBold.ttf",
+      "headline": "Poppins-ExtraBold.ttf"
+    }
+  },
+  "footage": {
+    "providers": []
+  },
+  "schedule": {
+    "days": [
+      "Mon",
+      "Tue",
+      "Wed",
+      "Thu",
+      "Fri",
+      "Sat",
+      "Sun"
+    ],
+    "utc_hour": 15
+  },
+  "daily_short_hour_utc": 15,
+  "max_youtube_per_day": 1,
+  "shorts_per_long": 0,
+  "synthetic_media": false,
+  "articles": false,
+  "category_id": "23",
+  "youtube_url": "https://www.youtube.com/@theleoandmiashow",
+  "description_footer": "Short cartoons about family, big schemes and small disasters. Original characters; voices are AI-generated.",
+  "first_comment_questions": [
+    "Who are you in this family?",
+    "Leo, Mia or Rex: whose side are you on?",
+    "What should Waffles eat next?"
+  ]
+}

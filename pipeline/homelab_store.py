@@ -40,6 +40,8 @@ def store() -> "HomelabStore":
     """The media store: Short copies (`media/<YYYYMMDD>/<file>`), YouTube queue files
     (`youtube-queue/<id>/<file>`) and pending thumbnails (`thumbs/<video id>.jpg`) live on the
     home server instead of Supabase Storage (free plan ran out; database rows stay in Supabase)."""
+    if os.getenv('HOMELAB_OFFLINE') == '1':   # the workflow found the server down: do not spend 15 minutes per file on retries
+        raise RuntimeError('home-server media store is offline')
     return HomelabStore()
 
 
