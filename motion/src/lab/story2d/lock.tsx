@@ -156,7 +156,7 @@ const Wrong: Scene = ({ f, n, cue }) => {
 };
 /** 8 the 1865 patent sheet unrolls and the lock draws itself. */
 const Patent: Scene = ({ f, n, label, cue }) => {
-  const u = out(f, -4, 16), dr = io(f, 2, n * 0.7), len = 2600, pen = { fill: "none", stroke: "#3B2A1C", strokeWidth: 9, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, strokeDasharray: len, strokeDashoffset: len * (1 - dr) };
+  const u = out(f, -4, 16), dr = L(0.16, 1, io(f, -6, n * 0.7)), len = 2600, pen = { fill: "none", stroke: "#3B2A1C", strokeWidth: 9, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, strokeDasharray: len, strokeDashoffset: len * (1 - dr) };
   const y1 = L(620, 1200, u);
   return (
     <Cam x={540} y={800} z={L(1.0, 1.08, io(f, 0, n))} r={L(-2, 1, io(f, 0, n))} sy={800}>
