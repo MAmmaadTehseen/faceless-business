@@ -18,6 +18,7 @@ import { Broll, BrollProps } from "./lab/Broll";
 import { People3D, People3DProps } from "./lab/People3D";
 import { Launch3D, Launch3DProps } from "./lab/Launch3D";
 import { Explain3D, Explain3DProps } from "./lab/Explain3D";
+import { Story2D, Story2DProps } from "./lab/Story2D";
 import { Brand, FPS } from "./lib";
 
 const BRAND_TW: Brand = { accent: [231, 196, 122], bg: [14, 18, 26] };
@@ -203,6 +204,16 @@ export const RemotionRoot: React.FC = () => {
         height={1920}
         durationInFrames={30}
         defaultProps={{ frames: 30 } as unknown as Explain3DProps}
+        calculateMetadata={({ props }) => ({ durationInFrames: Math.max(1, props.frames ?? 30) })}
+      />
+      <Composition
+        id="Story2D"
+        component={Story2D}
+        fps={FPS}
+        width={1080}
+        height={1920}
+        durationInFrames={30}
+        defaultProps={{ frames: 30 } as unknown as Story2DProps}
         calculateMetadata={({ props }) => ({ durationInFrames: Math.max(1, props.frames ?? 30) })}
       />
       <Composition

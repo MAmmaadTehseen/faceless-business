@@ -43,6 +43,7 @@ xsup = importlib.util.module_from_spec(_xsp)
 _xsp.loader.exec_module(xsup)
 import styles  # noqa: E402  (lab/explain/styles: classic / cartoon / pictures / 3d renderers behind one interface)
 from styles.pick import pick as pick_style  # noqa: E402
+from styles import storyboard  # noqa: E402  (cartoons drawn for one script)
 from styles import threed  # noqa: E402  (3D topic seeds, script rules, suitability)
 
 _spec = importlib.util.spec_from_file_location("explain_build", HERE / "build.py")
@@ -923,9 +924,11 @@ def run_data(a, res: dict | None = None) -> dict:
     except StepFailed as e:
         res["fact_doubts"] = [{"by": "checker", "note": str(e)[:300]}]
     facts = d["facts"]
-    if style == "3d":
+    if style == "3d" or (style == "cartoon" and d.get("storyboard")):
         os.environ["LAB_LENGTH"] = "short"
     errs = data_file_errors(d, cfg)
+    if style == "cartoon" and d.get("storyboard"):
+        errs += storyboard.errors(d)
     if errs:
         raise StepFailed(f"data file: {errs[:8]}")
     if res["fact_doubts"]:   # both checkers must agree with every fact: nothing is rendered on a doubt

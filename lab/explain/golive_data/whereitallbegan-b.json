@@ -1,0 +1,422 @@
+{
+ "channel": "whereitallbegan",
+ "topic": "Bubble Wrap began as a failed textured wallpaper, 1957",
+ "title": "Was Bubble Wrap really invented as wallpaper? 🫧 #history",
+ "description": "Bubble Wrap started in 1957 as textured wallpaper that flopped. Here is how two sealed shower curtains became packing material.\n\nSources:\n- Smithsonian Magazine: https://www.smithsonianmag.com/innovation/accidental-invention-bubble-wrap-180971325/",
+ "hashtags": [
+  "#shorts",
+  "#history",
+  "#inventions",
+  "#historyfacts",
+  "#bubblewrap"
+ ],
+ "hook_title": "Bubble Wrap Was Wallpaper?",
+ "beats": [
+  {
+   "say": "Was Bubble Wrap really invented as wallpaper?",
+   "visual": {
+    "type": "hook",
+    "icon": "scroll",
+    "badge": "1957"
+   }
+  },
+  {
+   "say": "In 1957, two inventors sealed two shower curtains together to make textured wallpaper.",
+   "visual": {
+    "type": "bignum",
+    "value": "1957",
+    "label": "the wallpaper experiment"
+   }
+  },
+  {
+   "say": "Air got trapped inside. As wallpaper, the bubbles flopped.",
+   "visual": {
+    "type": "verdict",
+    "stamp": "FACT",
+    "claim": "The bubbles began as wallpaper"
+   }
+  },
+  {
+   "say": "They tried it as greenhouse insulation. That failed too.",
+   "visual": {
+    "type": "quote",
+    "text": "The product was actually tested in greenhouses, but it proved ineffective.",
+    "ref": "Smithsonian Magazine"
+   }
+  },
+  {
+   "say": "Then IBM needed to ship its 1401 computer safely. Bubbles did the job.",
+   "visual": {
+    "type": "bignum",
+    "value": "1401",
+    "label": "the IBM computer it protected"
+   }
+  },
+  {
+   "say": "Now that failed wallpaper protects billions of products a year. Follow for more origins.",
+   "visual": {
+    "type": "takeaway",
+    "text": "A failed wallpaper became packing material"
+   }
+  }
+ ],
+ "storyboard": [
+  {
+   "beat": 0,
+   "scene": "bw.wall",
+   "sfx": [
+    {
+     "file": "howitworksdrawn/hit_pop",
+     "at": 0.15,
+     "db": -12
+    },
+    {
+     "file": "howitworksdrawn/hit_pop",
+     "at": 0.4,
+     "db": -12
+    },
+    {
+     "file": "howitworksdrawn/hit_pop",
+     "at": 0.7,
+     "db": -12
+    }
+   ]
+  },
+  {
+   "beat": 1,
+   "scene": "bw.curtains",
+   "cut": "whip",
+   "sfx": [
+    {
+     "file": "whereitallbegan/transition_cloth_swish",
+     "at": 0.15,
+     "db": -6
+    }
+   ]
+  },
+  {
+   "beat": 1,
+   "scene": "bw.seal",
+   "at": "together",
+   "sfx": [
+    {
+     "file": "howitworksdrawn/foley_gears",
+     "at": 0.02,
+     "db": -12,
+     "len": 3
+    }
+   ]
+  },
+  {
+   "beat": 2,
+   "scene": "bw.air",
+   "cut": "whip",
+   "cues": {
+    "trapped": "trapped"
+   },
+   "sfx": [
+    {
+     "file": "howitworksdrawn/hit_pop",
+     "at": "trapped",
+     "db": -9
+    }
+   ]
+  },
+  {
+   "beat": 2,
+   "scene": "bw.flop",
+   "at": "As",
+   "cues": {
+    "flopped": "flopped"
+   },
+   "sfx": [
+    {
+     "file": "whereitallbegan/hit_book_shut",
+     "at": "flopped",
+     "db": -7
+    }
+   ]
+  },
+  {
+   "beat": 3,
+   "scene": "bw.greenhouse",
+   "cut": "whip",
+   "cues": {
+    "greenhouse": "greenhouse"
+   },
+   "sfx": [
+    {
+     "file": "whereitallbegan/transition_cloth_swish",
+     "at": "greenhouse",
+     "db": -7
+    }
+   ]
+  },
+  {
+   "beat": 3,
+   "scene": "bw.cold",
+   "at": "That",
+   "cues": {
+    "failed": "failed"
+   },
+   "sfx": [
+    {
+     "file": "hiddenpowers/transition_wind_gust",
+     "at": 0.05,
+     "db": -8,
+     "len": 2
+    }
+   ]
+  },
+  {
+   "beat": 4,
+   "scene": "bw.cart",
+   "cut": "whip",
+   "label": "1401",
+   "sfx": [
+    {
+     "file": "howitworksdrawn/hit_metal_clank",
+     "at": 0.25,
+     "db": -13
+    },
+    {
+     "file": "howitworksdrawn/hit_metal_clank",
+     "at": 0.6,
+     "db": -13
+    }
+   ]
+  },
+  {
+   "beat": 4,
+   "scene": "bw.wrap",
+   "at": "safely",
+   "sfx": [
+    {
+     "file": "whereitallbegan/transition_cloth_swish",
+     "at": 0.05,
+     "db": -7
+    }
+   ]
+  },
+  {
+   "beat": 4,
+   "scene": "bw.bounce",
+   "at": "did",
+   "sfx": [
+    {
+     "file": "howitworksdrawn/hit_pop",
+     "at": 0.4,
+     "db": -8
+    }
+   ]
+  },
+  {
+   "beat": 5,
+   "scene": "bw.belt",
+   "cut": "whip",
+   "sfx": [
+    {
+     "file": "howitworksdrawn/hit_pop",
+     "at": 0.3,
+     "db": -12
+    },
+    {
+     "file": "howitworksdrawn/hit_pop",
+     "at": 0.75,
+     "db": -12
+    }
+   ]
+  },
+  {
+   "beat": 5,
+   "scene": "bw.parcels",
+   "at": "billions"
+  }
+ ],
+ "icons": {
+  "scroll": {
+   "shapes": [
+    {
+     "t": "ellipse",
+     "fill": "#000000",
+     "opacity": 0.35,
+     "cx": 100,
+     "cy": 180,
+     "rx": 76,
+     "ry": 10
+    },
+    {
+     "t": "rect",
+     "fill": "#F5E0A8",
+     "stroke": "#4A2C10",
+     "sw": 4,
+     "x": 40,
+     "y": 60,
+     "w": 120,
+     "h": 80
+    },
+    {
+     "t": "rect",
+     "fill": "#D9A94E",
+     "x": 144,
+     "y": 62,
+     "w": 14,
+     "h": 76
+    },
+    {
+     "t": "rect",
+     "fill": "#FFF4CC",
+     "opacity": 0.9,
+     "x": 46,
+     "y": 66,
+     "w": 9,
+     "h": 68
+    },
+    {
+     "t": "rect",
+     "fill": "#F5E0A8",
+     "stroke": "#4A2C10",
+     "sw": 5,
+     "x": 32,
+     "y": 48,
+     "w": 26,
+     "h": 104,
+     "rx": 13
+    },
+    {
+     "t": "rect",
+     "fill": "#F5E0A8",
+     "stroke": "#4A2C10",
+     "sw": 5,
+     "x": 142,
+     "y": 48,
+     "w": 26,
+     "h": 104,
+     "rx": 13
+    },
+    {
+     "t": "ellipse",
+     "fill": "#FFF4CC",
+     "stroke": "#4A2C10",
+     "sw": 4,
+     "cx": 45,
+     "cy": 58,
+     "rx": 12,
+     "ry": 8
+    },
+    {
+     "t": "ellipse",
+     "fill": "#FFF4CC",
+     "stroke": "#4A2C10",
+     "sw": 4,
+     "cx": 45,
+     "cy": 142,
+     "rx": 12,
+     "ry": 8
+    },
+    {
+     "t": "ellipse",
+     "fill": "#FFF4CC",
+     "stroke": "#4A2C10",
+     "sw": 4,
+     "cx": 155,
+     "cy": 58,
+     "rx": 12,
+     "ry": 8
+    },
+    {
+     "t": "ellipse",
+     "fill": "#FFF4CC",
+     "stroke": "#4A2C10",
+     "sw": 4,
+     "cx": 155,
+     "cy": 142,
+     "rx": 12,
+     "ry": 8
+    },
+    {
+     "t": "circle",
+     "fill": "#D9A94E",
+     "cx": 45,
+     "cy": 58,
+     "r": 3
+    },
+    {
+     "t": "circle",
+     "fill": "#D9A94E",
+     "cx": 155,
+     "cy": 58,
+     "r": 3
+    },
+    {
+     "t": "path",
+     "fill": "#EAF6FF",
+     "stroke": "#4A2C10",
+     "sw": 4,
+     "d": "M 168 22 C 146 18 128 28 118 46 C 106 66 96 92 88 118 L 84 130 C 96 106 108 78 122 55 C 135 36 152 26 168 22 Z",
+     "anim": "bob"
+    },
+    {
+     "t": "path",
+     "fill": "none",
+     "stroke": "#FFFFFF",
+     "sw": 3,
+     "d": "M 152 28 C 142 32 133 39 126 49 C 117 61 109 78 102 96"
+    },
+    {
+     "t": "path",
+     "fill": "none",
+     "stroke": "#4A2C10",
+     "sw": 5,
+     "d": "M 86 122 L 74 148",
+     "anim": "bob"
+    },
+    {
+     "t": "polygon",
+     "fill": "#4A2C10",
+     "points": "70,154 88,140 80,132"
+    }
+   ]
+  }
+ },
+ "facts": [
+  {
+   "claim": "Alfred Fielding and Marc Chavannes, the inventors of Bubble Wrap, were trying to create a textured wallpaper in 1957.",
+   "source_name": "Smithsonian Magazine",
+   "source_url": "https://www.smithsonianmag.com/innovation/accidental-invention-bubble-wrap-180971325/"
+  },
+  {
+   "claim": "They put two pieces of plastic shower curtain through a heat-sealing machine and got a sheet of film with trapped air bubbles.",
+   "source_name": "Smithsonian Magazine",
+   "source_url": "https://www.smithsonianmag.com/innovation/accidental-invention-bubble-wrap-180971325/"
+  },
+  {
+   "claim": "Bubble Wrap was also tested as greenhouse insulation, but it proved ineffective and was about as successful as the textured wallpaper.",
+   "source_name": "Smithsonian Magazine",
+   "source_url": "https://www.smithsonianmag.com/innovation/accidental-invention-bubble-wrap-180971325/"
+  },
+  {
+   "claim": "Bubble Wrap found success as packaging material when IBM needed a way of protecting its newly introduced 1401 computer in transit.",
+   "source_name": "Smithsonian Magazine",
+   "source_url": "https://www.smithsonianmag.com/innovation/accidental-invention-bubble-wrap-180971325/"
+  },
+  {
+   "claim": "Bubble Wrap protects billions of products shipped worldwide each year, according to Smithsonian Magazine (January 2019).",
+   "source_name": "Smithsonian Magazine",
+   "source_url": "https://www.smithsonianmag.com/innovation/accidental-invention-bubble-wrap-180971325/"
+  }
+ ],
+ "accent2": "#8FD3F0",
+ "end_question": "What else began as a failure?",
+ "channel_name": "Where It All Began",
+ "quran": null,
+ "format": "any",
+ "id": "whereitallbegan-b",
+ "sources": [
+  {
+   "name": "Smithsonian Magazine",
+   "url": "https://www.smithsonianmag.com/innovation/accidental-invention-bubble-wrap-180971325/",
+   "publisher": "Smithsonian"
+  }
+ ]
+}

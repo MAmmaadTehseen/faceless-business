@@ -1,0 +1,37 @@
+name: golive-toon
+# Half-size silent preview + contact sheet of storyboard cartoons (lab/explain/styles/storyboard.py): a fast look at new
+# drawn scenes before a full round. No model calls, no voice, no secrets, nothing posted.
+# Driven by pushing lab/explain/toon_preview.json ({"data": ["<golive_data name>"]}).
+on:
+  push:
+    branches: [claude/golive-styles]
+    paths: [lab/explain/toon_preview.json]
+permissions: { contents: read }
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm, cache-dependency-path: motion/package-lock.json }
+      - run: for i in 1 2 3 4; do sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg && break; sleep 20; done
+      - run: pip install -q numpy scipy pillow soundfile
+      - run: cd motion && npm ci
+      - run: cd motion && npx tsc --noEmit -p .
+      - if: ${{ !cancelled() }}
+        run: |
+          for D in $(python3 -c "import json;print(' '.join(json.load(open('lab/explain/toon_preview.json'))['data']))"); do
+            python lab/explain/styles/storyboard.py preview --data $D --out out/$D
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: toon-${{ github.run_id }}
+          retention-days: 5
+          path: |
+            out/*/sheet.jpg
+            out/*/preview.mp4
+            out/*/shots.json
