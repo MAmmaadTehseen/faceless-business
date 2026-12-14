@@ -45,8 +45,6 @@ SUBJECTS: dict[str, list[tuple[str, str]]] = {
          "landing or lunar module, so the script never mentions them)", r"apollo 10\b"),
         ("What Saturn's rings are made of: billions of chunks of ice and rock, how thin the main rings are, and how each ring orbits at its own speed",
          r"saturn'?s rings?|rings of saturn"),
-        ("How big Jupiter is next to the Earth: a grape beside a basketball, eleven Earths across, and a day of under ten hours",
-         r"jupiter"),
     ],
     "hiddenpowers": [
         ("The honeybee waggle dance: how one bee tells the hive the direction and distance of flowers",
@@ -85,6 +83,8 @@ SUBJECTS: dict[str, list[tuple[str, str]]] = {
     "worldinnumbers": [
         ("How much of Earth's water can we drink? All of Earth's water pictured as one hundred glasses: salt, frozen and underground",
          r"earth'?s water|100 glasses|hundred glasses"),
+        ("How big Jupiter is next to the Earth: a grape beside a basketball, eleven Earths across, and a day of under ten hours",
+         r"jupiter"),
         # not a seed: "how big a cube all the gold ever mined would make". The scenes (gold_*) and pinned facts are ready, but the
         # only source is the World Gold Council, which is not on this channel's source list (channels/worldinnumbers/beliefs.md).
         ("How deep the Challenger Deep in the Mariana Trench is: Mount Everest placed inside it, and the average depth of the ocean",
@@ -125,13 +125,13 @@ PINNED: dict[str, list[dict]] = {
          "source_name": "NASA", "source_url": "https://science.nasa.gov/saturn/facts/"},
     ],
     r"jupiter": [
-        {"claim": "Jupiter is 11 times wider than Earth.",
+        {"claim": "As of 2026, NASA's Jupiter facts page says Jupiter is 11 times wider than Earth.",
          "source_name": "NASA", "source_url": "https://science.nasa.gov/jupiter/jupiter-facts/"},
-        {"claim": "If Earth were the size of a grape, Jupiter would be about as big as a basketball.",
+        {"claim": "In NASA's figures, as of 2026: if Earth were the size of a grape, Jupiter would be about as big as a basketball.",
          "source_name": "NASA", "source_url": "https://science.nasa.gov/jupiter/jupiter-facts/"},
-        {"claim": "If Jupiter were a hollow shell, 1,000 Earths could fit inside.",
+        {"claim": "In NASA's figures, as of 2026: if Jupiter were a hollow shell, 1,000 Earths could fit inside.",
          "source_name": "NASA", "source_url": "https://science.nasa.gov/jupiter/jupiter-facts/"},
-        {"claim": "Jupiter takes about 9.9 hours to spin around once on its axis.",
+        {"claim": "As of 2026, NASA says Jupiter takes about 9.9 hours to spin around once on its axis.",
          "source_name": "NASA", "source_url": "https://science.nasa.gov/jupiter/jupiter-facts/"},
     ],
     r"gold ever mined": [

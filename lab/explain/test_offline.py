@@ -309,7 +309,7 @@ for _k, _v in _smp.items():
     assert T3.suits([{"say": x} for x in _v["narration"]], _v["title"], _v["channel"]) == (True, "every beat has a scene"), _k
 for _ch in T3.SUBJECTS:
     _new = [t for t in T3.topics(_ch, []) if "A checked 3D script" in T3.beat_rules(_ch, t["topic"])]
-    assert len(T3.topics(_ch, [])) >= (2 if _ch in ("islamheritage", "worldinnumbers") else 3), _ch   # worldinnumbers: gold waits for an allowed source
+    assert len(T3.topics(_ch, [])) >= (2 if _ch == "islamheritage" else 3), _ch
     assert _new, _ch
     for _t in T3.topics(_ch, []):
         for _f in _t["facts"] or []:

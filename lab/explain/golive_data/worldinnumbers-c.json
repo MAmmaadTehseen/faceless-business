@@ -1,0 +1,218 @@
+{
+ "channel": "worldinnumbers",
+ "topic": "How big Jupiter is in Earths: 11 across, 1,000 inside, and a day of 9.9 hours",
+ "title": "How many Earths fit inside Jupiter? 🪐 #worldfacts",
+ "description": "NASA says Jupiter is 11 times wider than Earth, and if it were a hollow shell, 1,000 Earths could fit inside. If Earth were a grape, Jupiter would be about as big as a basketball.\n\nSources:\n- NASA: https://science.nasa.gov/jupiter/jupiter-facts/",
+ "hashtags": [
+  "#shorts",
+  "#worldfacts",
+  "#jupiter",
+  "#space",
+  "#planets"
+ ],
+ "hook_title": "How Many Earths Fit In Jupiter?",
+ "beats": [
+  {
+   "say": "How many Earths fit inside Jupiter?",
+   "visual": {
+    "type": "hook",
+    "icon": "bridge",
+    "badge": "1,000"
+   }
+  },
+  {
+   "say": "As of 2026, NASA lists it as 11 times wider than Earth.",
+   "visual": {
+    "type": "bignum",
+    "value": "11x",
+    "label": "Earth's width, 2026"
+   }
+  },
+  {
+   "say": "If Earth were a grape, Jupiter would be about a basketball.",
+   "visual": {
+    "type": "icon",
+    "icon": "bridge",
+    "label": "A grape and a basketball"
+   }
+  },
+  {
+   "say": "Now make Jupiter a hollow shell. 1,000 Earths could fit inside.",
+   "visual": {
+    "type": "bignum",
+    "value": "1,000",
+    "label": "Earths inside, 2026"
+   }
+  },
+  {
+   "say": "And this giant spins around once in about 9.9 hours.",
+   "visual": {
+    "type": "bignum",
+    "value": "9.9 hours",
+    "label": "one spin, 2026"
+   }
+  },
+  {
+   "say": "That is room for 1,000 Earths in one planet. Follow for more comparisons.",
+   "visual": {
+    "type": "takeaway",
+    "text": "Room for 1,000 Earths"
+   }
+  }
+ ],
+ "icons": {
+  "bridge": {
+   "shapes": [
+    {
+     "t": "ellipse",
+     "fill": "#000000",
+     "opacity": 0.3,
+     "cx": 100,
+     "cy": 183,
+     "rx": 78,
+     "ry": 9
+    },
+    {
+     "t": "circle",
+     "fill": "#FFC107",
+     "cx": 163,
+     "cy": 32,
+     "r": 11,
+     "anim": "pulse"
+    },
+    {
+     "t": "rect",
+     "fill": "#F57C00",
+     "stroke": "#263238",
+     "sw": 5,
+     "x": 52,
+     "y": 62,
+     "w": 16,
+     "h": 94
+    },
+    {
+     "t": "rect",
+     "fill": "#F57C00",
+     "stroke": "#263238",
+     "sw": 5,
+     "x": 132,
+     "y": 62,
+     "w": 16,
+     "h": 94
+    },
+    {
+     "t": "rect",
+     "fill": "#FFB74D",
+     "x": 48,
+     "y": 54,
+     "w": 24,
+     "h": 12,
+     "stroke": "#263238",
+     "sw": 4
+    },
+    {
+     "t": "rect",
+     "fill": "#FFB74D",
+     "x": 128,
+     "y": 54,
+     "w": 24,
+     "h": 12,
+     "stroke": "#263238",
+     "sw": 4
+    },
+    {
+     "t": "path",
+     "fill": "none",
+     "stroke": "#37474F",
+     "sw": 5,
+     "d": "M20,150 L60,68 Q100,132 140,68 L180,150"
+    },
+    {
+     "t": "path",
+     "fill": "none",
+     "stroke": "#546E7A",
+     "sw": 3,
+     "d": "M80,96 L80,146 M100,124 L100,146 M120,96 L120,146 M40,110 L40,146 M160,110 L160,146"
+    },
+    {
+     "t": "rect",
+     "fill": "#42A5F5",
+     "stroke": "#263238",
+     "sw": 5,
+     "x": 14,
+     "y": 146,
+     "w": 172,
+     "h": 14
+    },
+    {
+     "t": "rect",
+     "fill": "#1565C0",
+     "x": 14,
+     "y": 152,
+     "w": 172,
+     "h": 8
+    },
+    {
+     "t": "rect",
+     "fill": "#FFFFFF",
+     "opacity": 0.55,
+     "x": 18,
+     "y": 148,
+     "w": 164,
+     "h": 3
+    },
+    {
+     "t": "rect",
+     "fill": "#EF6C00",
+     "x": 56,
+     "y": 66,
+     "w": 4,
+     "h": 88
+    },
+    {
+     "t": "rect",
+     "fill": "#EF6C00",
+     "x": 136,
+     "y": 66,
+     "w": 4,
+     "h": 88
+    }
+   ]
+  }
+ },
+ "facts": [
+  {
+   "claim": "As of 2026, NASA's Jupiter facts page says Jupiter is 11 times wider than Earth.",
+   "source_name": "NASA",
+   "source_url": "https://science.nasa.gov/jupiter/jupiter-facts/"
+  },
+  {
+   "claim": "If Earth were the size of a grape, Jupiter would be about as big as a basketball, NASA says.",
+   "source_name": "NASA",
+   "source_url": "https://science.nasa.gov/jupiter/jupiter-facts/"
+  },
+  {
+   "claim": "If Jupiter were a hollow shell, 1,000 Earths could fit inside, NASA says.",
+   "source_name": "NASA",
+   "source_url": "https://science.nasa.gov/jupiter/jupiter-facts/"
+  },
+  {
+   "claim": "Jupiter takes about 9.9 hours to spin around once on its axis, NASA says.",
+   "source_name": "NASA",
+   "source_url": "https://science.nasa.gov/jupiter/jupiter-facts/"
+  }
+ ],
+ "accent2": "#FFB86B",
+ "end_question": "Which planet should we measure next?",
+ "channel_name": "World in Numbers",
+ "quran": null,
+ "format": "any",
+ "id": "worldinnumbers-c",
+ "sources": [
+  {
+   "name": "NASA",
+   "url": "https://science.nasa.gov/jupiter/jupiter-facts/",
+   "publisher": "NASA"
+  }
+ ]
+}
