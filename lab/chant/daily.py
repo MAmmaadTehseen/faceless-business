@@ -24,6 +24,9 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "kit")]
 import build as B  # noqa: E402
 from llm import BudgetExceeded, Client, StepFailed  # noqa: E402
+from passmark import pass_score  # noqa: E402
+
+PASS_SCORE = pass_score()
 
 # The pool: each Short chants 5 of these 10; pick_langs rotates them so every language appears about equally.
 POOL = [("es", "Spanish"), ("fr", "French"), ("it", "Italian"), ("hi", "Hindi"), ("ja", "Japanese"),
@@ -329,7 +332,8 @@ def run(args) -> dict:
     ok = bool(cover_png) and judge["cover_score"] >= 75 and not judge["cover_defects"]
     result["cover"] = "model" if ok else "frame"
     result["judge"] = judge
-    result["pass"] = bool(checks["pass"] and judge["score"] >= 75 and not judge["blocking"])
+    result["pass"] = bool(checks["pass"] and judge["score"] >= PASS_SCORE and not judge["blocking"])
+    result["pass_score"] = PASS_SCORE
     return result
 
 

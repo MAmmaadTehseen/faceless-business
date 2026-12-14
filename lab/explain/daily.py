@@ -25,6 +25,9 @@ HERE = Path(__file__).resolve().parent
 LAB = HERE.parent
 sys.path[:0] = [str(LAB / "kit")]
 from llm import BudgetExceeded, Client, StepFailed, validate  # noqa: E402
+from passmark import pass_score  # noqa: E402
+
+PASS_SCORE = pass_score()
 
 sys.path.insert(0, str(HERE))
 import importlib.util  # noqa: E402
@@ -687,7 +690,8 @@ def build_and_judge(cli, out, d, facts, rules, res) -> None:
     res["checks_pass"] = bool(checks["_all_ok"])
     res["checks_failed"] = {k: v["value"] for k, v in checks.items() if not k.startswith("_") and not v["ok"]}
     res["judge"] = judge(cli, out, d, facts, rules)
-    res["pass"] = bool(res["checks_pass"] and res["judge"]["score"] >= 75 and not res["judge"]["blocking"])
+    res["pass"] = bool(res["checks_pass"] and res["judge"]["score"] >= PASS_SCORE and not res["judge"]["blocking"])
+    res["pass_score"] = PASS_SCORE
 
 
 def repair(cli, key, cfg, text, d, facts, q, res) -> dict:
@@ -696,8 +700,8 @@ def repair(cli, key, cfg, text, d, facts, q, res) -> dict:
     cur["description"] = d["description"].split("\n\nSources:")[0]
     cur["hashtags"], cur["icons"] = d["hashtags"], {n: {"what": n} for n in d["icons"]}
     probs = list(res["judge"].get("blocking") or [])
-    if res["judge"]["score"] < 75:
-        probs.append(f"judge score {res['judge']['score']} < 75; notes: {res['judge'].get('notes', '')[:900]}")
+    if res["judge"]["score"] < PASS_SCORE:
+        probs.append(f"judge score {res['judge']['score']} < {PASS_SCORE}; notes: {res['judge'].get('notes', '')[:900]}")
     probs += [f"automatic check failed: {k} = {v}" for k, v in (res.get("checks_failed") or {}).items()]
     fl = "\n".join(f"- {f['claim']} [{f['source_name']}]" for f in facts)
     p = (f"{text}\n\nThis Short was rejected before publishing. Fix every problem below by changing the data: retitle, "

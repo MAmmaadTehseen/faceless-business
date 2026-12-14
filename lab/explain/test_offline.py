@@ -224,3 +224,17 @@ yrs = {"title": "Japan vs UK hours", "hook_title": "x", "description": "x.", "ha
 errs = DY.beats_check("worldinnumbers", EB.channel_cfg("worldinnumbers"), [{"claim": "Japan 1,611 and UK 1,524 hours."}], None)(yrs)
 assert any("year on screen" in e for e in errs) and any("say the year" in e for e in errs)
 print("judge-block fixes ok")
+
+# judge pass mark: 75, 70 only when the retry script asks for it, never lower (owner 2026-12-14)
+import os as _os  # noqa: E402
+import passmark as _pm  # noqa: E402
+_old = _os.environ.pop("LAB_PASS_SCORE", None)
+for _v, _want in ((None, 75), ("70", 70), ("10", 70), ("99", 75), ("x", 75), ("", 75)):
+    _os.environ.pop("LAB_PASS_SCORE", None)
+    if _v is not None:
+        _os.environ["LAB_PASS_SCORE"] = _v
+    assert _pm.pass_score() == _want, (_v, _pm.pass_score())
+_os.environ.pop("LAB_PASS_SCORE", None)
+if _old is not None:
+    _os.environ["LAB_PASS_SCORE"] = _old
+print("pass mark ok")
