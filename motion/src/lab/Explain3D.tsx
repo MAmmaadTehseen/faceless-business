@@ -22,6 +22,12 @@ import { Trap, cutaway, trapCam } from "./explain3d/machine";
 import { Water, waterCam, waterSet } from "./explain3d/water";
 import { Noria, noriaCam, noriaRiver } from "./explain3d/noria";
 import { Asbad, asbadCam, asbadHill } from "./explain3d/asbad";
+import { Pen, penCam, penDesk } from "./explain3d/pen";
+import { Clock, clockCam, clockWall } from "./explain3d/clock";
+import { Giants, Saturn, deepSpace, giantsCam, saturnCam } from "./explain3d/worlds";
+import { Depth, Gold, depthCam, goldCam, oceanCut, vault } from "./explain3d/amounts";
+import { Firefly, Web, fireflyCam, gardenGap, nightWood, webCam } from "./explain3d/critters";
+import { Qanat, qanatCam, qanatHill } from "./explain3d/qanat";
 import { Lib, Needs, SETS, SetDef, ThingP, useLib } from "./explain3d/lib";
 
 type Thing = { kind: string; mode?: string; text?: string };
@@ -35,11 +41,14 @@ export type Explain3DProps = {
   needs: Needs; rs?: number;
 };
 
-const THINGS: Record<string, React.FC<ThingP>> = { dance: Dance, flight: Flight, trap: Trap, water: Water, noria: Noria, asbad: Asbad, ...MORE_THINGS };
-const ALL_SETS: Record<string, (L: Lib, mode: string) => SetDef> = { ...SETS, ...MORE_SETS, meadow, cutaway, waterworld: waterSet, noriaRiver, asbadHill };
+const THINGS: Record<string, React.FC<ThingP>> = { dance: Dance, flight: Flight, trap: Trap, water: Water, noria: Noria, asbad: Asbad,
+  pen: Pen, clock: Clock, saturn: Saturn, giants: Giants, depth: Depth, gold: Gold, firefly: Firefly, web: Web, qanat: Qanat, ...MORE_THINGS };
+const ALL_SETS: Record<string, (L: Lib, mode: string) => SetDef> = { ...SETS, ...MORE_SETS, meadow, cutaway, waterworld: waterSet, noriaRiver, asbadHill,
+  penDesk, clockWall, deepSpace, oceanCut, vault, nightWood, gardenGap, qanatHill };
 // objects that direct their own camera (the picture is the explanation); every other object uses the planner's move
 const THING_CAMFN: Record<string, (t: number, D: number, mode: string, seed: number) => CamOut> = {
   dance: danceCam, flight: flightCam, trap: trapCam, water: waterCam, noria: noriaCam, asbad: asbadCam,
+  pen: penCam, clock: clockCam, saturn: saturnCam, giants: giantsCam, depth: depthCam, gold: goldCam, firefly: fireflyCam, web: webCam, qanat: qanatCam,
 };
 
 const Exposure: React.FC<{ v: number; tone: "agx" | "neutral" }> = ({ v, tone }) => {
@@ -78,6 +87,7 @@ const StageShot: React.FC<{ L: Lib; s: E3Shot; f: number; accent: string }> = ({
   const T = thing ? THINGS[thing.kind] : null;
   const noria = s.set === "noriaRiver", asbad = s.set === "asbadHill";
   const outdoor = s.set === "meadow" || noria || asbad;
+  const span: Record<string, number> = { penDesk: Math.max(6, c.focus * 0.7), clockWall: 7, oceanCut: 14, vault: 8, nightWood: 10, gardenGap: 6, qanatHill: 14, deepSpace: 8 };
   return (
     <>
       <Exposure v={set.exposure} tone={set.tone ?? "agx"} />
@@ -85,7 +95,7 @@ const StageShot: React.FC<{ L: Lib; s: E3Shot; f: number; accent: string }> = ({
       <Hdri tex={L.hdr[set.hdr] ?? null} intensity={set.env} background={!!set.sky} bgIntensity={set.bgIntensity ?? 0.9} blur={set.bgBlur ?? 0.02} />
       <hemisphereLight args={["#ffffff", "#40362c", 0.15]} />
       <Key dir={set.key.dir} target={[c.look.x, outdoor ? 1.8 : c.look.y, outdoor ? 0 : c.look.z]} intensity={set.key.int} color={set.key.color}
-        span={outdoor ? 8 : s.set === "waterworld" ? 2.2 : Math.max(0.8, c.focus * 0.85)} />
+        span={outdoor ? 8 : s.set === "waterworld" ? 2.2 : span[s.set ?? ""] ??  Math.max(0.8, c.focus * 0.85)} />
       {(set.practicals ?? []).map((p, i) => <pointLight key={i} position={p.pos} color={p.color} intensity={p.int} distance={p.dist} decay={2} />)}
       <primitive object={set.group} />
       {outdoor ? <MeadowSky cam={c.pos} set={set} vt={vt} /> : null}

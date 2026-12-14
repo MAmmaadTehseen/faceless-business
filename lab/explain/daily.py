@@ -156,7 +156,7 @@ PUBLISHERS = {"wikipedia.org": "Wikipedia", "britannica.com": "Britannica", "nas
               "science.org": "Science", "ons.gov.uk": "ONS", "census.gov": "US Census Bureau", "usgs.gov": "USGS",
               "cia.gov": "CIA World Factbook", "nps.gov": "US National Park Service", "jpl.nasa.gov": "NASA JPL",
               "loc.gov": "Library of Congress", "asme.org": "ASME", "smithsonianmag.com": "Smithsonian", "history.com": "History.com", "statcan.gc.ca": "Statistics Canada",
-              "news.mit.edu": "MIT News", "patents.google.com": "Google Patents", "earthdate.org": "EarthDate", "livescience.com": "Live Science", "sec.gov": "company filing (SEC)", "space.com": "Space.com", "eurostat.ec.europa.eu": "Eurostat", "bls.gov": "US BLS"}
+              "news.mit.edu": "MIT News", "lemelson.mit.edu": "Lemelson-MIT", "gold.org": "World Gold Council", "dpma.de": "German Patent Office", "explainthatstuff.com": "Explain That Stuff", "patents.google.com": "Google Patents", "earthdate.org": "EarthDate", "livescience.com": "Live Science", "sec.gov": "company filing (SEC)", "space.com": "Space.com", "eurostat.ec.europa.eu": "Eurostat", "bls.gov": "US BLS"}
 
 
 def publisher(url: str) -> str | None:

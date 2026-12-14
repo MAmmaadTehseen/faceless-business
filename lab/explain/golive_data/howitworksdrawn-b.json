@@ -1,8 +1,8 @@
 {
  "channel": "howitworksdrawn",
- "topic": "How a pin lock recognises its key (Linus Yale Jr's 1865 patent)",
+ "topic": "How a pin lock recognises its key (Linus Yale Jr's 1861 patent)",
  "title": "How does a lock know your key? 🔑 #howitworks",
- "description": "Inside a pin lock, every pin is cut in two. Only a key that lines up every split lets the cylinder turn, as Linus Yale Jr described in his 1865 patent.\n\nSources:\n- Linus Yale Jr, US patent 48,475 (1865): https://patents.google.com/patent/US48475A/en",
+ "description": "Inside a pin lock, the pins come in pairs, one above the other, pushed down by small springs. The right key puts every pair at the right height, and the lock turns. Linus Yale patented his cylinder pin lock in 1861.\n\nSources:\n- Lemelson-MIT (Massachusetts Institute of Technology), Linus Yale: https://lemelson.mit.edu/resources/linus-yale",
  "hashtags": [
   "#shorts",
   "#howitworks",
@@ -17,15 +17,15 @@
    "visual": {
     "type": "hook",
     "icon": "tower",
-    "badge": "1865"
+    "badge": "1861"
    }
   },
   {
-   "say": "Inside are small split pins, pushed down by springs.",
+   "say": "Inside are pairs of small pins, pushed down by springs.",
    "visual": {
     "type": "icon",
     "icon": "tower",
-    "label": "Split pins and springs"
+    "label": "Pairs of pins and springs"
    }
   },
   {
@@ -38,7 +38,7 @@
    }
   },
   {
-   "say": "Your key's bumps lift each pin to a different height.",
+   "say": "Your key's bumps push each pair to the right height.",
    "visual": {
     "type": "icon",
     "icon": "tower",
@@ -47,15 +47,15 @@
    }
   },
   {
-   "say": "When every split lines up, the cylinder turns.",
+   "say": "When every gap lines up, the cylinder turns.",
    "visual": {
     "type": "verdict",
     "stamp": "FACT",
-    "claim": "All splits on one line"
+    "claim": "All gaps on one line"
    }
   },
   {
-   "say": "The wrong key leaves a pin too high. Stuck.",
+   "say": "The wrong key leaves one pin too high, and stays stuck.",
    "visual": {
     "type": "icon",
     "icon": "tower",
@@ -64,10 +64,10 @@
    }
   },
   {
-   "say": "Linus Yale Junior patented his version in 1865. Follow for more explainers.",
+   "say": "Linus Yale Junior patented his version in 1861. Follow for more explainers.",
    "visual": {
     "type": "takeaway",
-    "text": "Every split on one line"
+    "text": "Every gap on one line"
    }
   }
  ],
@@ -88,7 +88,7 @@
    "scene": "lk.pins",
    "cut": "whip",
    "cues": {
-    "split": "split",
+    "split": "pairs",
     "springs": "springs"
    },
    "sfx": [
@@ -99,7 +99,7 @@
     },
     {
      "file": "howitworksdrawn/hit_pop",
-     "at": "split",
+     "at": "pairs",
      "db": -10
     },
     {
@@ -188,7 +188,7 @@
    "cut": "whip",
    "cues": {
     "pin": "pin",
-    "Stuck": "Stuck"
+    "Stuck": "stuck"
    },
    "sfx": [
     {
@@ -198,7 +198,7 @@
     },
     {
      "file": "howitworksdrawn/hit_metal_clank",
-     "at": "Stuck",
+     "at": "stuck",
      "db": -5
     }
    ]
@@ -207,9 +207,9 @@
    "beat": 6,
    "scene": "lk.patent",
    "cut": "whip",
-   "label": "1865",
+   "label": "1861",
    "cues": {
-    "year": "1865"
+    "year": "1861"
    },
    "sfx": [
     {
@@ -219,7 +219,7 @@
     },
     {
      "file": "howitworksdrawn/hit_pop",
-     "at": "1865",
+     "at": "1861",
      "db": -8
     }
    ]
@@ -329,24 +329,24 @@
  },
  "facts": [
   {
-   "claim": "In Linus Yale Jr's pin lock, each tumbler (pin) is made of two parts, one above the other, and one spring presses on each two-part tumbler.",
-   "source_name": "Linus Yale Jr, US patent 48,475 (1865)",
-   "source_url": "https://patents.google.com/patent/US48475A/en"
+   "claim": "In Linus Yale's cylinder pin-tumbler lock, a metal pin (the tumbler) sits in each of several slots, with a second metal pin (the driver) above it that a small coil spring pushes down.",
+   "source_name": "Lemelson-MIT (Massachusetts Institute of Technology), Linus Yale",
+   "source_url": "https://lemelson.mit.edu/resources/linus-yale"
   },
   {
-   "claim": "The two-part tumblers are of different lengths and must all be arranged by the key, so that the dividing lines between their two parts are all in the same line, before the cylinder can be turned.",
-   "source_name": "Linus Yale Jr, US patent 48,475 (1865)",
-   "source_url": "https://patents.google.com/patent/US48475A/en"
+   "claim": "When inserted into the lock, the key pushes the bottom pins into the right position, which allows the user to turn the key and unlock the lock.",
+   "source_name": "Lemelson-MIT (Massachusetts Institute of Technology), Linus Yale",
+   "source_url": "https://lemelson.mit.edu/resources/linus-yale"
   },
   {
-   "claim": "The key is a thin piece of steel shaped to bring the dividing lines of the tumblers into line, flush with the edge of the cylinder.",
-   "source_name": "Linus Yale Jr, US patent 48,475 (1865)",
-   "source_url": "https://patents.google.com/patent/US48475A/en"
+   "claim": "Yale's lock used a smaller, flat key with serrated edges like the ones we still use today.",
+   "source_name": "Lemelson-MIT (Massachusetts Institute of Technology), Linus Yale",
+   "source_url": "https://lemelson.mit.edu/resources/linus-yale"
   },
   {
-   "claim": "Linus Yale Jr was granted a US patent for improvements in locks, dated June 27, 1865.",
-   "source_name": "Linus Yale Jr, US patent 48,475 (1865)",
-   "source_url": "https://patents.google.com/patent/US48475A/en"
+   "claim": "Linus Yale patented his cylinder pin-tumbler lock in 1861.",
+   "source_name": "Lemelson-MIT (Massachusetts Institute of Technology), Linus Yale",
+   "source_url": "https://lemelson.mit.edu/resources/linus-yale"
   }
  ],
  "accent2": "#FFD23F",
@@ -357,9 +357,9 @@
  "id": "howitworksdrawn-b",
  "sources": [
   {
-   "name": "Linus Yale Jr, US patent 48,475 (1865)",
-   "url": "https://patents.google.com/patent/US48475A/en",
-   "publisher": "Google Patents"
+   "name": "Lemelson-MIT (Massachusetts Institute of Technology), Linus Yale",
+   "url": "https://lemelson.mit.edu/resources/linus-yale",
+   "publisher": "Lemelson-MIT"
   }
  ]
 }
