@@ -66,6 +66,47 @@ def test_cutaway_scenes():
         assert (director.scene_error(spec, S) is None) == ok, spec
 
 
+def test_tidy_repairs_small_slips():
+    ep = copy.deepcopy(EPS[V])
+    acts = writer.actions(ep)
+    acts[0]["sfx_lt"] = "boing"
+    for a in acts[:12]:
+        a["word"] = "HM!"
+    ep = writer.tidy(ep, engine.load_series("pets"))
+    assert errs("pets", ep) == [], errs("pets", ep)
+    S = engine.load_series("leomia")
+    raw = {"start": {}, "beats": [{"what": "x", "actions": [{"verb": "throw", "actor": "leo", "prop": "bucket", "at": "rex"}]}]}
+    assert [a["verb"] for a in writer.tidy(raw, S)["beats"][0]["actions"]] == ["grab", "throw"]
+
+
+def test_talking_heads_and_wrong_name_cards_fail():
+    def talk(ep):
+        for b in ep["beats"]:
+            b["actions"] = [a for a in b["actions"] if a["verb"] not in writer.GAG_VERBS]
+    S = engine.load_series("pets")
+    ep = copy.deepcopy(EPS[V])
+    talk(ep)
+    assert any("physically" in e for e in writer.style_errors(ep, S))
+    assert any("name card" in e for e in change(V, lambda ep: writer.actions(ep)[0].update(freeze="PUDDLE|Wet.")))
+
+
+def test_bucket_soaks():
+    ep = {"title": "Bucket test one", "set": "playground", "weather": "sun", "hook": "", "gags": [], "start": {"leo": "left", "rex": "center", "bucket": "sandbox"},
+          "beats": [{"what": "x", "actions": [{"verb": "grab", "actor": "leo", "prop": "bucket"}, {"verb": "throw", "actor": "leo", "prop": "bucket", "at": "rex"},
+                                              {"verb": "react", "actor": "rex", "expr": "shocked", "dur": 1.0}]}]}
+    S = engine.load_series("leomia")
+    engine.use_stage(S)
+    sim = engine.Sim(ep, S)
+    sim.run()
+    assert any(x["k"] == "wet" and x["a"] == "rex" for x in sim.fx), sim.fx
+    assert not any(x["k"] == "stars" for x in sim.fx)
+
+
+def test_viewer_transcript():
+    t = writer.seen(EPS[V], engine.load_series("pets"))
+    assert "My sofa" in t and "zoe switches" in t and "{" not in t, t
+
+
 def test_prompts_name_everything():
     for s in writer.APPROVED:
         S = engine.load_series(s)

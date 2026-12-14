@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import re
+import zlib
 from pathlib import Path
 
 import director
@@ -21,6 +22,8 @@ import engine
 HERE = Path(__file__).resolve().parent
 APPROVED = {"leomia": ["leomia_beanie"], "pets": ["pets_vacuum", "pets_sausage"]}
 EXAMPLE = {"leomia": "pets_vacuum", "pets": "leomia_beanie"}   # always from the other series: format and craft, not jokes
+GAG_VERBS = {"jump", "slip", "grab", "throw", "place", "eat", "wear", "chase", "hide", "prop_break", "toggle"}   # what a viewer can SEE happen
+MIN_GAGS = 4             # approved episodes: 4-8
 MAX_GAP = 3.4            # longest stretch (s) in which nothing new happens; approved episodes: 2.9 at most
 MIN_RATE = 8.0           # new things (cut, line, card, effect) per 10 s; approved: 10-12
 LENGTH = (30.0, 57.0)    # s of the finished Short
@@ -80,7 +83,15 @@ def style_errors(ep: dict, S: dict) -> list[str]:
     cuts = [str(a["cut"]).partition("|")[0].split(":")[0] for a in n("cut")]
     if len(set(cuts)) < len(cuts):
         e.append("every cutaway must use a different scene")
+    phys = [a for a in acts if a.get("verb") in GAG_VERBS]
+    if len(phys) < MIN_GAGS:
+        e.append(f"only {len(phys)} things physically happen; the comedy needs at least {MIN_GAGS} of {sorted(GAG_VERBS)}: people talking is not a cartoon")
+    if beats[2:] and not any(a.get("verb") in GAG_VERBS for b in beats[:2] for a in b.get("actions", []) if isinstance(a, dict)):
+        e.append("nothing physically happens in the first two beats; show the trouble (a grab, a toggle, a slip...) there")
     for a in n("freeze"):
+        who, name = str(a.get("actor", "")), str(a["freeze"]).partition("|")[0]
+        if who and who.lower() not in name.lower():
+            e.append(f"the name card {a['freeze']!r} is shown over {who}; write \"{who.upper()}|...\"")
         if len(str(a["freeze"]).partition("|")[2].split()) > 7:
             e.append(f"name card text too long to read: {a['freeze']!r}; at most 7 words after the |")
         if not a.get("actor"):
@@ -146,7 +157,90 @@ def check(ep: dict, S: dict, used: list[dict] | None = None, out: Path | None = 
         errs = engine.validate(ep, S, used)
         if errs:
             return errs
-    return pace_errors(engine.compile_episode(ep, S))
+    res = engine.compile_episode(ep, S)
+    if pace(res)["slow"] and quicken(ep, res) and not engine.validate(ep, S, used):   # changes ep in place
+        res = engine.compile_episode(ep, S)
+    return pace_errors(res)
+
+
+def tidy(ep: dict, S: dict) -> dict:
+    """slips of the pen that code can put right, so that a good episode is not lost over them"""
+    ep = json.loads(json.dumps(ep))
+    if not isinstance(ep.get("beats"), list) or not isinstance(ep.get("start"), dict):
+        return ep
+    props, cast = S["props"], S["cast"]
+    held: dict[str, str] = {}
+    for b in ep["beats"]:
+        if not isinstance(b, dict) or not isinstance(b.get("actions"), list):
+            continue
+        new = []
+        for a in b["actions"]:
+            v = a.get("verb") if isinstance(a, dict) else None
+            if v not in engine.VERBS:
+                new.append(a)
+                continue
+            ok = set(engine.VERBS[v][0]) | set(engine.VERBS[v][1]) | set(engine.COMMON)
+            a = {k: x for k, x in a.items() if k in ok and x not in (None, "")}
+            n, p = a.get("actor"), a.get("prop")
+            if v in ("throw", "place", "wear") and n in cast and p in props and held.get(n) != p:
+                new.append({"verb": "grab", "actor": n, "prop": p, **({"expr": a["expr"]} if a.get("expr") else {})})   # hands first
+            if v == "grab" and n in cast:
+                held = {k: x for k, x in held.items() if x != p}
+                held[n] = p
+            elif v in ("throw", "place", "wear", "eat", "slip"):
+                held.pop(n, None)
+            new.append(a)
+        b["actions"] = new
+    acts = actions(ep)
+    words = [a for a in acts if a.get("word")]   # too many comic words: keep the ones on impacts
+    for a in sorted(words, key=lambda a: a.get("verb") in GAG_VERBS)[:max(0, len(words) - 6)]:
+        a.pop("word")
+    return ep
+
+
+def quicken(ep: dict, res: dict) -> bool:
+    """a stretch just over the limit gets one more camera cut; True if something changed"""
+    changed = False
+    for g, t in pace(res)["slow"]:
+        i = next((i for i, b in enumerate(res["beats"]) if b["t0"] <= t + 0.05 <= b["t1"] + 0.05), None)
+        for a in (ep["beats"][i]["actions"] if i is not None and g < MAX_GAP + 1.2 else []):
+            if not a.get("dir") and a.get("actor") and a.get("verb") != "pause":
+                a["dir"] = "medium speed" if a.get("gait") == "run" or a["verb"] == "chase" else "medium push"
+                changed = True
+                break
+    return changed
+
+
+def seen(ep: dict, S: dict) -> str:
+    """the episode as a viewer gets it: only what is drawn and what is heard"""
+    P = lambda p: S["props"].get(p, {}).get("what", str(p)).split("(")[0].strip()   # noqa: E731
+    say = {"walk_to": "{actor} goes to {to}", "jump": "{actor} jumps {to}", "slip": "{actor} slips and falls", "grab": "{actor} takes {prop}",
+           "throw": "{actor} throws {prop} at {at}", "place": "{actor} puts down {prop}", "eat": "{actor} eats {prop}", "wear": "{actor} puts {prop} on {on}",
+           "chase": "{actor} chases {target}", "hide": "{actor} hides behind {behind}", "react": "{actor} looks {expr}", "prop_break": "{prop} breaks",
+           "toggle": "{actor} switches {prop} (on/off; a hose: one burst)", "sfx": "(sound: {name})", "pause": "(a pause)"}
+    L = ["ON SCREEN AT THE START: " + ", ".join(f"{k if k in S['cast'] else P(k)} at {v}" for k, v in ep["start"].items() if not str(v).startswith("off_"))]
+    for i, b in enumerate(ep["beats"], 1):
+        L.append(f"-- beat {i}")
+        for a in b["actions"]:
+            d = {k: (P(x) if k in ("prop", "behind") else x) for k, x in a.items()}
+            d.setdefault("on", "their own head")
+            d.setdefault("to", "on the spot")
+            d.setdefault("expr", "on")
+            if a.get("card"):
+                L.append(f"TIME CARD: {a['card']}")
+            L.append("SEEN: " + re.sub(r"\{\w+\}", "?", say.get(a["verb"], "{actor}").format_map(_Q(d))))
+            if a.get("line"):
+                L.append(f"HEARD, {a['actor']}: \"{a['line']}\"")
+            if a.get("freeze"):
+                L.append(f"NAME CARD + narrator: {a['freeze']}")
+            if a.get("cut"):
+                L.append(f"CUTAWAY + narrator: {a['cut']}")
+    return "\n".join(L)
+
+
+class _Q(dict):
+    def __missing__(self, k):
+        return "?"
 
 
 # ------------------------------------------------------------------------------------------------ prompts
@@ -158,6 +252,11 @@ STYLE = """THE SHOW'S STYLE (approved by the owner; a fast, talking 2D cartoon f
   deserves it: "Has one brain cell." then the cutaway: "It is asleep."
 - Setup, two or three escalations, a turn nobody expected but that makes sense, then a button that calls back the opening.
 - Each character is funny in their own way (see their personality): the joke could not be given to somebody else.
+- IT IS A CARTOON, NOT A RADIO PLAY. Every joke hangs on something the viewer SEES happen: a thing is snatched, thrown, eaten, worn,
+  switched on, broken, someone slips, hides, is chased or soaked. One object everybody wants or fears drives the whole episode. Talk only about
+  characters and props that are on screen; if a thing is not in the prop list it does not exist, so never mention it.
+- A stranger with no context must follow every step: who wants what, what they do about it, what goes wrong because of it.
+- Never use the words hate, stupid, idiot, kill, dead, die, sick, doctor, hospital, ugly or fat.
 - No filler, no greetings, no "let's go", no moral at the end. Never mean about looks, illness or body."""
 
 
@@ -169,7 +268,10 @@ def toys_text(S: dict) -> str:
     return ("PROPS that exist: " + "; ".join(f"{k} ({p['what']})" for k, p in S["props"].items()) +
             "\nPLACES: " + "; ".join(f"{k}: {v['what']}" for k, v in S["sets"].items()) +
             "\nCHARACTERS CAN: walk, run, jump, slip and fall, grab, throw, put down, eat, put a hat on someone, chase, hide behind a "
-            "prop, switch a switchable prop on or off, break a breakable prop, react with a face and a pose, and speak. Nothing else.")
+            "prop, switch a switchable prop on or off, break a breakable prop, react with a face and a pose, and speak. Nothing else.\n"
+            "THEY CANNOT: build, cook, pour, balance, hang or hide things in other things, set a trap that works by itself, carry or wear a box, or stand two "
+            "on one small place. The sofa holds one pet or child next to a sitting grown-up; the bench, the slide and the climbing frame hold one character. "
+            "A prop never moves by itself: somebody grabs, throws, places, eats or breaks it.")
 
 
 def scenes_text(S: dict) -> str:
@@ -196,11 +298,14 @@ def model_script(S: dict) -> str:
 PREMISE_SCHEMA = {"type": "object", "required": ["premises", "best"], "properties": {
     "premises": {"type": "array", "minItems": 4, "items": {"type": "object", "required": ["id", "set", "weather", "premise"], "properties": {
         "id": {"type": "string", "pattern": "^[a-z][a-z0-9_]{2,20}$"}, "set": {"type": "string"}, "weather": {"type": "string"},
-        "premise": {"type": "string", "minLength": 60, "maxLength": 500}}}},
+        "premise": {"type": "string", "minLength": 60, "maxLength": 1500}}}},
     "best": {"type": "number", "minimum": 0, "maximum": 9}}}
 
 
-def premise(cli, S: dict, used: list[dict]) -> dict:
+def premise(cli, S: dict, used: list[dict], salt: str = "") -> dict:
+    seen_before = json.dumps([json.loads((HERE / "fixtures" / f"{f}.json").read_text())["start"] for f in APPROVED.get(S["key"], [])] + [u.get("gags") for u in used[-12:]])
+    fresh = [k for k in S["props"] if k not in seen_before and not re.search(r"_\d$", k)] or list(S["props"])
+    star = fresh[zlib.crc32((salt + str(len(used))).encode()) % len(fresh)]   # every run starts from another object, so episodes differ
     done = "\n".join(f"- {e['id']}: {e['seed'][:160]}" for e in S["episodes"]) + "\n" + used_text(S, used)
 
     def ok(o: dict) -> list[str]:
@@ -211,7 +316,8 @@ def premise(cli, S: dict, used: list[dict]) -> dict:
         f"You are the head writer of '{S['name']}'. {S['logline']}\nTONE: {S['tone']}\n\nCHARACTERS:\n{voices_text(S)}\n\n{toys_text(S)}\n\n"
         f"ALREADY MADE (do not come near these):\n{done}\n\nInvent 5 new episode premises for a 45-second cartoon. Each: one petty, instantly "
         "recognisable situation from family or pet life, who wants what and who is in the way, why THIS pair of characters makes it funny, and "
-        "a turn at the end. Use at most 2 props from the list and at most 4 characters. Then name the best one (index from 0): the one a "
+        f"a turn at the end. At most 80 words each. The object at the centre of all five: {star} ({S['props'][star]['what']}). It is the thing everybody wants or fears; tell the story as three physical things that "
+        "HAPPEN with it (snatched, thrown, eaten, worn, switched on, broken...), each caused by the one before. At most 2 props and 4 characters. Then name the best one (index from 0): the one a "
         "stranger would retell to a friend."), PREMISE_SCHEMA, max_tokens=3000, check=ok)
     p = o["premises"][int(o["best"])]
     return {"id": p["id"], "seed": p["premise"], "set": p["set"], "weather": p["weather"]}
@@ -278,6 +384,7 @@ PHYSICS (checked by code):
 - walk_to only between marks on the same surface; to change surface use jump. To leave the scene walk to an off_ mark.
 - To grab, eat, toggle or break a prop the character must stand at its mark: walk there first. One held prop at a time; throw and place need it in hand.
 - Two characters never stand on the same spot: the newcomer stops beside the other. Someone in the way of a jump must move first.
+- Small places hold one character: the bench, the slide, climb_top. The sofa holds one pet or child plus one sitting grown-up. Never send a second one there.
 - The hero and one rival start on screen, close to each other. Anyone who first acts later starts off screen and walks in by himself.
 - A wearable can start on a head ("start": {{"beanie": "on:mia"}}).
 DIRECTIONS (what makes it look directed; put them on the actions):
@@ -293,8 +400,28 @@ DIRECTIONS (what makes it look directed; put them on the actions):
 - "cut": "scene|narrator's line": a b-roll cutaway right after the action. Scenes:
 {scenes_text(S)}
 STYLE CHECKS (code rejects the sheet otherwise): {LINES[0]}-{LINES[1]} spoken lines, at least 2 speakers, a line in the first two actions and in the last beat;
+at least {MIN_GAGS} physical gags ({', '.join(sorted(GAG_VERBS))}), one of them in the first two beats; a name card carries the name of the actor of its action;
 1-2 freeze; 1-3 cut (different scenes); 2-6 word; at most 2 card; at least 3 different drawn backgrounds; finished film {LENGTH[0]:.0f}-{LENGTH[1]:.0f} s;
 never more than {MAX_GAP} s without a cut, a line or an effect. Walks and runs are sped up by the engine, so keep them few and short."""
+
+
+DOCTOR_SCHEMA = {"type": "object", "required": ["story", "clear", "funny", "problems"], "properties": {
+    "story": {"type": "string"}, "clear": {"type": "number", "minimum": 1, "maximum": 10}, "funny": {"type": "number", "minimum": 1, "maximum": 10},
+    "problems": {"type": "array", "items": {"type": "string"}}}}
+
+
+def doctor(cli, S: dict, ep: dict) -> dict:
+    """a second reader who knows only what a viewer sees and hears: finds talk about invisible things, holes in the story and weak lines"""
+    return cli.json_step("toon_doctor", (
+        f"You are the script doctor of '{S['name']}', a fast talking cartoon. TONE: {S['tone']}\nCHARACTERS:\n{voices_text(S)}\n\nBelow is EVERYTHING a "
+        f"viewer sees and hears, in order. There is nothing else on screen.\n\nTITLE: {ep['title']}\n{seen(ep, S)}\n\n{STYLE}\n\n"
+        "- story: retell it in at most 50 words, using only what is really seen and heard.\n"
+        "- clear: 1-10. 10 = a stranger follows every step and knows why it happens. Take 3 points off if a line is about a thing that is never seen, 3 if the "
+        "turn has no visible cause, 2 if a line does not follow from what just happened.\n"
+        "- funny: 1-10 (5 = mildly amusing, 7 = would rewatch). Be strict.\n"
+        "- problems: at most 6, the worst first. Name the beat and quote the line or action, say what is wrong, and write the exact replacement: a shorter, "
+        "funnier line that only this character would say, or an action the characters can do with the props that are there. Do not ask for new props, new "
+        f"characters, or anything from this list: building, pouring, traps that work by themselves.\n{toys_text(S)}"), DOCTOR_SCHEMA, max_tokens=3000)
 
 
 def stage_prompt(S: dict, seed: dict, used: list[dict], script: dict, bible: str) -> str:

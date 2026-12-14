@@ -25,6 +25,7 @@
   "toon_script": "lunaroute:glm-5.3",
   "toon_pick": "lunaroute:glm-5.3",
   "toon_stage": "lunaroute:glm-5.3",
+  "toon_doctor": "lunaroute:glm-5.3",
   "toon_story_fb": "anthropic:claude-sonnet-5-5",
   "toon_judge": "anthropic:claude-opus-5-5",
   "toon_repair": "anthropic:claude-sonnet-5-5"
@@ -43,7 +44,8 @@
   "toon_premise",
   "toon_script",
   "toon_pick",
-  "toon_stage"
+  "toon_stage",
+  "toon_doctor"
  ],
  "prices": {
   "claude-opus-5-5": [

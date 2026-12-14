@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import shutil
 import sys
 import time
@@ -200,7 +201,7 @@ def story_prompt(S: dict, seed: dict, used: list[dict]) -> str:
             f"joke on a phone). Put every character and prop the episode uses in start.")
 
 
-def _sheet_loop(cli: Client, steps: list[tuple[str, int]], prompt: str, S: dict, used: list[dict], res: dict, key: str, check=None) -> dict:
+def _sheet_loop(cli: Client, steps: list[tuple[str, int]], prompt: str, S: dict, used: list[dict], res: dict, key: str, check=None, tidy=None) -> dict:
     """prompted JSON + the code validator; GLM gets several free repair rounds before the paid fallback is tried"""
     from llm import extract_json, validate as schema_errors
     full = prompt + "\n\nReply with one JSON object only, matching this JSON Schema:\n" + json.dumps(STORY_SCHEMA)
@@ -208,12 +209,18 @@ def _sheet_loop(cli: Client, steps: list[tuple[str, int]], prompt: str, S: dict,
         p, last = full, ""
         for i in range(rounds):
             try:
-                text = cli.call(step, p, None, 10000, attempt="main" if i == 0 else f"repair{i}")
+                text = cli.call(step, p, None, 16000, attempt="main" if i == 0 else f"repair{i}")
             except StepFailed as e:
                 res.setdefault(key, []).append({"step": step, "round": i, "why": str(e)[:300]})
+                if tidy and i + 1 < rounds:   # a free step that rambled: start it afresh
+                    p = full
+                    continue
                 break
             try:
                 ep = extract_json(text)
+                if tidy and isinstance(ep, dict):
+                    ep = tidy(ep)
+                    text = json.dumps(ep, ensure_ascii=False)
                 errs = schema_errors(ep, STORY_SCHEMA) or (check or (lambda e: engine.validate(e, S, used)))(ep)
             except Exception as e:  # noqa: BLE001
                 ep, errs = None, [f"not JSON: {e}"]
@@ -222,7 +229,7 @@ def _sheet_loop(cli: Client, steps: list[tuple[str, int]], prompt: str, S: dict,
                 return ep
             res.setdefault(key, []).append({"step": step, "round": i, "errors": errs[:8]})
             last = text
-            p = (full + "\n\nYour previous reply was:\n" + last[:9000] + "\n\nThe animation engine rejected it:\n- " +
+            p = (full + "\n\nYour previous reply was:\n" + last[:14000] + "\n\nThe animation engine rejected it:\n- " +
                  "\n- ".join(errs[:20]) + "\nFix every problem (change the beats, marks or order as needed; keep the "
                  "jokes that work) and return the whole corrected JSON object only.")
     raise StepFailed(f"no valid beat sheet after {steps}")
@@ -231,17 +238,58 @@ def _sheet_loop(cli: Client, steps: list[tuple[str, int]], prompt: str, S: dict,
 def write_story(cli: Client, S: dict, seed: dict, used: list[dict], res: dict) -> dict:
     if S.get("directed"):   # talking, directed cartoons: writers' room, then staging (writer.py)
         script = writer.room(cli, S, seed, used, res)
-        return _sheet_loop(cli, [("toon_stage", 8)], writer.stage_prompt(S, seed, used, script, bible(S)), S, used, res, "story_failures",
-                           lambda e: writer.check(e, S, used, cli.out))
+        base = writer.stage_prompt(S, seed, used, script, bible(S))
+        loop = lambda p, key, n: _sheet_loop(cli, [("toon_stage", n)], p, S, used, res, key, lambda e: writer.check(e, S, used, cli.out), lambda e: writer.tidy(e, S))   # noqa: E731
+        ep = None
+        for script_no in range(3):   # a script that cannot be staged is dropped for the next best one
+            try:
+                ep = loop(base, "story_failures", 8)
+                break
+            except StepFailed:
+                sc = list(script.get("scores") or []) + [0] * 9
+                order = sorted(range(len(res["room"]["drafts"])), key=lambda i: -sc[i])
+                rest = [i for i in order if i != int(script.get("best", 0))]
+                if script_no >= min(2, len(rest)):
+                    raise
+                res["room"]["fallback"] = rest[script_no]
+                base = writer.stage_prompt(S, seed, used, res["room"]["drafts"][rest[script_no]], bible(S))
+        return polish(cli, S, ep, base, loop, res)
     return _sheet_loop(cli, [("toon_story", 6), ("toon_story_fb", 2)], story_prompt(S, seed, used), S, used, res,
                        "story_failures")
+
+
+def polish(cli: Client, S: dict, ep: dict, base: str, loop, res: dict, rounds: int = 3) -> dict:
+    """the script doctor reads what the viewer gets; the sheet is rewritten on the notes; the best-read version is rendered"""
+    best, score = ep, None
+    for i in range(rounds + 1):
+        try:
+            d = writer.doctor(cli, S, ep)
+        except StepFailed as e:
+            res.setdefault("doctor", []).append({"why": str(e)[:200]})
+            break
+        res.setdefault("doctor", []).append(d)
+        if score is None or d["clear"] + d["funny"] > score:
+            best, score = ep, d["clear"] + d["funny"]
+        if i == rounds or (d["clear"] >= 9 and d["funny"] >= 8) or not d["problems"]:
+            break
+        try:
+            ep = loop(base + "\n\nYour beat sheet was read by the script doctor, who knows only what a viewer sees and hears. He understood: " + d["story"] +
+                      "\nFix every one of his problems and keep everything that works:\n- " + "\n- ".join(d["problems"][:6]) +
+                      "\n\nThe beat sheet:\n" + json.dumps(ep, ensure_ascii=False), "polish_failures", 5)
+        except StepFailed:
+            break
+    return best
 
 
 def judge(cli: Client, S: dict, ep: dict, out: Path) -> dict:
     if S.get("directed"):
         cues = json.loads((out / "cues.json").read_text())
-        return cli.json_step("toon_judge", writer.judge_prompt(S, ep, cues, PASS_SCORE), JUDGE_SCHEMA,
-                             images=[out / "sheet_judge.jpg", out / "first_second_judge.jpg"], max_tokens=3000)
+        ask = lambda: cli.json_step("toon_judge", writer.judge_prompt(S, ep, cues, PASS_SCORE), JUDGE_SCHEMA,   # noqa: E731
+                                    images=[out / "sheet_judge.jpg", out / "first_second_judge.jpg"], max_tokens=3000)
+        if not os.environ.get("LAB_STEP_TOON_JUDGE", "").startswith("lunaroute"):
+            return ask()
+        js = sorted((ask() for _ in range(3)), key=lambda j: j["score"])   # the free judge wavers by 5-6 points: take the middle one
+        return {**js[1], "scores": [j["score"] for j in js], "blocking": js[1]["blocking"] or [b for j in js for b in j["blocking"]][:4]}
     cast = "; ".join(f"{k}: {c['personality']}" for k, c in S["cast"].items() if k in ep["start"])
     return cli.json_step("toon_judge", (
         "You are a strict comedy editor judging a WORDLESS cartoon Short (no dialogue, no on-screen text; music, sound "
@@ -286,7 +334,7 @@ def repair_story(cli: Client, S: dict, seed: dict, used: list[dict], ep: dict, j
          "every problem below (you may change the twist and the gags; keep what works):\n- " + "\n- ".join(probs) +
          "\n\nPrevious beat sheet:\n" + json.dumps(ep, ensure_ascii=False))
     return _sheet_loop(cli, [("toon_repair", 6 if directed else 3)], p, S, used, res, "repair_failures",
-                       (lambda e: writer.check(e, S, used, cli.out)) if directed else None)
+                       (lambda e: writer.check(e, S, used, cli.out)) if directed else None, (lambda e: writer.tidy(e, S)) if directed else None)
 
 
 def build_and_judge(cli: Client, S: dict, ep: dict, out: Path, res: dict, tag: str) -> tuple[dict, dict]:
@@ -314,8 +362,8 @@ def run(a, res: dict) -> dict:
         seed = {"id": a.episode, "seed": a.seed_text, "set": a.set or list(S["sets"])[0], "weather": a.weather or S["weathers"][0]}
     out = LAB / "out" / f"toon-{a.id}"
     cli = Client(out, max_usd=a.max_usd)
-    if a.episode == "auto" and not seed:   # nobody supplied an idea: the room invents one
-        seed = writer.premise(cli, S, load_used(a.series))
+    if a.episode.startswith("auto") and not seed:   # nobody supplied an idea: the room invents one
+        seed = writer.premise(cli, S, load_used(a.series), a.id)
     if not seed:
         raise SystemExit(f"unknown episode {a.episode}; known: {[e['id'] for e in S['episodes']]}")
     used = load_used(a.series)
@@ -335,9 +383,15 @@ def run(a, res: dict) -> dict:
         ep2 = repair_story(cli, S, seed, used, ep, j, checks, res)
         res["repaired"] = True
         res["title"] = ep2["title"]
-        j, checks = build_and_judge(cli, S, ep2, out, res, "repair")
-        res["pass"] = passes(j, checks["_all_ok"])
-        ep = ep2
+        j2, checks2 = build_and_judge(cli, S, ep2, out, res, "repair")
+        res["pass"] = passes(j2, checks2["_all_ok"])
+        if S.get("directed") and not res["pass"] and (j["score"], j["funny"]) > (j2["score"], j2["funny"]):   # the rewrite was worse: keep the first
+            res["title"], res["kept"] = ep["title"], "first"
+            for a_, b_ in (("final_first.mp4", "final.mp4"), ("short_first.mp4", "short.mp4"), ("sheet_first.jpg", "sheet_judge.jpg")):
+                if (out / a_).exists():
+                    shutil.copyfile(out / a_, out / b_)
+        else:
+            ep, j, checks = ep2, j2, checks2
     res["judge"] = j
     res["episode_json"] = ep
     return res

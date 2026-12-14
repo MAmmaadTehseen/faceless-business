@@ -1039,6 +1039,13 @@ class Sim:
         if ta and self.cast(ta).get("fixed") and self.S["props"][p].get("cover"):
             self.cue(rel + fl, "pop")   # draped over it: covered, not hurt
             self.set_expr(ta, rel + fl, "shocked")
+        elif ta and self.S["props"][p].get("soaks"):   # a bucket of water: no knock on the head, a soaking
+            self.set_expr(ta, rel + fl, "shocked")
+            self.cue(rel + fl, "splash")
+            self.add_fx("splash", rel + fl, rel + fl + 0.7, tx, hit_y)
+            self.add_fx("wet", rel + fl + 0.1, rel + fl + 9.0, actor=ta)
+            self.events.append((rel + fl + 0.2, f"{ta} soaked"))
+            self.shakes.append({"t": rel + fl, "amp": 12, "dur": 0.3})
         elif ta:
             self.hits.append({"actor": ta, "t": rel + fl, "dir": facing})
             self.set_expr(ta, rel + fl, "dizzy")

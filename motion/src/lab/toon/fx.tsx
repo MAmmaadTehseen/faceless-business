@@ -207,6 +207,19 @@ export const Fx: React.FC<{ fx: FxItem; f: number; at: ActorAt; ink: string; pro
         </g>
       );
     }
+    case "splash": {   // a bucketful lands on somebody: a crown of water
+      const g = 1 - (1 - Math.min(1, u * 1.5)) ** 2;
+      return (
+        <g opacity={Math.min(1, (1 - u) * 3)}>
+          <path d={star(fx.x, fx.y, 250 * g, 11, 0.62)} fill="#7CCBEF" stroke={ink} strokeWidth={7} strokeLinejoin="round" opacity={1 - u * 0.7} />
+          <path d={star(fx.x, fx.y, 165 * g, 11, 0.6)} fill="#D9F3FF" opacity={1 - u} />
+          {Array.from({ length: 14 }, (_, i) => {
+            const a = (i / 14) * Math.PI * 2 + 0.2, d = (150 + (i % 4) * 55) * g;
+            return <circle key={i} cx={fx.x + Math.cos(a) * d} cy={fx.y + Math.sin(a) * d * 0.8 + 230 * u * u} r={(10 + (i % 3) * 7) * (1 - u * 0.5)} fill="#A9E0F8" stroke={ink} strokeWidth={4} />;
+          })}
+        </g>
+      );
+    }
     case "wet": {   // dripping after a soaking
       if (!A) return null;
       return (

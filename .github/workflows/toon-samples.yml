@@ -142,10 +142,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { series: leomia, episode: icecream }
-          - { series: leomia, episode: auto }   # auto: the writers' room invents the premise
-          - { series: pets, episode: cushion }
+          - { series: leomia, episode: hose }
+          - { series: leomia, episode: auto }   # auto*: the writers' room invents the premise
+          - { series: leomia, episode: auto2 }
+          - { series: pets, episode: hose }
           - { series: pets, episode: auto }
+          - { series: pets, episode: auto2 }
           - { series: pets, episode: vacuum, fixture: pets_vacuum }   # calibration: the judge on an owner-approved episode
     env:
       PYTHON_DOTENV_DISABLED: "1"
