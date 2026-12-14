@@ -351,6 +351,9 @@ def direct(res: dict, S: dict) -> dict:
             if not any(s["f0"] <= f0 < s["f1"] and who in (s["who"], s["near"]) for s in shots):
                 shots.append({"f0": f0, "f1": f1, "type": "medium", "who": who, "near": None, "k": set(), "solo": False})
     shots[:] = speaker_shots(shots, says, A, N, W)
+    words = sorted((o for o in ov if o["k"] == "word"), key=lambda o: o["f0"])
+    for o, nxt in zip(words, words[1:]):   # never two comic words on screen at once
+        o["f1"] = max(o["f0"] + 6, min(o["f1"], nxt["f0"]))
     for o in ov:                   # a comic word belongs to its shot
         if o["k"] == "word":
             o["f1"] = min([o["f1"]] + [s["f0"] for s in shots if o["f0"] + 5 < s["f0"] < o["f1"]] + [x["f0"] for x in ov if x["k"] in ("cut", "card", "name") and o["f0"] + 5 < x["f0"]])
@@ -401,7 +404,7 @@ def direct(res: dict, S: dict) -> dict:
                 elif sh["type"] == "two" and sh["near"]:
                     x2, y2, R2 = head(sh["near"], f)
                     lo, hi = min(x - 2.2 * R, x2 - 2.2 * R2), max(x + 2.2 * R, x2 + 2.2 * R2)
-                    z = min(full * 0.75, VW * 0.94 / (hi - lo))
+                    z = min(full * 0.75, VW * 0.94 / (hi - lo), VH * 0.62 / (abs(y - y2) + 2.4 * max(R, R2)))   # both heads fit, top to bottom too
                     cx, cy = (lo + hi) / 2, (y + y2) / 2 + 0.9 * max(R, R2)
                 elif sh["type"] == "two":
                     z, cy = full * 0.6, y + 1.4 * R

@@ -1,0 +1,16 @@
+{
+ "leomia": {
+  "leo": "boy, spiky brown hair, blue T-shirt with a yellow stripe, navy trousers",
+  "mia": "small girl in a pink dress and a yellow pompom beanie; she is bald under it, so a bald Mia is correct, not an art mistake",
+  "mum": "woman, dark hair in a bun, green top",
+  "dad": "big round man, glasses, moustache, orange shirt",
+  "rex": "bigger boy, red hair, dark grey T-shirt",
+  "waffles": "scruffy brown dog with a red collar"
+ },
+ "pets": {
+  "pepper": "small grey cat with yellow-green eyes",
+  "biscuit": "big golden dog with a blue collar",
+  "sal": "old round man, grey hair, glasses, white moustache, purple shirt",
+  "zoe": "teenage girl, dark ponytail, pink top"
+ }
+}

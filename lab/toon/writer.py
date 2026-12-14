@@ -475,7 +475,9 @@ def stage_prompt(S: dict, seed: dict, used: list[dict], script: dict, bible: str
 
 
 def judge_prompt(S: dict, ep: dict, cues: list[dict], pass_score: int) -> str:
-    cast = "; ".join(f"{k}: {c['personality']}" for k, c in S["cast"].items() if k in ep["start"])
+    looks = json.loads((Path(__file__).with_name("looks.json")).read_text()).get(S["key"], {})
+    who = lambda k, c: f"{k}: {c['personality']}" + (f" (looks: {looks[k]})" if k in looks else "")   # noqa: E731 - the judge must tell them apart
+    cast = "; ".join(who(k, c) for k, c in S["cast"].items() if k in ep["start"])
     said = "\n".join(f"{c['t']:.1f}s {c['actor']}: {c['line']}" for c in cues if c["kind"] == "say")
     return ("You are a strict comedy editor judging a short TALKING 2D cartoon for YouTube. The first image is the keyframe sheet (time at the top left of "
             "each panel, in order: the first is 0.5 s in, the last is the end). The second image is the frame at 0.5 s. Below is what the viewer HEARS "
