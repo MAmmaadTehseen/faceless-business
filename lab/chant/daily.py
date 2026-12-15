@@ -247,16 +247,17 @@ def checked_words(cli, word, result):
 
 
 def choose_variant(flag: str = "", setting=None, day: int | None = None) -> str:
-    """--variant, else env CHANT_VARIANT, else setting chant_variant, else 'classic'. 'ab' alternates by UTC day
-    (even day classic, odd day guess3), so both arms run on comparable days."""
+    """--variant, else env CHANT_VARIANT, else setting chant_variant, else 'ab' (owner go-live 2026-12-15: the A/B runs by
+    default; set chant_variant to 'classic' or 'guess3' to stop it). 'ab' alternates by UTC day (even day classic, odd day
+    guess3), so both arms run on comparable days."""
     import os
     v = (flag or os.environ.get("CHANT_VARIANT", "") or "").strip().lower()
     if not v:
         if setting is None:
             sys.path.insert(0, str(HERE.parent / "kit"))
             import suggest
-            setting = suggest.setting("chant_variant", "classic")
-        v = str(setting or "classic").strip().lower()
+            setting = suggest.setting("chant_variant", "ab")
+        v = str(setting or "ab").strip().lower()
     if v == "ab":
         day = day if day is not None else int(time.time() // 86400)
         v = "guess3" if day % 2 else "classic"
