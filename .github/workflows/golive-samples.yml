@@ -35,7 +35,7 @@ jobs:
     timeout-minutes: 150
     strategy:
       fail-fast: false
-      max-parallel: 6
+      max-parallel: 3
       matrix:
         include: ${{ fromJSON(needs.cfg.outputs.runs) }}
     env:
