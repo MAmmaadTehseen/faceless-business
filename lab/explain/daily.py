@@ -80,7 +80,7 @@ PART_DOC = """Visual PART types (one per beat; every text short):
 - map: {"type":"map","countries":["Common English country names", 1-4],"label":"<= 40 chars","place":null or {"name":"Town, Region","lat":42.08,"lon":-70.94,"country":"one of countries"}} (a label naming a town/city/site needs place with its real coordinates; otherwise only countries are highlighted)
 - timeline: {"type":"timeline","points":[{"year":"1492","label":"<= 20 chars"}, 3-5 points, real years only]} (two dates are a compare or bignum, never a timeline)
 - people: {"type":"people","left":POSE,"right":POSE,"label":"<= 30 chars"} POSE one of stand, wave, handshake, talk, listen, give, sit, walk (two plain white-line figures; an everyday scene only)
-- quote: {"type":"quote","text":"<= 160 chars","ref":"named source, <= 40 chars"}
+- quote: {"type":"quote","text":"<= 160 chars, copied WORD FOR WORD from a cited source page (never a paraphrase)","ref":"that source's name exactly as in the facts"}
 - verdict: {"type":"verdict","stamp":"MYTH" or "FACT","claim":"<= 60 chars: a popular belief stated plainly; MYTH = the belief is false, FACT = it is true"}
 - takeaway: {"type":"takeaway","text":"<= 60 chars"} (last beat only; stays on screen; it restates only what the narration says: no new contrast, claim or outcome such as "X works, Y rests")
 Icons: every NAME used must appear in "icons" as {"NAME": {"what": "the object to draw", "looks": "its REAL appearance in one line, from the facts (e.g. Sputnik 1: a 58 cm polished metal sphere with four long antennas; the Kaaba: a black cube draped in black cloth with a gold band; Pluto: a beige-grey dwarf planet with a pale heart-shaped plain)", "label": "its short name, <= 18 chars"}}; at most 2 icons. A specific named object/place/body must be drawn as it really looks, never a generic stand-in."""
@@ -391,6 +391,7 @@ def facts_for(cli, key, text, topic, strict, result) -> tuple[list[dict], dict |
                 if q is None or len(q["english"]) > 150 or len(q["arabic"]) > 120:   # too long to show: no verse today
                     result["quran_skipped"] = got["quran_ref"]
                     q = None
+            PAGES.update({f["source_url"]: f["_page"] for f in facts if f.get("_page")})   # quote_errors reads them later
             return [{k: v for k, v in f.items() if k != "_page"} for f in facts], q
         if attempt == 1 and pinned:   # a doubted pinned fact is dropped, never rewritten by a model
             bad = {x.get("fact") for x in doubts}
@@ -468,8 +469,10 @@ def write_beats(cli, key, cfg, text, topic, facts, q, strict, style_rules: str =
          "visual that shows exactly what is said; every label reads as a complete phrase (e.g. '600 times heavier than a human "
          "heart', never a clipped fragment). Count-up numbers: put the number in a bignum beat that lasts at least 2 sentences "
          "only if the number is the point. " + length_rule + " The first 1.5 seconds carry the whole hook. Beat 1 is the hook: it "
-         "is ONE sentence only: a question or surprising claim of at most 10 words that names the real subject and starts with "
-         "the surprise itself (no warm-up like 'Did you know' or 'Here is'); visual type hook. "
+         "is ONE spoken QUESTION only, at most 10 words, ending with '?', that names the real subject and puts the surprise "
+         "in the question itself (no warm-up like 'Did you know' or 'Here is'); visual type hook. The title and hook_title ask "
+         "this SAME question (live data 2026-12-14: question title = spoken first line got 1,000-1,400 views, statement "
+         "titles 6-340). A fact the sources call a story or legend is asked about, never stated as true. "
          f"Keep the payoff for the second half. Vary the visuals (no type more than {3 if mode['story'] else 2} times, except people on manners topics). "
          f"The last beat: visual takeaway (one line that sums it up) and its say ends with exactly this sentence: '{CTA[key]}' "
          "LOOP: the Short replays straight from the end into beat 1, so the last beat's line BEFORE that follow sentence "
@@ -480,13 +483,13 @@ def write_beats(cli, key, cfg, text, topic, facts, q, strict, style_rules: str =
          "never write 'land area'); compare like with like (same year, same metric). Units written the same way everywhere (km/h, never kph). An icon may appear "
          "in at most 2 beats; prefer bignum/compare/scale/map/timeline for the middle. Build curiosity: the hook asks, the middle adds tension, the "
          "answer lands in the second half with the most surprising comparison. "
-         "Hook: build beat 1's sentence and hook_title from ONE of these proven hook formulas and set hook_formula to its "
+         "Hook: build beat 1's question and hook_title from ONE of these proven hook formulas, phrased as a question, and set hook_formula to its "
          "name (the facts must support it; never invent a person, cost or result): "
          + "; ".join(f"{h['name']}: {h['template']}" for h in humanize.hook_formulas()) + ". "
          "end_question: one short question (<= 8 words, ending with '?') that invites a comment about THIS Short, shown "
          "on the end card (e.g. 'Which number surprised you most?'). "
-         "hook_title: the big on-screen question or claim shown from the very first frame, <= 34 characters, names the "
-         "subject, surprise first" + (", no digits (a number is never shown before it is said)" if os.environ.get("LAB_ACTING") == "1" else "") + ". " + titles.prompt_rules(key) + " description: 1-3 plain sentences, the searchable subject "
+         "hook_title: the big on-screen question shown from the very first frame (beat 1's question, shortened only if needed), "
+         "<= 34 characters, ends with '?', names the subject, surprise first" + (", no digits (a number is never shown before it is said)" if os.environ.get("LAB_ACTING") == "1" else "") + ". " + titles.prompt_rules(key) + " Here the title is ALWAYS beat 1's question (words, '?', then the emoji and hashtag). description: 1-3 plain sentences, the searchable subject "
          "in the first one. hashtags: #shorts plus 3-6 relevant ones. accent2: a hex colour for the second option that contrasts with the channel colour "
          f"rgb{tuple(cfg['style']['accent'])} on a dark background." + lessons_for(key))
     if strict:
@@ -553,6 +556,60 @@ def place_cta(o: dict, key: str) -> None:
     beats[-1]["say"] = (beats[-1]["say"] + " " + CTA[key]).strip()
 
 
+def _qwords(t: str) -> set[str]:
+    return {w for w in re.findall(r"[a-z0-9]+", t.lower()) if w not in {"the", "a", "an", "of", "to", "is", "in", "and", "your", "you"}}
+
+
+def question_errors(o: dict) -> list[str]:
+    """Growth data 2026-12-14: hand-built Shorts with a question title that is also the spoken first line got 1,005-1,402
+    views; statement titles 6-340. The automatic writer must do the same (free, code only)."""
+    beats = o.get("beats") or []
+    first = str((beats[0] if beats else {}).get("say", "")).strip()
+    title = re.sub(r"#\w+|" + titles.EMOJI.pattern + "|\ufe0f", "", o.get("title", "")).strip()
+    hook = (o.get("hook_title") or "").strip()
+    errs = []
+    if not first.endswith("?") or len(re.findall(r"[.?!](?=\s|$)", first)) > 1:
+        errs.append(f"beat 1 must be ONE spoken question ending with '?', got {first[:80]!r}")
+    if not title.endswith("?"):
+        errs.append(f"the title must be a question ending with '?' before its emoji and hashtag, got {title[:80]!r}")
+    if not hook.endswith("?"):
+        errs.append(f"hook_title must be the on-screen question ending with '?', got {hook!r}")
+    if first.endswith("?") and title.endswith("?"):
+        a, b = _qwords(first), _qwords(title)
+        if a and b and len(a & b) / len(a | b) < 0.5:
+            errs.append(f"the title must ask the same question beat 1 says out loud ({title!r} vs {first!r})")
+    return errs
+
+
+PAGES: dict[str, str] = {}   # source url -> page text read during the fact checks of this run
+
+
+def _qnorm(t: str) -> str:
+    t = (t or "").lower().replace("\u2019", "'").replace("\u2018", "'").replace("\u201c", '"').replace("\u201d", '"')
+    t = re.sub(r"[\u2010-\u2015]", "-", t)
+    return re.sub(r"\s+", " ", re.sub(r"[^\w%$.,'\- ]", " ", t)).strip(" .,'\"")
+
+
+def quote_errors(o: dict, facts: list[dict]) -> list[str]:
+    """A quote card is shown as a source's own words, so its text must be on a cited page, word for word, and its ref
+    must be that page's source (golive run 49347473392: an invented 'NASA Apollo 12 Mission Report' quote from a
+    Wikipedia fact passed the free judge). The Quran quote has its own check (api.alquran.cloud)."""
+    errs = []
+    for i, b in enumerate(o.get("beats") or []):
+        v = b.get("visual") or {}
+        if v.get("type") != "quote" or v.get("quran"):
+            continue
+        txt = _qnorm(v.get("text", ""))
+        on = [f for f in facts if txt and len(txt) >= 12 and txt in _qnorm(numcheck.clean(f.get("_page") or PAGES.get(f.get("source_url", "")) or ""))]
+        if not on:
+            errs.append(f"beat {i + 1}: a quote must be copied word for word from a cited source page and this text is on none "
+                        f"of them: {str(v.get('text', ''))[:90]!r}; use a bignum/icon/compare visual instead of a quote")
+        elif _qnorm(v.get("ref", "")) not in {_qnorm(f.get("source_name", "")) for f in on}:
+            errs.append(f"beat {i + 1}: the quote's ref must be the source whose page has these words: "
+                        f"{sorted({f.get('source_name', '') for f in on})}")
+    return errs
+
+
 def beats_check(key, cfg, facts, q, icon_names=None):
     def check(o):
         humanize.clean_data(o)   # free fixes first (em dashes, invisible characters, stock words)
@@ -572,6 +629,8 @@ def beats_check(key, cfg, facts, q, icon_names=None):
         if len(o.get("title", "")) > 90:
             errs.append("title over 90 characters")
         errs += titles.title_errors(o.get("title", ""), key)
+        errs += question_errors(o)
+        errs += quote_errors(o, facts)
         if not (o.get("hashtags") and o["hashtags"][0].lower() == "#shorts"):
             errs.append("hashtags must start with #shorts")
         if o.get("accent2") and not re.fullmatch(r"#[0-9A-Fa-f]{6}", o["accent2"]):
@@ -772,7 +831,7 @@ def run(a, res: dict | None = None) -> dict:
                 yield {"topic": a.topic, "format": "any"}
             if os.environ.get("LAB_TOPIC_FALLBACK") != "1":
                 return
-        excl = used + [a.topic.lower()] if a.topic else used
+        excl = (used + [a.topic.lower()] if a.topic else used) + [t.lower() for t in taken]
         if style == "3d":   # only subjects the 3D library can act from start to end
             got = threed.topics(key, excl)
             for t3 in got[:2]:   # free models: a seed gets LAB_3D_TRIES tries (round 2 lost two seeds to one bad JSON reply)
@@ -792,7 +851,15 @@ def run(a, res: dict | None = None) -> dict:
             to_classic("no topic passed the drawability test")
         yield from pick_topics(cli, key, text, excl, sug)[:3]
 
+    import claims   # lab/explain/claims.py: another explain channel's topic of the last 3 days is skipped
+    taken = claims.others(key)
     for topic in topic_list():
+        hit = None if a.topic else claims.clash(topic["topic"], taken)
+        if hit:
+            print(f"topic {topic['topic']!r} skipped: another channel made {hit!r} in the last {claims.CLAIM_DAYS} days", flush=True)
+            res["rejected"].append({"topic": topic["topic"], "why": f"another channel covers it: {hit}"})
+            continue
+        claims.claim(key, topic["topic"])
         try:
             facts, q = facts_for(cli, key, text, topic, strict, res)
             if style == "3d" and topic.get("style") == "3d":
@@ -1027,7 +1094,7 @@ def repair(cli, key, cfg, text, d, facts, q, res, style_rules: str = "") -> dict
          "rewrite or re-order beats, swap a visual for a better PART, shorten text. Keep what works. Use ONLY the checked facts "
          f"and their exact metrics.\nChecked facts:\n{fl}\n\nProblems:\n- " + "\n- ".join(probs) +
          f"\n\n{PART_DOC}\nOnly these icons exist (no new ones): {sorted(d['icons'])}.\nSame rules as before: {nb} beats, beat 1 is "
-         f"one sentence (<= 10 words) with visual hook, last beat takeaway ending with exactly '{CTA[key]}'. {length_rule} "
+         f"one spoken question (<= 10 words, ends with '?') with visual hook, and the title and hook_title ask that same question, last beat takeaway ending with exactly '{CTA[key]}'. {length_rule} "
          + titles.prompt_rules(key) + "\n"
          "Current data:\n" + json.dumps(cur, ensure_ascii=False) + style_rules)
     check = beats_check(key, cfg, facts, q, set(d["icons"]))

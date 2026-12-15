@@ -128,10 +128,22 @@ def _counted(claim: str, n: dict) -> set[str]:
     return {w[:5] for w in [w for w in re.findall(r"[a-z]{4,}", after.lower()) if w not in STOP][:2]}
 
 
+STAMP = re.compile(r"(?:\bas (?:of|at)|\bin|\bby|\()\s*$", re.I)
+
+
+def _date_stamp(t: str, n: dict) -> bool:
+    """The current year used as a date stamp ("as of 2026", "in 2026", "(2026)"): the fact writer adds it to say the
+    figure is current, and pages rarely print today's year (golive run 49347473392: Jupiter failed 3 tries on it)."""
+    import datetime as _dt
+    return (n["digits"] and n["raw"].isdigit() and int(n["value"]) == _dt.datetime.now(_dt.timezone.utc).year
+            and bool(STAMP.search(t[max(0, n["start"] - 12): n["start"]])))
+
+
 def wanted(claim: str) -> list[dict]:
     """The numbers of a claim that need a source: every digit number, and every spelled-out number except small counts
-    ("one of", "two men") that are ordinary English."""
-    return [n for n in numbers(claim) if n["digits"] or n["value"] > 3]
+    ("one of", "two men") that are ordinary English. The current year as a date stamp is not a sourced number."""
+    t = clean(claim)
+    return [n for n in numbers(claim) if (n["digits"] or n["value"] > 3) and not _date_stamp(t, n)]
 
 
 def missing(claim: str, page: str | None) -> list[str]:
