@@ -1,8 +1,8 @@
 {
  "twists": [
-  "The password really was sausage, and the sausage gets Pepper to open the castle."
+  "The password was never the word sausage. It was an actual sausage, and tomorrow the password changes."
  ],
- "title": "The Password Was Sausage. Obviously. 🐶🐱",
+ "title": "The Password Was Sausage. Literally. 🐶🐱",
  "hook": "Pepper guards a cardboard castle. Biscuit knows the password: sausage.",
  "gags": [
   "cardboard castle",
@@ -42,7 +42,7 @@
      "verb": "react",
      "actor": "biscuit",
      "expr": "happy",
-     "line": "Ooh! A house!",
+     "line": "Ooh! A box!",
      "dir": "close push",
      "word": "SNIFF!"
     }
@@ -55,7 +55,7 @@
      "verb": "react",
      "actor": "pepper",
      "expr": "smug",
-     "line": "No entry. Castle rules.",
+     "line": "Members only.",
      "dir": "medium push",
      "cut": "glory:box|One previous owner. Zero regrets."
     },
@@ -69,7 +69,7 @@
      "verb": "react",
      "actor": "pepper",
      "expr": "smug",
-     "line": "What is the password?",
+     "line": "Password?",
      "pose": "push",
      "dir": "close crash burst"
     }
@@ -112,7 +112,7 @@
      "verb": "react",
      "actor": "pepper",
      "expr": "smug",
-     "line": "Still wrong.",
+     "line": "Still wrong. Somehow.",
      "dir": "eyes push",
      "cut": "brain|The idea is lonely in there."
     }
@@ -154,7 +154,7 @@
      "verb": "react",
      "actor": "biscuit",
      "expr": "happy",
-     "line": "I brought the negotiator.",
+     "line": "Fine. I brought a real one.",
      "pose": "celebrate",
      "dir": "close crash burst"
     }
@@ -187,7 +187,7 @@
      "verb": "react",
      "actor": "pepper",
      "expr": "smug",
-     "line": "...The password was sausage.",
+     "line": "...Correct.",
      "dir": "close push spot"
     }
    ]
@@ -225,13 +225,6 @@
     },
     {
      "verb": "react",
-     "actor": "pepper",
-     "expr": "smug",
-     "line": "Rise, Sir Biscuit.",
-     "dir": "close push spot"
-    },
-    {
-     "verb": "react",
      "actor": "biscuit",
      "expr": "happy",
      "pose": "sit",
@@ -243,7 +236,7 @@
      "verb": "react",
      "actor": "pepper",
      "expr": "smug",
-     "line": "Welcome to my castle.",
+     "line": "Welcome, member.",
      "dir": "close push dream"
     }
    ]
@@ -252,40 +245,20 @@
    "what": "The button",
    "actions": [
     {
-     "verb": "walk_to",
-     "actor": "biscuit",
-     "to": "left",
-     "gait": "walk",
-     "expr": "happy"
-    },
-    {
      "verb": "react",
      "actor": "biscuit",
      "expr": "happy",
      "pose": "lie",
      "dir": "close push",
-     "dur": 1.0
-    },
-    {
-     "verb": "react",
-     "actor": "biscuit",
-     "expr": "shocked",
-     "line": "...Wait. Did I win?",
-     "dir": "close crash hush"
-    },
-    {
-     "verb": "jump",
-     "actor": "pepper",
-     "to": "sofa_right",
-     "expr": "sleepy"
+     "line": "Best day ever."
     },
     {
      "verb": "react",
      "actor": "pepper",
      "expr": "smug",
-     "line": "Quiet, my brave little knight.",
+     "line": "Password changes tomorrow.",
      "pose": "sit",
-     "dir": "medium push dream"
+     "dir": "close push spot"
     }
    ]
   }
