@@ -1,5 +1,18 @@
 {
  "$comment": "Finished episodes (lab/toon/fixtures) that go out first, in this order. Each one is rendered again and must still pass the free judge and the final Claude judge. When the list is used up, daily.py writes new episodes.",
- "leomia": ["magicword", "freecone", "bucketdog", "dadslick"],
- "pets": ["distract", "goodhuman", "dreambox", "guard", "sausage"]
+ "leomia": [
+  "magicword",
+  "dadslick",
+  "cursedball",
+  "onlylicked",
+  "bucketdog"
+ ],
+ "pets": [
+  "distract",
+  "sausage",
+  "goodhuman",
+  "whodunit",
+  "toomature",
+  "missedyou"
+ ]
 }
