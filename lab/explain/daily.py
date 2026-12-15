@@ -641,6 +641,31 @@ def quote_errors(o: dict, facts: list[dict]) -> list[str]:
     return errs
 
 
+HEDGE = re.compile(r"\b(disputed|contested|uncertain|unproven|legends?|legendary|traditionally|tradition (?:says|holds)|"
+                   r"may have|might have|possibly|probably|the story goes|(?:is|are|was|were) said to|it is said|"
+                   r"reportedly|supposedly|allegedly|anecdote|apocryphal|folklore|according to (?:legend|tradition|one|an?))\b", re.I)
+
+
+def hedge_errors(o: dict, facts: list[dict]) -> list[str]:
+    """A fact its source tells as a story keeps its hedge when spoken (growth chat, held run 49507428764: "The story
+    goes that" an earl named the sandwich in 1762 became a stamped FACT). A spoken sentence that carries a hedged
+    fact's number must itself say it is a story. Free, code only."""
+    errs = []
+    for f in facts:
+        claim = str(f.get("claim", ""))
+        if not HEDGE.search(claim):
+            continue
+        nums = set(re.findall(r"\b\d[\d,.]*\d\b|\b\d\b", claim)) - {str(n) for n in range(10)}
+        for i, b in enumerate(o.get("beats") or []):
+            for sent in re.split(r"(?<=[.?!])\s+", b.get("say", "")):
+                if sent.strip().endswith("?"):   # asking about the story claims nothing
+                    continue
+                if any(re.search(rf"(?<![\d,.]){re.escape(n)}(?![\d])", sent) for n in nums) and not HEDGE.search(sent):
+                    errs.append(f"beat {i + 1}: {sent[:90]!r} repeats a fact its source tells as a story ({claim[:70]!r}); "
+                                "keep the hedge in the same sentence ('the story goes', 'legend says', 'reportedly') or drop it")
+    return errs
+
+
 def beats_check(key, cfg, facts, q, icon_names=None):
     def check(o):
         humanize.clean_data(o)   # free fixes first (em dashes, invisible characters, stock words)
@@ -685,10 +710,10 @@ def beats_check(key, cfg, facts, q, icon_names=None):
                     errs.append(f"beat {i + 1}: a compared figure needs its year on screen (compare.year) and in the narration")
             if not re.search(r"\b(1[5-9]|20)\d\d\b", " ".join(b.get("say", "") for b in o.get("beats") or [])):
                 errs.append("say the year of the figures in the narration")
-        if re.search(r"\b(disputed|contested|uncertain|unproven|legend|traditionally|may have|possibly|probably)\b",
-                     " ".join(f["claim"] for f in facts), re.I) and any((b.get("visual") or {}).get("type") == "verdict"
-                                                                         for b in o.get("beats") or []):
+        if HEDGE.search(" ".join(f["claim"] for f in facts)) and any((b.get("visual") or {}).get("type") == "verdict"
+                                                                    for b in o.get("beats") or []):
             errs.append("the facts say this is disputed/uncertain: no MYTH/FACT stamp; say plainly that historians disagree")
+        errs += hedge_errors(o, facts)
         for k in ("title", "description", "hook_title"):
             errs += [f"{k}: {e}" for e in humanize.structure_errors(o.get(k, ""))]
         first = re.split(r"(?<=[.?!])\s", (o.get("description") or "").strip())[0]

@@ -443,3 +443,12 @@ assert _sup.absolutes(["Why do ballpoint pens never leak?", "Follow for more."],
     [("Why do ballpoint pens never leak?", "never")]
 assert _sup.absolutes(["Light never escapes a black hole."], "Once inside, light never escapes.") == []
 print("absolute words ok")
+
+# a fact told as a story keeps its hedge (growth chat, held run 49507428764: the sandwich earl, 1762, stamped FACT)
+_hf = [{"claim": "The story goes that the Earl of Sandwich asked for meat between bread at a card table in 1762."}]
+_hb = lambda *say: {"beats": [{"say": x, "visual": {"type": "icon"}} for x in say]}  # noqa: E731
+assert DY.hedge_errors(_hb("Who named the sandwich in 1762?", "A card-playing earl named it in 1762."), _hf)
+assert DY.hedge_errors(_hb("Who named the sandwich in 1762?", "The story goes that an earl asked for it in 1762."), _hf) == []
+assert DY.hedge_errors(_hb("The earl named it in 1762."), [{"claim": "The Earl of Sandwich was born in 1718."}]) == []
+assert DY.HEDGE.search("It is said to date from 1762") and DY.HEDGE.search("Reportedly, he never left the table")
+print("story hedge ok")
