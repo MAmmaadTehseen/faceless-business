@@ -436,3 +436,10 @@ assert any("#space" in e for e in DY.packaging_errors("escapevelocity", {
 assert any("OPEN with the hook question" in e for e in DY.packaging_errors("escapevelocity", {
     "title": "Why did NASA lower a Mars rover on ropes? 🪂 #space", "beats": _b("NASA lowered a rover on ropes. Why?")}))
 print("question packaging ok")
+
+# absolute words (golive run 49475646412: "Why do ballpoint pens never leak?" from "does not leak while it lies unused")
+import superlatives as _sup  # noqa: E402
+assert _sup.absolutes(["Why do ballpoint pens never leak?", "Follow for more."], "the pen does not leak while it lies unused") == \
+    [("Why do ballpoint pens never leak?", "never")]
+assert _sup.absolutes(["Light never escapes a black hole."], "Once inside, light never escapes.") == []
+print("absolute words ok")

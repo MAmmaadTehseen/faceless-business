@@ -54,3 +54,14 @@ def undated(sentences: list[str], checked: list[dict] | None = None) -> list[str
         if _SUP.search(t) and not _DATE.search(s) and not any(p in s.lower() for p in ok):
             bad.append(s)
     return bad
+
+
+# Absolute words (golive run 49475646412: "Why do ballpoint pens never leak?" from a fact that says the pen "does not
+# leak while it lies unused"). An absolute may only be said when a checked fact uses the same word.
+_ABS = re.compile(r"\b(never|always|nobody|no one|everyone|everybody|impossible|forever)\b", re.I)
+
+
+def absolutes(sentences: list[str], facts_text: str) -> list[tuple[str, str]]:
+    """(sentence, word) for every absolute word that no checked fact uses. Pure text check, no model call."""
+    have = {m.group(1).lower() for m in _ABS.finditer(facts_text or "")}
+    return [(s, m.group(1)) for s in sentences for m in _ABS.finditer(s) if m.group(1).lower() not in have]

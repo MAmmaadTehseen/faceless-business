@@ -394,6 +394,8 @@ def check_facts(cli, topic, facts, rules, result) -> list[dict]:
             "record', 'the only') go stale: agree=false unless the fact itself gives the date it was true or you are certain it holds today "
             "(Saturn V is no longer NASA's most powerful rocket: SLS passed it in 2022; Apollo 13 no longer holds the crewed distance record: "
             "Artemis II passed it on 6 April 2026). "
+            "Years of inventions, patents and 'firsts' differ between sites: agree=false when you know the event's year or "
+            "verb differs (Huygens BUILT his pendulum clock in 1656 and PATENTED it in 1657, so 'patented in 1656' is wrong). "
             "If unsure, agree=false. Short note.\n" + superlatives.rule() + "\n" + "\n".join(lines)), VSCHEMA, max_tokens=5000 if step == "verify2" else 3000)["items"]
         if sorted(x["n"] for x in items) != list(range(1, len(facts) + 1)):
             raise StepFailed(f"{step} did not check every fact")
@@ -515,7 +517,7 @@ def write_beats(cli, key, cfg, text, topic, facts, q, strict, style_rules: str =
          f"Rules: {nb} beats; each beat = one or two spoken sentences of at most 20 words (a picture held longer looks static) ('say', plain spoken English, numbers as digits) + one "
          "visual that shows exactly what is said; every label reads as a complete phrase (e.g. '600 times heavier than a human "
          "heart', never a clipped fragment). Count-up numbers: put the number in a bignum beat that lasts at least 2 sentences "
-         "only if the number is the point. " + length_rule + " The first 1.5 seconds carry the whole hook. Beat 1 is the hook: it "
+         "only if the number is the point. " + length_rule + " Keep each fact's own measure and verb: a ring system that 'extends 282,000 km from the planet' is not '282,000 km wide', and a clock 'built in 1656' was not 'patented in 1656'. The first 1.5 seconds carry the whole hook. Beat 1 is the hook: it "
          "OPENS with ONE spoken curiosity QUESTION (at most 12 words, ending with '?') that names the real subject and puts the surprise "
          "in the question itself (no warm-up like 'Did you know' or 'Here is'); visual type hook. The title and hook_title ask "
          "this SAME question (live data 2026-12-14: question title = spoken first line got 1,000-1,400 views, statement "
@@ -653,6 +655,10 @@ def beats_check(key, cfg, facts, q, icon_names=None):
         errs += [f"record/superlative without a date: {x!r}; say the year the fact gives, or drop the claim" for x in
                  superlatives.undated([s for b in (o.get("beats") or []) for s in re.split(r"(?<=[.?!])\s+", b.get("say", ""))]
                                       + [o.get("title", ""), o.get("hook_title", "")])]
+        errs += [f"absolute word {w!r} that no checked fact uses: {x!r}; say only what the facts say (e.g. 'does not leak "
+                 "while unused', 'rarely') or drop it" for x, w in superlatives.absolutes(
+                     [s for b in (o.get("beats") or []) for s in re.split(r"(?<=[.?!])\s+", b.get("say", ""))]
+                     + [o.get("title", ""), o.get("hook_title", "")], " ".join(str(f.get("claim", "")) for f in facts))]
         if len(o.get("icons") or {}) > 2:
             errs.append("at most 2 icons")
         if len(o.get("title", "")) > 90:
