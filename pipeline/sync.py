@@ -268,6 +268,8 @@ def sync_recent_social(db, channel, platform, *, days=STATS_RECENT_DAYS):
     if not pubs:
         return 0
     from concurrent.futures import ThreadPoolExecutor
+    if platform == "instagram" and meta.ig_blocked(channel.key):
+        return 0  # paused or locked: no Instagram reads at all
     insights = meta.ig_insights if platform == "instagram" else meta.fb_insights
 
     def fetch(p):

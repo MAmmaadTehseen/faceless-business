@@ -67,7 +67,8 @@ def test_light_snapshot_keeps_the_last_watch_time(yt):
     db = DB()
     _pub(db, "tentongues-2026-12-08-lab-a", "youtube", "new", 1)
     pid = db.select("publications")[0]["id"]
-    db.insert("metrics", {"publication_id": pid, "views": 5, "likes": 1, "comments": 0, "ctr": 0.6, "avg_view_duration_sec": 12.5})
+    db.insert("metrics", {"publication_id": pid, "views": 5, "likes": 1, "comments": 0, "ctr": 0.6, "avg_view_duration_sec": 12.5,
+                          "captured_at": "2026-12-01T00:00:00+00:00"})
     yt["counts"] = {"new": 10}
     assert sync.sync_recent_youtube(db, KEYS) == 1
     newest = db.latest_metrics(pid)
@@ -83,6 +84,7 @@ def test_facebook_every_15_and_instagram_every_30_minutes(yt, monkeypatch):
     count = iter(range(1, 999))
     monkeypatch.setattr(meta, "configured", lambda: True)
     monkeypatch.setattr(meta, "use_channel", lambda c: None)
+    monkeypatch.setattr(meta, "ig_blocked", lambda key=None: False)
     for name in ("fb_insights", "ig_insights"):
         monkeypatch.setattr(meta, name, lambda vid: calls.append(vid) or {"views": next(count), "likes": 0, "comments": 0})
     start = datetime(2026, 12, 15, 10, 0, 30, tzinfo=timezone.utc)
@@ -99,10 +101,13 @@ def test_facebook_every_15_and_instagram_every_30_minutes(yt, monkeypatch):
 def test_one_failing_platform_does_not_stop_the_others(yt, monkeypatch):
     db = DB()
     _pub(db, "tentongues-2026-12-08-lab-a", "facebook", "f1", 1)
+    _pub(db, "tentongues-2026-12-08-lab-b", "instagram", "i1", 1)
+    monkeypatch.setattr(meta, "ig_insights", lambda vid: pytest.fail("paused account must not be read"))
     _pub(db, "tentongues-2026-12-08-lab-c", "youtube", "y1", 1)
     yt["expired"] = set(KEYS)
     monkeypatch.setattr(meta, "configured", lambda: True)
     monkeypatch.setattr(meta, "use_channel", lambda c: None)
+    monkeypatch.setattr(meta, "ig_blocked", lambda key=None: True)
     monkeypatch.setattr(meta, "fb_insights", lambda vid: {"views": 3, "likes": 0, "comments": 0})
     db.set_setting(sync.SOCIAL_STATE_KEY, {"facebook": "not a time"})
     sync.sync_recent(db, KEYS)
