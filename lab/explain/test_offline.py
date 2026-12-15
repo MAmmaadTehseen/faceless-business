@@ -238,3 +238,19 @@ _os.environ.pop("LAB_PASS_SCORE", None)
 if _old is not None:
     _os.environ["LAB_PASS_SCORE"] = _old
 print("pass mark ok")
+
+# question packaging (2026-12-15): title = spoken first question + one emoji + channel tag
+_b = lambda say: [{"say": say, "visual": {"type": "hook"}}]  # noqa: E731
+assert DY.packaging_errors("worldinnumbers", {"title": "How many Earths fit inside Jupiter? 🪐 #worldfacts",
+                                              "beats": _b("How many Earths fit inside Jupiter? About 1,300.")}) == []
+assert DY.packaging_errors("hiddenpowers", {"title": "What happens when a toad swallows this beetle? 🐸 #animalfacts",
+                                            "beats": _b("What happens when a toad swallows this beetle? It throws up.")}) == []
+assert DY.packaging_errors("hiddenpowers", {"title": "Octopus anatomy: 3 hearts and blue blood explained",
+                                            "beats": _b("Nobody tells you that an octopus has 3 hearts.")})
+assert any("same question" in e for e in DY.packaging_errors("escapevelocity", {
+    "title": "Why did NASA lower a Mars rover on ropes? 🪂 #space", "beats": _b("How hot is the Sun's surface today?")}))
+assert any("#space" in e for e in DY.packaging_errors("escapevelocity", {
+    "title": "Why did NASA lower a Mars rover on ropes? 🪂 #nasa", "beats": _b("Why did NASA lower a Mars rover on ropes?")}))
+assert any("OPEN with the hook question" in e for e in DY.packaging_errors("escapevelocity", {
+    "title": "Why did NASA lower a Mars rover on ropes? 🪂 #space", "beats": _b("NASA lowered a rover on ropes. Why?")}))
+print("question packaging ok")
