@@ -1,8 +1,10 @@
 -- Run after setup.sql, 019, 020 (renamed to ops_desk_stats_020) and 022 twice.
 \timing on
--- Plans that only work with fresh statistics must fail here, not in production.
-set statement_timeout = '3s';
+-- The worst join plan Postgres can pick must still be fast: production picked it on 2026-12-15.
+set statement_timeout = '3s'; set enable_hashjoin = off; set enable_mergejoin = off;
 select count(*) from views_gained((now() at time zone 'utc')::date, (now() at time zone 'utc')::date);
+select length(ops_desk_stats(181)::text) as worst_plan;
+reset enable_hashjoin; reset enable_mergejoin;
 set statement_timeout = 0;
 do $$
 declare

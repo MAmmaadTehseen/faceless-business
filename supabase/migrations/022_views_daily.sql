@@ -41,8 +41,8 @@ declare
   v_to timestamptz := (p_to + 1)::timestamp at time zone 'utc';
 begin
   return query
-  -- MATERIALIZED on purpose. Postgres often has no statistics for today's rows yet, expects almost none,
-  -- and would otherwise work out `base` again for every post: that hit the time limit on 2026-12-15.
+  -- MATERIALIZED on purpose: each step is worked out once. Without it Postgres may work out `base` again
+  -- for every post, which made counting only today hit the time limit on 2026-12-15.
   with daily as materialized (
     select m.publication_id, p.platform, (m.captured_at at time zone 'utc')::date as day, max(m.views) as views
     from metrics m join publications p on p.id = m.publication_id
@@ -164,6 +164,17 @@ grant execute on function public.ops_desk_stats(int) to anon, service_role;
 
 -- Every day so far.
 select public.refresh_views_daily(100000) as days_added;
+
+-- Safety check on the real data: too slow for the 3 s limit means an error here, and nothing above is kept.
+do $$
+declare v_start timestamptz := clock_timestamp(); v_took interval;
+begin
+  perform public.ops_desk_stats(181);
+  v_took := clock_timestamp() - v_start;
+  if v_took > interval '2 seconds' then
+    raise exception 'ops_desk_stats took %, too slow. Nothing was changed.', v_took;
+  end if;
+end $$;
 
 commit;
 
