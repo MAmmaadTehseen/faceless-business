@@ -1,10 +1,10 @@
 -- Run after setup.sql, 019, 020 (renamed to ops_desk_stats_020) and 022 twice.
 \timing on
 -- The worst join plan Postgres can pick must still be fast: production picked it on 2026-12-15.
-set statement_timeout = '3s'; set enable_hashjoin = off; set enable_mergejoin = off;
+set statement_timeout = '3s'; set enable_hashjoin = off; set enable_mergejoin = off; set enable_material = off;
 select count(*) from views_gained((now() at time zone 'utc')::date, (now() at time zone 'utc')::date);
 select length(ops_desk_stats(181)::text) as worst_plan;
-reset enable_hashjoin; reset enable_mergejoin;
+reset enable_hashjoin; reset enable_mergejoin; reset enable_material;
 set statement_timeout = 0;
 do $$
 declare
