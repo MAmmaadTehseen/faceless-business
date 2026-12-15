@@ -1,0 +1,49 @@
+name: stock-fill
+# Keep a stock of finished, checked Shorts per channel on Google Drive (owner-approved 2026-12-15, scripts/lab_stock.py).
+# Dispatches daily-shorts.yml and daily-new-channels.yml with stock=true when a channel is below its target
+# (setting lab_stock_target, default 3). Those runs use the same engines, checks and judge thresholds; writing is free,
+# the Claude fact check and final judge stay (paid from the day's share, like a free retry). Nothing is ever posted
+# by a fill run. The cron does nothing until setting lab_stock_enabled is true; a manual dispatch does not need it.
+# lab_paused, hold mode and lab_stock_fill_max_per_day (default 2 attempts per channel per UTC day) always apply.
+# 22:00 UTC: after the day's own slots, so the fill only spends what the day left over.
+run-name: stock fill ${{ inputs.channel || 'all' }} ${{ github.run_id }}
+on:
+  schedule:
+    - cron: "0 22 * * *"
+  workflow_dispatch:
+    inputs:
+      channel:
+        type: choice
+        options: [all, tentongues, escapevelocity, worldinnumbers, howitworksdrawn, hiddenpowers, whereitallbegan, islamheritage, aishift, leomia, pets]
+        default: all
+concurrency:
+  group: stock-fill
+  cancel-in-progress: false
+permissions:
+  contents: read
+  actions: write
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+      LAB_HOLD_MODE: ${{ vars.LAB_HOLD_MODE }}
+      GH_TOKEN: ${{ github.token }}
+      PYTHON_DOTENV_DISABLED: "1"
+      CH: ${{ inputs.channel || 'all' }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: scripts }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q supabase
+      - id: plan
+        run: python scripts/lab_stock.py plan --channels "$([ "$CH" = all ] || echo "$CH")" ${{ github.event_name == 'workflow_dispatch' && '--manual' || '' }}
+      - name: Fill the daily-shorts channels
+        if: steps.plan.outputs.shorts == '1'
+        run: gh workflow run daily-shorts.yml --ref "${{ github.ref_name }}" -f channel="$CH" -f stock=true
+      - name: Fill the new channels
+        if: steps.plan.outputs.new == '1'
+        run: gh workflow run daily-new-channels.yml --ref "${{ github.ref_name }}" -f channel="$CH" -f stock=true

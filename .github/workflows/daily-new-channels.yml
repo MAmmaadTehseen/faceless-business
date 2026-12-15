@@ -3,6 +3,8 @@ name: daily-new-channels
 # Show, Biscuit & Pepper. Engines live on their own branches (aishift-live, toon-live). Writing runs on free LunaRoute
 # models; the fact check and the final judge (75 or higher) are Claude. Nothing that fails a check is ever posted.
 # The later crons are backups: a channel that already posted today is skipped. Kill switch: setting lab_paused = true.
+# STOCK (input stock, dispatched by stock-fill.yml, scripts/lab_stock.py): same engines, checks and judge; a passing Short
+# is banked to Google Drive stock instead of posted (stock-post.yml posts it on a day nothing fresh passed).
 run-name: new channels ${{ inputs.channel || 'all' }} ${{ github.run_id }}
 on:
   schedule:
@@ -27,8 +29,12 @@ on:
         description: "Owner request: run now even if today's runs or share are used up (lab_paused still applies)"
         type: boolean
         default: false
+      stock:
+        description: "Stock fill (stock-fill.yml): channels below their stock target make one Short; a passing one is banked to Drive, never posted"
+        type: boolean
+        default: false
 concurrency:
-  group: daily-new-channels-${{ inputs.channel || 'all' }}
+  group: daily-new-channels-${{ inputs.channel || 'all' }}${{ inputs.stock && '-stock' || '' }}
   cancel-in-progress: false
 permissions:
   contents: write
@@ -69,11 +75,15 @@ jobs:
       STYLE: ${{ matrix.style }}
       RID: ${{ matrix.channel }}-${{ inputs.post_from || github.run_id }}
       POST_FROM: ${{ inputs.post_from }}
+      LAB_HOLD_MODE: ${{ vars.LAB_HOLD_MODE }}
+      GDRIVE_REFRESH_TOKEN: ${{ inputs.stock && secrets.GDRIVE_REFRESH_TOKEN || '' }}
     steps:
       - if: github.event_name == 'workflow_dispatch' && inputs.channel != 'all' && inputs.channel != matrix.channel
         run: echo "SKIP=1" >> "$GITHUB_ENV"
       - if: inputs.post_from != '' && inputs.channel == 'all'
         run: echo "::error::post_from needs one channel"; exit 1
+      - if: inputs.post_from != '' && inputs.stock
+        run: echo "::error::post_from and stock do not mix"; exit 1
       - uses: actions/checkout@v4
       - name: Engine
         uses: actions/checkout@v4
@@ -98,7 +108,13 @@ jobs:
         if: env.SKIP != '1'
         run: |
           pip install -q supabase
-          python scripts/lab_budget.py check --channel "$CH" --slot am --until-posted ${{ inputs.force && '--ignore-budget' || '' }}
+          if [ "${{ inputs.stock }}" = true ]; then
+            # stock fill: below target and under today's fill attempts (lab_stock.py), then room for the Claude gates
+            python scripts/lab_stock.py need --channel "$CH" --manual
+            grep -q SKIP_CHANNEL=1 "$GITHUB_ENV" || python scripts/lab_budget.py check --channel "$CH" --slot am --free
+          else
+            python scripts/lab_budget.py check --channel "$CH" --slot am --until-posted ${{ inputs.force && '--ignore-budget' || '' }}
+          fi
           if grep -q SKIP_CHANNEL=1 "$GITHUB_ENV"; then echo "SKIP=1" >> "$GITHUB_ENV"; fi
       - name: What to do
         if: env.SKIP != '1' && inputs.post_from == ''
@@ -182,7 +198,7 @@ jobs:
         if: always() && env.MAKE == '1' && steps.make.outcome != 'skipped'
         run: |
           D=lab-src/lab/out/$STYLE-$RID
-          python scripts/lab_budget.py log --channel "$CH" --costs "$D/costs.json"
+          python scripts/lab_budget.py log --channel "$CH" --costs "$D/costs.json" ${{ inputs.stock && '--free' || '' }}
           if [ "${{ steps.make.outputs.passed }}" != 1 ]; then
             python scripts/lab_budget.py skip --channel "$CH" --result "$D/result.json" --run "${{ github.run_id }}" || true
           fi
@@ -207,8 +223,12 @@ jobs:
             lab-src/lab/aishift/used.json
           retention-days: 14
           if-no-files-found: ignore
+      - name: Bank to stock (Google Drive; never posted here)
+        id: bank
+        if: env.SKIP != '1' && inputs.stock && !inputs.dry_run && steps.make.outputs.passed == '1'
+        run: python scripts/lab_stock.py bank --channel "$CH" --style "$STYLE" --rid "$RID" --run "${{ github.run_id }}"
       - name: Join the tailnet (home-server media store)
-        if: vars.STOCKPILE_BACKEND == 'homelab' && env.SKIP != '1'
+        if: vars.STOCKPILE_BACKEND == 'homelab' && env.SKIP != '1' && !inputs.stock
         continue-on-error: true
         uses: tailscale/github-action@v3
         with:
@@ -216,7 +236,7 @@ jobs:
           oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
           tags: tag:ci
       - name: Home-server SSH key
-        if: vars.STOCKPILE_BACKEND == 'homelab' && env.SKIP != '1'
+        if: vars.STOCKPILE_BACKEND == 'homelab' && env.SKIP != '1' && !inputs.stock
         env:
           HOMELAB_SSH_KEY: ${{ secrets.HOMELAB_SSH_KEY }}
         run: |
@@ -225,7 +245,7 @@ jobs:
           timeout 40 bash -c 'until nc -z -w 5 100.90.201.126 22; do sleep 3; done' || { echo "::warning::home server is offline: posting without the backup copy"; echo "HOMELAB_OFFLINE=1" >> "$GITHUB_ENV"; }
       - name: Post publicly
         id: post
-        if: env.SKIP != '1' && !inputs.dry_run && (steps.make.outputs.passed == '1' || inputs.post_from != '')
+        if: env.SKIP != '1' && !inputs.dry_run && !inputs.stock && (steps.make.outputs.passed == '1' || inputs.post_from != '')
         run: |
           D=lab-src/lab/out/$STYLE-$RID
           PYTHONPATH=. python scripts/publish_lab_short.py --channel "$CH" --video "$D/final.mp4" --data "lab-src/lab/$STYLE/$RID.json" --result "$D/result.json"
@@ -234,7 +254,7 @@ jobs:
         if: always() && env.SKIP != '1' && !inputs.dry_run && (steps.make.outcome == 'success' || steps.post.outputs.posted == '1')
         working-directory: lab-src
         env:
-          POSTED: ${{ steps.post.outputs.posted }}
+          POSTED: ${{ steps.post.outputs.posted || steps.bank.outputs.banked }}
           BR: ${{ matrix.branch }}
         run: |
           git config user.name "lab-bot"; git config user.email "lab-bot@users.noreply.github.com"

@@ -658,3 +658,18 @@ main checkout). All guards live in `pipeline/publish/meta.py`; every Instagram G
   (hub: `hub/` or `channels/`) on main rebuilds in /home/ammaad/src, copies to /home/ammaad/<app>, restarts. A failed build
   keeps the live version (/tmp/deploy-<app>.log). Settings: /home/ammaad/<app>.env (600). After editing the script in the
   repo, copy it to /usr/local/bin/faceless-deploy. Public ports: 80/443 only; SSH via Tailscale (key expiry off).
+
+## Shorts stock on Google Drive (2026-12-15, branch claude/lab-stock, off until enabled)
+- `scripts/lab_stock.py` keeps a reserve of finished, checked Shorts per channel on Drive (`pipeline/drive.py`,
+  `GDRIVE_REFRESH_TOKEN`): `Faceless Stock/<channel>/<id>/` = final.mp4, data.json, result.json, sheet.jpg, manifest.json
+  (sha256 of each file, uploaded last). Index per channel in setting `lab_stock_<key>` = {items, fills}; item status
+  ready -> posting -> used | failed, or ready -> expired (past `fresh_until`, default 30 days).
+- Fill: `stock-fill.yml` (22:00 UTC) dispatches `daily-shorts.yml` / `daily-new-channels.yml` with `stock=true` for channels
+  below `lab_stock_target` (default 3), at most `lab_stock_fill_max_per_day` (2) attempts per channel per day. Same engines,
+  checks and judge; free writing with the Claude fact check + judge (lab_hold `--free` routes, `lab_budget check --free`,
+  costs logged as labfree_/lab_gate_). A passing Short is banked and its topic marked used; fill runs never post.
+- Use: `stock-post.yml` (23:05 UTC, only after `lab_stock_post_after_hour_utc` = 22) posts the oldest ready item of a
+  channel that posted nothing today, skipping topics posted on the channel in the last 14 days, via `publish_lab_short.py`.
+  Failed posts are marked failed, never retried automatically (`lab_stock.py mark --status ready` to retry).
+- Both stop while `lab_paused` or hold mode is on; the crons do nothing until setting `lab_stock_enabled` is true.
+  `python scripts/lab_stock.py status` prints one line for all channels; `list`, `expire --prune` (deletes used/expired folders).
