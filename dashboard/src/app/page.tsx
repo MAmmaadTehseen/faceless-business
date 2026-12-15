@@ -16,6 +16,7 @@ import { ActionButton } from "@/components/ActionButton";
 import { HubAnalytics } from "@/components/HubAnalytics";
 import { getHubAnalytics } from "@/lib/hub-analytics";
 import { Countdown } from "@/components/Countdown";
+import { LiveRuns } from "@/components/LiveRuns";
 import { Donut, Legend } from "@/components/Donut";
 import { parseRange } from "@/lib/range";
 
@@ -40,7 +41,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
   const delta = analytics.total.views - analytics.previous.views;
   const shown = ACTIVE_CHANNELS.filter(c => channel === "all" || c.key === channel);
   const slices = shown.map(c => ({ label: c.short, value: analytics.channels.find(a => a.name === c.key)?.views ?? 0, color: accentCss(c) }));
-  const running = ov.health.filter(h => (channel === "all" || h.key === channel) && !sp.platform && h.lastRun && ["running", "in_progress", "queued"].includes(h.lastRun.status ?? ""));
   const budgetLeft = Math.max(0, ov.costs.budget - ov.costs.mtd);
   return <div>
     <p className="eyebrow">{new Date().toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" })} · {range.label}</p>
@@ -85,7 +85,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
         <section className="cr-sec"><div className="cr-sechead"><h2>Next up</h2></div>
           <div className="card">
             <p>{next?.publish_at ? <>Next publish in <b><Countdown at={next.publish_at} /></b> <span className="cr-sub">({fmtDate(next.publish_at)})</span></> : <span className="cr-sub">Nothing scheduled</span>}</p>
-            <p className="cr-sub" style={{ marginTop: 6 }}>{running.length ? running.map(h => `${h.lastRun?.workflow ?? "Production"} running`).join(" · ") : "No runs in flight."}</p>
+            <div style={{ marginTop: 6 }}><LiveRuns filter={channel} /></div>
             {ov.queuedUploads.length > 0 && <details style={{ marginTop: 6 }}><summary className="cr-sub"><Count value={ov.queuedUploads.length} /> uploads waiting for quota</summary>{ov.queuedUploads.map(p => <p key={p.id} className="text-sm">{p.title} <span className="cr-pill mute">queued</span></p>)}</details>}
           </div>
         </section>

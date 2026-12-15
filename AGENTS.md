@@ -639,3 +639,17 @@ main checkout). All guards live in `pipeline/publish/meta.py`; every Instagram G
 - Ops Desk (`ops_desk_stats`, anon key, 3 s limit) reads finished days from `views_daily` (migration 022) and counts later
   days live from `metrics`. The full sync adds finished days (`refresh_views_daily`); if it stops, answers stay right but
   slower. `sql-tests.yml` checks it against the old function on a throwaway Postgres.
+
+## AWS server, live dashboard, database backup (2026-12-15)
+- AWS Lightsail `faceless-ops` (ap-south-1, $12/mo from free credit; free plan ends 2027-03-07, data deleted 90 days later
+  unless upgraded): public 13.200.148.57, Tailscale `faceless-aws` 100.90.201.126, ssh alias `faceless-aws` (user ubuntu,
+  key ~/.ssh/faceless_aws). Runs the faceless-ops scheduler (`/home/ammaad/faceless-ops`, moved from the home server, which
+  keeps a stopped copy as backup; never run both) and the media store `/mnt/data/stockpile` (user `ammaad`, CI key
+  restricted to 100.64.0.0/10). Supabase stays the database (owner decision 2026-12-15).
+- Nightly database backup: `scripts/db_backup.py` as systemd timer `faceless-db-backup` (02:00 UTC) on AWS, every table as
+  gzip JSON lines in `/mnt/data/backups/db/<date>/` + manifest, 14 days kept. Keys in `/home/ammaad/faceless-backup/db.env`
+  (mode 600). Health check reads the size through `rpc/db_size_bytes` (migration 023): amber at 80% of 500 MB, red at 95%.
+- Live dashboard: migration 023 adds publications/content/runs to the `supabase_realtime` publication. `/api/live`
+  (server-sent events, behind login) streams Realtime row changes (service key, server only) and running GitHub jobs
+  (ETag polling every 15 s, job steps every 30 s, only while someone is watching; ETA = median of the last 15 successful
+  runs). `LiveRuns` on the home page shows progress bars, toasts uploads/failures and refreshes the page data.

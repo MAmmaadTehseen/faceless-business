@@ -47,8 +47,9 @@ MIGRATION_PROBES = {
     "006": "articles.faqs", "007": "content.media_url", "008": "hub_events.ts", "009": "articles.updated_at",
     "010": "quota_log.uploads", "013": "articles.thumbnail_path", "014": "recap_films.content_hash",
     "015": "publications.status_changed_at", "017": "rpc:latest_metrics", "018": "rpc:banked_summary",
-    "022": "views_daily.day",
+    "022": "views_daily.day", "023": "rpc:db_size_bytes",
 }
+DB_LIMIT_MB = 500  # Supabase free plan database size limit
 SECRET_NAME = re.compile(r"(TOKEN|SECRET|KEY|PASSWORD)", re.I)
 
 
@@ -318,7 +319,19 @@ def check_supabase(http=requests) -> dict:
             return result("amber", f"Reachable; migrations not applied: {', '.join(missing)}",
                           "Run those files from supabase/migrations/ in the Supabase SQL editor, then scripts/check_rls.py.",
                           missing=missing)
-        return result("green", f"Reachable; all {len(MIGRATION_PROBES)} migration checks pass")
+        size_mb = None
+        try:
+            rs = _rest("rpc/db_size_bytes", http, json={})
+            if rs.status_code == 200:
+                size_mb = round(int(rs.json()) / 1048576, 1)
+        except Exception:
+            pass
+        size = f"; database {size_mb} MB of {DB_LIMIT_MB} MB" if size_mb is not None else ""
+        if size_mb is not None and size_mb >= DB_LIMIT_MB * 0.95:
+            return result("red", f"Reachable{size}", "Database almost full: prune old metrics or move off the free plan.", size_mb=size_mb)
+        if size_mb is not None and size_mb >= DB_LIMIT_MB * 0.8:
+            return result("amber", f"Reachable{size}", "Database is filling up: plan pruning of old metrics.", size_mb=size_mb)
+        return result("green", f"Reachable; all {len(MIGRATION_PROBES)} migration checks pass{size}", size_mb=size_mb)
     except Exception as e:
         return result("red", f"Check failed: {e}", "Check Supabase status.")
 
@@ -412,7 +425,7 @@ def check_github(present: set[str] | None, http=requests) -> dict:
 
 def check_homelab(run=subprocess.run) -> dict:
     keyfile = os.getenv("HOMELAB_SSH_KEY_FILE")
-    host = os.getenv("HOMELAB_SSH_HOST", "100.117.61.18")
+    host = os.getenv("HOMELAB_SSH_HOST", "100.90.201.126")
     user = os.getenv("HOMELAB_SSH_USER", "ammaad")
     root = os.getenv("HOMELAB_STOCKPILE_ROOT", "/mnt/data/stockpile")
     if os.getenv("GITHUB_ACTIONS") == "true" and not keyfile:
