@@ -684,6 +684,10 @@ def beats_check(key, cfg, facts, q, icon_names=None):
                  "while unused', 'rarely') or drop it" for x, w in superlatives.absolutes(
                      [s for b in (o.get("beats") or []) for s in re.split(r"(?<=[.?!])\s+", b.get("say", ""))]
                      + [o.get("title", ""), o.get("hook_title", "")], " ".join(str(f.get("claim", "")) for f in facts))]
+        errs += [f"claim about today ({w!r}) that no checked fact makes: {x!r}; drop it or end on a checked fact"
+                 for x, w in superlatives.present_claims(
+                     [s for b in (o.get("beats") or []) for s in re.split(r"(?<=[.?!])\s+", b.get("say", ""))]
+                     + [o.get("title", ""), o.get("hook_title", "")], " ".join(str(f.get("claim", "")) for f in facts))]
         if len(o.get("icons") or {}) > 2:
             errs.append("at most 2 icons")
         if len(o.get("title", "")) > 90:

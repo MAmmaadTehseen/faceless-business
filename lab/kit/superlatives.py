@@ -65,3 +65,14 @@ def absolutes(sentences: list[str], facts_text: str) -> list[tuple[str, str]]:
     """(sentence, word) for every absolute word that no checked fact uses. Pure text check, no model call."""
     have = {m.group(1).lower() for m in _ABS.finditer(facts_text or "")}
     return [(s, m.group(1)) for s in sentences for m in _ABS.finditer(s) if m.group(1).lower() not in have]
+
+
+# "Hama's norias still turn" (run 49498702505) was in no checked fact, and news says they stopped for years.
+# A claim about the present needs a checked fact that makes it.
+_NOW = re.compile(r"\b(still|today|to this day|nowadays|currently)\b", re.I)
+
+
+def present_claims(sentences: list[str], facts_text: str) -> list[tuple[str, str]]:
+    """(sentence, word) for every 'still/today/currently' that no checked fact uses. Pure text check."""
+    have = {m.group(1).lower() for m in _NOW.finditer(facts_text or "")}
+    return [(s, m.group(1)) for s in sentences for m in _NOW.finditer(s) if m.group(1).lower() not in have]

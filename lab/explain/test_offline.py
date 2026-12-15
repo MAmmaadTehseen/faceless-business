@@ -452,3 +452,46 @@ assert DY.hedge_errors(_hb("Who named the sandwich in 1762?", "The story goes th
 assert DY.hedge_errors(_hb("The earl named it in 1762."), [{"claim": "The Earl of Sandwich was born in 1718."}]) == []
 assert DY.HEDGE.search("It is said to date from 1762") and DY.HEDGE.search("Reportedly, he never left the table")
 print("story hedge ok")
+
+# a claim about today needs a checked fact that makes it (golive run 49498702505: "Hama's norias still turn")
+assert _sup.present_claims(["Hama's norias still turn by the river.", "It was built in 1361."],
+                           "The noria was built in 1361.") == [("Hama's norias still turn by the river.", "still")]
+assert _sup.present_claims(["The S-IVB is still circling the Sun."], "The spent S-IVB still circles the Sun.") == []
+print("present-day claims ok")
+
+# a busy gateway (429) waits and sends the same request again instead of failing the step (run 49498702505)
+import io as _io  # noqa: E402
+import urllib.error as _ue  # noqa: E402
+import urllib.request as _ur  # noqa: E402
+import llm as _llm  # noqa: E402
+
+
+class _Resp:
+    def __enter__(self): return self
+    def __exit__(self, *a): return False
+    def read(self): return b'{"ok": 1}'
+
+
+_n = {"calls": 0}
+
+
+def _busy_twice(req, timeout=None):
+    _n["calls"] += 1
+    if _n["calls"] <= 2:
+        raise _ue.HTTPError(req.full_url, 429, "Too Many Requests", {}, _io.BytesIO(b"Rate exceeded."))
+    return _Resp()
+
+
+_saved = (_ur.urlopen, os.environ.get("LAB_BUSY_WAITS"), os.environ.get("LUNAROUTE_API_KEY"))
+_ur.urlopen, os.environ["LAB_BUSY_WAITS"] = _busy_twice, "0,0,0"
+os.environ.setdefault("LUNAROUTE_API_KEY", "test")
+_c = _llm.Client.__new__(_llm.Client)
+_c.timeout, _c.cfg = 5, {}
+assert _c._post("lunaroute", "glm-5.3", [{"type": "text", "text": "hi"}], 10, "judge") == {"ok": 1} and _n["calls"] == 3
+_ur.urlopen = _saved[0]
+for _k, _v in (("LAB_BUSY_WAITS", _saved[1]), ("LUNAROUTE_API_KEY", _saved[2])):
+    if _v is None:
+        os.environ.pop(_k, None)
+    else:
+        os.environ[_k] = _v
+print("busy gateway retry ok")
