@@ -26,7 +26,7 @@ jobs:
           run() { psql -X -v ON_ERROR_STOP=1 "$@"; }
           run -f tests/sql/setup.sql
           run -q -f supabase/migrations/019_ops_desk_stats.sql -f supabase/migrations/020_ops_desk_stats_speed.sql
-          run -q -c 'alter function ops_desk_stats(int) rename to ops_desk_stats_020' -c 'vacuum analyze metrics'
+          run -q -c 'alter function ops_desk_stats(int) rename to ops_desk_stats_020'
           run -f supabase/migrations/022_views_daily.sql
           run -q -f supabase/migrations/022_views_daily.sql   # safe to re-run
           run -f tests/sql/022_check.sql

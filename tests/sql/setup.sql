@@ -27,5 +27,14 @@ insert into metrics (publication_id, captured_at, views)
   select p.id, t, (500 + extract(epoch from t - (now() - interval '3 days')) / 60)::bigint
   from publications p cross join generate_series(now() - interval '3 days', now(), interval '5 minutes') t
   where p.id % 50 = 0;
-analyze;
+-- Production's planner statistics do not know today's rows yet: that made "today only" time out on 2026-12-15.
+create temp table today_rows as select * from metrics where captured_at >= date_trunc('day', now() at time zone 'utc') at time zone 'utc';
+delete from metrics where id in (select id from today_rows);
+alter table metrics set (autovacuum_enabled = false);
+vacuum analyze;
+insert into metrics select * from today_rows;
+-- Enough posts with a count today, whatever time the test runs.
+insert into metrics (publication_id, captured_at, views)
+  select p.id, greatest(now() - interval '1 minute' * g, date_trunc('day', now() at time zone 'utc') at time zone 'utc'), 3000 + p.id
+  from publications p cross join generate_series(1, 3) g where p.id % 2 = 0;
 select count(*) as metrics_rows from metrics;

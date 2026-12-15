@@ -1,5 +1,9 @@
 -- Run after setup.sql, 019, 020 (renamed to ops_desk_stats_020) and 022 twice.
 \timing on
+-- Plans that only work with fresh statistics must fail here, not in production.
+set statement_timeout = '3s';
+select count(*) from views_gained((now() at time zone 'utc')::date, (now() at time zone 'utc')::date);
+set statement_timeout = 0;
 do $$
 declare
   v_old jsonb := ops_desk_stats_020(181);
