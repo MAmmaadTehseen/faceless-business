@@ -653,3 +653,8 @@ main checkout). All guards live in `pipeline/publish/meta.py`; every Instagram G
   (server-sent events, behind login) streams Realtime row changes (service key, server only) and running GitHub jobs
   (ETag polling every 15 s, job steps every 30 s, only while someone is watching; ETA = median of the last 15 successful
   runs). `LiveRuns` on the home page shows progress bars, toasts uploads/failures and refreshes the page data.
+- Dashboard (port 3000) and hub (3001) run on AWS behind Caddy (auto HTTPS). Deploys are pull-based: timer
+  `faceless-deploy` runs `scripts/aws_deploy.sh` (/usr/local/bin/faceless-deploy) every 5 min; a change under `dashboard/`
+  (hub: `hub/` or `channels/`) on main rebuilds in /home/ammaad/src, copies to /home/ammaad/<app>, restarts. A failed build
+  keeps the live version (/tmp/deploy-<app>.log). Settings: /home/ammaad/<app>.env (600). After editing the script in the
+  repo, copy it to /usr/local/bin/faceless-deploy. Public ports: 80/443 only; SSH via Tailscale (key expiry off).
