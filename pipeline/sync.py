@@ -1,9 +1,10 @@
 """Pull metrics and comments for every live publication into the DB. Full sync runs every 6h;
-`--stats-only` (every 30 min) refreshes only the view/like/comment counts of recent posts."""
+`--stats-only` (every 5 min) refreshes only the view/like/comment counts of recent posts."""
 from __future__ import annotations
 
 import time
 import re
+from datetime import timedelta
 
 from .common import Channel, log, now_iso
 from .db import DB
@@ -70,18 +71,12 @@ def main():
     ap.add_argument("--drain-only", action="store_true")
     ap.add_argument("--channel", choices=Channel.keys() + ["filmreview"])
     ap.add_argument("--stats-only", action="store_true",
-                    help="only refresh counts of posts from the last --recent-days (light 30-minute job)")
+                    help="only refresh counts of posts from the last --recent-days (light 5-minute job)")
     ap.add_argument("--recent-days", type=float, default=STATS_RECENT_DAYS)
     args = ap.parse_args()
     db = DB()
     if args.stats_only:
-        for key in [args.channel] if args.channel else Channel.keys():
-            try:
-                started = time.monotonic()
-                n = sync_recent_stats(db, Channel(key), days=args.recent_days)
-                log.info("stats %s: %d new snapshots in %.0fs", key, n, time.monotonic() - started)
-            except Exception as e:
-                log.error("stats %s failed: %s", key, e)
+        sync_recent(db, [args.channel] if args.channel else Channel.keys(), days=args.recent_days)
         return
     reap_stale_runs(db)
     for key in ([args.channel] if args.channel else Channel.keys() + ["filmreview"]):
@@ -198,6 +193,11 @@ def sync_channel(db, channel):
 
 PUB_COLS = "id,content_id,platform,platform_id,privacy,published_at"
 STATS_RECENT_DAYS = 3
+# Minutes between recent-post reads per platform (owner 2026-12-15). YouTube is read on every 5-minute run
+# (1 quota unit). Meta limits calls per Page and Instagram locked our accounts before, so they stay slower.
+SOCIAL_EVERY_MIN = {"facebook": 15, "instagram": 30}
+SOCIAL_SLACK = timedelta(minutes=2, seconds=30)
+SOCIAL_STATE_KEY = "stats_social_last"
 
 
 def _latest_by_pub(db, pub_ids):
@@ -213,44 +213,107 @@ def _latest_by_pub(db, pub_ids):
     return {pid: m for pid in pub_ids if (m := db.latest_metrics(pid))}
 
 
-def sync_recent_stats(db, channel, *, days=STATS_RECENT_DAYS):
-    """Light counts refresh for posts published in the last `days`: no comments, queue, articles or
-    schedule work, narrow columns only, and a snapshot is written only when a count changed.
-    Comments have their own 10-minute poll; everything else stays in the 6-hourly full sync."""
+def _recent_pubs(db, platform, days, key=None):
+    """Live posts of one platform from the last `days`, of one channel or of all of them."""
     from datetime import datetime, timedelta, timezone
     since = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat()
-    pubs = [p for p in db.select("publications", {"status": "live"}, cols=PUB_COLS, gte={"published_at": since},
-                                 like={"content_id": f"{channel.key}-%"}) if p.get("platform_id")]
-    if not pubs:
-        return 0
-    youtube.use_channel(channel); meta.use_channel(channel)
-    fresh = []
-    yt_pubs = [p for p in pubs if p["platform"] == "youtube"]
-    if yt_pubs and youtube.configured() and not youtube.auth_failed(channel):
-        vids = [p["platform_id"] for p in yt_pubs]
-        st, an = youtube.stats(vids), youtube.analytics(vids)
-        for p in yt_pubs:
-            if s := st.get(p["platform_id"]):
-                a = an.get(p["platform_id"], {})
-                fresh.append({"publication_id": p["id"], "views": s["views"], "likes": s["likes"], "comments": s["comments"],
-                              "ctr": a.get("ctr"), "avg_view_duration_sec": a.get("avg_view_duration_sec"), "impressions": None})
-    social = [p for p in pubs if p["platform"] in ("instagram", "facebook")]
-    if social and meta.configured():
-        from concurrent.futures import ThreadPoolExecutor
+    rows = db.select("publications", {"status": "live", "platform": platform}, cols=PUB_COLS, gte={"published_at": since},
+                     like={"content_id": f"{key}-%"} if key else None)
+    return [p for p in rows if p.get("platform_id")]
 
-        def fetch(p):
-            try:
-                return p, (meta.ig_insights if p["platform"] == "instagram" else meta.fb_insights)(p["platform_id"])
-            except Exception as e:
-                log.warning("stats %s %s: %s", p["platform"], p["platform_id"], e)
-                return p, None
-        with ThreadPoolExecutor(max_workers=8) as pool:
-            fresh += [{"publication_id": p["id"], **m} for p, m in pool.map(fetch, social) if m]
+
+def _store_changed(db, fresh):
+    """Write a snapshot only where views, likes or comments moved. Watch-time columns that this light
+    read does not have are carried over from the last snapshot, so the newest row never blanks them."""
     last = _latest_by_pub(db, [m["publication_id"] for m in fresh])
-    changed = [m for m in fresh if not (old := last.get(m["publication_id"])) or
-               any((old.get(k) or 0) != (m.get(k) or 0) for k in ("views", "likes", "comments"))]
+    changed = []
+    for m in fresh:
+        old = last.get(m["publication_id"]) or {}
+        if not old or any((old.get(k) or 0) != (m.get(k) or 0) for k in ("views", "likes", "comments")):
+            changed.append({**{k: old.get(k) for k in ("ctr", "avg_view_duration_sec", "impressions")}, **m})
     db.insert_many("metrics", changed)
     return len(changed)
+
+
+def sync_recent_youtube(db, keys, *, days=STATS_RECENT_DAYS):
+    """Counts of every channel's recent videos in one shared read: videos.list costs 1 unit per 50 ids and
+    public counts need no particular login, so any working channel login can ask for all of them.
+    Videos it cannot see (private) are left to the 6-hourly full sync."""
+    known = tuple(f"{k}-" for k in keys)
+    pubs = [p for p in _recent_pubs(db, "youtube", days) if p["content_id"].startswith(known)]
+    if not pubs:
+        return 0
+    for key in keys:
+        channel = Channel(key)
+        youtube.use_channel(channel)
+        if not youtube.configured() or youtube.auth_failed(channel):
+            continue
+        try:
+            counts = youtube.stats([p["platform_id"] for p in pubs])
+            break
+        except youtube.YouTubeAuthExpired:
+            log.warning("stats youtube: login of %s expired, trying the next channel", key)
+    else:
+        raise RuntimeError("no working YouTube login")
+    return _store_changed(db, [{"publication_id": p["id"], **{k: s[k] for k in ("views", "likes", "comments")}}
+                               for p in pubs if (s := counts.get(p["platform_id"]))])
+
+
+def sync_recent_social(db, channel, platform, *, days=STATS_RECENT_DAYS):
+    """Counts of one channel's recent Reels on Instagram or Facebook (two Graph calls per Reel)."""
+    meta.use_channel(channel)
+    if not meta.configured():
+        return 0
+    pubs = _recent_pubs(db, platform, days, channel.key)
+    if not pubs:
+        return 0
+    from concurrent.futures import ThreadPoolExecutor
+    insights = meta.ig_insights if platform == "instagram" else meta.fb_insights
+
+    def fetch(p):
+        try:
+            return p, insights(p["platform_id"])
+        except Exception as e:
+            log.warning("stats %s %s: %s", platform, p["platform_id"], e)
+            return p, None
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        return _store_changed(db, [{"publication_id": p["id"], **m} for p, m in pool.map(fetch, pubs) if m])
+
+
+def social_due(last, platform, now):
+    """Has this platform's interval passed? Runs start up to a minute or two early or late, hence the slack."""
+    from datetime import datetime, timedelta
+    try:
+        since = now - datetime.fromisoformat(last[platform])
+    except (KeyError, TypeError, ValueError):
+        return True
+    return since < timedelta(0) or since >= timedelta(minutes=SOCIAL_EVERY_MIN[platform]) - SOCIAL_SLACK
+
+
+def sync_recent(db, keys, *, days=STATS_RECENT_DAYS, now=None):
+    """Light counts refresh of recent posts: no comments, queue, articles or schedule work. YouTube on every
+    run, Facebook and Instagram when their own interval has passed."""
+    from datetime import datetime, timezone
+    now = now or datetime.now(timezone.utc)
+    try:
+        log.info("stats youtube: %d new snapshots", sync_recent_youtube(db, keys, days=days))
+    except Exception as e:
+        log.error("stats youtube failed: %s", e)
+    last = db.setting(SOCIAL_STATE_KEY, None)
+    last = dict(last) if isinstance(last, dict) else {}
+    due = [p for p in SOCIAL_EVERY_MIN if social_due(last, p, now)]
+    if not due:
+        return
+    # Saved before the reads: a run that dies half-way must not make the next one repeat all its calls.
+    db.set_setting(SOCIAL_STATE_KEY, {**last, **{p: now.isoformat() for p in due}})
+    for platform in due:
+        total = 0
+        for key in keys:
+            try:
+                total += sync_recent_social(db, Channel(key), platform, days=days)
+            except Exception as e:
+                log.error("stats %s %s failed: %s", platform, key, e)
+        log.info("stats %s: %d new snapshots", platform, total)
 
 
 def store_comments(db, pub, platform, comments):

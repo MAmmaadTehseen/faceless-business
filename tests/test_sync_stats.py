@@ -1,5 +1,7 @@
-"""The 30-minute stats job: recent posts of one channel only, narrow reads, a snapshot only on change."""
+"""The 5-minute stats job: recent posts only, narrow reads, a snapshot only on change."""
 from datetime import datetime, timedelta, timezone
+
+import pytest
 
 from pipeline.common import Channel
 from pipeline.db import DB
@@ -14,30 +16,97 @@ def _pub(db, cid, platform, vid, days_ago):
                                       "status": "live", "privacy": "public", "published_at": at})
 
 
-def test_stats_only_refreshes_recent_posts_and_skips_unchanged(monkeypatch):
+@pytest.fixture
+def yt(monkeypatch):
+    state = {"asked": [], "counts": {}, "expired": set(), "now": None}
+    monkeypatch.setattr(youtube, "configured", lambda: True)
+    monkeypatch.setattr(youtube, "auth_failed", lambda c=None: False)
+    monkeypatch.setattr(youtube, "use_channel", lambda c: state.update(now=c.key))
+    monkeypatch.setattr(youtube, "analytics", lambda ids: pytest.fail("the light job must not read analytics"))
+
+    def stats(ids):
+        if state["now"] in state["expired"]:
+            raise youtube.YouTubeAuthExpired("expired")
+        state["asked"].append(sorted(ids))
+        return {v: {"views": state["counts"][v], "likes": 1, "comments": 0, "privacy": "public"}
+                for v in ids if v in state["counts"]}
+    monkeypatch.setattr(youtube, "stats", stats)
+    return state
+
+
+KEYS = ["escapevelocity", "tentongues"]
+
+
+def test_youtube_reads_all_channels_in_one_call_and_skips_unchanged(yt):
     db = DB()
     _pub(db, "tentongues-2026-12-08-lab-a", "youtube", "new", 1)
     _pub(db, "tentongues-2026-11-01-lab-b", "youtube", "old", 30)       # too old for the light job
-    _pub(db, "escapevelocity-2026-12-08-lab-c", "youtube", "other", 1)  # another channel
-    asked = []
-    counts = {"new": 10}
-    monkeypatch.setattr(youtube, "configured", lambda: True)
-    monkeypatch.setattr(youtube, "use_channel", lambda c: None)
-    monkeypatch.setattr(meta, "use_channel", lambda c: None)
-    monkeypatch.setattr(meta, "configured", lambda: False)
-    monkeypatch.setattr(youtube, "analytics", lambda ids: {})
-    def stats(ids):
-        asked.append(list(ids))
-        return {v: {"views": counts[v], "likes": 1, "comments": 0, "privacy": "public"} for v in ids if v in counts}
-    monkeypatch.setattr(youtube, "stats", stats)
+    _pub(db, "escapevelocity-2026-12-08-lab-c", "youtube", "other", 1)
+    _pub(db, "filmreview-2026-12-08-x", "youtube", "film", 1)           # not a channel of this job
+    _pub(db, "tentongues-2026-12-08-lab-d", "youtube", "private", 1)    # the shared login cannot see it
+    yt["counts"] = {"new": 10, "other": 7}
+    assert sync.sync_recent_youtube(db, KEYS) == 2
+    assert yt["asked"] == [["new", "other", "private"]]
+    assert sync.sync_recent_youtube(db, KEYS) == 0                      # nothing changed: no new row
+    yt["counts"]["new"] = 25
+    assert sync.sync_recent_youtube(db, KEYS) == 1
+    assert sorted(m["views"] for m in db.select("metrics")) == [7, 10, 25]
 
-    ch = Channel("tentongues")
-    assert sync.sync_recent_stats(db, ch) == 1
-    assert asked == [["new"]]
-    assert sync.sync_recent_stats(db, ch) == 0          # nothing changed: no new row
-    counts["new"] = 25
-    assert sync.sync_recent_stats(db, ch) == 1
-    assert [m["views"] for m in db.select("metrics", order="id")] == [10, 25]
+
+def test_youtube_uses_the_next_login_when_one_expired(yt):
+    db = DB()
+    _pub(db, "tentongues-2026-12-08-lab-a", "youtube", "new", 1)
+    yt.update(counts={"new": 10}, expired={"escapevelocity"})
+    assert sync.sync_recent_youtube(db, KEYS) == 1
+    yt["expired"] = set(KEYS)
+    with pytest.raises(RuntimeError, match="no working YouTube login"):
+        sync.sync_recent_youtube(db, KEYS)
+
+
+def test_light_snapshot_keeps_the_last_watch_time(yt):
+    db = DB()
+    _pub(db, "tentongues-2026-12-08-lab-a", "youtube", "new", 1)
+    pid = db.select("publications")[0]["id"]
+    db.insert("metrics", {"publication_id": pid, "views": 5, "likes": 1, "comments": 0, "ctr": 0.6, "avg_view_duration_sec": 12.5})
+    yt["counts"] = {"new": 10}
+    assert sync.sync_recent_youtube(db, KEYS) == 1
+    newest = db.latest_metrics(pid)
+    assert (newest["views"], newest["ctr"], newest["avg_view_duration_sec"]) == (10, 0.6, 12.5)
+
+
+def test_facebook_every_15_and_instagram_every_30_minutes(yt, monkeypatch):
+    db = DB()
+    _pub(db, "tentongues-2026-12-08-lab-a", "facebook", "f1", 1)
+    _pub(db, "tentongues-2026-12-08-lab-b", "instagram", "i1", 1)
+    _pub(db, "tentongues-2026-12-08-lab-c", "youtube", "y1", 1)
+    calls = []
+    count = iter(range(1, 999))
+    monkeypatch.setattr(meta, "configured", lambda: True)
+    monkeypatch.setattr(meta, "use_channel", lambda c: None)
+    for name in ("fb_insights", "ig_insights"):
+        monkeypatch.setattr(meta, name, lambda vid: calls.append(vid) or {"views": next(count), "likes": 0, "comments": 0})
+    start = datetime(2026, 12, 15, 10, 0, 30, tzinfo=timezone.utc)
+    seen = {}
+    for i, jitter in enumerate([0, 40, -20, -60, 30, 0, -70, 0, 10, 0, 0, 0, 0]):  # runs never start exactly on time
+        calls.clear()
+        sync.sync_recent(db, KEYS, now=start + timedelta(minutes=5 * i, seconds=jitter))
+        for vid in calls:
+            seen.setdefault(vid, []).append(5 * i)
+    assert seen == {"f1": [0, 15, 30, 45, 60], "i1": [0, 30, 60]}
+    assert len(yt["asked"]) == 13
+
+
+def test_one_failing_platform_does_not_stop_the_others(yt, monkeypatch):
+    db = DB()
+    _pub(db, "tentongues-2026-12-08-lab-a", "facebook", "f1", 1)
+    _pub(db, "tentongues-2026-12-08-lab-c", "youtube", "y1", 1)
+    yt["expired"] = set(KEYS)
+    monkeypatch.setattr(meta, "configured", lambda: True)
+    monkeypatch.setattr(meta, "use_channel", lambda c: None)
+    monkeypatch.setattr(meta, "fb_insights", lambda vid: {"views": 3, "likes": 0, "comments": 0})
+    db.set_setting(sync.SOCIAL_STATE_KEY, {"facebook": "not a time"})
+    sync.sync_recent(db, KEYS)
+    assert [m["views"] for m in db.select("metrics")] == [3]
 
 
 def test_select_reads_only_named_columns():

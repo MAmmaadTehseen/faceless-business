@@ -28,6 +28,7 @@ STATE_KEY = "jarvis_stats_state"
 OWNER_TZ = ZoneInfo("Asia/Karachi")
 PLATFORMS = ("youtube", "facebook", "instagram")
 MIN_GAP = timedelta(minutes=20)   # two runs close together would overwrite numbers Jarvis has not sent yet
+LATE = timedelta(minutes=40)
 MAX_SHORT = timedelta(hours=2)    # older growth is in the 2-hour summary
 SUMMARY_EVERY = timedelta(minutes=75)
 MAX_BODY = 3900                   # Jarvis refuses webhook bodies over 4096 bytes
@@ -225,11 +226,21 @@ def run(db, now: datetime, dry: bool = False) -> int:
     return failed
 
 
+def on_beat(now: datetime, state: dict) -> bool:
+    """stats.yml runs every 5 minutes, but Jarvis sends at :00 and :30 and keeps only the newest report, so
+    this reports once per half hour, at :05/:35 (:10/:40 if that run was missed), or late after an outage."""
+    last = _time(state.get("short_to"))
+    return 4 <= now.minute % 30 < 14 or last is None or last > now or now - last >= LATE
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--print", action="store_true", dest="dry", help="show the reports; send and save nothing")
     args = ap.parse_args(argv)
-    return 1 if run(DB(), datetime.now(timezone.utc), dry=args.dry) else 0
+    db, now = DB(), datetime.now(timezone.utc)
+    if not args.dry and not on_beat(now, dict(db.setting(STATE_KEY, None) or {})):
+        return 0
+    return 1 if run(db, now, dry=args.dry) else 0
 
 
 if __name__ == "__main__":

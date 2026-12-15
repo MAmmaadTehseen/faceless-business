@@ -628,3 +628,11 @@ main checkout). All guards live in `pipeline/publish/meta.py`; every Instagram G
 - Test without posting: `gh workflow run daily-new-channels.yml -f channel=leomia -f dry_run=true`; post that result with
   `-f channel=leomia -f post_from=<run id>`. Cartoon sound kit: release `lab-kits`.
 - channel.json `"articles": false` keeps a channel out of the blog (`pipeline/lab_articles.py`).
+
+## Views sync (2026-12-15)
+- `stats.yml` runs every 5 minutes (homelab light job; GitHub cron is the weak fallback): `pipeline.sync --stats-only`,
+  posts from the last 3 days only. YouTube every run through ONE shared `videos.list` for all channels (1 unit per 50
+  videos, ~290 units/day, not in the quota ledger); Facebook every 15 min, Instagram every 30 (`SOCIAL_EVERY_MIN`, last
+  reads in setting `stats_social_last`). Keep Instagram at 30: accounts were locked before. Older posts: 6-hourly full sync.
+- Watch time is read only by the full sync; light snapshots carry the last values over.
+- `jarvis_stats` runs in the same job but reports once per half hour (`on_beat`); the Vercel cache warm-up too.

@@ -94,3 +94,17 @@ def test_overnight_moves_the_window_without_sending(db, monkeypatch):
     night = NOW.replace(hour=22)                                                # 03:07 in Karachi
     assert js.run(db, night) == 0
     assert db.setting(js.STATE_KEY)["short_to"] == night.isoformat()
+
+
+def test_reports_stay_half_hourly_when_the_job_runs_every_5_minutes():
+    def sent_at(skip=()):
+        state, out = {"short_to": NOW.replace(hour=9, minute=35).isoformat()}, []
+        for i in range(0, 180, 5):
+            t = NOW.replace(hour=10, minute=0) + timedelta(minutes=i, seconds=30)
+            if i not in skip and js.on_beat(t, state) and js.short_window(t, state):
+                state["short_to"] = t.isoformat()
+                out.append(i)
+        return out
+    assert sent_at() == [5, 35, 65, 95, 125, 155]
+    assert sent_at(skip=(35,)) == [5, 40, 65, 95, 125, 155]        # one missed run: 5 minutes late
+    assert sent_at(skip=(35, 40, 45)) == [5, 50, 70, 95, 125, 155]  # outage: reports as soon as it is back

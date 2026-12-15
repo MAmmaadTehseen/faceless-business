@@ -1,11 +1,12 @@
 name: stats
-# Light counts refresh every 30 minutes (owner 2026-12-08: Jarvis and the dashboard want fresher numbers).
+# Light counts refresh every 5 minutes (owner 2026-12-15). YouTube is read on every run (one shared call, 1 quota
+# unit), Facebook every 15 minutes and Instagram every 30 (SOCIAL_EVERY_MIN in pipeline/sync.py).
 # Only posts from the last 3 days, narrow columns, and a metrics row only when a count changed, so it
 # adds little Supabase egress; comments have their own 10-minute poll and everything else stays in the
 # 6-hourly sync.yml.
 on:
   schedule:
-    - cron: "5,35 * * * *"
+    - cron: "*/5 * * * *"
   workflow_dispatch:
     inputs:
       recent_days:
@@ -105,4 +106,9 @@ jobs:
           JARVIS_WEBHOOK_SECRET: ${{ secrets.JARVIS_WEBHOOK_SECRET }}
         run: python -m pipeline.jarvis_stats
       - name: Refresh the dashboard cache when new numbers landed
-        run: curl -fsS --max-time 90 https://faceless.ammaad.online/api/warm || true
+        # Once per half hour only: each call costs Vercel CPU, and that limit blocked the site on 2026-12-12.
+        run: |
+          m=$(( 10#$(date -u +%M) % 30 ))
+          if [ "$m" -ge 4 ] && [ "$m" -lt 9 ]; then
+            curl -fsS --max-time 90 https://faceless.ammaad.online/api/warm || true
+          fi
