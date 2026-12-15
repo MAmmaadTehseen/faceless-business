@@ -41,7 +41,7 @@ export async function middleware(req: NextRequest) {
     const url = new URL(req.nextUrl.pathname + req.nextUrl.search, req.url);
     url.searchParams.set("channel", scope.channel);
     url.searchParams.set("platform", scope.platform);
-    url.host = req.headers.get("host") ?? url.host;
+    toPublic(url, req);
     const redirect = NextResponse.redirect(url);
     redirect.headers.set("Cache-Control", "private, no-store");
     redirect.headers.set("Vary", "Cookie");
@@ -80,7 +80,20 @@ export async function middleware(req: NextRequest) {
   const url = req.nextUrl.clone();
   url.pathname = "/login";
   url.search = "";
+  toPublic(url, req);
   return NextResponse.redirect(url);
+}
+
+// Behind Caddy the server sees http://<host>:3000. Redirects must use the address the browser used:
+// the Host header (with its own port, or none) and the forwarded protocol, never the internal port.
+function toPublic(url: URL, req: NextRequest) {
+  const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
+  if (!host) return;
+  const proto = req.headers.get("x-forwarded-proto");
+  if (proto === "https" || proto === "http") url.protocol = proto + ":";
+  const [hostname, port] = host.split(":");
+  url.hostname = hostname;
+  url.port = port ?? "";
 }
 
 export const config = {
