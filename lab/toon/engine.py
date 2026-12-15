@@ -2073,7 +2073,12 @@ def compile_episode(ep: dict, S: dict) -> dict:
             hx, hy = c["hand"]
             return tr["x"][f] + fc * hx * tr["sx"][f], tr["y"][f] + hy * tr["sy"][f] + 40
         # a dog or a cat carries in its mouth, whatever the pose (a jumping cat had the sausage over its head)
-        hx, hy = c["overhead"] if pose in ("hold", "celebrate", "jump") and c["rig"] not in ("dog", "cat") else c["hand"]
+        # people hold small things out in front, at the hand (judge 2026-12-15: a "hold" pose put the ball and the hose
+        # on Zoe's head); only a cheer or a jump lifts it, and then it sits clearly ABOVE the head, never on it
+        if pose in ("celebrate", "jump") and c["rig"] not in ("dog", "cat"):
+            hx, hy = c["overhead"]
+            return tr["x"][f] + fc * hx * tr["sx"][f], tr["y"][f] + hy * tr["sy"][f] - Pd["h"] / 2 - 12
+        hx, hy = c["hand"]
         return tr["x"][f] + fc * hx * tr["sx"][f], tr["y"][f] + hy * tr["sy"][f] + Pd["h"] / 2
 
     sim_ids = list(sim.actors)   # same order as props.cast

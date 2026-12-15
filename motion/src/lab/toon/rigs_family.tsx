@@ -159,7 +159,7 @@ const human = (B: Build) => {
     let ar = poseArms(pose === "seat" ? "sit" : pose, ph, frame);
     if (["idle", "lie"].includes(pose)) ar = { ...ar, fa: -80 + 3 * Math.sin(frame * 0.08), ba: -106 + 3 * Math.sin(frame * 0.08 + 1) };
     if (carryN === 1) ar = { ...ar, fa: -8, ba: -2 };
-    else if (carryN === 2 && !["hold", "celebrate", "jump"].includes(pose)) ar = { ...ar, fa: B === KID ? -2 : -5 };
+    else if (carryN === 2 && !["celebrate", "jump"].includes(pose)) ar = { ...ar, fa: B === KID ? -2 : -5 };   // a held thing is held out in front
     if (seat) ar = { ...ar, fa: carryN === 2 ? -14 : -55, ba: -70 };
     const torsoH = (B.sh - B.hip) * h;
     const shY = -torsoH;   // shoulders, relative to the hips

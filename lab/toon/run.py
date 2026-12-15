@@ -340,7 +340,8 @@ def repair_story(cli: Client, S: dict, seed: dict, used: list[dict], ep: dict, j
         probs.append("the joke does not read without words: make cause and effect visible and give the payoff a clear reaction")
     probs += [f"automatic check failed: {k} = {v['value']}" for k, v in checks.items() if not k.startswith("_") and not v["ok"]]
     directed = S.get("directed")
-    base = writer.stage_prompt(S, seed, used, res["room"]["pick"], bible(S)) if directed else story_prompt(S, seed, used)
+    script = (res.get("room") or {}).get("pick") or {"title": ep.get("title", ""), "script": writer.transcript(ep)}   # saved episodes have no writers' room
+    base = writer.stage_prompt(S, seed, used, script, bible(S)) if directed else story_prompt(S, seed, used)
     p = (base + "\n\nYour previous beat sheet was rendered and REJECTED by the editor. Rewrite it to fix "
          "every problem below (you may change the twist and the gags; keep what works):\n- " + "\n- ".join(probs) +
          ("\n\n" + writer.HUMOR if j["funny"] < PASS_FUNNY else "") +
