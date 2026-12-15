@@ -337,6 +337,22 @@ def finish(code: str, d: dict) -> dict:
     return d
 
 
+TRANSIENT = re.compile(r"HTTP (429|5\d\d)|overloaded|Timeout|URLError|ConnectionError|OSError|RemoteDisconnected", re.I)
+
+
+def patient(fn, what: str, tries: int = 8):
+    """A busy or flaky gateway (HTTP 429/5xx, timeouts) is waited out, never counted as a content failure."""
+    for k in range(tries):
+        try:
+            return fn()
+        except StepFailed as ex:
+            if not TRANSIENT.search(str(ex)) or k == tries - 1:
+                raise
+            wait = min(30 * 2 ** k, 180)
+            print(f"{what}: gateway busy ({str(ex)[:120]}); waiting {wait} s", flush=True)
+            time.sleep(wait)
+
+
 def write(cli: Client, code: str, rng: random.Random, result: dict, fix: dict | None = None) -> dict:
     """GLM writes (free); code checks; up to 3 fresh attempts. With fix={'draft','problems'} it repairs a draft."""
     last = []
@@ -348,7 +364,8 @@ def write(cli: Client, code: str, rng: random.Random, result: dict, fix: dict | 
                   "found these problems:\n" + json.dumps(fix["problems"], ensure_ascii=False) +
                   "\nFix exactly these (you may swap a word for another offered one); keep everything else.")
         try:
-            d = cli.json_step("words", p, SCHEMA, max_tokens=3000, check=lambda o: check(code, o, nouns, quick))
+            d = patient(lambda: cli.json_step("words", p, SCHEMA, max_tokens=3000, check=lambda o: check(code, o, nouns, quick)),
+                        "words")
             d["_offer"] = [nouns, quick]
             return d
         except StepFailed as ex:
@@ -476,11 +493,11 @@ def auto_checks(st: dict) -> dict:
 def run(args, out: Path, result: dict) -> dict:
     code = args.lang
     day = datetime.now(timezone.utc)
-    rng = random.Random(f"{code}-{day:%Y%m%d}-{args.id}")
+    rng = random.Random(f"{code}-{day:%Y%m%d}-{args.id}-{args.attempt}")
     cli = Client(out, max_usd=args.max_usd)
     d = write(cli, code, rng, result)
     for rnd in range(1, args.verify_rounds + 1):
-        problems = verify(cli, code, d)
+        problems = patient(lambda: verify(cli, code, d), "verify", 4)
         result.setdefault("verify", []).append({"round": rnd, "problems": problems})
         if not problems:
             break
@@ -489,7 +506,7 @@ def run(args, out: Path, result: dict) -> dict:
         d = write(cli, code, rng, result, fix={"draft": {k: d[k] for k in ("words", "quick", "song")}, "problems": problems,
                                                 "offer": d["_offer"]})
     d.pop("_offer", None)
-    data = {**base(code), **finish(code, d), "id": args.id}
+    data = {**base(code), **finish(code, d), "id": args.id, "style": "duo"}
     m = meta(code, data, day)
     data.update(m, title=m["screen_title"])          # build.py draws `title` on screen
     result.update(word=m["word"], words=[w["en"] for w in data["words"] + data["quick"]])
@@ -507,7 +524,7 @@ def run(args, out: Path, result: dict) -> dict:
         result["pass"] = False
         result["error"] = "automatic checks: " + "; ".join(checks["fails"])
         return result
-    j = judge(cli, code, data, out)
+    j = patient(lambda: judge(cli, code, data, out), "judge", 4)
     result["judge"] = j
     result["pass_score"] = PASS_SCORE
     result["pass"] = bool(j["score"] >= PASS_SCORE and not j["blocking"])
@@ -531,16 +548,31 @@ def main() -> None:
     ap.add_argument("--id")
     ap.add_argument("--max-usd", type=float, default=0.30)
     ap.add_argument("--verify-rounds", type=int, default=2)
+    ap.add_argument("--attempts", type=int, default=2, help="a Short that fails its checks or the judge is made again "
+                    "with fresh words, up to this many times (within --max-usd)")
     args = ap.parse_args()
     args.id = args.id or f"tentongues-{args.lang}-{int(time.time())}"
     args.id = f"{args.id}-{args.lang}" if not args.id.endswith(f"-{args.lang}") else args.id
     out = REPO / "lab" / "out" / f"duo-{args.id}"
     out.mkdir(parents=True, exist_ok=True)
-    t0, result = time.time(), {"id": args.id, "lang": args.lang, "style": "duo"}
-    try:
-        result = run(args, out, result)
-    except (BudgetExceeded, StepFailed, SystemExit, Exception) as e:  # fail loudly, but always write result.json
-        result.update({"pass": False, "error": f"{type(e).__name__}: {e}", "trace": traceback.format_exc()[-2000:]})
+    t0 = time.time()
+    earlier = []
+    for args.attempt in range(1, args.attempts + 1):
+        result = {"id": args.id, "lang": args.lang, "style": "duo", "attempt": args.attempt}
+        try:
+            result = run(args, out, result)
+        except (BudgetExceeded, StepFailed, SystemExit, Exception) as e:  # fail loudly, but always write result.json
+            result.update({"pass": False, "error": f"{type(e).__name__}: {e}", "trace": traceback.format_exc()[-2000:]})
+        if result.get("pass") or "BudgetExceeded" in str(result.get("error", "")) or args.attempt == args.attempts:
+            break
+        if not ("judge" in result or "checks_pass" in result or str(result.get("error", "")).startswith("StepFailed")):
+            break                                     # a crash is not retried: it would crash again
+        earlier.append({k: result.get(k) for k in ("word", "error", "judge", "checks", "verify") if result.get(k)})
+        print(f"attempt {args.attempt} did not pass ({str(result.get('error') or result.get('judge'))[:200]}); fresh words", flush=True)
+        for f in out.glob(f"{args.id}.mp4"):
+            f.unlink()
+    if earlier:
+        result["earlier_attempts"] = earlier
     costs = json.loads((out / "costs.json").read_text()) if (out / "costs.json").exists() else []
     result["usd"] = round(sum(c.get("usd", 0) for c in costs), 4)
     result["video"] = str(out / f"{args.id}.mp4")
