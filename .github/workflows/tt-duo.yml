@@ -1,0 +1,237 @@
+name: tt-duo
+# Ten Tongues "Two Places" (owner 2026-12-15: replaces the chant Shorts): 10 Shorts a day, one per language, each made,
+# checked, judged and posted publicly (YouTube + Instagram + Facebook via scripts/publish_lab_short.py) in its own slot.
+# Engine: lab/duo/daily.py on branch shorts-test (GLM writes the words, Claude Sonnet verifies every translation and
+# sentence, Claude Opus judges the contact sheets; everything else is code). A Short that fails is a skipped slot (green
+# job); only crashes are red. Nothing unchecked is posted.
+# ON/OFF: setting tt_format = "duo" (scheduled slots run only then; daily-shorts.yml skips the chant Shorts then).
+# Kill switch: lab_paused = true. Hold mode (LAB_HOLD_MODE / lab_hold_mode): free models, nothing posted, artifact kept.
+# Slots (UTC) avoid the daily-shorts windows 07:30-09:00, 15:30-17:00, 21:30-23:00; each posts ~30-40 min after its cron,
+# 1-2 h before its audience's evening. The homelab scheduler dispatches each slot (ops/homelab/opslib.py tt-duo-*);
+# GitHub's cron is the fallback; the guard lets one run per slot work.
+run-name: ${{ inputs.slot && format('tt duo slot {0}', inputs.slot) || format('tt duo {0} {1}', inputs.lang || 'cron', github.run_id) }}
+on:
+  schedule:
+    - cron: "5 1 * * *"     # ja
+    - cron: "5 3 * * *"     # it
+    - cron: "35 9 * * *"    # ru
+    - cron: "35 11 * * *"   # zh
+    - cron: "35 13 * * *"   # hi
+    - cron: "5 17 * * *"    # ar
+    - cron: "45 17 * * *"   # de
+    - cron: "35 18 * * *"   # fr
+    - cron: "5 20 * * *"    # pt
+    - cron: "5 23 * * *"    # es
+  workflow_dispatch:
+    inputs:
+      lang:
+        description: "Language"
+        type: choice
+        options: [fr, it, ja, zh, de, pt, ru, ar, hi, es]
+        default: fr
+      slot:
+        description: "Internal: homelab scheduler slot id (duplicate guard)"
+        required: false
+        default: ""
+      dry_run:
+        description: "Make, check and judge, but do not post (spend logged as development)"
+        type: boolean
+        default: false
+      lab_ref:
+        description: "Internal, tests only: lab code branch instead of shorts-test (used words are then not saved)"
+        required: false
+        default: ""
+concurrency:
+  group: tt-duo-${{ inputs.lang || github.event.schedule }}${{ inputs.dry_run && '-test' || '' }}
+  cancel-in-progress: false
+permissions:
+  contents: write
+  actions: read
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { actions: read, contents: read }
+    outputs:
+      proceed: ${{ steps.guard.outputs.proceed }}
+      lang: ${{ steps.lang.outputs.lang }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: ops/homelab }
+      - id: guard
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WORKFLOW_FILE: tt-duo.yml
+          SLOT_INPUT: ${{ inputs.slot }}
+          SCHEDULE: ${{ github.event.schedule }}
+        run: python3 ops/homelab/slot_guard.py
+      - id: lang
+        env:
+          SCHEDULE: ${{ github.event.schedule }}
+          LANG_IN: ${{ inputs.lang }}
+        run: |
+          case "$SCHEDULE" in
+            "5 1 * * *") L=ja ;; "5 3 * * *") L=it ;; "35 9 * * *") L=ru ;; "35 11 * * *") L=zh ;; "35 13 * * *") L=hi ;;
+            "5 17 * * *") L=ar ;; "45 17 * * *") L=de ;; "35 18 * * *") L=fr ;; "5 20 * * *") L=pt ;; "5 23 * * *") L=es ;;
+            *) L="$LANG_IN" ;;
+          esac
+          [[ "$L" =~ ^(fr|it|ja|zh|de|pt|ru|ar|hi|es)$ ]] || { echo "no language for this run" >&2; exit 1; }
+          echo "lang=$L" >> "$GITHUB_OUTPUT"; echo "language: $L"
+  short:
+    needs: guard
+    if: needs.guard.outputs.proceed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 75   # posting waits ~33 min when the home server is off
+    env:
+      LANG_CODE: ${{ needs.guard.outputs.lang }}
+      RID: tentongues-${{ github.run_id }}-${{ needs.guard.outputs.lang }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      LUNAROUTE_API_KEY: ${{ secrets.LUNAROUTE_API_KEY }}
+      LUNAROUTE_BASE_URL: ${{ vars.LUNAROUTE_BASE_URL || 'https://gw.lunaroute.com' }}
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+      YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+      YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+      YT_REFRESH_TOKEN_TENTONGUES: ${{ secrets.YT_REFRESH_TOKEN_TENTONGUES }}
+      META_ACCESS_TOKEN_TENTONGUES: ${{ secrets.META_ACCESS_TOKEN_TENTONGUES }}
+      META_PAGE_ID_TENTONGUES: ${{ secrets.META_PAGE_ID_TENTONGUES }}
+      META_IG_USER_ID_TENTONGUES: ${{ secrets.META_IG_USER_ID_TENTONGUES }}
+      IG_ACCESS_TOKEN_TENTONGUES: ${{ secrets.IG_ACCESS_TOKEN_TENTONGUES }}
+      META_APP_ID: ${{ secrets.META_APP_ID }}
+      META_APP_SECRET: ${{ secrets.META_APP_SECRET }}
+      IG_APP_ID: ${{ secrets.IG_APP_ID }}
+      JARVIS_WEBHOOK_URL: ${{ secrets.JARVIS_WEBHOOK_URL }}
+      JARVIS_WEBHOOK_SECRET: ${{ secrets.JARVIS_WEBHOOK_SECRET }}
+      GH_TOKEN: ${{ github.token }}
+      STOCKPILE_BACKEND: ${{ vars.STOCKPILE_BACKEND || 'drive' }}
+      TTS_BACKEND: kokoro
+      PYTHON_DOTENV_DISABLED: "1"
+      HF_HOME: ${{ github.workspace }}/.hf
+      PIPER_VOICES_DIR: ${{ github.workspace }}/.piper
+      LAB_HOLD_MODE: ${{ vars.LAB_HOLD_MODE }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - name: Format switch, hold mode, budget and pause
+        run: |
+          pip install -q supabase
+          F=$(python -c "import sys;sys.path.insert(0,'scripts');import lab_budget as b;print(b.setting(b.client(),'tt_format','chant'))" || echo chant)
+          echo "tt_format: $F"
+          if [ "$F" != duo ] && [ "${{ github.event_name }}" = schedule -o -n "${{ inputs.slot }}" ]; then
+            echo "::notice::tt_format is '$F', not 'duo': scheduled Two Places slot skipped"; echo "SKIP_CHANNEL=1" >> "$GITHUB_ENV"; exit 0
+          fi
+          python scripts/lab_hold.py env --style chant
+      - name: Budget and pause check
+        if: env.SKIP_CHANNEL != '1'
+        run: python scripts/lab_budget.py check --channel tentongues --slot eve $([ "$LAB_HOLD" = 1 ] && echo --hold)
+      - name: Join the tailnet (home-server media store)
+        if: vars.STOCKPILE_BACKEND == 'homelab' && env.SKIP_CHANNEL != '1' && !inputs.dry_run
+        continue-on-error: true
+        uses: tailscale/github-action@v3
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+      - name: Home-server SSH key
+        if: vars.STOCKPILE_BACKEND == 'homelab' && env.SKIP_CHANNEL != '1' && !inputs.dry_run
+        env:
+          HOMELAB_SSH_KEY: ${{ secrets.HOMELAB_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh && printf '%s\n' "$HOMELAB_SSH_KEY" > ~/.ssh/homelab_ci && chmod 600 ~/.ssh/homelab_ci
+          echo "HOMELAB_SSH_KEY_FILE=$HOME/.ssh/homelab_ci" >> "$GITHUB_ENV"
+      - name: Lab code (lives on branch shorts-test)
+        if: env.SKIP_CHANNEL != '1'
+        uses: actions/checkout@v4
+        with: { ref: "${{ inputs.lab_ref || 'shorts-test' }}", path: lab-src }
+      - uses: actions/setup-node@v4
+        if: env.SKIP_CHANNEL != '1'
+        with: { node-version: "22", cache: npm, cache-dependency-path: lab-src/motion/package-lock.json }
+      - name: System packages (ffmpeg, espeak-ng, Noto fonts)
+        if: env.SKIP_CHANNEL != '1'
+        timeout-minutes: 25
+        run: |
+          for i in 1 2 3 4; do
+            sudo timeout 300 apt-get update -qq && sudo timeout 600 apt-get install -y -qq --fix-missing ffmpeg espeak-ng libfribidi0 libraqm0 \
+              fonts-noto-core fonts-noto-cjk fonts-noto-extra && break
+            echo "apt retry $i"; sleep 30
+          done
+          command -v ffmpeg
+      - name: Python packages
+        if: env.SKIP_CHANNEL != '1'
+        run: |
+          pip install -q -r requirements.txt -r lab-src/requirements.txt
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q kokoro soundfile fonttools "setuptools<81" pyworld "misaki[zh]" piper-tts fugashi jaconv mojimoji unidic-lite pyopenjtalk-plus
+      - uses: actions/cache@v4
+        if: env.SKIP_CHANNEL != '1'
+        with:
+          path: |
+            .hf
+            .piper
+          key: tts-duo-v2-piper
+      - name: Remotion
+        if: env.SKIP_CHANNEL != '1'
+        working-directory: lab-src/motion
+        run: |
+          mkdir -p public/fonts && cp ../assets/fonts/ofl/Poppins-ExtraBold.ttf ../lab/assets/NotoNaskhArabic-Bold.ttf public/fonts/
+          npm ci --silent
+          npx remotion browser ensure
+      - name: Make, check and judge
+        if: env.SKIP_CHANNEL != '1'
+        id: make
+        working-directory: lab-src
+        run: |
+          set +e
+          python lab/duo/test_daily.py || exit 1
+          python lab/duo/daily.py --lang "$LANG_CODE" --id "$RID" --max-usd 0.30
+          code=$?
+          R=lab/out/duo-$RID/result.json
+          if [ $code -eq 0 ]; then echo "passed=1" >> "$GITHUB_OUTPUT"; exit 0; fi
+          # A Short that failed the checks or the judge is a skipped slot, not a broken job. A crash stays red.
+          if [ -f "$R" ] && python -c "import json,sys;r=json.load(open(sys.argv[1]));e=str(r.get('error',''));sys.exit(0 if r.get('pass') is False and ('judge' in r or 'checks_pass' in r or e.startswith(('StepFailed','BudgetExceeded'))) else 1)" "$R"; then
+            echo "::notice::$LANG_CODE: Short did not pass the quality checks; nothing posted this slot"
+            exit 0
+          fi
+          exit $code
+      - name: Record model costs (failed runs too)
+        if: always() && env.SKIP_CHANNEL != '1' && steps.make.outcome != 'skipped'
+        run: |
+          python scripts/lab_budget.py log --channel tentongues --costs "lab-src/lab/out/duo-$RID/costs.json" ${{ inputs.dry_run && '--dev' || '' }}
+          if [ "${{ steps.make.outputs.passed }}" != 1 ]; then
+            python scripts/lab_budget.py skip --channel tentongues --result "lab-src/lab/out/duo-$RID/result.json" --run "${{ github.run_id }}" || true
+          fi
+      - name: Post publicly (YouTube, Instagram, Facebook)
+        if: env.SKIP_CHANNEL != '1' && steps.make.outputs.passed == '1' && !inputs.dry_run && env.LAB_HOLD != '1'
+        run: |
+          D=lab-src/lab/out/duo-$RID
+          PYTHONPATH=. python scripts/publish_lab_short.py --channel tentongues --video "$D/$RID.mp4" \
+            --data "$D/data.json" --result "$D/result.json"
+      - name: Remember used words (no new run is started by this push)
+        if: env.SKIP_CHANNEL != '1' && steps.make.outputs.passed == '1' && !inputs.dry_run && !inputs.lab_ref && env.LAB_HOLD != '1'
+        working-directory: lab-src
+        run: |
+          UF="lab/duo/used_$LANG_CODE.json"
+          cp "$UF" /tmp/used_new.json
+          git config user.name "lab-bot"; git config user.email "lab-bot@users.noreply.github.com"
+          for i in 1 2 3 4 5; do
+            git fetch -q origin shorts-test && git checkout -q -f -B shorts-test origin/shorts-test
+            # the remote list, with this Short's pictures moved to the end (most recent)
+            python -c "import json,os,sys;f=sys.argv[1];u=json.load(open(f)) if os.path.exists(f) else [];n=json.load(open('/tmp/used_new.json'));mine=n[-9:];u=[w for w in u if w not in mine]+mine;open(f,'w').write(json.dumps(u,ensure_ascii=False)+'\n')" "$UF"
+            git add "$UF"
+            git diff --cached --quiet && break
+            git commit -qm "used words [skip ci]" && git push -q origin shorts-test && break
+            sleep $((RANDOM % 10 + 3))
+          done
+      - name: Keep outputs for 3 days
+        if: always() && env.SKIP_CHANNEL != '1'
+        uses: actions/upload-artifact@v4
+        with:
+          name: duo-${{ needs.guard.outputs.lang }}-${{ github.run_id }}
+          path: |
+            lab-src/lab/out/duo-*/*.mp4
+            lab-src/lab/out/duo-*/*.jpg
+            lab-src/lab/out/duo-*/*.json
+            !lab-src/lab/out/duo-*/silent.mp4
+          retention-days: 3
+          if-no-files-found: ignore

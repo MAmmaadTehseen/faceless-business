@@ -164,6 +164,12 @@ jobs:
           echo "HOMELAB_SSH_KEY_FILE=$HOME/.ssh/homelab_ci" >> "$GITHUB_ENV"
       - uses: actions/setup-python@v5
         with: { python-version: "3.12", cache: pip }
+      - name: Ten Tongues format switch (setting tt_format = chant | duo; duo Shorts come from tt-duo.yml)
+        if: matrix.channel == 'tentongues' && env.SKIP_CHANNEL != '1'
+        run: |
+          pip install -q supabase
+          F=$(python -c "import sys;sys.path.insert(0,'scripts');import lab_budget as b;print(b.setting(b.client(),'tt_format','chant'))" || echo chant)
+          if [ "$F" = duo ]; then echo "::notice::tt_format=duo: Ten Tongues posts Two Places Shorts (tt-duo.yml); chant skipped"; echo "SKIP_CHANNEL=1" >> "$GITHUB_ENV"; fi
       - uses: actions/setup-node@v4
         with: { node-version: "22", cache: npm, cache-dependency-path: lab-src/motion/package-lock.json }
       - name: Hold mode or free retry (free models)

@@ -639,3 +639,24 @@ main checkout). All guards live in `pipeline/publish/meta.py`; every Instagram G
 - Ops Desk (`ops_desk_stats`, anon key, 3 s limit) reads finished days from `views_daily` (migration 022) and counts later
   days live from `metrics`. The full sync adds finished days (`refresh_views_daily`); if it stops, answers stay right but
   slower. `sql-tests.yml` checks it against the old function on a throwaway Postgres.
+
+## Ten Tongues "Two Places" daily (2026-12-15)
+- Replaces the Ten Tongues chant Shorts (owner decision): 10 Shorts a day, one language per Short (fr it ja zh de pt ru
+  ar hi es), two characters in two places, 5 picture words + 4 quick words + a sung (Mandarin: chanted) ending, 30 s.
+- Engine `lab/duo/daily.py` on shorts-test (`build.py` renders, `motion/src/lab/Duo.tsx`): GLM (free, thinking off)
+  writes the words from the picture library `lab/duo/pictures.json` (255 Noto Emoji v2.047 pictures, Apache-2.0,
+  downloaded and cropped at run time); code checks scripts, glyphs, readings (ja kana tts, ar harakat tts with the
+  same letters, zh pinyin without tone marks), lengths and pictures; Claude Sonnet (`verify`) checks every translation
+  and sentence (problems go back to GLM once); melodies are the hand-made samples' tunes; automatic checks (30 s,
+  -14 LUFS, voice gap >= 4 semitones, stretch <= 1.45); Claude Opus (`judge`) scores both contact sheets (pass mark
+  `lab/kit/passmark.py`, nothing blocking). A failed Short is made once more with fresh words, then the slot is skipped.
+  Look, voices, place and beat per language come from the hand-made `lab/duo/<code>.json`. A posted Short's pictures
+  go to `lab/duo/used_<code>.json` (pushed to shorts-test): nouns never repeat per language until the library is used up.
+  Offline checks: `python lab/duo/test_daily.py`.
+- Workflow `tt-duo.yml`: 10 slots (UTC ja 01:05, it 03:05, ru 09:35, zh 11:35, hi 13:35, ar 17:05, de 17:45, fr 18:35,
+  pt 20:05, es 23:05), dispatched by the homelab scheduler (opslib `tt-duo-<lang>`), GitHub cron fallback, slot guard.
+  Scheduled slots run only while setting `tt_format` = "duo"; then daily-shorts.yml skips the chant Shorts. Back to
+  chant: `tt_format` = "chant" (chant code and `chant_variant` unchanged). Posting: `scripts/publish_lab_short.py`
+  (YouTube public, Instagram Reel, Facebook Reel within the Page's FB_PER_DAY rule). Budget: `lab_budget.py check
+  --channel tentongues` (cap `lab_channel_daily_max.tentongues`, reserve `lab_tt_reserve_usd`). Arabic keeps the CC BY
+  voice credit line in the description.

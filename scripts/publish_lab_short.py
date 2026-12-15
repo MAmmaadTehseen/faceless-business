@@ -30,7 +30,8 @@ FB_PER_DAY = 2            # owner 2026-12-05: fewer, better Facebook Reels per P
 FB_MIN_SCORE = 78         # judge score below this: YouTube/Instagram only
 FB_PEAK_UTC = (15, 1)     # 20:00 Pakistan evening, then 20:00 US Eastern (01:00 UTC next day)
 FB_QUESTION = {"chant": "Which language sounds best to you?",
-               "explain": "Did you know this? Tell us in the comments."}
+               "explain": "Did you know this? Tell us in the comments.",
+               "duo": "Which word was the hardest to say? Tell us in the comments."}
 
 
 def facebook_caption(d: dict, style: str) -> str:
@@ -176,7 +177,7 @@ def main() -> None:
         print(f"::notice::{cid}: owner review period, uploaded unlisted (set review_ok_{ch.key}=true to go public)")
     results = publish_short(db, row, ch, privacy, facebook=False)
     if privacy == "public":
-        style = "chant" if "/chant/" in str(a.data) else "explain"
+        style = d.get("style") or ("chant" if "/chant/" in str(a.data) else "explain")
         post_facebook(db, ch, row, d, res, style, video)
     mark_published_now(db, cid)
     print(json.dumps(results, indent=1))

@@ -48,6 +48,17 @@ JOBS = (
     Job("daily-shorts-tt5", "daily-shorts.yml", "30 9 * * *", 60),
     Job("daily-shorts-tt6", "daily-shorts.yml", "30 13 * * *", 60),
     Job("daily-shorts-tt7", "daily-shorts.yml", "30 19 * * *", 60),
+    # Ten Tongues "Two Places" (owner 2026-12-15): one language per slot; runs only while setting tt_format = "duo".
+    Job("tt-duo-ja", "tt-duo.yml", "5 1 * * *", 75, {"lang": "ja"}),
+    Job("tt-duo-it", "tt-duo.yml", "5 3 * * *", 75, {"lang": "it"}),
+    Job("tt-duo-ru", "tt-duo.yml", "35 9 * * *", 75, {"lang": "ru"}),
+    Job("tt-duo-zh", "tt-duo.yml", "35 11 * * *", 75, {"lang": "zh"}),
+    Job("tt-duo-hi", "tt-duo.yml", "35 13 * * *", 75, {"lang": "hi"}),
+    Job("tt-duo-ar", "tt-duo.yml", "5 17 * * *", 75, {"lang": "ar"}),
+    Job("tt-duo-de", "tt-duo.yml", "45 17 * * *", 75, {"lang": "de"}),
+    Job("tt-duo-fr", "tt-duo.yml", "35 18 * * *", 75, {"lang": "fr"}),
+    Job("tt-duo-pt", "tt-duo.yml", "5 20 * * *", 75, {"lang": "pt"}),
+    Job("tt-duo-es", "tt-duo.yml", "5 23 * * *", 75, {"lang": "es"}),
 )
 # Fire-and-forget: dispatched on each fire with no slot id, retries or alerts (a missed one is
 # simply the next one). The workflow keeps its own GitHub cron as the fallback.
