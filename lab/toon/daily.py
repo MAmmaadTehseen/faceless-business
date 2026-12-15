@@ -49,7 +49,7 @@ def hashtags(ep: dict) -> list[str]:
     return [t for t in dict.fromkeys(own) if len(t) > 2 and t.lower() not in generic + ["#silentcomedy"]][:2] + generic
 
 
-def sheet(video: Path, out: Path, n: int = 24) -> None:
+def sheet(video: Path, out: Path, n: int = 30, moments: list[float] | None = None) -> None:
     """the posted vertical video as one picture: the frame at 0.5 s, one frame inside every spoken line, evenly spaced
     frames for the action between, the end; time-labelled, in order. Judge 2026-12-15: with 18 evenly spaced frames a
     line often fell between two panels of other characters and Claude ruled "speaker not visible" while the speaker was
@@ -60,7 +60,7 @@ def sheet(video: Path, out: Path, n: int = 24) -> None:
     cues = load(out / "cues.json", [])
     lines = sorted(c["t"] + min(0.6, max(0.1, float(c.get("dur") or 1.0) / 2)) for c in cues if c.get("kind") == "say")
     ts = [0.5, dur - 0.4]
-    for t in lines:                                    # every line gets its panel (spread if there are too many)
+    for t in lines + sorted(moments or []):            # every line, then the big moments the free judge also saw
         if len(ts) < n and all(abs(t - u) >= 0.4 for u in ts) and 0.5 < t < dur - 0.4:
             ts.append(t)
     k = 1
@@ -95,7 +95,8 @@ def final_verdict(R, S, ep: dict, src: Path, n: int, spent: float, max_usd: floa
     out = src / f"final_judge{n}"
     out.mkdir(exist_ok=True)
     shutil.copyfile(src / "cues.json", out / "cues.json")
-    sheet(src / "short.mp4", out)
+    moments = [f / 30 for f, lab in load(src / "build.json", {}).get("keyframes", []) if lab not in ("line", "first second", "last frame")]
+    sheet(src / "short.mp4", out, moments=moments)
     os.environ["LAB_STEP_TOON_JUDGE"] = FINAL
     try:
         cli = R.Client(out, max_usd=max_usd - spent)
