@@ -2,7 +2,7 @@
 interface stockpile/release_banked use for Google Drive: space, folder, upload, download,
 release, delete_folder. Ids are paths under HOMELAB_STOCKPILE_ROOT.
 
-Env: HOMELAB_SSH_HOST (default 100.117.61.18), HOMELAB_SSH_USER (ammaad), HOMELAB_SSH_KEY_FILE,
+Env: HOMELAB_SSH_HOST (default 100.90.201.126), HOMELAB_SSH_USER (ammaad), HOMELAB_SSH_KEY_FILE,
 HOMELAB_STOCKPILE_ROOT (/mnt/data/stockpile). HOMELAB_LOCAL=1 uses the filesystem directly
 (when running on the server itself). STOCKPILE_BACKEND=homelab selects this store for banking.
 """
@@ -56,7 +56,7 @@ class HomelabStore:
     backend = 'homelab'
 
     def __init__(self, host=None, user=None, key=None, root=None, local=None):
-        self.host = host or os.getenv('HOMELAB_SSH_HOST', '100.117.61.18')
+        self.host = host or os.getenv('HOMELAB_SSH_HOST', '100.90.201.126')
         self.user = user or os.getenv('HOMELAB_SSH_USER', 'ammaad')
         self.key = key or os.getenv('HOMELAB_SSH_KEY_FILE')
         self.root = root or os.getenv('HOMELAB_STOCKPILE_ROOT', '/mnt/data/stockpile')
