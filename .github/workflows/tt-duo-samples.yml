@@ -1,0 +1,62 @@
+name: tt-duo-samples
+# Ten Tongues "Two Places" samples (branch claude/tt-duo). Makes videos and uploads them as artifacts; never posts.
+on:
+  push:
+    branches: [claude/tt-duo]
+permissions:
+  contents: read
+concurrency:
+  group: tt-duo-samples
+  cancel-in-progress: true
+jobs:
+  sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        id: [hi-sample, es-sample]
+    env:
+      TTS_BACKEND: kokoro
+      PYTHON_DOTENV_DISABLED: "1"
+      HF_HOME: ${{ github.workspace }}/.hf
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm, cache-dependency-path: motion/package-lock.json }
+      - name: System packages
+        run: |
+          for i in 1 2 3; do
+            sudo timeout 300 apt-get update -qq && sudo timeout 600 apt-get install -y -qq --fix-missing ffmpeg espeak-ng libfribidi0 libraqm0 fonts-noto-core fonts-noto-cjk && break
+            sleep 20
+          done
+          command -v ffmpeg
+      - name: Python packages
+        run: |
+          pip install -q -r requirements.txt
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q kokoro soundfile fonttools "setuptools<81" pyworld faster-whisper
+      - uses: actions/cache@v4
+        with: { path: .hf, key: tts-duo-v1 }
+      - name: Remotion
+        working-directory: motion
+        run: |
+          mkdir -p public/fonts && cp ../assets/fonts/ofl/Poppins-ExtraBold.ttf ../lab/assets/NotoNaskhArabic-Bold.ttf public/fonts/
+          npm ci --silent
+          npx remotion browser ensure
+          npx tsc --noEmit -p . 2>&1 | grep -iE "lab/(Duo|duo/)" || true
+      - name: Make the sample
+        run: python lab/duo/build.py lab/duo/${{ matrix.id }}.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: duo-${{ matrix.id }}
+          path: |
+            lab/out/duo-*/*.mp4
+            lab/out/duo-*/*.jpg
+            lab/out/duo-*/*.json
+            lab/out/duo-*/mix.wav
+            !lab/out/duo-*/silent.mp4
+          retention-days: 14
