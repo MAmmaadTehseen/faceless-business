@@ -16,12 +16,14 @@ type Shape = {
 };
 type Lang = { code: string; name: string; native: string; guide: string; color: string; font: string;
   nativeSize: number; nativeBase: number; guideSize: number; nameSize: number; rowNativeSize: number; rowNameSize: number; scene: string; chipW?: number };
-type Card = { f: number; kind: "intro" | "lang" | "round"; li: number; pop: boolean; showNative: number; echo: number };
+type Card = { f: number; kind: "intro" | "lang" | "round"; li: number; pop: boolean; showNative: number; echo: number;
+  reveal?: number; text?: string; font?: string; size?: number };
 type Rect = { x: number; y: number; w: number; h: number };
 export type ChantProps = { endcard?: EndCardProps;
   frames: number; thumbFrame: number; mode?: string; word: string; hookA: string; hookB: string;
   hookSizeA: number; hookSizeB: number; chip: string; langs: Lang[]; beats: number[]; beatLen: number;
   cards: Card[]; scenes: Scene[]; hits: Hit[]; roundBeats: number[]; gestA: number[]; gestB: number[];
+  guess?: boolean; rollBeat?: number;
   wordUpper: string; wordSize: number; mouthA: number[]; mouthB: number[]; speakA: number[]; speakB: number[];
   picture: { shapes: Shape[] }; fastFrom: number; fastTo: number;
   L: { card: Rect; chip: Rect; pips: Rect; pic: Rect; charA: { x: number; y: number; s: number }; charB: { x: number; y: number; s: number };
@@ -222,7 +224,8 @@ const CardView: React.FC<{ f: number; p: ChantProps }> = ({ f, p }) => {
       <rect x={card.x} y={card.y} width={card.w} height={card.h} rx={46} fill="none" stroke={accent} strokeWidth={12} />
       {cur.kind === "intro" ? (
         <g>
-          <text x={cx} y={card.y + 210} fontFamily={SANS} fontWeight={800} fontSize={p.hookSizeA} fill={INK} textAnchor="middle">{p.hookA}</text>
+          {/* guess3 opening card: the first native word in its own script instead of the English word */}
+          <text x={cx} y={card.y + 210} fontFamily={cur.text ? cur.font : SANS} fontWeight={800} fontSize={cur.text ? cur.size : p.hookSizeA} fill={INK} textAnchor="middle">{cur.text ?? p.hookA}</text>
           <rect x={card.x + 60} y={card.y + 262} width={card.w - 120} height={p.hookSizeB + 40} rx={(p.hookSizeB + 40) / 2} fill="#FFCF3F" />
           <text x={cx} y={card.y + 262 + p.hookSizeB + 6} fontFamily={SANS} fontWeight={800} fontSize={p.hookSizeB} fill={INK} textAnchor="middle">{p.hookB}</text>
         </g>
@@ -250,11 +253,23 @@ const CardView: React.FC<{ f: number; p: ChantProps }> = ({ f, p }) => {
           const np = popAt(f, cur.showNative);
           const ep = cur.echo && f >= cur.echo ? Math.exp(-(f - cur.echo) / 5) : 0;
           const chipW = L.chipW ?? Math.min(480, L.nameSize * (L.name.length * 0.68) + 90);
+          const hidden = cur.reveal !== undefined && f < cur.reveal;   // guess3: the name pill is a "?" until it is said
+          const rp = cur.reveal !== undefined ? popAt(f, cur.reveal) : 1;
           const nb = card.y + L.nativeBase, nm = card.y + 242;
           return (
             <g>
-              <rect x={cx - chipW / 2} y={card.y + 28} width={chipW} height={L.nameSize + 30} rx={(L.nameSize + 30) / 2} fill={L.color} />
-              <text x={cx} y={card.y + 28 + L.nameSize + 2} fontFamily={SANS} fontWeight={800} fontSize={L.nameSize} fill={INK} textAnchor="middle">{L.name.toUpperCase()}</text>
+              {hidden ? (
+                <g>
+                  <rect x={cx - 70} y={card.y + 28} width={140} height={L.nameSize + 30} rx={(L.nameSize + 30) / 2} fill="#FFCF3F" stroke={INK} strokeWidth={4} />
+                  <text x={cx} y={card.y + 28 + L.nameSize + 2} fontFamily={SANS} fontWeight={800} fontSize={L.nameSize} fill={INK} textAnchor="middle"
+                    transform={`rotate(${8 * Math.sin(f / 4)} ${cx} ${card.y + 28 + (L.nameSize + 30) / 2})`}>?</text>
+                </g>
+              ) : (
+                <g transform={`translate(${cx} ${card.y + 28 + (L.nameSize + 30) / 2}) scale(${Math.min(1.1, rp)}) translate(${-cx} ${-(card.y + 28 + (L.nameSize + 30) / 2)})`}>
+                  <rect x={cx - chipW / 2} y={card.y + 28} width={chipW} height={L.nameSize + 30} rx={(L.nameSize + 30) / 2} fill={L.color} />
+                  <text x={cx} y={card.y + 28 + L.nameSize + 2} fontFamily={SANS} fontWeight={800} fontSize={L.nameSize} fill={INK} textAnchor="middle">{L.name.toUpperCase()}</text>
+                </g>
+              )}
               <text x={card.x + 48} y={card.y + 76} fontFamily={SANS} fontWeight={800} fontSize={p.wordSize} fill="#7A8496">{p.wordUpper}</text>
               <text x={card.x + card.w - 48} y={card.y + 76} fontFamily={SANS} fontWeight={800} fontSize={44} fill="#7A8496" textAnchor="end">{cur.li + 1}/{p.langs.length}</text>
               {show ? (
@@ -286,13 +301,16 @@ const Pips: React.FC<{ f: number; p: ChantProps }> = ({ f, p }) => {
     <g>
       {p.langs.map((L, i) => {
         const reached = cur.kind === "round" || (cur.kind === "lang" && i <= cur.li) || cur.kind === "intro";
+        // guess3: a language code stays "?" until its name has been said (else the pips give the answer away)
+        const known = !p.guess || cur.kind === "round" || (cur.kind === "intro" && cur.f > 0) ||
+          (cur.kind === "lang" && (i < cur.li || (i === cur.li && cur.reveal !== undefined && f >= cur.reveal)));
         const active = cur.kind !== "intro" && i === cur.li;
         const x = pips.x + i * (w + gap);
         return (
           <g key={i}>
             <rect x={x} y={pips.y} width={w} height={pips.h} rx={pips.h / 2} fill={reached ? L.color : "#0B1220"} opacity={reached ? 1 : 0.55}
               stroke={active ? "#FFFFFF" : "none"} strokeWidth={6} />
-            <text x={x + w / 2} y={pips.y + pips.h / 2 + 13} fontFamily={SANS} fontWeight={800} fontSize={38} fill={reached ? INK : "#C9D3E6"} textAnchor="middle">{L.code.toUpperCase()}</text>
+            <text x={x + w / 2} y={pips.y + pips.h / 2 + 13} fontFamily={SANS} fontWeight={800} fontSize={38} fill={reached ? INK : "#C9D3E6"} textAnchor="middle">{known ? L.code.toUpperCase() : "?"}</text>
           </g>
         );
       })}
@@ -310,7 +328,7 @@ export const Chant: React.FC<ChantProps> = (p) => {
   const sA = p.speakA[f] ?? 0, sB = p.speakB[f] ?? 0;
   // claps on beats 1 and 3 of each bar (not during the closing roll), by whoever is not speaking
   let clapK = 0;
-  p.beats.forEach((bt, i) => { if (i % 4 % 2 === 1 && i < 29) clapK = Math.max(clapK, Math.exp(-((f - bt) ** 2) / (2 * 2.2 * 2.2))); });
+  p.beats.forEach((bt, i) => { if (i % 4 % 2 === 1 && i < (p.rollBeat ?? 29)) clapK = Math.max(clapK, Math.exp(-((f - bt) ** 2) / (2 * 2.2 * 2.2))); });
   const sway = 2.5 * Math.sin((2 * Math.PI * f * 16) / N);
   const soft = (a: number[], v: number) => { let n = 0; for (let d = -3; d <= 3; d++) if ((a[Math.max(0, Math.min(N - 1, f + d))] ?? 0) === v) n++; return n / 7; };
   const pose = (m: number, s_: number, other: number, g: number, gs: number[], blink: boolean, side: number) => ({

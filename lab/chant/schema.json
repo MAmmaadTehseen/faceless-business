@@ -21,6 +21,13 @@
    "type": "string",
    "pattern": "^[A-Za-z][A-Za-z -]{0,18}$"
   },
+  "variant": {
+   "type": "string",
+   "enum": [
+    "classic",
+    "guess3"
+   ]
+  },
   "bpm": {
    "type": "number",
    "minimum": 76,
@@ -52,7 +59,8 @@
   },
   "languages": {
    "type": "array",
-   "minItems": 5,
+   "$comment": "5 languages (classic) or 3 (variant guess3); the exact count per variant is checked in lab/chant/build.py load()",
+   "minItems": 3,
    "maxItems": 5,
    "items": {
     "type": "object",
