@@ -3,7 +3,8 @@ name: tt-duo-samples
 on:
   push:
     branches: [claude/tt-duo]
-    paths-ignore: [lab/duo/post.json, .github/workflows/tt-duo-post.yml]
+    paths-ignore: [lab/duo/post.json, .github/workflows/tt-duo-post.yml, lab/duo/daily.py, lab/duo/test_daily.py,
+                   lab/duo/pictures.json, "lab/duo/used_*.json", .github/workflows/tt-duo-daily-test.yml]
 permissions:
   contents: read
 concurrency:

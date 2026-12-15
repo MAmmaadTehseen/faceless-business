@@ -1,0 +1,94 @@
+name: tt-duo-daily-test
+# Ten Tongues "Two Places" daily engine test (branch claude/tt-duo): lab/duo/daily.py end to end with the real routes
+# (GLM writer, Claude Sonnet verify, Claude Opus judge), but NOTHING is posted and used words are not saved.
+# Model spend is logged as development (devlab_*), outside the daily Shorts share.
+on:
+  push:
+    branches: [claude/tt-duo]
+    paths: [lab/duo/daily.py, lab/duo/pictures.json, .github/workflows/tt-duo-daily-test.yml]
+permissions:
+  contents: read
+concurrency:
+  group: tt-duo-daily-test
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 2          # LunaRoute is shared
+      matrix:
+        lang: [ja, ar, fr]
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      LUNAROUTE_API_KEY: ${{ secrets.LUNAROUTE_API_KEY }}
+      LUNAROUTE_BASE_URL: ${{ vars.LUNAROUTE_BASE_URL || 'https://gw.lunaroute.com' }}
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+      TTS_BACKEND: kokoro
+      PYTHON_DOTENV_DISABLED: "1"
+      HF_HOME: ${{ github.workspace }}/.hf
+      PIPER_VOICES_DIR: ${{ github.workspace }}/.piper
+    steps:
+      - uses: actions/checkout@v4
+      - name: Budget scripts from main
+        uses: actions/checkout@v4
+        with: { ref: main, path: main, sparse-checkout: scripts }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm, cache-dependency-path: motion/package-lock.json }
+      - name: System packages
+        run: |
+          for i in 1 2 3; do
+            sudo timeout 300 apt-get update -qq && sudo timeout 600 apt-get install -y -qq --fix-missing ffmpeg espeak-ng libfribidi0 libraqm0 fonts-noto-core fonts-noto-cjk fonts-noto-extra && break
+            sleep 20
+          done
+          command -v ffmpeg
+      - name: Python packages
+        run: |
+          pip install -q -r requirements.txt
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q kokoro soundfile fonttools "setuptools<81" pyworld "misaki[zh]" piper-tts fugashi jaconv mojimoji unidic-lite pyopenjtalk-plus
+      - name: Offline checks
+        run: python lab/duo/test_daily.py
+      - uses: actions/cache@v4
+        with:
+          path: |
+            .hf
+            .piper
+          key: tts-duo-v2-piper
+      - name: Remotion
+        working-directory: motion
+        run: |
+          mkdir -p public/fonts && cp ../assets/fonts/ofl/Poppins-ExtraBold.ttf ../lab/assets/NotoNaskhArabic-Bold.ttf public/fonts/
+          npm ci --silent
+          npx remotion browser ensure
+      - name: Make, check and judge (no posting)
+        id: make
+        run: |
+          set +e
+          python lab/duo/daily.py --lang "${{ matrix.lang }}" --id "tentongues-test-${{ github.run_id }}-${{ matrix.lang }}" --max-usd 0.30
+          echo "code=$?" >> "$GITHUB_OUTPUT"
+      - name: Log model costs as development spend
+        if: always()
+        run: |
+          pip install -q supabase
+          python main/scripts/lab_budget.py log --channel tentongues --dev \
+            --costs "lab/out/duo-tentongues-test-${{ github.run_id }}-${{ matrix.lang }}/costs.json" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: duo-daily-${{ matrix.lang }}
+          path: |
+            lab/out/duo-*/*.mp4
+            lab/out/duo-*/*.jpg
+            lab/out/duo-*/*.json
+            !lab/out/duo-*/silent.mp4
+            lab/duo/used_*.json
+          retention-days: 14
+      - name: Result
+        run: |
+          python -c "import json,glob;r=json.load(open(glob.glob('lab/out/duo-*/result.json')[0]));print(json.dumps({k:v for k,v in r.items() if k!='trace'},indent=1,ensure_ascii=False)[:4000])"
+          exit ${{ steps.make.outputs.code }}
