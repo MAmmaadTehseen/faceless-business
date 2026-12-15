@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        id: [fr, pt, es, ja, it, ru, zh, hi, ar, de]
+        id: [ru]
     env:
       TTS_BACKEND: kokoro
       PYTHON_DOTENV_DISABLED: "1"

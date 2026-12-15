@@ -11,7 +11,7 @@
    "backend": "piper",
    "voice": "ru_RU-denis-medium"
   },
-  "semitones": -2.5,
+  "semitones": -4.5,
   "base": 110
  },
  "voiceA_sing": {
@@ -31,7 +31,7 @@
   "top": "#C0392B",
   "bottom": "#2B3350",
   "shoe": "#2F2A26",
-  "hat": "bonnet"
+  "hat": "none"
  },
  "words": [
   {

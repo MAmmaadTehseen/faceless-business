@@ -68,7 +68,8 @@ jobs:
         working-directory: main
         run: |
           python3 - <<'PY'
-          import json, subprocess, sys
+          import json, os, subprocess, sys
+          sys.path.insert(0, os.getcwd())
           from datetime import datetime, timezone, timedelta
           from pathlib import Path
           cfg = json.load(open("../duo/lab/duo/post.json"))
@@ -89,7 +90,18 @@ jobs:
                                   "--data", str(work / "data.json"), "--result", str(work / "result.json"), "--schedule", p["at"]],
                                  env={**__import__("os").environ, "PYTHONPATH": "."})
               if r.returncode:
-                  fails.append(p["id"])
+                  fails.append(p["id"]); continue
+              # keep the file on the home server, so sync's Reels follow-up can post Instagram/Facebook when YouTube goes public
+              import re
+              from pipeline.db import DB
+              from pipeline.publish import _media_ref
+              slug = re.sub(r"[^a-z0-9]+", "-", d["word"].lower()).strip("-")[:40]
+              cid = f"tentongues-{datetime.now(timezone.utc):%Y-%m-%d}-lab-{slug}"
+              try:
+                  db = DB(); row = db.one("content", {"id": cid})
+                  print(cid, "media:", _media_ref(db, row))
+              except Exception as e:
+                  print(f"::warning::{cid}: media not stored ({type(e).__name__}: {str(e)[:200]}); Reels will be skipped")
           print("failed:", fails)
           sys.exit(1 if fails else 0)
           PY
