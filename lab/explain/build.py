@@ -804,10 +804,12 @@ def schedule(sp, timings: list[dict]) -> dict:
     import endcard   # lab/kit/endcard.py: logo, follow/subscribe/comment, question, handles, hub link
     lastw = timings[-1]["words"]
     fi = next((i for i, w in enumerate(lastw) if _norm(w["text"]) == "follow"), None)
-    e0 = f(lastw[fi]["start"]) - 3 if fi is not None else N - 60
-    e0 = max(beat_frames[-1][0] + 15, min(e0, N - int(endcard.SECONDS * FPS)))
+    # compact closing card for the last <= 0.5 s only (growth sprint A, ported 2026-12-15): the full ~2-4 s card ate
+    # ~18% of a 22 s Short and broke the loop; the takeaway and follow line stay visible, the last frame flows into the hook
+    e0 = f(lastw[fi]["start"]) - 3 if fi is not None else N - 15
+    e0 = max(beat_frames[-1][0] + 15, e0, N - int(endcard.COMPACT_SECONDS * FPS))
     q = endcard.clean_question(d.get("end_question", "")) or endcard.default_question(d["channel"])
-    props["endcard"] = endcard.layout(d["channel"], q, e0, N)
+    props["endcard"] = endcard.layout(d["channel"], q, e0, N, compact=True)
     props["thumbFrame"] = min(N - 1, beat_frames[0][1] - 10)
     T = lambda x: x / FPS  # noqa: E731
     cues = [{"t": 0.0, "kind": "tick"}]
