@@ -445,7 +445,7 @@ def room(cli, S: dict, seed: dict, used: list[dict], res: dict, n: int = 4) -> d
 PUNCH_SCHEMA = {"type": "object", "required": ["lines"], "properties": {"lines": {"type": "array", "items": {
     "type": "object", "required": ["index", "options", "best"], "properties": {
         "index": {"type": "number"}, "options": {"type": "array", "items": {"type": "string", "maxLength": 60}}, "best": {"type": "number"}}}}}}
-SAID = re.compile(r'^([A-Z][A-Za-z ]*\([^)]*\)\s*:\s*)"(.+)"\s*$')
+SAID = re.compile(r'^([A-Za-z][A-Za-z ]*\([^)]*\)\s*:\s*)("?)(.+?)\2\s*$')
 
 
 def punch(cli, S: dict, script: dict, res: dict) -> dict:
@@ -476,8 +476,8 @@ def punch(cli, S: dict, script: dict, res: dict) -> dict:
         if not line or len(line.split()) > 8 or re.search(r"\b(hate|stupid|idiot|kill|dead|die|ugly|fat)\b", line, re.I):
             continue
         m = SAID.match(new[i].strip())
-        new[i] = f'{m.group(1)}"{line}"'
-        done.append({"index": i, "was": m.group(2), "now": line})
+        new[i] = f'{m.group(1)}{m.group(2)}{line}{m.group(2)}'
+        done.append({"index": i, "was": m.group(3), "now": line})
     res["punch"] = done
     return {**script, "script": new}
 
