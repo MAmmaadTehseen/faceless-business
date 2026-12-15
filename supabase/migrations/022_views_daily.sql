@@ -41,14 +41,16 @@ declare
   v_to timestamptz := (p_to + 1)::timestamp at time zone 'utc';
 begin
   return query
-  with daily as (
+  -- MATERIALIZED on purpose. Postgres often has no statistics for today's rows yet, expects almost none,
+  -- and would otherwise work out `base` again for every post: that hit the time limit on 2026-12-15.
+  with daily as materialized (
     select m.publication_id, p.platform, (m.captured_at at time zone 'utc')::date as day, max(m.views) as views
     from metrics m join publications p on p.id = m.publication_id
     where m.captured_at >= v_from and m.captured_at < v_to
       and p.platform in ('youtube', 'instagram', 'facebook')
     group by m.publication_id, p.platform, (m.captured_at at time zone 'utc')::date
   ),
-  base as (
+  base as materialized (
     select i.publication_id, b.views
     from (select distinct publication_id from daily) i
     cross join lateral (
@@ -63,7 +65,7 @@ begin
         and m.captured_at >= date_trunc('day', l.captured_at at time zone 'utc') at time zone 'utc'
     ) b
   ),
-  growth as (
+  growth as materialized (
     select d.platform, d.day,
            greatest(d.views - coalesce(lag(d.views) over (partition by d.publication_id order by d.day),
                                        b.views, 0), 0) as gained
@@ -122,7 +124,7 @@ declare
   v_live date := greatest(v_start, coalesce((select max(day) + 1 from views_daily), v_start));
   v_out jsonb;
 begin
-  with per_day as (
+  with per_day as materialized (
     select d.day, d.platform, d.views from views_daily d where d.day >= v_start and d.day < v_live
     union all
     select g.day, g.platform, g.views from views_gained(v_live, v_today) g

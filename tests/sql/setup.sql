@@ -1,5 +1,8 @@
 -- Minimal copy of the tables ops_desk_stats reads, with made-up snapshots shaped like production.
-create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
+-- :stale_days = how many finished days the planner statistics have not seen, besides today.
+do $$ begin
+  create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
+exception when duplicate_object then null; end $$;
 create table publications (id bigserial primary key, platform text not null);
 create table metrics (id bigserial primary key, publication_id bigint references publications(id),
   captured_at timestamptz default now(), views bigint default 0);
@@ -27,8 +30,8 @@ insert into metrics (publication_id, captured_at, views)
   select p.id, t, (500 + extract(epoch from t - (now() - interval '3 days')) / 60)::bigint
   from publications p cross join generate_series(now() - interval '3 days', now(), interval '5 minutes') t
   where p.id % 50 = 0;
--- Production's planner statistics do not know today's rows yet: that made "today only" time out on 2026-12-15.
-create temp table today_rows as select * from metrics where captured_at >= date_trunc('day', now() at time zone 'utc') at time zone 'utc';
+-- Production's planner statistics lag behind by days: that made counting only today time out on 2026-12-15.
+create temp table today_rows as select * from metrics where captured_at >= (date_trunc('day', now() at time zone 'utc') - make_interval(days => :stale_days)) at time zone 'utc';
 delete from metrics where id in (select id from today_rows);
 alter table metrics set (autovacuum_enabled = false);
 vacuum analyze;
