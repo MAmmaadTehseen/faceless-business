@@ -150,8 +150,10 @@ def direct(res: dict, S: dict) -> dict:
         elif a["verb"] == "prop_break":
             hit = t0 + 0.45
             a.setdefault("word", "CRASH!")
-        elif a["verb"] == "grab":
-            hit = t0 + 0.3
+        elif a["verb"] == "grab":    # the snatch ends the action, after any walk or hop to the prop (engine v_grab)
+            hit = t1 - 0.35
+        elif a["verb"] == "wear":    # the hat lands at the end, after any walk to the wearer (engine v_wear)
+            hit = t1 - 0.25
         plan.append({"a": a, "t0": t0, "t1": t1, "k": toks, "who": who, "hit": hit})
 
     # ---------------------------------------------------------------- time
@@ -291,7 +293,7 @@ def direct(res: dict, S: dict) -> dict:
         if "flash" in k:
             ov.append({"k": "flash", "f0": hit, "f1": hit + 4})
         if a.get("word") and real:
-            ov.append({"k": "word", "f0": hit, "f1": hit + 26, "text": a["word"], "who": who, "c": "#FF5A4E" if p["hit"] else "#FFD23F"})
+            ov.append({"k": "word", "f0": hit, "f1": hit + 26, "text": a["word"], "who": who, "c": "#FF5A4E" if a["verb"] in ("slip", "prop_break") else "#FFD23F"})
             if a["verb"] == "grab":
                 cue(hit / FPS, "boing")
         if who in A and e == "sad":
