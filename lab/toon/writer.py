@@ -85,7 +85,7 @@ PROP_WORDS = {"ice_cream": ("ice cream", "cone", "cones"), "beanie": ("beanie",)
               "frisbee": ("frisbee",), "hose": ("hose",), "bucket": ("bucket",), "box": ("box",), "ball": ("ball",), "sign": ("sign", "poster"),
               "cookie_jar": ("cookie jar", "cookies", "cookie"), "cushion": ("cushion", "pillow"), "fish": ("fish",), "newspaper": ("newspaper", "paper"),
               "sausage": ("sausage", "sausages"), "vacuum": ("vacuum", "hoover"), "vase": ("vase",), "yarn": ("yarn", "wool")}
-NEVER_DRAWN = ("cape", "crown", "poster", "phone", "camera", "medal", "trophy", "sword", "pizza", "cake")
+NEVER_DRAWN = ("cape", "crown", "poster", "phone", "texting", "camera", "medal", "trophy", "sword", "pizza", "cake")
 
 
 def story_errors(ep: dict, S: dict) -> list[str]:
@@ -459,7 +459,7 @@ def punch(cli, S: dict, script: dict, res: dict) -> dict:
         o = cli.json_step("toon_punch", (
             f"You punch up jokes for '{S['name']}'. TONE: {S['tone']}\n\nCHARACTERS:\n{voices_text(S)}\n\n{STYLE}\n\n{HUMOR}\n\n"
             f"SCRIPT (numbered):\n{numbered}\n\nPick exactly 3 spoken lines: the LAST spoken line (index {said[-1]}) and the two flattest other "
-            "spoken lines. For each write 6 different replacement lines in that character's voice (at most 8 words, same meaning in the story, "
+            "spoken lines. For each write 6 different replacement lines in that character's voice (2-6 words, never longer than the original, same meaning in the story, "
             "only things on screen, no explaining), each using a different trick (contrast, understatement, callback, specific detail, "
             "wrong conclusion, deadpan). Keep the original as option 0. Then give best: the index of the option a stranger laughs at hardest."),
             PUNCH_SCHEMA, max_tokens=3000)
@@ -473,9 +473,11 @@ def punch(cli, S: dict, script: dict, res: dict) -> dict:
         if i not in said or not (0 <= b < len(opts)):
             continue
         line = opts[b].strip().strip('"').strip()
-        if not line or len(line.split()) > 8 or re.search(r"\b(hate|stupid|idiot|kill|dead|die|ugly|fat)\b", line, re.I):
-            continue
         m = SAID.match(new[i].strip())
+        if (not line or len(line.split()) > max(6, len(m.group(3).split())) or line.count(".") + line.count("?") + line.count("!") > 3
+                or re.search(r"\b(hate|stupid|idiot|kill|dead|die|ugly|fat)\b", line, re.I)
+                or any(re.search(rf"\b{w}s?\b", line, re.I) for w in NEVER_DRAWN)):
+            continue   # punch-up may sharpen a line, never lengthen it or name a thing nobody can draw
         new[i] = f'{m.group(1)}{m.group(2)}{line}{m.group(2)}'
         done.append({"index": i, "was": m.group(3), "now": line})
     res["punch"] = done
