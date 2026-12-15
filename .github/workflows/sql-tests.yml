@@ -30,9 +30,7 @@ jobs:
             run -q -v stale_days=$stale -f tests/sql/setup.sql
             run -q -f supabase/migrations/019_ops_desk_stats.sql -f supabase/migrations/020_ops_desk_stats_speed.sql
             run -q -c 'alter function ops_desk_stats(int) rename to ops_desk_stats_020'
-            psql -X -q -f tests/sql/022_old_tmp.sql; echo OLD022; psql -X -c '\timing on' -c "set statement_timeout='8s'" -c 'set enable_hashjoin=off' -c 'set enable_mergejoin=off' -c 'set enable_material=off' -c "select count(*) from views_gained((now() at time zone 'utc')::date, (now() at time zone 'utc')::date)" 2>&1
             run -q -f supabase/migrations/022_views_daily.sql
             run -q -f supabase/migrations/022_views_daily.sql   # safe to re-run
-            echo NEW022
             run -f tests/sql/022_check.sql
           done
