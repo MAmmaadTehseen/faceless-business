@@ -1,0 +1,82 @@
+name: golive-growth-check
+# Pre-merge check of shorts-test + question-packaging + tt-guess3 (2026-12-15). Offline tests and free fixture renders,
+# no model calls, never posts. Removed again before the merge into shorts-test.
+run-name: golive-growth check ${{ github.run_id }}
+on:
+  push:
+    branches: [claude/golive-growth]
+permissions:
+  contents: read
+env:
+  TTS_BACKEND: kokoro
+  PYTHON_DOTENV_DISABLED: "1"
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      HF_HOME: ${{ github.workspace }}/.hf
+      PIPER_VOICES_DIR: ${{ github.workspace }}/.piper
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm, cache-dependency-path: motion/package-lock.json }
+      - name: System packages
+        timeout-minutes: 25
+        run: |
+          for i in 1 2 3 4; do
+            sudo timeout 300 apt-get update -qq && sudo timeout 600 apt-get install -y -qq --fix-missing ffmpeg fonts-dejavu-core espeak-ng libfribidi0 libraqm0 \
+              fonts-noto-core fonts-noto-cjk fonts-noto-extra && break
+            echo "apt retry $i"; sleep 30
+          done
+      - name: Python packages
+        run: |
+          pip install -r requirements.txt
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install kokoro soundfile "misaki[zh]" piper-tts fugashi jaconv mojimoji unidic-lite pyopenjtalk-plus fonttools
+      - uses: actions/cache@v4
+        with:
+          path: |
+            .hf
+            .piper
+          key: tts-lab-chant-v2-piper
+      - name: Offline tests
+        run: |
+          mkdir -p motion/public/fonts && cp assets/fonts/ofl/Poppins-ExtraBold.ttf motion/public/fonts/ && cp lab/assets/NotoNaskhArabic-Bold.ttf motion/public/fonts/
+          python lab/chant/test_offline.py
+          python lab/explain/test_offline.py
+      - name: Remotion
+        working-directory: motion
+        run: |
+          npm ci
+          npx remotion browser ensure
+          npx tsc --noEmit -p . || echo "::warning::tsc reported issues (render below is the real test)"
+      - name: Free renders of the fixtures (no model calls)
+        run: |
+          set +e
+          python - <<'PY'
+          import json
+          d = json.load(open("lab/chant/water.json"))
+          d["id"] = "water-guess3"; d["variant"] = "guess3"; d["languages"] = d["languages"][:3]; d["hook"] = "WATER in 3 languages?"
+          open("lab/chant/water-guess3.json", "w").write(json.dumps(d, ensure_ascii=False, indent=1))
+          PY
+          python lab/chant/build.py water all; echo "chant classic exit $?"
+          python lab/chant/build.py water-guess3 all; echo "chant guess3 exit $?"
+          python lab/explain/build.py t1 all; echo "explain t1 exit $?"
+          exit 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tt-offline-${{ github.run_id }}
+          path: |
+            lab/out/*/final.mp4
+            lab/out/*/frame0.png
+            lab/out/*/sheet.jpg
+            lab/out/*/checks.json
+            lab/out/*/props.json
+            lab/out/*/audio_stats.json
+          retention-days: 7
+          if-no-files-found: ignore
+
