@@ -116,12 +116,16 @@ def speaker_shots(shots: list[dict], says: list, A: dict, N: int, W: int) -> lis
         f0, f1 = max(0, f0), min(N, f1 + 6)
         if f1 - f0 < 6:
             continue
-        cover = None
-        for s in out:              # the last shot listed wins a frame, as in camera()
-            if s["f0"] <= f0 < s["f1"]:
-                cover = s
-        if cover is not None and (cover["type"] == "name" or who in (cover["who"], cover.get("near"))):
-            continue               # a wide or base shot is not enough: the Short is a narrow vertical crop
+        bad = 0
+        for f in range(f0, f1, 2):  # every frame of the line, not just its first (a cut inside a line hid speakers)
+            cover = None
+            for s in out:          # the last shot listed wins a frame, as in camera()
+                if s["f0"] <= f < s["f1"]:
+                    cover = s
+            if cover is None or not (cover["type"] == "name" or who in (cover["who"], cover.get("near"))):
+                bad += 2           # a wide or base shot is not enough: the Short is a narrow vertical crop
+        if bad < 6:
+            continue
         others = sorted((abs(A[b]["x"][f0] - A[who]["x"][f0]), b) for b in A if b != who and 0 <= A[b]["x"][f0] <= W)
         near = others[0][1] if others and others[0][0] < 620 else None
         out.append({"f0": f0, "f1": f1, "type": "two" if near else "medium", "who": who, "near": near, "k": set(), "solo": False})
@@ -136,10 +140,21 @@ def direct(res: dict, S: dict) -> dict:
     W, H = pr["width"], pr["height"]
     import engine
     said = lambda text: engine.line_seconds(NARRATOR, text)   # noqa: E731
-    plan, n_line, n_slip = [], 0, 0
+    plan, n_line, n_slip, prev_bg, bg_used = [], 0, 0, False, 0.0
+    story_s = max((t1 for _, _, t1 in acts), default=0.0)
     for a, t0, t1 in acts:
         a = dict(a)
         toks = set((a["dir"] if a.get("dir") else _auto(a, n_line)).split())
+        # judge 2026-12-15 (distract, goodhuman): fetches, sneaks and grabs played over abstract cutaway backgrounds, so
+        # "the key action cannot be read". A cutaway is only for one face reacting: never on a physical action, never on
+        # a two-shot (the relationship needs the set), never two in a row, never in the first 2 s (the opening shows
+        # the place and who is there) and at most a fifth of the story (old fixtures spent half of it in cutaways).
+        if toks & BGS:
+            if a["verb"] != "react" or "two" in toks or prev_bg or t0 < 2.0 or bg_used + (t1 - t0) > 0.2 * story_s:
+                toks -= BGS
+            else:
+                bg_used += t1 - t0
+        prev_bg = bool(toks & BGS)
         n_line += a["verb"] == "react"
         who = a["prop"] if "prop" in toks and a.get("prop") else a.get("actor") or a.get("target") or a.get("prop")
         hit = None
