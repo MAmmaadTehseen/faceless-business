@@ -664,10 +664,11 @@ main checkout). All guards live in `pipeline/publish/meta.py`; every Instagram G
   `GDRIVE_REFRESH_TOKEN`): `Faceless Stock/<channel>/<id>/` = final.mp4, data.json, result.json, sheet.jpg, manifest.json
   (sha256 of each file, uploaded last). Index per channel in setting `lab_stock_<key>` = {items, fills}; item status
   ready -> posting -> used | failed, or ready -> expired (past `fresh_until`, default 30 days).
-- Fill: `stock-fill.yml` (22:00 UTC) dispatches `daily-shorts.yml` / `daily-new-channels.yml` with `stock=true` for channels
+- Fill: `stock-fill.yml` (03:00 UTC, a quiet hour: at 22:00 it overlapped the 21:30 round and LunaRoute returned 429) dispatches `daily-shorts.yml` / `daily-new-channels.yml` with `stock=true` for channels
   below `lab_stock_target` (default 3), at most `lab_stock_fill_max_per_day` (2) attempts per channel per day. Same engines,
-  checks and judge; free writing with the Claude fact check + judge (lab_hold `--free` routes, `lab_budget check --free`,
-  costs logged as labfree_/lab_gate_). A passing Short is banked and its topic marked used; fill runs never post.
+  checks and judge; free writing with the Claude fact check + judge (lab_hold `--free` routes, costs logged as
+  labfree_/lab_gate_). `lab_budget check --stock` runs first: the Claude gates are paid only from the month's unspent
+  money (month spend + gates within the even pace to date minus the Ten Tongues reserve), then `lab_stock need` books the attempt. A passing Short is banked and its topic marked used; fill runs never post.
 - Use: `stock-post.yml` (23:05 UTC, only after `lab_stock_post_after_hour_utc` = 22) posts the oldest ready item of a
   channel that posted nothing today, skipping topics posted on the channel in the last 14 days, via `publish_lab_short.py`.
   Failed posts are marked failed, never retried automatically (`lab_stock.py mark --status ready` to retry).

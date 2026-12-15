@@ -5,11 +5,12 @@ name: stock-fill
 # the Claude fact check and final judge stay (paid from the day's share, like a free retry). Nothing is ever posted
 # by a fill run. The cron does nothing until setting lab_stock_enabled is true; a manual dispatch does not need it.
 # lab_paused, hold mode and lab_stock_fill_max_per_day (default 2 attempts per channel per UTC day) always apply.
-# 22:00 UTC: after the day's own slots, so the fill only spends what the day left over.
+# 03:00 UTC: a quiet hour (no daily slot runs; the 21:30 evening round overlapped 22:00 and the free model service
+# rate-limited it, 2026-12-15). Fills spend only the month's unspent money (lab_budget.py --stock).
 run-name: stock fill ${{ inputs.channel || 'all' }} ${{ github.run_id }}
 on:
   schedule:
-    - cron: "0 22 * * *"
+    - cron: "0 3 * * *"
   workflow_dispatch:
     inputs:
       channel:
