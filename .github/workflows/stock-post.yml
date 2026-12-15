@@ -1,0 +1,136 @@
+name: stock-post
+# End of the UTC day: a channel that posted nothing today (every fresh run and retry failed its checks) posts its oldest
+# usable stock Short (scripts/lab_stock.py) through the normal publisher (scripts/publish_lab_short.py: lab_paused,
+# Islam Heritage review_first, the Facebook score bar and the Instagram guards all apply). Stock items are downloaded
+# from Google Drive and checked against their sha256 first. Items older than fresh_until (default 30 days) expire;
+# an item whose topic was posted on the channel in the last 14 days is skipped. Never runs in hold mode or while
+# lab_paused; the cron does nothing until setting lab_stock_enabled is true. Stock posts only after
+# lab_stock_post_after_hour_utc (default 22) unless a manual dispatch sets any_time.
+run-name: stock post ${{ inputs.channel || 'all' }} ${{ github.run_id }}
+on:
+  schedule:
+    - cron: "5 23 * * *"
+  workflow_dispatch:
+    inputs:
+      channel:
+        type: choice
+        options: [all, tentongues, escapevelocity, worldinnumbers, howitworksdrawn, hiddenpowers, whereitallbegan, islamheritage, aishift, leomia, pets]
+        default: all
+      any_time:
+        description: "Post now even before the end-of-day hour (still only if the channel posted nothing today)"
+        type: boolean
+        default: false
+concurrency:
+  group: stock-post
+  cancel-in-progress: false
+permissions:
+  contents: read
+  actions: read
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - { channel: tentongues, key: TENTONGUES }
+          - { channel: escapevelocity, key: ESCAPEVELOCITY }
+          - { channel: worldinnumbers, key: WORLDINNUMBERS }
+          - { channel: howitworksdrawn, key: HOWITWORKSDRAWN }
+          - { channel: hiddenpowers, key: HIDDENPOWERS }
+          - { channel: whereitallbegan, key: WHEREITALLBEGAN }
+          - { channel: islamheritage, key: ISLAMHERITAGE }
+          - { channel: aishift, key: AISHIFT }
+          - { channel: leomia, key: LEOMIA }
+          - { channel: pets, key: PETS }
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+      YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+      YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+      GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+      META_APP_ID: ${{ secrets.META_APP_ID }}
+      META_APP_SECRET: ${{ secrets.META_APP_SECRET }}
+      IG_APP_ID: ${{ secrets.IG_APP_ID }}
+      JARVIS_WEBHOOK_URL: ${{ secrets.JARVIS_WEBHOOK_URL }}
+      JARVIS_WEBHOOK_SECRET: ${{ secrets.JARVIS_WEBHOOK_SECRET }}
+      GH_TOKEN: ${{ github.token }}
+      STOCKPILE_BACKEND: ${{ vars.STOCKPILE_BACKEND || 'drive' }}
+      LAB_HOLD_MODE: ${{ vars.LAB_HOLD_MODE }}
+      PYTHON_DOTENV_DISABLED: "1"
+      CH: ${{ matrix.channel }}
+      ANY_TIME: ${{ inputs.any_time && '--any-time' || '' }}
+    steps:
+      - if: github.event_name == 'workflow_dispatch' && inputs.channel != 'all' && inputs.channel != matrix.channel
+        run: echo "SKIP=1" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v4
+        if: env.SKIP != '1'
+      - uses: actions/setup-python@v5
+        if: env.SKIP != '1'
+        with: { python-version: "3.12", cache: pip }
+      - name: Anything to post? (enabled, not paused, not hold mode, nothing posted today, usable stock)
+        if: env.SKIP != '1'
+        id: check
+        run: |
+          pip install -q supabase
+          python scripts/lab_stock.py use --channel "$CH" --out stock $ANY_TIME --check
+      - name: Channel tokens
+        if: steps.check.outputs.found == '1'
+        env:
+          YT: ${{ secrets[format('YT_REFRESH_TOKEN_{0}', matrix.key)] }}
+          MT: ${{ secrets[format('META_ACCESS_TOKEN_{0}', matrix.key)] }}
+          PG: ${{ secrets[format('META_PAGE_ID_{0}', matrix.key)] }}
+          IU: ${{ secrets[format('META_IG_USER_ID_{0}', matrix.key)] }}
+          IT: ${{ secrets[format('IG_ACCESS_TOKEN_{0}', matrix.key)] }}
+          KEY: ${{ matrix.key }}
+        run: |
+          if [ -z "$YT" ]; then echo "::error::YT_REFRESH_TOKEN_$KEY is not set"; exit 1; fi
+          { echo "YT_REFRESH_TOKEN_$KEY=$YT"; echo "META_ACCESS_TOKEN_$KEY=$MT"; echo "META_PAGE_ID_$KEY=$PG"
+            echo "META_IG_USER_ID_$KEY=$IU"; echo "IG_ACCESS_TOKEN_$KEY=$IT"; } >> "$GITHUB_ENV"
+      - name: Join the tailnet (home-server media store)
+        if: vars.STOCKPILE_BACKEND == 'homelab' && steps.check.outputs.found == '1'
+        continue-on-error: true
+        uses: tailscale/github-action@v3
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+      - name: Home-server SSH key
+        if: vars.STOCKPILE_BACKEND == 'homelab' && steps.check.outputs.found == '1'
+        env:
+          HOMELAB_SSH_KEY: ${{ secrets.HOMELAB_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh && printf '%s\n' "$HOMELAB_SSH_KEY" > ~/.ssh/homelab_ci && chmod 600 ~/.ssh/homelab_ci
+          echo "HOMELAB_SSH_KEY_FILE=$HOME/.ssh/homelab_ci" >> "$GITHUB_ENV"
+      - name: Packages
+        if: steps.check.outputs.found == '1'
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          pip install -q -r requirements.txt
+      - name: Claim and download (sha256 checked)
+        if: steps.check.outputs.found == '1'
+        id: use
+        run: python scripts/lab_stock.py use --channel "$CH" --out stock $ANY_TIME
+      - name: Post (normal publish step)
+        if: steps.use.outputs.found == '1'
+        run: |
+          mapfile -t ARGS < <(python -c "
+          import json
+          a = json.load(open('stock/publish_args.json'))['args']
+          for i, x in enumerate(a):
+              print('stock/' + x if i and a[i - 1] in ('--video', '--data', '--result') else x)")
+          PYTHONPATH=. python scripts/publish_lab_short.py "${ARGS[@]}"
+      - name: Mark used
+        if: success() && steps.use.outputs.found == '1'
+        run: python scripts/lab_stock.py mark --channel "$CH" --id "${{ steps.use.outputs.id }}" --status used
+      - name: Mark failed (never re-posted automatically; owner resets with lab_stock.py mark --status ready)
+        if: failure() && steps.use.outputs.found == '1'
+        run: python scripts/lab_stock.py mark --channel "$CH" --id "${{ steps.use.outputs.id }}" --status failed --note "publish failed in run ${{ github.run_id }}"
+      - name: Expire old stock and delete used/expired Drive folders
+        if: always() && steps.check.outcome == 'success'
+        continue-on-error: true
+        run: |
+          pip install -q -r requirements.txt
+          python scripts/lab_stock.py expire --channel "$CH" --prune
