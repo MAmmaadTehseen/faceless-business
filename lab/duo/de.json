@@ -1,0 +1,206 @@
+{
+ "id": "de",
+ "lang": "German",
+ "code": "de",
+ "bpm": 96,
+ "beat": "four",
+ "place": "street:de",
+ "seatB": "#A63D2F",
+ "voiceB": {
+  "spec": {
+   "backend": "piper",
+   "voice": "de_DE-thorsten-medium"
+  },
+  "semitones": -2.5,
+  "base": 110
+ },
+ "voiceA_sing": {
+  "spec": {
+   "backend": "piper",
+   "voice": "de_DE-thorsten-medium"
+  },
+  "semitones": 4,
+  "base": 220
+ },
+ "lookB": {
+  "body": "tall",
+  "skin": "fair",
+  "hair": "spiky",
+  "hairColor": "#C99A4B",
+  "outfit": "overalls",
+  "top": "#F2C94C",
+  "bottom": "#3F5D8A",
+  "shoe": "#6B4226"
+ },
+ "words": [
+  {
+   "en": "bear",
+   "native": "Bär",
+   "roman": "Bär",
+   "pic": "bear"
+  },
+  {
+   "en": "cake",
+   "native": "Kuchen",
+   "roman": "Kuchen",
+   "pic": "cake"
+  },
+  {
+   "en": "cow",
+   "native": "Kuh",
+   "roman": "Kuh",
+   "pic": "cow"
+  },
+  {
+   "en": "tree",
+   "native": "Baum",
+   "roman": "Baum",
+   "pic": "tree"
+  },
+  {
+   "en": "apple",
+   "native": "Apfel",
+   "roman": "Apfel",
+   "pic": "apple"
+  }
+ ],
+ "quick": [
+  {
+   "en": "green",
+   "native": "grün",
+   "roman": "grün",
+   "pic": "green"
+  },
+  {
+   "en": "cold",
+   "native": "kalt",
+   "roman": "kalt",
+   "pic": "cold"
+  },
+  {
+   "en": "loud",
+   "native": "laut",
+   "roman": "laut",
+   "pic": "loud"
+  },
+  {
+   "en": "dance",
+   "native": "tanzen",
+   "roman": "tanzen",
+   "pic": "dance"
+  }
+ ],
+ "song": [
+  {
+   "en": "The bear eats cake",
+   "act": "eat",
+   "a": "bear",
+   "b": "cake",
+   "chunks": [
+    {
+     "native": "Der Bär",
+     "roman": "Der Bär",
+     "notes": [
+      0,
+      3
+     ]
+    },
+    {
+     "native": "isst Kuchen",
+     "roman": "isst Kuchen",
+     "notes": [
+      7,
+      5,
+      3
+     ]
+    }
+   ]
+  },
+  {
+   "en": "The cow on the tree",
+   "act": "on",
+   "a": "cow",
+   "b": "tree",
+   "chunks": [
+    {
+     "native": "Die Kuh",
+     "roman": "Die Kuh",
+     "notes": [
+      3,
+      8
+     ]
+    },
+    {
+     "native": "auf dem Baum",
+     "roman": "auf dem Baum",
+     "notes": [
+      8,
+      7,
+      3
+     ]
+    }
+   ]
+  },
+  {
+   "en": "A green apple",
+   "act": "pop",
+   "a": "apple_green",
+   "b": "green",
+   "chunks": [
+    {
+     "native": "Ein grüner",
+     "roman": "Ein grüner",
+     "notes": [
+      7,
+      7,
+      10
+     ]
+    },
+    {
+     "native": "Apfel",
+     "roman": "Apfel",
+     "notes": [
+      5,
+      3
+     ]
+    }
+   ]
+  },
+  {
+   "en": "Everyone dance, loud!",
+   "act": "pop",
+   "a": "loud",
+   "b": "dance",
+   "chunks": [
+    {
+     "native": "Alle tanzen",
+     "roman": "Alle tanzen",
+     "notes": [
+      5,
+      5,
+      5,
+      10
+     ]
+    },
+    {
+     "native": "laut!",
+     "roman": "laut!",
+     "notes": [
+      12
+     ]
+    }
+   ]
+  }
+ ],
+ "title": "Can you learn 9 German words?",
+ "post_title": "Can you learn 9 German words in 30 seconds? 🇩🇪",
+ "word": "duo-german-bear-cake",
+ "description": "Learn 9 everyday German words in 30 seconds, then sing them in one silly sentence: bear = Bär, cake = Kuchen, cow = Kuh, tree = Baum, apple = Apfel, green = grün, cold = kalt, loud = laut, dance = tanzen.",
+ "hashtags": [
+  "#shorts",
+  "#learngerman",
+  "#german",
+  "#languagelearning",
+  "#germanwords"
+ ]
+}

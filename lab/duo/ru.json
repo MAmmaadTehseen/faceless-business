@@ -1,0 +1,209 @@
+{
+ "id": "ru",
+ "lang": "Russian",
+ "code": "ru",
+ "bpm": 96,
+ "beat": "four",
+ "place": "snow",
+ "seatB": "#C0392B",
+ "voiceB": {
+  "spec": {
+   "backend": "piper",
+   "voice": "ru_RU-denis-medium"
+  },
+  "semitones": -2.5,
+  "base": 110
+ },
+ "voiceA_sing": {
+  "spec": {
+   "backend": "piper",
+   "voice": "ru_RU-denis-medium"
+  },
+  "semitones": 4,
+  "base": 220
+ },
+ "lookB": {
+  "body": "broad",
+  "skin": "fair",
+  "hair": "short",
+  "hairColor": "#8A5A2B",
+  "outfit": "jacket",
+  "top": "#C0392B",
+  "bottom": "#2B3350",
+  "shoe": "#2F2A26",
+  "hat": "bonnet"
+ },
+ "words": [
+  {
+   "en": "bear",
+   "native": "медведь",
+   "roman": "medved",
+   "pic": "bear"
+  },
+  {
+   "en": "milk",
+   "native": "молоко",
+   "roman": "moloko",
+   "pic": "milk"
+  },
+  {
+   "en": "honey",
+   "native": "мёд",
+   "roman": "myod",
+   "pic": "honey"
+  },
+  {
+   "en": "snow",
+   "native": "снег",
+   "roman": "sneg",
+   "pic": "snow"
+  },
+  {
+   "en": "fish",
+   "native": "рыба",
+   "roman": "ryba",
+   "pic": "fish"
+  }
+ ],
+ "quick": [
+  {
+   "en": "white",
+   "native": "белый",
+   "roman": "belyy",
+   "pic": "white"
+  },
+  {
+   "en": "cold",
+   "native": "холодно",
+   "roman": "kholodno",
+   "pic": "cold"
+  },
+  {
+   "en": "fast",
+   "native": "быстро",
+   "roman": "bystro",
+   "pic": "fast"
+  },
+  {
+   "en": "dance",
+   "native": "танцуй",
+   "roman": "tantsuy",
+   "pic": "dance"
+  }
+ ],
+ "song": [
+  {
+   "en": "The bear eats honey",
+   "act": "eat",
+   "a": "bear",
+   "b": "honey",
+   "chunks": [
+    {
+     "native": "Медведь",
+     "roman": "medved",
+     "notes": [
+      0,
+      3
+     ]
+    },
+    {
+     "native": "ест мёд",
+     "roman": "yest myod",
+     "notes": [
+      7,
+      5,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "en": "and drinks milk",
+   "act": "eat",
+   "a": "bear",
+   "b": "milk",
+   "chunks": [
+    {
+     "native": "и пьёт",
+     "roman": "i pyot",
+     "notes": [
+      3,
+      8
+     ]
+    },
+    {
+     "native": "молоко",
+     "roman": "moloko",
+     "notes": [
+      8,
+      7,
+      3
+     ]
+    }
+   ]
+  },
+  {
+   "en": "White snow, it's cold!",
+   "act": "pop",
+   "a": "snow",
+   "b": "cold",
+   "chunks": [
+    {
+     "native": "Белый снег",
+     "roman": "belyy sneg",
+     "notes": [
+      7,
+      7,
+      10
+     ]
+    },
+    {
+     "native": "холодно!",
+     "roman": "kholodno!",
+     "notes": [
+      5,
+      3,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "en": "Fast, fast, dance!",
+   "act": "pop",
+   "a": "bear",
+   "b": "dance",
+   "chunks": [
+    {
+     "native": "Быстро, быстро",
+     "roman": "bystro, bystro",
+     "notes": [
+      5,
+      5,
+      5,
+      10
+     ]
+    },
+    {
+     "native": "танцуй!",
+     "roman": "tantsuy!",
+     "notes": [
+      10,
+      12
+     ]
+    }
+   ]
+  }
+ ],
+ "title": "Can you learn 9 Russian words?",
+ "post_title": "Can you learn 9 Russian words in 30 seconds? 🇷🇺",
+ "word": "duo-russian-bear-milk",
+ "description": "Learn 9 everyday Russian words in 30 seconds, then sing them in one silly sentence: bear = medved (медведь), milk = moloko (молоко), honey = myod (мёд), snow = sneg (снег), fish = ryba (рыба), white = belyy (белый), cold = kholodno (холодно), fast = bystro (быстро), dance = tantsuy (танцуй).",
+ "hashtags": [
+  "#shorts",
+  "#learnrussian",
+  "#russian",
+  "#languagelearning",
+  "#russianwords"
+ ]
+}

@@ -3,6 +3,7 @@ name: tt-duo-samples
 on:
   push:
     branches: [claude/tt-duo]
+    paths-ignore: [lab/duo/post.json, .github/workflows/tt-duo-post.yml]
 permissions:
   contents: read
 concurrency:
@@ -15,11 +16,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        id: [hi-sample, es-sample]
+        id: [fr, pt, es, ja, it, ru, zh, hi, ar, de]
     env:
       TTS_BACKEND: kokoro
       PYTHON_DOTENV_DISABLED: "1"
       HF_HOME: ${{ github.workspace }}/.hf
+      PIPER_VOICES_DIR: ${{ github.workspace }}/.piper
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -29,7 +31,7 @@ jobs:
       - name: System packages
         run: |
           for i in 1 2 3; do
-            sudo timeout 300 apt-get update -qq && sudo timeout 600 apt-get install -y -qq --fix-missing ffmpeg espeak-ng libfribidi0 libraqm0 fonts-noto-core fonts-noto-cjk && break
+            sudo timeout 300 apt-get update -qq && sudo timeout 600 apt-get install -y -qq --fix-missing ffmpeg espeak-ng libfribidi0 libraqm0 fonts-noto-core fonts-noto-cjk fonts-noto-extra && break
             sleep 20
           done
           command -v ffmpeg
@@ -37,9 +39,13 @@ jobs:
         run: |
           pip install -q -r requirements.txt
           pip install -q torch --index-url https://download.pytorch.org/whl/cpu
-          pip install -q kokoro soundfile fonttools "setuptools<81" pyworld faster-whisper
+          pip install -q kokoro soundfile fonttools "setuptools<81" pyworld faster-whisper "misaki[zh]" piper-tts fugashi jaconv mojimoji unidic-lite pyopenjtalk-plus
       - uses: actions/cache@v4
-        with: { path: .hf, key: tts-duo-v1 }
+        with:
+          path: |
+            .hf
+            .piper
+          key: tts-duo-v2-piper
       - name: Remotion
         working-directory: motion
         run: |

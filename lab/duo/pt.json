@@ -1,0 +1,216 @@
+{
+ "id": "pt",
+ "lang": "Portuguese",
+ "code": "pt",
+ "bpm": 96,
+ "beat": "latin",
+ "place": "street:pt",
+ "seatB": "#2A6FB0",
+ "voiceB": {
+  "spec": {
+   "backend": "kokoro",
+   "lang": "p",
+   "voice": "pf_dora"
+  },
+  "semitones": 0.5,
+  "base": 220
+ },
+ "voiceA_sing": {
+  "spec": {
+   "backend": "kokoro",
+   "lang": "p",
+   "voice": "pm_alex"
+  },
+  "semitones": 2,
+  "base": 110
+ },
+ "lookB": {
+  "body": "regular",
+  "skin": "brown",
+  "hair": "curly",
+  "hairColor": "#1E1512",
+  "outfit": "tshirt",
+  "top": "#F5D46E",
+  "bottom": "#2A6FB0",
+  "shoe": "#FFFFFF"
+ },
+ "words": [
+  {
+   "en": "cat",
+   "native": "gato",
+   "roman": "gato",
+   "pic": "cat"
+  },
+  {
+   "en": "fish",
+   "native": "peixe",
+   "roman": "peixe",
+   "pic": "fish"
+  },
+  {
+   "en": "watermelon",
+   "native": "melancia",
+   "roman": "melancia",
+   "pic": "watermelon"
+  },
+  {
+   "en": "hat",
+   "native": "chapéu",
+   "roman": "chapéu",
+   "pic": "hat"
+  },
+  {
+   "en": "beach",
+   "native": "praia",
+   "roman": "praia",
+   "pic": "beach"
+  }
+ ],
+ "quick": [
+  {
+   "en": "yellow",
+   "native": "amarelo",
+   "roman": "amarelo",
+   "pic": "yellow"
+  },
+  {
+   "en": "hot",
+   "native": "quente",
+   "roman": "quente",
+   "pic": "hot"
+  },
+  {
+   "en": "fast",
+   "native": "rápido",
+   "roman": "rápido",
+   "pic": "fast"
+  },
+  {
+   "en": "dance",
+   "native": "dança",
+   "roman": "dança",
+   "pic": "dance"
+  }
+ ],
+ "song": [
+  {
+   "en": "The cat eats fish",
+   "act": "eat",
+   "a": "cat",
+   "b": "fish",
+   "chunks": [
+    {
+     "native": "O gato",
+     "roman": "O gato",
+     "notes": [
+      0,
+      0,
+      3
+     ]
+    },
+    {
+     "native": "come peixe",
+     "roman": "come peixe",
+     "notes": [
+      7,
+      5,
+      3,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "en": "on the beach, on the beach",
+   "act": "pop",
+   "a": "cat",
+   "b": "beach",
+   "chunks": [
+    {
+     "native": "na praia",
+     "roman": "na praia",
+     "notes": [
+      3,
+      3,
+      8
+     ]
+    },
+    {
+     "native": "na praia",
+     "roman": "na praia",
+     "notes": [
+      8,
+      7,
+      3
+     ]
+    }
+   ]
+  },
+  {
+   "en": "It's hot, so hot!",
+   "act": "pop",
+   "a": "watermelon",
+   "b": "hot",
+   "chunks": [
+    {
+     "native": "Está quente",
+     "roman": "Está quente",
+     "notes": [
+      7,
+      7,
+      10,
+      7
+     ]
+    },
+    {
+     "native": "muito quente",
+     "roman": "muito quente",
+     "notes": [
+      5,
+      3,
+      3,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "en": "Put on the hat and dance!",
+   "act": "pop",
+   "a": "hat",
+   "b": "dance",
+   "chunks": [
+    {
+     "native": "Põe o chapéu",
+     "roman": "Põe o chapéu",
+     "notes": [
+      5,
+      5,
+      5,
+      10
+     ]
+    },
+    {
+     "native": "e dança!",
+     "roman": "e dança!",
+     "notes": [
+      10,
+      12,
+      12
+     ]
+    }
+   ]
+  }
+ ],
+ "title": "Can you learn 9 Portuguese words?",
+ "post_title": "Can you learn 9 Portuguese words in 30 seconds? 🇧🇷",
+ "word": "duo-portuguese-cat-fish",
+ "description": "Learn 9 everyday Portuguese words in 30 seconds, then sing them in one silly sentence: cat = gato, fish = peixe, watermelon = melancia, hat = chapéu, beach = praia, yellow = amarelo, hot = quente, fast = rápido, dance = dança.",
+ "hashtags": [
+  "#shorts",
+  "#learnportuguese",
+  "#portuguese",
+  "#languagelearning",
+  "#portuguesewords"
+ ]
+}

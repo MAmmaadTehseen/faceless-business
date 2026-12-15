@@ -1,0 +1,180 @@
+{
+ "id": "zh",
+ "lang": "Mandarin",
+ "code": "zh",
+ "bpm": 96,
+ "beat": "four",
+ "place": "blossom:zh",
+ "seatB": "#B3261E",
+ "voiceB": {
+  "spec": {
+   "backend": "kokoro",
+   "lang": "z",
+   "voice": "zf_xiaoxiao"
+  },
+  "semitones": 0.5,
+  "base": 220
+ },
+ "voiceA_sing": {
+  "spec": {
+   "backend": "kokoro",
+   "lang": "z",
+   "voice": "zm_yunxi"
+  },
+  "semitones": 2,
+  "base": 110
+ },
+ "lookB": {
+  "body": "regular",
+  "skin": "light",
+  "hair": "bun",
+  "hairColor": "#1A1210",
+  "outfit": "jacket",
+  "top": "#B3261E",
+  "bottom": "#2F2A26",
+  "shoe": "#2F2A26"
+ },
+ "words": [
+  {
+   "en": "panda",
+   "native": "熊猫",
+   "roman": "xiongmao",
+   "pic": "panda"
+  },
+  {
+   "en": "noodles",
+   "native": "面条",
+   "roman": "miantiao",
+   "pic": "noodles"
+  },
+  {
+   "en": "parrot",
+   "native": "鹦鹉",
+   "roman": "yingwu",
+   "pic": "parrot"
+  },
+  {
+   "en": "pineapple",
+   "native": "菠萝",
+   "roman": "boluo",
+   "pic": "pineapple"
+  },
+  {
+   "en": "turtle",
+   "native": "乌龟",
+   "roman": "wugui",
+   "pic": "turtle"
+  }
+ ],
+ "quick": [
+  {
+   "en": "red",
+   "native": "红",
+   "roman": "hong",
+   "pic": "red"
+  },
+  {
+   "en": "hot",
+   "native": "热",
+   "roman": "re",
+   "pic": "hot"
+  },
+  {
+   "en": "cold",
+   "native": "冷",
+   "roman": "leng",
+   "pic": "cold"
+  },
+  {
+   "en": "dance",
+   "native": "跳舞",
+   "roman": "tiaowu",
+   "pic": "dance"
+  }
+ ],
+ "song": [
+  {
+   "en": "The panda eats noodles",
+   "act": "eat",
+   "a": "panda",
+   "b": "noodles",
+   "chunks": [
+    {
+     "native": "熊猫",
+     "roman": "xiongmao",
+     "notes": null
+    },
+    {
+     "native": "吃面条",
+     "roman": "chi miantiao",
+     "notes": null
+    }
+   ]
+  },
+  {
+   "en": "The turtle eats pineapple",
+   "act": "eat",
+   "a": "turtle",
+   "b": "pineapple",
+   "chunks": [
+    {
+     "native": "乌龟",
+     "roman": "wugui",
+     "notes": null
+    },
+    {
+     "native": "吃菠萝",
+     "roman": "chi boluo",
+     "notes": null
+    }
+   ]
+  },
+  {
+   "en": "The parrot says: so hot!",
+   "act": "pop",
+   "a": "parrot",
+   "b": "hot",
+   "chunks": [
+    {
+     "native": "鹦鹉说",
+     "roman": "yingwu shuo",
+     "notes": null
+    },
+    {
+     "native": "好热!",
+     "roman": "hao re!",
+     "notes": null
+    }
+   ]
+  },
+  {
+   "en": "Everyone dance together!",
+   "act": "pop",
+   "a": "panda",
+   "b": "dance",
+   "chunks": [
+    {
+     "native": "大家一起",
+     "roman": "dajia yiqi",
+     "notes": null
+    },
+    {
+     "native": "跳舞!",
+     "roman": "tiaowu!",
+     "notes": null
+    }
+   ]
+  }
+ ],
+ "title": "Can you learn 9 Mandarin words?",
+ "post_title": "Can you learn 9 Mandarin words in 30 seconds? 🇨🇳",
+ "word": "duo-mandarin-panda-noodles",
+ "description": "Learn 9 everyday Mandarin words in 30 seconds, then chant them in one silly sentence: panda = xiongmao (熊猫), noodles = miantiao (面条), parrot = yingwu (鹦鹉), pineapple = boluo (菠萝), turtle = wugui (乌龟), red = hong (红), hot = re (热), cold = leng (冷), dance = tiaowu (跳舞).",
+ "hashtags": [
+  "#shorts",
+  "#learnmandarin",
+  "#mandarin",
+  "#languagelearning",
+  "#mandarinwords"
+ ]
+}

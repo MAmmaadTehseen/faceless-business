@@ -1,0 +1,214 @@
+{
+ "id": "fr",
+ "lang": "French",
+ "code": "fr",
+ "bpm": 96,
+ "beat": "latin",
+ "place": "street:fr",
+ "seatB": "#2F4E8C",
+ "voiceB": {
+  "spec": {
+   "backend": "kokoro",
+   "lang": "f",
+   "voice": "ff_siwis"
+  },
+  "semitones": 0.5,
+  "base": 220
+ },
+ "voiceA_sing": {
+  "spec": {
+   "backend": "kokoro",
+   "lang": "f",
+   "voice": "ff_siwis"
+  },
+  "semitones": -3,
+  "base": 130
+ },
+ "lookB": {
+  "body": "slim",
+  "skin": "light",
+  "hair": "bob",
+  "hairColor": "#2A1B14",
+  "outfit": "dress",
+  "top": "#2F4E8C",
+  "bottom": "#1E2F55",
+  "shoe": "#C2453A"
+ },
+ "words": [
+  {
+   "en": "cat",
+   "native": "chat",
+   "roman": "chat",
+   "pic": "cat"
+  },
+  {
+   "en": "bread",
+   "native": "pain",
+   "roman": "pain",
+   "pic": "bread"
+  },
+  {
+   "en": "rabbit",
+   "native": "lapin",
+   "roman": "lapin",
+   "pic": "rabbit"
+  },
+  {
+   "en": "hat",
+   "native": "chapeau",
+   "roman": "chapeau",
+   "pic": "hat"
+  },
+  {
+   "en": "bike",
+   "native": "vélo",
+   "roman": "vélo",
+   "pic": "bike"
+  }
+ ],
+ "quick": [
+  {
+   "en": "red",
+   "native": "rouge",
+   "roman": "rouge",
+   "pic": "red"
+  },
+  {
+   "en": "hot",
+   "native": "chaud",
+   "roman": "chaud",
+   "pic": "hot"
+  },
+  {
+   "en": "cold",
+   "native": "froid",
+   "roman": "froid",
+   "pic": "cold"
+  },
+  {
+   "en": "dance",
+   "native": "danse",
+   "roman": "danse",
+   "pic": "dance"
+  }
+ ],
+ "song": [
+  {
+   "en": "The cat eats bread",
+   "act": "eat",
+   "a": "cat",
+   "b": "bread",
+   "chunks": [
+    {
+     "native": "Le chat",
+     "roman": "Le chat",
+     "notes": [
+      0,
+      3
+     ]
+    },
+    {
+     "native": "mange du pain",
+     "roman": "mange du pain",
+     "notes": [
+      7,
+      5,
+      3,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "en": "The rabbit has a hat",
+   "act": "on",
+   "a": "hat",
+   "b": "rabbit",
+   "chunks": [
+    {
+     "native": "Le lapin",
+     "roman": "Le lapin",
+     "notes": [
+      3,
+      3,
+      8
+     ]
+    },
+    {
+     "native": "a un chapeau",
+     "roman": "a un chapeau",
+     "notes": [
+      8,
+      7,
+      5,
+      3,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "en": "a red hat, red, red!",
+   "act": "pop",
+   "a": "hat",
+   "b": "red",
+   "chunks": [
+    {
+     "native": "un chapeau rouge",
+     "roman": "un chapeau rouge",
+     "notes": [
+      7,
+      7,
+      10,
+      7
+     ]
+    },
+    {
+     "native": "rouge, rouge",
+     "roman": "rouge, rouge",
+     "notes": [
+      5,
+      3
+     ]
+    }
+   ]
+  },
+  {
+   "en": "Take your bike and dance!",
+   "act": "pop",
+   "a": "bike",
+   "b": "dance",
+   "chunks": [
+    {
+     "native": "Prends ton vélo",
+     "roman": "Prends ton vélo",
+     "notes": [
+      5,
+      5,
+      5,
+      10
+     ]
+    },
+    {
+     "native": "et danse!",
+     "roman": "et danse!",
+     "notes": [
+      10,
+      12
+     ]
+    }
+   ]
+  }
+ ],
+ "title": "Can you learn 9 French words?",
+ "post_title": "Can you learn 9 French words in 30 seconds? 🇫🇷",
+ "word": "duo-french-cat-bread",
+ "description": "Learn 9 everyday French words in 30 seconds, then sing them in one silly sentence: cat = chat, bread = pain, rabbit = lapin, hat = chapeau, bike = vélo, red = rouge, hot = chaud, cold = froid, dance = danse.",
+ "hashtags": [
+  "#shorts",
+  "#learnfrench",
+  "#french",
+  "#languagelearning",
+  "#frenchwords"
+ ]
+}

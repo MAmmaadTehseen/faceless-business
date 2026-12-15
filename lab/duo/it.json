@@ -1,0 +1,220 @@
+{
+ "id": "it",
+ "lang": "Italian",
+ "code": "it",
+ "bpm": 96,
+ "beat": "latin",
+ "place": "street:it",
+ "seatB": "#2E7D4F",
+ "voiceB": {
+  "spec": {
+   "backend": "kokoro",
+   "lang": "i",
+   "voice": "im_nicola"
+  },
+  "semitones": -2.5,
+  "base": 110
+ },
+ "voiceA_sing": {
+  "spec": {
+   "backend": "kokoro",
+   "lang": "i",
+   "voice": "im_nicola"
+  },
+  "semitones": 4,
+  "base": 220
+ },
+ "lookB": {
+  "body": "broad",
+  "skin": "medium",
+  "hair": "short",
+  "hairColor": "#1E1512",
+  "outfit": "shirt_tie",
+  "top": "#F6F1E6",
+  "bottom": "#2E7D4F",
+  "shoe": "#5A3A22",
+  "tie": "#C2453A"
+ },
+ "words": [
+  {
+   "en": "ice cream",
+   "native": "gelato",
+   "roman": "gelato",
+   "pic": "icecream"
+  },
+  {
+   "en": "fish",
+   "native": "pesce",
+   "roman": "pesce",
+   "pic": "fish"
+  },
+  {
+   "en": "sun",
+   "native": "sole",
+   "roman": "sole",
+   "pic": "sun"
+  },
+  {
+   "en": "coffee",
+   "native": "caffè",
+   "roman": "caffè",
+   "pic": "coffee"
+  },
+  {
+   "en": "umbrella",
+   "native": "ombrello",
+   "roman": "ombrello",
+   "pic": "umbrella"
+  }
+ ],
+ "quick": [
+  {
+   "en": "yellow",
+   "native": "giallo",
+   "roman": "giallo",
+   "pic": "yellow"
+  },
+  {
+   "en": "cold",
+   "native": "freddo",
+   "roman": "freddo",
+   "pic": "cold"
+  },
+  {
+   "en": "fast",
+   "native": "veloce",
+   "roman": "veloce",
+   "pic": "fast"
+  },
+  {
+   "en": "dance",
+   "native": "balla",
+   "roman": "balla",
+   "pic": "dance"
+  }
+ ],
+ "song": [
+  {
+   "en": "The fish eats ice cream",
+   "act": "eat",
+   "a": "fish",
+   "b": "icecream",
+   "chunks": [
+    {
+     "native": "Il pesce",
+     "roman": "Il pesce",
+     "notes": [
+      0,
+      0,
+      3
+     ]
+    },
+    {
+     "native": "mangia il gelato",
+     "roman": "mangia il gelato",
+     "notes": [
+      7,
+      7,
+      5,
+      3,
+      3,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "en": "under the sun, under the sun",
+   "act": "on",
+   "a": "sun",
+   "b": "fish",
+   "chunks": [
+    {
+     "native": "sotto il sole",
+     "roman": "sotto il sole",
+     "notes": [
+      3,
+      3,
+      8,
+      8
+     ]
+    },
+    {
+     "native": "sotto il sole",
+     "roman": "sotto il sole",
+     "notes": [
+      8,
+      7,
+      3,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "en": "with a yellow umbrella",
+   "act": "pop",
+   "a": "fish",
+   "b": "umbrella",
+   "chunks": [
+    {
+     "native": "con un ombrello",
+     "roman": "con un ombrello",
+     "notes": [
+      7,
+      7,
+      10,
+      7,
+      5
+     ]
+    },
+    {
+     "native": "giallo",
+     "roman": "giallo",
+     "notes": [
+      3,
+      3
+     ]
+    }
+   ]
+  },
+  {
+   "en": "Drink the coffee and dance!",
+   "act": "pop",
+   "a": "coffee",
+   "b": "dance",
+   "chunks": [
+    {
+     "native": "Bevi il caffè",
+     "roman": "Bevi il caffè",
+     "notes": [
+      5,
+      5,
+      5,
+      10
+     ]
+    },
+    {
+     "native": "e balla!",
+     "roman": "e balla!",
+     "notes": [
+      10,
+      12,
+      12
+     ]
+    }
+   ]
+  }
+ ],
+ "title": "Can you learn 9 Italian words?",
+ "post_title": "Can you learn 9 Italian words in 30 seconds? 🇮🇹",
+ "word": "duo-italian-icecream-fish",
+ "description": "Learn 9 everyday Italian words in 30 seconds, then sing them in one silly sentence: ice cream = gelato, fish = pesce, sun = sole, coffee = caffè, umbrella = ombrello, yellow = giallo, cold = freddo, fast = veloce, dance = balla.",
+ "hashtags": [
+  "#shorts",
+  "#learnitalian",
+  "#italian",
+  "#languagelearning",
+  "#italianwords"
+ ]
+}

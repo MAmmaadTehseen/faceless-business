@@ -39,7 +39,7 @@ def plan(d: dict) -> list[dict]:
         ev.append({"b": b, "n": n, "who": "A", "kind": "ask", "text": text, "small": small, "big": w["en"].upper() + "?", "pic": w["pic"], "view": "A"})
 
     def a(b, n, w, rep=False):
-        ev.append({"b": b, "n": n, "who": "B", "kind": "repeat" if rep else "answer", "text": w["native"], "small": f"{w['en']} =",
+        ev.append({"b": b, "n": n, "who": "B", "kind": "repeat" if rep else "answer", "text": w.get("tts", w["native"]), "small": f"{w['en']} =",
                    "big": w["roman"].upper() + "!", "native": w["native"] if w["native"].lower() != w["roman"].lower() else "", "pic": w["pic"], "view": "B"})
 
     for i, w in enumerate(d["words"]):
@@ -55,12 +55,14 @@ def plan(d: dict) -> list[dict]:
     for i, w in enumerate(d["quick"]):
         q(22 + 2 * i, 0.75, w, "Quick!", f"{w['en'].capitalize()}?")
         a(22.75 + 2 * i, 1.25, w)     # comes in a little early, so the word has room to be said clearly
-    ev.append({"b": 30, "n": 2, "who": "A", "kind": "say", "text": "Now sing it!", "small": "Now...", "big": "SING IT!", "pic": "", "view": "A"})
+    chant = any(c.get("notes") is None for ln in d["song"] for c in ln["chunks"])   # tonal languages chant, never sing
+    ev.append({"b": 30, "n": 2, "who": "A", "kind": "say", "text": "Now chant it!" if chant else "Now sing it!", "small": "Now...",
+               "big": "CHANT IT!" if chant else "SING IT!", "pic": "", "view": "A"})
     for i, ln in enumerate(d["song"]):
         for j, c in enumerate(ln["chunks"]):
             for who in (("B",) if j == 0 else ("B", "A")):   # B leads, both sing the second half
-                ev.append({"b": SONG0 + 4 * i + 2 * j, "n": 2, "who": who, "kind": "sing", "text": c["native"], "small": ln["en"],
-                           "big": c["roman"].upper(), "native": "", "pic": "", "view": "both", "notes": c["notes"], "line": i})
+                ev.append({"b": SONG0 + 4 * i + 2 * j, "n": 2, "who": who, "kind": "sing", "text": c.get("tts", c["native"]), "small": ln["en"],
+                           "big": c["roman"].upper(), "native": "", "pic": "", "view": "both", "notes": c.get("notes"), "line": i})
     return ev
 
 
@@ -142,7 +144,9 @@ def build_audio(d: dict, out: Path) -> dict:
         v = (d["voiceA_sing"] if who == "A" else d["voiceB"]) if e["kind"] == "sing" else (VOICE_A if who == "A" else d["voiceB"])
         raw = shift(CB.synth(e["text"], v["spec"], cache), v["semitones"], cache)
         clip, factor = CB.trim(raw), 1.0
-        if e["kind"] == "sing":
+        if e["kind"] == "sing" and e["notes"] is None:      # chanted in the speaking voice: tones stay as spoken
+            clip, factor = fit_slot(clip, raw, slot, cache)
+        elif e["kind"] == "sing":
             clip = sing(clip, e["notes"], v["base"], slot)
             if len(clip) / SR > slot:
                 factor = len(clip) / SR / slot
@@ -201,12 +205,15 @@ def beat(d: dict, T: float) -> np.ndarray:
     clap, hat = noise(0.16, 26), noise(0.05, 80)
     dhol = [(0, "L"), (2 / 3, "s"), (1, "s"), (5 / 3, "L"), (2, "L"), (8 / 3, "s"), (3, "s"), (11 / 3, "s")]   # swung bhangra feel
     latin = [(0, "L"), (0.75, "s"), (1, "c"), (1.5, "s"), (1.75, "L"), (2, "L"), (2.75, "s"), (3, "c"), (3.5, "L")]
+    four = [(0, "L"), (1, "c"), (2, "L"), (2.5, "s"), (3, "c"), (3.5, "s")]          # pop four-on-the-floor
+    maqsum = [(0, "L"), (1, "s"), (1.5, "s"), (2, "L"), (3, "s"), (3.5, "s")]    # Arabic maqsum feel
+    pattern = {"dhol": dhol, "four": four, "maqsum": maqsum}.get(d["beat"], latin)
     roots = [110.0, 87.31, 130.81, 98.0]   # Am F C G, the same chords the melody notes were written for
     chords = {110.0: [220, 261.63, 329.63], 87.31: [174.61, 220, 261.63], 130.81: [261.63, 329.63, 392.0], 98.0: [196.0, 246.94, 293.66]}
     for bar in range(BEATS // 4):
         t0, r = OFFSET + bar * 4 * bl, roots[bar % 4]
         song, full = bar >= SONG0 // 4, bar >= 1
-        for pos, k in (dhol if d["beat"] == "dhol" else latin):
+        for pos, k in pattern:
             t = t0 + pos * bl
             if bar == 7 and pos >= 2:
                 continue                                   # the beat drops out before the song lands
@@ -279,7 +286,7 @@ def heard(d, out: Path) -> dict:
     jobs = [(e["text"], e["t"], e["t"] + e["dur"]) for e in st if e["kind"] == "answer"]
     for i, ln in enumerate(d["song"]):
         t0 = OFFSET + (SONG0 + 4 * i) * 60 / d["bpm"]
-        jobs.append((" ".join(c["native"] for c in ln["chunks"]), t0, t0 + 4 * 60 / d["bpm"]))
+        jobs.append((" ".join(c.get("tts", c["native"]) for c in ln["chunks"]), t0, t0 + 4 * 60 / d["bpm"]))
     for want, a, b in jobs:
         pad = np.zeros(int(0.4 * SR), np.float32)
         y = np.concatenate([pad, x[max(0, int((a - 0.05) * SR)): int((b + 0.05) * SR)], pad])

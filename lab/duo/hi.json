@@ -1,0 +1,213 @@
+{
+ "id": "hi",
+ "lang": "Hindi",
+ "code": "hi",
+ "bpm": 96,
+ "beat": "dhol",
+ "title": "Can you learn 9 Hindi words?",
+ "voiceB": {
+  "spec": {
+   "backend": "kokoro",
+   "lang": "h",
+   "voice": "hf_alpha"
+  },
+  "semitones": 0.5,
+  "base": 220
+ },
+ "voiceA_sing": {
+  "spec": {
+   "backend": "kokoro",
+   "lang": "h",
+   "voice": "hm_omega"
+  },
+  "semitones": 2,
+  "base": 110
+ },
+ "place": "courtyard",
+ "seatB": "#C2453A",
+ "lookB": {
+  "body": "regular",
+  "skin": "tan",
+  "hair": "long",
+  "hairColor": "#1E1512",
+  "outfit": "gown",
+  "top": "#D6247A",
+  "bottom": "#8E1652",
+  "shoe": "#E0A02B"
+ },
+ "words": [
+  {
+   "en": "monkey",
+   "native": "बंदर",
+   "roman": "bandar",
+   "pic": "monkey"
+  },
+  {
+   "en": "banana",
+   "native": "केला",
+   "roman": "kela",
+   "pic": "banana"
+  },
+  {
+   "en": "elephant",
+   "native": "हाथी",
+   "roman": "haathi",
+   "pic": "elephant"
+  },
+  {
+   "en": "tea",
+   "native": "चाय",
+   "roman": "chai",
+   "pic": "tea"
+  },
+  {
+   "en": "drum",
+   "native": "ढोल",
+   "roman": "dhol",
+   "pic": "drum"
+  }
+ ],
+ "quick": [
+  {
+   "en": "hot",
+   "native": "गरम",
+   "roman": "garam",
+   "pic": "hot"
+  },
+  {
+   "en": "cold",
+   "native": "ठंडा",
+   "roman": "thanda",
+   "pic": "cold"
+  },
+  {
+   "en": "fast",
+   "native": "तेज़",
+   "roman": "tez",
+   "pic": "fast"
+  },
+  {
+   "en": "dance",
+   "native": "नाचो",
+   "roman": "naacho",
+   "pic": "dance"
+  }
+ ],
+ "song": [
+  {
+   "en": "The monkey ate a banana",
+   "act": "eat",
+   "a": "monkey",
+   "b": "banana",
+   "chunks": [
+    {
+     "native": "बंदर ने",
+     "roman": "bandar ne",
+     "notes": [
+      0,
+      0,
+      3
+     ]
+    },
+    {
+     "native": "केला खाया",
+     "roman": "kela khaaya",
+     "notes": [
+      7,
+      5,
+      3,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "en": "The elephant drank tea",
+   "act": "eat",
+   "a": "elephant",
+   "b": "tea",
+   "chunks": [
+    {
+     "native": "हाथी ने",
+     "roman": "haathi ne",
+     "notes": [
+      3,
+      3,
+      0
+     ]
+    },
+    {
+     "native": "चाय पी",
+     "roman": "chai pee",
+     "notes": [
+      8,
+      3
+     ]
+    }
+   ]
+  },
+  {
+   "en": "The tea is hot, very hot!",
+   "act": "pop",
+   "a": "tea",
+   "b": "hot",
+   "chunks": [
+    {
+     "native": "चाय गरम",
+     "roman": "chai garam",
+     "notes": [
+      7,
+      7,
+      10
+     ]
+    },
+    {
+     "native": "बहुत गरम",
+     "roman": "bahut garam",
+     "notes": [
+      7,
+      5,
+      3,
+      3
+     ]
+    }
+   ]
+  },
+  {
+   "en": "Play the drum and dance!",
+   "act": "pop",
+   "a": "drum",
+   "b": "dance",
+   "chunks": [
+    {
+     "native": "ढोल बजाओ",
+     "roman": "dhol bajaao",
+     "notes": [
+      5,
+      5,
+      5,
+      10
+     ]
+    },
+    {
+     "native": "नाचो",
+     "roman": "naacho",
+     "notes": [
+      10,
+      12
+     ]
+    }
+   ]
+  }
+ ],
+ "post_title": "Can you learn 9 Hindi words in 30 seconds? 🇮🇳",
+ "word": "duo-hindi-monkey-banana",
+ "description": "Learn 9 everyday Hindi words in 30 seconds, then sing them in one silly sentence: monkey = bandar (बंदर), banana = kela (केला), elephant = haathi (हाथी), tea = chai (चाय), drum = dhol (ढोल), hot = garam (गरम), cold = thanda (ठंडा), fast = tez (तेज़), dance = naacho (नाचो).",
+ "hashtags": [
+  "#shorts",
+  "#learnhindi",
+  "#hindi",
+  "#languagelearning",
+  "#hindiwords"
+ ]
+}

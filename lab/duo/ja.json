@@ -1,0 +1,235 @@
+{
+ "id": "ja",
+ "lang": "Japanese",
+ "code": "ja",
+ "bpm": 96,
+ "beat": "four",
+ "place": "blossom:ja",
+ "seatB": "#3D5A80",
+ "voiceB": {
+  "spec": {
+   "backend": "kokoro",
+   "lang": "j",
+   "voice": "jf_alpha"
+  },
+  "semitones": 0.5,
+  "base": 220
+ },
+ "voiceA_sing": {
+  "spec": {
+   "backend": "kokoro",
+   "lang": "j",
+   "voice": "jm_kumo"
+  },
+  "semitones": 2,
+  "base": 110
+ },
+ "lookB": {
+  "body": "slim",
+  "skin": "light",
+  "hair": "ponytail",
+  "hairColor": "#1A1210",
+  "outfit": "hoodie",
+  "top": "#FF8FB0",
+  "bottom": "#3D5A80",
+  "shoe": "#FFFFFF"
+ },
+ "words": [
+  {
+   "en": "cat",
+   "native": "猫",
+   "roman": "neko",
+   "pic": "cat",
+   "tts": "ねこ"
+  },
+  {
+   "en": "apple",
+   "native": "りんご",
+   "roman": "ringo",
+   "pic": "apple"
+  },
+  {
+   "en": "car",
+   "native": "車",
+   "roman": "kuruma",
+   "pic": "car",
+   "tts": "くるま"
+  },
+  {
+   "en": "fish",
+   "native": "魚",
+   "roman": "sakana",
+   "pic": "fish",
+   "tts": "さかな"
+  },
+  {
+   "en": "panda",
+   "native": "パンダ",
+   "roman": "panda",
+   "pic": "panda"
+  }
+ ],
+ "quick": [
+  {
+   "en": "red",
+   "native": "赤い",
+   "roman": "akai",
+   "pic": "red",
+   "tts": "あかい"
+  },
+  {
+   "en": "hot",
+   "native": "あつい",
+   "roman": "atsui",
+   "pic": "hot"
+  },
+  {
+   "en": "fast",
+   "native": "速い",
+   "roman": "hayai",
+   "pic": "fast",
+   "tts": "はやい"
+  },
+  {
+   "en": "dance",
+   "native": "踊る",
+   "roman": "odoru",
+   "pic": "dance",
+   "tts": "おどる"
+  }
+ ],
+ "song": [
+  {
+   "en": "The cat ate an apple",
+   "act": "eat",
+   "a": "cat",
+   "b": "apple",
+   "chunks": [
+    {
+     "native": "猫が",
+     "roman": "neko ga",
+     "notes": [
+      0,
+      0,
+      3
+     ],
+     "tts": "ねこが"
+    },
+    {
+     "native": "りんごを食べた",
+     "roman": "ringo o tabeta",
+     "notes": [
+      7,
+      5,
+      5,
+      3,
+      3,
+      0
+     ],
+     "tts": "りんごをたべた"
+    }
+   ]
+  },
+  {
+   "en": "The panda got in the car",
+   "act": "on",
+   "a": "panda",
+   "b": "car",
+   "chunks": [
+    {
+     "native": "パンダが",
+     "roman": "panda ga",
+     "notes": [
+      3,
+      3,
+      8,
+      8
+     ]
+    },
+    {
+     "native": "車に乗った",
+     "roman": "kuruma ni notta",
+     "notes": [
+      8,
+      7,
+      5,
+      3,
+      0
+     ],
+     "tts": "くるまにのった"
+    }
+   ]
+  },
+  {
+   "en": "A red car, so fast!",
+   "act": "pop",
+   "a": "car",
+   "b": "red",
+   "chunks": [
+    {
+     "native": "赤い車",
+     "roman": "akai kuruma",
+     "notes": [
+      7,
+      7,
+      10,
+      7,
+      5,
+      5
+     ],
+     "tts": "あかいくるま"
+    },
+    {
+     "native": "速い!",
+     "roman": "hayai!",
+     "notes": [
+      3,
+      3,
+      0
+     ],
+     "tts": "はやい!"
+    }
+   ]
+  },
+  {
+   "en": "Fish too, let's dance!",
+   "act": "pop",
+   "a": "fish",
+   "b": "dance",
+   "chunks": [
+    {
+     "native": "魚も",
+     "roman": "sakana mo",
+     "notes": [
+      5,
+      5,
+      5,
+      10
+     ],
+     "tts": "さかなも"
+    },
+    {
+     "native": "踊ろう!",
+     "roman": "odorou!",
+     "notes": [
+      10,
+      12,
+      12
+     ],
+     "tts": "おどろう!"
+    }
+   ]
+  }
+ ],
+ "title": "Can you learn 9 Japanese words?",
+ "post_title": "Can you learn 9 Japanese words in 30 seconds? 🇯🇵",
+ "word": "duo-japanese-cat-apple",
+ "description": "Learn 9 everyday Japanese words in 30 seconds, then sing them in one silly sentence: cat = neko (猫), apple = ringo (りんご), car = kuruma (車), fish = sakana (魚), panda = panda (パンダ), red = akai (赤い), hot = atsui (あつい), fast = hayai (速い), dance = odoru (踊る).",
+ "hashtags": [
+  "#shorts",
+  "#learnjapanese",
+  "#japanese",
+  "#languagelearning",
+  "#japanesewords"
+ ]
+}

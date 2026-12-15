@@ -107,9 +107,124 @@ const Terrace: React.FC<{ t: number }> = ({ t }) => (
   </g>
 );
 
+
+// ---------------------------------------------------------------- round 2 places (2026-12-15): one per language
+type Pal = { sky: string; far: string; walls: string[]; roofs: string; door: string; floor: string; line: string; rug: [string, string]; pot: string; awning?: string };
+const STREET: Record<string, Pal> = {
+  fr: { sky: "#9FD3F2", far: "#BFD9EA", walls: ["#F3E6CF", "#E9D7B9", "#F6EEDF"], roofs: "#5D6B86", door: "#2F4E8C", floor: "#B9B2A6", line: "#9C958A", rug: ["#2F4E8C", "#F3E6CF"], pot: "#C2453A", awning: "#C2453A" },
+  it: { sky: "#8FD0F0", far: "#E9C89A", walls: ["#E7A55B", "#D9824A", "#F0C77A"], roofs: "#B5532F", door: "#2E7D4F", floor: "#D9B98C", line: "#BF9C6E", rug: ["#2E7D4F", "#F6EEDF"], pot: "#B5532F", awning: "#2E7D4F" },
+  de: { sky: "#A9D8F5", far: "#9CC79B", walls: ["#F7F1E3", "#F2E8D2", "#F7F1E3"], roofs: "#A63D2F", door: "#6B4226", floor: "#A9A39A", line: "#8C867E", rug: ["#A63D2F", "#F2C94C"], pot: "#6B4226" },
+  pt: { sky: "#86CDF2", far: "#F5D46E", walls: ["#F5D46E", "#F6F1E6", "#E9A1B0"], roofs: "#C9603A", door: "#2A6FB0", floor: "#EDE6D6", line: "#2A6FB0", rug: ["#2A6FB0", "#FFFFFF"], pot: "#2A6FB0", awning: "#2A6FB0" },
+};
+
+const Street: React.FC<{ t: number; v: string }> = ({ t, v }) => {
+  const P = STREET[v] ?? STREET.fr;
+  return (
+    <g>
+      <rect x={X} y={-200} width={WD} height={1700} fill={P.sky} />
+      {[0, 1].map((i) => <g key={i} transform={`translate(${((i * 800 + t * 12) % 1800) - 300} ${520 + i * 140})`} fill="#FFFFFF" opacity={0.85}><ellipse rx={120} ry={34} /><circle cx={-34} cy={-24} r={44} /><circle cx={30} cy={-34} r={54} /></g>)}
+      {[0, 1, 2, 3, 4].map((i) => (
+        <g key={i}>
+          <rect x={X + i * 340} y={700 + (i % 2) * 70} width={320} height={800} fill={P.walls[i % 3]} />
+          {v === "de" ? <path d={`M${X + i * 340} ${700 + (i % 2) * 70} L${X + i * 340 + 160} ${540 + (i % 2) * 70} L${X + i * 340 + 320} ${700 + (i % 2) * 70} Z`} fill={P.roofs} />
+            : <rect x={X + i * 340 - 10} y={676 + (i % 2) * 70} width={340} height={34} fill={P.roofs} />}
+          {v === "de" ? [0, 1, 2].map((k) => <rect key={k} x={X + i * 340 + 20 + k * 100} y={760 + (i % 2) * 70} width={12} height={500} fill="#6B4226" />) : null}
+          {[0, 1].map((r) => [0, 1].map((c) => (
+            <g key={`${r}${c}`} transform={`translate(${X + i * 340 + 60 + c * 140} ${800 + (i % 2) * 70 + r * 230})`}>
+              <rect width={90} height={140} rx={v === "pt" ? 6 : 44} fill="#2B3A55" stroke="#FFFFFF" strokeWidth={8} />
+              {v === "fr" ? <rect x={-10} y={120} width={110} height={30} fill="none" stroke="#1B1B1B" strokeWidth={6} /> : null}
+              {v === "it" || v === "de" ? [0, 1, 2, 3].map((k) => <circle key={k} cx={8 + k * 25} cy={150} r={16} fill={k % 2 ? "#E83E8C" : "#FF6FA8"} />) : null}
+            </g>)))}
+          {v === "pt" ? Array.from({ length: 8 }, (_, k) => <rect key={k} x={X + i * 340 + (k % 4) * 80} y={1300 + Math.floor(k / 4) * 80} width={74} height={74} fill="#FFFFFF" stroke={P.door} strokeWidth={10} />) : null}
+        </g>
+      ))}
+      {P.awning ? [0, 1, 2, 3, 4, 5, 6, 7].map((k) => <path key={k} d={`M${120 + k * 90} 1180 h90 l-10 70 h-70 Z`} fill={k % 2 ? P.awning : "#FFFFFF"} />) : null}
+      <rect x={X} y={1330} width={WD} height={150} fill={mix(P.walls[0], "#000000", 0.1)} />
+      <rect x={X} y={FLOOR} width={WD} height={700} fill={P.floor} />
+      {Array.from({ length: 9 }, (_, i) => <path key={i} d={`M${X + i * 200} ${FLOOR} L${X - 260 + i * 270} 2100`} stroke={P.line} strokeWidth={6} />)}
+      {[1540, 1640, 1780].map((y) => <rect key={y} x={X} y={y} width={WD} height={6} fill={P.line} />)}
+      <ellipse cx={600} cy={1665} rx={540} ry={100} fill={P.rug[0]} /><ellipse cx={600} cy={1665} rx={460} ry={78} fill={P.rug[1]} /><ellipse cx={600} cy={1665} rx={400} ry={64} fill={P.rug[0]} />
+      <Plant x={120} y={1540} s={1.1} t={t} pot={P.pot} />
+    </g>
+  );
+};
+
+const Blossom: React.FC<{ t: number; v: string }> = ({ t, v }) => {
+  const zh = v === "zh";
+  return (
+    <g>
+      <rect x={X} y={-200} width={WD} height={1700} fill={zh ? "#FFD9A8" : "#FDE3EC"} />
+      <circle cx={960} cy={720} r={140} fill={zh ? "#FF9F5A" : "#FF8FA8"} opacity={0.85} />
+      <path d={`M${X} 1180 L 60 860 L 360 1180 L 640 760 L 1000 1180 L 1340 900 V1500 H${X} Z`} fill={zh ? "#C9A27A" : "#B8C7E0"} opacity={0.7} />
+      {/* a low wall with a round moon gate */}
+      <rect x={X} y={1060} width={WD} height={420} fill={zh ? "#B3261E" : "#F6F1E7"} />
+      <rect x={X} y={1030} width={WD} height={40} fill={zh ? "#2F2A26" : "#4A4F5C"} />
+      <circle cx={520} cy={1300} r={190} fill={zh ? "#FFD9A8" : "#FDE3EC"} />
+      <circle cx={520} cy={1300} r={190} fill="none" stroke={zh ? "#2F2A26" : "#4A4F5C"} strokeWidth={16} />
+      {/* blossom branches (pink) or lanterns (red) */}
+      <path d="M -260 120 Q 200 260 560 180 Q 820 120 1340 260" stroke="#5B3A2A" strokeWidth={26} fill="none" />
+      {zh
+        ? [0, 1, 2, 3, 4].map((i) => (
+          <g key={i} transform={`translate(${-80 + i * 300} ${250 + 60 * Math.sin(i)}) rotate(${4 * Math.sin(t * 1.6 + i)})`}>
+            <line x1={0} y1={-60} x2={0} y2={0} stroke="#2F2A26" strokeWidth={6} /><ellipse cx={0} cy={70} rx={70} ry={80} fill="#E0301E" /><rect x={-40} y={-6} width={80} height={14} rx={5} fill="#F2C94C" /><rect x={-40} y={134} width={80} height={14} rx={5} fill="#F2C94C" />
+            <line x1={0} y1={148} x2={0} y2={200} stroke="#F2C94C" strokeWidth={6} />
+          </g>))
+        : Array.from({ length: 40 }, (_, i) => <circle key={i} cx={-240 + rand("bx", i) * 1560} cy={140 + Math.sin(i) * 60 + rand("by", i) * 160} r={22 + 14 * rand("br", i)} fill={i % 3 ? "#FFB7CB" : "#FF8FB0"} />)}
+      {!zh ? Array.from({ length: 14 }, (_, i) => { const y = ((rand("py", i) * 1400 + t * 60) % 1400) + 200; return <ellipse key={i} cx={-200 + rand("px", i) * 1500 + 40 * Math.sin(t + i)} cy={y} rx={10} ry={7} fill="#FFB7CB" transform={`rotate(${(t * 90 + i * 30) % 360} ${-200 + rand("px", i) * 1500} ${y})`} />; }) : null}
+      <rect x={X} y={FLOOR} width={WD} height={700} fill={zh ? "#C9B48E" : "#D9CBB0"} />
+      {Array.from({ length: 9 }, (_, i) => <path key={i} d={`M${X + i * 200} ${FLOOR} L${X - 260 + i * 270} 2100`} stroke={zh ? "#AE9870" : "#BFAF92"} strokeWidth={6} />)}
+      <ellipse cx={600} cy={1665} rx={540} ry={100} fill={zh ? "#B3261E" : "#3D5A80"} /><ellipse cx={600} cy={1665} rx={460} ry={78} fill="#F2C94C" /><ellipse cx={600} cy={1665} rx={400} ry={64} fill={zh ? "#B3261E" : "#3D5A80"} />
+      <Plant x={120} y={1540} s={1.1} t={t} pot={zh ? "#2F2A26" : "#3D5A80"} />
+    </g>
+  );
+};
+
+const Snow: React.FC<{ t: number }> = ({ t }) => (
+  <g>
+    <rect x={X} y={-200} width={WD} height={1700} fill="#B9D7EE" />
+    <path d={`M${X} 1150 Q 200 980 600 1100 Q 1000 1000 1340 1120 V1500 H${X} Z`} fill="#FFFFFF" />
+    {[[-120, 1.1], [1120, 0.9]].map(([x, s], i) => (
+      <g key={i} transform={`translate(${x} 1160) scale(${s})`}><rect x={-14} y={-40} width={28} height={60} fill="#5B3A2A" />
+        {[0, 1, 2].map((k) => <path key={k} d={`M0 ${-300 + k * 90} L${-110 - k * 30} ${-150 + k * 90} H${110 + k * 30} Z`} fill="#2E6B4F" stroke="#FFFFFF" strokeWidth={10} />)}</g>))}
+    {/* a wooden house with carved window frames */}
+    <g transform="translate(560 0)">
+      <rect x={-340} y={760} width={680} height={720} fill="#8B4A2B" />
+      {Array.from({ length: 12 }, (_, k) => <rect key={k} x={-340} y={790 + k * 58} width={680} height={8} fill="#6E3820" />)}
+      <path d="M-400 780 L0 460 L400 780 Z" fill="#FFFFFF" /><path d="M-370 790 L0 500 L370 790 Z" fill="#3F6FA8" />
+      {[-170, 170].map((x) => <g key={x} transform={`translate(${x} 900)`}><rect x={-80} y={0} width={160} height={190} fill="#FFE08A" /><path d="M-100 0 L0 -60 L100 0 Z" fill="#FFFFFF" /><rect x={-100} y={190} width={200} height={24} fill="#FFFFFF" /><rect x={-6} y={0} width={12} height={190} fill="#FFFFFF" /></g>)}
+    </g>
+    <rect x={X} y={1330} width={WD} height={150} fill="#E9F2FA" />
+    <rect x={X} y={FLOOR} width={WD} height={700} fill="#F4F8FC" />
+    {[1540, 1640, 1780].map((y) => <rect key={y} x={X} y={y} width={WD} height={6} fill="#D7E4F0" />)}
+    <ellipse cx={600} cy={1665} rx={540} ry={100} fill="#C0392B" /><ellipse cx={600} cy={1665} rx={460} ry={78} fill="#F2C94C" /><ellipse cx={600} cy={1665} rx={400} ry={64} fill="#C0392B" />
+    {Array.from({ length: 60 }, (_, i) => <circle key={i} cx={-240 + rand("sx", i) * 1560 + 30 * Math.sin(t * 1.3 + i)} cy={((rand("sy", i) * 1700 + t * (70 + 50 * rand("sv", i))) % 1700) - 100} r={5 + 6 * rand("sr", i)} fill="#FFFFFF" />)}
+  </g>
+);
+
+const Desert: React.FC<{ t: number }> = ({ t }) => (
+  <g>
+    <rect x={X} y={-200} width={WD} height={1700} fill="#FFC27A" />
+    <circle cx={980} cy={720} r={150} fill="#FFF1B8" />
+    <path d={`M${X} 1120 Q 100 960 460 1090 Q 820 940 1340 1080 V1500 H${X} Z`} fill="#E9A55C" />
+    <path d={`M${X} 1220 Q 300 1110 700 1200 Q 1000 1140 1340 1210 V1500 H${X} Z`} fill="#D98E45" />
+    {[[60, 1.2], [1200, 1.0]].map(([x, s], i) => (
+      <g key={i} transform={`translate(${x} 1300) scale(${s})`}><path d="M-12 0 Q -30 -200 10 -420 L 30 -420 Q 4 -200 14 0 Z" fill="#8A5A2B" />
+        {[-70, -30, 10, 50, 90, 140].map((a, k) => <path key={k} d="M0 0 Q 90 -40 190 20 Q 90 -10 0 0 Z" fill={k % 2 ? "#2F8F57" : "#3BAA68"} transform={`translate(20 -420) rotate(${a + 3 * Math.sin(t * 1.4 + k)})`} />)}</g>))}
+    {/* a tent canopy with a striped edge */}
+    <path d="M -260 120 Q 540 380 1340 120 V -200 H -260 Z" fill="#8E2F3C" />
+    {Array.from({ length: 16 }, (_, k) => <path key={k} d={`M${-260 + k * 100} ${120 + 260 * Math.sin(Math.PI * k / 16)} l50 70 l50 -70 Z`} fill={k % 2 ? "#F2C94C" : "#FFFFFF"} />)}
+    <rect x={X} y={1330} width={WD} height={150} fill="#C77B3B" />
+    <rect x={X} y={FLOOR} width={WD} height={700} fill="#E7C08A" />
+    {Array.from({ length: 9 }, (_, i) => <path key={i} d={`M${X + i * 200} ${FLOOR} L${X - 260 + i * 270} 2100`} stroke="#CFA56C" strokeWidth={6} />)}
+    <ellipse cx={600} cy={1665} rx={540} ry={100} fill="#8E2F3C" /><ellipse cx={600} cy={1665} rx={460} ry={78} fill="#F2C94C" /><ellipse cx={600} cy={1665} rx={400} ry={64} fill="#1E6F6A" />
+    {[0, 1, 2].map((i) => <g key={i} transform={`translate(${220 + i * 380} 1080)`}><path d="M-40 0 h80 l-14 -90 h-52 Z" fill="#C9A227" /><ellipse cx={0} cy={-96} rx={34} ry={12} fill="#F2C94C" /><ellipse cx={0} cy={-80} rx={40 + 6 * Math.sin(t * 4 + i)} ry={60} fill="#FFDE8A" opacity={0.25} /></g>)}
+  </g>
+);
+
 export const PlaceB: React.FC<{ kind: string; t: number; beat: number; party: boolean }> = ({ kind, t, beat, party }) => (
   <g>
-    {kind === "terrace" ? <Terrace t={t} /> : <Courtyard t={t} />}
+    {kind === "terrace" ? <Terrace t={t} /> : kind.startsWith("street:") ? <Street t={t} v={kind.slice(7)} />
+      : kind.startsWith("blossom:") ? <Blossom t={t} v={kind.slice(8)} /> : kind === "snow" ? <Snow t={t} /> : kind === "desert" ? <Desert t={t} /> : <Courtyard t={t} />}
     {party ? (
       <g>
         {Array.from({ length: 44 }, (_, i) => {   // confetti

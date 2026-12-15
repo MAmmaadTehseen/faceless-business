@@ -1,0 +1,230 @@
+{
+ "id": "ar",
+ "lang": "Arabic",
+ "code": "ar",
+ "bpm": 96,
+ "beat": "maqsum",
+ "place": "desert",
+ "seatB": "#1E6F6A",
+ "voiceB": {
+  "spec": {
+   "backend": "piper",
+   "voice": "ar_JO-clartts-medium"
+  },
+  "semitones": -2.5,
+  "base": 110
+ },
+ "voiceA_sing": {
+  "spec": {
+   "backend": "piper",
+   "voice": "ar_JO-clartts-medium"
+  },
+  "semitones": 4,
+  "base": 220
+ },
+ "lookB": {
+  "body": "regular",
+  "skin": "tan",
+  "hair": "short",
+  "hairColor": "#1E1512",
+  "outfit": "robe",
+  "top": "#F6F1E6",
+  "bottom": "#C9B48E",
+  "shoe": "#8A5A2B",
+  "hat": "kufi"
+ },
+ "words": [
+  {
+   "en": "camel",
+   "native": "جمل",
+   "roman": "jamal",
+   "pic": "camel",
+   "tts": "جَمَل"
+  },
+  {
+   "en": "lion",
+   "native": "أسد",
+   "roman": "asad",
+   "pic": "lion",
+   "tts": "أَسَد"
+  },
+  {
+   "en": "cat",
+   "native": "قطة",
+   "roman": "qitta",
+   "pic": "cat",
+   "tts": "قِطَّة"
+  },
+  {
+   "en": "sun",
+   "native": "شمس",
+   "roman": "shams",
+   "pic": "sun",
+   "tts": "شَمْس"
+  },
+  {
+   "en": "watermelon",
+   "native": "بطيخ",
+   "roman": "battikh",
+   "pic": "watermelon",
+   "tts": "بِطِّيخ"
+  }
+ ],
+ "quick": [
+  {
+   "en": "red",
+   "native": "أحمر",
+   "roman": "ahmar",
+   "pic": "red",
+   "tts": "أَحْمَر"
+  },
+  {
+   "en": "hot",
+   "native": "حار",
+   "roman": "harr",
+   "pic": "hot",
+   "tts": "حَارّ"
+  },
+  {
+   "en": "fast",
+   "native": "سريع",
+   "roman": "saree",
+   "pic": "fast",
+   "tts": "سَرِيع"
+  },
+  {
+   "en": "dance",
+   "native": "ارقص",
+   "roman": "urqus",
+   "pic": "dance",
+   "tts": "اُرْقُصْ"
+  }
+ ],
+ "song": [
+  {
+   "en": "The lion eats watermelon",
+   "act": "eat",
+   "a": "lion",
+   "b": "watermelon",
+   "chunks": [
+    {
+     "native": "الأسد",
+     "roman": "al-asad",
+     "notes": [
+      0,
+      0,
+      3
+     ],
+     "tts": "الأَسَدُ"
+    },
+    {
+     "native": "يأكل البطيخ",
+     "roman": "ya'kul al-battikh",
+     "notes": [
+      7,
+      5,
+      3,
+      3,
+      0
+     ],
+     "tts": "يَأْكُلُ البِطِّيخَ"
+    }
+   ]
+  },
+  {
+   "en": "The camel under the sun",
+   "act": "on",
+   "a": "sun",
+   "b": "camel",
+   "chunks": [
+    {
+     "native": "الجمل",
+     "roman": "al-jamal",
+     "notes": [
+      3,
+      3,
+      8
+     ],
+     "tts": "الجَمَلُ"
+    },
+    {
+     "native": "تحت الشمس",
+     "roman": "taht ash-shams",
+     "notes": [
+      8,
+      7,
+      3
+     ],
+     "tts": "تَحْتَ الشَّمْسِ"
+    }
+   ]
+  },
+  {
+   "en": "The sun is very hot!",
+   "act": "pop",
+   "a": "sun",
+   "b": "hot",
+   "chunks": [
+    {
+     "native": "الشمس حارة",
+     "roman": "ash-shams harra",
+     "notes": [
+      7,
+      7,
+      10,
+      7
+     ],
+     "tts": "الشَّمْسُ حَارَّةٌ"
+    },
+    {
+     "native": "جدا!",
+     "roman": "jiddan!",
+     "notes": [
+      5,
+      3
+     ],
+     "tts": "جِدًّا!"
+    }
+   ]
+  },
+  {
+   "en": "Oh cat, dance!",
+   "act": "pop",
+   "a": "cat",
+   "b": "dance",
+   "chunks": [
+    {
+     "native": "يا قطة",
+     "roman": "ya qitta",
+     "notes": [
+      5,
+      5,
+      10
+     ],
+     "tts": "يَا قِطَّةُ"
+    },
+    {
+     "native": "ارقصي!",
+     "roman": "urqusi!",
+     "notes": [
+      10,
+      12,
+      12
+     ],
+     "tts": "اُرْقُصِي!"
+    }
+   ]
+  }
+ ],
+ "title": "Can you learn 9 Arabic words?",
+ "post_title": "Can you learn 9 Arabic words in 30 seconds? 🇸🇦",
+ "word": "duo-arabic-camel-lion",
+ "description": "Learn 9 everyday Arabic words in 30 seconds, then sing them in one silly sentence: camel = jamal (جمل), lion = asad (أسد), cat = qitta (قطة), sun = shams (شمس), watermelon = battikh (بطيخ), red = ahmar (أحمر), hot = harr (حار), fast = saree (سريع), dance = urqus (ارقص).\nArabic voice: Piper ar_JO-clartts-medium, trained on the ClArTTS dataset (MBZUAI), licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).",
+ "hashtags": [
+  "#shorts",
+  "#learnarabic",
+  "#arabic",
+  "#languagelearning",
+  "#arabicwords"
+ ]
+}

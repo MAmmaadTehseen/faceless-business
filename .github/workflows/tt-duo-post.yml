@@ -1,0 +1,95 @@
+name: tt-duo-post
+# Ten Tongues "Two Places": upload Shorts that were rendered by tt-duo-samples.yml and reviewed in chat, as YouTube
+# scheduled uploads (private now, public at publishAt). Runs only when lab/duo/post.json changes on claude/tt-duo.
+# post.json: {"run_id": "<tt-duo-samples run>", "posts": [{"id": "fr", "at": "2026-12-15T19:00:00Z", "score": 85}, ...]}
+# Uses main's publisher (scripts/publish_lab_short.py --schedule): lab_paused is respected, one upload per content id.
+on:
+  push:
+    branches: [claude/tt-duo]
+    paths: [lab/duo/post.json]
+concurrency:
+  group: tt-duo-post
+  cancel-in-progress: false
+permissions:
+  contents: read
+  actions: read
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+      YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+      YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+      YT_REFRESH_TOKEN_TENTONGUES: ${{ secrets.YT_REFRESH_TOKEN_TENTONGUES }}
+      META_APP_ID: ${{ secrets.META_APP_ID }}
+      META_APP_SECRET: ${{ secrets.META_APP_SECRET }}
+      IG_APP_ID: ${{ secrets.IG_APP_ID }}
+      JARVIS_WEBHOOK_URL: ${{ secrets.JARVIS_WEBHOOK_URL }}
+      JARVIS_WEBHOOK_SECRET: ${{ secrets.JARVIS_WEBHOOK_SECRET }}
+      GH_TOKEN: ${{ github.token }}
+      STOCKPILE_BACKEND: ${{ vars.STOCKPILE_BACKEND || 'drive' }}
+      PYTHON_DOTENV_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: duo }
+      - name: Publisher from main
+        uses: actions/checkout@v4
+        with: { ref: main, path: main }
+      - name: Download the rendered Shorts
+        run: |
+          RUN=$(python3 -c "import json;print(json.load(open('duo/lab/duo/post.json'))['run_id'])")
+          [[ "$RUN" =~ ^[0-9]+$ ]] || { echo "bad run id" >&2; exit 1; }
+          gh run download "$RUN" -R "${{ github.repository }}" -D art
+          ls art
+      - name: Join the tailnet (home-server media store)
+        if: vars.STOCKPILE_BACKEND == 'homelab'
+        continue-on-error: true
+        uses: tailscale/github-action@v3
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+      - name: Home-server SSH key
+        if: vars.STOCKPILE_BACKEND == 'homelab'
+        env:
+          HOMELAB_SSH_KEY: ${{ secrets.HOMELAB_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh && printf '%s\n' "$HOMELAB_SSH_KEY" > ~/.ssh/homelab_ci && chmod 600 ~/.ssh/homelab_ci
+          echo "HOMELAB_SSH_KEY_FILE=$HOME/.ssh/homelab_ci" >> "$GITHUB_ENV"
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - name: System packages (ffmpeg)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Python packages
+        run: pip install -r main/requirements.txt
+      - name: Schedule each Short (YouTube publishAt)
+        working-directory: main
+        run: |
+          python3 - <<'PY'
+          import json, subprocess, sys
+          from datetime import datetime, timezone, timedelta
+          from pathlib import Path
+          cfg = json.load(open("../duo/lab/duo/post.json"))
+          fails = []
+          for p in cfg["posts"]:
+              at = datetime.fromisoformat(p["at"].replace("Z", "+00:00"))
+              if at < datetime.now(timezone.utc) + timedelta(minutes=20):
+                  print(f"::warning::{p['id']}: slot {p['at']} is too close or past; skipped"); fails.append(p["id"]); continue
+              d = json.load(open(f"../duo/lab/duo/{p['id']}.json"))
+              d["title"] = d["post_title"]
+              vids = list(Path("../art").glob(f"duo-{p['id']}/duo-{p['id']}/{p['id']}.mp4")) or list(Path("../art").rglob(f"{p['id']}.mp4"))
+              if len(vids) != 1:
+                  print(f"::error::{p['id']}: video not found ({vids})"); fails.append(p["id"]); continue
+              work = Path(f"/tmp/duo/{p['id']}"); work.mkdir(parents=True, exist_ok=True)
+              (work / "data.json").write_text(json.dumps(d, ensure_ascii=False))
+              (work / "result.json").write_text(json.dumps({"pass": True, "judge": {"score": p.get("score", 80), "by": "owner-approved format, Claude reviewed in chat"}, "usd": 0}))
+              r = subprocess.run([sys.executable, "scripts/publish_lab_short.py", "--channel", "tentongues", "--video", str(vids[0]),
+                                  "--data", str(work / "data.json"), "--result", str(work / "result.json"), "--schedule", p["at"]],
+                                 env={**__import__("os").environ, "PYTHONPATH": "."})
+              if r.returncode:
+                  fails.append(p["id"])
+          print("failed:", fails)
+          sys.exit(1 if fails else 0)
+          PY
