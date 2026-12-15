@@ -135,15 +135,23 @@ class Client:
         req = urllib.request.Request(base.rstrip("/") + "/v1/messages", json.dumps(body).encode(), {
             "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json",
             "user-agent": "shorts-lab"})
-        try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as r:
-                return json.loads(r.read())
-        except urllib.error.HTTPError as e:
-            detail = e.read()[:400].decode("utf-8", "replace")
-            raise StepFailed(f"{prov} HTTP {e.code} on step {step!r}: {detail}") from None
-        except (TimeoutError, urllib.error.URLError, ConnectionError, OSError) as e:
-            # a slow or dropped gateway is a failed step (the caller falls back / tries the next topic), not a crash
-            raise StepFailed(f"{prov} {type(e).__name__} on step {step!r}: {str(e)[:200]}") from None
+        for wait in ((20, 40, 80, 120, 180) if prov == "lunaroute" else ()) + (None,):
+            try:
+                with urllib.request.urlopen(req, timeout=self.timeout) as r:
+                    return json.loads(r.read())
+            except urllib.error.HTTPError as e:
+                detail = e.read()[:400].decode("utf-8", "replace")
+                # the free gateway's rate limit (several jobs at once, 2026-12-15) is a pause, not a failed step:
+                # wait and send the same request again (free calls may be retried, owner rule)
+                if e.code in (429, 503, 529) and wait is not None:
+                    print(f"{prov} HTTP {e.code} on {step}: waiting {wait} s", flush=True)
+                    time.sleep(wait)
+                    continue
+                raise StepFailed(f"{prov} HTTP {e.code} on step {step!r}: {detail}") from None
+            except (TimeoutError, urllib.error.URLError, ConnectionError, OSError) as e:
+                # a slow or dropped gateway is a failed step (the caller falls back / tries the next topic), not a crash
+                raise StepFailed(f"{prov} {type(e).__name__} on step {step!r}: {str(e)[:200]}") from None
+        raise StepFailed(f"{prov} gave no answer on step {step!r}")
 
     def call(self, step: str, prompt: str, images: list[Path] | None = None, max_tokens: int = 2000,
              attempt: str = "main") -> str:

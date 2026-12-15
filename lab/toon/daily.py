@@ -49,20 +49,37 @@ def hashtags(ep: dict) -> list[str]:
     return [t for t in dict.fromkeys(own) if len(t) > 2 and t.lower() not in generic + ["#silentcomedy"]][:2] + generic
 
 
-def sheet(video: Path, out: Path, n: int = 18) -> None:
-    """the posted vertical video as one picture: n frames in order, then the frame at 0.5 s"""
+def sheet(video: Path, out: Path, n: int = 24) -> None:
+    """the posted vertical video as one picture: the frame at 0.5 s, one frame inside every spoken line, evenly spaced
+    frames for the action between, the end; time-labelled, in order. Judge 2026-12-15: with 18 evenly spaced frames a
+    line often fell between two panels of other characters and Claude ruled "speaker not visible" while the speaker was
+    on screen for the whole line."""
     from PIL import Image, ImageDraw, ImageFont
     dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(video)],
                                capture_output=True, text=True, check=True).stdout)
+    cues = load(out / "cues.json", [])
+    lines = sorted(c["t"] + min(0.6, max(0.1, float(c.get("dur") or 1.0) / 2)) for c in cues if c.get("kind") == "say")
+    ts = [0.5, dur - 0.4]
+    for t in lines:                                    # every line gets its panel (spread if there are too many)
+        if len(ts) < n and all(abs(t - u) >= 0.4 for u in ts) and 0.5 < t < dur - 0.4:
+            ts.append(t)
+    k = 1
+    while len(ts) < n and k < 400:                      # fill the biggest gaps with action panels
+        ts.sort()
+        gap, at = max((b - a, (a + b) / 2) for a, b in zip(ts, ts[1:]))
+        if gap < 1.2:
+            break
+        ts.append(at)
+        k += 1
+    ts = sorted(ts)[:n]
     w, h, cols = 300, 533, 6
-    big = Image.new("RGB", (cols * w, -(-n // cols) * h), "black")
+    big = Image.new("RGB", (cols * w, -(-len(ts) // cols) * h), "black")
     try:
         font = ImageFont.truetype(str(LAB.parent / "assets/fonts/ofl/Poppins-ExtraBold.ttf"), 22)
     except OSError:
         font = None
-    for i in range(n):
-        t = 0.5 + (dur - 0.9) * i / (n - 1)
-        f = out / "_f.png"
+    f = out / "_f.png"
+    for i, t in enumerate(ts):
         subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", f"{t:.2f}", "-i", str(video), "-frames:v", "1", str(f)], check=True)
         im = Image.open(f).convert("RGB")
         if i == 0:
@@ -70,7 +87,7 @@ def sheet(video: Path, out: Path, n: int = 18) -> None:
         im = im.resize((w, h))
         ImageDraw.Draw(im).text((8, 6), f"{t:.1f}s", fill="white", font=font, stroke_width=3, stroke_fill="black")
         big.paste(im, ((i % cols) * w, (i // cols) * h))
-    f.unlink()
+    f.unlink(missing_ok=True)
     big.save(out / "sheet_judge.jpg", quality=86)
 
 

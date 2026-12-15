@@ -566,7 +566,7 @@ def judge_prompt(S: dict, ep: dict, cues: list[dict], pass_score: int) -> str:
     cast = "; ".join(who(k, c) for k, c in S["cast"].items() if k in ep["start"])
     said = "\n".join(f"{c['t']:.1f}s {c['actor']}: {c['line']}" for c in cues if c["kind"] == "say")
     return ("You are a strict comedy editor judging a short TALKING 2D cartoon for YouTube. The first image is the keyframe sheet (time at the top left of "
-            "each panel, in order: the first is 0.5 s in, the last is the end). The second image is the frame at 0.5 s. Below is what the viewer HEARS "
+            "each panel, in order: the first is 0.5 s in, panels are taken while lines are spoken and at the big moments, the last is the end). The second image is the frame at 0.5 s. Below is what the viewer HEARS "
             f"(also shown as subtitles, word by word).\nSeries: {S['name']} ({S['logline']}). Cast: {cast}.\nTitle: {ep['title']}\n\nSPOKEN:\n{said}\n\n"
             "Cutaways, drawn backgrounds behind close-ups, freeze-frame name cards, time cards, comic words, a circle wipe between scenes and a closing circle are the show's style, not faults. Panels are stills: a "
             "subtitle caught halfway through its sentence or a figure caught mid-step is not a fault either.\n"
