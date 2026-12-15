@@ -54,6 +54,10 @@ JOBS = (
 LIGHT_JOBS = (
     Job("comments", "comments.yml", "*/10 * * * *", 9),
     Job("stats", "stats.yml", "5,35 * * * *", 20),  # 30-minute counts refresh (owner 2026-12-08)
+    # AI Shift Today + the two cartoon channels (owner 2026-12-14): one Short a day each; later slots retry until one posts
+    Job("new-channels-1", "daily-new-channels.yml", "10 12 * * *", 240),
+    Job("new-channels-2", "daily-new-channels.yml", "10 16 * * *", 240),
+    Job("new-channels-3", "daily-new-channels.yml", "10 20 * * *", 240),
 )
 # Watched for stuck runs only; bank keeps its own gated cron + chain, retry is owner-dispatched.
 WATCH_ONLY = {"bank.yml": 365, "retry.yml": 60}
