@@ -87,6 +87,30 @@ def gate_ok(sb, spent: float, budget: float, now: datetime) -> tuple[bool, str]:
     return True, f"Claude checks fit ({spent:.2f} spent, {room:.2f} left)"
 
 
+def month_spend(sb, now) -> float:
+    """lab_* spend this UTC month so far, today included."""
+    start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0).isoformat()
+    total, offset = 0.0, 0
+    while True:
+        rows = (sb.table("costs").select("usd").gte("at", start).like("step", "lab\\_%")
+                .range(offset, offset + 999).execute().data)
+        total += sum(float(r.get("usd") or 0) for r in rows)
+        if len(rows) < 1000:
+            return total
+        offset += 1000
+
+
+def stock_ok(month_spent: float, budget: float, now: datetime, reserve: float) -> tuple[bool, str]:
+    """A stock fill (scripts/lab_stock.py) spends only money the month left unspent: after its Claude gates the
+    month must stay inside its even pace up to and including today, minus the Ten Tongues reserve. Today's normal
+    runs are already in month_spent, so they always come first; the monthly budget is never exceeded."""
+    pace = daily_share(budget, now) * now.day
+    room = pace - reserve - month_spent
+    if room < GATE_USD:
+        return False, f"stock fill: no unspent money this month ({month_spent:.2f} of {pace:.2f} pace, {room:.2f} left)"
+    return True, f"stock fill: uses unspent money ({month_spent:.2f} of {pace:.2f} pace, {room:.2f} left)"
+
+
 def daily_share(budget: float, now: datetime) -> float:
     return budget / calendar.monthrange(now.year, now.month)[1]
 
@@ -103,7 +127,7 @@ def _now() -> datetime:   # one clock for check(), so tests can pin the day
 
 
 def check(slot: str, ignore_budget: bool = False, channel: str | None = None, hold: bool = False, retry: bool = False,
-          until_posted: bool = False, free: bool = False) -> int:
+          until_posted: bool = False, free: bool = False, stock: bool = False) -> int:
     sb, now = client(), _now()
     spent, budget = day_spend(sb, now), float(setting(sb, "shorts_budget_usd", 90))
     ok, why = decide(spent, budget, slot, now, TT_RUN_USD if channel == "tentongues" else RUN_USD)
@@ -112,7 +136,9 @@ def check(slot: str, ignore_budget: bool = False, channel: str | None = None, ho
     if free:   # free retry (scripts/lab_retry.py): LunaRoute except the two Claude gates; no channel cap (lab_retry caps it)
         ok, why = gate_ok(sb, spent, budget, now)
         why = f"{slot}: free retry, {why}"
-    if ok and channel and not free:
+    if stock:  # stock fill: free writing + Claude gates, paid only from the month's unspent money (stock_ok)
+        ok, why = stock_ok(month_spend(sb, now), budget, now, float(setting(sb, "lab_tt_reserve_usd", 0.6)))
+    if ok and channel and not free and not stock:
         caps = {**DEFAULT_DAILY_MAX, **(setting(sb, "lab_channel_daily_max", {}) or {})}
         cap = int(caps.get(channel, DEFAULT_EXPLAIN_MAX)) + (1 if retry else 0)   # a retry of a failed Short (scripts/lab_retry.py) gets one extra run
         runs = channel_runs_today(sb, channel, now)
@@ -195,6 +221,7 @@ def main() -> int:
     c.add_argument("--until-posted", action="store_true", help="one Short a day: skip once today has one, else up to 3 runs")
     c.add_argument("--hold", action="store_true", help="hold mode: free models only; daily caps and lab_paused still apply")
     c.add_argument("--free", action="store_true", help="free retry: free models only, capped by lab_retry.py; lab_paused still applies")
+    c.add_argument("--stock", action="store_true", help="stock fill: Claude gates paid only from the month's unspent money; lab_paused still applies")
     lg = sub.add_parser("log")
     lg.add_argument("--channel", required=True)
     lg.add_argument("--costs", type=Path, required=True)
@@ -208,7 +235,7 @@ def main() -> int:
     a = ap.parse_args()
     if a.cmd == "skip":
         return log_skip(a.channel, a.result, a.run)
-    return (check(a.slot, a.ignore_budget, a.channel, a.hold, a.retry, until_posted=a.until_posted, free=a.free) if a.cmd == "check"
+    return (check(a.slot, a.ignore_budget, a.channel, a.hold, a.retry, until_posted=a.until_posted, free=a.free, stock=a.stock) if a.cmd == "check"
             else log_costs(a.channel, a.costs, a.content_id, a.dev, a.free))
 
 

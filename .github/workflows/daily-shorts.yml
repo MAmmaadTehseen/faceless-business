@@ -186,7 +186,7 @@ jobs:
         env:
           SLOT: ${{ needs.guard.outputs.schedule }}
         run: |
-          python scripts/lab_budget.py check --channel "${{ matrix.channel }}" --slot "$([ "$SLOT" = tt ] && echo eve || echo "$SLOT")" ${{ inputs.ignore_budget && '--ignore-budget' || '' }} $([ "$LAB_HOLD" = 1 ] && echo --hold) ${{ (inputs.retry_id || inputs.stock) && '--free' || '' }}
+          python scripts/lab_budget.py check --channel "${{ matrix.channel }}" --slot "$([ "$SLOT" = tt ] && echo eve || echo "$SLOT")" ${{ inputs.ignore_budget && '--ignore-budget' || '' }} $([ "$LAB_HOLD" = 1 ] && echo --hold) ${{ inputs.retry_id && '--free' || '' }} ${{ inputs.stock && '--stock' || '' }}
       - name: Claim the retry (sets the pass mark; skipped if the channel has posted today)
         if: env.SKIP_CHANNEL != '1' && inputs.retry_id
         id: claim

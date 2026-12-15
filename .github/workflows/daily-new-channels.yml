@@ -111,7 +111,7 @@ jobs:
           if [ "${{ inputs.stock }}" = true ]; then
             # stock fill: below target and under today's fill attempts (lab_stock.py), then room for the Claude gates
             python scripts/lab_stock.py need --channel "$CH" --manual
-            grep -q SKIP_CHANNEL=1 "$GITHUB_ENV" || python scripts/lab_budget.py check --channel "$CH" --slot am --free
+            grep -q SKIP_CHANNEL=1 "$GITHUB_ENV" || python scripts/lab_budget.py check --channel "$CH" --slot am --stock
           else
             python scripts/lab_budget.py check --channel "$CH" --slot am --until-posted ${{ inputs.force && '--ignore-budget' || '' }}
           fi
