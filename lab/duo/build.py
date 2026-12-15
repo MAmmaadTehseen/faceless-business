@@ -24,7 +24,7 @@ CB = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(CB)
 audio, sh, SR, FPS, OFFSET = CB.audio, CB.sh, CB.SR, CB.FPS, CB.OFFSET
 
-VOICE_A = {"spec": {"backend": "kokoro", "lang": "a", "voice": "am_puck", "rate": "+6%"}, "semitones": 2.0}
+VOICE_A = {"spec": {"backend": "kokoro", "lang": "a", "voice": "am_puck", "rate": "+6%"}, "semitones": 3.0}
 BEATS, SONG0 = 48, 32
 MAX_STRETCH = 1.45      # only English questions may come near it; native words are reported separately
 MIN_VOICE_GAP = 4.0     # semitones between the two speaking voices
@@ -53,8 +53,8 @@ def plan(d: dict) -> list[dict]:
             a(b + 3, 1, w, True)
     ev.append({"b": 20, "n": 2, "who": "A", "kind": "say", "text": "Okay, faster!", "small": "Okay...", "big": "FASTER!", "pic": "fast", "view": "A"})
     for i, w in enumerate(d["quick"]):
-        q(22 + 2 * i, 1, w, "Quick!", f"{w['en'].capitalize()}?")
-        a(23 + 2 * i, 1, w)
+        q(22 + 2 * i, 0.75, w, "Quick!", f"{w['en'].capitalize()}?")
+        a(22.75 + 2 * i, 1.25, w)     # comes in a little early, so the word has room to be said clearly
     ev.append({"b": 30, "n": 2, "who": "A", "kind": "say", "text": "Now sing it!", "small": "Now...", "big": "SING IT!", "pic": "", "view": "A"})
     for i, ln in enumerate(d["song"]):
         for j, c in enumerate(ln["chunks"]):
@@ -130,6 +130,12 @@ def build_audio(d: dict, out: Path) -> dict:
     cache.mkdir(parents=True, exist_ok=True)
     stems = {"A": np.zeros(n, np.float32), "B": np.zeros(n, np.float32)}
     ev, f0s = plan(d), {"A": [], "B": []}
+    for e in list(ev):                     # a word too long for one beat is said once over two beats, never rushed
+        if e["kind"] == "repeat":
+            v = d["voiceB"]
+            if len(CB.trim(shift(CB.synth(e["text"], v["spec"], cache), v["semitones"], cache), 0.08)) / SR > 1.1 * bl:
+                next(x for x in ev if x["kind"] == "answer" and x["b"] == e["b"] - 1)["n"] = 2
+                ev.remove(e)
     for e in ev:
         who, t0 = e["who"], OFFSET + e["b"] * bl
         slot = min(e["n"] * bl - 0.03, T - t0 - 0.01)
@@ -162,7 +168,7 @@ def build_audio(d: dict, out: Path) -> dict:
         r = np.clip(r / (np.percentile(r[r > 1e-4], 85) + 1e-9), 0, 1)
         mouth[w] = [round(float(x), 2) for x in r]
     st = {"seconds": round(T, 2), "frames": frames, "lufs": ln["I"], "true_peak": ln["TP"], "voice_hz": {k: round(v, 1) for k, v in med.items()},
-          "voice_gap_semitones": round(abs(12 * np.log2(med["A"] / med["B"])), 1), "events": ev}
+          "voice_gap_semitones": round(float(abs(12 * np.log2(med["A"] / med["B"]))), 1), "events": ev}
     (out / "audio_stats.json").write_text(json.dumps(st, indent=1, ensure_ascii=False))
     (out / "props.json").write_text(json.dumps(props(d, ev, frames, bl, mouth), ensure_ascii=False))
     return st
@@ -292,10 +298,10 @@ def main() -> None:
     render(d, out)
     ev = st["events"]
     c = {"seconds": st["seconds"], "lufs": st["lufs"], "voice_hz": st["voice_hz"], "voice_gap_semitones": st["voice_gap_semitones"],
-         "voices_differ": st["voice_gap_semitones"] >= MIN_VOICE_GAP,
+         "voices_differ": bool(st["voice_gap_semitones"] >= MIN_VOICE_GAP),
          "max_stretch_english": max(e["stretch"] for e in ev if e["kind"] in ("ask", "say")),
          "max_stretch_native": max(e["stretch"] for e in ev if e["kind"] not in ("ask", "say"))}
-    c["stretch_ok"] = max(c["max_stretch_english"], c["max_stretch_native"]) <= MAX_STRETCH
+    c["stretch_ok"] = bool(max(c["max_stretch_english"], c["max_stretch_native"]) <= MAX_STRETCH)
     try:
         c.update(heard(d, out))
     except Exception as exc:  # noqa: BLE001  (a report, never a blocker)

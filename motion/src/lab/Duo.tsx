@@ -50,7 +50,7 @@ const seated = (t: number, beat: number, mouth: number, who: "A" | "B", pop: num
 const dancing = (beat: number, mouth: number, side: number): Pose => {
   const s = Math.sin(beat * Math.PI + (side > 0 ? 0 : Math.PI)), hop = Math.abs(Math.sin(beat * Math.PI));
   return {
-    bob: -34 * hop, seat: 0, lean: 7 * s, head: -9 * s, aF: [128 + 26 * s, 160 + 18 * s], aB: [-128 + 26 * s, -160 + 18 * s],
+    bob: -34 * hop, seat: 0, lean: 7 * s, head: -9 * s, aF: [108 + 16 * s, 150 + 12 * s], aB: [-108 + 16 * s, -150 + 12 * s],
     lF: [10 + 16 * Math.max(0, s), 4 - 24 * Math.max(0, s)], lB: [-10 + 16 * Math.min(0, s), -4 + 8 * s], eyes: mouth > 0.5 ? "happy" : "open",
     look: 0.3, lookY: 0, mouth: mouth < 0.12 ? 0 : 0.35 + 0.65 * mouth, smile: 1, brow: 0.8,
   };

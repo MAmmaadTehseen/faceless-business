@@ -1,5 +1,5 @@
 {"id": "es-sample", "lang": "Spanish", "code": "es", "bpm": 96, "beat": "latin", "title": "Can you learn 9 Spanish words?",
- "voiceB": {"spec": {"backend": "kokoro", "lang": "e", "voice": "em_alex"}, "semitones": -2, "base": 110},
+ "voiceB": {"spec": {"backend": "kokoro", "lang": "e", "voice": "em_alex"}, "semitones": -2.5, "base": 110},
  "voiceA_sing": {"spec": {"backend": "kokoro", "lang": "e", "voice": "em_alex"}, "semitones": 4, "base": 220},
  "place": "terrace", "seatB": "#1F8A70",
  "lookB": {"body": "broad", "skin": "medium", "hair": "curly", "hairColor": "#3A2317", "outfit": "jacket", "top": "#D8412F", "bottom": "#2B3350", "shoe": "#5A3A22"},
@@ -19,7 +19,7 @@
     {"native": "El perro", "roman": "el perro", "notes": [0, 0, 3]}, {"native": "come queso", "roman": "come queso", "notes": [7, 5, 3, 0]}]},
   {"en": "on the moon, on the moon", "act": "on", "a": "dog", "b": "moon", "chunks": [
     {"native": "en la luna", "roman": "en la luna", "notes": [3, 3, 8, 8]}, {"native": "en la luna", "roman": "en la luna", "notes": [8, 7, 3, 0]}]},
-  {"en": "with a red shoe", "act": "pop", "a": "shoe", "b": "red", "chunks": [
+  {"en": "with a red shoe", "act": "pop", "a": "dog", "b": "shoe_red", "chunks": [
     {"native": "con un zapato", "roman": "con un zapato", "notes": [7, 7, 10, 7, 5]}, {"native": "rojo", "roman": "rojo", "notes": [3, 3]}]},
   {"en": "Play the guitar and dance!", "act": "pop", "a": "guitar", "b": "dance", "chunks": [
     {"native": "toca la guitarra", "roman": "toca la guitarra", "notes": [5, 5, 5, 5, 10, 7]}, {"native": "y baila", "roman": "y baila", "notes": [10, 12, 12]}]}]}
