@@ -1807,6 +1807,49 @@ def _ground(sim: Sim, a: str, t: float, o: dict) -> float:
     return o["y"]
 
 
+# the 2D rigs' geometry (motion/src/lab/toon/rigs_family.tsx: KID/ADULT builds, legPose, LEAN, TAKE, quad head offsets),
+# so a worn hat follows the head when the body sits, crouches, leans or a take stretches the head. The cast's "hat" point
+# is the standing, neutral one (judge 2026-12-15, bucketdog: "Rex's cap floats detached above his head" when he sat).
+_BUILD = {"kid": (0.3, 0.79, 0.19, 0.07), "adult": (0.43, 0.855, 0.128, 0.055)}   # hip, headY, R, limb (x h)
+_LEGS = {"run": ((0, 80), (0, 40)), "sneak": ((28, 70), (28, 70)), "jump": ((55, 85), (10, 80)), "push": ((18, 20), (-32, 0)),
+         "pull": ((30, 0), (-8, 22)), "celebrate": ((9, 0), (-9, 0)), "point": ((7, 0), (-7, 0)), "walk": ((0, 0), (0, 0))}
+_LEAN = {"run": 12, "push": 18, "pull": -14, "sneak": 16, "walk": 3, "fall": -6}
+_TAKE_H = {"shocked": 1.14, "scared": 1.08, "angry": 0.96, "sad": 0.96, "smug": 0.98}
+
+
+def _hip_y(B: tuple, pose: str, h: float) -> float:
+    hip, _, _, limb = B
+    if pose == "seat":
+        return limb * h * 0.75
+    if pose == "sit":
+        return limb * h * 0.9
+    L = hip * h * 0.52
+    legs = _LEGS.get(pose, ((5, 2), (-5, 2)))
+    d = max(L * math.cos(math.radians(th)) + L * math.cos(math.radians(th - kn)) for th, kn in legs)
+    return d + (0.03 * h if pose == "jump" else 0)
+
+
+def hat_point(c: dict, pose: str, expr: str) -> tuple[float, float]:
+    """where a worn hat sits (facing right, relative to the feet) for this pose and expression"""
+    h = c["h"]
+    hx, hy = c.get("hat", [0, -h])
+    if c.get("rig") in _BUILD and pose not in ("lie", "fly", "fall"):
+        B = _BUILD[c["rig"]]
+        rx, ry = hx, hy + _hip_y(B, "idle", h)          # relative to the standing hips
+        th = math.radians(_LEAN.get(pose, 0))           # the upper body leans about the hips
+        rx, ry = rx * math.cos(th) - ry * math.sin(th), rx * math.sin(th) + ry * math.cos(th)
+        ry -= 2 * B[2] * h * (_TAKE_H.get(expr, 1.0) - 1)   # a take scales the head up from its chin
+        return rx, ry - _hip_y(B, pose, h)
+    if c.get("rig") in ("dog", "cat"):
+        if pose == "sit":
+            return hx - h * 0.05, hy - h * 0.1
+        if pose in ("sneak", "push"):
+            return hx + h * 0.04, hy + h * 0.08
+        if pose in ("lie", "seat"):
+            return hx + h * 0.04, hy + h * 0.2
+    return hx, hy
+
+
 def portrait_camera(sim: Sim, A: dict, P: dict, S: dict, N: int) -> dict:
     return action_camera(sim, A, P, S, N, 1080, 1920, 1.05, 2.1, 0.92, 620, establish=0.0)
 
@@ -2095,7 +2138,7 @@ def compile_episode(ep: dict, S: dict) -> dict:
             r, s, front = 0.0, 1.0, 0
             if anc[0] == "worn":   # on the wearer's head: the cast's "hat" point (top of the head), mirrored by facing
                 w = anc[1]
-                hx, hy = sim.cast(w).get("hat", [0, -sim.cast(w)["h"]])
+                hx, hy = hat_point(sim.cast(w), POSES[A[w]["pose"][f]], EXPRS[A[w]["expr"][f]])
                 fc = 1 if A[w]["fc"][f] >= 0 else -1
                 x, y = A[w]["x"][f] + fc * hx * A[w]["sx"][f], A[w]["y"][f] + hy * A[w]["sy"][f]
                 r = A[w]["r"][f]
