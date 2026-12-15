@@ -114,6 +114,22 @@ def test_one_failing_platform_does_not_stop_the_others(yt, monkeypatch):
     assert [m["views"] for m in db.select("metrics")] == [3]
 
 
+def test_views_daily_refresh_never_breaks_the_sync():
+    class Rpc:
+        def __init__(self, error=None): self.calls, self.error = [], error
+        def rpc(self, name, args):
+            self.calls.append(name)
+            if self.error:
+                raise self.error
+            return self
+        def execute(self): return type("R", (), {"data": 1})()
+    for error in (None, RuntimeError("function not found")):
+        db = type("D", (), {"sb": Rpc(error)})()
+        sync.close_finished_days(db)
+        assert db.sb.calls == ["refresh_views_daily"]
+    sync.close_finished_days(DB())  # SQLite: nothing to do
+
+
 def test_select_reads_only_named_columns():
     db = DB()
     db.insert("content", {"id": "tentongues-x", "channel": "tentongues", "kind": "short", "topic": "t", "title": "t", "script": "long text"})

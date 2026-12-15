@@ -636,3 +636,6 @@ main checkout). All guards live in `pipeline/publish/meta.py`; every Instagram G
   reads in setting `stats_social_last`). Keep Instagram at 30: accounts were locked before. Older posts: 6-hourly full sync.
 - Watch time is read only by the full sync; light snapshots carry the last values over.
 - `jarvis_stats` runs in the same job but reports once per half hour (`on_beat`); the Vercel cache warm-up too.
+- Ops Desk (`ops_desk_stats`, anon key, 3 s limit) reads finished days from `views_daily` (migration 022) and counts later
+  days live from `metrics`. The full sync adds finished days (`refresh_views_daily`); if it stops, answers stay right but
+  slower. `sql-tests.yml` checks it against the old function on a throwaway Postgres.

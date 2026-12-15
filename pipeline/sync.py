@@ -95,6 +95,18 @@ def main():
             monetization_update(db, [args.channel] if args.channel else Channel.keys())
         except Exception as e:
             log.warning("monetization snapshot skipped: %s", e)
+        close_finished_days(db)
+
+
+def close_finished_days(db):
+    """Add finished days to views_daily (migration 022), which Ops Desk reads. Optional: without it Ops Desk
+    counts those days from metrics itself, only slower."""
+    if not getattr(db, "sb", None):
+        return
+    try:
+        log.info("views_daily: %s days added", db.sb.rpc("refresh_views_daily", {}).execute().data)
+    except Exception as e:
+        log.warning("views_daily refresh skipped: %s", e)
 
 
 def _film_channel():
