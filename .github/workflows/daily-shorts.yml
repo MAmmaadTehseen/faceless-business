@@ -178,15 +178,15 @@ jobs:
         run: |
           pip install -q supabase
           python scripts/lab_hold.py env --style "${{ matrix.style }}" ${{ (inputs.retry_id || inputs.stock) && '--free' || '' }}
-      - name: Stock wanted? (below target, under today's fill attempts; never in hold mode or while paused)
-        if: env.SKIP_CHANNEL != '1' && inputs.stock
-        run: python scripts/lab_stock.py need --channel "${{ matrix.channel }}" --manual
       - name: Budget and pause check
         if: env.SKIP_CHANNEL != '1'
         env:
           SLOT: ${{ needs.guard.outputs.schedule }}
         run: |
           python scripts/lab_budget.py check --channel "${{ matrix.channel }}" --slot "$([ "$SLOT" = tt ] && echo eve || echo "$SLOT")" ${{ inputs.ignore_budget && '--ignore-budget' || '' }} $([ "$LAB_HOLD" = 1 ] && echo --hold) ${{ inputs.retry_id && '--free' || '' }} ${{ inputs.stock && '--stock' || '' }}
+      - name: Stock wanted? (below target, under today's fill attempts; never in hold mode or while paused)
+        if: env.SKIP_CHANNEL != '1' && inputs.stock
+        run: python scripts/lab_stock.py need --channel "${{ matrix.channel }}" --manual
       - name: Claim the retry (sets the pass mark; skipped if the channel has posted today)
         if: env.SKIP_CHANNEL != '1' && inputs.retry_id
         id: claim

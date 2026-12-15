@@ -109,9 +109,9 @@ jobs:
         run: |
           pip install -q supabase
           if [ "${{ inputs.stock }}" = true ]; then
-            # stock fill: below target and under today's fill attempts (lab_stock.py), then room for the Claude gates
-            python scripts/lab_stock.py need --channel "$CH" --manual
-            grep -q SKIP_CHANNEL=1 "$GITHUB_ENV" || python scripts/lab_budget.py check --channel "$CH" --slot am --stock
+            # stock fill: money for the Claude gates first, then below target and under today's fill attempts (books one)
+            python scripts/lab_budget.py check --channel "$CH" --slot am --stock
+            grep -q SKIP_CHANNEL=1 "$GITHUB_ENV" || python scripts/lab_stock.py need --channel "$CH" --manual
           else
             python scripts/lab_budget.py check --channel "$CH" --slot am --until-posted ${{ inputs.force && '--ignore-budget' || '' }}
           fi
