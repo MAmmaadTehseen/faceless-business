@@ -164,7 +164,7 @@ def test_remote_put_media_creates_parent_directory(tmp_path, monkeypatch):
     assert any("mkdir -p /mnt/data/stockpile/youtube-queue/futurework-2026-11-30-x" in c for c in mkdirs), \
         "the remote parent directory must be created before scp"
     upload = next(p for p in scps if p[-1].endswith("a.mp4.part"))
-    assert upload[-1] == "ammaad@100.117.61.18:/mnt/data/stockpile/youtube-queue/futurework-2026-11-30-x/a.mp4.part"
+    assert upload[-1] == "ammaad@100.90.201.126:/mnt/data/stockpile/youtube-queue/futurework-2026-11-30-x/a.mp4.part"
 
 
 def test_remote_copy_download_never_mkdirs_remote(tmp_path, monkeypatch):

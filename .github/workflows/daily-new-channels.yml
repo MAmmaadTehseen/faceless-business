@@ -222,7 +222,7 @@ jobs:
         run: |
           mkdir -p ~/.ssh && printf '%s\n' "$HOMELAB_SSH_KEY" > ~/.ssh/homelab_ci && chmod 600 ~/.ssh/homelab_ci
           echo "HOMELAB_SSH_KEY_FILE=$HOME/.ssh/homelab_ci" >> "$GITHUB_ENV"
-          timeout 40 bash -c 'until nc -z -w 5 100.117.61.18 22; do sleep 3; done' || { echo "::warning::home server is offline: posting without the backup copy"; echo "HOMELAB_OFFLINE=1" >> "$GITHUB_ENV"; }
+          timeout 40 bash -c 'until nc -z -w 5 100.90.201.126 22; do sleep 3; done' || { echo "::warning::home server is offline: posting without the backup copy"; echo "HOMELAB_OFFLINE=1" >> "$GITHUB_ENV"; }
       - name: Post publicly
         id: post
         if: env.SKIP != '1' && !inputs.dry_run && (steps.make.outputs.passed == '1' || inputs.post_from != '')
