@@ -294,10 +294,10 @@
     },
     {
      "verb": "react",
-     "actor": "mia",
+     "actor": "leo",
      "expr": "smug",
      "line": "He wants a thank you.",
-     "dir": "close push"
+     "dir": "two push"
     },
     {
      "verb": "react",
@@ -312,7 +312,7 @@
      "prop": "cap",
      "on": "rex",
      "word": "POP!",
-     "dir": "two"
+     "dir": "close crash"
     },
     {
      "verb": "react",
