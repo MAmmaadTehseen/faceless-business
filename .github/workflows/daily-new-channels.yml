@@ -55,6 +55,9 @@ jobs:
       SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
       YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
       YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+      META_APP_ID: ${{ secrets.META_APP_ID }}
+      META_APP_SECRET: ${{ secrets.META_APP_SECRET }}
+      IG_APP_ID: ${{ secrets.IG_APP_ID }}
       JARVIS_WEBHOOK_URL: ${{ secrets.JARVIS_WEBHOOK_URL }}
       JARVIS_WEBHOOK_SECRET: ${{ secrets.JARVIS_WEBHOOK_SECRET }}
       GH_TOKEN: ${{ github.token }}
@@ -79,9 +82,16 @@ jobs:
         if: env.SKIP != '1'
         env:
           YT: ${{ secrets[format('YT_REFRESH_TOKEN_{0}', matrix.key)] }}
+          MT: ${{ secrets[format('META_ACCESS_TOKEN_{0}', matrix.key)] }}
+          PG: ${{ secrets[format('META_PAGE_ID_{0}', matrix.key)] }}
+          IU: ${{ secrets[format('META_IG_USER_ID_{0}', matrix.key)] }}
+          IT: ${{ secrets[format('IG_ACCESS_TOKEN_{0}', matrix.key)] }}
+          KEY: ${{ matrix.key }}
         run: |
-          if [ -z "$YT" ]; then echo "::error::YT_REFRESH_TOKEN_${{ matrix.key }} is not set"; exit 1; fi
-          echo "YT_REFRESH_TOKEN_${{ matrix.key }}=$YT" >> "$GITHUB_ENV"
+          # owner 2026-12-15: Facebook Reels too, where the Page token is set (Instagram once its token exists)
+          if [ -z "$YT" ]; then echo "::error::YT_REFRESH_TOKEN_$KEY is not set"; exit 1; fi
+          { echo "YT_REFRESH_TOKEN_$KEY=$YT"; echo "META_ACCESS_TOKEN_$KEY=$MT"; echo "META_PAGE_ID_$KEY=$PG"
+            echo "META_IG_USER_ID_$KEY=$IU"; echo "IG_ACCESS_TOKEN_$KEY=$IT"; } >> "$GITHUB_ENV"
       - uses: actions/setup-python@v5
         with: { python-version: "3.12", cache: pip }
       - name: Already posted today? Paused? Budget?
