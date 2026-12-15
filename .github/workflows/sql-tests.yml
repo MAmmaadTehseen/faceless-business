@@ -29,4 +29,6 @@ jobs:
           run -q -c 'alter function ops_desk_stats(int) rename to ops_desk_stats_020'
           run -f supabase/migrations/022_views_daily.sql
           run -q -f supabase/migrations/022_views_daily.sql   # safe to re-run
+          run -c 'select version()' -c "select count(*), count(distinct publication_id) from metrics where captured_at >= date_trunc('day', now() at time zone 'utc') at time zone 'utc'"
+          psql -X -f tests/sql/explain_tmp.sql 2>&1
           run -f tests/sql/022_check.sql
