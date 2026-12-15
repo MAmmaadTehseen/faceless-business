@@ -317,6 +317,18 @@ STYLE = """THE SHOW'S STYLE (approved by the owner; a fast, talking 2D cartoon f
 - No filler, no greetings, no "let's go", no moral at the end. Never mean about looks, illness or body."""
 
 
+# Craft notes from comedy-writing references (comic triple, irony gradient, strategic omission, specificity, many-candidates-then-pick).
+HUMOR = """HOW THE JOKES WORK (comedy craft the writers follow):
+- COMIC TRIPLE: try, try, BREAK. Two attempts set a pattern; the third breaks it in a way nobody saw coming but that makes sense.
+- IRONY GRADIENT: huge effort for a tiny prize, perfect execution of the wrong plan, total confidence right before total failure.
+- THE PICTURE IS THE PUNCHLINE. A line sets up, the action pays off. Never say the joke after the viewer has seen it.
+- STOP EARLY. End a joke one beat before it is explained; let a silent reaction (a stare, a blink, a slow turn) land it.
+- SPECIFIC BEATS GENERIC: "four seconds", "one sausage", "my good cap", never "something" or "stuff".
+- CHARACTER IS THE ENGINE: the joke comes from who they are (the greedy one is greedy, the proud one cannot admit it).
+- CALLBACK BUTTON: the last line twists something said or seen in the first ten seconds.
+- A joke kills only if a stranger could retell it in one sentence."""
+
+
 def voices_text(S: dict) -> str:
     return "\n".join(f"- {k}{' (hero)' if k == S['hero'] else ''}: {c['personality']}" for k, c in S["cast"].items())
 
@@ -369,7 +381,7 @@ def premise(cli, S: dict, used: list[dict], salt: str = "") -> dict:
              if p["set"] not in S["sets"] or p["weather"] not in S["weathers"]]
         return e or ([] if int(o["best"]) < len(o["premises"]) else ["best must be the index (from 0) of a premise"])
     o = cli.json_step("toon_premise", (
-        f"You are the head writer of '{S['name']}'. {S['logline']}\nTONE: {S['tone']}\n\nCHARACTERS:\n{voices_text(S)}\n\n{toys_text(S)}\n\n"
+        f"You are the head writer of '{S['name']}'. {S['logline']}\nTONE: {S['tone']}\n\nCHARACTERS:\n{voices_text(S)}\n\n{toys_text(S)}\n\n{HUMOR}\n\n"
         f"ALREADY MADE (do not come near these):\n{done}\n\nHOW A GOOD PLOT OF THIS SHOW IS WRITTEN (the form, never the ideas):\n{plots_text(S)}\n\nInvent 5 new episode premises for a 45-second cartoon. Each: one petty, instantly "
         "recognisable situation from family or pet life, who wants what and who is in the way, why THIS pair of characters makes it funny, and "
         f"a turn at the end. At most 80 words each. The object at the centre of all five: {star} ({S['props'][star]['what']}). It is the thing everybody wants or fears; tell the story as three physical things that "
@@ -385,7 +397,7 @@ SCRIPT_SCHEMA = {"type": "object", "required": ["title", "script"], "properties"
 
 def script_prompt(S: dict, seed: dict, used: list[dict], angle: str) -> str:
     return (f"You write for '{S['name']}', a fast, talking 2D cartoon. {S['logline']}\nTONE: {S['tone']}\n\nCHARACTERS:\n{voices_text(S)}\n\n"
-            f"{toys_text(S)}\n\n{STYLE}\n\nB-ROLL CUTAWAYS the animators can draw (use 1-2, as a joke, never as decoration):\n{scenes_text(S)}\n\n"
+            f"{toys_text(S)}\n\n{STYLE}\n\n{HUMOR}\n\nB-ROLL CUTAWAYS the animators can draw (use 1-2, as a joke, never as decoration):\n{scenes_text(S)}\n\n"
             f"HOW AN APPROVED EPISODE OF OUR OTHER SHOW SOUNDS (for rhythm and density; never reuse its jokes):\n{model_script(S)}\n\n"
             f"ALREADY USED (titles, gags, lines; never repeat):\n{used_text(S, used)}\n\n"
             f"PREMISE: {seed['seed']}\nPLACE: {seed['set']}\nCOMIC ANGLE FOR THIS VERSION: {angle}. "
@@ -417,7 +429,7 @@ def room(cli, S: dict, seed: dict, used: list[dict], res: dict, n: int = 4) -> d
     drafts = "\n\n".join(f"SCRIPT {i}: {t['title']}\n" + "\n".join(t["script"]) for i, t in enumerate(tries))
     try:
         best = cli.json_step("toon_pick", (
-            f"You are the comedy editor of '{S['name']}'. TONE: {S['tone']}\n\nCHARACTERS:\n{voices_text(S)}\n\n{STYLE}\n\n{toys_text(S)}\n\nCUTAWAYS:\n"
+            f"You are the comedy editor of '{S['name']}'. TONE: {S['tone']}\n\nCHARACTERS:\n{voices_text(S)}\n\n{STYLE}\n\n{HUMOR}\n\n{toys_text(S)}\n\nCUTAWAYS:\n"
             f"{scenes_text(S)}\n\n{drafts}\n\nScore every script 1-10 for how hard a stranger laughs (surprise, character, the last line), not for how "
             "tidy it is. Take the best one and punch it up: replace every flat or explaining line with a shorter, more surprising one that only this "
             "character would say, steal the best joke of the other scripts if it fits, cut whatever does not set up or pay off a joke, and make the "
@@ -428,6 +440,46 @@ def room(cli, S: dict, seed: dict, used: list[dict], res: dict, n: int = 4) -> d
         best = {**tries[0], "best": 0, "scores": [], "why": "editor failed, first draft used"}
     res["room"] = {"drafts": tries, "pick": best}
     return best
+
+
+PUNCH_SCHEMA = {"type": "object", "required": ["lines"], "properties": {"lines": {"type": "array", "items": {
+    "type": "object", "required": ["index", "options", "best"], "properties": {
+        "index": {"type": "number"}, "options": {"type": "array", "items": {"type": "string", "maxLength": 60}}, "best": {"type": "number"}}}}}}
+SAID = re.compile(r'^([A-Z][A-Za-z ]*\([^)]*\)\s*:\s*)"(.+)"\s*$')
+
+
+def punch(cli, S: dict, script: dict, res: dict) -> dict:
+    """many punchlines, then pick: rewrite the last spoken line and the two weakest ones from 6 options each (free model, never fatal)"""
+    lines = script["script"]
+    said = [i for i, t in enumerate(lines) if SAID.match(t.strip())]
+    if len(said) < 3:
+        return script
+    numbered = "\n".join(f"{i}: {t}" for i, t in enumerate(lines))
+    try:
+        o = cli.json_step("toon_punch", (
+            f"You punch up jokes for '{S['name']}'. TONE: {S['tone']}\n\nCHARACTERS:\n{voices_text(S)}\n\n{STYLE}\n\n{HUMOR}\n\n"
+            f"SCRIPT (numbered):\n{numbered}\n\nPick exactly 3 spoken lines: the LAST spoken line (index {said[-1]}) and the two flattest other "
+            "spoken lines. For each write 6 different replacement lines in that character's voice (at most 8 words, same meaning in the story, "
+            "only things on screen, no explaining), each using a different trick (contrast, understatement, callback, specific detail, "
+            "wrong conclusion, deadpan). Keep the original as option 0. Then give best: the index of the option a stranger laughs at hardest."),
+            PUNCH_SCHEMA, max_tokens=3000)
+    except Exception as e:  # noqa: BLE001 - punch-up is a bonus; the script stands without it
+        res.setdefault("script_failures", []).append("punch: " + str(e)[:200])
+        return script
+    new, done = list(lines), []
+    for item in o.get("lines", [])[:3]:
+        i, opts = int(item.get("index", -1)), item.get("options") or []
+        b = int(item.get("best", 0))
+        if i not in said or not (0 <= b < len(opts)):
+            continue
+        line = opts[b].strip().strip('"').strip()
+        if not line or len(line.split()) > 8 or re.search(r"\b(hate|stupid|idiot|kill|dead|die|ugly|fat)\b", line, re.I):
+            continue
+        m = SAID.match(new[i].strip())
+        new[i] = f'{m.group(1)}"{line}"'
+        done.append({"index": i, "was": m.group(2), "now": line})
+    res["punch"] = done
+    return {**script, "script": new}
 
 
 def grammar(S: dict) -> str:

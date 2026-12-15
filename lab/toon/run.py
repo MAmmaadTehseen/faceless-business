@@ -237,7 +237,7 @@ def _sheet_loop(cli: Client, steps: list[tuple[str, int]], prompt: str, S: dict,
 
 def write_story(cli: Client, S: dict, seed: dict, used: list[dict], res: dict) -> dict:
     if S.get("directed"):   # talking, directed cartoons: writers' room, then staging (writer.py)
-        script = writer.room(cli, S, seed, used, res)
+        script = res["room"]["pick"] = writer.punch(cli, S, writer.room(cli, S, seed, used, res), res)
         base = writer.stage_prompt(S, seed, used, script, bible(S))
         loop = lambda p, key, n: _sheet_loop(cli, [("toon_stage", n)], p, S, used, res, key, lambda e: writer.seed_errors(e, seed, S) + writer.check(e, S, used, cli.out), lambda e: writer.tidy(e, S))   # noqa: E731
         ep = None
@@ -343,6 +343,7 @@ def repair_story(cli: Client, S: dict, seed: dict, used: list[dict], ep: dict, j
     base = writer.stage_prompt(S, seed, used, res["room"]["pick"], bible(S)) if directed else story_prompt(S, seed, used)
     p = (base + "\n\nYour previous beat sheet was rendered and REJECTED by the editor. Rewrite it to fix "
          "every problem below (you may change the twist and the gags; keep what works):\n- " + "\n- ".join(probs) +
+         ("\n\n" + writer.HUMOR if j["funny"] < PASS_FUNNY else "") +
          "\n\nPrevious beat sheet:\n" + json.dumps(ep, ensure_ascii=False))
     return _sheet_loop(cli, [("toon_repair", 6 if directed else 3)], p, S, used, res, "repair_failures",
                        (lambda e: writer.seed_errors(e, seed, S) + writer.check(e, S, used, cli.out)) if directed else None, (lambda e: writer.tidy(e, S)) if directed else None)
