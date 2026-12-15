@@ -28,6 +28,9 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "kit")]
 import build as B  # noqa: E402
 from llm import BudgetExceeded, Client, StepFailed  # noqa: E402
+from passmark import pass_score  # noqa: E402
+
+PASS_SCORE = pass_score()
 
 # The pool: each Short chants 5 of these 10; pick_langs rotates them so every language appears about equally.
 POOL = [("es", "Spanish"), ("fr", "French"), ("it", "Italian"), ("hi", "Hindi"), ("ja", "Japanese"),
@@ -47,6 +50,20 @@ def pick_langs(run_id: str, counts: dict | None = None, n: int = 5) -> list[tupl
     key = lambda c: (counts.get(c, 0), hashlib.sha256(f"{run_id}:{c}".encode()).hexdigest())  # noqa: E731
     chosen = sorted((c for c, _ in POOL), key=key)[:n]
     return [x for x in POOL if x[0] in chosen]
+
+
+def guess3_weak(word: str, langs: list[dict]) -> str | None:
+    """guess3 is a quiz: a word spelled the same as the English one, or the same in two of the three languages, gives the
+    viewer nothing to guess (sample run 48739996889: 'piano' was 'piano' in English, Spanish and Portuguese). Free; the
+    next word is tried."""
+    import unicodedata
+    plain = lambda s: "".join(ch for ch in unicodedata.normalize("NFKD", str(s)) if not unicodedata.combining(ch)).casefold().strip()  # noqa: E731
+    nat = [plain(x.get("native", "")) for x in langs]
+    if plain(word) in nat:
+        return f"guess3: '{word}' is spelled the same as English in one language; nothing to guess"
+    if len(set(nat)) < len(nat):
+        return f"guess3: '{word}' is spelled the same in two languages; nothing to guess"
+    return None
 
 
 def names() -> str:
@@ -230,16 +247,17 @@ def checked_words(cli, word, result):
 
 
 def choose_variant(flag: str = "", setting=None, day: int | None = None) -> str:
-    """--variant, else env CHANT_VARIANT, else setting chant_variant, else 'classic'. 'ab' alternates by UTC day
-    (even day classic, odd day guess3), so both arms run on comparable days."""
+    """--variant, else env CHANT_VARIANT, else setting chant_variant, else 'ab' (owner go-live 2026-12-15: the A/B runs by
+    default; set chant_variant to 'classic' or 'guess3' to stop it). 'ab' alternates by UTC day (even day classic, odd day
+    guess3), so both arms run on comparable days."""
     import os
     v = (flag or os.environ.get("CHANT_VARIANT", "") or "").strip().lower()
     if not v:
         if setting is None:
             sys.path.insert(0, str(HERE.parent / "kit"))
             import suggest
-            setting = suggest.setting("chant_variant", "classic")
-        v = str(setting or "classic").strip().lower()
+            setting = suggest.setting("chant_variant", "ab")
+        v = str(setting or "ab").strip().lower()
     if v == "ab":
         day = day if day is not None else int(time.time() // 86400)
         v = "guess3" if day % 2 else "classic"
@@ -263,6 +281,8 @@ def run(args) -> dict:
     for word in ([args.word] if args.word else pick_words(cli, args)):
         try:
             langs = checked_words(cli, word, result)
+            if variant == "guess3" and (why := guess3_weak(word, langs)):
+                raise StepFailed(why)
             try:
                 trial = {**json.loads((HERE / "water.json").read_text()), "id": wid, "word": word, "languages": langs, "bpm": args.bpm,
                          "variant": variant}
@@ -371,7 +391,8 @@ def run(args) -> dict:
     ok = bool(cover_png) and judge["cover_score"] >= 75 and not judge["cover_defects"]
     result["cover"] = "model" if ok else "frame"
     result["judge"] = judge
-    result["pass"] = bool(checks["pass"] and judge["score"] >= 75 and not judge["blocking"])
+    result["pass"] = bool(checks["pass"] and judge["score"] >= PASS_SCORE and not judge["blocking"])
+    result["pass_score"] = PASS_SCORE
     return result
 
 

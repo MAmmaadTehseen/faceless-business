@@ -28,6 +28,9 @@ LAB = HERE.parent
 sys.path[:0] = [str(LAB / "kit")]
 from llm import BudgetExceeded, Client, StepFailed, validate  # noqa: E402
 import titles  # noqa: E402  (lab/kit/titles.py: one emoji, one niche hashtag, banned-title rule)
+from passmark import pass_score  # noqa: E402
+
+PASS_SCORE = pass_score()
 
 sys.path.insert(0, str(HERE))
 import importlib.util  # noqa: E402
@@ -70,6 +73,50 @@ CTA = {"worldinnumbers": "Follow for more comparisons.",
        "whereitallbegan": "Follow for more origins.",
        "islamheritage": "Follow for more heritage.",
        "escapevelocity": "Follow for more space."}
+
+# Question packaging (2026-12-15, YouTube data): the 10 golive Shorts of 12-13/14 whose title IS the spoken first question
+# ("How many Earths fit inside Jupiter? 🪐 #worldfacts") got 1,005-1,402 views each; the automatic statement titles of the
+# same days ("Octopus anatomy: 3 hearts...", "Nobody tells you that...") got 6-162. Title = hook question + 1 emoji + 1 tag.
+TITLE_TAG = {"worldinnumbers": "#worldfacts", "howitworksdrawn": "#howitworks", "hiddenpowers": "#animalfacts",
+             "whereitallbegan": "#history", "islamheritage": "#islamicheritage", "escapevelocity": "#space"}
+QUESTION_HOOKS = [
+    ("How Does", "How does {everyday or famous thing} {do its surprising thing}?", "How does a lock know your key?"),
+    ("Why Did", "Why did {named person, agency or people} {do something that sounds strange}?", "Why did NASA lower a Mars rover on ropes?"),
+    ("What Happens", "What happens when {concrete event}?", "What happens when a toad swallows this beetle?"),
+    ("How Many", "How many/much {thing} {fit inside / can / does} {other thing}?", "How many Earths fit inside Jupiter?"),
+    ("Was It Really", "Was {famous thing} really {surprising true origin or use}?", "Was Bubble Wrap really invented as wallpaper?"),
+    ("How Far", "How far/fast/long/old {named thing} {surprising measure}?", "How far will a honeybee fly for flowers?"),
+]
+_QSTOP = {"the", "a", "an", "of", "to", "in", "on", "for", "is", "are", "was", "does", "did", "do", "how", "why", "what", "when",
+          "really", "this", "that", "your", "you", "its", "it", "and", "with", "at", "by", "from", "will", "can", "many", "much"}
+
+
+def _qwords(s: str) -> set[str]:
+    return {w for w in re.findall(r"[a-z0-9']+", (s or "").lower()) if w not in _QSTOP and len(w) > 1}
+
+
+def packaging_errors(key: str, o: dict) -> list[str]:
+    """Title = the question beat 1 speaks + one emoji + the channel tag; beat 1 opens with that question."""
+    errs = []
+    title = (o.get("title") or "").strip()
+    tag = TITLE_TAG.get(key, "#shorts")
+    m = re.fullmatch(r"(?P<q>[^?#]{10,70}\?)\s+(?P<e>[^\w\s#?]{1,4})\s+(?P<t>#\w+)", title)
+    if not m:
+        errs.append(f"title must be exactly: the hook question (10-70 characters, ending with '?'), one space, ONE emoji that "
+                    f"shows the subject, one space, {tag}. Example: 'How many Earths fit inside Jupiter? 🪐 #worldfacts'")
+    elif m["t"].lower() != tag:
+        errs.append(f"title must end with the channel tag {tag}")
+    beats = o.get("beats") or []
+    first = re.split(r"(?<=[.?!])\s+", (beats[0].get("say", "") if beats else "").strip())[0]
+    if not first.endswith("?"):
+        errs.append("beat 1 must OPEN with the hook question (its first sentence ends with '?'); the answer comes in the second half")
+    elif m:
+        q, s = _qwords(m["q"]), _qwords(first)
+        if q and len(q & s) < max(1, (len(q) + 1) // 2):
+            errs.append(f"beat 1's first sentence must ask the same question as the title ({m['q']!r}); viewers hear what they clicked")
+    if re.match(r"\s*(nobody tells you|stop |you are doing|you do not need)", first, re.I):
+        errs.append("beat 1: no marketing hooks ('Nobody tells you...'); ask the curiosity question instead")
+    return errs
 
 PART_DOC = """Visual PART types (one per beat; every text short):
 - hook: {"type":"hook","icon":NAME,"badge":"<= 12 chars: the Short's most surprising number from the facts, e.g. '24 bn km'"} (beat 1 only; the head plate already shows hook_title; the badge is a sticker on the picture so frame 0 already shows the number)
@@ -469,7 +516,7 @@ def write_beats(cli, key, cfg, text, topic, facts, q, strict, style_rules: str =
          "visual that shows exactly what is said; every label reads as a complete phrase (e.g. '600 times heavier than a human "
          "heart', never a clipped fragment). Count-up numbers: put the number in a bignum beat that lasts at least 2 sentences "
          "only if the number is the point. " + length_rule + " The first 1.5 seconds carry the whole hook. Beat 1 is the hook: it "
-         "is ONE spoken QUESTION only, at most 10 words, ending with '?', that names the real subject and puts the surprise "
+         "OPENS with ONE spoken curiosity QUESTION (at most 12 words, ending with '?') that names the real subject and puts the surprise "
          "in the question itself (no warm-up like 'Did you know' or 'Here is'); visual type hook. The title and hook_title ask "
          "this SAME question (live data 2026-12-14: question title = spoken first line got 1,000-1,400 views, statement "
          "titles 6-340). A fact the sources call a story or legend is asked about, never stated as true. "
@@ -483,14 +530,17 @@ def write_beats(cli, key, cfg, text, topic, facts, q, strict, style_rules: str =
          "never write 'land area'); compare like with like (same year, same metric). Units written the same way everywhere (km/h, never kph). An icon may appear "
          "in at most 2 beats; prefer bignum/compare/scale/map/timeline for the middle. Build curiosity: the hook asks, the middle adds tension, the "
          "answer lands in the second half with the most surprising comparison. "
-         "Hook: build beat 1's question and hook_title from ONE of these proven hook formulas, phrased as a question, and set hook_formula to its "
-         "name (the facts must support it; never invent a person, cost or result): "
-         + "; ".join(f"{h['name']}: {h['template']}" for h in humanize.hook_formulas()) + ". "
+         "Hook: beat 1 OPENS with one curiosity question (<= 12 words) built from ONE of these formulas, and hook_formula is "
+         "its name. The question names the real subject, a viewer can picture it with the sound off, and the facts answer it "
+         "in the second half (never invent a person, cost or result): "
+         + "; ".join(f"{n}: {t} (e.g. '{e}')" for n, t, e in QUESTION_HOOKS) + ". "
          "end_question: one short question (<= 8 words, ending with '?') that invites a comment about THIS Short, shown "
          "on the end card (e.g. 'Which number surprised you most?'). "
-         "hook_title: the big on-screen question shown from the very first frame (beat 1's question, shortened only if needed), "
-         "<= 34 characters, ends with '?', names the subject, surprise first" + (", no digits (a number is never shown before it is said)" if os.environ.get("LAB_ACTING") == "1" else "") + ". " + titles.prompt_rules(key) + " Here the title is ALWAYS beat 1's question (words, '?', then the emoji and hashtag). description: 1-3 plain sentences, the searchable subject "
-         "in the first one. hashtags: #shorts plus 3-6 relevant ones. accent2: a hex colour for the second option that contrasts with the channel colour "
+         "hook_title: the question on screen, <= 34 characters, names the subject" + (", no digits (a number is never shown before it is said)" if os.environ.get("LAB_ACTING") == "1" else "") + ". title: EXACTLY the question beat 1 "
+         f"speaks (10-70 characters, ending with '?'), then one space, ONE emoji that shows the subject, one space, "
+         f"{TITLE_TAG.get(key, '#shorts')} (e.g. 'How many Earths fit inside Jupiter? 🪐 #worldfacts'); no other emoji, "
+         "no clickbait the facts do not pay off. description: 1-3 plain sentences. hashtags: #shorts plus 3-6 "
+         "relevant ones. accent2: a hex colour for the second option that contrasts with the channel colour "
          f"rgb{tuple(cfg['style']['accent'])} on a dark background." + lessons_for(key))
     if strict:
         p += ("\nThis channel's rules are strict (see above): respectful, no rulings, no sects, no politics, never a prophet or "
@@ -560,27 +610,6 @@ def _qwords(t: str) -> set[str]:
     return {w for w in re.findall(r"[a-z0-9]+", t.lower()) if w not in {"the", "a", "an", "of", "to", "is", "in", "and", "your", "you"}}
 
 
-def question_errors(o: dict) -> list[str]:
-    """Growth data 2026-12-14: hand-built Shorts with a question title that is also the spoken first line got 1,005-1,402
-    views; statement titles 6-340. The automatic writer must do the same (free, code only)."""
-    beats = o.get("beats") or []
-    first = str((beats[0] if beats else {}).get("say", "")).strip()
-    title = re.sub(r"#\w+|" + titles.EMOJI.pattern + "|\ufe0f", "", o.get("title", "")).strip()
-    hook = (o.get("hook_title") or "").strip()
-    errs = []
-    if not first.endswith("?") or len(re.findall(r"[.?!](?=\s|$)", first)) > 1:
-        errs.append(f"beat 1 must be ONE spoken question ending with '?', got {first[:80]!r}")
-    if not title.endswith("?"):
-        errs.append(f"the title must be a question ending with '?' before its emoji and hashtag, got {title[:80]!r}")
-    if not hook.endswith("?"):
-        errs.append(f"hook_title must be the on-screen question ending with '?', got {hook!r}")
-    if first.endswith("?") and title.endswith("?"):
-        a, b = _qwords(first), _qwords(title)
-        if a and b and len(a & b) / len(a | b) < 0.5:
-            errs.append(f"the title must ask the same question beat 1 says out loud ({title!r} vs {first!r})")
-    return errs
-
-
 PAGES: dict[str, str] = {}   # source url -> page text read during the fact checks of this run
 
 
@@ -629,7 +658,7 @@ def beats_check(key, cfg, facts, q, icon_names=None):
         if len(o.get("title", "")) > 90:
             errs.append("title over 90 characters")
         errs += titles.title_errors(o.get("title", ""), key)
-        errs += question_errors(o)
+        errs += packaging_errors(key, o)
         errs += quote_errors(o, facts)
         if not (o.get("hashtags") and o["hashtags"][0].lower() == "#shorts"):
             errs.append("hashtags must start with #shorts")
@@ -1076,7 +1105,8 @@ def build_and_judge(cli, out, d, facts, rules, res, style: str = "classic", max_
         if (out / src).exists():
             shutil.copyfile(out / src, out / dst)
     res.setdefault("tries", []).append({"style": r.style, "score": res["judge"].get("score"), "blocking": res["judge"].get("blocking")})
-    res["pass"] = bool(res["checks_pass"] and res["judge"]["score"] >= 75 and not res["judge"]["blocking"])
+    res["pass"] = bool(res["checks_pass"] and res["judge"]["score"] >= PASS_SCORE and not res["judge"]["blocking"])
+    res["pass_score"] = PASS_SCORE
 
 
 def repair(cli, key, cfg, text, d, facts, q, res, style_rules: str = "") -> dict:
@@ -1085,17 +1115,17 @@ def repair(cli, key, cfg, text, d, facts, q, res, style_rules: str = "") -> dict
     cur["description"] = d["description"].split("\n\nSources:")[0]
     cur["hashtags"], cur["icons"] = d["hashtags"], {n: {"what": n} for n in d["icons"]}
     probs = list(res["judge"].get("blocking") or [])
-    if res["judge"]["score"] < 75:
-        probs.append(f"judge score {res['judge']['score']} < 75; notes: {res['judge'].get('notes', '')[:900]}")
+    if res["judge"]["score"] < PASS_SCORE:
+        probs.append(f"judge score {res['judge']['score']} < {PASS_SCORE}; notes: {res['judge'].get('notes', '')[:900]}")
     probs += [f"automatic check failed: {k} = {v}" for k, v in (res.get("checks_failed") or {}).items()]
     fl = "\n".join(f"- {f['claim']} [{f['source_name']}]" for f in facts)
     mode, nb, length_rule = length_rules(cfg)
     p = (f"{text}\n\nThis Short was rejected before publishing. Fix every problem below by changing the data: retitle, "
          "rewrite or re-order beats, swap a visual for a better PART, shorten text. Keep what works. Use ONLY the checked facts "
          f"and their exact metrics.\nChecked facts:\n{fl}\n\nProblems:\n- " + "\n- ".join(probs) +
-         f"\n\n{PART_DOC}\nOnly these icons exist (no new ones): {sorted(d['icons'])}.\nSame rules as before: {nb} beats, beat 1 is "
-         f"one spoken question (<= 10 words, ends with '?') with visual hook, and the title and hook_title ask that same question, last beat takeaway ending with exactly '{CTA[key]}'. {length_rule} "
-         + titles.prompt_rules(key) + "\n"
+         f"\n\n{PART_DOC}\nOnly these icons exist (no new ones): {sorted(d['icons'])}.\nSame rules as before: {nb} beats, beat 1 "
+         f"opens with the curiosity question (<= 12 words) with visual hook, title = that question + one emoji + "
+         f"{TITLE_TAG.get(key, '#shorts')}, hook_title asks that same question, last beat takeaway ending with exactly '{CTA[key]}'. {length_rule}\n"
          "Current data:\n" + json.dumps(cur, ensure_ascii=False) + style_rules)
     check = beats_check(key, cfg, facts, q, set(d["icons"]))
 

@@ -406,3 +406,33 @@ _sh = [{"from": 0, "to": 80}, {"from": 80, "to": 98}, {"from": 98, "to": 130}]
 SB.balance(_sh)
 assert _sh[1]["to"] - _sh[1]["from"] >= SB.MIN_SHOT and all(x["to"] == y["from"] for x, y in zip(_sh, _sh[1:])) and _sh[2]["to"] - _sh[2]["from"] >= SB.MIN_SHOT, _sh
 print("storyboard timing ok")
+
+# judge pass mark: 75, 70 only when the retry script asks for it, never lower (owner 2026-12-14)
+import os as _os  # noqa: E402
+import passmark as _pm  # noqa: E402
+_old = _os.environ.pop("LAB_PASS_SCORE", None)
+for _v, _want in ((None, 75), ("70", 70), ("10", 70), ("99", 75), ("x", 75), ("", 75)):
+    _os.environ.pop("LAB_PASS_SCORE", None)
+    if _v is not None:
+        _os.environ["LAB_PASS_SCORE"] = _v
+    assert _pm.pass_score() == _want, (_v, _pm.pass_score())
+_os.environ.pop("LAB_PASS_SCORE", None)
+if _old is not None:
+    _os.environ["LAB_PASS_SCORE"] = _old
+print("pass mark ok")
+
+# question packaging (2026-12-15): title = spoken first question + one emoji + channel tag
+_b = lambda say: [{"say": say, "visual": {"type": "hook"}}]  # noqa: E731
+assert DY.packaging_errors("worldinnumbers", {"title": "How many Earths fit inside Jupiter? 🪐 #worldfacts",
+                                              "beats": _b("How many Earths fit inside Jupiter? About 1,300.")}) == []
+assert DY.packaging_errors("hiddenpowers", {"title": "What happens when a toad swallows this beetle? 🐸 #animalfacts",
+                                            "beats": _b("What happens when a toad swallows this beetle? It throws up.")}) == []
+assert DY.packaging_errors("hiddenpowers", {"title": "Octopus anatomy: 3 hearts and blue blood explained",
+                                            "beats": _b("Nobody tells you that an octopus has 3 hearts.")})
+assert any("same question" in e for e in DY.packaging_errors("escapevelocity", {
+    "title": "Why did NASA lower a Mars rover on ropes? 🪂 #space", "beats": _b("How hot is the Sun's surface today?")}))
+assert any("#space" in e for e in DY.packaging_errors("escapevelocity", {
+    "title": "Why did NASA lower a Mars rover on ropes? 🪂 #nasa", "beats": _b("Why did NASA lower a Mars rover on ropes?")}))
+assert any("OPEN with the hook question" in e for e in DY.packaging_errors("escapevelocity", {
+    "title": "Why did NASA lower a Mars rover on ropes? 🪂 #space", "beats": _b("NASA lowered a rover on ropes. Why?")}))
+print("question packaging ok")
