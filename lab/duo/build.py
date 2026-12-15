@@ -275,18 +275,17 @@ def heard(d, out: Path) -> dict:
     from faster_whisper import WhisperModel
     x, _ = sf.read(out / "voice_stem.wav", dtype="float32")
     m, res = WhisperModel("small", device="cpu", compute_type="int8"), []
-    import tempfile
     st = json.loads((out / "audio_stats.json").read_text())["events"]
     jobs = [(e["text"], e["t"], e["t"] + e["dur"]) for e in st if e["kind"] == "answer"]
     for i, ln in enumerate(d["song"]):
         t0 = OFFSET + (SONG0 + 4 * i) * 60 / d["bpm"]
         jobs.append((" ".join(c["native"] for c in ln["chunks"]), t0, t0 + 4 * 60 / d["bpm"]))
     for want, a, b in jobs:
-        with tempfile.NamedTemporaryFile(suffix=".wav") as tmp:
-            pad = np.zeros(int(0.4 * SR), np.float32)
-            sf.write(tmp.name, np.concatenate([pad, x[max(0, int((a - 0.05) * SR)): int((b + 0.05) * SR)], pad]), SR)
-            segs, _ = m.transcribe(tmp.name, language=d["code"], beam_size=5)
-            res.append({"want": want, "heard": " ".join(s.text.strip() for s in segs)})
+        pad = np.zeros(int(0.4 * SR), np.float32)
+        y = np.concatenate([pad, x[max(0, int((a - 0.05) * SR)): int((b + 0.05) * SR)], pad])
+        y16 = np.interp(np.arange(0, len(y), SR / 16000), np.arange(len(y)), y).astype(np.float32)   # an array, not a file (PyAV clash)
+        segs, _ = m.transcribe(y16, language=d["code"], beam_size=5)
+        res.append({"want": want, "heard": " ".join(s.text.strip() for s in segs)})
     return {"heard": res}
 
 
