@@ -98,9 +98,13 @@ def decide(spent_today: float, budget: float, slot: str, now: datetime, run_usd:
     return True, f"{slot}: ok ({spent_today:.2f} of today's {share:.2f} USD)"
 
 
+def _now() -> datetime:   # one clock for check(), so tests can pin the day
+    return datetime.now(timezone.utc)
+
+
 def check(slot: str, ignore_budget: bool = False, channel: str | None = None, hold: bool = False, retry: bool = False,
           until_posted: bool = False, free: bool = False) -> int:
-    sb, now = client(), datetime.now(timezone.utc)
+    sb, now = client(), _now()
     spent, budget = day_spend(sb, now), float(setting(sb, "shorts_budget_usd", 90))
     ok, why = decide(spent, budget, slot, now, TT_RUN_USD if channel == "tentongues" else RUN_USD)
     if hold:   # hold mode (scripts/lab_hold.py): every step runs on free LunaRoute, so the USD share cannot be spent

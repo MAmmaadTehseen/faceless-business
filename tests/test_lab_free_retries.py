@@ -52,6 +52,7 @@ def db(monkeypatch, tmp_path):
     for m in (R, lab_budget, lab_hold):
         monkeypatch.setattr(m, "client", lambda: sb)
     monkeypatch.setattr(R, "_now", lambda: d.get("now", NOW))
+    monkeypatch.setattr(lab_budget, "_now", lambda: d.get("now", NOW))
     d["out"], d["env"] = tmp_path / "out", tmp_path / "env"
     monkeypatch.setenv("GITHUB_OUTPUT", str(d["out"]))
     monkeypatch.setenv("GITHUB_ENV", str(d["env"]))
