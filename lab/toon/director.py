@@ -376,6 +376,14 @@ def direct(res: dict, S: dict) -> dict:
             if not any(s["f0"] <= f0 < s["f1"] and who in (s["who"], s["near"]) for s in shots):
                 shots.append({"f0": f0, "f1": f1, "type": "medium", "who": who, "near": None, "k": set(), "solo": False})
     shots[:] = speaker_shots(shots, says, A, N, W)
+    # an extreme eyes close-up hides the mouth: during the character's own line it becomes a close-up (sprint 2026-12-16:
+    # bucketdog, onlylicked and distract each had a line spoken over the speaker's own eyes shot)
+    for b in bgs:
+        if b.get("bare") and any(w == b["who"] and f0 < b["f1"] and b["f0"] < f1 for f0, f1, w in says):
+            b["bare"] = False
+            for s in shots:
+                if s["type"] == "eyes" and s["who"] == b["who"] and s["f0"] < b["f1"] and b["f0"] < s["f1"]:
+                    s["type"] = "close"
     words = sorted((o for o in ov if o["k"] == "word"), key=lambda o: o["f0"])
     for o, nxt in zip(words, words[1:]):   # never two comic words on screen at once
         o["f1"] = max(o["f0"] + 6, min(o["f1"], nxt["f0"]))
@@ -511,6 +519,11 @@ def direct(res: dict, S: dict) -> dict:
     ev = [(round(ot(t), 3), lab) for t, lab in res["events"]]
     ev += [(round((o["f0"] + (o["f1"] - o["f0"]) * 0.65) / FPS, 3), o["k"]) for o in ov if o["k"] in ("cut", "name", "card")]
     ev += [(round((x["f0"] * 0.35 + x["f1"] * 0.65) / FPS, 3), "line") for x in fx if x["k"] == "say"]
+    # a judge panel taken on the white impact flash reads as "washed out" (judge 2026-12-15: GULP, SPLASH): the
+    # big moment is pictured just after the flash, when the comic word and the action are clear
+    flashes = [(o["f0"], o["f1"]) for o in ov if o["k"] == "flash"]
+    clear = lambda t: next((round((b + 4) / FPS, 3) for a, b in flashes if a - 1 <= t * FPS < b + 3), t)   # noqa: E731
+    ev = [(clear(t), lab) for t, lab in ev]
     res.update(cues=cues, beats=beats, total=N / FPS, events=sorted(ev), mutes=mutes,
                shots=[{k: (sorted(v) if isinstance(v, set) else v) for k, v in s.items()} for s in shots])
     return res

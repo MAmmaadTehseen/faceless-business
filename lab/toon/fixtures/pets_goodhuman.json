@@ -54,7 +54,7 @@
     {
      "verb": "react",
      "actor": "zoe",
-     "expr": "sleepy",
+     "expr": "neutral",
      "line": "Fine. Once.",
      "dir": "two push"
     }
@@ -299,7 +299,7 @@
     {
      "verb": "react",
      "actor": "zoe",
-     "expr": "sleepy",
+     "expr": "neutral",
      "line": "No.",
      "dir": "close push hush"
     },

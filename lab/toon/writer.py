@@ -85,7 +85,9 @@ PROP_WORDS = {"ice_cream": ("ice cream", "cone", "cones"), "beanie": ("beanie",)
               "frisbee": ("frisbee",), "hose": ("hose",), "bucket": ("bucket",), "box": ("box",), "ball": ("ball",), "sign": ("sign", "poster"),
               "cookie_jar": ("cookie jar", "cookies", "cookie"), "cushion": ("cushion", "pillow"), "fish": ("fish",), "newspaper": ("newspaper", "paper"),
               "sausage": ("sausage", "sausages"), "vacuum": ("vacuum", "hoover"), "vase": ("vase",), "yarn": ("yarn", "wool")}
-NEVER_DRAWN = ("cape", "crown", "poster", "phone", "texting", "camera", "medal", "trophy", "sword", "pizza", "cake")
+NEVER_DRAWN = ("cape", "crown", "poster", "phone", "texting", "camera", "medal", "trophy", "sword", "pizza", "cake",
+               # changes the rigs cannot act out (judge 2026-12-14/15: "the head-shaving is never shown", "no knighting action")
+               "shave", "shaved", "shaving", "knight", "knighted", "paint", "painted")
 
 
 def story_errors(ep: dict, S: dict) -> list[str]:
@@ -101,6 +103,10 @@ def story_errors(ep: dict, S: dict) -> list[str]:
         for w in NEVER_DRAWN:
             if f" {w} " in low and w not in S["props"]:
                 e.append(f"{text!r} talks about a {w}, which this cartoon cannot draw: change the line to something on screen")
+    nappers = {k for k, c in S["cast"].items() if re.search(r"asleep|sleep|nap", c.get("personality", ""))}
+    for a in actions(ep):   # judge 2026-12-15: "Zoe is asleep with a Zzz while she speaks"; Grandpa's sleep-talk is his gag
+        if a.get("line") and a.get("expr") == "sleepy" and a.get("actor") not in nappers:
+            e.append(f"{a.get('actor')} says {a['line']!r} while drawn asleep: give the line a waking expression or move it")
     return e[:4]
 
 
@@ -204,7 +210,16 @@ def check(ep: dict, S: dict, used: list[dict] | None = None, out: Path | None = 
     res = engine.compile_episode(ep, S)
     if pace(res)["slow"] and quicken(ep, res) and not engine.validate(ep, S, used):   # changes ep in place
         res = engine.compile_episode(ep, S)
-    return pace_errors(res)
+    return pace_errors(res) + hidden_speakers(res)
+
+
+def hidden_speakers(res: dict) -> list[str]:
+    """a line whose speaker the vertical Short does not show (visible.py) goes back to the writer, before any render"""
+    import visible
+    pr = res["props"]
+    cam, VW, VH = (pr["cam_v"], 1080, 1920) if pr.get("cam_v") else (pr["cam"], pr["width"], pr["height"])
+    return [b + ": keep the speaker on screen (move them next to the listener, or give the line to someone in the shot)"
+            for b in visible.failures(visible.report(pr, cam, VW, VH))][:3]
 
 
 def tidy(ep: dict, S: dict) -> dict:
