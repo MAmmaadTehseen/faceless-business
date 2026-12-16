@@ -189,10 +189,15 @@ def build(key: str, d: dict, cli, cfg: dict | None = None) -> dict | None:
     def about(ph: str) -> bool:
         return (subject.lower() in ph.lower()) if subject else connected(ph, said)
 
+    def close(ph: str) -> bool:
+        """A long phrase must share two key words with the Short ('how many flights' alone is airline traffic,
+        not a Mars helicopter); Ten Tongues phrases must carry the word."""
+        return (subject.lower() in ph.lower()) if subject else len(key_words(ph) & key_words(said)) >= 2
+
     main = _clean(got.get("main"), 80).lower()
-    if not main or not lt.allowed(key, main) or not about(main) or not is_searched(main, pool):
+    if not main or not lt.allowed(key, main) or not close(main) or not is_searched(main, pool):
         # fall back to the closest real search that is about this Short, else the plain title
-        near = [p for p in pool if about(p) and lt.similar(p, lt._norm(d.get("title") or ""), 0.5)]
+        near = [p for p in pool if close(p) and lt.similar(p, lt._norm(d.get("title") or ""), 0.5)]
         main = near[0] if near else lt._norm(re.sub(r"#\w+", "", d.get("title") or ""))
     if not main or not lt.allowed(key, main):
         return None
@@ -215,7 +220,9 @@ def build(key: str, d: dict, cli, cfg: dict | None = None) -> dict | None:
     bad = set().union(*(key_words(p) - key_words(said) for p in dropped)) if dropped else set()
     tags, total = [], 0
     for t in [main] + [s["phrase"] for s in stretch] + [_clean(x, 60).lower() for x in got.get("tags") or []]:
+        kept = t == main or t in {x["phrase"] for x in stretch}
         if (not t or t in tags or not lt.allowed(key, t) or re.fullmatch(r"[\d\s]+s?", t) or key_words(t) & bad
+                or not _no_new_numbers(t, said) or (not kept and len(t.split()) >= 3 and not close(t))
                 or total + len(t) + 1 > MAX_TAG_CHARS):
             continue
         tags.append(t)

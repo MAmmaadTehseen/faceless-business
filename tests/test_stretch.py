@@ -122,3 +122,16 @@ def test_ten_tongues_phrases_carry_the_word(monkeypatch):
 def test_long_lines_end_on_a_sentence():
     assert S._line("How does a fridge work? " + "x " * 80, 60) == "How does a fridge work?"
     assert S._line("one very long sentence " * 10, 60) == ""
+
+
+def test_one_word_overlap_is_not_enough_for_main_or_long_tags(monkeypatch):
+    monkeypatch.setattr(S.lt, "autocomplete", lambda q, youtube=True: ["how many flights per day in the world",
+                                                                      "how many flights did ingenuity make"])
+    out = {"main": "how many flights", "stretch": [], "yt_line": "", "ig_line": "", "fb_question": "",
+           "tags": ["how many flights per day in the world", "mars helicopter", "all 30 flights"]}
+    r = S.build("escapevelocity", {"title": "How many flights can a 5-flight helicopter make?",
+                                   "script": "Ingenuity, the Mars helicopter, was built for 5 flights and made 72."},
+                Cli(out), {})
+    assert r["main"] == "how many flights did ingenuity make"
+    assert "how many flights per day in the world" not in r["yt_tags"] and "all 30 flights" not in r["yt_tags"]
+    assert "mars helicopter" in r["yt_tags"]
