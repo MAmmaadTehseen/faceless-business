@@ -37,22 +37,22 @@ BROWSER_UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Ge
 # kind: rss (RSS 2.0 or Atom), claude_changelog (claude.com/changelog cards), dated_sections (h2/h3 date headings),
 # cc_changelog (code.claude.com changelog.md). weight: how useful a typical item is to a general "use AI better" viewer.
 FEEDS = [
-    {"id": "openai-news", "kind": "rss", "url": "https://openai.com/news/rss.xml", "org": "OpenAI", "weight": 1.0},
-    {"id": "openai-release-notes", "kind": "rss", "url": "https://openai.com/products/release-notes/rss.xml", "org": "OpenAI", "weight": 1.3},
-    {"id": "claude-changelog", "kind": "claude_changelog", "url": "https://claude.com/changelog", "org": "Anthropic", "weight": 1.3},
+    {"id": "openai-news", "kind": "rss", "url": "https://openai.com/news/rss.xml", "org": "OpenAI", "weight": 1.3},
+    {"id": "openai-release-notes", "kind": "rss", "url": "https://openai.com/products/release-notes/rss.xml", "org": "OpenAI", "weight": 1.5},
+    {"id": "claude-changelog", "kind": "claude_changelog", "url": "https://claude.com/changelog", "org": "Anthropic", "weight": 1.2},
     {"id": "claude-api-release-notes", "kind": "dated_sections", "url": "https://platform.claude.com/docs/en/release-notes/overview",
-     "org": "Anthropic", "weight": 0.9},
+     "org": "Anthropic", "weight": 0.4},
     {"id": "claude-code-changelog", "kind": "cc_changelog", "url": "https://code.claude.com/docs/en/changelog.md", "org": "Anthropic",
-     "weight": 0.9, "page": "https://code.claude.com/docs/en/changelog"},
+     "weight": 0.4, "page": "https://code.claude.com/docs/en/changelog"},
     # github.com/*.atom is disallowed in github.com/robots.txt, so releases come from the REST API (api.github.com has no
     # robots rules; 60 unauthenticated requests/hour, we make 3 every 6 hours). Claude Code is covered by its changelog.
     {"id": "gh-codex", "kind": "github_api", "url": "https://api.github.com/repos/openai/codex/releases?per_page=10",
-     "org": "OpenAI", "weight": 0.5, "release": True},
+     "org": "OpenAI", "weight": 0.25, "release": True},
     {"id": "gh-gemini-cli", "kind": "github_api", "url": "https://api.github.com/repos/google-gemini/gemini-cli/releases?per_page=10",
-     "org": "Google", "weight": 0.5, "release": True},
-    {"id": "google-ai-blog", "kind": "rss", "url": "https://blog.google/technology/ai/rss/", "org": "Google", "weight": 1.0},
-    {"id": "deepmind-blog", "kind": "rss", "url": "https://deepmind.google/blog/rss.xml", "org": "Google DeepMind", "weight": 0.8},
-    {"id": "huggingface-blog", "kind": "rss", "url": "https://huggingface.co/blog/feed.xml", "org": "Hugging Face", "weight": 0.7},
+     "org": "Google", "weight": 0.25, "release": True},
+    {"id": "google-ai-blog", "kind": "rss", "url": "https://blog.google/technology/ai/rss/", "org": "Google", "weight": 1.3},
+    {"id": "deepmind-blog", "kind": "rss", "url": "https://deepmind.google/blog/rss.xml", "org": "Google DeepMind", "weight": 0.6},
+    {"id": "huggingface-blog", "kind": "rss", "url": "https://huggingface.co/blog/feed.xml", "org": "Hugging Face", "weight": 0.3},
 ]
 
 # Only these hosts count as a primary source for a fact (the company's own page). Used by the engine as well.
@@ -358,7 +358,23 @@ SKIP = re.compile(r"\b(joint statement|ipo|initial public offering|s-1|roadshow|
                   r"admin\w*|terraform|sensitivity label|marketplace|bedrock|vertex|research paper|alignment|interpretability)\b", re.I)
 
 
-def score(it: dict, today: str | None = None) -> float:
+# views sprint 2026-12-16: AI Shift's developer-changelog Shorts drew 40-70 views; mass-interest app features first
+MASS = re.compile(r"\b(chatgpt|gemini app|claude app|iphone|android|phone|mobile|voice|images?|photos?|video|sora|memory|"
+                  r"search|shopping|homework|study|students?|write|writing|email|gmail|docs|maps|youtube|chrome|translat\w*|"
+                  r"everyone|free|personal|health|travel|music)\b", re.I)
+DEV = re.compile(r"\b(api|sdk|cli|endpoint|tokens?|rate limits?|developers?|headers?|batch|webhooks?|schema|json|"
+                 r"terminal|ide|vs ?code|github|repos?|pull requests?|model id|fine.?tun\w*|embedding\w*)\b", re.I)
+
+
+def trend_hit(text: str, trends: list[str] | None) -> bool:
+    """True when the item shares a real word (not 'ai', 'how', 'use' ...) with a phrase people search for now."""
+    stop = {"ai", "how", "to", "use", "the", "a", "an", "for", "best", "what", "is", "can", "you", "with", "in", "on", "of",
+            "and", "free", "new", "tool", "tools", "app"}
+    words = {w for t in trends or [] for w in re.findall(r"[a-z0-9]+", t.lower()) if w not in stop and len(w) > 2}
+    return bool(words & set(re.findall(r"[a-z0-9]+", text.lower())))
+
+
+def score(it: dict, today: str | None = None, trends: list[str] | None = None) -> float:
     """Higher = better candidate. Fresh, useful to an everyday user, from a high-weight feed, not corporate news."""
     today = today or time.strftime("%Y-%m-%d", time.gmtime())
     day = it.get("published") or it.get("first_seen") or today
@@ -371,6 +387,11 @@ def score(it: dict, today: str | None = None) -> float:
     text = f"{it['title']} {it.get('summary', '')}"
     s = it.get("weight", 1.0) * (1.0 - age / 24)
     s *= 1 + 0.15 * min(4, len(USEFUL.findall(text)))
+    s *= 1 + 0.2 * min(3, len(MASS.findall(text)))
+    if len(DEV.findall(text)) >= 2:
+        s *= 0.5
+    if trend_hit(it["title"], trends):
+        s *= 1.4
     if SKIP.search(it["title"]):
         s *= 0.1
     if it.get("release"):   # a GitHub release is mostly fixes: only one with real "Added"/"New" lines counts
@@ -382,11 +403,11 @@ def score(it: dict, today: str | None = None) -> float:
     return round(max(0.0, s), 3)
 
 
-def candidates(n: int = 10, today: str | None = None, recent: list[str] | None = None) -> list[dict]:
+def candidates(n: int = 10, today: str | None = None, recent: list[str] | None = None, trends: list[str] | None = None) -> list[dict]:
     """recent: item ids of the last Shorts (newest last); their companies score x0.6 so the channel rotates."""
     seen = _load("seen.json", {})
     orgs = [seen[i]["org"] for i in (recent or [])[-2:] if i in seen]
-    live = [dict(v, score=round(score(v, today) * (0.6 if v.get("org") in orgs else 1), 3)) for v in seen.values() if not v.get("used")]
+    live = [dict(v, score=round(score(v, today, trends) * (0.6 if v.get("org") in orgs else 1), 3)) for v in seen.values() if not v.get("used")]
     return sorted([x for x in live if x["score"] > 0], key=lambda x: -x["score"])[:n]
 
 

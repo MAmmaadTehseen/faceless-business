@@ -31,6 +31,7 @@ EXPLAIN = LAB / "explain"
 sys.path[:0] = [str(LAB / "kit"), str(HERE), str(EXPLAIN)]
 from llm import BudgetExceeded, Client, StepFailed  # noqa: E402
 import sources  # noqa: E402
+import suggest  # noqa: E402
 
 _spec = importlib.util.spec_from_file_location("explain_daily", EXPLAIN / "daily.py")
 DX = importlib.util.module_from_spec(_spec)
@@ -41,7 +42,8 @@ humanize = DX.humanize
 KEY = "aishift"
 HUB = "https://hub.ammaad.online/go/"
 OUT = REPO / "out" / "aishift"
-CTA_YT = "Follow for AI updates."   # growth sprint A: spoken follow line <= 4 words
+CTA_YT = ""   # hook sprint 2026-12-16: no spoken follow line; the Short ends on the payoff and loops (retention cliff
+# at 20-30% and a follow outro that breaks the replay were the views wall on every channel)
 NOT_AFFILIATED = "Independent channel, not affiliated with any AI company."
 ALLOWED_PARTS = {"hook", "icon", "bignum", "compare", "quote", "takeaway"}
 BRAND_WORDS = {"CLAUDE", "CHATGPT", "GPT", "OPENAI", "ANTHROPIC", "GEMINI", "GOOGLE", "CODEX", "DEEPMIND", "COPILOT",
@@ -51,7 +53,11 @@ FORMAT = ("News (one official update: what changed, who gets it exactly as the s
           "How-to (one feature in 2-3 concrete steps from the official help page: hook, icon, quote, takeaway). Never "
           "map, people, timeline, scale or verdict. Icons are generic everyday objects (phone, watch, laptop, folder, chat "
           "bubble, gear, plain terminal window), never a company logo, app icon, mascot or a drawing of a real app screen. "
-          "hook.badge: a number from the facts if there is one, else one short word the page itself uses ('BETA', 'PREVIEW').")
+          "hook.badge: a number from the facts if there is one, else one short word the page itself uses ('BETA', 'PREVIEW'). "
+          "HOOK (views sprint 2026-12-16): beat 1 says what the VIEWER can now do, benefit first, in everyday words "
+          "('ChatGPT can now ...', 'You can now ...', 'Your phone's Gemini now ...'); never 'X released / announced / launched Y', "
+          "never a version number or model id in beat 1. Beat 2 raises the stakes (what this replaces, the old annoying way, "
+          "or the catch) without giving the how-to; the how-to step is the payoff in the second half.")
 
 # limits the claim may only state when the quote states them too (the owner's rule: no prices, dates or regions
 # unless the source says so)
@@ -197,6 +203,18 @@ def beat_rule_errors(o: dict, facts: list[dict] | None = None) -> list[str]:
         txt = json.dumps(spec).lower()
         if re.search(r"\blogo|brand|app icon|screenshot|interface|\bui\b|mascot", txt):
             errs.append(f"icon {name!r}: no logos, app icons or app screens; draw a generic everyday object")
+    if bs:
+        b1 = bs[0].get("say", "")
+        if re.search(r"\b(releas\w*|announc\w*|launch\w*|introduc\w*|unveil\w*|ships?|shipped)\b", b1, re.I):
+            errs.append("beat 1: say what the viewer can now do (benefit first, e.g. 'ChatGPT can now ...'), not that a company "
+                        "released or announced something")
+        if re.search(r"\b(v?\d+\.\d+(\.\d+)?|gpt-\S+|claude-\S+|gemini-\S+)\b", b1, re.I):
+            errs.append("beat 1: no version number or model id in the hook; name the product in everyday words")
+    said = [" ".join(re.findall(r"[a-z0-9]+", x.lower())[:5]) for b in bs
+            for x in re.split(r"(?<=[.?!])\s+", b.get("say", "")) if len(x.split()) >= 5]
+    rep = sorted({x for x in said if said.count(x) > 1})
+    if rep:
+        errs.append(f"a sentence is said twice (cut the repeat): {rep[0]!r}")
     allt = " ".join([o.get("title", ""), o.get("hook_title", ""), o.get("description", "")] + [b.get("say", "") for b in o.get("beats") or []])
     if SPECULATION.search(allt):
         errs.append(f"no speculation or hype words ({SPECULATION.search(allt).group(0)!r})")
@@ -264,14 +282,19 @@ PICK = {"type": "object", "required": ["picks"], "properties": {"picks": {"type"
         "topic": {"type": "string"}, "why": {"type": "string"}}}}}}
 
 
-def pick(cli, items: list[dict], used: dict) -> list[dict]:
+def pick(cli, items: list[dict], used: dict, trends: list[str] | None = None) -> list[dict]:
+    hot = ("\nWhat people are searching for right now (YouTube/Google autocomplete): " + "; ".join(trends[:12]) +
+           ". Prefer a candidate that answers one of these searches.\n") if trends else ""
     lines = [f"{i}. [{it.get('org')}, {it.get('published') or 'undated'}] {it['title']} :: {(it.get('summary') or '')[:300]}"
              for i, it in enumerate(items, 1)]
     got = DX.step_fb(cli, "topic", (
         "You choose today's 25-second Short for AI Shift Today, a channel that tells everyday users of ChatGPT, Claude and "
         "Gemini what just changed and how to use it. Candidates (from the companies' own pages):\n" + "\n".join(lines) +
-        "\n\nPick up to 3, best first: a change an ordinary user (student, office worker, small business, developer at most "
-        "for one pick) can try or will notice, explained from the official page alone. Skip corporate news, partnerships, "
+        "\n" + hot + "\nPick up to 3, best first: a change an ordinary user (student, office worker, small business, developer at most "
+        "for one pick) can try or will notice, explained from the official page alone. Views come from MASS interest: a new "
+        "thing the ChatGPT, Gemini or Claude app can do on a phone or in the browser (voice, images, video, memory, search, "
+        "shopping, homework, writing) beats any developer, API, SDK, CLI or coding-tool change; pick a developer item only "
+        "when nothing else is usable. Skip corporate news, partnerships, "
         "funding, admin-only or enterprise-only settings, deprecations, research papers, case studies about one customer, "
         "and fix-only releases. For each: n (its number), angle (news or howto), topic (<= 60 chars, names the product and "
         "the change), keyword (one plain English word in CAPITALS, 3-10 letters, that a viewer comments to get the link: "
@@ -343,7 +366,7 @@ def ig_variant(d: dict, keyword: str) -> dict:
     last = ig["beats"][-1]
     line = f"Comment {keyword.capitalize()} for the link."
     say = last["say"].strip()
-    say = say[: -len(CTA_YT)].rstrip() if say.endswith(CTA_YT) else say
+    say = say[: -len(CTA_YT)].rstrip() if CTA_YT and say.endswith(CTA_YT) else say
     last["say"] = (say + " " + line).strip()
     ig["end_question"] = ""
     ig["endcard_line"] = f"Comment {keyword} for the link"
@@ -375,6 +398,7 @@ def run(a) -> dict:
     cli = Client(out, max_usd=a.max_usd)
     res: dict = {"id": did, "channel": KEY, "started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "rejected": []}
     used = used_state()
+    trends: list[str] = []
     if a.url:
         pub = sources.official(a.url)
         if not pub:
@@ -384,11 +408,13 @@ def run(a) -> dict:
     else:
         if not a.no_poll:
             res["new_items"] = len(sources.poll())
-        items = [] if a.evergreen else [x for x in sources.candidates(10, recent=used["items"]) if x["id"] not in used["items"]]
+        trends = suggest.new_topics(KEY, 12) if not a.evergreen else []
+        res["trends"] = trends
+        items = [] if a.evergreen else [x for x in sources.candidates(10, recent=used["items"], trends=trends) if x["id"] not in used["items"]]
         if len(items) < 2:
             items += sources.evergreen(used["topics"])[:6]
             res["evergreen_fallback"] = True
-    picks = pick(cli, items, used)
+    picks = pick(cli, items, used, trends)
     picks = picks[getattr(a, "nth", 0):] or picks
     for pk in picks:
         item = items[pk["n"] - 1]

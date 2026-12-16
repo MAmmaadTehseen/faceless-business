@@ -25,6 +25,8 @@ import types
 from functools import lru_cache
 from pathlib import Path
 
+NO_FOLLOW = {"aishift"}   # channels whose Shorts end on the payoff (no spoken follow line)
+
 REPO = Path(__file__).resolve().parents[2]
 LAB = REPO / "lab"
 HERE = LAB / "explain"
@@ -181,9 +183,12 @@ def data_errors(d: dict, strict: bool = False, mode: dict | None = None) -> list
         if d.get("ig_keyword_line"):   # Instagram copy (aishift): ends on 'Comment KEYWORD for the link.' instead
             if not last.strip().endswith(d["ig_keyword_line"]):
                 e.append(f"the last beat's narration must end with exactly: {d['ig_keyword_line']}")
+        elif d.get("channel") in NO_FOLLOW:   # hook sprint 2026-12-16: end on the payoff, the Short loops
+            if any(re.search(r"\bFollow (for|us)\b", b.get("say", ""), re.I) for b in beats):
+                e.append("no 'Follow for ...' line: end on the payoff itself so the Short loops back into its opening")
         elif not re.search(r"\bFollow for\b[^.?!]*[.?!]?\s*$", last):
             e.append("the last beat's narration must end with one sentence starting 'Follow for ...'")
-        if not d.get("ig_keyword_line") and sum(len(re.findall(r"\bFollow\b", b.get("say", ""))) for b in beats) != 1:
+        if not d.get("ig_keyword_line") and d.get("channel") not in NO_FOLLOW and sum(len(re.findall(r"\bFollow\b", b.get("say", ""))) for b in beats) != 1:
             e.append("say 'Follow for ...' exactly once, at the very end")
         fl = re.search(r"\bFollow for\b[^.?!]*[.?!]?\s*$", last)
         if fl and len(fl.group(0).split()) > 4:   # loop ending: the spoken follow line is at most 4 words

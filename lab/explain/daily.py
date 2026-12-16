@@ -355,9 +355,12 @@ def write_beats(cli, key, cfg, text, topic, facts, q, strict) -> dict:
          "is ONE sentence only: a question or surprising claim of at most 10 words that names the real subject and starts with "
          "the surprise itself (no warm-up like 'Did you know' or 'Here is'); visual type hook. "
          f"Keep the payoff for the second half. Vary the visuals (no type more than {3 if mode['story'] else 2} times, except people on manners topics). "
-         f"The last beat: visual takeaway (one line that sums it up) and its say ends with exactly this sentence: '{CTA[key]}' "
-         "LOOP: the Short replays straight from the end into beat 1, so the last beat's line BEFORE that follow sentence "
-         "should lead naturally back into the opening question; the follow sentence itself always comes last, word for word. "
+         + (f"The last beat: visual takeaway (one line that sums it up) and its say ends with exactly this sentence: '{CTA[key]}' "
+            "LOOP: the Short replays straight from the end into beat 1, so the last beat's line BEFORE that follow sentence "
+            "should lead naturally back into the opening question; the follow sentence itself always comes last, word for word. "
+            if CTA[key] else
+            "The last beat: visual takeaway (one line that sums it up); it ends on the payoff itself, with NO 'Follow for ...' or "
+            "subscribe line: the Short replays straight from the end into beat 1, so the last line should lead back into it. ") +
          "Write like a top science communicator: every sentence adds a fact, a comparison a viewer can picture, or the "
          "payoff. No filler ('here is the number', 'let's see', 'we will use', 'in this video'). Two quantities = one "
          "compare or scale beat, not two bignum beats. Use the exact metric names from the facts (if a fact says 'total area', "
@@ -429,7 +432,8 @@ def place_cta(o: dict, key: str) -> None:
         if isinstance(b.get("say"), str):
             sents = [x for x in re.split(r"(?<=[.?!])\s+", b["say"].strip()) if x and not re.match(r"(?i)follow\b", x)]
             b["say"] = " ".join(sents)
-    beats[-1]["say"] = (beats[-1]["say"] + " " + CTA[key]).strip()
+    if CTA[key]:   # empty CTA (AI Shift, hook sprint 2026-12-16): the Short ends on the payoff and loops
+        beats[-1]["say"] = (beats[-1]["say"] + " " + CTA[key]).strip()
 
 
 def beats_check(key, cfg, facts, q, icon_names=None):
@@ -439,7 +443,7 @@ def beats_check(key, cfg, facts, q, icon_names=None):
         d = {**o, "id": "check", "channel": key, "quran": q}
         d["icons"] = {k: {"shapes": [{"t": "circle", "cx": 100, "cy": 100, "r": 80, "fill": "#FFFFFF"}]} for k in (o.get("icons") or {})}
         errs = EB.layout_errors(d, cfg)
-        if o.get("beats") and not o["beats"][-1].get("say", "").strip().endswith(CTA[key]):
+        if CTA[key] and o.get("beats") and not o["beats"][-1].get("say", "").strip().endswith(CTA[key]):
             errs.append(f"the last beat's say must end with exactly: {CTA[key]}")
         errs += number_errors(d, facts, q)
         if len(o.get("icons") or {}) > 2:
@@ -747,7 +751,7 @@ def repair(cli, key, cfg, text, d, facts, q, res) -> dict:
          "rewrite or re-order beats, swap a visual for a better PART, shorten text. Keep what works. Use ONLY the checked facts "
          f"and their exact metrics.\nChecked facts:\n{fl}\n\nProblems:\n- " + "\n- ".join(probs) +
          f"\n\n{PART_DOC}\nOnly these icons exist (no new ones): {sorted(d['icons'])}.\nSame rules as before: {nb} beats, beat 1 is "
-         f"one sentence (<= 10 words) with visual hook, last beat takeaway ending with exactly '{CTA[key]}'. {length_rule} "
+         f"one sentence (<= 10 words) with visual hook, last beat takeaway " + (f"ending with exactly '{CTA[key]}'" if CTA[key] else "ending on the payoff, no follow line") + f". {length_rule} "
          + titles.prompt_rules(key) + "\n"
          "Current data:\n" + json.dumps(cur, ensure_ascii=False))
     return cli.json_step("repair", p, BEATS_SCHEMA, max_tokens=7000, check=beats_check(key, cfg, facts, q, set(d["icons"])))

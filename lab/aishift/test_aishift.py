@@ -151,7 +151,7 @@ def beats_fixture():
                        "visual": {"type": "quote", "text": "The watch app is rolling out to Pro and Max plans", "ref": "Anthropic changelog"}},
                       {"say": "You ask a question from your wrist and get a short answer back.",
                        "visual": {"type": "icon", "icon": "watch", "label": "Ask from your wrist"}},
-                      {"say": "Open the Claude app on your watch to try it. Follow for AI updates.",
+                      {"say": "Open the Claude app on your watch to try it.",
                        "visual": {"type": "takeaway", "text": "Ask Claude from your wrist"}}]}
 
 
@@ -170,6 +170,25 @@ def test_layout_word_badge_and_ig_variant():
     other = json.loads(json.dumps(d))
     other["channel"] = "worldinnumbers"
     assert any("hook.badge" in e for e in AD.EB.data_errors(other))   # other channels still need a number badge
+
+
+def test_views_sprint_rules():
+    d = beats_fixture()
+    f = json.loads(json.dumps(d))
+    f["beats"][-1]["say"] += " Follow for AI updates."
+    assert any("no 'Follow for" in e for e in AD.EB.layout_errors(f))
+    h = json.loads(json.dumps(d))
+    h["beats"][0]["say"] = "Anthropic released Claude 4.5 for Apple Watch."
+    e = " | ".join(AD.beat_rule_errors(h))
+    assert "benefit first" in e and "version number" in e, e
+    r = json.loads(json.dumps(d))
+    r["beats"][3]["say"] = "It supports 12 languages, so you can ask anything."
+    assert any("said twice" in x for x in AD.beat_rule_errors(r))
+    import sources
+    dev = {"title": "New API endpoint and SDK headers for developers", "summary": "", "weight": 1.0, "published": "2026-12-16"}
+    app = {"title": "ChatGPT can now edit photos on your phone", "summary": "", "weight": 1.0, "published": "2026-12-16"}
+    assert sources.score(app, "2026-12-16") > 2 * sources.score(dev, "2026-12-16")
+    assert sources.score(app, "2026-12-16", ["chatgpt photo editing"]) > sources.score(app, "2026-12-16")
 
 
 def test_beat_rules():
