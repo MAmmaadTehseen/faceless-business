@@ -58,7 +58,9 @@ def sheet(video: Path, out: Path, n: int = 30, moments: list[float] | None = Non
     dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(video)],
                                capture_output=True, text=True, check=True).stdout)
     cues = load(out / "cues.json", [])
-    lines = sorted(c["t"] + min(0.6, max(0.1, float(c.get("dur") or 1.0) / 2)) for c in cues if c.get("kind") == "say")
+    # near the END of every line: the subtitle appears word by word, and a panel near the start showed the judge half a
+    # line ("I am a grown", "Fear not, small"), so the punchline never reached him (sprint 2026-12-16)
+    lines = sorted(c["t"] + max(0.1, float(c.get("dur") or 1.0) * 0.9) for c in cues if c.get("kind") == "say")
     ts = [0.5, dur - 0.4]
     for t in lines + sorted(moments or []):            # every line, then the big moments the free judge also saw
         if len(ts) < n and all(abs(t - u) >= 0.4 for u in ts) and 0.5 < t < dur - 0.4:
