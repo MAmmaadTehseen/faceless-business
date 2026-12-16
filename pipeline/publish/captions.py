@@ -10,6 +10,9 @@ import re
 
 MAX_HASHTAGS = 5
 YOUTUBE_SHORT_HASHTAGS = 3   # YouTube reads at most the first three hashtags of a description
+REELS_HASHTAGS = 3           # reach sprint 2026-12-15: 3 relevant tags max; Meta limits accounts for unrelated ones
+_TRAILING_TAGS = re.compile(r"(\s+#[0-9A-Za-z_]+)+\s*$")
+_GENERIC_TAGS = {"shorts", "short", "reels", "reel", "viral", "fyp", "foryou", "foryoupage", "trending", "explore"}
 
 
 def _sentences(text: str) -> list[str]:
@@ -28,10 +31,33 @@ def hashtags(channel, limit: int = MAX_HASHTAGS) -> list[str]:
     return out
 
 
+def plain_title(title: str) -> str:
+    """Title without trailing hashtags: lab titles end in one niche tag ('How many Earths fit inside Jupiter? 🪐 #space'),
+    but a caption's first line should read like the search phrase people type."""
+    return _TRAILING_TAGS.sub("", (title or "").strip()).strip()
+
+
+def row_hashtags(row: dict, limit: int = REELS_HASHTAGS) -> list[str]:
+    """A daily (lab) Short's own topic hashtags (content.tags holds its hashtags without '#'), minus platform-generic
+    ones like #shorts/#viral. Older pipeline rows keep keyword phrases in tags, so they are not used here."""
+    out: list[str] = []
+    if "-lab-" not in str(row.get("id") or ""):
+        return out
+    for raw in row.get("tags") or []:
+        if " " in str(raw).strip():
+            continue
+        tag = re.sub(r"[^0-9A-Za-z_]", "", str(raw))
+        if tag and not tag[0].isdigit() and tag.lower() not in _GENERIC_TAGS and tag.lower() not in {t.lower() for t in out}:
+            out.append(tag)
+        if len(out) >= limit:
+            break
+    return out
+
+
 def hook_line(row: dict) -> str:
     """The spoken first sentence of the Short, or its title: the line the viewer sees first in the caption."""
     sents = _sentences(row.get("script") or "")
-    title = (row.get("title") or "").strip()
+    title = plain_title(row.get("title") or "")
     first = sents[0] if sents else ""
     if first and 15 <= len(first) <= 140 and first.casefold() != title.casefold():
         return first
@@ -71,7 +97,10 @@ def reels_caption(row: dict, channel) -> str:
     name = channel.cfg.get("name") or channel.name
     parts.append(f"Full story on our YouTube channel: {name}." if row.get("parent_id")
                  else f"Follow for a new one every day, and find us on YouTube and Facebook as {name}.")
-    tags = hashtags(channel)
+    # The Short's own topic tags first (they name its subject), then the channel's niche tags; three at most.
+    tags = row_hashtags(row)
+    tags += [t for t in hashtags(channel) if t.lower() not in {x.lower() for x in tags}]
+    tags = tags[:REELS_HASHTAGS]
     if tags:
         parts.append(" ".join(f"#{t}" for t in tags))
     text = "\n\n".join(p for p in parts if p).replace("@", "")

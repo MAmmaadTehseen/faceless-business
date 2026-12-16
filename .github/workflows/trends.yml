@@ -1,0 +1,49 @@
+name: trends
+# Search-demand topic feed for the daily Shorts (scripts/lab_trends.py). Reads free, keyless sources (YouTube and
+# Google autocomplete, Google Trends RSS, Wikipedia most-read), keeps phrases that fit each channel's niche (one free
+# LunaRoute call per channel, never the paid Claude API) and adds at most `lab_trends_per_day` items per channel to
+# setting topic_suggestions_<key>. Does nothing until setting lab_trends_enabled is JSON true. 02:30 UTC runs before
+# the 03:00 stock fill and the 07:30 daily round.
+on:
+  schedule:
+    - cron: "30 2 * * *"
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: "One channel key (empty = all topic channels)"
+        required: false
+        default: ""
+      dry_run:
+        description: "Print what would be added; write nothing"
+        type: boolean
+        required: false
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: trends
+  cancel-in-progress: false
+jobs:
+  fill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+      LUNAROUTE_API_KEY: ${{ secrets.LUNAROUTE_API_KEY }}
+      LUNAROUTE_BASE_URL: ${{ vars.LUNAROUTE_BASE_URL || 'https://gw.lunaroute.com' }}
+      LLM_PROVIDER: lunaroute
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+      - name: Fill the suggestion boxes
+        env:
+          CHANNEL: ${{ inputs.channel }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          args=(fill)
+          if [ -n "$CHANNEL" ]; then args+=(--channel "$CHANNEL"); fi
+          if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+          python scripts/lab_trends.py "${args[@]}"

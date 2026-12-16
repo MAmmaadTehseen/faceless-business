@@ -24,6 +24,9 @@ os.environ["PUBLISH_NOW"] = "1"
 from pipeline.common import Channel  # noqa: E402
 from pipeline.db import DB  # noqa: E402
 from pipeline.publish import mark_published_now, publish_short  # noqa: E402
+from pipeline.publish.captions import plain_title  # noqa: E402
+
+GENERIC_TAGS = {"shorts", "short", "reels", "reel", "viral", "fyp", "foryou", "foryoupage", "trending", "explore"}
 
 
 FB_PER_DAY = 2            # owner 2026-12-05: fewer, better Facebook Reels per Page
@@ -33,14 +36,27 @@ FB_QUESTION = {"chant": "Which language sounds best to you?",
                "explain": "Did you know this? Tell us in the comments."}
 
 
+def topic_hashtags(d: dict, limit: int = 3) -> list[str]:
+    """The Short's own topic hashtags, at most `limit`, without platform-generic ones (#shorts, #reels, #viral...).
+
+    Reach sprint 2026-12-15: YouTube shows only the first three hashtags and its spam policy forbids unrelated
+    ones; Meta limits accounts whose captions carry unrelated tags. So: few, and all about the subject."""
+    out: list[str] = []
+    for h in d.get("hashtags", []) or []:
+        tag = "#" + re.sub(r"[^0-9A-Za-z_]", "", str(h))
+        if len(tag) > 1 and tag[1:].lower() not in GENERIC_TAGS and tag.lower() not in {t.lower() for t in out}:
+            out.append(tag)
+        if len(out) >= limit:
+            break
+    return out
+
+
 def facebook_caption(d: dict, style: str) -> str:
-    """Native Facebook caption: hook line, one question, 3-5 hashtags, no links."""
-    hook = (d.get("hook") or d.get("title") or "").strip()
-    tags = [h for h in d.get("hashtags", []) if h.lower() not in ("#shorts", "#short")][:5]
-    if len(tags) < 3:
-        tags += [t for t in ("#reels", "#facts", "#learn") if t not in tags][:3 - len(tags)]
+    """Native Facebook caption: the title as a plain search phrase, one question, up to 3 topic hashtags, no links."""
+    hook = plain_title(d.get("hook") or d.get("title") or "")
+    tags = topic_hashtags(d)
     follow = "Follow this Page for a new one every day. We're on YouTube and Instagram too."
-    return f"{hook}\n\n{FB_QUESTION.get(style, FB_QUESTION['explain'])}\n\n{follow}\n\n{' '.join(tags)}"
+    return "\n\n".join(x for x in (hook, FB_QUESTION.get(style, FB_QUESTION["explain"]), follow, " ".join(tags)) if x)
 
 
 def facebook_slot(db, channel_key: str, now: datetime) -> datetime | None:
@@ -142,9 +158,11 @@ def main() -> None:
     video = out / f"{cid}.mp4"
     shutil.copyfile(a.video, video)
     tags = [h.lstrip("#") for h in d.get("hashtags", [])]
+    # Description hashtags: #shorts plus at most 2 topic tags (YouTube shows only the first three hashtags overall).
+    yt_tags = ["#shorts"] + topic_hashtags(d, 2)
     follow = (f"Subscribe for a new one every day. Follow us on Instagram (@{ch.cfg['instagram_handle']}) "
               f"and Facebook ({ch.name}).") if ch.cfg.get("instagram_handle") else "Subscribe for a new one every day."
-    desc = "\n\n".join(x for x in (d.get("description", ""), follow, " ".join(d.get("hashtags", [])),
+    desc = "\n\n".join(x for x in (d.get("description", ""), follow, " ".join(yt_tags),
                                    ch.cfg.get("description_footer", "")) if x)
     row = {"id": cid, "channel": ch.key, "kind": "short", "parent_id": None, "topic": d.get("word") or d.get("title"),
            "title": d["title"][:100], "description": desc, "tags": tags, "script": d.get("script") or d.get("word") or "",
