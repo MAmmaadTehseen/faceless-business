@@ -674,3 +674,10 @@ main checkout). All guards live in `pipeline/publish/meta.py`; every Instagram G
   Failed posts are marked failed, never retried automatically (`lab_stock.py mark --status ready` to retry).
 - Both stop while `lab_paused` or hold mode is on; the crons do nothing until setting `lab_stock_enabled` is true.
   `python scripts/lab_stock.py status` prints one line for all channels; `list`, `expire --prune` (deletes used/expired folders).
+
+## Search-trend topic feed (live 2026-12-16, owner go)
+- `scripts/lab_trends.py` + `trends.yml` (02:30 UTC): YouTube/Google autocomplete phrases that fit each channel, filtered by one
+  free LunaRoute call, up to `lab_trends_per_day` (3) per channel into `topic_suggestions_<key>` with platform "trends".
+  Setting `lab_trends_enabled` = true since 2026-12-16. Engines (shorts-test `lab/kit/suggest.py`) offer viewer ideas first,
+  then trend ideas; all still pass fact checks and the judge. AI Shift and cartoons don't read the box yet. Research:
+  `docs/keyword-research.md`. Captions: IG/FB at most 3 topic hashtags, YouTube `#shorts` + 2.
