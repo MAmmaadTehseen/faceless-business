@@ -354,7 +354,7 @@ def refresh_ig_token(db, channel: Channel, min_age_days: int = 7) -> bool:
         return False
     if ig_blocked(channel.key):
         return False
-    r = _ig_call("get", f"{IG}/refresh_access_token", params={"grant_type": "ig_refresh_access_token", "access_token": tok}).json()
+    r = _ig_call("get", f"{IG}/refresh_access_token", params={"grant_type": "ig_refresh_token", "access_token": tok}).json()
     if "access_token" not in r:
         log.warning("instagram token refresh failed for %s: %s", channel.key, r.get("error", {}).get("message", r))
         return False
