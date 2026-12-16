@@ -2025,7 +2025,7 @@ def _unclash(sim: "Sim", A: dict, N: int) -> None:
         if A[i]["z"][f] < 0 or A[j]["z"][f] < 0:
             return 0.0
         hi, hj = visible.head(pr, i, f), visible.head(pr, j, f)
-        return 0.85 * (hi[2] + hj[2]) - math.dist(hi[:2], hj[:2])   # > 0: overlap, in px
+        return 1.1 * (hi[2] + hj[2]) - math.dist(hi[:2], hj[:2])   # > 0: too close (hair and caps reach past R), in px
 
     for ai in range(len(ids)):
         for bi in range(ai + 1, len(ids)):

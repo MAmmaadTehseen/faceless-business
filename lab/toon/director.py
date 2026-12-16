@@ -545,7 +545,9 @@ def direct(res: dict, S: dict) -> dict:
                     if free[f] and drawn[f] and not moving[f]:
                         punch[f] = o.get("focus") or o["who"]
                         if not bgs_at[f]:
-                            need[f] |= {i for i in [o["who"], *o.get("also", [])] if i in A or i in P}
+                            # a victim takes the shot from the one at the tap: the prop and whoever it hits
+                            keep = o.get("also") if o.get("focus") not in (None, o["who"]) else [o["who"], *o.get("also", [])]
+                            need[f] |= {i for i in keep if i in A or i in P}
         mx0, mx1, my0, my1 = VW * 0.06, VW * 0.94, VH * 0.08, VH * (0.72 if tall else 0.8)   # above the subtitles
 
         def inside(sx: float, sy: float, r: float) -> float:
