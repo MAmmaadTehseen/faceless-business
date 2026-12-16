@@ -183,6 +183,8 @@ def stage_entrances(ep: dict, S: dict) -> dict:
     return out
 
 
+SPACE = 70   # px of clear floor between two standing characters (was 10)
+
 class Sim:
     """Runs the beat sheet against the series' world. Collects errors instead of raising, so the story model
     gets every problem in one repair message."""
@@ -339,23 +341,38 @@ class Sim:
         ex = (self.set.get("extents") or {}).get(surf) if surf else None
         return (float(ex[0]), float(ex[1])) if ex else (-400.0, W + 400.0)
 
-    def _overlaps(self, a: str, x: float, y: float) -> str | None:
+    def _overlaps(self, a: str, x: float, y: float, space: float = 10) -> str | None:
         ha = self.cast(a)["h"]
         for b, st in self.actors.items():
             if b == a or st.get("gone"):
                 continue
             hb = self.cast(b)["h"]
-            gap = min(self.cast(a).get("half_w", ha * 0.45) + self.cast(b).get("half_w", hb * 0.45) + 10, 330)
+            # judge 2026-12-16 (bucketdog, vacuum): caps, arms and tails reach past half_w, so 0.8 x (half_w + half_w) let
+            # Rex, Leo and the dog stand 176-190 px apart and pile up on screen; keep a clear gap between drawn bodies
+            gap = min(self.cast(a).get("half_w", ha * 0.45) + self.cast(b).get("half_w", hb * 0.45) + space, 360)
             if "body_hw" in self.cast(a) and "body_hw" in self.cast(b):   # two long animal bodies side by side
                 gap = max(gap, self.cast(a)["body_hw"] + self.cast(b)["body_hw"] + 10)   # (run 49089935291: cat inside dog)
             # bodies overlap on screen (same spot, or one standing right in front of the other one higher up)
-            if abs(st["x"] - x) < gap * 0.8 and (y - ha) < st["y"] and (st["y"] - hb) < y:
+            if abs(st["x"] - x) < gap * (0.9 if space > 10 else 0.8) and (y - ha) < st["y"] and (st["y"] - hb) < y:
                 return b
         return None
 
-    def arrive_x(self, a: str, tx: float, ty: float, from_x: float, side_hint: int = 0, surf: str | None = None) -> float | None:
+    def arrive_x(self, a: str, tx: float, ty: float, from_x: float, side_hint: int = 0, surf: str | None = None,
+                 tight: bool = False) -> float | None:
         """Two characters never stand on the same spot: the newcomer stops beside the other one, on the same surface.
+        On open floor they keep SPACE px of clear floor between them (no pile-ups on screen); tight (walking up to take or
+        reach something) and furniture (sofa seats, a counter) keep the old close spacing.
         None = no room (e.g. the narrow counter is taken)."""
+        space = 10 if tight or (surf and surf in self.surfaces) else SPACE
+        if space > 10:   # the wide gap only when it costs a short step: never so far that the mark's prop is out of reach
+            near = self.arrive_x(a, tx, ty, from_x, side_hint, surf, tight=True)
+            wide = self._arrive(a, tx, ty, from_x, side_hint, surf, space)
+            if near is None or (wide is not None and abs(wide - tx) <= abs(near - tx) + 130):
+                return wide if wide is not None else near
+            return near
+        return self._arrive(a, tx, ty, from_x, side_hint, surf, space)
+
+    def _arrive(self, a: str, tx: float, ty: float, from_x: float, side_hint: int, surf: str | None, space: float) -> float | None:
         x0, x1 = self.extent(surf)
         hw_a = self.cast(a).get("half_w", self.cast(a)["h"] * 0.45) * 0.9
         lo, hi = (hw_a, W - hw_a) if 0 <= tx <= W else (-400.0, W + 400.0)   # on screen: never cut by the frame edge
@@ -370,7 +387,7 @@ class Sim:
         for b, st in self.actors.items():
             if b == a or st.get("gone") or abs(st["y"] - ty) > 400:
                 continue
-            gap = min(self.cast(a).get("half_w", ha * 0.45) + self.cast(b).get("half_w", self.cast(b)["h"] * 0.45) + 10, 330)
+            gap = min(self.cast(a).get("half_w", ha * 0.45) + self.cast(b).get("half_w", self.cast(b)["h"] * 0.45) + space, 360 if space > 10 else 330)
             if "body_hw" in self.cast(a) and "body_hw" in self.cast(b):
                 gap = max(gap, (self.cast(a)["body_hw"] + self.cast(b)["body_hw"] + 10) / 0.8 + 2)
             cands += [st["x"] + side * gap, st["x"] - side * gap]
@@ -394,17 +411,17 @@ class Sim:
                     cands += [qx + side * off, qx - side * off]
         cands = [x for x in cands if not in_big(x)] + [x for x in cands if in_big(x)]
         for x in cands:
-            if lo - 1e-6 <= x <= hi + 1e-6 and not self._overlaps(a, x, ty):
+            if lo - 1e-6 <= x <= hi + 1e-6 and not self._overlaps(a, x, ty, space):
                 for q, pr in self.props.items():   # do not stand on top of a small prop either
                     if pr["holder"] or pr["eaten"] or self.S["props"][q]["size"] == "big":
                         continue
                     qx, qy = self.prop_pos(q, self.t)
                     if abs(qx - x) < 60 and abs(qy - ty) < 40:
                         nx = x + side * (self.S["props"][q]["w"] / 2 + ha * 0.3)
-                        if lo <= nx <= hi and not self._overlaps(a, nx, ty):
+                        if lo <= nx <= hi and not self._overlaps(a, nx, ty, space):
                             return nx
                         nx = x - side * (self.S["props"][q]["w"] / 2 + ha * 0.3)
-                        if lo <= nx <= hi and not self._overlaps(a, nx, ty):
+                        if lo <= nx <= hi and not self._overlaps(a, nx, ty, space):
                             return nx
                 return x
         return None
@@ -754,7 +771,7 @@ class Sim:
             tx, ty = self.mark_pos(to)
             w = self._walk_closer(n, tx, t0) if st["y"] - ty <= self.cast(n)["jump_h"] else 0.0
             t0 += w
-            tx = self.arrive_x(n, tx, ty, st["x"], surf=self.marks[to]["surf"])
+            tx = self.arrive_x(n, tx, ty, st["x"], surf=self.marks[to]["surf"], tight=True)   # a jump lands where it aimed
             if tx is None:
                 self.err(where, f"no room for {n} at {to}: someone already stands there")
                 return 0.3
@@ -832,7 +849,7 @@ class Sim:
         gx = None
         for sd in (side, -side):   # the near side first; if someone stands there, the far side
             g = min(max(ox + sd * (ow / 2 + c["h"] * 0.3), 40), W - 40)
-            g2 = self.arrive_x(n, g, oy, st["x"], side_hint=sd, surf=surf)
+            g2 = self.arrive_x(n, g, oy, st["x"], side_hint=sd, surf=surf, tight=True)
             if g2 is not None and abs(g2 - ox) - ow / 2 <= c["reach"]:
                 gx = g2
                 break
