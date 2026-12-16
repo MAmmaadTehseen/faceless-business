@@ -90,7 +90,7 @@ GENERIC = {"high", "work", "works", "first", "many", "much", "long", "big", "big
            "small", "smallest", "fast", "fastest", "old", "oldest", "new", "world", "people", "made", "make", "way",
            "thing", "things", "history", "fact", "facts", "explained", "year", "years", "time", "inside", "rise",
            "fly", "far", "deep", "best", "top", "real", "really", "happen", "happens", "mean", "means", "word",
-           "say", "called", "invented", "invent", "start", "started", "begin", "began", "come", "from", "guess",
+           "say", "called", "invented", "day", "days", "per", "night", "week", "month", "today", "now", "right", "invent", "start", "started", "begin", "began", "come", "from", "guess",
            "can", "you", "your", "does", "doe", "did", "get", "use", "used", "keep", "know", "why", "how", "what"}
 
 
@@ -137,7 +137,8 @@ def verify(cli, d: dict, phrases: list[str]) -> set[str]:
     prompt = (f"Short title: {d.get('title')}\nWhat it says: {str(d.get('script') or d.get('description') or '')[:1500]}"
               f"\n\nSearch phrases:\n{listing}\n\nFor each phrase, give the answer to that search that THIS Short "
               "itself states, in a few words taken from what it says. If the Short does not answer that exact search "
-              "(different subject, a shared word only, a vague comparison), answer \"none\". When unsure, \"none\".")
+              "(different subject, a shared word only, a vague comparison, or the same word meaning something else, "
+              "e.g. airline flights vs a helicopter's flights), answer \"none\". When unsure, \"none\".")
     try:
         got = cli.run("lab_stretch_check", prompt, schema=CHECK_SCHEMA, use_persona=False, max_tokens=800,
                       retries=1)[0] or {}
@@ -213,11 +214,12 @@ def build(key: str, d: dict, cli, cfg: dict | None = None) -> dict | None:
     raw = [(_clean(s.get("phrase"), 80).lower(), _clean(s.get("link"), 160)) for s in got.get("stretch") or []]
     raw = [(ph, link) for ph, link in raw if ph and link and not lt.similar(ph, main, 0.8)]
     # No shared key word (fridge -> air conditioner): a strict second question decides, else dropped.
-    unsure = [ph for ph, _ in raw if not subject and not close(ph)]
+    # Every stretch phrase (except Ten Tongues' "say <word>") must get a quoted answer from the Short itself.
+    unsure = [ph for ph, _ in raw if not subject]
     vouched = verify(cli, d, unsure) if unsure else set()
     for ph, link in raw:
         why = ("blocked" if lt.is_junk(ph) or not lt.allowed(key, ph) else
-               "not about this Short" if not (close(ph) or ph in vouched) else
+               "not about this Short" if not ((subject and close(ph)) or (ph in vouched and about(ph))) else
                "nobody searches it" if not is_searched(ph, pool) else "")
         if why:
             print(f"stretch: dropped {ph!r} ({why})", flush=True)
