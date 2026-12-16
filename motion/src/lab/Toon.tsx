@@ -164,11 +164,12 @@ export const Toon: React.FC<ToonProps> = (p) => {
             </g>
           );
         })}
-        {(p.ov ?? []).filter((o) => o.k !== "iris").map((o, i) => <Overlay key={`o${i}`} VW={VW} VH={VH} f={f} ink={ink} pt={pt} ov={o} />)}
+        {(p.ov ?? []).filter((o) => o.k !== "iris").map((o, i) => <Overlay key={`o${i}`} VW={VW} VH={VH} f={f} ink={ink} pt={pt} ov={o}
+          heads={o.k === "word" ? p.cast.map((c) => pt(c.id)).filter((q): q is { x: number; y: number; r: number } => !!q && q.x > -q.r && q.x < VW + q.r && q.y > -q.r && q.y < VH + q.r) : undefined} />)}
         {/* who is talking: a speech-bubble tail from the subtitle towards the speaker's head (sprint 2026-12-16: the judge
             often could not tell which of two characters standing together said a line) */}
-        {said && line && castBy[line.a] && (() => {
-          const h = pt(line.a);
+        {said && line?.a && castBy[line.a] && (() => {
+          const h = pt(line.a as string);
           if (!h || h.x < 0 || h.x > VW || h.y < 0 || h.y > VH) return null;
           const y0 = VH > VW ? VH * 0.17 : VH * 0.95 - (lines.length - 1) * size * 1.15;
           const top = y0 - size * 0.85, bot = y0 + (lines.length - 1) * size * 1.15 + size * 0.3;

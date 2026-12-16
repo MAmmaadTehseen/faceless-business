@@ -109,7 +109,7 @@ export const Backdrop: React.FC<VP & { bg: Bg }> = ({ VW, VH, f, pt, bg }) => {
 };
 
 // ------------------------------------------------------------------------------------------------ in front of it all
-export const Overlay: React.FC<VP & { ov: Ov }> = ({ VW, VH, f, ink, pt, ov }) => {
+export const Overlay: React.FC<VP & { ov: Ov; heads?: { x: number; y: number; r: number }[] }> = ({ VW, VH, f, ink, pt, ov, heads }) => {
   if (f < ov.f0 || f >= ov.f1) return null;
   const t = f - ov.f0, n = ov.f1 - ov.f0, tall = VH > VW, M = Math.min(VW, VH);
   const h = ov.who && ov.k !== "cut" ? pt(ov.who) : null;
@@ -126,7 +126,11 @@ export const Overlay: React.FC<VP & { ov: Ov }> = ({ VW, VH, f, ink, pt, ov }) =
       const text = ov.text ?? "", s = t < 8 ? outBack(t / 7) : 1 + 0.02 * Math.sin(t * 0.9), fade = c01((n - t) / 5);
       const size = Math.min(M * 0.12, (VW * 0.62) / (text.length * 0.66)), w = text.length * size * 0.5 + size * 0.9, hh = size * 1.25;
       const x = Math.max(w, Math.min(VW - w, (h?.x ?? VW / 2) + (h && h.x > VW / 2 ? -1 : 1) * (h?.r ?? 0) * 1.3));
-      const y = Math.max(hh * 1.1 + (tall ? VH * 0.12 : 0), Math.min(VH * 0.62, (h?.y ?? VH / 2) - (h?.r ?? 0) * 1.4 - hh));   // above the head: never over the gag
+      const y0 = Math.max(hh * 1.1 + (tall ? VH * 0.12 : 0), Math.min(VH * 0.62, (h?.y ?? VH / 2) - (h?.r ?? 0) * 1.4 - hh));   // above the head: never over the gag
+      // never over anybody's face (judge 2026-12-16: "the YOINK covers Rex's face, so who took the bucket is not visible"):
+      // the first of a few heights whose box misses every head on screen, else the usual place
+      const hits = (yy: number) => (heads ?? []).some((q) => Math.abs(q.x - x) < w + q.r * 0.8 && Math.abs(q.y - yy) < hh + q.r * 0.8);
+      const y = [y0, VH * (tall ? 0.3 : 0.2), VH * (tall ? 0.82 : 0.85), VH * 0.5].find((yy) => !hits(yy)) ?? y0;
       return (
         <g transform={`translate(${x} ${y}) rotate(${-9 + (t < 10 ? Math.sin(t * 2.2) * 4 : 0)}) scale(${Math.max(0.01, s)})`} opacity={fade}>
           <path d={spiky(8, 12, w, hh, 13, 0.7, text.length)} fill={ink} />
