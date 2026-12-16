@@ -202,12 +202,20 @@ def direct(res: dict, S: dict) -> dict:
     for f in range(N0):
         if rate[f] == 1.0 and quick[f] > 1.0:
             rate[f] = quick[f]
-    says0 = [(x["f0"], x["f1"]) for x in pr["fx"] if x["k"] == "say"]
+    says0 = sorted((x["f0"], x["f1"]) for x in pr["fx"] if x["k"] == "say")
     for f0, f1 in says0:           # speech always runs at normal speed and is never interrupted
         for f in range(max(0, f0), min(N0, f1 + 1)):
             rate[f] = 1.0
-        for f in [f for f in ins if f0 <= f <= f1]:
-            ins.setdefault(min(N0 - 1, f1 + 1), []).extend(ins.pop(f))
+    # a card, cutaway or freeze never lands inside a line. Repeat until none does: a hold pushed past one line can land
+    # in the next one when lines run back to back (judge 2026-12-15: "Pepper's lines play over the scrapbook card")
+    for _ in range(len(says0) + 1):
+        moved = False
+        for f0, f1 in says0:
+            for f in [f for f in ins if f0 <= f <= f1 and f1 + 1 < N0]:
+                ins.setdefault(f1 + 1, []).extend(ins.pop(f))
+                moved = True
+        if not moved:
+            break
     src: list[float] = []
     first = [0] * (N0 + 1)
     held: list[tuple[int, int, str, dict]] = []
