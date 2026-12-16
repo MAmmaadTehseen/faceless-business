@@ -51,7 +51,9 @@ jobs:
           - { channel: leomia, key: LEOMIA, style: toon, branch: toon-live }
           - { channel: pets, key: PETS, style: toon, branch: toon-live }
     concurrency:
-      group: new-channel-${{ matrix.channel }}   # never two runs of one channel at once (the "posted today" check would race)
+      # never two runs of one channel at once (the "posted today" check would race); a job that only skips (another
+      # channel was dispatched) gets its own group, or it would cancel a waiting real run of that channel
+      group: new-channel-${{ matrix.channel }}${{ (github.event_name == 'workflow_dispatch' && inputs.channel != 'all' && inputs.channel != matrix.channel) && format('-skip-{0}', github.run_id) || '' }}
       cancel-in-progress: false
     env:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}

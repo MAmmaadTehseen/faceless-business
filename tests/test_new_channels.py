@@ -47,3 +47,20 @@ def test_store_offline_fails_at_once(monkeypatch):
     monkeypatch.setenv("HOMELAB_OFFLINE", "1")
     with pytest.raises(RuntimeError):
         homelab_store.store()
+
+
+@pytest.mark.parametrize("posted,spent,ok", [(set(), 1.3, False), (set(), 0.8, True),
+                                             ({"aishift", "leomia", "pets"}, 1.9, True)])
+def test_new_channels_reserve_blocks_other_channels(monkeypatch, tmp_path, posted, spent, ok):
+    # December share 2.90 - Ten Tongues 0.6 - 3 x 0.30 held for the new channels = 1.40 for an explain run of 0.20
+    env = tmp_path / "env"
+    monkeypatch.setenv("GITHUB_ENV", str(env))
+    monkeypatch.setattr(LB, "client", lambda: None)
+    monkeypatch.setattr(LB, "setting", lambda sb, k, d: d)
+    monkeypatch.setattr(LB, "_now", lambda: __import__("datetime").datetime(2026, 12, 16, 8, 0,
+                                                                            tzinfo=__import__("datetime").timezone.utc))
+    monkeypatch.setattr(LB, "day_spend", lambda sb, now: spent)
+    monkeypatch.setattr(LB, "channel_runs_today", lambda sb, c, now: 0)
+    monkeypatch.setattr(LB, "posted_today", lambda sb, c, now: c in posted)
+    LB.check("am", channel="hiddenpowers")
+    assert (not env.exists()) is ok

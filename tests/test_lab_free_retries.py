@@ -170,6 +170,7 @@ def test_blog_articles_and_free_retries_do_not_use_up_the_daily_short(db, monkey
 
 def test_retries_keep_the_claude_gates_and_wait_for_budget(db, tmp_path):
     db["settings"]["shorts_budget_usd"] = 75                       # 2.42 a day in December, 0.6 kept for Ten Tongues
+    db["settings"]["lab_new_reserve_usd"] = 0                       # new-channel reserve tested in test_new_channels
     fail(tmp_path, "hiddenpowers", "1")
     db["costs"] = [{"at": NOW.isoformat(), "step": "lab_judge", "channel": "x", "usd": 1.75}]
     assert nxt(db) == {}                                           # 0.07 left: not enough for the Claude checks

@@ -28,6 +28,11 @@ DEFAULT_DAILY_MAX = {"tentongues": 8}
 DEFAULT_EXPLAIN_MAX = 1
 TT_RUN_USD = 0.08
 GATE_USD = 0.10  # a free retry's Claude gates (Sonnet verify ~0.011 x2-3 + Opus judge ~0.032 x1-2, measured Dec 2026)
+# Owner 2026-12-16: AI Shift and the two cartoons run last (12:10/16:10/20:10 UTC) and found the day's share spent by
+# earlier rounds and their retries. Until each has posted today, NEW_RUN_USD per channel is held back from every
+# other run (setting lab_new_reserve_usd overrides the per-channel amount).
+NEW_CHANNELS = ("aishift", "leomia", "pets")
+NEW_RUN_USD = 0.30
 RUN_USD = 0.20  # measured average Short incl. repairs (explain ~0.16, Ten Tongues ~0.10), 2026-12-04 (each run is still hard-capped by its own --max-usd 0.60)
 
 
@@ -79,9 +84,15 @@ def posted_today(sb, channel: str, now) -> bool:
     return any(r.get("status") != "failed" for r in rows)
 
 
+def new_reserve(sb, now, channel: str | None = None) -> float:
+    """Money held back for the new channels that have not posted today (never for the channel asking)."""
+    per = float(setting(sb, "lab_new_reserve_usd", NEW_RUN_USD))
+    return per * sum(1 for c in NEW_CHANNELS if c != channel and not posted_today(sb, c, now))
+
+
 def gate_ok(sb, spent: float, budget: float, now: datetime) -> tuple[bool, str]:
-    """Room in today's share for one free retry's Claude gates, keeping the Ten Tongues reserve."""
-    room = daily_share(budget, now) - float(setting(sb, "lab_tt_reserve_usd", 0.6)) - spent
+    """Room in today's share for one free retry's Claude gates, keeping the Ten Tongues and new-channel reserves."""
+    room = daily_share(budget, now) - float(setting(sb, "lab_tt_reserve_usd", 0.6)) - new_reserve(sb, now) - spent
     if room < GATE_USD:
         return False, f"no room for the Claude checks ({spent:.2f} spent, {room:.2f} left after the Ten Tongues reserve)"
     return True, f"Claude checks fit ({spent:.2f} spent, {room:.2f} left)"
@@ -150,8 +161,10 @@ def check(slot: str, ignore_budget: bool = False, channel: str | None = None, ho
             ok, why = False, f"{slot}: {channel} already ran {runs} of its {cap} Shorts today"
         elif channel != "tentongues" and not hold:
             reserve = float(setting(sb, "lab_tt_reserve_usd", 0.6))
-            if spent + RUN_USD > daily_share(budget, now) - reserve:
-                ok, why = False, f"{slot}: rest of today's share is reserved for Ten Tongues ({spent:.2f} spent)"
+            held = new_reserve(sb, now, channel)
+            if spent + RUN_USD > daily_share(budget, now) - reserve - held:
+                ok, why = False, (f"{slot}: rest of today's share is reserved for Ten Tongues"
+                                  f"{' and the new channels' if held else ''} ({spent:.2f} spent)")
     if ignore_budget and not ok:
         ok, why = True, f"owner retry, budget check skipped ({why})"
     if setting(sb, "lab_paused", False) is True:
