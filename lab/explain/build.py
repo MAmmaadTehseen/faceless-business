@@ -154,11 +154,20 @@ def data_errors(d: dict, strict: bool = False) -> list[str]:
         sents = [x for x in re.split(r"(?<=[.?!])\s+", beats[0].get("say", "").strip()) if x]
         if len(sents) != 1 or len(sents[0].split()) > 12:
             e.append(f"beat 1 must be exactly one sentence of at most 12 words (it is said in under 4 s): {beats[0].get('say')!r}")
-        last = beats[-1].get("say", "")
-        if not re.search(r"\bFollow for\b[^.?!]*[.?!]?\s*$", last):
-            e.append("the last beat's narration must end with one sentence starting 'Follow for ...'")
-        if sum(len(re.findall(r"\bFollow\b", b.get("say", ""))) for b in beats) != 1:
-            e.append("say 'Follow for ...' exactly once, at the very end")
+        # Retention curves (Dec 2026): a third of viewers left at 20-30% of the Short, right where beat 2 gave the
+        # answer or a dry date/source, and the 'Follow for ...' outro stopped the loop. Hold the payoff, end on it.
+        if any(re.search(r"\bFollow (for|us)\b", b.get("say", ""), re.I) for b in beats):
+            e.append("no 'Follow for ...' line: end on the payoff itself so the Short loops straight back into its question")
+        if len(beats) > 1:
+            two = beats[1].get("say", "")
+            if re.search(r"\b(1[0-9]{3}|20[0-9]{2})\b", two) or re.search(r"\b(estimate|according to|source|study|survey)\b", two, re.I):
+                e.append("beat 2 must build tension (a common wrong guess, a 'but', a twist), not a date, source or estimate; "
+                         f"move those later: {two!r}")
+            dig = lambda t: {x.replace(",", "") for x in re.findall(r"\d[\d,]*(?:\.\d+)?", t)}
+            early = dig(beats[0].get("say", "")) | dig(two)
+            late = dig(" ".join(b.get("say", "") for b in beats[-2:])) if len(beats) > 3 else set()
+            if early & late:
+                e.append(f"beats 1-2 give away the payoff number(s) {sorted(early & late)}; keep the answer for the end")
     used = [b.get("visual", {}).get("type") for b in beats]
     for i, b in enumerate(beats):
         v, n = b.get("visual") or {}, i + 1

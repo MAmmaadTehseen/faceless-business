@@ -384,7 +384,7 @@ def write_beats(cli, key, cfg, text, topic, facts, q, strict) -> dict:
          "only if the number is the point. Total 55-70 words (count them; 20-25 seconds); the first 2 seconds carry the whole hook. Beat 1 is the hook: its first "
          "is ONE sentence only: the curiosity question (at most 12 words) that names the real subject; visual type hook. "
          "Keep the payoff for the second half. Vary the visuals (no type more than twice, except people on manners topics). "
-         f"The last beat: visual takeaway (one line that sums it up) and its say ends with exactly this sentence: '{CTA[key]}' "
+         "The last beat: visual takeaway (one line that sums it up) and its say ENDS ON THE PAYOFF, the most surprising number or twist, with no 'Follow for' line (the Short must loop straight back into its question). Beat 2 is the hardest-working line: it must NOT answer. It raises the stakes: the wrong answer most people guess, a 'but', or a twist that makes the answer feel urgent (e.g. 'Most people guess half. It is not even close.'). No dates, sources, estimates or caveats in beats 1-2; put a needed year later in the Short. Every beat must make the viewer want the next one. "
          "Write like a top science communicator: every sentence adds a fact, a comparison a viewer can picture, or the "
          "payoff. No filler ('here is the number', 'let's see', 'we will use', 'in this video'). Two quantities = one "
          "compare or scale beat, not two bignum beats. Use the exact metric names from the facts (if a fact says 'total area', "
@@ -454,8 +454,6 @@ def beats_check(key, cfg, facts, q, icon_names=None):
         d = {**o, "id": "check", "channel": key, "quran": q}
         d["icons"] = {k: {"shapes": [{"t": "circle", "cx": 100, "cy": 100, "r": 80, "fill": "#FFFFFF"}]} for k in (o.get("icons") or {})}
         errs = EB.layout_errors(d, cfg)
-        if o.get("beats") and not o["beats"][-1].get("say", "").strip().endswith(CTA[key]):
-            errs.append(f"the last beat's say must end with exactly: {CTA[key]}")
         errs += number_errors(d, facts, q)
         if len(o.get("icons") or {}) > 2:
             errs.append("at most 2 icons")
@@ -759,7 +757,7 @@ def repair(cli, key, cfg, text, d, facts, q, res) -> dict:
          f"and their exact metrics.\nChecked facts:\n{fl}\n\nProblems:\n- " + "\n- ".join(probs) +
          f"\n\n{PART_DOC}\nOnly these icons exist (no new ones): {sorted(d['icons'])}.\nSame rules as before: 4-6 beats, beat 1 "
          f"opens with the curiosity question (<= 12 words) with visual hook, title = that question + one emoji + "
-         f"{TITLE_TAG.get(key, '#shorts')}, last beat takeaway ending with exactly '{CTA[key]}', 55-70 words.\n"
+         f"{TITLE_TAG.get(key, '#shorts')}, beat 2 raises the stakes without answering (no date/source/estimate), last beat takeaway ends on the payoff with no 'Follow for' line, 55-70 words.\n"
          "Current data:\n" + json.dumps(cur, ensure_ascii=False))
     return cli.json_step("repair", p, BEATS_SCHEMA, max_tokens=7000, check=beats_check(key, cfg, facts, q, set(d["icons"])))
 
