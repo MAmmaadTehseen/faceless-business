@@ -243,10 +243,10 @@ def pick_topics(cli, key, text, used, suggestions=()) -> list[dict]:
         t = [x["topic"].strip().lower() for x in o["topics"]]
         bad = [x.get("from_suggestion") for x in o["topics"] if x.get("from_suggestion") and x["from_suggestion"] not in sug]
         return [f"'{x}' was used before" for x in t if x in used] + (["give 5 different topics"] if len(set(t)) < 5 else []) + \
-            [f"from_suggestion {x!r} must be copied exactly from the viewer list, or ''" for x in bad]
-    extra = ("\nViewers asked for these topics in comments: " + json.dumps(sug, ensure_ascii=False) + ". Put the ones that fit this "
+            [f"from_suggestion {x!r} must be copied exactly from the topic ideas list, or ''" for x in bad]
+    extra = ("\nTopic ideas from viewer comments and from what people search for on YouTube: " + json.dumps(sug, ensure_ascii=False) + ". Put the ones that fit this "
              "channel's brief and rules AND are well documented first (you may tighten the wording into a short noun phrase), and "
-             "set from_suggestion to the viewer text exactly as given; skip any that do not fit. Other topics: from_suggestion ''."
+             "set from_suggestion to the idea text exactly as given; skip any that do not fit. Other topics: from_suggestion ''."
              ) if sug else ""
     got = step_fb(cli, "topic", (
         f"{text}\n\nPick 5 topics for today's 35-second Short on this channel, best first. Each must be one specific, "

@@ -64,7 +64,10 @@ def new_topics(channel: str, limit: int = 10) -> list[str]:
     except Exception as e:   # never block a day on the suggestion box
         print(f"suggestions: skipped ({type(e).__name__})", flush=True)
         return []
-    out = [str(i.get("topic", "")).strip() for i in reversed(items) if i.get("status") == "new" and i.get("topic")]
+    new = [i for i in reversed(items) if i.get("status") == "new" and i.get("topic")]
+    # viewers' own ideas first, then search-trend ideas (platform "trends", written by scripts/lab_trends.py on main)
+    new.sort(key=lambda i: i.get("platform") == "trends")
+    out = [str(i.get("topic", "")).strip() for i in new]
     return out[:limit]
 
 

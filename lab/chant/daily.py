@@ -216,7 +216,7 @@ def pick_words(cli, args) -> list[str]:
         "5-7x the views of car; no food whose meaning changes by culture, such as bread). Prefer words that are 2 or more "
         "syllables in most of the languages (one-syllable words like 'eye' are hard to hear and fail the listening check). Order by how many people would search "
         f"'how to say it in other languages'. Never use: {', '.join(used)}." + (
-            f" Viewers asked for these words: {', '.join(sug)}. Put any that fit every rule above first, spelled exactly." if sug else "")
+            f" Viewers asked or people search for these words: {', '.join(sug)}. Put any that fit every rule above first, spelled exactly." if sug else "")
             + _lessons()).replace(
             "Spanish, French, Italian, Hindi and Japanese", names()),
         {"type": "object", "required": ["words"], "properties": {"words": {"type": "array", "items": {"type": "string"}}}}, max_tokens=1200, check=ok)
