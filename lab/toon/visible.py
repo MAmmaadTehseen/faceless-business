@@ -73,3 +73,45 @@ def report(pr: dict, cam: dict, VW: int, VH: int) -> list[dict]:
 def failures(rows: list[dict]) -> list[str]:
     return [f"{r['who']} at {r['t']}s ({r['line']!r}) is visible for only {int(r['share'] * 100)}% of the line: {r['why']}"
             for r in rows if r["share"] < MIN_SHARE]
+
+
+def _inside(sx: float, sy: float, r: float, VW: int, VH: int) -> float:
+    """share of a head's box that is inside the picture (0..1)"""
+    fx = max(0.0, min(sx + r, VW) - max(sx - r, 0)) / (2 * r)
+    fy = max(0.0, min(sy + r, VH) - max(sy - r, 0)) / (2 * r)
+    return fx * fy
+
+
+def frame_audit(pr: dict, cam: dict, VW: int, VH: int) -> dict:
+    """Frame by frame, what a viewer sees as a broken picture (judge 2026-12-16: faces cut by the frame edge, a solo
+    cut-in with nobody in it). half: a face between 15% and 85% inside the picture (big enough to notice);
+    empty: a solo cut-in whose character is mostly outside. Returns the share of frames and the worst moments."""
+    N, ids = pr["frames"], [c["id"] for c in pr["cast"]]
+    half, empty, bad = 0, 0, []
+    for f in range(N):
+        if any(o["f0"] <= f < o["f1"] and o["k"] in ("cut", "card", "name") for o in pr.get("ov") or []):
+            continue
+        bg = [b for b in pr.get("bgs") or [] if b["f0"] <= f < b["f1"]]
+        drawn = ([] if bg[-1].get("bare") else [bg[-1]["who"]]) if bg else ids
+        z = cam["z"][f]
+        cut = []
+        for i in drawn:
+            if i not in pr["A"]:
+                continue
+            hx, hy, R = head(pr, i, f)
+            sx, sy, r = VW / 2 + (hx - cam["x"][f]) * z, VH / 2 + (hy - cam["y"][f]) * z, R * z
+            q = _inside(sx, sy, r, VW, VH)
+            if bg and i == drawn[0] and q < 0.6:
+                empty += 1
+                cut.append(f"{i} missing from own cut-in")
+            elif r > VW * 0.05 and 0.15 < q < 0.85:
+                cut.append(f"{i} face {int(q * 100)}% in")
+        if cut:
+            half += 1
+            bad.append((round(f / 30, 1), cut))
+    worst, last = [], -9.0
+    for t, c in bad:
+        if t - last >= 1.0:
+            worst.append(f"{t}s: " + ", ".join(c))
+            last = t
+    return {"half_share": round(half / N, 3), "empty_frames": empty, "moments": worst}

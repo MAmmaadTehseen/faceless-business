@@ -308,8 +308,7 @@ def direct(res: dict, S: dict) -> dict:
             c0, c1 = (f0, f0 + int((f1 - f0) * 0.45)) if chase else (f0 + (f1 - f0) // 2, f1)
             if all(60 < A[lead]["x"][f] < W - 60 for f in range(c0, min(N, c1))):
                 shots.append({"f0": c0, "f1": c1, "type": "medium", "who": lead, "near": None, "k": set(), "solo": False})
-        if "bars" in k:
-            ov.append({"k": "bars", "f0": f0, "f1": f1})
+        # no letterbox bars (judge 2026-12-16): on a phone they read as a broken black frame
         if "hush" in k:            # the music stops for an awkward beat
             mutes.append([f0 / FPS, f1 / FPS])
         hit = out(p["hit"] * FPS + 1) if p["hit"] else f0
@@ -472,30 +471,107 @@ def direct(res: dict, S: dict) -> dict:
         return cam
 
     def keep_speaker(cam: dict, VW: int, VH: int) -> dict:
-        """Hard rule (judge 2026-12-14, many times): while a character talks, their face is in the picture.
-        Shift the camera just enough, eased so it never jumps."""
-        dx, dy = [0.0] * N, [0.0] * N
+        """Hard rule (judge 2026-12-14..16, many times): the faces that matter are whole in the picture. Each frame:
+        the speaker, the shot's subject and a solo cut-in's character stay inside the margins (zoom out a little if they
+        cannot all fit); within what that allows, the camera slides so no other face is half cut by the frame edge
+        (a face is either in or out). Eased so the camera never jumps; whips and crash zooms keep their first frames."""
+        tall = VH > VW
+        taken = [-1] * N
+        for i, sh in enumerate(shots):
+            for f in range(sh["f0"], min(N, sh["f1"])):
+                taken[f] = i
+        start = {}
+        for i, sh in enumerate(shots):
+            fs = [f for f in range(sh["f0"], min(N, sh["f1"])) if taken[f] == i]
+            if fs:
+                start[i] = fs[0]
+        need = [set() for _ in range(N)]
+        moving = [False] * N
         for f0, f1, who in says:
-            if who not in A:
+            if who in A:
+                for f in range(max(0, f0), min(N, f1 + 1)):
+                    need[f].add(who)
+        for f in range(N):
+            i = taken[f]
+            if i >= 0 and shots[i]["who"] in A:
+                sh = shots[i]
+                if ("whip" in sh["k"] or "crash" in sh["k"]) and f - start[i] < 9:
+                    moving[f] = True
+                if moving[f]:
+                    continue
+                need[f].add(sh["who"])
+                if sh["type"] == "two" and sh.get("near") in A:
+                    need[f].add(sh["near"])
+        free = [True] * N
+        drawn = [list(A) for _ in range(N)]
+        for o in ov:
+            if o["k"] in ("cut", "card", "name"):
+                for f in range(max(0, o["f0"]), min(N, o["f1"])):
+                    free[f] = False
+        for b in bgs:
+            for f in range(max(0, b["f0"]), min(N, b["f1"])):
+                drawn[f] = [] if b.get("bare") else [b["who"]]
+                need[f] = {b["who"]} if not b.get("bare") and b["who"] in A else set()
+                moving[f] = False       # a cut-in never opens on an empty panel, whip or not
+        mx0, mx1, my0, my1 = VW * 0.06, VW * 0.94, VH * 0.08, VH * (0.72 if tall else 0.8)   # above the subtitles
+
+        def inside(sx: float, sy: float, r: float) -> float:
+            fx = max(0.0, min(sx + r, VW) - max(sx - r, 0)) / (2 * r)
+            fy = max(0.0, min(sy + r, VH) - max(sy - r, 0)) / (2 * r)
+            return fx * fy
+
+        dx, dy, zf = [0.0] * N, [0.0] * N, [1.0] * N
+        for f in range(N):
+            if not free[f] or moving[f] or not drawn[f]:
                 continue
-            for f in range(max(0, f0), min(N, f1 + 1)):
-                x, y, R = head(who, f)
-                z = cam["z"][f]
-                sx, sy, r = VW / 2 + (x - cam["x"][f]) * z, VH / 2 + (y - cam["y"][f]) * z, R * z
-                lo_x, hi_x = VW * 0.06 + r, VW * 0.94 - r
-                lo_y, hi_y = VH * 0.08 + r, VH * (0.72 if VH > VW else 0.8) - r   # above the subtitles
-                if lo_x <= hi_x:
-                    dx[f] = (min(0.0, sx - lo_x) + max(0.0, sx - hi_x)) / z
-                if lo_y <= hi_y:
-                    dy[f] = (min(0.0, sy - lo_y) + max(0.0, sy - hi_y)) / z
-        k = 8                      # ease in and out over about a quarter second
-        for d, key in ((dx, "x"), (dy, "y")):
-            if not any(d):
+            req = [i for i in need[f] if i in A]
+            hs = {i: head(i, f) for i in drawn[f] if i in A}
+            for i in req:
+                hs.setdefault(i, head(i, f))
+            z0 = cam["z"][f]
+            for zs in (1.0, 0.92, 0.84, 0.76, 0.68):
+                z = max(0.9, z0 * zs)
+                scr = {i: (VW / 2 + (x - cam["x"][f]) * z, VH / 2 + (y - cam["y"][f]) * z, R * z) for i, (x, y, R) in hs.items()}
+                lx, hx, ly, hy = -1e9, 1e9, -1e9, 1e9      # allowed screen shift s: the face lands at sx - s
+                for i in req:
+                    sx, sy, r = scr[i]
+                    lx, hx = max(lx, sx - (mx1 - r)), min(hx, sx - (mx0 + r))
+                    ly, hy = max(ly, sy - (my1 - r)), min(hy, sy - (my0 + r))
+                if lx <= hx and ly <= hy:
+                    break
+            if lx > hx or ly > hy:          # cannot fit: keep the nearest compromise
+                lx = hx = (lx + hx) / 2
+                ly = hy = (ly + hy) / 2
+            others = [scr[i] for i in hs if i not in req and scr[i][2] > VW * 0.05]
+            best = None
+            cands_x = sorted({max(lx, min(hx, 0.0))} | {lx + (hx - lx) * q / 12 for q in range(13)}) if hx - lx < 1e8 else [0.0]
+            cands_y = sorted({max(ly, min(hy, 0.0))} | {ly + (hy - ly) * q / 8 for q in range(9)}) if hy - ly < 1e8 else [0.0]
+            if hx - lx >= 1e8:       # nothing required in x: look around a little for the bystanders
+                cands_x = [VW * q / 20 for q in range(-6, 7)]
+            if hy - ly >= 1e8:
+                cands_y = [0.0]
+            for sxh in cands_x:
+                for syh in cands_y:
+                    bad = sum(1 for (ox, oy, r) in others if 0.15 < inside(ox - sxh, oy - syh, r) < 0.9)
+                    cost = bad * VW + abs(sxh) + abs(syh)
+                    if best is None or cost < best[0]:
+                        best = (cost, sxh, syh)
+            dx[f], dy[f], zf[f] = best[1] / z, best[2] / z, z / z0 if z0 else 1.0
+        k = 8                      # ease in and out over about a quarter second, never across a cut
+        seg = [(taken[f], next((j for j, b in enumerate(bgs) if b["f0"] <= f < b["f1"]), -1)) for f in range(N)]
+
+        def win(v: list, f: int) -> list:
+            return [v[g] for g in range(max(0, f - k), min(N, f + k + 1)) if seg[g] == seg[f]]
+
+        for d, key in ((dx, "x"), (dy, "y"), (zf, "z")):
+            base = 1.0 if key == "z" else 0.0
+            if all(v == base for v in d):
                 continue
-            hold = [max(d[max(0, f - k):f + k + 1], key=abs) for f in range(N)]   # reach the shift early, keep it a little after
-            sm = [sum(hold[max(0, f - k):f + k + 1]) / len(hold[max(0, f - k):f + k + 1]) for f in range(N)]
+            pick = (lambda w: min(w)) if key == "z" else (lambda w: max(w, key=abs))
+            hold = [pick(win(d, f)) for f in range(N)]   # reach the shift early, keep it a little after
+            sm = [sum(win(hold, f)) / len(win(hold, f)) for f in range(N)]
             for f in range(N):
-                cam[key][f] = round(cam[key][f] + sm[f], 1)
+                cam[key][f] = round(cam[key][f] * sm[f], 4) if key == "z" else round(cam[key][f] + sm[f], 1)
         return cam
 
     # a solo cut-in draws only its own character: never over somebody else's line
