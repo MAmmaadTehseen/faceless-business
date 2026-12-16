@@ -18,8 +18,11 @@ class Cli:
         self.out, self.prompts = out, []
 
     def run(self, step, prompt, **kw):
-        assert step == "lab_stretch"
         self.prompts.append(prompt)
+        if step == "lab_stretch_check":   # vouches only for the air conditioner (same refrigerant cycle)
+            lines = [ln for ln in prompt.splitlines() if ln[:1].isdigit()]
+            return [{"answers": [{"index": i, "yes": "air conditioner" in ln} for i, ln in enumerate(lines)]}]
+        assert step == "lab_stretch"
         return [self.out]
 
 
@@ -91,3 +94,31 @@ def test_reels_caption_opens_with_ig_line():
     assert captions.reels_caption(row, Ch()).startswith("How does a fridge work?")
     row["qa_notes"] = "{}"
     assert not captions.reels_caption(row, Ch()).startswith("How does a fridge work?")
+
+
+def test_one_shared_generic_word_is_not_a_connection(monkeypatch):
+    monkeypatch.setattr(S.lt, "autocomplete", lambda q, youtube=True: ["how high does a helium balloon fly",
+                                                                      "suleymaniye mosque dome height"])
+    out = {"main": "suleymaniye mosque dome height",
+           "stretch": [{"phrase": "how high does a helium balloon fly", "link": "both rise high"}],
+           "tags": ["helium balloon", "suleymaniye mosque"],
+           "yt_line": "Higher than a helium balloon? The Suleymaniye dome.", "ig_line": "", "fb_question": ""}
+    r = S.build("islamheritage", {"title": "How high does the Suleymaniye dome rise?",
+                                  "script": "Sinan raised the Suleymaniye mosque dome over Istanbul."}, Cli(out), {})
+    assert r["stretch"] == [] and "helium balloon" not in r["yt_tags"] and r["yt_line"] == ""
+    assert r["main"] == "suleymaniye mosque dome height"
+
+
+def test_ten_tongues_phrases_carry_the_word(monkeypatch):
+    monkeypatch.setattr(S.lt, "autocomplete", lambda q, youtube=True: ["how to say honey in spanish", "can you guess"])
+    out = {"main": "can you guess", "stretch": [{"phrase": "how to say honey in spanish", "link": "shown"},
+                                                {"phrase": "guess the language", "link": "game"}],
+           "tags": [], "yt_line": "", "ig_line": "", "fb_question": ""}
+    r = S.build("tentongues", {"title": "Can you guess all 3 languages for 'honey'?", "word": "honey"}, Cli(out), {})
+    assert r["main"] != "can you guess"
+    assert [s["phrase"] for s in r["stretch"]] == ["how to say honey in spanish"]
+
+
+def test_long_lines_end_on_a_sentence():
+    assert S._line("How does a fridge work? " + "x " * 80, 60) == "How does a fridge work?"
+    assert S._line("one very long sentence " * 10, 60) == ""

@@ -84,6 +84,34 @@ def is_searched(phrase: str, pool: list[str]) -> bool:
     return False
 
 
+# Words that make two searches look alike without being about the same thing ("how HIGH does a dome rise" vs
+# "how HIGH does a balloon fly"). A stretch phrase must share a word outside this list with the Short itself.
+GENERIC = {"high", "work", "works", "first", "many", "much", "long", "big", "bigger", "biggest", "large", "largest",
+           "small", "smallest", "fast", "fastest", "old", "oldest", "new", "world", "people", "made", "make", "way",
+           "thing", "things", "history", "fact", "facts", "explained", "year", "years", "time", "inside", "rise",
+           "fly", "far", "deep", "best", "top", "real", "really", "happen", "happens", "mean", "means", "word",
+           "say", "called", "invented", "invent", "start", "started", "begin", "began", "come", "from", "guess",
+           "can", "you", "your", "does", "doe", "did", "get", "use", "used", "keep", "know", "why", "how", "what"}
+
+
+def key_words(text: str) -> set[str]:
+    return {w for w in lt.content_words(text) if w not in GENERIC and not w.isdigit()}
+
+
+def connected(phrase: str, said: str) -> bool:
+    """The phrase names something the Short itself talks about (not only a shared generic word)."""
+    return bool(key_words(phrase) & key_words(said))
+
+
+def _line(s: str, n: int) -> str:
+    """A whole sentence or nothing: never cut mid-word."""
+    s = _clean(s, 400)
+    if len(s) <= n:
+        return s
+    cut = max(s.rfind(c, 0, n + 1) for c in ".?!")
+    return s[:cut + 1] if cut >= 20 else ""
+
+
 def _no_new_numbers(text: str, source: str) -> bool:
     """A metadata line may not bring a number the Short does not say (no invented facts)."""
     have = {x.replace(",", "") for x in DIGITS.findall(source)}
@@ -93,6 +121,35 @@ def _no_new_numbers(text: str, source: str) -> bool:
 def _clean(s: str, n: int) -> str:
     s = " ".join(str(s or "").replace("#", "").replace("<", "").replace(">", "").split())
     return s[:n].rstrip()
+
+
+CHECK_SCHEMA = {"type": "object", "required": ["answers"], "properties": {"answers": {"type": "array", "items": {
+    "type": "object", "required": ["index", "yes"], "properties": {"index": {"type": "integer"},
+                                                                  "yes": {"type": "boolean"}}}}}}
+
+
+def verify(cli, d: dict, phrases: list[str]) -> set[str]:
+    """Strict yes/no per phrase: would someone who searched it learn the answer (or most of it) from this Short?
+    Any failure = nothing vouched for."""
+    listing = "\n".join(f"{i}. {p}" for i, p in enumerate(phrases))
+    prompt = (f"Short title: {d.get('title')}\nWhat it says: {str(d.get('script') or d.get('description') or '')[:1500]}"
+              f"\n\nSearch phrases:\n{listing}\n\nFor each phrase answer yes ONLY if a person who typed it would "
+              "learn the answer, or most of it, from this Short because the Short explains the same thing, object or "
+              "mechanism. Sharing a word, a theme or a vague comparison is no. When unsure, no.")
+    try:
+        got = cli.run("lab_stretch_check", prompt, schema=CHECK_SCHEMA, use_persona=False, max_tokens=800,
+                      retries=1)[0] or {}
+    except Exception as e:
+        print(f"stretch: check failed ({type(e).__name__}); unsure phrases dropped", flush=True)
+        return set()
+    out = set()
+    for a in got.get("answers") or []:
+        try:
+            if a.get("yes") is True and 0 <= int(a.get("index")) < len(phrases):
+                out.add(phrases[int(a["index"])])
+        except (TypeError, ValueError):
+            continue
+    return out
 
 
 def build(key: str, d: dict, cli, cfg: dict | None = None) -> dict | None:
@@ -114,7 +171,9 @@ def build(key: str, d: dict, cli, cfg: dict | None = None) -> dict | None:
         "connected to (same mechanism, same object, same event, the same word in another language...), each with "
         "link = one true sentence saying how it connects. Common short search phrases only (2-8 words), e.g. a fridge "
         "Short -> 'how does an air conditioner work' (link: both move heat with the same refrigerant cycle). Never a "
-        "phrase the video does not relate to, never celebrities, brands, news or other creators.\n"
+        "phrase the video does not relate to, never celebrities, brands, news or other creators. Sharing one word is "
+        "NOT a connection: a dome Short -> 'how high does a helium balloon fly' is wrong (only 'high' is shared). If "
+        "nothing bigger is truly connected, return an empty stretch list.\n"
         "tags: up to 12 YouTube tags: the main phrase, the stretch phrases, and plain subject words.\n"
         "yt_line: one sentence (max 120 chars) for the top of the YouTube description that naturally contains the main "
         "phrase and one stretch phrase.\n"
@@ -126,31 +185,46 @@ def build(key: str, d: dict, cli, cfg: dict | None = None) -> dict | None:
     except Exception as e:
         print(f"stretch: model failed ({type(e).__name__}); normal metadata", flush=True)
         return None
-    main = _clean(got.get("main"), 80)
+    subject = d.get("word") or ""          # Ten Tongues: every phrase must carry the word itself
+    def about(ph: str) -> bool:
+        return (subject.lower() in ph.lower()) if subject else connected(ph, said)
+
+    main = _clean(got.get("main"), 80).lower()
+    if not main or not lt.allowed(key, main) or not about(main) or not is_searched(main, pool):
+        # fall back to the closest real search that is about this Short, else the plain title
+        near = [p for p in pool if about(p) and lt.similar(p, lt._norm(d.get("title") or ""), 0.5)]
+        main = near[0] if near else lt._norm(re.sub(r"#\w+", "", d.get("title") or ""))
     if not main or not lt.allowed(key, main):
         return None
-    stretch = []
-    for s in got.get("stretch") or []:
-        ph, link = _clean(s.get("phrase"), 80).lower(), _clean(s.get("link"), 160)
-        if not ph or not link or lt.is_junk(ph) or not lt.allowed(key, ph) or lt.similar(ph, main.lower(), 0.8):
+    stretch, dropped = [], []
+    raw = [(_clean(s.get("phrase"), 80).lower(), _clean(s.get("link"), 160)) for s in got.get("stretch") or []]
+    raw = [(ph, link) for ph, link in raw if ph and link and not lt.similar(ph, main, 0.8)]
+    # No shared key word (fridge -> air conditioner): a strict second question decides, else dropped.
+    unsure = [ph for ph, _ in raw if not subject and not about(ph)]
+    vouched = verify(cli, d, unsure) if unsure else set()
+    for ph, link in raw:
+        why = ("blocked" if lt.is_junk(ph) or not lt.allowed(key, ph) else
+               "not about this Short" if not (about(ph) or ph in vouched) else
+               "nobody searches it" if not is_searched(ph, pool) else "")
+        if why:
+            print(f"stretch: dropped {ph!r} ({why})", flush=True)
+            dropped.append(ph)
             continue
-        if not is_searched(ph, pool):
-            print(f"stretch: dropped {ph!r} (nobody searches it)", flush=True)
-            continue
-        stretch.append({"phrase": ph, "link": link})
-        if len(stretch) >= MAX_STRETCH:
-            break
+        if len(stretch) < MAX_STRETCH:
+            stretch.append({"phrase": ph, "link": link})
+    bad = set().union(*(key_words(p) - key_words(said) for p in dropped)) if dropped else set()
     tags, total = [], 0
-    for t in [main.lower()] + [s["phrase"] for s in stretch] + [_clean(x, 60).lower() for x in got.get("tags") or []]:
-        if not t or t in tags or not lt.allowed(key, t) or total + len(t) + 1 > MAX_TAG_CHARS:
+    for t in [main] + [s["phrase"] for s in stretch] + [_clean(x, 60).lower() for x in got.get("tags") or []]:
+        if (not t or t in tags or not lt.allowed(key, t) or re.fullmatch(r"[\d\s]+s?", t) or key_words(t) & bad
+                or total + len(t) + 1 > MAX_TAG_CHARS):
             continue
         tags.append(t)
         total += len(t) + 1
         if len(tags) >= MAX_TAGS:
             break
-    lines = {k: _clean(got.get(k), n) for k, n in (("yt_line", 120), ("ig_line", 110), ("fb_question", 100))}
+    lines = {k: _line(got.get(k), n) for k, n in (("yt_line", 120), ("ig_line", 110), ("fb_question", 100))}
     for k, v in list(lines.items()):
-        if not v or not _no_new_numbers(v, said) or not lt.allowed(key, v):
+        if not v or not _no_new_numbers(v, said) or not lt.allowed(key, v) or key_words(v) & bad:
             lines[k] = ""
     return {"main": main, "stretch": stretch, "yt_tags": tags, **lines}
 
