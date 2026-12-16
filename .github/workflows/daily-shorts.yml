@@ -206,7 +206,7 @@ jobs:
         if: env.SKIP_CHANNEL != '1'
         run: |
           pip install -r requirements.txt -r lab-src/requirements.txt
-          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
           pip install kokoro soundfile "misaki[zh]" piper-tts fugashi jaconv mojimoji unidic-lite pyopenjtalk-plus fonttools
       - uses: actions/cache@v4
         if: env.SKIP_CHANNEL != '1'

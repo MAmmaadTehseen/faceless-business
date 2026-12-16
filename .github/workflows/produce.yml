@@ -124,7 +124,7 @@ jobs:
       - name: Install dependencies (CPU torch, then Kokoro)
         run: |
           pip install -r requirements.txt
-          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
           pip install kokoro soundfile
       - name: Cache Kokoro model
         uses: actions/cache@v4

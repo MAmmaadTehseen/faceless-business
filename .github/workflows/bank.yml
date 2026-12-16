@@ -108,7 +108,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg fonts-dejavu-core espeak-ng
-          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
           pip install kokoro soundfile
       - uses: actions/cache@v4
         if: steps.gate.outputs.enabled == 'true' && inputs.resume_id == ''

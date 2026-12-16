@@ -144,7 +144,7 @@ jobs:
         if: env.MAKE == '1'
         run: |
           pip install -q -r lab-src/requirements.txt
-          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
           pip install -q kokoro soundfile scipy fonttools faster-whisper num2words
       - name: LuxTTS narrator in its own venv (falls back to Kokoro if this fails)
         if: env.MAKE == '1' && matrix.style == 'explain'
