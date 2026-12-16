@@ -2011,6 +2011,63 @@ def action_camera(sim: Sim, A: dict, P: dict, S: dict, N: int, VW: int, VH: int,
     return cam
 
 
+def _unclash(sim: "Sim", A: dict, N: int) -> None:
+    """two faces on top of each other (judge 2026-12-16: "the cat is pressed into Grandma's face", a dog's head behind
+    the cat's for 7 s; 8-15% of frames in pets_whodunit/toomature/vacuum). For every run of >= 8 frames where two heads
+    overlap: an animal standing still turns away (its head sits well in front of its body, so that alone clears it);
+    otherwise both ease apart sideways, up to 90 px each, ramped in and out so nobody jumps."""
+    import visible   # same head point the director frames and the checks use
+    pr = {"cast": [dict(sim.cast(a), id=a) for a in A], "A": A, "poses": POSES}
+    ids = [a for a in A if not sim.cast(a).get("fixed") and sim.cast(a)["rig"] in ("kid", "adult", "dog", "cat")]
+    moving = {POSE_I[p] for p in ("walk", "run", "sneak", "jump", "fall", "fly")}
+
+    def clashes(i: str, j: str, f: int) -> float:
+        if A[i]["z"][f] < 0 or A[j]["z"][f] < 0:
+            return 0.0
+        hi, hj = visible.head(pr, i, f), visible.head(pr, j, f)
+        return 0.85 * (hi[2] + hj[2]) - math.dist(hi[:2], hj[:2])   # > 0: overlap, in px
+
+    for ai in range(len(ids)):
+        for bi in range(ai + 1, len(ids)):
+            i, j = ids[ai], ids[bi]
+            bad = [f for f in range(N) if clashes(i, j, f) > 0]
+            runs: list[list[int]] = []
+            for f in bad:
+                if runs and f - runs[-1][1] <= 8:
+                    runs[-1][1] = f
+                else:
+                    runs.append([f, f])
+            for f0, f1 in runs:
+                if f1 - f0 < 8:
+                    continue
+                f0, f1 = max(0, f0 - 6), min(N - 1, f1 + 6)
+                fixed = False
+                for w in sorted((i, j), key=lambda k: -abs(sim.cast(k)["head"][0])):
+                    if abs(sim.cast(w)["head"][0]) < 40 or any(A[w]["pose"][f] in moving for f in range(f0, f1 + 1)):
+                        continue
+                    if max(A[w]["x"][f0:f1 + 1]) - min(A[w]["x"][f0:f1 + 1]) > 30:
+                        continue
+                    for f in range(f0, f1 + 1):
+                        A[w]["fc"][f] = -A[w]["fc"][f]
+                        A[w]["lx"][f] = -A[w]["lx"][f]
+                    if sum(clashes(i, j, f) > 0 for f in range(f0, f1 + 1)) <= 2:
+                        fixed = True
+                        break
+                    for f in range(f0, f1 + 1):   # did not help: turn back
+                        A[w]["fc"][f] = -A[w]["fc"][f]
+                        A[w]["lx"][f] = -A[w]["lx"][f]
+                if fixed:
+                    continue
+                need = min(90.0, max(clashes(i, j, f) for f in range(f0, f1 + 1)) / 2 + 8)
+                side = 1 if sum(A[i]["x"][f0:f1 + 1]) >= sum(A[j]["x"][f0:f1 + 1]) else -1
+                ramp = 8
+                for f in range(max(0, f0 - ramp), min(N, f1 + ramp + 1)):
+                    q = 1.0 if f0 <= f <= f1 else (1 - (f0 - f) / ramp if f < f0 else 1 - (f - f1) / ramp)
+                    d = need * (3 * q * q - 2 * q * q * q)
+                    A[i]["x"][f] = round(A[i]["x"][f] + side * d, 1)
+                    A[j]["x"][f] = round(A[j]["x"][f] - side * d, 1)
+
+
 def compile_episode(ep: dict, S: dict) -> dict:
     use_stage(S)
     sim = Sim(ep, S)
@@ -2113,6 +2170,7 @@ def compile_episode(ep: dict, S: dict) -> dict:
             tr["z"].append(-1 if hidden else 0)
             tr["gy"].append(round(_ground(sim, a, t, o), 1))
         A[a] = tr
+    _unclash(sim, A, N)
     # props
     P: dict[str, dict[str, list]] = {}
     order = sorted(sim.props, key=lambda p: 1 if sim.anchors[p][0][1][0] == "on" else 0)
