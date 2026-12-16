@@ -33,6 +33,18 @@ class StepFailed(RuntimeError):
     pass
 
 
+class Transient(StepFailed):
+    """Gateway busy or briefly down (429/5xx): worth waiting for."""
+
+
+class TokensOut(StepFailed):
+    """The reply was cut at max_tokens."""
+
+
+TRANSIENT_HTTP = {408, 425, 429, 500, 502, 503, 504, 520, 522, 524, 529}
+BACKOFF_S = (20, 60, 120)
+
+
 # ---------- minimal JSON Schema subset validator (no external deps) ----------
 def validate(obj, schema: dict, path: str = "$") -> list[str]:
     errs: list[str] = []
@@ -142,8 +154,16 @@ class Client:
                 return json.loads(r.read())
         except urllib.error.HTTPError as e:
             detail = e.read()[:400].decode("utf-8", "replace")
+            if e.code in TRANSIENT_HTTP:
+                raise Transient(f"{prov} HTTP {e.code} on step {step!r}: {detail}") from None
             raise StepFailed(f"{prov} HTTP {e.code} on step {step!r}: {detail}") from None
-        except (TimeoutError, urllib.error.URLError, ConnectionError, OSError) as e:
+        except (ConnectionResetError, ConnectionRefusedError) as e:
+            raise Transient(f"{prov} {type(e).__name__} on step {step!r}: {str(e)[:200]}") from None
+        except urllib.error.URLError as e:
+            if isinstance(e.reason, (ConnectionResetError, ConnectionRefusedError)):
+                raise Transient(f"{prov} URLError on step {step!r}: {str(e)[:200]}") from None
+            raise StepFailed(f"{prov} URLError on step {step!r}: {str(e)[:200]}") from None
+        except (TimeoutError, ConnectionError, OSError) as e:
             # a slow or dropped gateway is a failed step (the caller falls back / tries the next topic), not a crash
             raise StepFailed(f"{prov} {type(e).__name__} on step {step!r}: {str(e)[:200]}") from None
 
@@ -156,11 +176,34 @@ class Client:
         retries = int(retries) if retries.isdigit() else 0
         for n in range(retries + 1):
             try:
-                return self._call_once(step, prompt, images, max_tokens, attempt if n == 0 else f"{attempt}-retry{n}")
+                return self._resilient(step, prompt, images, max_tokens, attempt if n == 0 else f"{attempt}-retry{n}")
             except StepFailed:
                 if n >= retries:
                     raise
                 print(f"{step}: call failed, retry {n + 1} of {retries}", flush=True)
+
+    def _resilient(self, step: str, prompt: str, images, max_tokens: int, attempt: str) -> str:
+        """Fail-rare sprint 2026-12-16 (7-day log: 13 max_tokens hits, 8 LunaRoute 429/503s were whole failed Shorts):
+        a busy gateway (429/5xx) is waited out (BACKOFF_S), and a reply cut at max_tokens is asked again once with
+        twice the room. The per-run USD cap (_call_once) still applies to every attempt."""
+        waits = list(BACKOFF_S)
+        grown = False
+        while True:
+            try:
+                return self._call_once(step, prompt, images, max_tokens, attempt)
+            except Transient as e:
+                if not waits:
+                    raise StepFailed(str(e)) from None
+                w = waits.pop(0)
+                print(f"{step}: gateway busy ({str(e)[:80]}), waiting {w}s", flush=True)
+                time.sleep(w)
+                attempt += "-wait"
+            except TokensOut:
+                if grown:
+                    raise
+                grown, max_tokens = True, min(max_tokens * 2, 16000)
+                print(f"{step}: reply cut off, asking again with max_tokens {max_tokens}", flush=True)
+                attempt += "-long"
 
     def _call_once(self, step: str, prompt: str, images: list[Path] | None, max_tokens: int, attempt: str) -> str:
         prov, model = self.route(step)
@@ -194,7 +237,7 @@ class Client:
         self._save()
         text = "".join(b.get("text", "") for b in res.get("content", []) if b.get("type") == "text")
         if res.get("stop_reason") == "max_tokens":
-            raise StepFailed(f"step {step}: hit max_tokens ({max_tokens})")
+            raise TokensOut(f"step {step}: hit max_tokens ({max_tokens})")
         if not text.strip():
             raise StepFailed(f"step {step}: empty reply")
         return text
@@ -208,11 +251,14 @@ class Client:
             return extract_json(text)
         repair = (full + "\n\nYour previous reply was:\n" + text[:6000] + "\n\nIt failed validation:\n- " +
                   "\n- ".join(errs[:20]) + "\nReturn the corrected JSON object only.")
-        text = self.call(step, repair, images, max_tokens, attempt="repair")
-        errs = self._errors(text, schema, check)
-        if errs:
-            raise StepFailed(f"step {step}: invalid after one repair: {errs[:5]}")
-        return extract_json(text)
+        for n in (1, 2):   # two repairs (fail-rare sprint: ~7 Shorts a week died on a single bad repair)
+            text = self.call(step, repair, images, max_tokens, attempt=f"repair{n}" if n > 1 else "repair")
+            errs = self._errors(text, schema, check)
+            if not errs:
+                return extract_json(text)
+            repair = (full + "\n\nYour previous reply was:\n" + text[:6000] + "\n\nIt failed validation:\n- " +
+                      "\n- ".join(errs[:20]) + "\nReturn the corrected JSON object only.")
+        raise StepFailed(f"step {step}: invalid after one repair: {errs[:5]}")
 
     @staticmethod
     def _errors(text, schema, check) -> list[str]:

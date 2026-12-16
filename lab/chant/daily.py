@@ -328,7 +328,7 @@ def run(args) -> dict:
                                                if variant == "guess3" else " e.g. 'How do you say moon in 5 languages?'.") +
         f" Description: 1-3 plain sentences listing the {len(langs)} words. hashtags: 3-8, each '#' + letters/digits only, include #shorts."),
         {"type": "object", "required": ["title", "description", "hashtags"], "properties": {
-            k: SCHEMA["properties"][k] for k in ("title", "description", "hashtags")}}, max_tokens=800,
+            k: SCHEMA["properties"][k] for k in ("title", "description", "hashtags")}}, max_tokens=1600,
         check=lambda o: titles.title_errors(o.get("title", ""), "tentongues"))
 
     sys.path.insert(0, str(HERE.parent / "explain"))

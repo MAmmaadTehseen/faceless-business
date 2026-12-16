@@ -252,7 +252,9 @@ def pick_topics(cli, key, text, used, suggestions=()) -> list[dict]:
         f"{text}\n\nPick 5 topics for today's 35-second Short on this channel, best first. Each must be one specific, "
         "surprising, well-documented thing (a named place, object, animal, event, word or person) whose key facts are "
         "settled and easy to check in an encyclopaedia, with at least one concrete number or date. No current news, no "
-        "politics, nothing disputed. Prefer what many people search for. Each topic: a short noun phrase (<= 60 chars) + its "
+        "politics, nothing disputed. Avoid topics whose hook is an exact speed, record, 'fastest/biggest/strongest' ranking or a "
+        "measurement that sources quote differently (animal speeds, bite forces, top records): fact checkers reject those. "
+        "Prefer how/why mechanisms, named discoveries, structures and dates. Prefer what many people search for. Each topic: a short noun phrase (<= 60 chars) + its "
         f"format. Never use: {', '.join(used[-200:]) or 'nothing yet'}." + extra + lessons_for(key)), sch, max_tokens=2500, check=ok)
     return got["topics"][:5]
 
