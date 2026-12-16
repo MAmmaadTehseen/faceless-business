@@ -129,8 +129,11 @@ export const Overlay: React.FC<VP & { ov: Ov; heads?: { x: number; y: number; r:
       const y0 = Math.max(hh * 1.1 + (tall ? VH * 0.12 : 0), Math.min(VH * 0.62, (h?.y ?? VH / 2) - (h?.r ?? 0) * 1.4 - hh));   // above the head: never over the gag
       // never over anybody's face (judge 2026-12-16: "the YOINK covers Rex's face, so who took the bucket is not visible"):
       // the first of a few heights whose box misses every head on screen, else the usual place
-      const hits = (yy: number) => (heads ?? []).some((q) => Math.abs(q.x - x) < w + q.r * 0.8 && Math.abs(q.y - yy) < hh + q.r * 0.8);
-      const y = [y0, VH * (tall ? 0.3 : 0.2), VH * (tall ? 0.82 : 0.85), VH * 0.5].find((yy) => !hits(yy)) ?? y0;
+      // ... nor over the body of the one it happens to (judge 2026-12-16, toomature: "SPLAT: the action can't be read, the
+      // cat is upside down under the burst"): the whole figure around its head, up and down, stays clear
+      const hits = (yy: number) => (heads ?? []).some((q) => Math.abs(q.x - x) < w + q.r * 0.8 && Math.abs(q.y - yy) < hh + q.r * 0.8)
+        || (!!h && Math.abs(h.x - x) < w + h.r * 2.6 && Math.abs(h.y - yy) < hh + h.r * 3.2);
+      const y = [y0, VH * (tall ? 0.3 : 0.2), VH * (tall ? 0.14 : 0.12), VH * (tall ? 0.82 : 0.85), VH * 0.5].find((yy) => !hits(yy)) ?? y0;
       return (
         <g transform={`translate(${x} ${y}) rotate(${-9 + (t < 10 ? Math.sin(t * 2.2) * 4 : 0)}) scale(${Math.max(0.01, s)})`} opacity={fade}>
           <path d={spiky(8, 12, w, hh, 13, 0.7, text.length)} fill={ink} />
