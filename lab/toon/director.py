@@ -508,11 +508,21 @@ def direct(res: dict, S: dict) -> dict:
             if o["k"] in ("cut", "card", "name"):
                 for f in range(max(0, o["f0"]), min(N, o["f1"])):
                     free[f] = False
+        bgs_at = [False] * N
         for b in bgs:
             for f in range(max(0, b["f0"]), min(N, b["f1"])):
+                bgs_at[f] = True
                 drawn[f] = [] if b.get("bare") else [b["who"]]
                 need[f] = {b["who"]} if not b.get("bare") and b["who"] in A else set()
                 moving[f] = False       # a cut-in never opens on an empty panel, whip or not
+        punch = [None] * N      # a comic word is the key action: its character in the picture and big enough to read
+        for o in ov:            # (judge 2026-12-16: "SPLAT unreadable", "how Rex gets soaked cannot be read")
+            if o["k"] == "word" and (o.get("who") in A or o.get("who") in P):
+                for f in range(max(0, o["f0"] - 4), min(N, o["f1"] + 10)):
+                    if free[f] and drawn[f] and not moving[f]:
+                        punch[f] = o["who"]
+                        if o["who"] in A and not bgs_at[f]:
+                            need[f].add(o["who"])
         mx0, mx1, my0, my1 = VW * 0.06, VW * 0.94, VH * 0.08, VH * (0.72 if tall else 0.8)   # above the subtitles
 
         def inside(sx: float, sy: float, r: float) -> float:
@@ -532,6 +542,9 @@ def direct(res: dict, S: dict) -> dict:
             for i in req:
                 hs.setdefault(i, head(i, f))
             z0 = cam["z"][f]
+            if punch[f] and not bgs_at[f]:
+                R = head(punch[f], f)[2]
+                z0 = max(z0, min(2.6, 135 * VW / 1080 / max(R, 1.0)))
             best = None      # (cost, shift x, shift y, zoom): a half-cut face costs more than pulling back a step
             fitted = False
             for zs in (1.0, 0.92, 0.84, 0.76, 0.68):
@@ -569,7 +582,7 @@ def direct(res: dict, S: dict) -> dict:
                     break
             z = best[3]
             prev = (seg[f], best[1], best[2])
-            dx[f], dy[f], zf[f] = best[1] / z, best[2] / z, z / z0 if z0 else 1.0
+            dx[f], dy[f], zf[f] = best[1] / z, best[2] / z, z / cam["z"][f] if cam["z"][f] else 1.0
         k = 8                      # ease in and out over about a quarter second, never across a cut
 
         def win(v: list, f: int) -> list:
