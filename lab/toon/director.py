@@ -518,7 +518,7 @@ def direct(res: dict, S: dict) -> dict:
     beats = [{**b, "t0": round(ot(b["t0"]), 3), "t1": round(ot(b["t1"]), 3)} for b in res["beats"]]
     ev = [(round(ot(t), 3), lab) for t, lab in res["events"]]
     ev += [(round((o["f0"] + (o["f1"] - o["f0"]) * 0.65) / FPS, 3), o["k"]) for o in ov if o["k"] in ("cut", "name", "card")]
-    ev += [(round((x["f0"] * 0.35 + x["f1"] * 0.65) / FPS, 3), "line") for x in fx if x["k"] == "say"]
+    ev += [(round((x["f0"] * 0.1 + x["f1"] * 0.9) / FPS, 3), "line") for x in fx if x["k"] == "say"]   # the whole subtitle is up
     # a judge panel taken on the white impact flash reads as "washed out" (judge 2026-12-15: GULP, SPLASH): the
     # big moment is pictured just after the flash, when the comic word and the action are clear
     flashes = [(o["f0"], o["f1"]) for o in ov if o["k"] == "flash"]
