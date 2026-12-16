@@ -124,31 +124,37 @@ def _clean(s: str, n: int) -> str:
 
 
 CHECK_SCHEMA = {"type": "object", "required": ["answers"], "properties": {"answers": {"type": "array", "items": {
-    "type": "object", "required": ["index", "yes"], "properties": {"index": {"type": "integer"},
-                                                                  "yes": {"type": "boolean"}}}}}}
+    "type": "object", "required": ["index", "answer"], "properties": {"index": {"type": "integer"},
+                                                                     "answer": {"type": "string"}}}}}}
+NONE = re.compile(r"^\W*(none|no|n/?a|not (answered|covered|mentioned)|unknown|nothing)\b", re.I)
 
 
 def verify(cli, d: dict, phrases: list[str]) -> set[str]:
-    """Strict yes/no per phrase: would someone who searched it learn the answer (or most of it) from this Short?
+    """For each phrase the model must quote the answer THIS Short gives to that search, or write "none". A yes/no
+    question was too easy to wave through ('how many flights per day in the world' for a Mars helicopter Short).
     Any failure = nothing vouched for."""
     listing = "\n".join(f"{i}. {p}" for i, p in enumerate(phrases))
     prompt = (f"Short title: {d.get('title')}\nWhat it says: {str(d.get('script') or d.get('description') or '')[:1500]}"
-              f"\n\nSearch phrases:\n{listing}\n\nFor each phrase answer yes ONLY if a person who typed it would "
-              "learn the answer, or most of it, from this Short because the Short explains the same thing, object or "
-              "mechanism. Sharing a word, a theme or a vague comparison is no. When unsure, no.")
+              f"\n\nSearch phrases:\n{listing}\n\nFor each phrase, give the answer to that search that THIS Short "
+              "itself states, in a few words taken from what it says. If the Short does not answer that exact search "
+              "(different subject, a shared word only, a vague comparison), answer \"none\". When unsure, \"none\".")
     try:
         got = cli.run("lab_stretch_check", prompt, schema=CHECK_SCHEMA, use_persona=False, max_tokens=800,
                       retries=1)[0] or {}
     except Exception as e:
         print(f"stretch: check failed ({type(e).__name__}); unsure phrases dropped", flush=True)
         return set()
+    said = " ".join(str(x) for x in (d.get("title"), d.get("script"), d.get("description")) if x)
     out = set()
     for a in got.get("answers") or []:
         try:
-            if a.get("yes") is True and 0 <= int(a.get("index")) < len(phrases):
-                out.add(phrases[int(a["index"])])
+            i, ans = int(a.get("index")), " ".join(str(a.get("answer") or "").split())
         except (TypeError, ValueError):
             continue
+        # the quoted answer must be real words from the Short, not the model's own knowledge
+        if (0 <= i < len(phrases) and len(ans) > 2 and not NONE.match(ans) and key_words(ans) & key_words(said)
+                and _no_new_numbers(ans, said)):
+            out.add(phrases[i])
     return out
 
 
@@ -189,10 +195,12 @@ def build(key: str, d: dict, cli, cfg: dict | None = None) -> dict | None:
     def about(ph: str) -> bool:
         return (subject.lower() in ph.lower()) if subject else connected(ph, said)
 
+    word_re = re.compile(rf"\bsay {re.escape(subject.lower())}\b|^{re.escape(subject.lower())}$") if subject else None
+
     def close(ph: str) -> bool:
         """A long phrase must share two key words with the Short ('how many flights' alone is airline traffic,
         not a Mars helicopter); Ten Tongues phrases must carry the word."""
-        return (subject.lower() in ph.lower()) if subject else len(key_words(ph) & key_words(said)) >= 2
+        return bool(word_re.search(ph.lower())) if subject else len(key_words(ph) & key_words(said)) >= 2
 
     main = _clean(got.get("main"), 80).lower()
     if not main or not lt.allowed(key, main) or not close(main) or not is_searched(main, pool):

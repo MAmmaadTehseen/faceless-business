@@ -19,9 +19,10 @@ class Cli:
 
     def run(self, step, prompt, **kw):
         self.prompts.append(prompt)
-        if step == "lab_stretch_check":   # vouches only for the air conditioner (same refrigerant cycle)
+        if step == "lab_stretch_check":   # answers only the air conditioner (same refrigerant cycle)
             lines = [ln for ln in prompt.splitlines() if ln[:1].isdigit()]
-            return [{"answers": [{"index": i, "yes": "air conditioner" in ln} for i, ln in enumerate(lines)]}]
+            return [{"answers": [{"index": i, "answer": "it pumps heat out with refrigerant" if "air conditioner" in ln
+                                  else "none"} for i, ln in enumerate(lines)]}]
         assert step == "lab_stretch"
         return [self.out]
 
@@ -110,12 +111,13 @@ def test_one_shared_generic_word_is_not_a_connection(monkeypatch):
 
 
 def test_ten_tongues_phrases_carry_the_word(monkeypatch):
-    monkeypatch.setattr(S.lt, "autocomplete", lambda q, youtube=True: ["how to say honey in spanish", "can you guess"])
-    out = {"main": "can you guess", "stretch": [{"phrase": "how to say honey in spanish", "link": "shown"},
+    monkeypatch.setattr(S.lt, "autocomplete", lambda q, youtube=True: ["how to say honey in spanish", "can you guess",
+                                                                      "honey badger"])
+    out = {"main": "honey badger", "stretch": [{"phrase": "how to say honey in spanish", "link": "shown"},
                                                 {"phrase": "guess the language", "link": "game"}],
            "tags": [], "yt_line": "", "ig_line": "", "fb_question": ""}
     r = S.build("tentongues", {"title": "Can you guess all 3 languages for 'honey'?", "word": "honey"}, Cli(out), {})
-    assert r["main"] != "can you guess"
+    assert r["main"] not in ("can you guess", "honey badger")
     assert [s["phrase"] for s in r["stretch"]] == ["how to say honey in spanish"]
 
 
@@ -136,3 +138,12 @@ def test_one_word_overlap_is_not_enough_for_main_or_long_tags(monkeypatch):
     assert r["main"] == "how many flights did ingenuity make" and r["stretch"] == []
     assert "how many flights per day in the world" not in r["yt_tags"] and "all 30 flights" not in r["yt_tags"]
     assert "mars helicopter" in r["yt_tags"]
+
+
+def test_answer_from_outside_the_short_does_not_vouch():
+    class C:
+        def run(self, step, prompt, **kw):
+            return [{"answers": [{"index": 0, "answer": "about 45,000 flights a day"},
+                                 {"index": 1, "answer": "none"}]}]
+    d = {"title": "How many flights can a 5-flight helicopter make?", "script": "Ingenuity made 72 flights on Mars."}
+    assert S.verify(C(), d, ["how many flights per day in the world", "x"]) == set()
