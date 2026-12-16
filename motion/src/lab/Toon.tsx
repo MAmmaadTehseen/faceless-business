@@ -173,11 +173,13 @@ export const Toon: React.FC<ToonProps> = (p) => {
           const y0 = VH > VW ? VH * 0.17 : VH * 0.95 - (lines.length - 1) * size * 1.15;
           const top = y0 - size * 0.85, bot = y0 + (lines.length - 1) * size * 1.15 + size * 0.3;
           const down = h.y - h.r > bot, by = down ? bot + 6 : top - 6;
+          // short and clear of the face: render 49759457005 showed a long spike cutting across heads
           const bx = Math.max(VW * 0.22, Math.min(VW * 0.78, h.x));
-          const ty = down ? Math.min(h.y - h.r * 1.1, by + 170) : Math.max(h.y + h.r * 1.1, by - 170);
-          if (Math.abs(ty - by) < 40) return null;
-          const tx = bx + (h.x - bx) * Math.min(1, Math.abs(ty - by) / Math.max(1, Math.abs(h.y - by)));
-          return <path d={`M ${bx - 30} ${by} L ${bx + 30} ${by} L ${tx} ${ty} Z`} fill="#FFFFFF" stroke={ink} strokeWidth={10} strokeLinejoin="round" paintOrder="stroke" />;
+          const room = down ? h.y - h.r * 1.9 - by : by - (h.y + h.r * 1.9);
+          if (room < 36) return null;
+          const len = Math.min(80, room), ty = down ? by + len : by - len;
+          const tx = bx + (h.x - bx) * Math.min(0.5, len / Math.max(1, Math.abs(h.y - by)));
+          return <path d={`M ${bx - 34} ${by} L ${bx + 34} ${by} L ${tx} ${ty} Z`} fill="#FFFFFF" stroke={ink} strokeWidth={12} strokeLinejoin="round" paintOrder="stroke" />;
         })()}
         {said && lines.map((l, i) => (
           <text key={i} x={VW / 2} y={(VH > VW ? VH * 0.17 : VH * 0.95 - (lines.length - 1) * size * 1.15) + i * size * 1.15} textAnchor="middle" fontFamily={FONT}
