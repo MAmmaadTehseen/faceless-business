@@ -205,11 +205,11 @@ def build(key: str, d: dict, cli, cfg: dict | None = None) -> dict | None:
     raw = [(_clean(s.get("phrase"), 80).lower(), _clean(s.get("link"), 160)) for s in got.get("stretch") or []]
     raw = [(ph, link) for ph, link in raw if ph and link and not lt.similar(ph, main, 0.8)]
     # No shared key word (fridge -> air conditioner): a strict second question decides, else dropped.
-    unsure = [ph for ph, _ in raw if not subject and not about(ph)]
+    unsure = [ph for ph, _ in raw if not subject and not close(ph)]
     vouched = verify(cli, d, unsure) if unsure else set()
     for ph, link in raw:
         why = ("blocked" if lt.is_junk(ph) or not lt.allowed(key, ph) else
-               "not about this Short" if not (about(ph) or ph in vouched) else
+               "not about this Short" if not (close(ph) or ph in vouched) else
                "nobody searches it" if not is_searched(ph, pool) else "")
         if why:
             print(f"stretch: dropped {ph!r} ({why})", flush=True)
