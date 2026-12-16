@@ -521,14 +521,19 @@ def direct(res: dict, S: dict) -> dict:
             return fx * fy
 
         dx, dy, zf = [0.0] * N, [0.0] * N, [1.0] * N
-        for f in range(N):
+        seg = [(taken[f], next((j for j, b in enumerate(bgs) if b["f0"] <= f < b["f1"]), -1)) for f in range(N)]
+        prev = (None, 0.0, 0.0)      # (segment, screen shift x, y): a shot keeps one choice, so smoothing never
+        for f in range(N):           # averages "bystander out" with "bystander in" into a half-cut face
             if not free[f] or moving[f] or not drawn[f]:
                 continue
+            px, py = (prev[1], prev[2]) if prev[0] == seg[f] else (0.0, 0.0)
             req = [i for i in need[f] if i in A]
             hs = {i: head(i, f) for i in drawn[f] if i in A}
             for i in req:
                 hs.setdefault(i, head(i, f))
             z0 = cam["z"][f]
+            best = None      # (cost, shift x, shift y, zoom): a half-cut face costs more than pulling back a step
+            fitted = False
             for zs in (1.0, 0.92, 0.84, 0.76, 0.68):
                 z = max(0.9, z0 * zs)
                 scr = {i: (VW / 2 + (x - cam["x"][f]) * z, VH / 2 + (y - cam["y"][f]) * z, R * z) for i, (x, y, R) in hs.items()}
@@ -537,28 +542,35 @@ def direct(res: dict, S: dict) -> dict:
                     sx, sy, r = scr[i]
                     lx, hx = max(lx, sx - (mx1 - r)), min(hx, sx - (mx0 + r))
                     ly, hy = max(ly, sy - (my1 - r)), min(hy, sy - (my0 + r))
-                if lx <= hx and ly <= hy:
+                fits = lx <= hx and ly <= hy
+                if not fits:
+                    if fitted or zs != 0.68:
+                        continue
+                    lx = hx = (lx + hx) / 2      # cannot fit even zoomed out: keep the nearest compromise
+                    ly = hy = (ly + hy) / 2
+                fitted = fitted or fits
+                others = [scr[i] for i in hs if i not in req and scr[i][2] > VW * 0.05]
+                cands_x = sorted({max(lx, min(hx, 0.0))} | {lx + (hx - lx) * q / 12 for q in range(13)}) if hx - lx < 1e8 else [0.0]
+                cands_y = sorted({max(ly, min(hy, 0.0))} | {ly + (hy - ly) * q / 8 for q in range(9)}) if hy - ly < 1e8 else [0.0]
+                if hx - lx >= 1e8:       # nothing required in x: look around a little for the bystanders
+                    cands_x = [VW * q / 20 for q in range(-6, 7)]
+                if hy - ly >= 1e8:
+                    cands_y = [0.0]
+                pull = (1 - z / z0) * VW * 0.6 if z0 else 0.0
+                for sxh in cands_x:
+                    for syh in cands_y:
+                        bad = sum(1 for (ox, oy, r) in others if 0.15 < inside(ox - sxh, oy - syh, r) < 0.9)
+                        cost = bad * VW + 0.3 * (abs(sxh) + abs(syh)) + abs(sxh - px) + abs(syh - py) + pull
+                        if best is None or cost < best[0]:
+                            best = (cost, sxh, syh, z)
+                if best and best[0] < VW and z == max(0.9, z0):   # nobody cut at the planned zoom: keep it
                     break
-            if lx > hx or ly > hy:          # cannot fit: keep the nearest compromise
-                lx = hx = (lx + hx) / 2
-                ly = hy = (ly + hy) / 2
-            others = [scr[i] for i in hs if i not in req and scr[i][2] > VW * 0.05]
-            best = None
-            cands_x = sorted({max(lx, min(hx, 0.0))} | {lx + (hx - lx) * q / 12 for q in range(13)}) if hx - lx < 1e8 else [0.0]
-            cands_y = sorted({max(ly, min(hy, 0.0))} | {ly + (hy - ly) * q / 8 for q in range(9)}) if hy - ly < 1e8 else [0.0]
-            if hx - lx >= 1e8:       # nothing required in x: look around a little for the bystanders
-                cands_x = [VW * q / 20 for q in range(-6, 7)]
-            if hy - ly >= 1e8:
-                cands_y = [0.0]
-            for sxh in cands_x:
-                for syh in cands_y:
-                    bad = sum(1 for (ox, oy, r) in others if 0.15 < inside(ox - sxh, oy - syh, r) < 0.9)
-                    cost = bad * VW + abs(sxh) + abs(syh)
-                    if best is None or cost < best[0]:
-                        best = (cost, sxh, syh)
+                if zs <= 0.76 and fitted:
+                    break
+            z = best[3]
+            prev = (seg[f], best[1], best[2])
             dx[f], dy[f], zf[f] = best[1] / z, best[2] / z, z / z0 if z0 else 1.0
         k = 8                      # ease in and out over about a quarter second, never across a cut
-        seg = [(taken[f], next((j for j, b in enumerate(bgs) if b["f0"] <= f < b["f1"]), -1)) for f in range(N)]
 
         def win(v: list, f: int) -> list:
             return [v[g] for g in range(max(0, f - k), min(N, f + k + 1)) if seg[g] == seg[f]]
