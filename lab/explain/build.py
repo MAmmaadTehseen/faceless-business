@@ -158,6 +158,11 @@ def data_errors(d: dict, strict: bool = False) -> list[str]:
         # answer or a dry date/source, and the 'Follow for ...' outro stopped the loop. Hold the payoff, end on it.
         if any(re.search(r"\bFollow (for|us)\b", b.get("say", ""), re.I) for b in beats):
             e.append("no 'Follow for ...' line: end on the payoff itself so the Short loops straight back into its question")
+        said = [" ".join(re.findall(r"[a-z0-9]+", x.lower())[:5]) for b in beats
+                for x in re.split(r"(?<=[.?!])\s+", b.get("say", "")) if len(x.split()) >= 5]
+        rep = sorted({x for x in said if said.count(x) > 1})
+        if rep:
+            e.append(f"a sentence is said twice (cut the repeat): {rep[0]!r}")
         if len(beats) > 1:
             two = beats[1].get("say", "")
             if re.search(r"\b(1[0-9]{3}|20[0-9]{2})\b", two) or re.search(r"\b(estimate|according to|source|study|survey)\b", two, re.I):
