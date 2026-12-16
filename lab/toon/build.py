@@ -168,6 +168,12 @@ def checks_step(out: Path, res: dict, st: dict, S: dict | None = None) -> dict:
         worst = max(worst, still)
         prev = sig
     put("no_frozen_3s", worst < 90, round(worst / engine.FPS, 2))
+    if any(x["k"] == "say" for x in p["fx"]):   # whoever talks is on screen in the vertical Short (visible.py)
+        import visible
+        pv = out / "props_v.json"
+        cam, VW, VH = (json.loads(pv.read_text())["cam"], 1080, 1920) if pv.exists() else (p["cam"], p["width"], p["height"])
+        bad = visible.failures(visible.report(p, cam, VW, VH))
+        put("speakers_visible", not bad, "; ".join(bad[:3]) or "all")
     # first frame not blank
     im = np.asarray(Image.open(out / "first_second.png").convert("L"), dtype=float)
     put("first_frame_not_blank", im.std() > 12, round(float(im.std()), 1))

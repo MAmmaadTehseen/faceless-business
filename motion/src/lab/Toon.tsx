@@ -165,6 +165,20 @@ export const Toon: React.FC<ToonProps> = (p) => {
           );
         })}
         {(p.ov ?? []).filter((o) => o.k !== "iris").map((o, i) => <Overlay key={`o${i}`} VW={VW} VH={VH} f={f} ink={ink} pt={pt} ov={o} />)}
+        {/* who is talking: a speech-bubble tail from the subtitle towards the speaker's head (sprint 2026-12-16: the judge
+            often could not tell which of two characters standing together said a line) */}
+        {said && line && castBy[line.a] && (() => {
+          const h = pt(line.a);
+          if (!h || h.x < 0 || h.x > VW || h.y < 0 || h.y > VH) return null;
+          const y0 = VH > VW ? VH * 0.17 : VH * 0.95 - (lines.length - 1) * size * 1.15;
+          const top = y0 - size * 0.85, bot = y0 + (lines.length - 1) * size * 1.15 + size * 0.3;
+          const down = h.y - h.r > bot, by = down ? bot + 6 : top - 6;
+          const bx = Math.max(VW * 0.22, Math.min(VW * 0.78, h.x));
+          const ty = down ? Math.min(h.y - h.r * 1.1, by + 170) : Math.max(h.y + h.r * 1.1, by - 170);
+          if (Math.abs(ty - by) < 40) return null;
+          const tx = bx + (h.x - bx) * Math.min(1, Math.abs(ty - by) / Math.max(1, Math.abs(h.y - by)));
+          return <path d={`M ${bx - 30} ${by} L ${bx + 30} ${by} L ${tx} ${ty} Z`} fill="#FFFFFF" stroke={ink} strokeWidth={10} strokeLinejoin="round" paintOrder="stroke" />;
+        })()}
         {said && lines.map((l, i) => (
           <text key={i} x={VW / 2} y={(VH > VW ? VH * 0.17 : VH * 0.95 - (lines.length - 1) * size * 1.15) + i * size * 1.15} textAnchor="middle" fontFamily={FONT}
             fontWeight={800} fontSize={size} fill="#FFFFFF" stroke={ink} strokeWidth={size * 0.24} strokeLinejoin="round" paintOrder="stroke">

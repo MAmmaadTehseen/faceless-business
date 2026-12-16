@@ -63,6 +63,9 @@ jobs:
       matrix:
         include:
           - { series: pets, fixture: pets_goodhuman }
+          - { series: pets, fixture: pets_distract }
+          - { series: leomia, fixture: leomia_bucketdog }
+          - { series: leomia, fixture: leomia_onlylicked }
     env:
       PYTHON_DOTENV_DISABLED: "1"
       TOON_3D: "0"   # owner 2026-12-13: the cartoons are 2D; "1" = the parked 3D renderer
