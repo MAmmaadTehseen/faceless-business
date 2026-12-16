@@ -168,6 +168,20 @@ def test_blog_articles_and_free_retries_do_not_use_up_the_daily_short(db, monkey
     assert lab_budget.channel_runs_today(sb, "worldinnumbers", NOW) == 1
 
 
+def test_stock_fill_checks_do_not_eat_todays_live_share(db, tmp_path):
+    """16 Dec: the 03:00 stock fill's Claude checks (1.50 USD) counted in the day's share, so the live rounds
+    skipped Hidden Powers all day. Stock is paid from the month's unspent money only."""
+    sb = lab_budget.client()
+    c = tmp_path / "costs.json"
+    c.write_text(json.dumps([{"step": "judge", "provider": "anthropic", "model": "claude-opus-5-5", "usd": 0.03},
+                             {"step": "facts", "provider": "lunaroute", "model": "m", "usd": 0}]))
+    lab_budget.log_costs("hiddenpowers", c, None, stock=True)
+    assert [r["step"] for r in db["costs"][-2:]] == ["lab_stock_judge", "labfree_facts"]
+    assert lab_budget.day_spend(sb, NOW) == 0
+    assert lab_budget.month_spend(sb, NOW) == pytest.approx(0.03)
+    assert lab_budget.channel_runs_today(sb, "hiddenpowers", NOW) == 0
+
+
 def test_retries_keep_the_claude_gates_and_wait_for_budget(db, tmp_path):
     db["settings"]["shorts_budget_usd"] = 75                       # 2.42 a day in December, 0.6 kept for Ten Tongues
     db["settings"]["lab_new_reserve_usd"] = 0                       # new-channel reserve tested in test_new_channels

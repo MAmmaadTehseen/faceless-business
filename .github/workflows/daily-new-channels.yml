@@ -200,7 +200,7 @@ jobs:
         if: always() && env.MAKE == '1' && steps.make.outcome != 'skipped'
         run: |
           D=lab-src/lab/out/$STYLE-$RID
-          python scripts/lab_budget.py log --channel "$CH" --costs "$D/costs.json" ${{ inputs.stock && '--free' || '' }}
+          python scripts/lab_budget.py log --channel "$CH" --costs "$D/costs.json" ${{ inputs.stock && '--stock' || '' }}
           if [ "${{ steps.make.outputs.passed }}" != 1 ]; then
             python scripts/lab_budget.py skip --channel "$CH" --result "$D/result.json" --run "${{ github.run_id }}" || true
           fi

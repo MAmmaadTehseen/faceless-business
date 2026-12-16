@@ -56,9 +56,11 @@ def day_spend(sb, now) -> float:
     start = now.replace(hour=0, minute=0, second=0, microsecond=0).isoformat()
     total, offset = 0.0, 0
     while True:
-        rows = (sb.table("costs").select("usd").gte("at", start).like("step", "lab\\_%")
+        rows = (sb.table("costs").select("usd,step").gte("at", start).like("step", "lab\\_%")
                 .range(offset, offset + 999).execute().data)
-        total += sum(float(r.get("usd") or 0) for r in rows)
+        # Stock fills (lab_stock_*) are paid from the month's unspent money (stock_ok), not today's share: counting
+        # them here let the 03:00 fill starve the day's live rounds (16 Dec: Hidden Powers never got a try).
+        total += sum(float(r.get("usd") or 0) for r in rows if not str(r.get("step") or "").startswith("lab_stock_"))
         if len(rows) < 1000:
             return total
         offset += 1000
@@ -72,7 +74,7 @@ def channel_runs_today(sb, channel: str, now) -> int:
     start = now.replace(hour=0, minute=0, second=0, microsecond=0).isoformat()
     rows = (sb.table("costs").select("content_id,at,step").gte("at", start).eq("channel", channel)
             .like("step", "lab\\_%").limit(5000).execute().data)
-    rows = [r for r in rows if not str(r.get("step") or "").startswith(("lab_article", "lab_gate_"))]
+    rows = [r for r in rows if not str(r.get("step") or "").startswith(("lab_article", "lab_gate_", "lab_stock_"))]
     # Costs of one run are logged in one insert with one timestamp; count distinct timestamps (minute).
     return len({str(r.get("at"))[:16] for r in rows})
 
@@ -176,7 +178,8 @@ def check(slot: str, ignore_budget: bool = False, channel: str | None = None, ho
     return 0
 
 
-def log_costs(channel: str, path: Path, content_id: str | None, dev: bool = False, free: bool = False) -> int:
+def log_costs(channel: str, path: Path, content_id: str | None, dev: bool = False, free: bool = False,
+              stock: bool = False) -> int:
     if not path.exists():
         print(f"no costs file at {path}")
         return 0
@@ -187,7 +190,10 @@ def log_costs(channel: str, path: Path, content_id: str | None, dev: bool = Fals
     prefix = "devlab_" if dev else "lab_"
     # A free retry must not count as the channel's Short of the day: its $0 calls are labfree_*, and its paid Claude
     # checks are lab_gate_* (still lab_*, so the day's spend counts them; channel_runs_today skips them).
+    # A stock fill logs the same way, but its paid checks are lab_stock_* (month spend only, not today's share).
     def step(r: dict) -> str:
+        if stock and not dev:
+            return f"{'lab_stock_' if float(r.get('usd') or 0) else 'labfree_'}{r.get('step', '?')}"
         if free and not dev:
             return f"{'lab_gate_' if float(r.get('usd') or 0) else 'labfree_'}{r.get('step', '?')}"
         return f"{prefix}{r.get('step', '?')}"
@@ -241,6 +247,7 @@ def main() -> int:
     lg.add_argument("--content-id")
     lg.add_argument("--dev", action="store_true", help="development/test run: not counted in the daily Shorts share")
     lg.add_argument("--free", action="store_true", help="free retry: $0 calls are logged as labfree_*")
+    lg.add_argument("--stock", action="store_true", help="stock fill: paid checks logged as lab_stock_* (month spend, not today's share)")
     sk = sub.add_parser("skip")
     sk.add_argument("--channel", required=True)
     sk.add_argument("--result", type=Path, required=True)
@@ -249,7 +256,7 @@ def main() -> int:
     if a.cmd == "skip":
         return log_skip(a.channel, a.result, a.run)
     return (check(a.slot, a.ignore_budget, a.channel, a.hold, a.retry, until_posted=a.until_posted, free=a.free, stock=a.stock) if a.cmd == "check"
-            else log_costs(a.channel, a.costs, a.content_id, a.dev, a.free))
+            else log_costs(a.channel, a.costs, a.content_id, a.dev, a.free, a.stock))
 
 
 if __name__ == "__main__":
