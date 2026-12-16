@@ -422,7 +422,9 @@ def script_prompt(S: dict, seed: dict, used: list[dict], angle: str) -> str:
             "  ACTION: what a character physically does (only what characters can do, only listed props)\n"
             "  NAME (feeling): \"spoken line\" (at most 8 words)\n  NAME CARD: character | one dry line (at most 6 words)\n"
             "  CUTAWAY: scene | narrator's line (at most 6 words)\n  TIME CARD: e.g. 3 SECONDS LATER\n"
-            "9-14 spoken lines, 1-2 name cards, 1-2 cutaways, 0-1 time cards, at most 4 characters and 3 props. Start in the middle of the "
+            "9-14 spoken lines, 1-2 name cards, 1-2 cutaways, at most 4 characters and 3 props; "
+            + ("one TIME CARD where the premise jumps in time. " if "LATER" in seed["seed"].upper() else "no TIME CARD (the judges call it a stall). ") +
+            "Start in the middle of the "
             "conflict. The last spoken line is the biggest laugh.")
 
 
@@ -445,9 +447,11 @@ def room(cli, S: dict, seed: dict, used: list[dict], res: dict, n: int = 4) -> d
     try:
         best = cli.json_step("toon_pick", (
             f"You are the comedy editor of '{S['name']}'. TONE: {S['tone']}\n\nCHARACTERS:\n{voices_text(S)}\n\n{STYLE}\n\n{HUMOR}\n\n{toys_text(S)}\n\nCUTAWAYS:\n"
-            f"{scenes_text(S)}\n\n{drafts}\n\nScore every script 1-10 for how hard a stranger laughs (surprise, character, the last line), not for how "
-            "tidy it is. Take the best one and punch it up: replace every flat or explaining line with a shorter, more surprising one that only this "
-            "character would say, steal the best joke of the other scripts if it fits, cut whatever does not set up or pay off a joke, and make the "
+            f"{scenes_text(S)}\n\nPREMISE (the plot every script must tell): {seed['seed']}\n\n{drafts}\n\nScore every script 1-10 for how hard a "
+            "stranger laughs (surprise, character, the last line), not for how tidy it is; a script that leaves the premise's steps, turn or last "
+            "line scores at most 4. Take the best one and punch it up: replace every flat or explaining line with a shorter, more surprising one that "
+            "only this character would say, steal a better line for the SAME moment from another script, never a new event or a side gag, cut "
+            "whatever does not set up or pay off the premise's joke (side jokes about other things dilute it: judge 2026-12-16), and make the "
             "last line the biggest laugh. Keep the entry format and the limits (18-30 entries, 9-14 spoken lines of at most 8 words, 1-2 name cards, "
             "1-2 cutaways, only listed props and abilities). Return the improved script."), PICK_SCHEMA, max_tokens=5000)
     except Exception as e:  # noqa: BLE001
