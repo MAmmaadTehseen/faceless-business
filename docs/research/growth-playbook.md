@@ -7,6 +7,14 @@ Evidence: `research-hooks.md` (38 sources, S-numbers below), `research-trends.md
 
 ## This week (updated daily by the research refresh)
 
+_2026-12-16_
+- Our numbers [scoreboard 06:08 UTC, IG paused so no IG watch]: median YT views TT 916 (n=71), HIWD 452, WiN 344, WIAB 243, HP 202, IH 184, EV 102, AI Shift 69 (n=1). Since 12-07: HIWD 181->452, IH 33->184, TT 322->916; EV flat.
+- Best of last 24 h: TT duo Spanish dog/cheese 1,106 and Portuguese cat/fish 1,085; TT crocodile 785 in 5 h; WiN "Russia vs Pluto" 435 in 5 h; WIAB parking meter 272.
+- Wall: 12 explain Shorts from 13-14 Dec all stopped at 1,000-1,420 (WiN Jupiter 1,420, HIWD Saturn V 1,261, HP honeybee 1,236, IH windmill 1,179, EV sky crane 1,037). The test pool opens; nothing goes past it yet.
+- Dead posts: 4 of 10 TT duos (posted within 85 min on 12-15) and several 12-15 explain Shorts (EV Apollo 10, HP fireflies, WiN Jupiter repeat) sit at 0 after 17-24 h.
+- Pegs: Ursids peak ~21-22 Dec next to solstice 21 Dec 20:50 UTC (gibbous moon); full moon 24 Dec 01:28 UTC; Quadrantids peak 4 Jan 05:47 UTC, dark sky [fox5dc.com/news/december-2026-meteor-showers-when-watch-geminids-ursids-more, earthsky.org Quadrantid guide, checked 2026-12-16]. Isra and Mi'raj ~5 Jan 2027 (27 Rajab 1448, may be 6 Jan by sighting; IH: Quran 17:1 only) [islamicfinder.org/special-islamic-days/isra-and-miraj-2027, checked 2026-12-16]. Wright brothers 17 Dec 1903, Apollo 8 Earthrise 24 Dec 1968 (verify). Words of the year: Cambridge "human", Collins "mogging" (slang, skip for TT) [smithsonianmag.com 2026 words of the year, checked 2026-12-16].
+- Engine: (1) Space posts out: max ~3 TT duos a day, at least 2-3 h apart; the 85-min batch of 10 wasted four. (2) Topic avoidance should block the same subject, not just the same title: WiN Jupiter got 1,420 then a near-repeat got 0 the next day. (3) To beat the 1,000 wall, test a reply-bait question in the last line + pinned question comment on the next 3 explain Shorts per channel.
+
 _2026-12-07_
 - Our numbers [scoreboard 11:06 UTC]: median views WiN 342, TT 322 (7 new TT Shorts today have no views yet; settled TT Reels still ~900-1,800), WIAB 206, HP 198, HIWD 181, EV 115, IH 33. IG avg watch: TT 10.5 s, WiN 9.5, WIAB 7.2, EV 7.0, HP 6.1, HIWD 5.1, IH 5.7.
 - Best of last 24 h: WIAB "disaster" word origin 184 YT in 8 h; HIWD "ice cream headache" 128 YT; WiN "first iPhone price" 257. Yesterday's HIWD "seedless watermelon" reached 328 YT.
