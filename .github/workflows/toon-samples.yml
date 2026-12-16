@@ -39,7 +39,7 @@ jobs:
           ffmpeg -version | head -1
       - name: Packages
         run: |
-          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
           pip install -q "earshot[listen] @ git+https://github.com/Leonxlnx/earshot@${EARSHOT_COMMIT}" pyloudnorm requests soundfile scipy
       - uses: actions/cache@v4
         with: { path: .earshot, key: "earshot-${{ env.EARSHOT_COMMIT }}-v1" }
@@ -110,7 +110,7 @@ jobs:
         with: { path: .hf, key: kokoro-82m-v1 }
       - name: Voices (Kokoro, free, Apache-2.0)
         run: |
-          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
           pip install -q kokoro soundfile || echo "::warning::kokoro missing (silent lines)"
           echo "HF_HOME=$PWD/.hf" >> $GITHUB_ENV
       - name: Instruments + sound kit
@@ -213,7 +213,7 @@ jobs:
         with: { path: .hf, key: kokoro-82m-v1 }
       - name: Voices (Kokoro, free, Apache-2.0)
         run: |
-          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
           pip install -q kokoro soundfile || echo "::warning::kokoro missing (silent lines)"
           echo "HF_HOME=$PWD/.hf" >> $GITHUB_ENV
       - name: Instruments + sound kit
