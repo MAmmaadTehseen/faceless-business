@@ -681,3 +681,11 @@ main checkout). All guards live in `pipeline/publish/meta.py`; every Instagram G
   Setting `lab_trends_enabled` = true since 2026-12-16. Engines (shorts-test `lab/kit/suggest.py`) offer viewer ideas first,
   then trend ideas; all still pass fact checks and the judge. AI Shift and cartoons don't read the box yet. Research:
   `docs/keyword-research.md`. Captions: IG/FB at most 3 topic hashtags, YouTube `#shorts` + 2.
+
+## Stretch keywords (live 2026-12-16, owner go)
+- `pipeline/publish/stretch.py`, called by `scripts/publish_lab_short.py` when setting `stretch_keywords_enabled` is true:
+  the searched phrase for the Short's topic plus up to 3 bigger searches it really answers (fridge -> heat pump). Each phrase
+  must come back from YouTube autocomplete AND get a quoted answer from the Short (free LunaRoute check, no outside
+  numbers); Ten Tongues phrases must be "say <word>". Output: YouTube tags + description top line, Instagram caption opener
+  (`content.qa_notes.lab.stretch.ig_line`, read by `captions.reels_caption`), Facebook question. Any failure = normal
+  captions. Samples without posting: `gh workflow run trends.yml -f stretch_sample=5`.

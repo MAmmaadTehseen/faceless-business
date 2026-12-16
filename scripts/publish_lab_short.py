@@ -56,7 +56,24 @@ def facebook_caption(d: dict, style: str) -> str:
     hook = plain_title(d.get("hook") or d.get("title") or "")
     tags = topic_hashtags(d)
     follow = "Follow this Page for a new one every day. We're on YouTube and Instagram too."
-    return "\n\n".join(x for x in (hook, FB_QUESTION.get(style, FB_QUESTION["explain"]), follow, " ".join(tags)) if x)
+    question = (d.get("stretch") or {}).get("fb_question") or FB_QUESTION.get(style, FB_QUESTION["explain"])
+    return "\n\n".join(x for x in (hook, question, follow, " ".join(tags)) if x)
+
+
+def stretch_keywords(ch, d: dict) -> dict | None:
+    """Stretch keywords (pipeline/publish/stretch.py) when setting stretch_keywords_enabled is true; None otherwise
+    or on any failure, so posting never waits on them."""
+    try:
+        from pipeline.publish import stretch
+        db = DB()
+        if not stretch.enabled(db):
+            return None
+        r = stretch.build(ch.key, d, stretch.lt.lunaroute_client(ch.key, db), ch.cfg)
+        print("stretch:", json.dumps(r, ensure_ascii=False))
+        return r
+    except Exception as e:
+        print(f"stretch: skipped ({type(e).__name__}: {e})")
+        return None
 
 
 def facebook_slot(db, channel_key: str, now: datetime) -> datetime | None:
@@ -158,16 +175,22 @@ def main() -> None:
     video = out / f"{cid}.mp4"
     shutil.copyfile(a.video, video)
     tags = [h.lstrip("#") for h in d.get("hashtags", [])]
+    stretch = stretch_keywords(ch, d) if not a.dry_run else None
+    if stretch:
+        # Stretch keywords (setting stretch_keywords_enabled): searched phrases first, then the Short's own tags.
+        tags = list(dict.fromkeys(stretch["yt_tags"] + tags))[:15]
+        d["stretch"] = stretch
     # Description hashtags: #shorts plus at most 2 topic tags (YouTube shows only the first three hashtags overall).
     yt_tags = ["#shorts"] + topic_hashtags(d, 2)
     follow = (f"Subscribe for a new one every day. Follow us on Instagram (@{ch.cfg['instagram_handle']}) "
               f"and Facebook ({ch.name}).") if ch.cfg.get("instagram_handle") else "Subscribe for a new one every day."
-    desc = "\n\n".join(x for x in (d.get("description", ""), follow, " ".join(yt_tags),
+    desc = "\n\n".join(x for x in ((stretch or {}).get("yt_line", ""), d.get("description", ""), follow, " ".join(yt_tags),
                                    ch.cfg.get("description_footer", "")) if x)
     row = {"id": cid, "channel": ch.key, "kind": "short", "parent_id": None, "topic": d.get("word") or d.get("title"),
            "title": d["title"][:100], "description": desc, "tags": tags, "script": d.get("script") or d.get("word") or "",
            "file_path": str(video), "status": "rendered", "placeholder": False, "qa_status": "passed",
            "qa_notes": json.dumps({"lab": {"judge": res.get("judge"), "usd": res.get("usd"),
+                                            **({"stretch": stretch} if stretch else {}),
                                             **({"article_input": inp} if (inp := article_input(d, a.data)) else {})}},
                                   ensure_ascii=False)}
     print(json.dumps({k: row[k] for k in ("id", "title", "tags")}, ensure_ascii=False))

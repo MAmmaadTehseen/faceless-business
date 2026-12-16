@@ -6,6 +6,7 @@ Everything here is built from the content row and channel.json so it costs nothi
 """
 from __future__ import annotations
 
+import json
 import re
 
 MAX_HASHTAGS = 5
@@ -54,6 +55,16 @@ def row_hashtags(row: dict, limit: int = REELS_HASHTAGS) -> list[str]:
     return out
 
 
+def _stretch(row: dict) -> dict:
+    """Stretch keywords saved by scripts/publish_lab_short.py in content.qa_notes.lab.stretch ({} when absent)."""
+    try:
+        notes = row.get("qa_notes")
+        notes = json.loads(notes) if isinstance(notes, str) else (notes or {})
+        return (notes.get("lab") or {}).get("stretch") or {}
+    except (ValueError, AttributeError, TypeError):
+        return {}
+
+
 def hook_line(row: dict) -> str:
     """The spoken first sentence of the Short, or its title: the line the viewer sees first in the caption."""
     sents = _sentences(row.get("script") or "")
@@ -89,7 +100,8 @@ def reels_caption(row: dict, channel) -> str:
     Instagram nothing about the niche, so neither appears here. Cross-account mentions
     are added separately by cross_promotion.instagram_caption; this text contains no '@'.
     """
-    parts = [hook_line(row)]
+    # Stretch keywords: the searched phrase opens the caption (Instagram's search reads caption keywords).
+    parts = [_stretch(row).get("ig_line") or hook_line(row)]
     payoff = summary_line(row)
     if payoff and payoff.casefold() != parts[0].casefold():
         parts.append(payoff)
