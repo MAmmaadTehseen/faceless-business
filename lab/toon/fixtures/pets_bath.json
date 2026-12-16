@@ -1,0 +1,285 @@
+{
+ "twists": [
+  "The cat who never gets wet parks herself in the splash zone and takes the dog's bath for him."
+ ],
+ "title": "She Took One Bath For The Dog. 🐱💦",
+ "hook": "Bath time. Pepper takes the front-row seat by the hose. The front row is a splash zone.",
+ "gags": [
+  "front-row splash",
+  "walk-across-the-furniture",
+  "yarn hero drape"
+ ],
+ "set": "yard",
+ "weather": "sun",
+ "start": {
+  "pepper": "swing",
+  "biscuit": "tree",
+  "zoe": "off_left",
+  "hose": "porch",
+  "yarn": "tree",
+  "cushion": "tree"
+ },
+ "beats": [
+  {
+   "what": "Bath time is announced; Biscuit becomes furniture",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "zoe",
+     "to": "porch",
+     "expr": "happy"
+    },
+    {
+     "verb": "react",
+     "actor": "zoe",
+     "expr": "happy",
+     "line": "Bath time, Biscuit!",
+     "dir": "close push"
+    },
+    {
+     "verb": "hide",
+     "actor": "biscuit",
+     "behind": "cushion",
+     "expr": "scared",
+     "dir": "follow"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "scared",
+     "line": "I am furniture now.",
+     "freeze": "BISCUIT|Furniture with a tail.",
+     "dir": "close crash chill"
+    }
+   ]
+  },
+  {
+   "what": "Pepper tests the furniture",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "pepper",
+     "to": "tree",
+     "gait": "sneak",
+     "expr": "smug",
+     "dir": "follow"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "shocked",
+     "line": "Ow. Furniture has feelings.",
+     "dir": "close push"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "smug",
+     "line": "Lumpy sofa. Zero stars.",
+     "pose": "sit",
+     "dir": "two"
+    }
+   ]
+  },
+  {
+   "what": "Pepper takes the front-row seat",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "pepper",
+     "to": "left",
+     "gait": "sneak",
+     "expr": "smug",
+     "dir": "follow"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "smug",
+     "line": "Best seat in the yard.",
+     "pose": "sit",
+     "dir": "medium push dream",
+     "cut": "mind:pepper:cushion|Not a single drop of it."
+    }
+   ]
+  },
+  {
+   "what": "The thumb of doom finds the lumpy sofa",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "zoe",
+     "expr": "happy",
+     "pose": "point",
+     "line": "Found you, sofa!",
+     "dir": "medium"
+    },
+    {
+     "verb": "toggle",
+     "actor": "zoe",
+     "prop": "hose",
+     "word": "SPLASH!",
+     "dir": "follow hit flash"
+    },
+    {
+     "verb": "sfx",
+     "name": "splash"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "shocked",
+     "dur": 1.2,
+     "dir": "eyes crash chill"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "shocked",
+     "line": "That drop was personal.",
+     "dir": "close push spot"
+    }
+   ]
+  },
+  {
+   "what": "Biscuit witnesses a legend",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "shocked",
+     "line": "You took my bath! My hero!",
+     "dir": "two crash burst"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "smug",
+     "line": "You're welcome. Wait. No.",
+     "dir": "two push hush spot"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "smug",
+     "line": "Wet dog: zero. Wet cat: one.",
+     "dur": 1.7,
+     "dir": "close push spot",
+     "cut": "hero:pepper|Soaked. Unimpressed. Legend."
+    }
+   ]
+  },
+  {
+   "what": "The yarn hero drape",
+   "actions": [
+    {
+     "verb": "grab",
+     "actor": "biscuit",
+     "prop": "yarn",
+     "expr": "happy",
+     "word": "YOINK!",
+     "dir": "close crash burst"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "biscuit",
+     "to": "left",
+     "gait": "run",
+     "expr": "happy",
+     "dir": "follow speed"
+    },
+    {
+     "verb": "throw",
+     "actor": "biscuit",
+     "prop": "yarn",
+     "at": "pepper",
+     "word": "SWISH!",
+     "dir": "follow hit slow"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "happy",
+     "line": "Heroes wear yarn! I saw TV!",
+     "pose": "celebrate",
+     "dir": "two crash burst"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "angry",
+     "line": "It is yarn. Not a hero.",
+     "dir": "close tilt red"
+    }
+   ]
+  },
+  {
+   "what": "The human leaves; the yarn fights back",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "zoe",
+     "expr": "happy",
+     "line": "Cleanest dog of the day!",
+     "dir": "close pull"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "zoe",
+     "to": "off_left",
+     "gait": "walk",
+     "expr": "happy"
+    },
+    {
+     "verb": "slip",
+     "actor": "biscuit",
+     "word": "THUMP!",
+     "card": "FOUR SECONDS LATER",
+     "dir": "medium crash hit"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "dizzy",
+     "line": "I was already brave!",
+     "dir": "close push hush spot"
+    }
+   ]
+  },
+  {
+   "what": "Throne restored, victory claimed",
+   "actions": [
+    {
+     "verb": "jump",
+     "actor": "pepper",
+     "to": "bench",
+     "expr": "smug",
+     "dir": "follow"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "happy",
+     "pose": "celebrate",
+     "dir": "medium burst"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "smug",
+     "line": "Two drops left. Victory.",
+     "pose": "sit",
+     "dur": 1.2,
+     "dir": "close push spot"
+    }
+   ]
+  }
+ ],
+ "description": "Bath time strikes and Biscuit hides, so Pepper takes the front-row seat by the hose. The splash zone has other plans, and someone becomes a legend. Someone else becomes a yarn casualty.",
+ "hashtags": [
+  "bath_time",
+  "cat_vs_hose",
+  "secret_hero_pepper",
+  "dog_logic"
+ ]
+}

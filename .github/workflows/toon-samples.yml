@@ -78,6 +78,9 @@ jobs:
           - { series: leomia, fixture: leomia_cursedball }
           - { series: leomia, fixture: leomia_freecone }
           - { series: leomia, fixture: leomia_beanie }
+          - { series: leomia, fixture: leomia_hideseek }
+          - { series: pets, fixture: pets_newspaper }
+          - { series: pets, fixture: pets_bath }
     env:
       PYTHON_DOTENV_DISABLED: "1"
       TOON_3D: "0"   # owner 2026-12-13: the cartoons are 2D; "1" = the parked 3D renderer

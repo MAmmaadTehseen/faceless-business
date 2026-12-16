@@ -1,0 +1,338 @@
+{
+ "twists": [
+  "The kids see Dad instantly but pretend he is a legend, and after three hours of hiding a dog's nose ends the game in one sniff."
+ ],
+ "title": "Dad Wins Hide and Seek. Eventually. 🌻",
+ "hook": "Dad hides behind one sunflower. Both elbows and all of his joy stick out.",
+ "gags": [
+  "flower hide",
+  "sky march",
+  "three hour victory",
+  "sniff and chomp"
+ ],
+ "set": "yard",
+ "weather": "evening",
+ "start": {
+  "dad": "porch",
+  "leo": "left",
+  "mia": "swing",
+  "waffles": "gate",
+  "flower": "tree",
+  "box": "right",
+  "cupcake": "tree",
+  "beanie": "on:mia"
+ },
+ "beats": [
+  {
+   "what": "Perfect spot. Flawless plan.",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "dad",
+     "expr": "determined",
+     "line": "Watch and learn, kids.",
+     "pose": "point",
+     "dir": "close push burst",
+     "freeze": "DAD|Has never won. Not once."
+    },
+    {
+     "verb": "react",
+     "actor": "dad",
+     "expr": "determined",
+     "line": "Mia, count to ten.",
+     "dir": "close push"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "dad",
+     "to": "tree",
+     "gait": "run",
+     "expr": "determined",
+     "dir": "medium speed"
+    },
+    {
+     "verb": "hide",
+     "actor": "dad",
+     "behind": "flower",
+     "expr": "smug",
+     "dir": "follow",
+     "word": "SHHH."
+    },
+    {
+     "verb": "react",
+     "actor": "dad",
+     "expr": "smug",
+     "line": "Perfect spot. Flawless plan.",
+     "dir": "close push spot"
+    }
+   ]
+  },
+  {
+   "what": "The pompom does not hide either",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "mia",
+     "to": "right",
+     "gait": "run",
+     "expr": "happy",
+     "dir": "follow"
+    },
+    {
+     "verb": "hide",
+     "actor": "mia",
+     "behind": "box",
+     "expr": "happy",
+     "dir": "follow"
+    },
+    {
+     "verb": "react",
+     "actor": "mia",
+     "expr": "happy",
+     "line": "I see your elbows.",
+     "pose": "point",
+     "dir": "close crash dream"
+    },
+    {
+     "verb": "react",
+     "actor": "leo",
+     "expr": "suspicious",
+     "line": "Hm. Where is Dad?",
+     "dir": "close push hush",
+     "cut": "mind:leo:flower|Dozens of sunflowers. No dads anywhere."
+    }
+   ]
+  },
+  {
+   "what": "Leo sees him perfectly",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "mia",
+     "expr": "happy",
+     "line": "Four seconds. New record.",
+     "pose": "point",
+     "dir": "close crash burst"
+    },
+    {
+     "verb": "react",
+     "actor": "leo",
+     "expr": "neutral",
+     "line": "No. Let him have this.",
+     "dir": "eyes push hush"
+    },
+    {
+     "verb": "react",
+     "actor": "dad",
+     "expr": "happy",
+     "dur": 1.0,
+     "dir": "close push dream",
+     "word": "HEHE."
+    }
+   ]
+  },
+  {
+   "what": "The sky march",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "leo",
+     "to": "tree",
+     "gait": "walk",
+     "expr": "happy",
+     "dir": "follow"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "mia",
+     "to": "swing",
+     "gait": "walk",
+     "expr": "happy",
+     "together": true,
+     "dir": "follow"
+    },
+    {
+     "verb": "react",
+     "actor": "leo",
+     "expr": "happy",
+     "line": "Dad is TOO GOOD. Gone forever!",
+     "pose": "point",
+     "dir": "medium speed"
+    },
+    {
+     "verb": "react",
+     "actor": "mia",
+     "expr": "happy",
+     "line": "Greatest hider alive!",
+     "pose": "celebrate",
+     "dir": "medium speed"
+    },
+    {
+     "verb": "react",
+     "actor": "dad",
+     "expr": "happy",
+     "line": "Stay strong, twig.",
+     "dir": "close push dream",
+     "cut": "hero:dad|The legend. The flower, frankly, is embarrassed."
+    }
+   ]
+  },
+  {
+   "what": "Three hours of glory",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "dad",
+     "expr": "smug",
+     "dur": 1.2,
+     "dir": "close push spot",
+     "card": "THREE HOURS LATER"
+    },
+    {
+     "verb": "react",
+     "actor": "dad",
+     "expr": "sleepy",
+     "dur": 1.1,
+     "dir": "eyes push chill hush"
+    },
+    {
+     "verb": "sfx",
+     "name": "tick"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "leo",
+     "to": "left",
+     "gait": "walk",
+     "expr": "happy",
+     "dir": "follow"
+    },
+    {
+     "verb": "react",
+     "actor": "leo",
+     "expr": "happy",
+     "line": "Dinner. Whenever you're done.",
+     "dir": "close pull"
+    },
+    {
+     "verb": "pause",
+     "dur": 0.8
+    },
+    {
+     "verb": "react",
+     "actor": "leo",
+     "expr": "neutral",
+     "line": "Your elbows are out.",
+     "dir": "eyes push hush"
+    },
+    {
+     "verb": "react",
+     "actor": "dad",
+     "expr": "shocked",
+     "line": "FOUR SECONDS, MIA?!",
+     "pose": "jump",
+     "dir": "close crash burst"
+    }
+   ]
+  },
+  {
+   "what": "Winner pets the loser",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "mia",
+     "to": "tree",
+     "gait": "walk",
+     "expr": "happy",
+     "dir": "follow"
+    },
+    {
+     "verb": "react",
+     "actor": "mia",
+     "expr": "happy",
+     "line": "Best hider ever. Slowest winner though.",
+     "pose": "hold",
+     "dir": "close push"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "dad",
+     "to": "right",
+     "gait": "walk",
+     "expr": "happy",
+     "dir": "follow"
+    },
+    {
+     "verb": "slip",
+     "actor": "dad",
+     "expr": "shocked",
+     "dir": "medium crash hit",
+     "word": "OOF."
+    },
+    {
+     "verb": "react",
+     "actor": "dad",
+     "expr": "happy",
+     "line": "Still counts. Nobody saw me fall.",
+     "pose": "lie",
+     "dir": "close push dream"
+    }
+   ]
+  },
+  {
+   "what": "One nose beats the record",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "waffles",
+     "expr": "happy",
+     "dur": 0.9,
+     "dir": "close push dream",
+     "word": "SNIFF."
+    },
+    {
+     "verb": "sfx",
+     "name": "squeak"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "waffles",
+     "to": "tree",
+     "gait": "run",
+     "expr": "determined",
+     "dir": "medium speed"
+    },
+    {
+     "verb": "grab",
+     "actor": "waffles",
+     "prop": "cupcake",
+     "expr": "happy",
+     "dir": "close crash",
+     "word": "YOINK!"
+    },
+    {
+     "verb": "eat",
+     "actor": "waffles",
+     "prop": "cupcake",
+     "expr": "happy",
+     "dir": "close crash burst",
+     "word": "CHOMP."
+    },
+    {
+     "verb": "react",
+     "actor": "leo",
+     "expr": "neutral",
+     "line": "One nose beat your record.",
+     "dir": "close push hush"
+    }
+   ]
+  }
+ ],
+ "description": "Dad hides behind a single sunflower while both elbows stick out. The kids let him win for three hours, until one dog nose ends the game.",
+ "hashtags": [
+  "#hideandseek",
+  "#dadwins",
+  "#familycomedy",
+  "#dogsniffsitout"
+ ]
+}

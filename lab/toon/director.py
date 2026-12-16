@@ -272,6 +272,19 @@ def direct(res: dict, S: dict) -> dict:
     mutes: list[list[float]] = []
     cue = lambda t, k, **kw: cues.append({"t": round(max(0.0, t), 3), "kind": k, **kw})   # noqa: E731
     vo = lambda t, text: cue(t, "say", actor=NARRATOR, line=text, dur=said(text))   # noqa: E731
+    # who hides behind what, frame by frame: the gag IS the hider next to the prop (judge 2026-12-16: "Dad hides
+    # behind ONE sunflower" was shown as Dad on a spotlight backdrop and Dad by a tree; the flower never in the picture)
+    hiding: list[dict] = [{} for _ in range(N)]
+    for p in plan:
+        a, who = p["a"], p["who"]
+        if a.get("verb") == "hide" and who in A and a.get("behind") in P:
+            seen = False
+            for f in range(max(0, out(p["t0"] * FPS)), N):
+                if A[who]["z"][f] < 0:
+                    seen = True
+                    hiding[f][who] = a["behind"]
+                elif seen:
+                    break
     for p in plan:
         a, k, who = p["a"], p["k"], p["who"]
         f0, f1 = out(p["t0"] * FPS), out(p["t1"] * FPS)
@@ -284,6 +297,8 @@ def direct(res: dict, S: dict) -> dict:
         real = who in A or who in P
         kind = next((t for t in ("eyes", "close", "medium", "two", "wide") if t in k), None)
         bg = next((t for t in BGS if t in k), None)
+        if bg and any(who in hiding[f] for f in range(max(0, f0), min(N, f1))):
+            bg = None            # a solo backdrop would wipe out the hiding place
         if kind and real and f1 - f0 >= 12:
             near = None
             if kind == "two" and who in A:
@@ -315,7 +330,15 @@ def direct(res: dict, S: dict) -> dict:
         if "flash" in k:
             ov.append({"k": "flash", "f0": hit, "f1": hit + 4})
         if a.get("word") and real:
-            ov.append({"k": "word", "f0": hit, "f1": hit + 26, "text": a["word"], "who": who, "c": "#FF5A4E" if a["verb"] in ("slip", "prop_break") else "#FFD23F"})
+            also, focus = [], who
+            pp = a.get("prop") or a.get("behind")
+            if pp in P and 0 <= hit < N and a["verb"] in ("toggle", "prop_break", "throw", "place", "hide"):
+                also.append(pp)   # the hose, not only the hand on the tap: and whoever it soaks
+                hit_by = sorted((abs(A[b]["x"][hit] - P[pp]["x"][hit]), b) for b in A if b != who)
+                also += [b for d, b in hit_by if d < 300][:1]
+                focus = next((b for b in also if b in A), who)
+            ov.append({"k": "word", "f0": hit, "f1": hit + 26, "text": a["word"], "who": who, "also": also, "focus": focus,
+                       "c": "#FF5A4E" if a["verb"] in ("slip", "prop_break") else "#FFD23F"})
             if a["verb"] == "grab":
                 cue(hit / FPS, "boing")
         if who in A and e == "sad":
@@ -520,9 +543,9 @@ def direct(res: dict, S: dict) -> dict:
             if o["k"] == "word" and (o.get("who") in A or o.get("who") in P):
                 for f in range(max(0, o["f0"] - 4), min(N, o["f1"] + 10)):
                     if free[f] and drawn[f] and not moving[f]:
-                        punch[f] = o["who"]
-                        if o["who"] in A and not bgs_at[f]:
-                            need[f].add(o["who"])
+                        punch[f] = o.get("focus") or o["who"]
+                        if not bgs_at[f]:
+                            need[f] |= {i for i in [o["who"], *o.get("also", [])] if i in A or i in P}
         mx0, mx1, my0, my1 = VW * 0.06, VW * 0.94, VH * 0.08, VH * (0.72 if tall else 0.8)   # above the subtitles
 
         def inside(sx: float, sy: float, r: float) -> float:
@@ -537,7 +560,10 @@ def direct(res: dict, S: dict) -> dict:
             if not free[f] or moving[f] or not drawn[f]:
                 continue
             px, py = (prev[1], prev[2]) if prev[0] == seg[f] else (0.0, 0.0)
-            req = [i for i in need[f] if i in A]
+            for i in list(need[f]):
+                if i in hiding[f] and not bgs_at[f]:
+                    need[f].add(hiding[f][i])      # the hiding place stays in the picture with its hider
+            req = [i for i in need[f] if i in A or i in P]
             hs = {i: head(i, f) for i in drawn[f] if i in A}
             for i in req:
                 hs.setdefault(i, head(i, f))

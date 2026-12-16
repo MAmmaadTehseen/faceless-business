@@ -2153,8 +2153,11 @@ def compile_episode(ep: dict, S: dict) -> dict:
             if best:
                 lx = max(-1.0, min(1.0, (best[1] - o["x"]) / 250)) * o["fc"]
                 ly = max(-1.0, min(1.0, (best[2] - (o["y"] - c["h"] * 0.7)) / 300))
+            # still hiding while only talking or pulling faces: a line from behind the sunflower must not put Dad in
+            # front of it (sample 49819702305: the flower vanished behind him, so the hiding gag never showed)
             hidden = any(s["k"] == "hide" and s["t1"] - 0.25 <= t and not any(
-                s2["t0"] >= s["t1"] - 1e-6 and s2["t0"] <= t for s2 in sim.segs[a] if s2 is not s) for s in sim.segs[a])
+                s2["t0"] >= s["t1"] - 1e-6 and s2["t0"] <= t for s2 in sim.segs[a] if s2 is not s and s2["k"] != "react")
+                for s in sim.segs[a])
             tr["x"].append(round(o["x"], 1))
             tr["y"].append(round(o["y"], 1))
             tr["r"].append(round(o["r"], 2))
