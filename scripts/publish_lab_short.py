@@ -16,7 +16,7 @@ import shutil
 import subprocess
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 os.environ["PUBLISH_NOW"] = "1"
@@ -153,6 +153,56 @@ def instagram_retry_wanted(db, ch, cid: str) -> bool:
     return True
 
 
+def _per_channel(value, key: str, default: float) -> float:
+    """A setting that is a number or {"<key>": n, "default": n}."""
+    if isinstance(value, dict):
+        value = value.get(key, value.get("default", default))
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return default
+
+
+def _ts(s) -> datetime | None:
+    try:
+        return datetime.fromisoformat(str(s).replace("Z", "+00:00")) if s else None
+    except ValueError:
+        return None
+
+
+def last_youtube_slot(db, channel_key: str, now: datetime) -> datetime | None:
+    """When the channel's latest daily Short went (or is scheduled to go) public on YouTube: the newest publish_at
+    of its live/uploading/queued YouTube rows from the last day (mark_published_now sets publish_at for public posts)."""
+    rows = db.select("publications", {"platform": "youtube"}, like={"content_id": f"{channel_key}-%-lab-%"},
+                     gte={"publish_at": (now - timedelta(days=1)).isoformat()}, cols="content_id,status,publish_at")
+    times = [t for r in rows if r.get("status") in ("live", "uploading", "queued") and (t := _ts(r.get("publish_at")))]
+    return max(times) if times else None
+
+
+def spacing_slot(db, channel_key: str, now: datetime | None = None) -> datetime | None:
+    """Growth round 2026-12-17: Ten Tongues Shorts posted < 45 min after the previous one passed YouTube's first test
+    batch (>= 800 views) 41% of the time, vs 70% with >= 45 min between them (71 Shorts, same pattern inside each
+    hour band). Setting `yt_min_gap_minutes` (number or {"<key>": n, "default": n}; 0/absent = off) keeps that gap:
+    a Short that is ready too soon goes up private with publishAt at least the gap after the previous one.
+    Returns that publishAt, or None to post now. The slot is never under 61 minutes ahead, because
+    _youtube_publish re-slots anything closer than one hour onto the channel calendar."""
+    gap = _per_channel(db.setting("yt_min_gap_minutes", 0), channel_key, 0.0)
+    if gap <= 0:
+        return None
+    now = now or datetime.now(timezone.utc)
+    last = last_youtube_slot(db, channel_key, now)
+    if not last or last + timedelta(minutes=gap) <= now:
+        return None
+    return max(last + timedelta(minutes=gap), now + timedelta(minutes=61))
+
+
+def pin_slot(db, channel_key: str, content_id: str) -> None:
+    """Keep sync's schedule compression (pipeline/publish/reschedule.py) from moving a spaced Short onto the calendar."""
+    key = f"schedule_pinned_{channel_key}"
+    pinned = [x for x in (db.setting(key, None) or []) if x != content_id]
+    db.set_setting(key, (pinned + [content_id])[-50:])
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--channel", required=True)
@@ -215,11 +265,19 @@ def main() -> None:
         # Stays unlisted until the owner has watched the first ones and setting review_ok_<key> is true.
         privacy = "unlisted"
         print(f"::notice::{cid}: owner review period, uploaded unlisted (set review_ok_{ch.key}=true to go public)")
+    slot = spacing_slot(db, ch.key) if privacy == "public" else None
+    if slot:
+        # Too soon after the channel's previous Short: YouTube goes up now as private with publishAt (the
+        # first call), then the second call finds that upload and posts the Reels as usual.
+        print(f"::notice::{cid}: previous YouTube Short under yt_min_gap_minutes ago; YouTube publishAt {slot.isoformat()}")
+        pin_slot(db, ch.key, cid)
+        publish_short(db, row, ch, "private", slot=slot, facebook=False, instagram=False)
     results = publish_short(db, row, ch, privacy, facebook=False)
     if privacy == "public":
         style = "chant" if "/chant/" in str(a.data) else "explain"
         post_facebook(db, ch, row, d, res, style, video)
-    mark_published_now(db, cid)
+    if not slot:
+        mark_published_now(db, cid)
     print(json.dumps(results, indent=1))
     from pipeline.publish import meta
     wanted = {"youtube"} | ({p for p, ok in (("instagram", meta.ig_configured()),) if ok}

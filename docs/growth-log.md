@@ -2048,3 +2048,91 @@ TT voice mix + failed-word memory. Live API reads (YT videos.list, IG insights);
   new channel). Needs a week of follower deltas, not one day.
 - Change this sprint: none. Changing length or ending again now would mix two effects. Next: judge new vs old at 24 h
   (YT views, IG watch %); the research playbook's loop-ending and TT "surprising language first" tests wait for that.
+
+## Growth round 2026-12-17: the 1,000-view wall, measured (owner: "very far from 1M views per video")
+
+Data: 157 public YouTube lab Shorts, 2026-12-04 to 2026-12-17 (Supabase `publications` + 15,922 `metrics` snapshots),
+plus YouTube Analytics per channel (traffic source, country, age, per-video engagedViews/likes/shares/subs; Analytics
+quota only, no Data API units). Reproduce with `scripts/shorts_gate_report.py` (new, read-only).
+
+### Diagnosis
+
+1. **Two outcomes, not a spread.** A Short either gets YouTube's first test batch and lands at 900-2,000 views, or it
+   stays at 2-350. 53 of 157 (34%) passed 800; **0 of 157 passed 2,000** (best: crocodile guess3 1,989; then Italian
+   duo 1,566, crown 1,455, Jupiter 1,421). Winners reach 90% of their final views in a median 16 h, then go flat.
+   For comparison, vidIQ's July 2026 study of 367k new channels: 20.9% of their Shorts reached 10,000 views in 30
+   days (median Short ~1,300). Our median winner matches their median Short; our 10k rate is 0 of 157. Something
+   specific stops the second wave.
+2. **The gate is the swipe, not the ending.** "Stayed" = engagedViews / views (feed plays not swiped away at once):
+   stayed >= 0.40 passed the gate 36 of 49 times; under 0.40, 8 of 60. Average view % adds little above 65% (Shorts at
+   75%+ passed 8 of 20, often loops that were never shown). Winners' stayed is 0.44-0.57; losers' 0.29. On the Shorts
+   feed overall, Ten Tongues keeps 14,327 of 35,415 plays (40%): six in ten plays are swiped off in the first second.
+3. **Winners get no shares.** Per 1,000 views, winners get 7.4 likes, 0.13 shares, 0.68 subscribers and about 1 comment
+   (usually our own question comment). Losers have about the same like rate (9.6). After the first batch, nothing
+   tells YouTube to widen. Shares (sends) are the missing signal.
+4. **Per channel, first-gate pass rate (Shorts >= 24 h old) / median views / median stayed:**
+   Ten Tongues 41/67 (61%) / 935 / 0.42; How It Works Drawn 3/11 / 339 / 0.35; World in Numbers 2/11 / 273 / 0.29;
+   Islam Heritage 2/11 / 160 / 0.24; Hidden Powers 2/11 / 116 / 0.21; Where It All Began 2/12 / 170 / 0.35;
+   Escape Velocity 1/17 / 74 / 0.39; AI Shift 0/1-3 / 70. Ten Tongues has 50k of the 76k lab views.
+5. **For explain channels, the scene matters, not the title.** The hand-built golive Shorts of 12-13/14 (acted 3D
+   scene, question title) passed 10 of 12. Automatic engine Shorts passed 1 of 42 before 12-13 and **1 of 20 since
+   12-15**, even with question titles (median 117; webb 12, Apollo 10 19, algorithm 44). The automatic explain engine
+   cannot yet make the first second that passes the gate. It costs about $0.35 per posted Short, against ~$0.05 for
+   Ten Tongues.
+6. **Ten Tongues: crowding hurts a little; more posts do not add winners.** A Short posted under 45 min after the same
+   channel's previous one passed 11 of 22 (50%), against 30 of 45 (67%) with 45 min or more. Inside each hour band
+   (00-05 UTC vs later, 12-15 batch left out) the gap shows the same direction: 57 vs 76% and 33 vs 67%. The sample
+   is small, so this is a likely effect, not a proven one. On 12-15, 15 posts gave 5 winners; on 12-16, 6 posts gave 4.
+   Best hours are 00-05 UTC (69% pass) vs 12-17 UTC (43%).
+7. **Formats.** guess3 (12-16): 4 of 6 passed, including the best Short ever (crocodile 1,989). The classic chant
+   with the new stretch-keyword titles (12-17) is weak at ~10 h (222-356, plus "Is pizza the same word..." at 4 and
+   "Pineapple is ananas..." at 2); judge it at 24 h before changing anything. The "Can you learn 9 X words" duo
+   batch: 4 of 10 passed, and the last five in a 54-minute burst all failed.
+8. **Audience.** Ten Tongues: Indonesia, US, Philippines, Pakistan, India, Italy. Explain channels are 60-75% US. 13-17
+   year olds are 14-27% of viewers. YouTube search brings 2,794 Ten Tongues views ("how to say X"), the only
+   non-feed source of any size. Facebook and Instagram views do not count toward the owner's target.
+
+### What 1M per video would take, honestly
+
+Published numbers on seed audiences and thresholds come from tool vendors, not YouTube (see sources). YouTube's own
+statement (Todd Sherman, Creator Insider) says only that a Short is shown to a seed audience and either widens or
+tapers off depending on how it does. The consistent pattern in the vendor data: each wave needs a higher stayed rate
+(roughly 60-70% for a second wave) and real engagement, and loop-heavy categories now average 116% viewed (wellness, Q2
+2026). We are at 40-55% stayed, 65-75% viewed, and zero shares. **1M per video is not reachable in weeks.** What is
+reachable: if stayed reaches 0.55-0.6 and Shorts start getting shares, the first 10k Short within 2-4 weeks (new-channel
+base rate 21% per Short) and the occasional 50-100k after that. Ten Tongues is the most likely place, because it
+already passes the first gate 61% of the time.
+
+### Ranked plan
+
+| # | Change | Why (data) | Expected | Cost | Effort |
+|---|---|---|---|---|---|
+| 1 | First second = the payoff in motion: frame 0 already shows the object/answer moving plus the question text, no plate/title card, spoken hook done by 1.5 s (explain hook allowed up to 3.9 s now) | stayed >= 0.40 passes 74%, < 0.40 passes 13% | gate rate up; a second wave needs stayed ~0.6 | $0 (prompt + render rules on shorts-test) | 1-2 days, engine session |
+| 2 | Share/comment triggers: guess3 quiz as the Ten Tongues default if it holds at 24-48 h; end every Short on a question the viewer answers in the comments ("which one did you get?"), with the answer revealed at the loop point | 0.13 shares per 1,000 views; guess3 has the only near-2k | the signal for wave 2 | $0 | small |
+| 3 | **Spacing:** at least 60 min between YouTube Shorts of one channel (implemented, setting `yt_min_gap_minutes`) | 50% vs 67% gate pass | +1 winner/day on Ten Tongues | $0 | done, needs go |
+| 4 | Reallocate explain budget: pause the automatic explain engine on Escape Velocity, Hidden Powers, Islam Heritage and Where It All Began (1 of 20 since 12-15). Spend the ~$1.4/day on acted, golive-style Shorts for World in Numbers ("how many X fit in Y": 1,421 / 1,307 / 726 / 727) and How It Works Drawn | hand-built acted 10/12 vs automatic 1/20 | same budget, ~5x the gate passes | $0 net | settings + engine work |
+| 5 | Ten Tongues timing: 6-8 Shorts/day, 00-06 UTC first, 60 min apart (`lab_channel_daily_max`) | 15 posts gave 5 winners, 6 gave 4; 00-05 UTC 69% vs 12-17 UTC 43% | same views for less budget | saves budget | settings only |
+| 6 | Judge every change with `scripts/shorts_gate_report.py`: gate pass rate and stayed, not raw views | raw views hide the two-outcome pattern | faster, more honest loop | $0 | done |
+| 7 | Search tail for Ten Tongues: titles keep the plain "how to say X in Y" phrase | YT_SEARCH 2,794 views, the only non-feed source | small, steady | $0 | small |
+
+Not recommended: more posts per day on the same template (YouTube's July 2026 inauthentic-content clarification
+targets near-identical template videos at channel level; the 12-15 burst also did worse), or paid tools.
+
+### Implemented (branch `claude/growth-2026-12-17`, from main; not live)
+
+- `scripts/publish_lab_short.py`: setting `yt_min_gap_minutes` (number or `{"<key>": n, "default": n}`; absent/0 = off,
+  so merging changes nothing until the setting is set). If the channel's previous YouTube Short went (or is scheduled
+  to go) public less than the gap ago, YouTube goes up now as private with publishAt = max(previous + gap, now + 61 min).
+  The 61-minute floor exists because `_youtube_publish` re-slots anything under one hour onto the calendar. Reels
+  still post at once. The content id goes into `schedule_pinned_<key>` (last 50) so sync's schedule compression
+  leaves it alone. `mark_published_now` is skipped for these rows, so publish_at stays the slot. Tests:
+  `tests/test_lab_spacing.py`.
+- `scripts/shorts_gate_report.py` (read-only): per-channel first-gate pass rate, median/max views, median stayed,
+  pass rate by stayed >= 0.40, and the pass rate by gap per channel. Tests: `tests/test_shorts_gate_report.py`.
+- Owner go needed: merge the branch, then `yt_min_gap_minutes = {"tentongues": 60, "default": 60}`. Rollback: set it
+  to 0. Judge after 4 days: Ten Tongues gate pass rate (target >= 67%) and Shorts per day unchanged.
+
+Sources: vidIQ first-10-videos study (vidiq.com/research/youtube-first-10-videos-study), onlinemarketing.de on
+Todd Sherman's seed-audience explanation, TechCrunch 2026-07-20 and Tubefilter 2026-07-13 on the inauthentic-content
+clarification, eMarketer/Dash Social Q2 2026 (wellness Shorts 116% viewed), vendor guides (vidIQ, joyspace) for
+the 60-70% viewed figures (unverified, not from YouTube).
