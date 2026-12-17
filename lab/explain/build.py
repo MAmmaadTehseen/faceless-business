@@ -52,6 +52,9 @@ SCX = 488                       # stage text centre: middle of x 56..920 (captio
 SRC = {"x": 56, "y": 1262, "w": 864, "h": 46}
 CAP = {"y": 1392, "size": 72, "gap": 38, "pad": 14}   # gap > 2 x pad: the highlight box never touches a neighbour
 CAP_BOX = {"x": 70, "y": 1318, "w": 850, "h": 110}
+HOOK_SIZE, HOOK_TOP = 720, 30   # unlabelled hook picture: 720 px from the stage top (was 600 px at +110)
+HOOK_CLEAR_F = 60               # channel chip and source line fade in at 2 s: the first 1.5 s show only subject + hook text
+HOOK_POP_F = 24                 # the hook picture kicks in (zoom, burst, badge pop) at 0.8 s: a visual change by 1.5 s
 # Kokoro speed per voice so every channel lands near 170-180 wpm (af_nicole is a slow, breathy voice: ~108 wpm at 1.0)
 VOICE_SPEED = {"bf_emma": 1.15, "af_sarah": 1.1, "am_onyx": 1.05, "bm_fable": 1.2, "am_adam": 1.16, "af_aoede": 1.12, "af_heart": 1.2}
 PARTS = ("hook", "icon", "bignum", "compare", "map", "timeline", "scale", "people", "quote", "verdict", "takeaway")
@@ -590,9 +593,11 @@ def part_geometry(L: Layout, i: int, v: dict, d: dict, show: tuple[int, int], ta
     g: dict = {"type": t, "variant": v.get("variant")}
     what = f"beat {i + 1} ({t})"
     if t in ("hook", "icon"):
-        size = (600 if not v.get("label") else 540) if t == "hook" else 480
+        # hook sprint 2026-12-17: the hook picture fills the stage (winners' subject filled the frame; ours was a
+        # 600 px icon in an empty stage); a labelled hook keeps the old size so its label still fits
+        size = (HOOK_SIZE if not v.get("label") else 540) if t == "hook" else 480
         g["icon"] = v.get("icon")
-        top = S["y"] + (60 if v.get("label") else 110)
+        top = S["y"] + (60 if v.get("label") else (HOOK_TOP if t == "hook" else 110))
         g["box"] = {"x": cx - size / 2, "y": top, "w": size, "h": size}
         if v.get("namecard"):   # no picture that could be wrong: the name itself, big, on a plate
             g["namecard"] = True
@@ -815,10 +820,10 @@ def head_layout(L: Layout, d: dict, cfg: dict, N: int):
         L.text(f"head{j}", ln, 540, top + j * pitch + s * 0.86, s, "text" if j == 0 else "accent", "middle", "head", (0, N))
     line = source_line(d)
     if line:   # 'No source, no number': the named sources stay on screen under the stage
-        L.text("src", line[0], SRC["x"] + SRC["w"] / 2, SRC["y"] + 32, line[1], "muted", "middle", "src", (0, N))
+        L.text("src", line[0], SRC["x"] + SRC["w"] / 2, SRC["y"] + 32, line[1], "muted", "middle", "src", (HOOK_CLEAR_F, N))
     chip = cfg["name"].upper()
-    L.text("chip", chip, CHIP["x"] + 30, CHIP["y"] + 41, 32, "text", "start", "chip", (0, N))
-    return {**CHIP, "w": round(tw(chip, 32) + 30 + 26, 1)}
+    L.text("chip", chip, CHIP["x"] + 30, CHIP["y"] + 41, 32, "text", "start", "chip", (HOOK_CLEAR_F, N))
+    return {**CHIP, "w": round(tw(chip, 32) + 30 + 26, 1), "from": HOOK_CLEAR_F}
 
 
 def build_layout(d: dict, cfg: dict, beat_frames: list[tuple[int, int]], N: int) -> tuple[Layout, list[dict], dict]:
@@ -918,6 +923,7 @@ def schedule(sp, timings: list[dict]) -> dict:
              "cap": {"y": CAP["y"], "size": CAP["size"], "gap": CAP["gap"]}, "mode": "video", "arabic": any(t["ar"] for t in L.texts),
              "theme": THEMES[CHANNEL_THEME.get(d["channel"], "flat")]}
     props["progress"] = {"y": 1500, "starts": [a for a, _ in beat_frames]}
+    props["hookPop"] = HOOK_POP_F if beat_frames[0][1] > HOOK_POP_F + 8 else None
     import endcard   # lab/kit/endcard.py: logo, follow/subscribe/comment, question, handles, hub link
     lastw = timings[-1]["words"]
     fi = next((i for i, w in enumerate(lastw) if _norm(w["text"]) == "follow"), None)
@@ -941,6 +947,8 @@ def schedule(sp, timings: list[dict]) -> dict:
             cues.append({"t": T(p["from"] + 6), "kind": "chime"})
     hook = next(t for t in timings if t["id"] == "b0")
     checks = {"hook_end_s": round(hook["words"][-1]["end"], 2), "beats": len(parts),
+              "speech_start_s": round(hook["words"][0]["start"], 3),
+              "hook_words": len(hook["words"]) if hook.get("words") else 0,
               "beat_seconds": [round((b - a) / FPS, 2) for a, b in beat_frames], "layout_errors": L.errors}
     return {"props": props, "cues": cues, "frames": N, "checks": checks}
 
@@ -1014,6 +1022,21 @@ def prerender_errors(d: dict, beat_seconds: list[float], parts: list[dict]) -> l
         # hold_margin: set by daily.py only after two free rewrites left nothing but holds a few tenths over the limit
         errs += hold_errors(beats, beat_seconds, margin=min(0.6, float(d.get("hold_margin") or 0)))
     return errs + empty_parts(parts)
+
+
+def hook_timing_errors(st: dict, d: dict) -> list[str]:
+    """First 1.5 s on the real TTS timings (hook sprint 2026-12-17): narration starts within 0.2 s, the hook question
+    is <= 9 spoken words, and something on screen changes by 1.5 s (the hook pop, or beat 2 if it comes first)."""
+    errs = []
+    if st.get("speech_start_s", 0) > 0.2:
+        errs.append(f"narration starts at {st['speech_start_s']:.2f} s (max 0.2 s): no silence or intro before the hook")
+    first = re.split(r"(?<=[.?!])\s+", ((d.get("beats") or [{}])[0].get("say") or "").strip())[0]
+    if len(first.split()) > 9:
+        errs.append(f"beat 1's hook question is {len(first.split())} words (max 8-9): cut it to a short question")
+    bs = st.get("beat_seconds") or [0]
+    if bs[0] > 1.5 and not (HOOK_POP_F <= 45 and ((d.get("beats") or [{}])[0].get("visual") or {}).get("type") == "hook"):
+        errs.append("nothing changes on screen in the first 1.5 s: beat 1 must be the hook picture")
+    return errs
 
 
 def merge_short_beats(d: dict, beat_seconds: list[float]) -> bool:
@@ -1135,7 +1158,7 @@ def main():
             print("merged a beat under 1.6 s into its neighbour", flush=True)
             st = kit.build_audio(sp, out)
         props = json.loads((out / "props.json").read_text())
-        pre = prerender_errors(sp.data, st["beat_seconds"], props["parts"])
+        pre = prerender_errors(sp.data, st["beat_seconds"], props["parts"]) + hook_timing_errors(st, sp.data)
         (out / "prerender.json").write_text(json.dumps({"errors": pre, "beat_seconds": st["beat_seconds"]}, indent=1))
         if pre and cmd == "all":
             raise SystemExit("prerender: " + " | ".join(pre[:6]))

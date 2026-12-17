@@ -1,0 +1,112 @@
+"""Hook sprint tests (2026-12-17): the first 1.5 s rules, the 3-candidate hook picker and the hook layout.
+No network, no model calls, no render."""
+import json
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import importlib.util  # noqa: E402
+
+spec = importlib.util.spec_from_file_location("explain_build", HERE / "build.py")
+EB = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(EB)
+dspec = importlib.util.spec_from_file_location("explain_daily", HERE / "daily.py")
+DY = importlib.util.module_from_spec(dspec)
+dspec.loader.exec_module(DY)
+
+
+def stub(say, title, badge):
+    return {"hook_title": title, "beats": [{"say": say, "visual": {"type": "hook", "icon": "x", "badge": badge}}]}
+
+
+def test_badges():
+    # the three badges seen on 2026-12-17 production frames say nothing at a glance
+    for bad in ("3", "670", "1 bn, 1804", "1361", "670 AD"):
+        assert DY.badge_errors(bad), bad
+    for good in ("1,250 km", "3 hearts", "90%", "28,000 km/h", "1 bn", "-26 °C", "Apollo 13"):
+        assert not DY.badge_errors(good), good
+    print("badges ok")
+
+
+def test_hook_rules():
+    ok = [stub("How did this noria lift water with no engine?", "How did this noria lift water?", "20 m"),
+          stub("What happens when a toad swallows this beetle?", "A toad swallows this beetle?", "100 °C"),
+          stub("Why did Apollo 13 never land? It lost oxygen.", "Why did Apollo 13 never land?", "4 days")]
+    for o in ok:
+        assert not DY.hook_errors(o), (o, DY.hook_errors(o))
+    long = stub("Baghdad's House of Wisdom flourished under al-Ma'mun's rule for many years?", "House of Wisdom?", "20 years")
+    assert any("words" in e for e in DY.hook_errors(long))
+    num = stub("How many billion people shared Earth in 2022?", "How many billion humans?", "8 bn")
+    assert any("number or year" in e for e in DY.hook_errors(num))
+    mism = stub("How does a fridge keep food cold?", "Why is the sky blue?", "3 °C")
+    assert any("same question" in e for e in DY.hook_errors(mism))
+    assert any("bare number" in e for e in DY.hook_errors(stub("How does a fridge keep food cold?", "How does a fridge keep cold?", "3")))
+    print("hook rules ok")
+
+
+def test_badge_normalised():
+    facts = [{"claim": "The Great Mosque of Kairouan was founded in 670.", "source_name": "W", "source_url": "u"},
+             {"claim": "Its prayer hall rests on 414 columns of marble and granite.", "source_name": "W", "source_url": "u"}]
+    o = {"title": "How old is this mosque? 🕌 #islamicheritage", "hook_title": "How old is this mosque?",
+         "icons": {"mosque": {"what": "the Great Mosque of Kairouan"}},
+         "beats": [{"say": "How old is this mosque?", "visual": {"type": "hook", "icon": "mosque", "badge": "670"}},
+                   {"say": "Most people guess a few centuries.", "visual": {"type": "icon", "icon": "mosque", "label": "x"}}]}
+    DY.normalise_beats(o, "worldinnumbers", facts)
+    b = o["beats"][0]["visual"]["badge"]
+    assert not DY.badge_errors(b) and b == "414 columns", b
+    print("badge normalised ok:", b)
+
+
+class FakeCli:
+    def __init__(self, replies):
+        self.replies, self.steps = list(replies), []
+
+    def json_step(self, step, prompt, schema, **kw):
+        self.steps.append(step)
+        return self.replies.pop(0)
+
+
+def test_best_hook():
+    facts = [{"claim": "A noria at Hama lifts water about 20 m using only the river current.", "source_name": "W", "source_url": "u"},
+             {"claim": "The largest noria at Hama has a diameter of 20 m.", "source_name": "W", "source_url": "u"}]
+    cands = {"hooks": [
+        {"question": "How did this noria lift water with no engine?", "hook_title": "How did this noria lift water?", "fact": 1, "badge": "20 m"},
+        {"question": "Can a river lift its own water?", "hook_title": "Can a river lift its own water?", "fact": 1, "badge": "20 m"},
+        {"question": "How high did the 1361 noria lift water in Hama?", "hook_title": "Noria in 1361?", "fact": 1, "badge": "1361"}]}
+    scores = {"scores": [{"n": 1, "surprise": 4, "clarity": 5, "truth": 5, "why": "a"},
+                         {"n": 2, "surprise": 5, "clarity": 4, "truth": 3, "why": "implies a river does it alone"}]}
+    res = {}
+    cli = FakeCli([cands, scores])
+    h = DY.best_hook(cli, "islamheritage", {"topic": "noria"}, facts, res)
+    assert h["question"].startswith("How did this noria"), h
+    assert cli.steps == ["hooks", "hookpick"]
+    assert res["hook_candidates"][2]["errors"], "the year hook is filtered by code before scoring"
+    # a failing model leaves the beats step to write its own hook
+    class Boom(FakeCli):
+        def json_step(self, *a, **k):
+            raise DY.StepFailed("down")
+    assert DY.best_hook(Boom([]), "islamheritage", {"topic": "noria"}, facts, {}) is None
+    print("best hook ok")
+
+
+def test_layout_and_timing():
+    d = json.loads((HERE / "t1.json").read_text()) if (HERE / "t1.json").exists() else None
+    if d and d.get("beats"):
+        cfg = EB.channel_cfg(d["channel"])
+        errs = EB.layout_errors(d, cfg)
+        assert not any("hook" in e.lower() and "beat 1" in e.lower() for e in errs), errs
+    st = {"speech_start_s": 0.06, "beat_seconds": [1.8, 2.5]}
+    dd = {"beats": [{"say": "How does a lock know your key?", "visual": {"type": "hook"}}]}
+    assert not EB.hook_timing_errors(st, dd)
+    assert EB.hook_timing_errors({**st, "speech_start_s": 0.45}, dd)
+    print("layout + timing ok")
+
+
+if __name__ == "__main__":
+    test_badges()
+    test_hook_rules()
+    test_badge_normalised()
+    test_best_hook()
+    test_layout_and_timing()
+    print("hook sprint tests ok")

@@ -68,6 +68,7 @@ CTA = {"worldinnumbers": "Follow for one world comparison every day.",
 TITLE_TAG = {"worldinnumbers": "#worldfacts", "howitworksdrawn": "#howitworks", "hiddenpowers": "#animalfacts",
              "whereitallbegan": "#history", "islamheritage": "#islamicheritage", "escapevelocity": "#space"}
 QUESTION_HOOKS = [
+    ("This Thing", "How/Why/What did this {concrete thing on screen} {do its surprising thing}?", "How did this noria lift water with no engine?"),
     ("How Does", "How does {everyday or famous thing} {do its surprising thing}?", "How does a lock know your key?"),
     ("Why Did", "Why did {named person, agency or people} {do something that sounds strange}?", "Why did NASA lower a Mars rover on ropes?"),
     ("What Happens", "What happens when {concrete event}?", "What happens when a toad swallows this beetle?"),
@@ -114,6 +115,124 @@ def packaging_errors(key: str, o: dict) -> list[str]:
     if re.match(r"\s*(nobody tells you|stop |you are doing|you do not need)", first, re.I):
         errs.append("beat 1: no marketing hooks ('Nobody tells you...'); ask the curiosity question instead")
     return errs
+
+# Hook sprint (2026-12-17, YouTube Analytics on 112 lab Shorts): plays are lost at the swipe, before the retention curve
+# starts. Explain Shorts whose first line was <= 8 words kept 0.40 of plays (median 1,010 views) against 0.28 (263);
+# lines that point at the picture ("How did this noria lift water with no engine?") kept 0.52; a number or year in
+# the spoken first line kept 0.23 against 0.35. The badge on frame 0 is read in a glance: '670' or '1 bn, 1804' says
+# nothing, '1,250 km' does.
+HOOK_MAX_WORDS = 9          # hard limit in code; the prompt asks for <= 8
+_YEARISH = re.compile(r"(^|,\s*)\d{3,4}\s*(AD|CE|BC|BCE)?\s*$", re.I)
+
+
+def hook_sentence(o: dict) -> str:
+    beats = o.get("beats") or []
+    return re.split(r"(?<=[.?!])\s+", (beats[0].get("say", "") if beats else "").strip())[0]
+
+
+def badge_errors(badge) -> list[str]:
+    """The frame-0 sticker must read as a quantity at a glance: a number WITH its unit, never a bare number or a year."""
+    b = str(badge or "").strip()
+    if not b:
+        return []
+    if _YEARISH.search(b):
+        return [f"hook badge {b!r} is (or ends in) a bare year; frame 0 needs the Short's most surprising QUANTITY with "
+                "its unit from the facts (e.g. '1,250 km', '3 hearts', '90%'), never a date"]
+    if not re.search(r"[A-Za-z%°×²³]", b):
+        return [f"hook badge {b!r} is a bare number; add its unit from the fact (e.g. '3 hearts', '28,000 km/h', '90%')"]
+    return []
+
+
+def hook_errors(o: dict) -> list[str]:
+    """Code rules for the first 1.5 s: a short spoken hook with no number or year in it (the number is on the badge),
+    the on-screen headline asks the same thing, and the badge is a quantity with its unit."""
+    errs = []
+    first = hook_sentence(o)
+    n = len(first.split())
+    if n > HOOK_MAX_WORDS:
+        errs.append(f"beat 1's hook question has {n} words; at most 8 (it must be said in about 1.5 s)")
+    # a number is allowed only inside a name (Apollo 13, Boeing 747); years and amounts belong on the badge
+    rest = re.sub(r"\b[A-Z][\w'-]*\s+\d+\b", "", first)
+    if re.search(r"\d", rest) or re.search(r"\b(1[0-9]|20)\d\d\b", first):
+        errs.append("beat 1's hook question contains a number or year; ask the question in words (the number is the "
+                    "payoff, and frame 0 already shows it on the hook badge)")
+    ht = _qwords(o.get("hook_title", ""))
+    if ht and first and len(ht & _qwords(first)) < max(1, (len(ht) + 1) // 2):
+        errs.append(f"hook_title {o.get('hook_title')!r} must ask the same question beat 1 speaks ({first!r}): the "
+                    "viewer reads and hears one thing")
+    v0 = ((o.get("beats") or [{}])[0].get("visual") or {})
+    if v0.get("type") == "hook":
+        errs += badge_errors(v0.get("badge"))
+    return errs
+
+
+HOOK_SCHEMA = {"type": "object", "required": ["hooks"], "properties": {"hooks": {"type": "array", "items": {
+    "type": "object", "required": ["question", "hook_title", "fact", "badge"], "properties": {
+        "question": {"type": "string"}, "hook_title": {"type": "string"}, "fact": {"type": "integer"},
+        "badge": {"type": "string"}}}}}}
+PICK_SCHEMA = {"type": "object", "required": ["scores"], "properties": {"scores": {"type": "array", "items": {
+    "type": "object", "required": ["n", "surprise", "clarity", "truth", "why"], "properties": {
+        "n": {"type": "integer"}, "surprise": {"type": "integer"}, "clarity": {"type": "integer"},
+        "truth": {"type": "integer"}, "why": {"type": "string"}}}}}}
+
+
+def best_hook(cli, key: str, topic: dict, facts: list[dict], res: dict | None = None) -> dict | None:
+    """Three candidate hooks from the free model, filtered by the code rules, then scored by the free model on surprise,
+    clarity and truth (truth is a gate: < 4 is dropped). None when the steps fail: the beats step then writes its own."""
+    fl = "\n".join(f"{i + 1}. {f['claim']}" for i, f in enumerate(facts))
+    strict = _strict(key)
+    tone = (" This channel is respectful: surprising but calm, never 'shocking', no fear, no sensational words."
+            if strict else "")
+    try:
+        o = cli.json_step("hooks", (
+            f"Topic of a 20-second explainer Short: {topic['topic']}.\nChecked facts (the ONLY truth available):\n{fl}\n\n"
+            "Write 3 DIFFERENT opening hooks. Each is ONE spoken curiosity question of at most 8 words that a viewer "
+            "hears in the first 1.5 seconds while the picture already shows the subject. Best pattern on our channels: "
+            "'this' + the concrete thing on screen + the surprising part, e.g. 'How did this noria lift water with no "
+            "engine?', 'What happens when a toad swallows this beetle?'. Also good: 'How many Earths fit inside Jupiter?'. "
+            "Rules: name the real subject (or 'this <subject>'); no number or year in the question; no 'Nobody tells "
+            "you', no 'you won't believe', no clickbait; a checked fact must answer it plainly (fact = that fact's "
+            "number). hook_title: the same question for the screen, <= 34 characters. badge: the fact's most "
+            "surprising quantity WITH its unit, <= 12 characters, copied from the fact (e.g. '1,250 km', '3 hearts', "
+            "'90%'), never a bare year." + tone), HOOK_SCHEMA, max_tokens=1500)
+        cands = []
+        for h in (o.get("hooks") or [])[:3]:
+            stub = {"hook_title": h["hook_title"], "beats": [{"say": h["question"], "visual": {"type": "hook", "badge": h["badge"]}}]}
+            errs = hook_errors(stub)
+            if not h["question"].strip().endswith("?") or len(h["hook_title"]) > 34:
+                errs.append("not a short question")
+            if not (1 <= h.get("fact", 0) <= len(facts)) or not (_digits(h["badge"]) <= _digits(facts[h["fact"] - 1]["claim"])):
+                errs.append("badge number not in its fact")
+            cands.append({**h, "errors": errs})
+        ok = [c for c in cands if not c["errors"]]
+        if res is not None:
+            res["hook_candidates"] = cands
+        if not ok:
+            return None
+        if len(ok) == 1:
+            return ok[0]
+        lst = "\n".join(f"{i + 1}. {c['question']} (answered by fact {c['fact']}; badge {c['badge']})" for i, c in enumerate(ok))
+        sc = cli.json_step("hookpick", (
+            f"Checked facts:\n{fl}\n\nCandidate opening questions for a Short (heard in the first 1.5 s over a picture "
+            f"of the subject):\n{lst}\n\nScore each 1-5: surprise (would a scrolling viewer stop? a twist, a strange "
+            "contrast, 'this' pointing at something odd), clarity (understood instantly with the sound off and at a "
+            "glance: concrete words, real subject named), truth (the checked facts answer it exactly, nothing implied "
+            "that the facts do not say; 5 = fully true). Give a one-line why." + tone), PICK_SCHEMA, max_tokens=1200)
+        scored = []
+        for s_ in sc.get("scores") or []:
+            if 1 <= s_.get("n", 0) <= len(ok) and s_["truth"] >= 4:
+                scored.append((s_["surprise"] + s_["clarity"] + s_["truth"], s_["surprise"], -s_["n"], ok[s_["n"] - 1], s_))
+        if not scored:
+            return None
+        best = max(scored, key=lambda x: x[:3])
+        if res is not None:
+            res["hook_pick"] = {"question": best[3]["question"], "score": best[4]}
+        return best[3]
+    except (StepFailed, KeyError, TypeError, IndexError) as e:
+        if res is not None:
+            res["hook_pick_failed"] = str(e)[:200]
+        return None
+
 
 PART_DOC = """Visual PART types (one per beat; every text short):
 - hook: {"type":"hook","icon":NAME,"badge":"<= 12 chars: the Short's most surprising number from the facts, e.g. '24 bn km'"} (beat 1 only; the head plate already shows hook_title; the badge is a sticker on the picture so frame 0 already shows the number)
@@ -1234,6 +1353,15 @@ def normalise_beats(o: dict, key: str, facts: list[dict], q: dict | None = None)
                     break
     if v0.get("type") == "hook" and isinstance(v0.get("badge"), str):
         v0["badge"] = hedged_badge(v0["badge"], facts)
+    if v0.get("type") == "hook" and badge_errors(v0.get("badge")):
+        # hook sprint: a bare number or year on frame 0 gets its unit from the fact that gives it, else another quantity
+        nums = _digits(str(v0.get("badge")))
+        pool = [f for f in facts if nums and nums <= _digits(f["claim"])] + sorted(facts, key=lambda f: not _measured(f["claim"]))
+        for f in pool:
+            nb = _badge_from(f)
+            if nb and not badge_errors(nb):
+                v0["badge"] = hedged_badge(nb, facts)
+                break
     for b in beats:   # a compared figure's year from the fact that gives it (any channel; required on worldinnumbers)
         v = b.get("visual") or {}
         if v.get("type") in ("compare", "scale") and not re.search(r"\b(1[5-9]|20)\d\d\b", str(v.get("year", ""))):
@@ -1330,7 +1458,7 @@ DIAGRAM_RULE = {"howitworksdrawn": " This channel shows HOW things work: one of 
                                    "and an icon beat shows it while the narration explains the mechanism."}
 
 
-def write_beats(cli, key, cfg, text, topic, facts, q, strict) -> dict:
+def write_beats(cli, key, cfg, text, topic, facts, q, strict, res: dict | None = None) -> dict:
     fl = "\n".join(f"- {f['claim']} [{f['source_name']}]" for f in facts)
     qtxt = (f"\nA checked Quran verse is available: {q['ref']}: \"{q['english']}\". You may use it in ONE quote beat as "
             '{"type":"quote","quran":true,"text":"","ref":""} and say in English what it means (never recite Arabic).') if q else ""
@@ -1342,7 +1470,7 @@ def write_beats(cli, key, cfg, text, topic, facts, q, strict) -> dict:
          "visual that shows exactly what is said; every label reads as a complete phrase (e.g. '600 times heavier than a human "
          "heart', never a clipped fragment). Count-up numbers: put the number in a bignum beat that lasts at least 2 sentences "
          "only if the number is the point. Total 55-70 words (count them; 20-25 seconds); the first 2 seconds carry the whole hook. Beat 1 is the hook: its first "
-         "is ONE sentence only: the curiosity question (at most 9 words, said in under 3 s) that names the real subject; visual type hook. "
+         "is ONE sentence only: the curiosity question (at most 8 words, no number or year in it, said in about 1.5 s) that names the real subject or points at it ('this noria'); visual type hook, whose badge is the most surprising quantity WITH its unit. "
          "Keep the payoff for the second half. Vary the visuals (no type more than twice, except people on manners topics). "
          "The last beat: visual takeaway (one line that sums it up) and its say lands THE PAYOFF, the most surprising number or twist, then ENDS on ONE short question to the viewer (<= 9 words, e.g. 'Did you guess that high?' or 'Which one would you pick?') that they answer in the comments; no 'Follow for' line (the Short loops straight back into its hook question). Beat 2 is the hardest-working line: it must NOT answer. It raises the stakes: the wrong answer most people guess, a 'but', or a twist that makes the answer feel urgent (vary it from Short to Short: a wrong guess like 'Most people guess half. It is not even close.', a 'but' like 'But that is not the strange part.', or a twist; never the same opening words every day). No dates, sources, estimates or caveats in beats 1-2; put a needed year later in the Short. Every beat must make the viewer want the next one. "
          "Write like a top science communicator: every sentence adds a fact, a comparison a viewer can picture, or the "
@@ -1367,6 +1495,11 @@ def write_beats(cli, key, cfg, text, topic, facts, q, strict) -> dict:
               "companion as a figure; people beats are only for everyday good manners. Say 'peace be upon him' after the "
               "Prophet's name if you mention him.")
 
+    hk = best_hook(cli, key, topic, facts, res)
+    if hk:   # the picked hook (3 free candidates, scored on surprise + clarity + truth) opens the Short word for word
+        p += (f"\nUse this opening, already checked: beat 1 starts with exactly {hk['question']!r} (visual hook with badge "
+              f"{hk['badge']!r}); hook_title {hk['hook_title']!r}; the title is that question + one emoji + the tag. The "
+              f"answer comes from fact: {facts[hk['fact'] - 1]['claim']}")
     beats = normalise_beats(beats_retry(cli, p, beats_check(key, cfg, facts, q)), key, facts, q)
     # free pre-render check: the on-screen question must be answered by the narration (the judge blocked a Hubble Short
     # whose headline asked 'why' and never said); one rewrite with the reason when it is not
@@ -1423,7 +1556,7 @@ def beats_check(key, cfg, facts, q, icon_names=None):
             errs.append("at most 2 icons")
         if len(o.get("title", "")) > 90:
             errs.append("title over 90 characters")
-        errs += packaging_errors(key, o)
+        errs += packaging_errors(key, o) + hook_errors(o)
         if not (o.get("hashtags") and o["hashtags"][0].lower() == "#shorts"):
             errs.append("hashtags must start with #shorts")
         if o.get("accent2") and not re.fullmatch(r"#[0-9A-Fa-f]{6}", o["accent2"]):
@@ -1605,7 +1738,7 @@ def run(a) -> dict:
     for topic in topics[:3]:
         try:
             facts, q = facts_for(cli, key, text, topic, strict, res)
-            beats = write_beats(cli, key, cfg, text, topic, facts, q, strict)
+            beats = write_beats(cli, key, cfg, text, topic, facts, q, strict, res)
             break
         except StepFailed as e:
             res["rejected"].append({"topic": topic["topic"], "why": str(e)[:400]})

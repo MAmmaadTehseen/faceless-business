@@ -22,7 +22,7 @@ const FLAT: Theme = { name: "flat", outline: null, ow: 0, lines: false, bg: "pla
 export type ExplainProps = {
   frames: number; seed: string; accent: string; accent2: string; bg: string; chip: Box; head: Box; stage: Box;
   texts: Txt[]; parts: Part[]; icons: Record<string, { shapes: Shape[] }>; captions: CapEvent[]; cap: { y: number; size: number; gap?: number };
-  mode: string; arabic: boolean; theme?: Theme; endcard?: EndCardProps; progress?: { y: number; starts: number[] };
+  mode: string; arabic: boolean; theme?: Theme; endcard?: EndCardProps; progress?: { y: number; starts: number[] }; hookPop?: number | null;
 };
 const th = (p: ExplainProps): Theme => p.theme ?? FLAT;
 
@@ -126,12 +126,19 @@ const PartView: React.FC<{ part: Part; p: ExplainProps; f: number }> = ({ part, 
     case "icon":
       return (
         <g>
+          {part.type === "hook" && part.from === 0 && (p.hookPop ?? -1) >= 0 && f >= (p.hookPop as number) ? [0, 6].map((d) => {
+            const u = clamp01((f - (p.hookPop as number) - d) / 22);
+            return u > 0 && u < 1 ? <circle key={d} cx={part.box.x + part.box.w / 2} cy={part.box.y + part.box.h / 2}
+              r={part.box.w * (0.3 + 0.45 * easeOutCubic(u))} fill="none" stroke={p.accent} strokeWidth={22 * (1 - u)} opacity={0.9 * (1 - u)} /> : null;
+          }) : null}
           {part.namecard ? <Plate b={part.box} rim={p.accent} o={0.75} t={th(p)} /> : <Icon p={p} name={part.icon} b={part.box} f={f} />}
           {part.badge ? (() => {
             const bd = part.badge, a = part.from === 0 ? 1 : easeOutBack(prog(f, part.from, 10)), t = p.texts.find((x) => x.id.endsWith("badge") && x.from === part.from);
             const bcx = bd.x + bd.w / 2, bcy = bd.y + bd.h / 2;
+            const hp = part.from === 0 ? (p.hookPop ?? -1) : -1;
+            const pop = hp >= 0 ? 0.3 * Math.sin(Math.PI * clamp01((f - hp) / 12)) : 0;   // the badge pops with the kick
             return (
-              <g transform={`translate(${bcx} ${bcy}) rotate(${-6 + 1.5 * Math.sin(f / 9)}) scale(${0.6 + 0.4 * a}) translate(${-bcx} ${-bcy})`} opacity={clamp01(0.6 + a)}>
+              <g transform={`translate(${bcx} ${bcy}) rotate(${-6 + 1.5 * Math.sin(f / 9)}) scale(${0.6 + 0.4 * a + pop}) translate(${-bcx} ${-bcy})`} opacity={clamp01(0.6 + a)}>
                 <rect x={bd.x} y={bd.y} width={bd.w} height={bd.h} rx={bd.h / 2} fill={p.accent} stroke={C.ink} strokeWidth={6} />
                 {t ? <text x={t.x} y={t.y} fontFamily={FONT} fontWeight={800} fontSize={t.size} fill={C.ink} textAnchor="middle">{t.t}</text> : null}
               </g>
@@ -455,8 +462,11 @@ export const Explain: React.FC<ExplainProps> = (p) => {
         <rect x={0} y={0} width={W} height={H} fill="url(#shade)" />
         <LowerScene p={p} f={f} />
         {/* channel chip */}
+        {/* hook sprint: the chip waits until ~2 s, so the first 1.5 s show only the subject and the hook question */}
+        <g opacity={clamp01(prog(f, (p.chip as any).from ?? 0, 10))}>
         <rect x={p.chip.x} y={p.chip.y} width={p.chip.w} height={p.chip.h} rx={14} fill={rgba(C.ink, 0.7)} />
         <rect x={p.chip.x} y={p.chip.y} width={8} height={p.chip.h} rx={4} fill={p.accent} />
+        </g>
         {/* head plate */}
         <Plate b={p.head} rim={rgba(p.accent, 0.8)} o={th(p).plateA + 0.1} r={30} t={th(p)} />
         {p.texts.filter((t) => !t.own && t.box !== "stage" && f >= t.from && f < t.to).map((t, i) => <TextItem key={`${t.id}-${i}`} t={t} p={p} f={f} />)}
@@ -479,10 +489,15 @@ export const Explain: React.FC<ExplainProps> = (p) => {
           // growth round 2026-12-17: frame 0 is already complete and already moving: the hook picture settles from
           // 1.04x over the first 0.6 s (inside the 4 % the labels keep clear) (a camera punch-in, nothing appears or fades in)
           const punch = part.from === 0 && part.type === "hook" ? 0.04 * (1 - easeOutCubic(prog(f, 0, 18))) : 0;
+          // hook sprint 2026-12-17: at hookPop (0.8 s) the hook picture kicks forward 8 % with a short overshoot, so
+          // the frame has visibly changed by 1.5 s (winners changed 30-39 % of the stage by then, our hooks 2-4 %)
+          const hp = p.hookPop ?? -1;
+          const kick = part.from === 0 && part.type === "hook" && hp >= 0
+            ? 0.08 * easeOutCubic(prog(f, hp, 12)) + 0.03 * Math.sin(Math.PI * clamp01((f - hp) / 14)) : 0;
           const ox = p.stage.x + p.stage.w / 2 - 52, oy = p.stage.y + 330;
           return (
             <g key={`${part.from}-${i}`} opacity={part.from > 0 ? 0.6 + 0.4 * a : 1}
-              transform={`translate(0 ${dy}) translate(${ox} ${oy}) scale(${push + punch}) translate(${-ox} ${-oy})`}>
+              transform={`translate(0 ${dy}) translate(${ox} ${oy}) scale(${push + punch + kick}) translate(${-ox} ${-oy})`}>
               <PartView part={part} p={p} f={f} />
             </g>
           );

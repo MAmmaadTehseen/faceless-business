@@ -1,6 +1,6 @@
 """lab/explain/check_explain.py: automated gates for an "explain" Short.
 
-Format 1080x1920/30 fps with audio; loudness -14 LUFS +-1, TP <= -1; speech starts <= 0.25 s; 150-200 wpm;
+Format 1080x1920/30 fps with audio; loudness -14 LUFS +-1, TP <= -1; speech starts <= 0.2 s; >= 12 % of the stage changes by 1.5 s; 150-200 wpm;
 no unplanned pause > 0.6 s; length 28-50 s; hook said in <= 4 s; every beat on screen >= 1.6 s; motion by
 frame 3; frame 0 has a readable hook (head plate + stage art); every text inside its area and no two texts
 touching; captions fit their box; layout produced no errors; no long decimals in captions; mid frame
@@ -50,7 +50,7 @@ def run(sp, out: Path) -> dict:
        f"{v['width']}x{v['height']} {v['r_frame_rate']} audio={bool(a)}")
     ln = audio.loudness(final)
     ok("loudness_-14", ln["I"] is not None and abs(ln["I"] + 14) <= 1 and ln["TP"] <= -1.0, ln)
-    ok("speech_start_<=0.25s", stats["speech_start"] <= 0.25, stats["speech_start"])
+    ok("speech_start_<=0.2s", stats["speech_start"] <= 0.2, stats["speech_start"])
     ok("wpm_150-200", 150 <= stats["wpm_all"] <= 200, stats["wpm_all"])
     ok("max_pause_<=0.6s", stats["max_pause_excl_verdict_gap"] <= 0.6, stats["max_pause_excl_verdict_gap"])
     ok("length_18-30s", 18 <= stats["seconds"] <= 30, stats["seconds"])   # 20-25 s target since 2026-12-06
@@ -94,6 +94,11 @@ def run(sp, out: Path) -> dict:
     worst = int(np.argmin(ink))
     ok("picture_zone_never_empty_>=1%", float(ink.min()) >= 1.0,
        {"min_pct": round(float(ink.min()), 2), "at_frame": worst, "at_s": round(worst / 30, 2)})
+    # hook sprint 2026-12-17: share of stage pixels that differ between frame 0 and 1.5 s. Shorts that kept >= 0.5 of
+    # plays (golive toad, Jupiter, noria) changed 30-39 %; the automatic engine's static hook 1.5-4.3 %.
+    if len(fr) > 45:
+        ch = float((np.abs(fr[0, sy0:sy1, sx0:sx1] - fr[45, sy0:sy1, sx0:sx1]) > 24).mean() * 100)
+        ok("visual_change_by_1.5s_>=12%", ch >= 12.0, round(ch, 2))
     f0 = _frame(final, 0, out / "_f0.png")
     f3 = _frame(final, 3, out / "_f3.png")
     mv = float((np.abs(f0 - f3).max(axis=2) > 18).mean())

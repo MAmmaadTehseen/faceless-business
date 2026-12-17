@@ -795,7 +795,12 @@ def checks(data: dict, out: Path) -> dict:
     ln = audio.loudness(final)
     c["loudness"] = {**ln, "pass": ln["I"] is not None and abs(ln["I"] + 14) <= 1.0 and ln["TP"] <= -1.0}
     c["bpm"] = {"bpm": stats["bpm"], "range": [76, 110], "pass": 76 <= stats["bpm"] <= 110}
-    c["first_word"] = {"s": stats["first_word_s"], "pass": stats["first_word_s"] <= 0.3}
+    c["first_word"] = {"s": stats["first_word_s"], "pass": stats["first_word_s"] <= 0.2}   # hook sprint: <= 0.2 s
+    # hook sprint 2026-12-17: the first card change (guess3: the quiz card turns into the first language card on beat 2)
+    # lands by 1.5 s. classic opens on the hook card until beat 4 (~3 s at 80 bpm): measured, not enforced (not default)
+    first_change = min([cd["f"] for cd in props["cards"] if cd["f"] > 0] + [x["f"] for x in props["scenes"] if x["f"] > 0])
+    c["first_visual_change"] = {"s": round(first_change / FPS, 2), "limit_s": 1.5,
+                                "pass": first_change <= 45 or not props.get("guess")}
     c["beat_alignment"] = {"max_err_ms": stats["max_align_err_ms"], "limit_ms": ALIGN_MS,
                            "method": "rising edge through 10% of the word peak (5 ms RMS) nearest the beat, measured on the summed voice stem",
                            "pass": stats["max_align_err_ms"] <= ALIGN_MS}
