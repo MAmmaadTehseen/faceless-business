@@ -69,7 +69,12 @@ def run(sp, out: Path) -> dict:
     bad = []
     for p in props["parts"]:
         boxes = []
-        if p["type"] in ("hook", "icon"):
+        if p["type"] == "hook" and p.get("motion") and p["box"]["w"] >= eb.HOOK_SIZE:
+            # hook round 3: the frame-filling hook picture is meant to pass the stage edges (clipped under the head
+            # plate); it must still stay on the frame and above the bottom UI band
+            if not (p["box"]["x"] >= 0 and p["box"]["x"] + p["box"]["w"] <= 1080 and p["box"]["y"] + p["box"]["h"] <= 1500):
+                bad.append((p["type"], {k: round(v) for k, v in p["box"].items()}))
+        elif p["type"] in ("hook", "icon"):
             boxes.append(p["box"])
         if p["type"] in ("compare", "scale"):
             for c in p["cols"]:
