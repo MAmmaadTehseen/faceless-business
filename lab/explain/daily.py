@@ -204,6 +204,8 @@ def best_hook(cli, key: str, topic: dict, facts: list[dict], res: dict | None = 
             errs = hook_errors(stub)
             if not h["question"].strip().endswith("?") or len(h["hook_title"]) > 34:
                 errs.append("not a short question")
+            if not re.search(r"\d", str(h.get("badge") or "")):   # run 50065995467: badge 'to Madinah'
+                errs.append("badge has no number")
             n = h.get("fact", 0)
             if not (1 <= n <= len(facts)) or not (_digits(h["badge"]) <= _digits(facts[n - 1]["claim"])):
                 # the free model often puts the badge's value here instead of the list index: match by the digits
