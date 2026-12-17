@@ -164,6 +164,12 @@ jobs:
           - { series: leomia, episode: ballhog, fixture: leomia_ballhog }
           - { series: pets, episode: hideseek, fixture: pets_hideseek }
           - { series: pets, episode: splashback, fixture: pets_splashback }
+          - { series: pets, episode: cushion }
+          - { series: pets, episode: badnews }
+          - { series: pets, episode: diet }
+          - { series: leomia, episode: rocket }
+          - { series: leomia, episode: champion }
+          - { series: leomia, episode: blushing }
     env:
       PYTHON_DOTENV_DISABLED: "1"
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}

@@ -24,7 +24,7 @@ def head(pr: dict, i: str, f: int) -> tuple[float, float, float]:
     if pr["poses"][t["pose"][f]] in ("seat", "sit"):
         y += {"adult": 0.4, "kid": 0.25}.get(c["rig"], 0) * c["h"]
     r = math.radians(t["r"][f])
-    drop = abs(math.sin(r)) * c["h"] * 0.3
+    drop = abs(math.sin(r)) * c["h"] * (0.34 if c["rig"] in ("kid", "adult") else 0.22)   # as Toon.tsx draws it
     R = c["h"] * HEAD_R.get(c["rig"], 0.18)
     hx, hy = t["x"][f] + x * math.cos(r) - y * math.sin(r), t["y"][f] - c["h"] / 2 + drop + x * math.sin(r) + y * math.cos(r)
     k, fwd = FACE.get(c["rig"], (1.0, 0.0))

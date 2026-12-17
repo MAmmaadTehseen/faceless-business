@@ -4,8 +4,8 @@
  "start": {
   "biscuit": "rug",
   "sausage": "rug",
-  "pepper": "mirror",
-  "ball": "mirror"
+  "pepper": "right",
+  "ball": "right"
  },
  "twists": [
   "Biscuit copies Pepper's fetch trick to win his sausage back, and falls for his own throw."
@@ -64,7 +64,7 @@
      "verb": "throw",
      "actor": "pepper",
      "prop": "ball",
-     "at": "right",
+     "at": "mirror",
      "dir": "follow"
     },
     {
@@ -84,7 +84,7 @@
     {
      "verb": "walk_to",
      "actor": "biscuit",
-     "to": "right",
+     "to": "mirror",
      "gait": "run",
      "expr": "happy",
      "dir": "follow speed"
@@ -168,7 +168,7 @@
      "verb": "throw",
      "actor": "biscuit",
      "prop": "ball",
-     "at": "left",
+     "at": "right",
      "dir": "follow"
     },
     {
@@ -193,7 +193,7 @@
     {
      "verb": "walk_to",
      "actor": "biscuit",
-     "to": "left",
+     "to": "right",
      "gait": "run",
      "expr": "happy",
      "dir": "follow speed"

@@ -458,10 +458,18 @@ def direct(res: dict, S: dict) -> dict:
     wide = [False] * N    # frames of a key event: the camera may pull back to the whole stage so doer, prop and target all fit
     tmp = {"A": A, "P": P, "frames": N, "fx": fx, "cast": pr["cast"], "propList": pr.get("propList", []), "poses": pr["poses"]}
     follows: list = []    # (f0, f1, prop): the camera rides a thrown prop to its landing
+    lead = [x for x in (S.get("hero"), next((r for r in S.get("rivals", []) if r in A), None)) if x in A]
     for e in clarity.key_events(tmp, timeline):
         need = [i for i in e["need"] if i in A or i in P]
         if not need:
             continue
+        if e["f"] < 1.5 * FPS and not e.get("flight"):
+            # the conflict in second one: the opening take shows both leads, not the hero alone (fetchtrick 12-17:
+            # "the first keyframe doesn't clearly show Pepper")
+            for x in lead:
+                xs = [A[i]["x"][e["f"]] if i in A else P[i]["x"][e["f"]] for i in need + [x]]
+                if x not in need and max(xs) - min(xs) <= W * 0.25:
+                    need.append(x)
         f0, f1 = max(0, e["f"] - 18), min(N, e["f"] + 24)
         if e.get("flight"):
             f0, f1 = max(0, min(f0, e["flight"][0] - 6)), min(N, max(f1, e["flight"][1] + 20))
@@ -550,7 +558,7 @@ def direct(res: dict, S: dict) -> dict:
         if pr["poses"][t["pose"][f]] in ("seat", "sit"):
             y += {"adult": 0.4, "kid": 0.25}.get(c["rig"], 0) * c["h"]
         r = math.radians(t["r"][f])
-        drop = abs(math.sin(r)) * c["h"] * 0.3
+        drop = abs(math.sin(r)) * c["h"] * (0.34 if c["rig"] in ("kid", "adult") else 0.22)   # as Toon.tsx draws it
         return (t["x"][f] + x * math.cos(r) - y * math.sin(r), t["y"][f] - c["h"] / 2 + drop + x * math.sin(r) + y * math.cos(r),
                 c["h"] * HEAD_R.get(c["rig"], 0.18))
 
@@ -599,7 +607,7 @@ def direct(res: dict, S: dict) -> dict:
                 elif sh["type"] == "two":
                     z, cy = full * 0.6, y + 1.4 * R
                 elif sh["type"] == "prop":     # a thrown prop in flight: a fixed medium framing of the floor where it lands
-                    z, cx, cy = 1.6, x, head(sh["who"], fs[-1])[1] - 110
+                    z, cx, cy = 2.2, x, head(sh["who"], fs[-1])[1] - 70
                 elif sh["type"] == "wide":
                     z, cx, cy = (1.0, W / 2, H / 2) if not tall else (cam["z"][f], cam["x"][f], cam["y"][f])
                 k = sh["k"]
