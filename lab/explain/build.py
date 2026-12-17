@@ -190,7 +190,9 @@ def data_errors(d: dict, strict: bool = False) -> list[str]:
             e.append(f"beat {n}: empty say")
         elif len(b["say"].split()) < 5 and i > 0:
             e.append(f"beat {n}: say has under 5 words (on screen under ~1.6 s); merge it with a neighbouring beat")
-        if re.search(r"\d\.\d{3,}", b.get("say", "") + json.dumps(b.get("visual") or {})):
+        vis = {k: x for k, x in (b.get("visual") or {}).items() if k != "place"}   # map coordinates are not shown
+        # (r22 islamheritage Kairouan: the geocoded pin lat 36.8898 failed the build after every check had passed)
+        if re.search(r"\d\.\d{3,}", b.get("say", "") + json.dumps(vis)):
             e.append(f"beat {n}: round long decimals (say 42.2 km, not 42.195 km); keep at most 2 decimals")
         if len(b.get("say", "").split()) > 20:
             e.append(f"beat {n}: say is longer than 20 words (a picture held over ~6 s looks static); split it into two beats")
@@ -228,7 +230,7 @@ def data_errors(d: dict, strict: bool = False) -> list[str]:
                 lat, lon = _num(pl.get("lat")), _num(pl.get("lon"))
                 if not pl.get("name") or lat is None or lon is None or pl.get("country") not in cs:
                     e.append(f"beat {n}: map.place needs name, numeric lat and lon, and a country from map.countries")
-                elif country(pl["country"]) is not None and not in_country(lon, lat, pl["country"]):
+                elif country(pl["country"]) is not None and not place_in_country(lon, lat, pl["country"]):
                     e.append(f"beat {n}: map.place {pl['name']!r} at lat {lat}, lon {lon} is not inside {pl['country']}; give its real coordinates")
         if t == "timeline":
             pts = v.get("points") or []
@@ -312,16 +314,57 @@ def in_country(lon: float, lat: float, name: str) -> bool:
     return f is not None and any(_in_ring(lon, lat, r) for r in _rings(f))
 
 
+def _seg_km(lon, lat, a, b) -> float:
+    """Approximate distance (km) from a point to a ring segment (local equirectangular projection)."""
+    k = math.cos(math.radians(lat))
+    px, py = lon * k, lat
+    ax, ay, bx, by = a[0] * k, a[1], b[0] * k, b[1]
+    dx, dy = bx - ax, by - ay
+    t = 0.0 if dx == dy == 0 else max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)))
+    return math.hypot(px - ax - t * dx, py - ay - t * dy) * 111.2
+
+
+def place_in_country(lon: float, lat: float, name: str, tol_km: float = 60) -> bool:
+    """Inside the country, or a coastal city just outside Natural Earth's coarse 1:110m outline (Istanbul at 41.0 N
+    28.96 E falls in the Bosphorus gap) and not inside any other country."""
+    if in_country(lon, lat, name):
+        return True
+    f = country(name)
+    if f is None:
+        return False
+    near = min((_seg_km(lon, lat, a, b) for r in _rings(f) for a, b in zip(r, list(r[1:]) + list(r[:1]))), default=1e9)
+    if near > tol_km:
+        return False
+    return not any(g is not f and any(_in_ring(lon, lat, r) for r in _rings(g)) for g in {id(x): x for x in _geo().values()}.values())
+
+
 def map_geometry(names: list[str], box: dict, place: dict | None = None) -> dict:
     """Equirectangular view framed on the named countries (largest polygon each), paths in screen px."""
-    feats = [country(n) for n in names]
+    if place:   # a pinned place: only the country that holds it is filled (b/wiab: Italy filled
+        # beside Croatia for 'The Republic of Ragusa', judge 42); no holder = the pin alone is the highlight
+        names = [n for n in names if place_in_country(float(place["lon"]), float(place["lat"]), n)] or names[:0]
+        if not names:
+            names = [place["country"]] if place.get("country") and place_in_country(float(place["lon"]), float(place["lat"]),
+                                                                                       place["country"]) else []
+    feats = [f for f in (country(n) for n in names) if f]
     pts = []
     pring = None
     if place:   # frame on the island/region that holds the place (Hawaii, not the mainland US)
         pf = country(place["country"])
         pring = next((r for r in _rings(pf) if _in_ring(float(place["lon"]), float(place["lat"]), r)), None) if pf else None
+    zoom = False
     if pring is not None and len(feats) == 1:
         pts = list(pring)
+        kk = math.cos(math.radians(max(-60, min(60, float(place["lat"])))))
+        if (max(p[0] for p in pts) - min(p[0] for p in pts)) * kk > 30 or max(p[1] for p in pts) - min(p[1] for p in pts) > 20:
+            # a city in a big country (New York in the US, judge 58: 'map highlights the entire USA for a New York
+            # event'): frame the place's own region, the country's fill runs off the edges of the view
+            plon, plat = float(place["lon"]), float(place["lat"])
+            pts, zoom = [(plon - 11 / kk, plat - 7), (plon + 11 / kk, plat + 7)], True
+    if not feats and not pts and place:   # nothing to fill: frame the pin's region
+        plon, plat = float(place["lon"]), float(place["lat"])
+        kk = math.cos(math.radians(max(-60, min(60, plat))))
+        pts, zoom = [(plon - 11 / kk, plat - 7), (plon + 11 / kk, plat + 7)], True
     for f in (feats if not pts else []):
         rings = sorted(_rings(f), key=len, reverse=True)
         main = rings[0]
@@ -335,13 +378,15 @@ def map_geometry(names: list[str], box: dict, place: dict | None = None) -> dict
     k = math.cos(math.radians(max(-60, min(60, (lat0 + lat1) / 2))))
     cx, cy = (lon0 + lon1) / 2, (lat0 + lat1) / 2
     island = pring is not None and len(feats) == 1
-    span_x = max((lon1 - lon0) * k, 7 if island else 24) * 1.35   # an island frame zooms in close enough to see it
-    span_y = max(lat1 - lat0, 4 if island else 14) * 1.35
+    span_x = max((lon1 - lon0) * k, 7 if island else 24) * (1.0 if zoom else 1.35)   # an island frame zooms in close
+    span_y = max(lat1 - lat0, 4 if island else 14) * (1.0 if zoom else 1.35)        # enough to see it
     scale = min(box["w"] / span_x, box["h"] / span_y)
 
     def P(lon, lat):
         return (box["x"] + box["w"] / 2 + (lon - cx) * k * scale, box["y"] + box["h"] / 2 - (lat - cy) * scale)
-    hi = {id(f): i for i, f in enumerate(feats)}
+    # zoomed on a city: the pin is the highlight; a country fill would still read as 'the eastern half of the USA'
+    # (r16 judge 62: 'map highlights the eastern half of the USA while narration says ... NYC')
+    hi = {} if zoom else {id(f): i for i, f in enumerate(feats)}
     land, high, seen = [], [], set()
     for f in _geo().values():
         if id(f) in seen:
@@ -470,7 +515,34 @@ def cap_icon_reuse(d: dict) -> None:
         if v.get("type") in ("hook", "icon") and v.get("icon") and not v.get("variant") and not v.get("namecard"):
             seen[v["icon"]] = seen.get(v["icon"], 0) + 1
             if seen[v["icon"]] > 2:
-                v["namecard"] = (v.get("label") or str(v["icon"]).replace("_", " "))[:24]
+                v["namecard"] = namecard_text([v.get("label"), str(v["icon"]).replace("_", " ")])
+
+
+NC_WIDTH, NC_LINES, NC_SIZES = 720, 2, range(120, 59, -6)   # the name-card block in part_geometry
+NC_TAIL = re.compile(r"(?:\s+|^)(of|the|a|an|and|or|to|in|on|at|for|with|from|by|its|their|as|than|into|out|is|are)$", re.I)
+
+
+def namecard_text(cands) -> str:
+    """A name card that fits its plate as whole words (the old [:24] cut printed 'LET GO: RAW EGG CREEPS O' and
+    'THOUSANDS TO MILLIONS OF'): the first candidate that fits whole, else the first one cut at a word boundary,
+    without a dangling 'of/the/and' or trailing punctuation."""
+    cands = [re.sub(r"\s+", " ", str(c or "")).strip(" .,;:-") for c in cands]
+    cands = [c for c in cands if c]
+    if not cands:
+        return ""
+    for c in cands:
+        if fit(c.upper(), NC_WIDTH, NC_LINES, NC_SIZES) and len(c) <= 32:
+            return c
+    words = cands[0].split()
+    while len(words) > 1 and not (fit(" ".join(words).upper(), NC_WIDTH, NC_LINES, NC_SIZES) and len(" ".join(words)) <= 32):
+        words.pop()
+    t = " ".join(words)
+    while True:
+        u = NC_TAIL.sub("", t).strip(" .,;:-")
+        if u == t or not u:
+            break
+        t = u
+    return t
 
 
 def split_long_beats(d: dict) -> None:
@@ -805,12 +877,37 @@ def fit_errors(texts: list[dict]) -> list[str]:
     return bad
 
 
+MIN_BEAT, MAX_SHIFT = 49, 12   # frames: every beat >= 1.6 s (a post-render check); a cut moves at most 0.4 s
+
+
+def even_cuts(starts: list[int], N: int) -> list[int]:
+    """Move beat cuts so every beat lasts >= MIN_BEAT frames, by at most MAX_SHIFT frames per cut, taking time only
+    from a neighbour that stays >= MIN_BEAT (escapevelocity's 1.53 s hook beat failed after a full render)."""
+    s = list(starts) + [N]
+    n = len(starts)
+    for i in range(n):
+        need = MIN_BEAT - (s[i + 1] - s[i])
+        if need <= 0:
+            continue
+        if i + 1 < n:   # trail into the next beat
+            room = min(need, MAX_SHIFT - (s[i + 1] - starts[i + 1]), s[i + 2] - s[i + 1] - MIN_BEAT)
+            if room > 0:
+                s[i + 1] += room
+                need -= room
+        if need > 0 and i > 0:   # lead into the previous beat
+            room = min(need, MAX_SHIFT - (starts[i] - s[i]), s[i] - s[i - 1] - MIN_BEAT)
+            if room > 0:
+                s[i] -= room
+    return s[:n]
+
+
 def schedule(sp, timings: list[dict]) -> dict:
     d, cfg = sp.data, sp.cfg
     f = lambda t: int(round(t * FPS))  # noqa: E731
     end_t = timings[-1]["words"][-1]["end"]
     N = f(end_t) + TAIL
     starts = [0] + [max(0, f(t["words"][0]["start"]) - 4) for t in timings[1:]]
+    starts = even_cuts(starts, N)
     beat_frames = [(starts[i], starts[i + 1] if i + 1 < len(starts) else N) for i in range(len(starts))]
     L, parts, chip = build_layout(d, cfg, beat_frames, N)
     accent = rgbhex(cfg["style"]["accent"])
@@ -846,6 +943,96 @@ def schedule(sp, timings: list[dict]) -> dict:
     checks = {"hook_end_s": round(hook["words"][-1]["end"], 2), "beats": len(parts),
               "beat_seconds": [round((b - a) / FPS, 2) for a, b in beat_frames], "layout_errors": L.errors}
     return {"props": props, "cues": cues, "frames": N, "checks": checks}
+
+
+# ------------------------------------------------------------------ pre-render gate (zero-reject sprint 2026-12-17)
+STATIC = ("hook", "icon", "bignum", "quote", "verdict")
+TEXT_ONLY = ("bignum", "quote", "verdict")
+STATIC_MAX_S, HOOK_MAX_S, TAKEAWAY_MAX_S = 3.0, 3.5, 5.0
+DIAGRAM = re.compile(r"cut-?away|cross[- ]section|diagram|inside view|interior|exploded|mechanism|internal|labell?ed parts", re.I)
+
+
+def text_only(v: dict) -> bool:
+    return (v.get("type") in TEXT_ONLY and not v.get("quran")) or (v.get("type") in ("hook", "icon") and bool(v.get("namecard")))
+
+
+def hold_errors(beats: list[dict], seconds: list[float], margin: float = 0.0) -> list[str]:
+    """One picture held too long reads as static (howitworksdrawn judged 70-72: 'one static window icon covers 5-14 s',
+    ''504 km' sits static for 4 s'): a static picture (icon, name card, big number, quote, stamp) is on screen at most
+    3.0 s, counting the held half of a split beat (visual.variant); the hook 3.5 s; the closing takeaway 5.0 s; never two
+    text-only cards in a row. `seconds` are real schedule() timings in build (margin 0), word estimates in the beat check
+    (a margin, so an estimate a little over does not cost the topic: the real timings decide before the render)."""
+    errs = []
+    i = 0
+    while i < len(beats):
+        v = beats[i].get("visual") or {}
+        j, total = i, seconds[i]
+        while j + 1 < len(beats) and (beats[j + 1].get("visual") or {}).get("variant"):
+            j += 1
+            total += seconds[j]
+        t = v.get("type")
+        if t == "takeaway":
+            if total > TAKEAWAY_MAX_S + margin:
+                errs.append(f"beat {i + 1}: the closing takeaway card holds ~{total:.1f} s (max {TAKEAWAY_MAX_S:.0f} s): land the "
+                            "payoff in the beat before it; the last beat says one short payoff line + the question")
+        elif (t in STATIC or v.get("namecard")) and not v.get("quran"):
+            lim = HOOK_MAX_S if t == "hook" else STATIC_MAX_S
+            if total > lim + 0.05 + margin:
+                what = "name card" if v.get("namecard") else ("hook picture" if t == "hook" else t)
+                errs.append(f"beat {i + 1}: one static {what} holds ~{total:.1f} s (max {lim:g} s): cut its narration to <= 8 "
+                            "spoken words, or show it with a moving visual (compare, scale, map, timeline, people), or "
+                            "split it into two beats with DIFFERENT visuals")
+        i = j + 1
+    for k in range(len(beats) - 1):
+        a, c = beats[k].get("visual") or {}, beats[k + 1].get("visual") or {}
+        if text_only(a) and text_only(c) and not c.get("variant"):
+            errs.append(f"beats {k + 1}-{k + 2}: two text-only cards in a row ({a.get('type')}, {c.get('type')}); make one "
+                        "of them a picture (icon, compare, scale, map, timeline, people)")
+    return errs
+
+
+def empty_parts(parts: list[dict]) -> list[str]:
+    """Every beat must draw something in the picture zone (islamheritage failed 'picture zone never empty' at 0.84 %)."""
+    bad = []
+    for i, p in enumerate(parts):
+        t = p.get("type")
+        ok = {"hook": bool(p.get("icon") or p.get("namecard")), "icon": bool(p.get("icon") or p.get("namecard")),
+              "compare": len(p.get("cols") or []) == 2, "scale": len(p.get("cols") or []) == 2,
+              "map": bool(p.get("high") or p.get("land")), "timeline": len(p.get("dots") or []) >= 2,
+              "people": bool(p.get("left") and p.get("right")), "verdict": bool(p.get("stamp"))}.get(t, True)
+        if not ok:
+            bad.append(f"beat {i + 1}: the {t} part draws nothing")
+    return bad
+
+
+def prerender_errors(d: dict, beat_seconds: list[float], parts: list[dict]) -> list[str]:
+    """Checks that used to fail only after a full render, now on the real TTS timings before Remotion runs."""
+    beats = d.get("beats") or []
+    errs = [f"beat {i + 1} is on screen {s:.2f} s (< 1.6 s); merge its words into a neighbouring beat"
+            for i, s in enumerate(beat_seconds) if s < 1.6]
+    if len(beat_seconds) == len(beats):
+        # hold_margin: set by daily.py only after two free rewrites left nothing but holds a few tenths over the limit
+        errs += hold_errors(beats, beat_seconds, margin=min(0.6, float(d.get("hold_margin") or 0)))
+    return errs + empty_parts(parts)
+
+
+def merge_short_beats(d: dict, beat_seconds: list[float]) -> bool:
+    """In place: a middle beat still under 1.6 s after the cut shift gives its words to a neighbour (the previous beat
+    unless that is the hook or would pass 24 words, else the next one) and is removed. True when anything changed."""
+    beats = d["beats"]
+    if len(beat_seconds) != len(beats) or len(beats) <= 4:
+        return False
+    for i in range(1, len(beats) - 1):
+        if beat_seconds[i] >= 1.6 or (beats[i].get("visual") or {}).get("variant"):
+            continue
+        prev, nxt = beats[i - 1], beats[i + 1]
+        if i - 1 > 0 and len((prev["say"] + " " + beats[i]["say"]).split()) <= 24:
+            prev["say"] = prev["say"].rstrip() + " " + beats[i]["say"].strip()
+        else:
+            nxt["say"] = beats[i]["say"].strip() + " " + nxt["say"].lstrip()
+        del beats[i]
+        return True
+    return False
 
 
 # ------------------------------------------------------------------ video + checks
@@ -939,6 +1126,19 @@ def main():
                 p["speed"] = round(min(1.35, p["speed"] * k), 3)
             print(f"re-voicing at speed {sp.paragraphs()[0]['speed']} (wpm {st['wpm_all']}, {st['seconds']} s)", flush=True)
             st = kit.build_audio(sp, out)
+        if merge_short_beats(sp.data, st["beat_seconds"]):   # rare: a beat still under 1.6 s after the cut shift
+            paras = sp.paragraphs()
+            keep = {p["id"]: p["speed"] for p in paras}
+            paras[:] = [{"id": f"b{i}", "text": b["say"].strip(), "speed": keep.get(f"b{i}", paras[-1]["speed"])}
+                        for i, b in enumerate(sp.data["beats"])]
+            (HERE / f"{did}.json").write_text(json.dumps(sp.data, indent=1, ensure_ascii=False))
+            print("merged a beat under 1.6 s into its neighbour", flush=True)
+            st = kit.build_audio(sp, out)
+        props = json.loads((out / "props.json").read_text())
+        pre = prerender_errors(sp.data, st["beat_seconds"], props["parts"])
+        (out / "prerender.json").write_text(json.dumps({"errors": pre, "beat_seconds": st["beat_seconds"]}, indent=1))
+        if pre and cmd == "all":
+            raise SystemExit("prerender: " + " | ".join(pre[:6]))
     if cmd == "stills":
         assets()
         scale, frs = 0.5, []
