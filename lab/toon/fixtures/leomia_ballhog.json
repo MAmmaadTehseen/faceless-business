@@ -48,7 +48,7 @@
      "expr": "smug",
      "line": "Finders keepers.",
      "dir": "close push",
-     "freeze": "REX|Eleven. Has never shared anything."
+     "freeze": "REX|Never shares."
     },
     {
      "verb": "react",
@@ -227,8 +227,16 @@
    ]
   },
   {
-   "what": "Waffles is in love; Rex runs",
+   "what": "Waffles is in love; Rex runs, Waffles follows",
    "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "waffles",
+     "to": "left",
+     "gait": "run",
+     "expr": "happy",
+     "dir": "follow speed"
+    },
     {
      "verb": "jump",
      "actor": "waffles",
@@ -246,9 +254,16 @@
      "verb": "chase",
      "actor": "waffles",
      "target": "rex",
-     "to": "gate",
+     "to": "swing",
      "expr": "happy",
-     "dir": "follow speed"
+     "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "sad",
+     "line": "Help.",
+     "dir": "two push"
     }
    ]
   }

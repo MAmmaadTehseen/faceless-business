@@ -63,7 +63,7 @@
      "expr": "smug",
      "line": "Birthday tax. Mine now.",
      "dir": "close push",
-     "freeze": "REX|Eleven. Already invented a tax."
+     "freeze": "REX|Taxes everyone."
     },
     {
      "verb": "react",
@@ -83,7 +83,7 @@
      "expr": "determined",
      "pose": "point",
      "line": "Waffles. Cupcake.",
-     "dir": "close"
+     "dir": "two"
     },
     {
      "verb": "walk_to",
@@ -133,7 +133,7 @@
      "actor": "mia",
      "expr": "smug",
      "line": "Dog tax.",
-     "dir": "close push"
+     "dir": "two push"
     }
    ]
   },
@@ -203,6 +203,13 @@
      "prop": "cupcake",
      "expr": "happy",
      "word": "CHOMP!",
+     "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "shocked",
+     "dur": 1.0,
      "dir": "two"
     }
    ]

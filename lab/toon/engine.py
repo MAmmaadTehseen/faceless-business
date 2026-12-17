@@ -1094,9 +1094,10 @@ class Sim:
                 self.cue(rel + fl, "bonk")
         else:
             self.cue(rel + fl, "thud", soft=True)
-        # the action lasts until the prop lands, so the next shot never cuts away from a long throw mid-flight
-        # (sprint 2026-12-17: a ball thrown to the gate landed during the dog's close-up and nobody saw where it went)
-        return max(d, 0.45 + fl + 0.2)
+        # the action lasts until the prop lands and 0.5 s more, so the next shot never cuts away from a long throw
+        # mid-flight or right on the landing (sprint 2026-12-17: a ball thrown to the gate landed during the dog's
+        # close-up and nobody saw where it went; with 0.2 s the next line still cut in 6 frames after the landing)
+        return max(d, 0.45 + fl + 0.5)
 
     def v_place(self, a, where, t0):
         n = self._actor(a, "actor", where)

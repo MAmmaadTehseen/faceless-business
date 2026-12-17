@@ -98,6 +98,22 @@ def test_close_ups_keep_the_whole_face():
                     assert R * z <= 1080 * 0.31, (name, i, f / 30, R * z)
 
 
+def test_a_thrown_prop_is_followed_to_where_it_lands():
+    """fetchtrick 2026-12-17: a ball thrown across the room was framed with its thrower to the end, a 0.76x wide of two
+    specks; then the next line cut in 6 frames after the landing, so 'the ball lands' was off screen"""
+    ep, S, res = compiled("pets", fixture("pets_fetchtrick"))
+    pr, cam = res["props"], res["props"]["cam_v"]
+    flights = [e for e in clarity.key_events(pr, res["timeline"]) if e.get("flight")]
+    assert len(flights) == 2, flights
+    for e in flights:
+        a, b = e["flight"]
+        s, why = clarity.share(pr, cam, e["need"][0], a, b + 12)
+        assert s >= 0.9, (e["what"], s, why)
+        assert min(cam["z"][a + 8:b + 12]) >= 1.4, (e["what"], min(cam["z"][a + 8:b + 12]))   # riding the prop, not a wide
+        t = res["timeline"][e["i"]]
+        assert t["f1"] >= b + 12, (e["what"], t["f1"], b)   # the throw lasts past the landing: the next shot waits
+
+
 def test_a_hidden_doer_is_an_error():
     ep, S, res = compiled("pets", fixture("pets_fetchtrick"))
     assert clarity.frame_errors(res, ep, writer.PROP_WORDS) == []
