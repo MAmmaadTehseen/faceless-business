@@ -507,13 +507,21 @@ def facts_for(cli, key, text, topic, strict, result) -> tuple[list[dict], dict |
     rules = ("Channel rules (any fact that breaks them: agree=false):\n" + (HERE / "channels" / key / "beliefs.md").read_text())
     got = get_facts(cli, key, text, topic, strict)
     for attempt in (1, 2):
-        facts = []
+        facts, unnamed = [], []
         for f in got["facts"]:
+            if publisher(f["source_url"]) is None:   # the screen and description could not name it (r17 worldinnumbers:
+                # judge 62 'timeanddate.com is not on the approved source list ... no source, no number')
+                unnamed.append({"fact": f["claim"], "why": f"source {f['source_url'][:60]} is not a named reliable publisher; "
+                                "use an encyclopaedia, a statistics office, a space agency or a museum page"})
+                continue
             page = fetch_text(f["source_url"])
             if page is None and not reliable(f["source_url"]):
                 result.setdefault("dropped_sources", []).append(f["source_url"])
             facts.append({**f, "_page": page})
         facts, dropped = ground_facts(cli, topic, facts, result)
+        dropped = unnamed + dropped
+        if unnamed:
+            result.setdefault("unnamed_sources", []).extend(unnamed)
         short = []
         if len(facts) < 3:
             short.append(f"only {len(facts)} facts are stated on their source pages (need 3)")

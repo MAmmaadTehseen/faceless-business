@@ -400,7 +400,7 @@ class PanelCli:
         n = prompt.count("(source: ")
         self.calls.append((step, n))
         if step == "facts":
-            return {"facts": [dict(f, source_name="Wikipedia", source_url="u", quote="") for f in HUB], "quran_ref": ""}
+            return {"facts": [dict(f, source_name="Wikipedia", source_url="https://en.wikipedia.org/wiki/Hubble", quote="") for f in HUB], "quran_ref": ""}
         doubt = step == "verify2" and n == 5
         return {"items": [{"n": i + 1, "agree": not (doubt and i == 1), "note": "4 reaction wheels" if doubt and i == 1 else ""}
                           for i in range(n)]}
@@ -485,4 +485,28 @@ bc = BeatsCli()
 assert DY.beats_retry(bc, "p", None) == {"ok": 1}
 assert bc.calls == [("beats", False), ("beats_fb", False), ("beats", True)], bc.calls
 print("fresh beat drafts ok")
+
+
+class SrcCli(PanelCli):   # r17: a timeanddate.com fact never reaches the gate; the facts step is asked again
+    def json_step(self, step, prompt, schema, **kw):
+        if step == "facts":
+            self.calls.append((step, "not a named reliable publisher" in prompt))
+            fs = [dict(f, source_name="Wikipedia", source_url="https://en.wikipedia.org/wiki/X", quote="") for f in HUB[:3]]
+            return {"facts": fs + [dict(HUB[3], source_name="timeanddate", source_url="https://www.timeanddate.com/x",
+                                        quote="")], "quran_ref": ""}
+        self.calls.append((step, 0))
+        return {"items": [{"n": i + 1, "agree": True, "note": ""} for i in range(prompt.count("(source: "))]}
+
+
+_ft, _gf = DY.fetch_text, DY.ground_facts
+DY.fetch_text = lambda url: "page"
+DY.ground_facts = lambda cli, topic, facts, result, geo=None: ([{**f, "quote": f["claim"]} for f in facts], [])
+try:
+    sc, r = SrcCli(), {}
+    got, _ = DY.facts_for(sc, "howitworksdrawn", "brief", tp, False, r)
+finally:
+    DY.fetch_text, DY.ground_facts = _ft, _gf
+assert all("wikipedia" in f["source_url"] for f in got) and len(got) == 3, got
+assert r["unnamed_sources"] and "timeanddate" in r["unnamed_sources"][0]["why"]
+print("unnamed sources dropped ok")
 print("zero-reject tests ok")
