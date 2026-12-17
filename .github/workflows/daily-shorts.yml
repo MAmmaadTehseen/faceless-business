@@ -218,7 +218,25 @@ jobs:
           path: |
             .hf
             .piper
-          key: tts-lab-${{ matrix.style }}-v2-piper
+          key: tts-lab-${{ matrix.style }}-v3-snap
+      - name: Voice model files (retry, then offline)
+        if: env.SKIP_CHANNEL != '1'
+        run: |
+          # Hugging Face rate-limits runners (429 on 2026-12-17 broke Ten Tongues): fetch the whole Kokoro repo once with
+          # backoff (cached afterwards), then run offline so the render never asks the Hub again.
+          python - <<'PY'
+          import time
+          from huggingface_hub import snapshot_download
+          for i, wait in enumerate([0, 30, 90, 180, 300]):
+              time.sleep(wait)
+              try:
+                  snapshot_download("hexgrad/Kokoro-82M"); print("kokoro files ready"); break
+              except Exception as e:
+                  print(f"try {i + 1}: {type(e).__name__}: {str(e)[:200]}")
+          else:
+              raise SystemExit("Kokoro files could not be fetched")
+          PY
+          echo "HF_HUB_OFFLINE=1" >> "$GITHUB_ENV"
       - name: Remotion
         if: env.SKIP_CHANNEL != '1'
         working-directory: lab-src/motion
