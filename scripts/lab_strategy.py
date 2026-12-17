@@ -181,8 +181,8 @@ LOCAL_RULES = {
 IH_BANNED = {
     "rulings": r"\b(halal|haram|fatwa|ruling|rulings|permissible|allowed|forbidden|sins?|makruh|obligatory|fard|"
                r"should muslims|can muslims|is it (ok|okay|allowed))\b",
-    "sects": r"\b(sunni|shia|shi'a|shiite|salafi|wahhabi|ahmadi|ahmadiyya|qadiani|deobandi|barelvi|ismaili|sufi|"
-             r"madhab|madhhab|school of thought|sects?)\b",
+    "sects": r"\b(sunni|shia|shi'a|shiite|salafi|wahhabi|ahmadi|ahmadiyya|qadiani|deobandi|barelvi|ismaili|"
+             r"(?<!al-)(?<!al )sufi|sufism|madhab|madhhab|school of thought|sects?)\b",
     "politics": r"\b(politic\w*|government|election|president|minister|parliament|caliphate (today|now|return)|"
                 r"israel\w*|palestin\w*|gaza|jerusalem|aqsa|iran|syria|iraq|afghanistan|taliban|isis|war|wars|"
                 r"conflict|jihad|terror\w*)\b",
@@ -197,7 +197,7 @@ IH_BANNED = {
 GENERAL_BLOCK = re.compile(
     r"\b(allah|god|gods|prophet|jesus|bible|quran|religion|religious|sex|sexy|porn|nude|naked|suicide|murder|"
     r"killed|killing|shooting|bomb|terror\w*|drugs?|cocaine|casino|gambling|betting|crypto|bitcoin|stock tips?|"
-    r"diet pill|weight loss|cure|cancer)\b")
+    r"diet pill|weight loss|cure|cancer|make money|making money|earn money|income|passive|get rich|side hustle)\b")
 # Leo & Mia: the series tone forbids these.
 TOON_BLOCK = re.compile(r"\b(hospital|needle|needles|medicine|chemo|cancer|doctor|injection|blood|hit|hits|punch|"
                         r"cries alone|crying alone|bald joke)\b")
@@ -613,6 +613,8 @@ def propose(cli, key: str, cfg: dict, ctx: dict) -> list[dict]:
             topic = topic.lower().strip(" .!?\"'")
         if len(topic) < 3:
             continue
+        if key == "tentongues":
+            p["hook_number"] = ""   # the chant has no number hook; the model invents one otherwise
         out.append({"topic": topic, "family": " ".join(str(p.get("family", "")).lower().split())[:40] or "other",
                     "hook": " ".join(str(p.get("hook_number", "")).split())[:80],
                     "source_title": " ".join(str(p.get("source_title", "")).split())[:120],
@@ -768,6 +770,10 @@ def run_channel(db, key: str, *, now: datetime, dry_run: bool, cli=None, search_
     if cli is not None:
         try:
             cands = propose(cli, key, cfg, ctx)
+            events = " ".join(e["event"] for e in ctx["season"])
+            for c in cands:   # the season bonus is only for an event that is really on the calendar
+                if c["season"] and not (T.content_words(c["season"]) & T.content_words(events)):
+                    c["season"] = ""
         except Exception as e:
             notes.append(f"topic model failed ({type(e).__name__}); nothing new queued")
     else:

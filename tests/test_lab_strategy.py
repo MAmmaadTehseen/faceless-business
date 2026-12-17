@@ -323,3 +323,20 @@ def test_main_gate_and_no_jarvis_on_dry_run(http, monkeypatch, tmp_path):
     db.set_setting("lab_strategy_enabled", True)
     called.clear()
     assert S.main(["run", "--report", str(tmp_path)]) == 0 and called[-1] == "jarvis"
+
+
+def test_false_positives_and_money_claims():
+    assert S.banned_reason("islamheritage", "The astrolabe of al-Sufi: the first drawing of a galaxy") is None
+    assert S.banned_reason("islamheritage", "What is Sufism?") == "sects"
+    assert S.banned_reason("aishift", "How to use ChatGPT to make money") is not None
+
+
+def test_season_bonus_only_for_calendar_events(http):
+    db = DB()
+    cli = FakeCli([{"topic": "Why shivering warms you", "family": "body & nature", "source_title": "Sun",
+                    "season_event": "winter cold snap"},
+                   {"topic": "Why Jupiter has no solid surface", "family": "planets", "source_title": "Jupiter",
+                    "season_event": "December solstice"}])
+    state = S.run_channel(db, "escapevelocity", now=NOW - timedelta(days=5), dry_run=True, cli=cli, search_left=[0])
+    by = {q["topic"]: q["comment"] for q in state["queued"]}
+    assert "season:" not in by["Why shivering warms you"] and "season: December solstice" in by["Why Jupiter has no solid surface"]
