@@ -1,0 +1,300 @@
+{
+ "twists": [
+  "The feared intruder is just a rolled-up newspaper — and Grandpa Sal, asleep through the whole siege, defeats it bare-pawed with one yawn."
+ ],
+ "title": "The Intruder Was Read. Casually. 📰",
+ "hook": "Biscuit sounds the alarm at a rolled-up newspaper. Grandpa Sal ends it with one yawn.",
+ "gags": [
+  "paper stand-off",
+  "shake-the-paper attack",
+  "paper hat surprise",
+  "two pets one box"
+ ],
+ "set": "living",
+ "weather": "sun",
+ "start": {
+  "pepper": "rug",
+  "biscuit": "left",
+  "sal": "sofa",
+  "newspaper": "door",
+  "box": "right",
+  "cushion": "sofa_left"
+ },
+ "beats": [
+  {
+   "what": "Biscuit sounds the alarm; Grandpa sleeps through it",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "scared",
+     "pose": "point",
+     "line": "Intruder! By the door!",
+     "dir": "close crash chill"
+    },
+    {
+     "verb": "sfx",
+     "name": "snore",
+     "together": true
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "smug",
+     "line": "A newspaper. I rule it out.",
+     "dir": "close push spot"
+    }
+   ]
+  },
+  {
+   "what": "The paper moves",
+   "actions": [
+    {
+     "verb": "sfx",
+     "name": "whoosh"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "shocked",
+     "line": "It moved. That changes everything.",
+     "dir": "close crash chill"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "pepper",
+     "to": "right",
+     "gait": "run",
+     "expr": "scared"
+    },
+    {
+     "verb": "hide",
+     "actor": "pepper",
+     "behind": "box"
+    }
+   ]
+  },
+  {
+   "what": "The stand-off",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "determined",
+     "pose": "celebrate",
+     "line": "I will guard the house!",
+     "dir": "close crash burst",
+     "freeze": "BISCUIT|Guards doors from paper."
+    },
+    {
+     "verb": "walk_to",
+     "actor": "biscuit",
+     "to": "rug",
+     "gait": "sneak",
+     "expr": "suspicious"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "suspicious",
+     "pose": "sit",
+     "line": "Blink first. I dare you.",
+     "dir": "two push bars hush"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "smug",
+     "line": "Flank it. It knows karate.",
+     "dir": "close push spot",
+     "cut": "wanted:biscuit|Wanted. Fights paper. Usually loses."
+    }
+   ]
+  },
+  {
+   "what": "Biscuit attacks",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "biscuit",
+     "to": "door",
+     "gait": "run",
+     "expr": "angry",
+     "dir": "medium speed"
+    },
+    {
+     "verb": "grab",
+     "actor": "biscuit",
+     "prop": "newspaper",
+     "expr": "angry",
+     "word": "YOINK!",
+     "dir": "follow hit"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "angry",
+     "pose": "hold",
+     "line": "Got you! Got you!",
+     "dir": "medium speed"
+    },
+    {
+     "verb": "throw",
+     "actor": "biscuit",
+     "prop": "newspaper",
+     "at": "mirror",
+     "dir": "follow"
+    },
+    {
+     "verb": "slip",
+     "actor": "biscuit",
+     "word": "FLUMP!",
+     "dir": "follow crash hit"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "dizzy",
+     "line": "I won! I am okay!",
+     "dir": "close push hush spot"
+    }
+   ]
+  },
+  {
+   "what": "The paper strikes back",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "happy",
+     "pose": "sit",
+     "line": "Where did it go?",
+     "dir": "close push dream",
+     "cut": "news:biscuit|Breaking news: dog loses to paper."
+    },
+    {
+     "verb": "sfx",
+     "name": "slide_down"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "shocked",
+     "line": "It followed me!",
+     "dir": "close crash chill"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "biscuit",
+     "to": "right",
+     "gait": "run",
+     "expr": "scared"
+    },
+    {
+     "verb": "hide",
+     "actor": "biscuit",
+     "behind": "box"
+    }
+   ]
+  },
+  {
+   "what": "Grandpa wakes",
+   "actions": [
+    {
+     "verb": "sfx",
+     "name": "snore",
+     "card": "4 SECONDS LATER"
+    },
+    {
+     "verb": "jump",
+     "actor": "sal",
+     "to": "left",
+     "expr": "sleepy",
+     "dir": "follow"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "sal",
+     "to": "mirror",
+     "expr": "sleepy",
+     "dir": "follow"
+    }
+   ]
+  },
+  {
+   "what": "Grandpa picks up the beast",
+   "actions": [
+    {
+     "verb": "grab",
+     "actor": "sal",
+     "prop": "newspaper",
+     "expr": "neutral"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "sal",
+     "to": "left",
+     "expr": "sleepy",
+     "dir": "follow"
+    },
+    {
+     "verb": "react",
+     "actor": "sal",
+     "expr": "neutral",
+     "pose": "sit",
+     "line": "Not one word about the beast.",
+     "dir": "close push"
+    }
+   ]
+  },
+  {
+   "what": "Horrified witnesses",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "shocked",
+     "line": "Bare paws. On purpose.",
+     "dir": "eyes push hush chill"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "shocked",
+     "line": "Grandpa is the bravest one.",
+     "dir": "close push dream"
+    }
+   ]
+  },
+  {
+   "what": "The box alliance",
+   "actions": [
+    {
+     "verb": "sfx",
+     "name": "squeak"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "happy",
+     "line": "Our box.",
+     "dir": "two push burst"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "smug",
+     "line": "My box. Bigger half.",
+     "dir": "close push spot"
+    }
+   ]
+  }
+ ],
+ "description": "A rolled-up newspaper looks like a monster to two pets. Grandpa Sal defeats it bare-pawed with one yawn. The box alliance holds.",
+ "hashtags": [
+  "#BiscuitAndPepper",
+  "#IntruderAlert",
+  "#MyBoxBiggerHalf",
+  "#PetLogic"
+ ]
+}

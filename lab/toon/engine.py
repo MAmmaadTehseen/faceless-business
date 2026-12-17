@@ -183,6 +183,8 @@ def stage_entrances(ep: dict, S: dict) -> dict:
     return out
 
 
+SPACE = 70   # px of clear floor between two standing characters (was 10)
+
 class Sim:
     """Runs the beat sheet against the series' world. Collects errors instead of raising, so the story model
     gets every problem in one repair message."""
@@ -339,23 +341,38 @@ class Sim:
         ex = (self.set.get("extents") or {}).get(surf) if surf else None
         return (float(ex[0]), float(ex[1])) if ex else (-400.0, W + 400.0)
 
-    def _overlaps(self, a: str, x: float, y: float) -> str | None:
+    def _overlaps(self, a: str, x: float, y: float, space: float = 10) -> str | None:
         ha = self.cast(a)["h"]
         for b, st in self.actors.items():
             if b == a or st.get("gone"):
                 continue
             hb = self.cast(b)["h"]
-            gap = min(self.cast(a).get("half_w", ha * 0.45) + self.cast(b).get("half_w", hb * 0.45) + 10, 330)
+            # judge 2026-12-16 (bucketdog, vacuum): caps, arms and tails reach past half_w, so 0.8 x (half_w + half_w) let
+            # Rex, Leo and the dog stand 176-190 px apart and pile up on screen; keep a clear gap between drawn bodies
+            gap = min(self.cast(a).get("half_w", ha * 0.45) + self.cast(b).get("half_w", hb * 0.45) + space, 360)
             if "body_hw" in self.cast(a) and "body_hw" in self.cast(b):   # two long animal bodies side by side
                 gap = max(gap, self.cast(a)["body_hw"] + self.cast(b)["body_hw"] + 10)   # (run 49089935291: cat inside dog)
             # bodies overlap on screen (same spot, or one standing right in front of the other one higher up)
-            if abs(st["x"] - x) < gap * 0.8 and (y - ha) < st["y"] and (st["y"] - hb) < y:
+            if abs(st["x"] - x) < gap * (0.9 if space > 10 else 0.8) and (y - ha) < st["y"] and (st["y"] - hb) < y:
                 return b
         return None
 
-    def arrive_x(self, a: str, tx: float, ty: float, from_x: float, side_hint: int = 0, surf: str | None = None) -> float | None:
+    def arrive_x(self, a: str, tx: float, ty: float, from_x: float, side_hint: int = 0, surf: str | None = None,
+                 tight: bool = False) -> float | None:
         """Two characters never stand on the same spot: the newcomer stops beside the other one, on the same surface.
+        On open floor they keep SPACE px of clear floor between them (no pile-ups on screen); tight (walking up to take or
+        reach something) and furniture (sofa seats, a counter) keep the old close spacing.
         None = no room (e.g. the narrow counter is taken)."""
+        space = 10 if tight or (surf and surf in self.surfaces) else SPACE
+        if space > 10:   # the wide gap only when it costs a short step: never so far that the mark's prop is out of reach
+            near = self.arrive_x(a, tx, ty, from_x, side_hint, surf, tight=True)
+            wide = self._arrive(a, tx, ty, from_x, side_hint, surf, space)
+            if near is None or (wide is not None and abs(wide - tx) <= abs(near - tx) + 130):
+                return wide if wide is not None else near
+            return near
+        return self._arrive(a, tx, ty, from_x, side_hint, surf, space)
+
+    def _arrive(self, a: str, tx: float, ty: float, from_x: float, side_hint: int, surf: str | None, space: float) -> float | None:
         x0, x1 = self.extent(surf)
         hw_a = self.cast(a).get("half_w", self.cast(a)["h"] * 0.45) * 0.9
         lo, hi = (hw_a, W - hw_a) if 0 <= tx <= W else (-400.0, W + 400.0)   # on screen: never cut by the frame edge
@@ -370,7 +387,7 @@ class Sim:
         for b, st in self.actors.items():
             if b == a or st.get("gone") or abs(st["y"] - ty) > 400:
                 continue
-            gap = min(self.cast(a).get("half_w", ha * 0.45) + self.cast(b).get("half_w", self.cast(b)["h"] * 0.45) + 10, 330)
+            gap = min(self.cast(a).get("half_w", ha * 0.45) + self.cast(b).get("half_w", self.cast(b)["h"] * 0.45) + space, 360 if space > 10 else 330)
             if "body_hw" in self.cast(a) and "body_hw" in self.cast(b):
                 gap = max(gap, (self.cast(a)["body_hw"] + self.cast(b)["body_hw"] + 10) / 0.8 + 2)
             cands += [st["x"] + side * gap, st["x"] - side * gap]
@@ -394,17 +411,17 @@ class Sim:
                     cands += [qx + side * off, qx - side * off]
         cands = [x for x in cands if not in_big(x)] + [x for x in cands if in_big(x)]
         for x in cands:
-            if lo - 1e-6 <= x <= hi + 1e-6 and not self._overlaps(a, x, ty):
+            if lo - 1e-6 <= x <= hi + 1e-6 and not self._overlaps(a, x, ty, space):
                 for q, pr in self.props.items():   # do not stand on top of a small prop either
                     if pr["holder"] or pr["eaten"] or self.S["props"][q]["size"] == "big":
                         continue
                     qx, qy = self.prop_pos(q, self.t)
                     if abs(qx - x) < 60 and abs(qy - ty) < 40:
                         nx = x + side * (self.S["props"][q]["w"] / 2 + ha * 0.3)
-                        if lo <= nx <= hi and not self._overlaps(a, nx, ty):
+                        if lo <= nx <= hi and not self._overlaps(a, nx, ty, space):
                             return nx
                         nx = x - side * (self.S["props"][q]["w"] / 2 + ha * 0.3)
-                        if lo <= nx <= hi and not self._overlaps(a, nx, ty):
+                        if lo <= nx <= hi and not self._overlaps(a, nx, ty, space):
                             return nx
                 return x
         return None
@@ -754,7 +771,7 @@ class Sim:
             tx, ty = self.mark_pos(to)
             w = self._walk_closer(n, tx, t0) if st["y"] - ty <= self.cast(n)["jump_h"] else 0.0
             t0 += w
-            tx = self.arrive_x(n, tx, ty, st["x"], surf=self.marks[to]["surf"])
+            tx = self.arrive_x(n, tx, ty, st["x"], surf=self.marks[to]["surf"], tight=True)   # a jump lands where it aimed
             if tx is None:
                 self.err(where, f"no room for {n} at {to}: someone already stands there")
                 return 0.3
@@ -832,7 +849,7 @@ class Sim:
         gx = None
         for sd in (side, -side):   # the near side first; if someone stands there, the far side
             g = min(max(ox + sd * (ow / 2 + c["h"] * 0.3), 40), W - 40)
-            g2 = self.arrive_x(n, g, oy, st["x"], side_hint=sd, surf=surf)
+            g2 = self.arrive_x(n, g, oy, st["x"], side_hint=sd, surf=surf, tight=True)
             if g2 is not None and abs(g2 - ox) - ow / 2 <= c["reach"]:
                 gx = g2
                 break
@@ -1994,6 +2011,63 @@ def action_camera(sim: Sim, A: dict, P: dict, S: dict, N: int, VW: int, VH: int,
     return cam
 
 
+def _unclash(sim: "Sim", A: dict, N: int) -> None:
+    """two faces on top of each other (judge 2026-12-16: "the cat is pressed into Grandma's face", a dog's head behind
+    the cat's for 7 s; 8-15% of frames in pets_whodunit/toomature/vacuum). For every run of >= 8 frames where two heads
+    overlap: an animal standing still turns away (its head sits well in front of its body, so that alone clears it);
+    otherwise both ease apart sideways, up to 90 px each, ramped in and out so nobody jumps."""
+    import visible   # same head point the director frames and the checks use
+    pr = {"cast": [dict(sim.cast(a), id=a) for a in A], "A": A, "poses": POSES}
+    ids = [a for a in A if not sim.cast(a).get("fixed") and sim.cast(a)["rig"] in ("kid", "adult", "dog", "cat")]
+    moving = {POSE_I[p] for p in ("walk", "run", "sneak", "jump", "fall", "fly")}
+
+    def clashes(i: str, j: str, f: int) -> float:
+        if A[i]["z"][f] < 0 or A[j]["z"][f] < 0:
+            return 0.0
+        hi, hj = visible.head(pr, i, f), visible.head(pr, j, f)
+        return 1.1 * (hi[2] + hj[2]) - math.dist(hi[:2], hj[:2])   # > 0: too close (hair and caps reach past R), in px
+
+    for ai in range(len(ids)):
+        for bi in range(ai + 1, len(ids)):
+            i, j = ids[ai], ids[bi]
+            bad = [f for f in range(N) if clashes(i, j, f) > 0]
+            runs: list[list[int]] = []
+            for f in bad:
+                if runs and f - runs[-1][1] <= 8:
+                    runs[-1][1] = f
+                else:
+                    runs.append([f, f])
+            for f0, f1 in runs:
+                if f1 - f0 < 8:
+                    continue
+                f0, f1 = max(0, f0 - 6), min(N - 1, f1 + 6)
+                fixed = False
+                for w in sorted((i, j), key=lambda k: -abs(sim.cast(k)["head"][0])):
+                    if abs(sim.cast(w)["head"][0]) < 40 or any(A[w]["pose"][f] in moving for f in range(f0, f1 + 1)):
+                        continue
+                    if max(A[w]["x"][f0:f1 + 1]) - min(A[w]["x"][f0:f1 + 1]) > 30:
+                        continue
+                    for f in range(f0, f1 + 1):
+                        A[w]["fc"][f] = -A[w]["fc"][f]
+                        A[w]["lx"][f] = -A[w]["lx"][f]
+                    if sum(clashes(i, j, f) > 0 for f in range(f0, f1 + 1)) <= 2:
+                        fixed = True
+                        break
+                    for f in range(f0, f1 + 1):   # did not help: turn back
+                        A[w]["fc"][f] = -A[w]["fc"][f]
+                        A[w]["lx"][f] = -A[w]["lx"][f]
+                if fixed:
+                    continue
+                need = min(90.0, max(clashes(i, j, f) for f in range(f0, f1 + 1)) / 2 + 8)
+                side = 1 if sum(A[i]["x"][f0:f1 + 1]) >= sum(A[j]["x"][f0:f1 + 1]) else -1
+                ramp = 8
+                for f in range(max(0, f0 - ramp), min(N, f1 + ramp + 1)):
+                    q = 1.0 if f0 <= f <= f1 else (1 - (f0 - f) / ramp if f < f0 else 1 - (f - f1) / ramp)
+                    d = need * (3 * q * q - 2 * q * q * q)
+                    A[i]["x"][f] = round(A[i]["x"][f] + side * d, 1)
+                    A[j]["x"][f] = round(A[j]["x"][f] - side * d, 1)
+
+
 def compile_episode(ep: dict, S: dict) -> dict:
     use_stage(S)
     sim = Sim(ep, S)
@@ -2079,8 +2153,11 @@ def compile_episode(ep: dict, S: dict) -> dict:
             if best:
                 lx = max(-1.0, min(1.0, (best[1] - o["x"]) / 250)) * o["fc"]
                 ly = max(-1.0, min(1.0, (best[2] - (o["y"] - c["h"] * 0.7)) / 300))
+            # still hiding while only talking or pulling faces: a line from behind the sunflower must not put Dad in
+            # front of it (sample 49819702305: the flower vanished behind him, so the hiding gag never showed)
             hidden = any(s["k"] == "hide" and s["t1"] - 0.25 <= t and not any(
-                s2["t0"] >= s["t1"] - 1e-6 and s2["t0"] <= t for s2 in sim.segs[a] if s2 is not s) for s in sim.segs[a])
+                s2["t0"] >= s["t1"] - 1e-6 and s2["t0"] <= t for s2 in sim.segs[a] if s2 is not s and s2["k"] != "react")
+                for s in sim.segs[a])
             tr["x"].append(round(o["x"], 1))
             tr["y"].append(round(o["y"], 1))
             tr["r"].append(round(o["r"], 2))
@@ -2096,6 +2173,7 @@ def compile_episode(ep: dict, S: dict) -> dict:
             tr["z"].append(-1 if hidden else 0)
             tr["gy"].append(round(_ground(sim, a, t, o), 1))
         A[a] = tr
+    _unclash(sim, A, N)
     # props
     P: dict[str, dict[str, list]] = {}
     order = sorted(sim.props, key=lambda p: 1 if sim.anchors[p][0][1][0] == "on" else 0)

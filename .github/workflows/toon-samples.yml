@@ -39,7 +39,7 @@ jobs:
           ffmpeg -version | head -1
       - name: Packages
         run: |
-          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
           pip install -q "earshot[listen] @ git+https://github.com/Leonxlnx/earshot@${EARSHOT_COMMIT}" pyloudnorm requests soundfile scipy
       - uses: actions/cache@v4
         with: { path: .earshot, key: "earshot-${{ env.EARSHOT_COMMIT }}-v1" }
@@ -64,8 +64,23 @@ jobs:
         include:
           - { series: pets, fixture: pets_goodhuman }
           - { series: pets, fixture: pets_distract }
+          - { series: pets, fixture: pets_sausage }
+          - { series: pets, fixture: pets_whodunit }
+          - { series: pets, fixture: pets_toomature }
+          - { series: pets, fixture: pets_missedyou }
+          - { series: pets, fixture: pets_dreambox }
+          - { series: pets, fixture: pets_guard }
+          - { series: pets, fixture: pets_vacuum }
           - { series: leomia, fixture: leomia_bucketdog }
           - { series: leomia, fixture: leomia_onlylicked }
+          - { series: leomia, fixture: leomia_magicword }
+          - { series: leomia, fixture: leomia_dadslick }
+          - { series: leomia, fixture: leomia_cursedball }
+          - { series: leomia, fixture: leomia_freecone }
+          - { series: leomia, fixture: leomia_beanie }
+          - { series: leomia, fixture: leomia_hideseek }
+          - { series: pets, fixture: pets_newspaper }
+          - { series: pets, fixture: pets_bath }
     env:
       PYTHON_DOTENV_DISABLED: "1"
       TOON_3D: "0"   # owner 2026-12-13: the cartoons are 2D; "1" = the parked 3D renderer
@@ -95,7 +110,7 @@ jobs:
         with: { path: .hf, key: kokoro-82m-v1 }
       - name: Voices (Kokoro, free, Apache-2.0)
         run: |
-          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
           pip install -q kokoro soundfile || echo "::warning::kokoro missing (silent lines)"
           echo "HF_HOME=$PWD/.hf" >> $GITHUB_ENV
       - name: Instruments + sound kit
@@ -198,7 +213,7 @@ jobs:
         with: { path: .hf, key: kokoro-82m-v1 }
       - name: Voices (Kokoro, free, Apache-2.0)
         run: |
-          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
           pip install -q kokoro soundfile || echo "::warning::kokoro missing (silent lines)"
           echo "HF_HOME=$PWD/.hf" >> $GITHUB_ENV
       - name: Instruments + sound kit
