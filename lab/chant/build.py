@@ -286,6 +286,7 @@ def stretch(a: np.ndarray, factor: float, cache: Path) -> np.ndarray:
 
 
 VARIANTS = ("classic", "guess3")
+GUESS_END_QUESTION = "How many did you get?"
 
 
 def structure(data: dict) -> dict:
@@ -584,7 +585,11 @@ def make_props(data, frames, bpm, beat_t, placed, mouth, speak, gest) -> dict:
             b = 4 + 4 * i
             cards.append({"f": bf[b], "kind": "lang", "li": i, "pop": True, "showNative": bf[b + 2], "echo": bf[b + 3]})
     cards.append({"f": bf[rnd], "kind": "round", "li": 0, "pop": True, "showNative": bf[rnd], "echo": 0})
-    cards.append({"f": bf[S["outro"]], "kind": "intro", "li": 0, "pop": True, "showNative": 0, "echo": 0})
+    closing = {"f": bf[S["outro"]], "kind": "intro", "li": 0, "pop": True, "showNative": 0, "echo": 0}
+    if guess:   # growth round 2026-12-17: the last card asks for the viewer's score (a comment), then loops to the quiz
+        q = GUESS_END_QUESTION
+        closing.update({"sub": q, "subSize": fit(q, L["card"]["w"] - 200, 72, 40)})
+    cards.append(closing)
     first = scene_of[data["languages"][0]["code"]]
     lead = 14 if guess else 6   # guess3 speaks the native word on the bar's first beat: its scene is complete by then
     scenes = [{"f": 0, "scene": first if guess else "base"}] + \

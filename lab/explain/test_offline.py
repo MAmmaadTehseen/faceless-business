@@ -254,3 +254,13 @@ assert any("#space" in e for e in DY.packaging_errors("escapevelocity", {
 assert any("OPEN with the hook question" in e for e in DY.packaging_errors("escapevelocity", {
     "title": "Why did NASA lower a Mars rover on ropes? 🪂 #space", "beats": _b("NASA lowered a rover on ropes. Why?")}))
 print("question packaging ok")
+
+# growth round 2026-12-17: the slim closing banner shows the spoken comment question; the follow line when none fits
+sys.path.insert(0, str(HERE.parent / "kit"))
+import endcard  # noqa: E402
+_ec = endcard.layout("worldinnumbers", "Did you guess that?", 600, 615, compact=True)
+assert _ec["texts"][0]["t"] == "Did you guess that?", _ec["texts"]
+assert endcard.layout("worldinnumbers", "", 600, 615, compact=True)["texts"][0]["t"].startswith("FOLLOW")
+assert DY.spoken_question({"beats": [{"say": "Big. Did you guess that?"}], "end_question": "x?"}) == "Did you guess that?"
+assert DY.spoken_question({"beats": [{"say": "Big."}], "end_question": "Which one?"}) == "Which one?"
+print("ending question ok")

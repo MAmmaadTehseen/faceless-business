@@ -91,10 +91,15 @@ def compact_layout(key: str, question: str, start: int, end: int, box: dict | No
     if hs is None:
         raise ValueError("end card headline does not fit")
     banner = B["h"] < 200
+    q = (question or "").strip()
+    # growth round 2026-12-17: a slim banner shows the comment question (the line the viewer answers) instead of the
+    # follow line, when it fits on one line; otherwise the follow line as before
+    qs1 = _fit(q, B["w"] - 80, range(48, 29, -2)) if banner and question_ok(q) else None
+    if qs1:
+        head, hs = q, qs1
     texts.append({"id": "ec_head", "t": head, "x": round(cx, 1),
                   "y": round(B["y"] + B["h"] / 2 + hs * 0.36 if banner else B["y"] + 30 + hs, 1), "size": hs,
                   "fill": "text", "anchor": "middle", "from": start})
-    q = (question or "").strip()
     if question_ok(q) and not banner:
         r = _wrap2(f"“{q}”", B["w"] - 100, range(46, 29, -2))
         if r is None:

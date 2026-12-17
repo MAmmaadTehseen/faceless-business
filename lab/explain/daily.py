@@ -77,6 +77,15 @@ def _qwords(s: str) -> set[str]:
     return {w for w in re.findall(r"[a-z0-9']+", (s or "").lower()) if w not in _QSTOP and len(w) > 1}
 
 
+def spoken_question(beats: dict) -> str:
+    """The comment question the last beat ends on (growth round 2026-12-17), shown on the closing banner; else the
+    model's end_question."""
+    say = ((beats.get("beats") or [{}])[-1].get("say") or "").strip()
+    last = [x for x in re.split(r"(?<=[.?!])\s+", say) if x]
+    q = last[-1] if last and last[-1].endswith("?") else (beats.get("end_question") or "")
+    return humanize.fix(q)
+
+
 def packaging_errors(key: str, o: dict) -> list[str]:
     """Title = the question beat 1 speaks + one emoji + the channel tag; beat 1 opens with that question."""
     errs = []
@@ -382,21 +391,20 @@ def write_beats(cli, key, cfg, text, topic, facts, q, strict) -> dict:
          "visual that shows exactly what is said; every label reads as a complete phrase (e.g. '600 times heavier than a human "
          "heart', never a clipped fragment). Count-up numbers: put the number in a bignum beat that lasts at least 2 sentences "
          "only if the number is the point. Total 55-70 words (count them; 20-25 seconds); the first 2 seconds carry the whole hook. Beat 1 is the hook: its first "
-         "is ONE sentence only: the curiosity question (at most 12 words) that names the real subject; visual type hook. "
+         "is ONE sentence only: the curiosity question (at most 9 words, said in under 3 s) that names the real subject; visual type hook. "
          "Keep the payoff for the second half. Vary the visuals (no type more than twice, except people on manners topics). "
-         "The last beat: visual takeaway (one line that sums it up) and its say ENDS ON THE PAYOFF, the most surprising number or twist, with no 'Follow for' line (the Short must loop straight back into its question). Beat 2 is the hardest-working line: it must NOT answer. It raises the stakes: the wrong answer most people guess, a 'but', or a twist that makes the answer feel urgent (vary it from Short to Short: a wrong guess like 'Most people guess half. It is not even close.', a 'but' like 'But that is not the strange part.', or a twist; never the same opening words every day). No dates, sources, estimates or caveats in beats 1-2; put a needed year later in the Short. Every beat must make the viewer want the next one. "
+         "The last beat: visual takeaway (one line that sums it up) and its say lands THE PAYOFF, the most surprising number or twist, then ENDS on ONE short question to the viewer (<= 9 words, e.g. 'Did you guess that high?' or 'Which one would you pick?') that they answer in the comments; no 'Follow for' line (the Short loops straight back into its hook question). Beat 2 is the hardest-working line: it must NOT answer. It raises the stakes: the wrong answer most people guess, a 'but', or a twist that makes the answer feel urgent (vary it from Short to Short: a wrong guess like 'Most people guess half. It is not even close.', a 'but' like 'But that is not the strange part.', or a twist; never the same opening words every day). No dates, sources, estimates or caveats in beats 1-2; put a needed year later in the Short. Every beat must make the viewer want the next one. "
          "Write like a top science communicator: every sentence adds a fact, a comparison a viewer can picture, or the "
          "payoff. No filler ('here is the number', 'let's see', 'we will use', 'in this video'). Two quantities = one "
          "compare or scale beat, not two bignum beats. Use the exact metric names from the facts (if a fact says 'total area', "
          "never write 'land area'); compare like with like (same year, same metric). Units written the same way everywhere (km/h, never kph). An icon may appear "
          "in at most 2 beats; prefer bignum/compare/scale/map/timeline for the middle. Build curiosity: the hook asks, the middle adds tension, the "
          "answer lands in the second half with the most surprising comparison. "
-         "Hook: beat 1 OPENS with one curiosity question (<= 12 words) built from ONE of these formulas, and hook_formula is "
+         "Hook: beat 1 OPENS with one curiosity question (<= 9 words) built from ONE of these formulas, and hook_formula is "
          "its name. The question names the real subject, a viewer can picture it with the sound off, and the facts answer it "
          "in the second half (never invent a person, cost or result): "
          + "; ".join(f"{n}: {t} (e.g. '{e}')" for n, t, e in QUESTION_HOOKS) + ". "
-         "end_question: one short question (<= 8 words, ending with '?') that invites a comment about THIS Short, shown "
-         "on the end card (e.g. 'Which number surprised you most?'). "
+         "end_question: the same question the last beat ends on, word for word (<= 8 words if possible). "
          "hook_title: the question on screen, <= 34 characters, names the subject. title: EXACTLY the question beat 1 "
          f"speaks (10-70 characters, ending with '?'), then one space, ONE emoji that shows the subject, one space, "
          f"{TITLE_TAG.get(key, '#shorts')} (e.g. 'How many Earths fit inside Jupiter? 🪐 #worldfacts'); no other emoji, "
@@ -661,7 +669,7 @@ def run(a) -> dict:
     d = {"id": did, "channel": key, "channel_name": cfg["name"], "topic": topic["topic"], "format": topic["format"],
          "title": beats["title"][:90], "description": desc, "hashtags": beats["hashtags"][:7], "sources": sources,
          "hook_title": beats["hook_title"], "beats": beats["beats"], "icons": icons, "facts": facts, "quran": q,
-         "accent2": beats.get("accent2") or "#F5F7FA", "end_question": humanize.fix(beats.get("end_question") or "")}
+         "accent2": beats.get("accent2") or "#F5F7FA", "end_question": spoken_question(beats)}
     humanize.clean_data(d)
     d["description"] = humanize.fix(d["description"])
     errs = EB.layout_errors(d, cfg)
@@ -756,7 +764,7 @@ def repair(cli, key, cfg, text, d, facts, q, res) -> dict:
          "rewrite or re-order beats, swap a visual for a better PART, shorten text. Keep what works. Use ONLY the checked facts "
          f"and their exact metrics.\nChecked facts:\n{fl}\n\nProblems:\n- " + "\n- ".join(probs) +
          f"\n\n{PART_DOC}\nOnly these icons exist (no new ones): {sorted(d['icons'])}.\nSame rules as before: 4-6 beats, beat 1 "
-         f"opens with the curiosity question (<= 12 words) with visual hook, title = that question + one emoji + "
+         f"opens with the curiosity question (<= 9 words) with visual hook, title = that question + one emoji + "
          f"{TITLE_TAG.get(key, '#shorts')}, beat 2 raises the stakes without answering (no date/source/estimate), last beat takeaway ends on the payoff with no 'Follow for' line, 55-70 words.\n"
          "Current data:\n" + json.dumps(cur, ensure_ascii=False))
     return cli.json_step("repair", p, BEATS_SCHEMA, max_tokens=7000, check=beats_check(key, cfg, facts, q, set(d["icons"])))

@@ -87,7 +87,7 @@ assert daily.choose_variant("", setting="nonsense") == "classic"
 assert daily.choose_variant("guess3", setting="classic") == "guess3"
 assert daily.choose_variant("", setting="ab", day=10) == "classic" and daily.choose_variant("", setting="ab", day=11) == "guess3"
 import time as _t  # noqa: E402
-assert daily.choose_variant("") == ("guess3" if int(_t.time() // 86400) % 2 else "classic")   # no flag/env/Supabase: the A/B
+assert daily.choose_variant("") == "guess3"   # no flag/env/Supabase: guess3 is the default (growth round 2026-12-17)
 os.environ["CHANT_VARIANT"] = "guess3"
 assert daily.choose_variant("") == "guess3"
 os.environ.pop("CHANT_VARIANT")

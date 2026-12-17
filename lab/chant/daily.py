@@ -247,17 +247,17 @@ def checked_words(cli, word, result):
 
 
 def choose_variant(flag: str = "", setting=None, day: int | None = None) -> str:
-    """--variant, else env CHANT_VARIANT, else setting chant_variant, else 'ab' (owner go-live 2026-12-15: the A/B runs by
-    default; set chant_variant to 'classic' or 'guess3' to stop it). 'ab' alternates by UTC day (even day classic, odd day
-    guess3), so both arms run on comparable days."""
+    """--variant, else env CHANT_VARIANT, else setting chant_variant, else 'guess3' (growth round 2026-12-17: guess3
+    passed YouTube's first test 4 of 6 and made the best Short so far; set chant_variant to 'classic' or 'ab' to change
+    it). 'ab' alternates by UTC day (even day classic, odd day guess3)."""
     import os
     v = (flag or os.environ.get("CHANT_VARIANT", "") or "").strip().lower()
     if not v:
         if setting is None:
             sys.path.insert(0, str(HERE.parent / "kit"))
             import suggest
-            setting = suggest.setting("chant_variant", "ab")
-        v = str(setting or "ab").strip().lower()
+            setting = suggest.setting("chant_variant", "guess3")
+        v = str(setting or "guess3").strip().lower()
     if v == "ab":
         day = day if day is not None else int(time.time() // 86400)
         v = "guess3" if day % 2 else "classic"
@@ -374,7 +374,7 @@ def run(args) -> dict:
             "native word with 'Guess the language?'; on each language card the name pill shows '?' (and the language "
             "codes at the bottom show '?') on purpose until the language name is said, then the name appears; two "
             "cartoon characters trade the words; a card shows native script, a pronunciation guide and the language name; "
-            "it ends on the English word, then loops.")
+            "it ends on the English word with 'How many did you get?' under it (a question for the comments), then loops.")
     judge = cli.json_step("judge", (
         "You judge a 9:16 YouTube Short from its 1-frame-per-second contact sheet (first image) and its frame 0 "
         f"(second image). {what} Word: '{data['word']}'. "

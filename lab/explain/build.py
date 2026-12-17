@@ -156,6 +156,12 @@ def data_errors(d: dict, strict: bool = False) -> list[str]:
             e.append(f"beat 1 must be exactly one sentence of at most 12 words (it is said in under 4 s): {beats[0].get('say')!r}")
         # Retention curves (Dec 2026): a third of viewers left at 20-30% of the Short, right where beat 2 gave the
         # answer or a dry date/source, and the 'Follow for ...' outro stopped the loop. Hold the payoff, end on it.
+        # Growth round 2026-12-17: winners get ~1 comment and 0.13 shares per 1,000 views; nothing tells YouTube to widen.
+        # The last beat lands the payoff, then asks the viewer ONE short question they answer in the comments.
+        last = [x for x in re.split(r"(?<=[.?!])\s+", beats[-1].get("say", "").strip()) if x]
+        if len(beats) > 1 and not (last and last[-1].endswith("?") and len(last[-1].split()) <= 9):
+            e.append("the last beat must say the payoff, then end on ONE short question to the viewer (<= 9 words, ending "
+                     f"with '?', e.g. 'Did you guess that high?'): {beats[-1].get('say')!r}")
         if any(re.search(r"\bFollow (for|us)\b", b.get("say", ""), re.I) for b in beats):
             e.append("no 'Follow for ...' line: end on the payoff itself so the Short loops straight back into its question")
         said = [" ".join(re.findall(r"[a-z0-9]+", x.lower())[:5]) for b in beats
@@ -915,9 +921,11 @@ def main():
         st = kit.build_audio(sp, out)
         # free pre-render fix: a slow voice/script is re-voiced faster once (Kokoro is local), so the speech-rate,
         # length and hook-time checks pass without a paid repair; never above 1.35x
-        if st["hook_end_s"] > 3.9:   # only the hook is too slow: speed up that sentence alone (max 1.4x)
+        # growth round 2026-12-17: stayed (not swiped at once) >= 0.40 passed YouTube's first test 74% of the time,
+        # < 0.40 13%: the spoken hook is done by ~2.7 s (was 3.9), the hook sentence alone is sped up (max 1.3x)
+        if st["hook_end_s"] > 2.9:
             h0 = sp.paragraphs()[0]
-            h0["speed"] = round(min(1.4, h0["speed"] * st["hook_end_s"] / 3.6), 3)
+            h0["speed"] = round(min(1.3, h0["speed"] * st["hook_end_s"] / 2.7), 3)
             st = kit.build_audio(sp, out)
         for _ in range(2):
             paras = sp.paragraphs()

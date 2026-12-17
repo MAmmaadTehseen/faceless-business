@@ -128,7 +128,7 @@ const PartView: React.FC<{ part: Part; p: ExplainProps; f: number }> = ({ part, 
         <g>
           {part.namecard ? <Plate b={part.box} rim={p.accent} o={0.75} t={th(p)} /> : <Icon p={p} name={part.icon} b={part.box} f={f} />}
           {part.badge ? (() => {
-            const bd = part.badge, a = easeOutBack(prog(f, Math.max(part.from, 4), 10)), t = p.texts.find((x) => x.id.endsWith("badge") && x.from === part.from);
+            const bd = part.badge, a = part.from === 0 ? 1 : easeOutBack(prog(f, part.from, 10)), t = p.texts.find((x) => x.id.endsWith("badge") && x.from === part.from);
             const bcx = bd.x + bd.w / 2, bcy = bd.y + bd.h / 2;
             return (
               <g transform={`translate(${bcx} ${bcy}) rotate(${-6 + 1.5 * Math.sin(f / 9)}) scale(${0.6 + 0.4 * a}) translate(${-bcx} ${-bcy})`} opacity={clamp01(0.6 + a)}>
@@ -476,10 +476,13 @@ export const Explain: React.FC<ExplainProps> = (p) => {
           const pu = prog(f, part.from, Math.max(1, part.to - part.from));
           // a held picture (variant: second half of a split beat) slowly pulls back instead, so it never looks frozen
           const push = ["hook", "icon", "map", "people"].includes(part.type) ? (part.variant ? 1.04 - 0.04 * pu : 1 + 0.04 * pu) : 1;
+          // growth round 2026-12-17: frame 0 is already complete and already moving: the hook picture settles from
+          // 1.04x over the first 0.6 s (inside the 4 % the labels keep clear) (a camera punch-in, nothing appears or fades in)
+          const punch = part.from === 0 && part.type === "hook" ? 0.04 * (1 - easeOutCubic(prog(f, 0, 18))) : 0;
           const ox = p.stage.x + p.stage.w / 2 - 52, oy = p.stage.y + 330;
           return (
             <g key={`${part.from}-${i}`} opacity={part.from > 0 ? 0.6 + 0.4 * a : 1}
-              transform={`translate(0 ${dy}) translate(${ox} ${oy}) scale(${push}) translate(${-ox} ${-oy})`}>
+              transform={`translate(0 ${dy}) translate(${ox} ${oy}) scale(${push + punch}) translate(${-ox} ${-oy})`}>
               <PartView part={part} p={p} f={f} />
             </g>
           );
