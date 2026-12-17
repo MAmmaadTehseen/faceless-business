@@ -153,6 +153,17 @@ def test_script_rules():
     assert any("names the vase" in x for x in clarity.script_errors(ep, S))
 
 
+def test_the_opening_moves_and_talks_at_once():
+    """owner 2026-12-17: something surprising in the first 1.5 s; no calm establishing shot, no early card"""
+    S = engine.load_series("pets")
+    ep = fixture("pets_fetchtrick")
+    assert not [x for x in clarity.script_errors(ep, S) if "open" in x or "first" in x]
+    ep["beats"][0]["actions"].insert(0, {"verb": "react", "actor": "pepper", "expr": "neutral"})
+    writer.actions(ep)[1]["freeze"] = "BISCUIT|Guards sausages."
+    e = clarity.script_errors(ep, S)
+    assert any("opens on a react" in x for x in e) and any("stalls the opening" in x for x in e), e
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_") and callable(fn):
