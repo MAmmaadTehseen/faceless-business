@@ -116,7 +116,10 @@ def quran(ref: str, timeout: float = 20) -> dict | None:
         ar, en = js["data"][0], js["data"][1]
         # U+06DE (hizb sign) and U+06E9 (sajda sign) are mushaf margin marks, not verse words
         arabic = re.sub(r"\s+", " ", re.sub("[\u06de\u06e9]", "", ar["text"])).strip()
-        return {"arabic": arabic, "english": re.sub(r"\s+", " ", en["text"]).strip(),
+        english = re.sub(r"\s+", " ", en["text"]).strip()
+        if english.count('"') % 2:   # a speech that opens or closes in another verse (31:19 ends '...donkeys."')
+            english = english.strip('"').strip() if english[0] == '"' or english[-1] == '"' else english
+        return {"arabic": arabic, "english": english,
                 "reference": f"Quran {s}:{a}", "translation": "Sahih International",
                 "surah": ar["surah"]["englishName"], "url": f"https://quran.com/{s}/{a}"}
     except Exception:   # noqa: BLE001

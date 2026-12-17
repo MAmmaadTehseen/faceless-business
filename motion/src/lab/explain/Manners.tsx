@@ -245,7 +245,7 @@ export const Manners: React.FC<MannersProps> = (pr) => {
         armF: wave ? [2.55, 2.55 + 0.45 * Math.sin(t * 9)] : shake ? [1.15, 1.55 + 0.12 * Math.sin(t * 10)] : turnAway ? [1.0, 2.6] : undefined,
         armB: turnAway ? [1.0, 2.6] : undefined, lean: turnAway ? -0.06 : 0 }, ground, h, t);
       out.push(oth.g, act.g, tag(ox, othName, othCol), tag(ax, actName, actCol));
-      if (bad) out.push(<Bubble key="b1" x={ox - 20} y={oth.head[1] - 120} text="Salam!" col={accent} a={othGreets ? 1 : 0} t={t} />);
+      if (bad) out.push(<Bubble key="b1" x={ox - 20} y={oth.head[1] - 120} text="Salam!" col={accent} a={othGreets ? 1 - seg01(u, 0.53, 0.6) : 0} t={t} />);
       if (bad && u > 0.55) out.push(<Bubble key="b2" x={ox + 10} y={oth.head[1] - 120 + (u > 0.6 ? 0 : 0)} text="…?" col={rgba(A_COL, 0.6)} a={seg01(u, 0.6, 0.7)} t={t} />);
       if (good) out.push(<Bubble key="g1" x={ax + 30} y={act.head[1] - 120} text={kind === "smile" ? "Salam!" : "As-salamu alaykum!"} col={accent} a={wave ? seg01(u, 0.35, 0.45) * (1 - seg01(u, 0.7, 0.8)) : 0} t={t} />);
       if (good && u > 0.6) out.push(<Hearts key="h" x={(ax + ox) / 2} y={act.head[1] - 30} lf={lf} col={accent} />);
