@@ -93,8 +93,11 @@ facts = [{"claim": "The 1823 poem gave Santa his red suit.", "source_name": "Wik
          {"claim": "In 1087, part of his relics were carried about 1,000 km from Myra to Bari.", "source_name": "Wikipedia",
           "source_url": "u3", "_page": FG.clean_page(NICK), "from_place": "Myra", "to_place": "Bari"}]
 k, dr = DY.ground_facts(GroundCli(), {"topic": "Santa"}, facts, res, geo=geo)
-assert [f["source_url"] for f in k] == ["u2"], (k, dr)
-assert {d["fact"][:10] for d in dr} == {"The 1823 p", "In 1087, p"}, dr
+# the claim that goes beyond its sentence never survives: the source's own sentence replaces it (12-17 softening)
+assert sorted(f["source_url"] for f in k) == ["u1", "u2"], (k, dr)
+u1 = next(f for f in k if f["source_url"] == "u1")
+assert u1["claim"] == u1["quote"] and "red suit" not in u1["claim"], u1
+assert {d["fact"][:10] for d in dr} == {"In 1087, p"}, dr
 # a 'copied' sentence with a word or bracket left out snaps to the page's own sentence; an invented one does not
 TREE = ("The custom of the Christmas tree developed in early modern Germany (where it is today called Weihnachtsbaum or "
         "Christbaum) with predecessors that can be traced to the 16th and possibly the 15th century, in which devout "
@@ -509,4 +512,29 @@ finally:
 assert all("wikipedia" in f["source_url"] for f in got) and len(got) == 3, got
 assert r["unnamed_sources"] and "timeanddate" in r["unnamed_sources"][0]["why"]
 print("unnamed sources dropped ok")
+
+# a/wiab quarantine: the core fact said more than its sentence; the claim becomes the sentence and only it is re-checked
+QF = [{"claim": "The word quarantine comes from quaranta giorni, Italian for forty days.", "source_name": "Wikipedia",
+       "quote": "The word quarantine comes from quarantena, meaning 'forty days', used in the 14th-15th-century Venetian language."},
+      {"claim": "Ships waited 40 days.", "source_name": "Wikipedia", "quote": ""}]
+
+
+class SoftCli:
+    def __init__(self):
+        self.calls = []
+
+    def json_step(self, step, prompt, schema, **kw):
+        self.calls.append((step, prompt.count("(source: ")))
+        return {"items": [{"n": 1, "agree": True, "note": ""}]}
+
+
+so, rr = SoftCli(), {}
+nf, left = DY.soften_doubted(so, {"topic": "Where the word quarantine comes from"}, QF,
+                             [{"by": "verify", "fact": QF[0]["claim"], "note": "Venetian, not Italian"}], "rules", rr)
+assert nf[0]["claim"] == QF[0]["quote"] and nf[0]["softened_from"] == QF[0]["claim"] and left == [], (nf, left)
+assert so.calls == [("verify2", 1), ("verify", 1)], so.calls   # only the changed fact is checked again
+nf2, left2 = DY.soften_doubted(so, {"topic": "t"}, QF, [{"by": "verify2", "fact": QF[1]["claim"], "note": "x"}], "r", {})
+assert nf2 == QF and left2[0]["fact"] == QF[1]["claim"]   # no quote: the doubt stays for drop_doubted
+assert DY.as_claim("Frequency is around a nominal 2.45 GHz.[3]") == "Frequency is around a nominal 2.45 GHz."
+print("softened doubts ok")
 print("zero-reject tests ok")

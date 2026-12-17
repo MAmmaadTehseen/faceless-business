@@ -484,6 +484,9 @@ def ground_facts(cli, topic, facts: list[dict], result: dict, geo=None) -> tuple
             claim = (g.get("claim") or f["claim"]).strip()
             gq = FG.snap_quote(g.get("quote", ""), f["_page"]) or g.get("quote", "")
             why = ["the model found no supporting sentence"] if g.get("drop") else FG.gate(claim, gq, f["_page"])
+            if why and not g.get("drop") and as_claim(gq) and not FG.gate(as_claim(gq), gq, f["_page"]):
+                claim, why = as_claim(gq), []   # the source's own sentence as the claim (a qualifier such as 'around a
+                # nominal 2.45 GHz' the rewrite dropped stays; a/hiwd microwave lost its only frequency fact to that)
             if why:
                 dropped.append({"fact": f["claim"], "why": "; ".join(why)[:300]})
             else:
@@ -538,6 +541,8 @@ def facts_for(cli, key, text, topic, strict, result) -> tuple[list[dict], dict |
                 continue
             raise StepFailed(f"fact gate: {'; '.join(short)}; dropped {[(d['fact'][:60], d['why'][:90]) for d in dropped[:3]]}")
         doubts = check_facts(cli, topic, facts, rules, result)
+        if doubts:
+            facts, doubts = soften_doubted(cli, topic, facts, doubts, rules, result)
         rest = drop_doubted(key, topic, facts, doubts) if doubts else None
         if rest is not None:
             # the checkers agreed on every other fact (a doubt from the free checker: the paid one still reads the rest)
@@ -560,6 +565,35 @@ def facts_for(cli, key, text, topic, strict, result) -> tuple[list[dict], dict |
             got = get_facts(cli, key, text, topic, strict, doubts + [{"fact": d["fact"], "note": d["why"]} for d in dropped],
                             [f["claim"] for f in facts])
     raise StepFailed(f"fact doubts remain: {doubts[:3]}")
+
+
+def as_claim(quote: str, limit: int = 220) -> str:
+    """A verbatim source sentence used as the claim itself (short enough to narrate from), else ''."""
+    q = re.sub(r"\s*\[\d+\]", "", (quote or "").strip())
+    return q if 20 <= len(q) <= limit else ""
+
+
+def soften_doubted(cli, topic, facts, doubts, rules, result) -> tuple[list[dict], list[dict]]:
+    """A doubted fact says more than its source sentence (wiab quarantine: 'Italian quaranta giorni' where the page says
+    Venetian quarantena): its claim becomes the quoted sentence itself, and ONLY those changed facts are checked again.
+    Returns (facts, doubts left); a fact without a usable quote keeps its doubt (then drop_doubted decides)."""
+    bad = {d["fact"] for d in doubts}
+    new, changed, keep = [], [], []
+    for f in facts:
+        q = as_claim(f.get("quote", ""))
+        if f["claim"] in bad and q and q != f["claim"] and (not f.get("_page") or not FG.gate(q, f["quote"], f["_page"])):
+            g = {**f, "claim": q, "softened_from": f["claim"]}
+            new.append(g)
+            changed.append(g)
+        else:
+            new.append(f)
+    keep = [d for d in doubts if d["fact"] not in {c["softened_from"] for c in changed}]
+    if not changed:
+        return facts, doubts
+    again = check_facts(cli, topic, changed, rules, result)
+    result.setdefault("softened", []).append({"topic": topic["topic"], "facts": [{"from": c["softened_from"], "to": c["claim"]}
+                                                                                for c in changed], "after": again})
+    return new, keep + again
 
 
 def core_facts(topic: dict, facts: list[dict]) -> list[dict]:
