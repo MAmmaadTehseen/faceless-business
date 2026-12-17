@@ -1,0 +1,271 @@
+"""Zero-reject regression tests (2026-12-17): every failure a human or the judge caught after a render, replayed through
+the deterministic checks that now run before the render. No network, no model calls, no render."""
+import json
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import importlib.util  # noqa: E402
+
+import factgate as FG  # noqa: E402
+
+spec = importlib.util.spec_from_file_location("explain_build", HERE / "build.py")
+EB = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(EB)
+dspec = importlib.util.spec_from_file_location("explain_daily", HERE / "daily.py")
+DY = importlib.util.module_from_spec(dspec)
+dspec.loader.exec_module(DY)
+
+# ------------------------------------------------------------------ fixture source texts (short copies of the real pages)
+NICK = ("Saint Nicholas of Myra (traditionally 15 March 270 - 6 December 343) was an early Christian bishop of Greek descent "
+        "from the maritime city of Patara in Anatolia during the time of the Roman Empire.[1] He died in Myra, in Lycia, "
+        "in 343. In 1087, part of the relics were furtively translated to Bari, in Apulia, Italy; for this reason, he is "
+        "also known as Nicholas of Bari.[5] His remains are kept in the Basilica di San Nicola.")
+POEM = ("\"A Visit from St. Nicholas\", more commonly known as \"The Night Before Christmas\", is a poem first published "
+        "anonymously under the title \"Account of a Visit from St. Nicholas\" in 1823 and later attributed to Clement Clarke "
+        "Moore. The poem is largely responsible for some of the conceptions of Santa Claus, including his physical appearance, "
+        "the night of his visit, his mode of transportation, the number and names of his reindeer. In the poem St. Nicholas "
+        "is described as a jolly old elf with a round belly, dressed all in fur, from his head to his foot.")
+NAST = ("Thomas Nast (1840 - 1902) was a German-born American caricaturist. Nast drew Santa Claus for Harper's Weekly from "
+        "1863 until 1886. His first Santa appeared in the January 3, 1863 issue.")
+STAR = ("Starlink is a satellite internet constellation operated by Starlink Services, LLC. As of 2024 it consists of over "
+        "6,000 mass-produced small satellites in low Earth orbit. In January 2024, SpaceX demonstrated the first text "
+        "messages sent between ordinary mobile phones through its Direct to Cell satellites using T-Mobile's network.")
+AST = ("In April 2023, AST SpaceMobile made the first space-based voice call using an unmodified smartphone, through its "
+       "BlueWalker 3 test satellite. BlueWalker 3 has a phased array antenna of about 693 square feet (64 m2).")
+SUN = "The Sun's diameter is about 1.39 million kilometres (864,000 miles), or 109 times that of Earth."
+CHROM = ("Chromatophores are cells that produce colour. In cephalopods such as octopus, each chromatophore is an elastic "
+         "sac of pigment, and these sacs can be expanded or contracted within about a second.")
+
+
+def kept(claim, page):
+    page = FG.clean_page(page)
+    q = FG.find_quote(claim, page, 2026)
+    return bool(q) and not FG.gate(claim, q, page, 2026)
+
+
+# 1. human-caught fact errors: each wrong claim finds no quote that carries it; the right version passes
+assert not kept("The 1823 poem 'A Visit from St. Nicholas' gave Santa his red suit.", POEM)          # the poem has no red suit
+assert kept("The poem 'A Visit from St. Nicholas' was first published anonymously in 1823.", POEM)
+assert not kept("From 1863, cartoonist Thomas Nast drew Santa for Harper's Weekly, shaping the modern image over about "
+                "30 years.", NAST)                                                                       # 1863-1886 is 23
+assert kept("Thomas Nast drew Santa Claus for Harper's Weekly from 1863 until 1886, for 23 years.", NAST)
+assert not kept("The first satellite phone call from a standard cell phone via a Starlink satellite was made in January "
+                "2024 using T-Mobile's network.", STAR)                                                  # that was AST, 2023
+assert kept("In April 2023, AST SpaceMobile made the first space-based voice call using an unmodified smartphone.", AST)
+assert kept("In January 2024, SpaceX sent the first text messages between ordinary phones through Starlink Direct to Cell "
+            "satellites.", STAR)
+assert not kept("Starlink has 6,000 satellites in low Earth orbit.", STAR)                              # the page says 'over'
+assert kept("Starlink has over 6,000 satellites in low Earth orbit.", STAR)
+assert kept("The Sun is about 1.4 million km wide.", SUN)
+assert not kept("Each chromatophore is a small sac, typically less than 1 millimeter wide.", CHROM)
+assert kept("In 1087, part of his relics were moved to Bari, Italy.", NICK)
+print("quote gate ok")
+
+# Myra -> Bari: the distance is computed from coordinates (great circle ~1,250 km), never trusted from the model
+GEO = {"myra": (36.2597, 29.985), "bari": (41.1171, 16.8719)}
+geo = lambda n: GEO.get(n.split(",")[0].strip().lower())  # noqa: E731
+why, info = FG.distance_problems("In 1087, sailors carried his remains about 1,000 kilometers from Myra to Bari.", {}, geo)
+assert why and 1150 < info["great_circle_km"] < 1350, (why, info)
+why, info = FG.distance_problems("The relics travelled about 1,300 km from Myra to Bari.", {}, geo)
+assert not why, why
+why, _ = FG.distance_problems("They sailed 1,000 km.", {"from_place": "Myra", "to_place": "Bari"}, geo)
+assert why
+assert FG.multiplier_problems("Its sales more than doubled.", [100, 300])            # 3x is 'tripled', not 'doubled'
+assert not FG.multiplier_problems("Its sales tripled.", [100, 300])
+print("distance + multiplier ok")
+
+# the fact gate as the engine runs it: a fake 'ground' model that quotes a sentence the claim goes beyond is still dropped
+class GroundCli:
+    def json_step(self, step, prompt, schema, **k):
+        assert step == "ground"
+        return {"items": [{"n": 1, "drop": False, "quote": "In the poem St. Nicholas is described as a jolly old elf with a "
+                           "round belly, dressed all in fur, from his head to his foot.",
+                           "claim": "The 1823 poem dressed Santa in a red suit.", "subject": "Santa"}]}
+
+
+res = {}
+facts = [{"claim": "The 1823 poem gave Santa his red suit.", "source_name": "Wikipedia", "source_url": "u1",
+          "_page": FG.clean_page(POEM)},
+         {"claim": "Thomas Nast drew Santa Claus for Harper's Weekly from 1863 until 1886.", "source_name": "Wikipedia",
+          "source_url": "u2", "_page": FG.clean_page(NAST)},
+         {"claim": "In 1087, part of his relics were carried about 1,000 km from Myra to Bari.", "source_name": "Wikipedia",
+          "source_url": "u3", "_page": FG.clean_page(NICK), "from_place": "Myra", "to_place": "Bari"}]
+k, dr = DY.ground_facts(GroundCli(), {"topic": "Santa"}, facts, res, geo=geo)
+assert [f["source_url"] for f in k] == ["u2"], (k, dr)
+assert {d["fact"][:10] for d in dr} == {"The 1823 p", "In 1087, p"}, dr
+print("ground_facts ok")
+
+# 2. numbers on screen: a small count is never a measure (octopus '5 mm rice grain', '0.3 s blink')
+of = [{"claim": "An octopus can change colour in under 1 second.", "subject": "octopus"},
+      {"claim": "An octopus has 3 hearts and 9 brains.", "subject": "octopus"}]
+o = {"beats": [{"say": "Octopus skin is fast.", "visual": {"type": "scale", "unit": "mm",
+                                                            "a": {"label": "Rice grain", "value": 5, "display": "5 mm"},
+                                                            "b": {"label": "Cell", "value": 1, "display": "1 mm"}}}],
+     "hook_title": "", "title": ""}
+assert any("number 5" in e for e in DY.number_errors(o, of, None)), DY.number_errors(o, of, None)
+o = {"beats": [{"say": "You blink in 0.3 s.", "visual": {"type": "icon"}}], "hook_title": "", "title": ""}
+assert any("0.3" in e for e in DY.number_errors(o, of, None))
+o = {"beats": [{"say": "It has 3 hearts, and two people saw it.", "visual": {"type": "icon"}}], "hook_title": "", "title": ""}
+assert DY.number_errors(o, of, None) == []
+o = {"beats": [{"say": "Sales more than doubled.", "visual": {"type": "icon"}}], "hook_title": "", "title": ""}
+assert DY.number_errors(o, [{"claim": "Sales rose from 100 to 300 units."}], None)
+# the octopus blink chart: a bound is not a bar, and each bar needs a fact about that object
+blink = {"beats": [{"say": "x", "visual": {"type": "compare", "unit": "seconds",
+                                          "a": {"label": "You blink", "value": 0.3, "display": "0.3 s"},
+                                          "b": {"label": "Octopus", "value": 1, "display": "<1 s"}}}]}
+errs = DY.compare_errors(blink, of)
+assert any("bound" in e for e in errs) and any("no checked fact" in e for e in errs), errs
+mixed = {"beats": [{"say": "x", "visual": {"type": "compare", "unit": "", "a": {"label": "Octopus", "value": 1, "display": "1 s"},
+                                          "b": {"label": "Octopus", "value": 4, "display": "4 days"}}}]}
+assert any("units" in e for e in DY.compare_errors(mixed, [{"claim": "Octopus 1 s and 4 days."}]))
+good = {"beats": [{"say": "x", "visual": {"type": "compare", "unit": "km2", "year": "2023",
+                                         "a": {"label": "Australia", "value": 7.7, "display": "7.7m km2"},
+                                         "b": {"label": "Greenland", "value": 2.2, "display": "2.2m km2"}}}]}
+gf = [{"claim": "Australia covers 7.7 million km2."}, {"claim": "Greenland covers 2.2 million km2."}]
+assert DY.compare_errors(good, gf) == [], DY.compare_errors(good, gf)
+print("number + chart checks ok")
+
+# 6. a number tag sits only on the icon of the fact's subject
+egg = {"icons": {"egg": {"what": "a whole hen's egg in its shell"}},
+       "beats": [{"say": "x", "visual": {"type": "icon", "icon": "egg", "label": "90% water"}}]}
+assert DY.tag_errors(egg, [{"claim": "Egg white is about 90% water.", "subject": "egg white"}])
+assert not DY.tag_errors(egg, [{"claim": "A hen's egg weighs about 50 g... and is 90% liquid.", "subject": "hen's egg"}])
+fish = {"icons": {"sailfish": {"what": "a sailfish leaping"}},
+        "beats": [{"say": "x", "visual": {"type": "hook", "icon": "sailfish", "badge": "44.72 km/h"}}]}
+assert DY.tag_errors(fish, [{"claim": "Usain Bolt reached 44.72 km/h in 2009.", "subject": "Usain Bolt"}])
+cas = {"icons": {"cassini": {"what": "the Cassini spacecraft"}},
+       "beats": [{"say": "x", "visual": {"type": "icon", "icon": "cassini", "label": "504 km wide"}}]}
+assert DY.tag_errors(cas, [{"claim": "Enceladus is about 504 km across.", "subject": "Enceladus"}])
+print("tag on the right object ok")
+
+# 3. name cards are whole words that fit, never a 24-character cut
+for label in ("Let go: raw egg creeps out of its shell", "Thousands to millions of years of slow change"):
+    t = EB.namecard_text([label])
+    assert t and label.startswith(t) and (len(t) == len(label) or label[len(t)] == " "), t
+    assert not EB.NC_TAIL.search(t), t
+    assert EB.fit(t.upper(), EB.NC_WIDTH, EB.NC_LINES, EB.NC_SIZES), t
+assert EB.namecard_text(["", "raw egg"]) == "raw egg"
+d = json.loads((HERE / "t1.json").read_text())
+ic = next(iter(d["icons"]))
+for b in d["beats"][1:-1]:
+    b["visual"] = {"type": "icon", "icon": ic, "label": "Thousands to millions of years of slow change"}
+EB.cap_icon_reuse(d)
+cards = [b["visual"]["namecard"] for b in d["beats"] if b["visual"].get("namecard")]
+assert cards and all(not c.endswith(("of", "O")) for c in cards), cards
+print("name cards ok")
+
+# 2b. Istanbul sits in Natural Earth's Bosphorus gap: inside Turkey with the coastal tolerance; Athens is not
+assert not EB.in_country(28.96, 41.01, "Turkey") and EB.place_in_country(28.96, 41.01, "Turkey")
+assert not EB.place_in_country(23.73, 37.98, "Turkey")
+print("coastal places ok")
+
+# 2c. normalisation: hook first, badge, compare.year from the fact, narration trimmed into range
+o = {"icons": {"moon": {"what": "the Moon"}},
+     "beats": [{"say": "Why is the Moon drifting away?", "visual": {"type": "icon", "icon": "moon"}},
+               {"say": "Most people think it is fixed. It is not.", "visual": {"type": "bignum", "value": "3.8 cm", "label": "a year"}},
+               {"say": "x", "visual": {"type": "compare", "unit": "cm", "a": {"label": "Moon drift", "value": 3.8, "display": "3.8 cm"},
+                                       "b": {"label": "Nails", "value": 3.5, "display": "3.5 cm"}}},
+               {"say": "It adds up.", "visual": {"type": "takeaway", "text": "x"}}]}
+DY.normalise_beats(o, "worldinnumbers", [{"claim": "In 2021 lasers showed the Moon recedes 3.8 cm a year."}])
+assert o["beats"][0]["visual"]["type"] == "hook" and o["beats"][0]["visual"]["badge"] == "3.8 cm"
+assert o["beats"][2]["visual"]["year"] == "2021"
+long = [{"say": "Hook question here?", "visual": {}}] + [
+    {"say": "This is actually a really very long sentence with words. Another plain sentence without any digits at all here.",
+     "visual": {}} for _ in range(4)] + [{"say": "The end is here, right?", "visual": {}}]
+assert DY._words(long) > 75
+DY.trim_words(long)
+assert 55 <= DY._words(long) <= 75, DY._words(long)
+print("normalise ok")
+
+# 4-5. pre-render timing rules on schedule() timings
+beats = [{"say": "a", "visual": {"type": "hook", "icon": "x"}}, {"say": "b", "visual": {"type": "icon", "icon": "x"}},
+         {"say": "c", "visual": {"type": "icon", "icon": "x", "variant": 1}}, {"say": "d", "visual": {"type": "bignum"}},
+         {"say": "e", "visual": {"type": "verdict", "stamp": "FACT"}}, {"say": "f", "visual": {"type": "takeaway"}}]
+errs = EB.hold_errors(beats, [2.4, 2.0, 2.5, 2.8, 2.0, 4.0])
+assert any("beat 2" in e and "4.5 s" in e for e in errs), errs              # icon + its held half = 4.5 s
+assert any("beats 4-5" in e for e in errs), errs                             # two text-only cards in a row
+assert not any("beat 6" in e for e in errs)
+assert EB.hold_errors(beats[:2] + beats[3:4] + beats[5:], [2.4, 2.9, 2.5, 4.5]) == []
+pe = EB.prerender_errors({"beats": beats[:2] + beats[5:]}, [1.5, 2.0, 4.0],
+                         [{"type": "hook", "icon": "x"}, {"type": "icon"}, {"type": "takeaway"}])
+assert any("1.50 s" in e for e in pe) and any("draws nothing" in e for e in pe), pe
+cuts = EB.even_cuts([0, 46, 140, 230], 330)   # the 1.53 s hook beat gets 1.6 s from the next beat's lead-in
+assert cuts[1] - cuts[0] >= 49 and cuts[2] - cuts[1] >= 49 and cuts[1] - 46 <= 12, cuts
+assert EB.even_cuts([0, 90, 180], 300) == [0, 90, 180]
+db = {"beats": [{"say": "Hook?", "visual": {"type": "hook"}}, {"say": "one two three", "visual": {"type": "icon"}},
+                {"say": "four five six seven eight", "visual": {"type": "map"}}, {"say": "x y z w v", "visual": {"type": "bignum"}},
+                {"say": "end?", "visual": {"type": "takeaway"}}]}
+assert EB.merge_short_beats(db, [2.0, 1.2, 3.0, 3.0, 3.0]) and len(db["beats"]) == 4
+assert db["beats"][1]["say"].startswith("one two three four")   # the hook keeps its own sentence
+print("pre-render timing ok")
+
+# estimated hold check during writing; title promise; howitworksdrawn draws the mechanism
+o = {"title": "How does a fridge stay cold? 🧊 #howitworks", "icons": {"fridge": {"what": "a fridge"}},
+     "beats": [{"say": "How does a fridge stay cold?", "visual": {"type": "hook", "icon": "fridge"}},
+               {"say": "A gas called refrigerant carries heat out of the box and dumps it into your kitchen air every day.",
+                "visual": {"type": "icon", "icon": "fridge"}},
+               {"say": "Cold.", "visual": {"type": "takeaway", "text": "x"}}]}
+ve = DY.visual_errors("howitworksdrawn", o, [])
+assert any("static icon" in e for e in ve) and any("cutaway" in e for e in ve), ve
+o["icons"]["fridge_cut"] = {"what": "cutaway diagram of a fridge: compressor, condenser coils, expansion valve, evaporator"}
+o["beats"][1] = {"say": "A compressor pumps refrigerant.", "visual": {"type": "icon", "icon": "fridge_cut"}}
+assert DY.visual_errors("howitworksdrawn", o, []) == [], DY.visual_errors("howitworksdrawn", o, [])
+o2 = {"title": "How many Earths fit inside Jupiter? 🪐 #worldfacts", "icons": {"saturn": {"what": "Saturn"}},
+      "beats": [{"say": "How many?", "visual": {"type": "hook", "icon": "saturn"}}]}
+assert any("title promises" in e for e in DY.visual_errors("worldinnumbers", o2, []))
+print("visual rules ok")
+
+
+# 2d. a repair that breaks the rules keeps the first version: no crash, no second render
+class StopRepair(Exception):
+    pass
+
+
+calls = {"build": 0}
+t1 = json.loads((HERE / "t1.json").read_text())
+facts_t1 = t1.get("facts") or [{"claim": "x", "source_name": "s", "source_url": "https://en.wikipedia.org/wiki/X"}]
+
+
+def fake_build(cli, out, d, facts, rules, res):
+    calls["build"] += 1
+    res.update({"checks_pass": True, "checks_failed": {}, "judge": {"score": 70, "blocking": [], "notes": "flat"},
+                "pass": False, "pass_score": 75})
+
+
+def bad_repair(*a, **k):
+    raise DY.StepFailed("repair: invalid after two repairs")
+
+
+import argparse  # noqa: E402
+import tempfile  # noqa: E402
+saved = {n: getattr(DY, n) for n in ("Client", "brief", "pick_topics", "facts_for", "write_beats", "checked_icon",
+                                     "build_and_judge", "repair", "HERE", "LAB")}
+with tempfile.TemporaryDirectory() as td:
+    tdp = Path(td)
+    (tdp / "channels" / t1["channel"]).mkdir(parents=True)
+    (tdp / "channels" / t1["channel"] / "beliefs.md").write_text("rules")
+    cfg_t1 = saved["brief"](t1["channel"])[0]
+    DY.HERE, DY.LAB = tdp, tdp
+    DY.Client = lambda out, max_usd=0: None
+    DY.brief = lambda key: (cfg_t1, "brief")
+    DY.pick_topics = lambda *a: [{"topic": "t", "format": "any"}]
+    DY.facts_for = lambda *a: (facts_t1, None)
+    beats = {k: t1[k] for k in ("hook_title", "title", "description", "hashtags", "beats")}
+    beats["icons"] = {n: {"what": n} for n in t1["icons"]}
+    DY.write_beats = lambda *a: json.loads(json.dumps(beats))
+    DY.checked_icon = lambda cli, name, *a, **k: t1["icons"][name]
+    DY.build_and_judge = fake_build
+    DY.repair = bad_repair
+    sys.modules["suggest"] = type(sys)("suggest")
+    sys.modules["suggest"].new_topics = lambda key: []
+    try:
+        r = DY.run(argparse.Namespace(channel=t1["channel"], id="zr-test", max_usd=0.1, topic=""))
+    finally:
+        for n, v in saved.items():
+            setattr(DY, n, v)
+    assert calls["build"] == 1 and r["pass"] is False and "repair_failed" in r, r
+    assert json.loads((tdp / "zr-test.json").read_text())["beats"]   # the first version stays on disk
+print("repair fallback ok")
+print("zero-reject tests ok")

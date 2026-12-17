@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import re
 import subprocess
 import sys
@@ -31,7 +32,12 @@ PASS_SCORE = pass_score()
 
 sys.path.insert(0, str(HERE))
 import importlib.util  # noqa: E402
+import factgate as FG  # noqa: E402  (lab/explain/factgate.py: quotes, numbers, superlatives, hedges, distances)
 import humanize  # noqa: E402  (lab/explain/humanize.py: caption/script hygiene)
+
+# Free grounding step (zero-reject sprint 2026-12-17): copies the supporting sentence for each fact out of the fetched page.
+# Routed here (not in lab/kit/llm_config.json) so it is free in every mode; an env override still wins.
+os.environ.setdefault("LAB_STEP_GROUND", "lunaroute:glm-5.3")
 
 _spec = importlib.util.spec_from_file_location("explain_build", HERE / "build.py")
 EB = importlib.util.module_from_spec(_spec)
@@ -125,8 +131,14 @@ Icons: every NAME used must appear in "icons" as {"NAME": {"what": "the object t
 
 FACTS_SCHEMA = {"type": "object", "required": ["facts"], "properties": {
     "facts": {"type": "array", "items": {"type": "object", "required": ["claim", "source_name", "source_url"], "properties": {
-        "claim": {"type": "string"}, "source_name": {"type": "string"}, "source_url": {"type": "string"}}}},
+        "claim": {"type": "string"}, "source_name": {"type": "string"}, "source_url": {"type": "string"},
+        "subject": {"type": "string"}, "quote": {"type": "string"}, "from_place": {"type": "string"},
+        "to_place": {"type": "string"}}}},
     "quran_ref": {"type": "string"}}}
+GROUND_SCHEMA = {"type": "object", "required": ["items"], "properties": {"items": {"type": "array", "items": {
+    "type": "object", "required": ["n", "drop"], "properties": {
+        "n": {"type": "integer"}, "drop": {"type": "boolean"}, "quote": {"type": "string"}, "claim": {"type": "string"},
+        "subject": {"type": "string"}}}}}}
 VSCHEMA = {"type": "object", "required": ["items"], "properties": {"items": {"type": "array", "items": {
     "type": "object", "required": ["n", "agree", "note"], "properties": {
         "n": {"type": "integer"}, "agree": {"type": "boolean"}, "note": {"type": "string"}}}}}}
@@ -151,8 +163,38 @@ def _digits(s: str) -> set[str]:
     return {x.replace(",", "") for x in re.findall(r"\d[\d,]*(?:\.\d+)?", s or "")}
 
 
+def wiki_text(url: str, timeout: float = 15) -> str | None:
+    """English Wikipedia article as clean plain text (no reference markers) through the MediaWiki extracts API."""
+    import urllib.parse
+    m = re.match(r"^https?://en\.(?:m\.)?wikipedia\.org/wiki/([^#?]+)", url or "")
+    if not m:
+        return None
+    title = urllib.parse.unquote(m.group(1)).replace("_", " ")
+    q = urllib.parse.urlencode({"action": "query", "prop": "extracts", "explaintext": 1, "redirects": 1, "format": "json",
+                                "titles": title})
+    try:
+        req = urllib.request.Request(f"https://en.wikipedia.org/w/api.php?{q}", headers={"User-Agent": UA})
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            js = json.loads(r.read())
+        pages = list((js.get("query") or {}).get("pages", {}).values())
+        txt = pages[0].get("extract") if pages and "missing" not in pages[0] else None
+        return FG.clean_page(txt) if txt and len(txt) > 200 else None
+    except Exception:
+        return None
+
+
+_PAGES: dict[str, str | None] = {}
+
+
 def fetch_text(url: str, timeout: float = 12) -> str | None:
-    """Page text of a source URL (or None when it does not load). Never follows non-http schemes."""
+    """Page text of a source URL (or None when it does not load), cached per run. Never follows non-http schemes."""
+    if url in _PAGES:
+        return _PAGES[url]
+    _PAGES[url] = wiki_text(url) or _fetch_html(url, timeout)
+    return _PAGES[url]
+
+
+def _fetch_html(url: str, timeout: float = 12) -> str | None:
     if not re.match(r"^https?://", url or ""):
         return None
     try:
@@ -164,8 +206,9 @@ def fetch_text(url: str, timeout: float = 12) -> str | None:
     except Exception:
         return None
     txt = re.sub(r"<script.*?</script>|<style.*?</style>", " ", raw, flags=re.S | re.I)
+    txt = re.sub(r"</(p|div|li|h[1-6]|tr|br)\s*>|<br\s*/?>", "\n", txt, flags=re.I)
     txt = re.sub(r"<[^>]+>", " ", txt)
-    return re.sub(r"\s+", " ", txt)
+    return FG.clean_page(txt)
 
 
 RELIABLE = re.compile(r"^https?://([a-z0-9-]+\.)*(wikipedia\.org|britannica\.com|nasa\.gov|noaa\.gov|nih\.gov|[a-z0-9-]+\.gov|"
@@ -275,8 +318,14 @@ def get_facts(cli, key, text, topic, strict, objections=None, prev=None) -> dict
     p = (f"{text}\n\nTopic: {topic['topic']} ({topic['format']}).\nGive 3-5 facts for a 35-second Short. Each fact: one short "
          "plain sentence with a concrete number, size or date; source_name = a reliable named source (encyclopaedia, "
          "museum, university, official statistics, UNESCO, NASA); source_url = the exact page on that source that states "
-         "it (prefer an English Wikipedia or Britannica article URL that really exists). Only settled facts that any "
-         "encyclopaedia agrees on; round numbers the way the source does." + extra + lessons_for(key))
+         "it (prefer an English Wikipedia article URL that really exists: its text is read by code). Only settled facts that any "
+         "encyclopaedia agrees on; round numbers the way the source does. Code then looks for the sentence on that page "
+         "that states each fact and DROPS any fact whose numbers or words are not on the page: so state numbers exactly as "
+         "the page does (keep its 'about', 'over', 'up to', ranges and units), never compute your own ratios, spans or "
+         "distances, and never write first/only/oldest/largest/record unless the page says it. quote = that sentence copied "
+         "from the page if you know it, else ''. subject = the thing the fact's number describes (1-4 words, e.g. 'egg "
+         "white', 'Enceladus', 'Usain Bolt'). For a distance between two places also give from_place and to_place "
+         "('Town, Country')." + extra + lessons_for(key))
     if objections:
         p += ("\n\nYour last facts were:\n" + json.dumps(prev, ensure_ascii=False) + "\nFact checkers objected:\n" +
               json.dumps(objections, ensure_ascii=False) + "\nRemove or correct every doubted fact; keep only what is certain.")
@@ -295,12 +344,7 @@ def check_facts(cli, topic, facts, rules, result) -> list[dict]:
     """Both checkers must agree with every fact. Returns the doubts (empty = all agreed)."""
     lines = []
     for i, f in enumerate(facts):
-        page = f.get("_page")
-        seen = ""
-        if page is not None:
-            nums = _digits(f["claim"])
-            flat = page.replace(",", "")
-            seen = f" [source page loaded; its numbers {'all appear' if all(n in flat for n in nums) else 'do NOT all appear'} on it]"
+        seen = f' [the source page says: "{f["quote"]}"]' if f.get("quote") else ""
         lines.append(f"{i + 1}. {f['claim']} (source: {f['source_name']}){seen}")
     doubts = []
     for step in ("verify2", "verify"):
@@ -309,7 +353,9 @@ def check_facts(cli, topic, facts, rules, result) -> list[dict]:
             "For each numbered fact answer agree=true only if it is correct as stated, settled (no serious dispute) and "
             "fairly attributed to that kind of source (Wikipedia, Britannica and official statistics count as reliable); numbers must "
             "match the established figure (rounding is fine); a claim that mixes two definitions (land vs total area) is wrong. "
-            "If unsure, agree=false. Short note.\n" + "\n".join(lines)), VSCHEMA, max_tokens=5000 if step == "verify2" else 3000)["items"]
+            "Each fact shows the sentence code copied from its source page: agree=false when the claim says more than that "
+            "sentence (a detail, a 'first', a cause, a popular legend the sentence does not state), or when the sentence itself "
+            "is outdated or a known myth. If unsure, agree=false. Short note.\n" + "\n".join(lines)), VSCHEMA, max_tokens=5000 if step == "verify2" else 3000)["items"]
         if sorted(x["n"] for x in items) != list(range(1, len(facts) + 1)):
             raise StepFailed(f"{step} did not check every fact")
         doubts += [{"by": step, "fact": facts[x["n"] - 1]["claim"], "note": x["note"]} for x in items if not x["agree"]]
@@ -317,6 +363,76 @@ def check_facts(cli, topic, facts, rules, result) -> list[dict]:
             break
     result.setdefault("fact_checks", []).append({"topic": topic["topic"], "doubts": doubts})
     return doubts
+
+
+def _measured(claim: str) -> bool:
+    return bool(re.search(r"\d", re.sub(r"\b(1[0-9]|20)\d\d\b|\b\d{1,4}\s*(BC|BCE|AD|CE)\b", "", claim)))
+
+
+_GEO: dict[str, tuple[float, float] | None] = {}
+
+
+def geocode_place(name: str) -> tuple[float, float] | None:
+    if name not in _GEO:
+        time.sleep(1.1)   # Nominatim: at most one request a second
+        _GEO[name] = geocode(name, "")
+    return _GEO[name]
+
+
+def ground_facts(cli, topic, facts: list[dict], result: dict, geo=None) -> tuple[list[dict], list[dict]]:
+    """The deterministic fact gate (lab/explain/factgate.py). Each fact needs a quote found verbatim on its fetched page
+    that carries every number of the claim; first a code search of the page, then ONE free model call copies the sentence
+    for the rest (and may only narrow the claim to what that sentence says), then the gate decides. Returns (kept, dropped)."""
+    geo = geo or geocode_place
+    kept, dropped, todo = [], [], []
+    for f in facts:
+        page = f.get("_page")
+        if not page:
+            dropped.append({"fact": f["claim"], "why": f"source page did not load: {f['source_url']}"})
+            continue
+        q = f.get("quote") if f.get("quote") and not FG.gate(f["claim"], f["quote"], page) else FG.find_quote(f["claim"], page)
+        if q:
+            kept.append({**f, "quote": q})
+        else:
+            todo.append(f)
+    if todo:
+        blocks = [f"{i + 1}. FACT: {f['claim']}\n   PASSAGES FROM ITS SOURCE PAGE: {FG.passages(f['claim'], f['_page'])}"
+                  for i, f in enumerate(todo)]
+        try:
+            got = cli.json_step("ground", (
+                f"Topic: {topic['topic']}. For each numbered fact you get passages copied from its source page. For each: n; "
+                "quote = ONE sentence (or two consecutive sentences) copied EXACTLY, character for character, from those "
+                "passages, that states the fact; claim = the fact rewritten to say ONLY what the quote says: every number "
+                "exactly as the quote gives it (same unit; keep 'about', 'over', 'up to', 'between', 'estimated'), no "
+                "first/only/oldest/largest/record unless the quote says it, keep 'believed/traditionally/disputed' if the "
+                "quote has it, no ratio, span or distance the quote does not state; subject = what the number describes "
+                "(1-4 words); drop = true when the passages do not state the fact.\n\n" + "\n\n".join(blocks)),
+                GROUND_SCHEMA, max_tokens=5000)["items"]
+        except StepFailed as e:
+            got = []
+            result.setdefault("ground_errors", []).append(str(e)[:200])
+        by_n = {x["n"]: x for x in got if isinstance(x.get("n"), int)}
+        for i, f in enumerate(todo):
+            g = by_n.get(i + 1) or {"drop": True}
+            claim = (g.get("claim") or f["claim"]).strip()
+            why = ["the model found no supporting sentence"] if g.get("drop") else FG.gate(claim, g.get("quote", ""), f["_page"])
+            if why:
+                dropped.append({"fact": f["claim"], "why": "; ".join(why)[:300]})
+            else:
+                kept.append({**f, "claim": claim, "quote": g["quote"], "subject": g.get("subject") or f.get("subject", ""),
+                             "grounded_from": f["claim"] if claim != f["claim"] else None})
+    final = []
+    for f in kept:   # distances between two named places: computed from coordinates, never trusted from the model
+        why, info = FG.distance_problems(f["claim"], f, geo)
+        if info:
+            result.setdefault("distances", []).append(info)
+        if why:
+            dropped.append({"fact": f["claim"], "why": why[0]})
+        else:
+            final.append(f)
+    result.setdefault("fact_gate", []).append({"topic": topic["topic"], "kept": [f["claim"] for f in final],
+                                               "dropped": dropped})
+    return final, dropped
 
 
 def facts_for(cli, key, text, topic, strict, result) -> tuple[list[dict], dict | None]:
@@ -328,10 +444,20 @@ def facts_for(cli, key, text, topic, strict, result) -> tuple[list[dict], dict |
             page = fetch_text(f["source_url"])
             if page is None and not reliable(f["source_url"]):
                 result.setdefault("dropped_sources", []).append(f["source_url"])
-                continue
             facts.append({**f, "_page": page})
+        facts, dropped = ground_facts(cli, topic, facts, result)
+        short = []
         if len(facts) < 3:
-            raise StepFailed(f"fewer than 3 facts with a loading source: {result.get('dropped_sources', [])[-5:]}")
+            short.append(f"only {len(facts)} facts are stated on their source pages (need 3)")
+        if key != "islamheritage" and sum(_measured(f["claim"]) for f in facts) < 2:
+            short.append("fewer than 2 quoted facts give a measured quantity")
+        if short:
+            if attempt == 1:
+                objections = [{"fact": d["fact"], "note": d["why"]} for d in dropped] + [{"fact": "-", "note": s} for s in short]
+                got = get_facts(cli, key, text, topic, strict, objections, [f["claim"] for f in facts] +
+                                [d["fact"] for d in dropped])
+                continue
+            raise StepFailed(f"fact gate: {'; '.join(short)}; dropped {[(d['fact'][:60], d['why'][:90]) for d in dropped[:3]]}")
         doubts = check_facts(cli, topic, facts, rules, result)
         if not doubts:
             q = None
@@ -342,42 +468,360 @@ def facts_for(cli, key, text, topic, strict, result) -> tuple[list[dict], dict |
                     q = None
             return [{k: v for k, v in f.items() if k != "_page"} for f in facts], q
         if attempt == 1:
-            got = get_facts(cli, key, text, topic, strict, doubts, [f["claim"] for f in facts])
+            got = get_facts(cli, key, text, topic, strict, doubts + [{"fact": d["fact"], "note": d["why"]} for d in dropped],
+                            [f["claim"] for f in facts])
     raise StepFailed(f"fact doubts remain: {doubts[:3]}")
 
 
+SMALL_COUNTS = {"1", "2", "3", "4", "5", "10"}   # 'two people', 'one word': only as bare counts, never as a measure
+UNIT_AFTER = re.compile(r"\s*(%|percent|mm\b|cm\b|m\b|km|kg|g\b|mg\b|t\b|tons?\b|tonnes?\b|lbs?\b|pounds?\b|ounces?|oz\b|"
+                        r"s\b|sec|seconds?|minutes?|min\b|hours?|hrs?\b|h\b|days?\b|weeks?|months?|years?|yrs?\b|°|degrees?|"
+                        r"mph|m/s|times\b|x\b|×|met(er|re)s?|kilomet|miles?|mi\b|feet|foot|ft\b|inch|litres?|liters?|ml\b|gallons?|"
+                        r"hz|ghz|mhz|watts?|kw\b|volts?|bn\b|billion|million|thousand|light|au\b|millimet|centimet|grams?|kilogram)", re.I)
+DERIVED_AFTER = re.compile(r"\s*(times|x\b|×|more|less|fewer|longer|shorter|older|younger|bigger|larger|smaller|faster|slower|"
+                           r"heavier|lighter|higher|lower|later|earlier|apart|years?\s+(later|apart|earlier|after|before|on|ago))", re.I)
+NO_NUMBER_KEYS = {"icon", "type", "lat", "lon", "variant", "stamp", "quran"}
+
+
+def _visual_texts(v) -> list[tuple[str, str]]:
+    """(key, text) for every string a visual shows (map coordinates, icon names and raw bar values excluded)."""
+    out = []
+    if isinstance(v, dict):
+        for k, x in v.items():
+            if k in NO_NUMBER_KEYS:
+                continue
+            if isinstance(x, str):
+                out.append((k, x))
+            else:
+                out += [(f"{k}.{k2}", t) for k2, t in _visual_texts(x)]
+    elif isinstance(v, list):
+        for x in v:
+            out += _visual_texts(x)
+    return out
+
+
 def number_errors(d: dict, facts: list[dict], q: dict | None) -> list[str]:
-    """Every number shown or said must come from the checked facts (or the verse reference)."""
+    """Every number shown or said must come from the checked facts (or the verse reference). A small count (1-5, 10) is
+    allowed only as a bare count, never with a unit or on a bar/badge (the octopus Short's '5 mm rice grain' and
+    '0.3 s blink' came in through that door); a ratio or difference of two checked numbers only where the text says so
+    ('3.5 times', '93 more', '23 years later')."""
     allowed = set()
     for f in facts:
         allowed |= _digits(f["claim"])
     if q:
         allowed |= _digits(q["ref"])
-    allowed |= {"1", "2", "3", "4", "5", "10"}   # counts like 'two people', 'one word'
     base = [float(x) for x in allowed if re.fullmatch(r"\d+(\.\d+)?", x) and float(x) > 0]
-    for x in base:   # ratios and differences of two checked numbers (computed, not invented): '3.5 times', '93 more'
+    derived = set()
+    for x in base:   # ratios and differences of two checked numbers (computed, not invented)
         for y in base:
             if x != y:
                 for v in (x / y, x - y):
                     if v > 0:
-                        allowed |= {f"{v:.0f}", f"{v:.1f}"}
+                        derived |= {f"{v:.0f}", f"{v:.1f}"}
 
-    def ok(n):
+    def in_facts(n):
         if n in allowed or any(n == a.split(".")[0] for a in allowed):
             return True
         if "." in n:   # a fact number rounded to fewer decimals (42.195 -> 42.2), as the long-decimal rule asks
             dp = len(n.split(".")[1])
             return any("." in a and len(a.split(".")[1]) > dp and f"{float(a):.{dp}f}" == n for a in allowed)
         return False
+
+    def bad_in(text, where, measure_key=False):
+        errs = []
+        for m in re.finditer(r"\d[\d,]*(?:\.\d+)?", text or ""):
+            n = m.group(0).rstrip(",").replace(",", "")
+            after = text[m.end():m.end() + 24]
+            if in_facts(n):
+                continue
+            if n in SMALL_COUNTS and not measure_key and not UNIT_AFTER.match(after):
+                continue
+            if n in derived and DERIVED_AFTER.match(after):
+                continue
+            errs.append(f"{where}: number {n} is not in the checked facts; use only those numbers")
+        return errs
     bad = []
     for i, b in enumerate(d["beats"]):
-        for n in _digits(b["say"]) | _digits(json.dumps(b["visual"], ensure_ascii=False)):
-            if not ok(n):
-                bad.append(f"beat {i + 1}: number {n} is not in the checked facts; use only those numbers")
+        bad += bad_in(b["say"], f"beat {i + 1}")
+        for k, t in _visual_texts(b["visual"]):
+            bad += bad_in(t, f"beat {i + 1}", measure_key=k.split(".")[-1] in ("display", "badge", "unit", "value") or
+                          (b["visual"] or {}).get("type") == "bignum")
     for n in _digits(d.get("hook_title", "")) | _digits(d.get("title", "")):
-        if not ok(n):
+        if not in_facts(n) and not (n in SMALL_COUNTS):
             bad.append(f"title/hook number {n} is not in the checked facts")
-    return bad
+    fnums = [float(x) for x in allowed if re.fullmatch(r"\d+(\.\d+)?", x)]
+    for i, b in enumerate(d["beats"]):   # 'tripled' / 'more than doubled' / '3 times' must be the real ratio
+        texts = [b["say"]] + [t for _, t in _visual_texts(b["visual"])]
+        for t in texts:
+            bad += [f"beat {i + 1}: {e}" for e in FG.multiplier_problems(t, fnums, " ".join(f["claim"] for f in facts))]
+    return sorted(set(bad), key=bad.index)
+
+
+# ------------------------------------------------------------------ deterministic beat rules (zero-reject sprint)
+MEASURE_NOUNS = {"diameter", "radius", "mass", "weight", "speed", "length", "height", "width", "size", "area", "volume",
+                 "temperature", "distance", "age", "population", "depth", "altitude", "orbit", "surface", "number", "count",
+                 "total", "average", "top", "maximum", "minimum", "record", "year", "rate", "share", "percent", "amount",
+                 "wingspan", "lifespan", "span", "capacity", "power", "pressure", "frequency", "wavelength", "duration"}
+
+
+def _icon_words(name: str, spec) -> set[str]:
+    spec = spec if isinstance(spec, dict) else {"what": str(spec or "")}
+    return set(FG.content(str(name).replace("_", " ")) + FG.content(spec.get("what", "")) + FG.content(spec.get("label", "")))
+
+
+def _facts_with(num: str, facts: list[dict]) -> list[dict]:
+    return [f for f in facts if num in _digits(f["claim"])]
+
+
+def _subject_fits(f: dict, words: set[str]) -> bool:
+    """A number belongs on a picture only when the fact's subject is that picture ('90% water' is egg white, not a
+    whole egg; 44.72 km/h is Usain Bolt, not a sailfish; 504 km is Enceladus, not Cassini)."""
+    subj = [w for w in FG.content(f.get("subject") or "") if w not in MEASURE_NOUNS]
+    if subj:
+        return all(FG._has(w, words) for w in subj)
+    return any(FG._has(w, words) for w in FG.content(f["claim"]))
+
+
+def tag_errors(o: dict, facts: list[dict]) -> list[str]:
+    errs = []
+    icons = o.get("icons") or {}
+    for i, b in enumerate(o.get("beats") or []):
+        v = b.get("visual") or {}
+        if v.get("type") not in ("hook", "icon") or v.get("namecard") or v.get("icon") not in icons:
+            continue
+        words = _icon_words(v["icon"], icons[v["icon"]])
+        for k in ("badge", "label"):
+            for n in _digits(str(v.get(k) or "")):
+                fs = _facts_with(n, facts)
+                if fs and not any(_subject_fits(f, words) for f in fs):
+                    subj = fs[0].get("subject") or fs[0]["claim"][:40]
+                    errs.append(f"beat {i + 1}: the {k} number {n} is about {subj!r}, but it sits on the {v['icon']!r} "
+                                "picture; put a number on a picture only when the fact is about that thing")
+    return errs
+
+
+BOUND = re.compile(r"[<>≤≥+]|\b(under|over|up to|less than|more than|at least|at most|nearly|almost)\b", re.I)
+
+
+def _unit_of(display: str) -> str:
+    m = re.search(r"\d[\d,]*(?:\.\d+)?\s*([A-Za-z%°/²³]+)", display or "")
+    u = (m.group(1) if m else "").lower()
+    return {"sec": "s", "secs": "s", "second": "s", "seconds": "s", "hrs": "h", "hr": "h", "hour": "h", "hours": "h",
+            "day": "days", "yr": "years", "yrs": "years", "year": "years", "kilometres": "km", "kilometers": "km",
+            "metres": "m", "meters": "m", "minute": "min", "minutes": "min", "mins": "min"}.get(u, u)
+
+
+def compare_errors(o: dict, facts: list[dict]) -> list[str]:
+    """Bars are measurements: each bar's value comes from a fact about that bar's object, both bars use one unit, the
+    height follows the value, and a bound ('<1 s') is never a bar (the octopus blink chart, the 1.3 s vs 4 days bars)."""
+    errs = []
+    for i, b in enumerate(o.get("beats") or []):
+        v = b.get("visual") or {}
+        if v.get("type") not in ("compare", "scale"):
+            continue
+        sides = [v.get(k) or {} for k in "ab"]
+        units = [_unit_of(str(s.get("display", ""))) for s in sides]
+        if all(units) and units[0] != units[1]:
+            errs.append(f"beat {i + 1}: the two bars use different units ({units[0]} vs {units[1]}); bars must share one "
+                        "unit, or use a bignum")
+        vals = []
+        for k, s in zip("ab", sides):
+            disp = str(s.get("display", ""))
+            if BOUND.search(disp):
+                errs.append(f"beat {i + 1}: bar {k} shows a bound ({disp!r}); a bar needs one measured value from the facts")
+            dn = [float(x) for x in _digits(disp) if re.fullmatch(r"\d+(\.\d+)?", x)]
+            try:
+                val = float(s.get("value"))
+            except (TypeError, ValueError):
+                continue
+            vals.append(val)
+            if dn and not any(abs(val - x) <= 0.011 * max(abs(x), 1e-9) or abs(val - x * sc) <= 0.011 * x * sc
+                              for x in dn for sc in (1e3, 1e6, 1e9)):
+                errs.append(f"beat {i + 1}: bar {k} value {val:g} does not match its display {disp!r}")
+            nums = _digits(disp) or {f"{val:g}"}
+            fs = [f for n in nums for f in _facts_with(n, facts)]
+            label_words = set(FG.content(str(s.get("label", ""))))
+            if not fs:
+                errs.append(f"beat {i + 1}: bar {k} ({s.get('label')!r} {disp!r}) has no checked fact giving that number")
+            elif label_words and not any(any(FG._has(w, set(FG.content(f['claim'] + ' ' + (f.get('subject') or ''))))
+                                             for w in label_words) for f in fs):
+                errs.append(f"beat {i + 1}: bar {k} is labelled {s.get('label')!r}, but no checked fact gives "
+                            f"{s.get('label')!r} that number; draw only objects whose size is in a fact")
+        if v.get("type") == "compare" and len(vals) == 2 and min(vals) > 0 and max(vals) / min(vals) > 40:
+            errs.append(f"beat {i + 1}: a 1:{max(vals) / min(vals):.0f} ratio cannot be seen as two bars; say it as "
+                        "'N times' in a bignum")
+    return errs
+
+
+def _num_words(tok: str) -> int:
+    s = tok.replace(",", "")
+    if "." in s:
+        a, b2 = s.split(".", 1)
+        return _num_words(a) + 1 + len(b2)
+    if not s.isdigit():
+        return 1
+    n = int(s)
+    if len(s) == 4 and 1100 <= n <= 2099:
+        return 3
+    if n < 20:
+        return 1
+    if n < 100:
+        return 1 if n % 10 == 0 else 2
+    if n < 1000:
+        return 2 + (_num_words(str(n % 100)) if n % 100 else 0)
+    for scale in (10 ** 12, 10 ** 9, 10 ** 6, 10 ** 3):
+        if n >= scale:
+            return _num_words(str(n // scale)) + 1 + (_num_words(str(n % scale)) if n % scale else 0)
+    return 1
+
+
+def spoken_seconds(say: str) -> float:
+    """Estimated narration time (~177 words a minute after re-voicing; numbers are said as words)."""
+    n = 0
+    for tok in (say or "").split():
+        m = re.search(r"\d[\d,]*(?:\.\d+)?", tok)
+        n += _num_words(m.group(0)) if m else 1
+    return n / 3.0 + 0.1
+
+
+TITLE_GENERIC = {"how", "why", "what", "many", "much", "fit", "inside", "far", "fast", "long", "old", "big", "work", "make",
+                 "happen", "really", "does", "did", "use", "keep", "know", "get", "can", "turn", "start", "begin", "come",
+                 "stay", "need", "take", "invent", "name", "real", "true", "actual", "everyday", "today", "people", "most",
+                 "first", "ever", "world", "earth", "thing", "things", "time", "times", "years", "year"}
+
+
+def visual_errors(key: str, o: dict, facts: list[dict]) -> list[str]:
+    beats = o.get("beats") or []
+    errs = EB.hold_errors(beats, [spoken_seconds(b.get("say", "")) for b in beats])
+    icons = o.get("icons") or {}
+    if key == "howitworksdrawn":
+        diag = [n for n, s in icons.items() if EB.DIAGRAM.search(json.dumps(s, ensure_ascii=False) + " " + n)]
+        shown = {(b.get("visual") or {}).get("icon") for b in beats if (b.get("visual") or {}).get("type") in ("hook", "icon")}
+        if not diag or not set(diag) & shown:
+            errs.append("howitworksdrawn: draw the mechanism. One icon must be a cutaway diagram of the working parts (its "
+                        "'what' starts with 'cutaway diagram of ...' and names the 3-5 parts) and an icon beat must show it "
+                        "while the narration explains how it works")
+    m = re.match(r"([^?]+)\?", o.get("title") or "")
+    if m:
+        want = [w for w in FG.content(m.group(1)) if w not in TITLE_GENERIC and len(w) >= 4]
+        seen = set()
+        for n, s in icons.items():
+            seen |= _icon_words(n, s)
+        for b in beats:
+            v = b.get("visual") or {}
+            for k, t in _visual_texts(v):
+                if v.get("type") != "takeaway":
+                    seen |= set(FG.content(t))
+        if want and not any(FG._has(w, seen) for w in want):
+            errs.append(f"the title promises {', '.join(want[:3])} but no picture or label shows it; draw it (icon) or "
+                        "show it on a compare/scale/map label")
+    return errs
+
+
+def normalise_beats(o: dict, key: str, facts: list[dict], q: dict | None = None) -> dict:
+    """Deterministic fixes before any rule is checked (zero-reject sprint), applied in the step's check AND on the
+    object it returns (lab/kit/llm.py re-parses the reply, so fixes made inside a check alone are lost):
+    beat 1 is the hook; the hook badge is a number from the facts; a compared figure gets its year from the fact;
+    narration over 75 words is trimmed in code."""
+    beats = o.get("beats") or []
+    if not beats:
+        return o
+    icons = list((o.get("icons") or {}).keys())
+    v0 = beats[0].get("visual") or {}
+    if v0.get("type") != "hook":
+        j = next((k for k, b in enumerate(beats) if (b.get("visual") or {}).get("type") == "hook"), None)
+        if j is not None:
+            beats[0]["visual"], beats[j]["visual"] = beats[j]["visual"], v0
+        elif v0.get("type") == "icon" and v0.get("icon"):
+            v0["type"] = "hook"
+        elif icons:
+            beats[0]["visual"] = {"type": "hook", "icon": icons[0]}
+    for b in beats[1:]:   # exactly one hook: a later one becomes a plain icon
+        v = b.get("visual") or {}
+        if v.get("type") == "hook":
+            v["type"] = "icon"
+            v.pop("badge", None)
+    v0 = beats[0].get("visual") or {}
+    if v0.get("type") == "hook" and not (isinstance(v0.get("badge"), str) and 1 <= len(v0["badge"]) <= 12 and re.search(r"\d", v0["badge"])):
+        cands = []
+        for b in beats[1:]:
+            v = b.get("visual") or {}
+            if v.get("type") == "bignum":
+                cands.append(str(v.get("value", "")))
+            for k in "ab":
+                cands.append(str((v.get(k) or {}).get("display", "")))
+        cands = [c.strip() for c in cands if c and re.search(r"\d", c) and len(c.strip()) <= 12 and not BOUND.search(c)]
+        if cands:
+            v0["badge"] = cands[0]
+    for b in beats:   # a compared figure's year from the fact that gives it (any channel; required on worldinnumbers)
+        v = b.get("visual") or {}
+        if v.get("type") in ("compare", "scale") and not re.search(r"\b(1[5-9]|20)\d\d\b", str(v.get("year", ""))):
+            yrs = set()
+            for k in "ab":
+                s = v.get(k) or {}
+                nums = _digits(str(s.get("display", ""))) | ({f"{s['value']:g}"} if isinstance(s.get("value"), (int, float)) else set())
+                for f in facts:
+                    if nums & _digits(f["claim"]) or str(s.get("label", "")).lower()[:5] in f["claim"].lower():
+                        yrs |= set(re.findall(r"\b(?:1[5-9]|20)\d\d\b", f["claim"]))
+            yrs = sorted(yrs)
+            if yrs:
+                v["year"] = yrs[-1] if len(yrs) == 1 else f"{yrs[0]}-{yrs[-1]}"
+    trim_words(beats)
+    return o
+
+
+FILLERS = [r"\bactually,?\s+", r"\breally\s+", r"\bjust\s+", r"\bvery\s+", r"\bin fact,?\s+", r"\bbasically,?\s+",
+           r"\bsimply\s+", r"\bliterally\s+", r"\bof course,?\s+", r"\btruly\s+", r"\bindeed,?\s+"]
+
+
+def _words(beats) -> int:
+    return sum(len(b.get("say", "").split()) for b in beats)
+
+
+def trim_words(beats: list[dict], hi: int = 75, lo: int = 55) -> None:
+    """Narration over 75 words: filler words first, then whole number-free sentences of middle beats that have two."""
+    if _words(beats) <= hi or len(beats) < 3:
+        return
+    for i in range(1, len(beats) - 1):
+        for pat in FILLERS:
+            if _words(beats) <= hi:
+                return
+            beats[i]["say"] = re.sub(pat, "", beats[i]["say"], count=1, flags=re.I).strip()
+            beats[i]["say"] = beats[i]["say"][:1].upper() + beats[i]["say"][1:]
+    while _words(beats) > hi:
+        opts = []
+        for i in range(1, len(beats) - 1):
+            ss = [x for x in re.split(r"(?<=[.?!])\s+", beats[i].get("say", "").strip()) if x]
+            if len(ss) < 2:
+                continue
+            for k, s in enumerate(ss):
+                rest = " ".join(ss[:k] + ss[k + 1:])
+                if re.search(r"\d", s) or len(rest.split()) < 5 or s.endswith("?"):
+                    continue
+                left = _words(beats) - len(s.split())
+                if left >= lo:
+                    opts.append((left <= hi, -abs(left - hi), i, rest))
+        if not opts:
+            return
+        _, _, i, rest = max(opts)
+        beats[i]["say"] = rest
+
+
+
+BEAT_RULES = ("PRE-RENDER RULES (code checks these before anything is drawn; a draft that breaks one is sent back): "
+              "5-8 beats. A static picture (hook, icon, name card, bignum, quote, verdict) is on screen only while its own "
+              "beat is spoken, so its 'say' is at most 8 spoken words (a number counts as the words said aloud: 1,250 = "
+              "'one thousand two hundred fifty' = 5 words); put longer explanations on MOVING visuals: compare, scale, map, "
+              "timeline, people. Never two text-only cards (bignum, quote, verdict) in a row. The last beat (takeaway) says "
+              "at most 14 words. A number on a picture (hook badge, icon label) must be a fact ABOUT that pictured thing "
+              "(a fact about egg white never sits on a whole egg; a sprinter's speed never sits on a fish). compare/scale: "
+              "each bar is an object whose number a checked fact gives, both bars use the same unit, 'display' is exactly "
+              "that number (never '<1 s', '>5' or 'up to'), and the bigger is at most 40 times the smaller (else say "
+              "'N times' in a bignum). Multipliers ('doubled', 'tripled', '3 times') must be the real ratio of two fact "
+              "numbers. The object the title asks about is drawn (an icon) or named on a compare/scale/map label.")
+DIAGRAM_RULE = {"howitworksdrawn": " This channel shows HOW things work: one of the 2 icons is a cutaway diagram of the "
+                                   "mechanism (its 'what' starts with 'cutaway diagram of' and names its 3-5 working parts) "
+                                   "and an icon beat shows it while the narration explains the mechanism."}
 
 
 def write_beats(cli, key, cfg, text, topic, facts, q, strict) -> dict:
@@ -387,7 +831,8 @@ def write_beats(cli, key, cfg, text, topic, facts, q, strict) -> dict:
     p = (f"{text}\n\nWrite today's Short about: {topic['topic']} ({topic['format']}).\nChecked facts (use ONLY these facts "
          f"and numbers; nothing else):\n{fl}{qtxt}\n\n{PART_DOC}\nIcons already drawn for this channel (free to reuse by exactly this name): "
          f"{', '.join(sorted(icon_library(key))) or 'none yet'}.\n\n"
-         "Rules: 4-6 beats; each beat = one or two spoken sentences of at most 20 words (a picture held longer looks static) ('say', plain spoken English, numbers as digits) + one "
+         + BEAT_RULES + DIAGRAM_RULE.get(key, "") + "\n"
+         "Rules: 5-8 beats; each beat = one or two spoken sentences of at most 20 words (a picture held longer looks static) ('say', plain spoken English, numbers as digits) + one "
          "visual that shows exactly what is said; every label reads as a complete phrase (e.g. '600 times heavier than a human "
          "heart', never a clipped fragment). Count-up numbers: put the number in a bignum beat that lasts at least 2 sentences "
          "only if the number is the point. Total 55-70 words (count them; 20-25 seconds); the first 2 seconds carry the whole hook. Beat 1 is the hook: its first "
@@ -416,7 +861,8 @@ def write_beats(cli, key, cfg, text, topic, facts, q, strict) -> dict:
               "companion as a figure; people beats are only for everyday good manners. Say 'peace be upon him' after the "
               "Prophet's name if you mention him.")
 
-    beats = step_fb(cli, "beats", p, BEATS_SCHEMA, max_tokens=9000, check=beats_check(key, cfg, facts, q))
+    beats = normalise_beats(step_fb(cli, "beats", p, BEATS_SCHEMA, max_tokens=9000, check=beats_check(key, cfg, facts, q)),
+                            key, facts, q)
     # free pre-render check: the on-screen question must be answered by the narration (the judge blocked a Hubble Short
     # whose headline asked 'why' and never said); one rewrite with the reason when it is not
     sch = {"type": "object", "required": ["delivers", "why"], "properties": {"delivers": {"type": "boolean"}, "why": {"type": "string"}}}
@@ -430,9 +876,13 @@ def write_beats(cli, key, cfg, text, topic, facts, q, strict) -> dict:
         return beats
     if v["delivers"]:
         return beats
-    return step_fb(cli, "beats", p + f"\n\nA reviewer rejected your previous draft: {v['why']} Make the headline and title "
-                         "promise exactly what the narration delivers, or answer the question plainly.", BEATS_SCHEMA,
-                         max_tokens=7000, check=beats_check(key, cfg, facts, q))
+    try:
+        again = step_fb(cli, "beats", p + f"\n\nA reviewer rejected your previous draft: {v['why']} Make the headline and "
+                        "title promise exactly what the narration delivers, or answer the question plainly.", BEATS_SCHEMA,
+                        max_tokens=7000, check=beats_check(key, cfg, facts, q))
+    except StepFailed:   # the first draft passed every code rule; keep it rather than lose the topic
+        return beats
+    return normalise_beats(again, key, facts, q)
 
 
 METRIC_WORDS = ("land", "total", "water", "surface", "nominal", "ppp", "per capita", "gdp", "population", "metro", "metropolitan",
@@ -459,6 +909,7 @@ def metric_errors(o: dict, facts: list[dict]) -> list[str]:
 def beats_check(key, cfg, facts, q, icon_names=None):
     def check(o):
         humanize.clean_data(o)   # free fixes first (em dashes, invisible characters, stock words)
+        normalise_beats(o, key, facts, q)
         d = {**o, "id": "check", "channel": key, "quran": q}
         d["icons"] = {k: {"shapes": [{"t": "circle", "cx": 100, "cy": 100, "r": 80, "fill": "#FFFFFF"}]} for k in (o.get("icons") or {})}
         errs = EB.layout_errors(d, cfg)
@@ -473,14 +924,10 @@ def beats_check(key, cfg, facts, q, icon_names=None):
         if o.get("accent2") and not re.fullmatch(r"#[0-9A-Fa-f]{6}", o["accent2"]):
             errs.append("accent2 must be #RRGGBB")
         errs += metric_errors(o, facts)
+        errs += tag_errors(o, facts) + compare_errors(o, facts) + visual_errors(key, o, facts)
         if key == "worldinnumbers":
             for i, b in enumerate(o.get("beats") or []):
                 v = b.get("visual") or {}
-                if v.get("type") in ("compare", "scale") and not re.search(r"\b(1[5-9]|20)\d\d\b", str(v.get("year", ""))):
-                    yrs = sorted({y for f in facts for y in re.findall(r"\b(?:1[5-9]|20)\d\d\b", f["claim"])
-                                  if any(str((v.get(k) or {}).get("label", "")).lower()[:5] in f["claim"].lower() for k in "ab")})
-                    if yrs:   # deterministic: the year the checked facts give for these figures
-                        v["year"] = yrs[-1] if len(yrs) == 1 else f"{yrs[0]}-{yrs[-1]}"
                 if v.get("type") in ("compare", "scale") and not re.search(r"\b(1[5-9]|20)\d\d\b", str(v.get("year", "")) + str(v.get("unit", ""))):
                     errs.append(f"beat {i + 1}: a compared figure needs its year on screen (compare.year) and in the narration")
             if not re.search(r"\b(1[5-9]|20)\d\d\b", " ".join(b.get("say", "") for b in o.get("beats") or [])):
@@ -595,12 +1042,17 @@ def checked_icon(cli, name, what, out: Path, res: dict, key: str = "", looks: st
         res.setdefault("icons_reused", []).append(name)
         return lib[icon_key(name)]
     want = f"{what}, which really looks like: {looks}" if looks else what
-    pic = draw_icon(cli, name, want)
-    m = icon_matches(cli, name, what, looks, pic, out, res)
-    if m is None or m[0]:
-        return pic
-    pic = draw_icon(cli, name, f"{want} (a previous drawing looked like '{m[1]}' instead; make the defining features of the "
-                               "real thing obvious: silhouette, proportions, colours, the one detail everyone recognises)")
+    try:
+        pic = draw_icon(cli, name, want)
+        m = icon_matches(cli, name, what, looks, pic, out, res)
+        if m is None or m[0]:
+            return pic
+        pic = draw_icon(cli, name, f"{want} (a previous drawing looked like '{m[1]}' instead; make the defining features of "
+                                   "the real thing obvious: silhouette, proportions, colours, the one detail everyone recognises)")
+    except StepFailed as e:   # an icon that cannot be drawn becomes a name card, not a lost Short
+        res.setdefault("icons_replaced_by_namecard", []).append(name)
+        res.setdefault("icon_errors", []).append(f"{name}: {str(e)[:160]}")
+        return None
     m = icon_matches(cli, name, what, looks, pic, out, res)
     if m is None or m[0]:
         return pic
@@ -654,10 +1106,10 @@ def run(a) -> dict:
             icons[name] = pic
             continue
         label = (spec.get("label") if isinstance(spec, dict) else "") or (what or name)
-        for b in beats["beats"]:   # no wrong picture: those beats show the name as a card
+        for b in beats["beats"]:   # no wrong picture: those beats show the name as a card (whole words, never cut)
             v = b.get("visual") or {}
             if v.get("icon") == name:
-                v["namecard"] = label[:24]
+                v["namecard"] = EB.namecard_text([label, name.replace("_", " "), what])
     sources = []
     for f in sorted(facts, key=lambda f: "wikipedia" in f["source_url"]):   # named institutions first
         f = {**f, "publisher": publisher(f["source_url"])}
@@ -679,23 +1131,61 @@ def run(a) -> dict:
     res.update({"topic": topic["topic"], "data_file": f"lab/explain/{did}.json", "facts": len(facts),
                 "suggestion": topic.get("from_suggestion") or None})
     rules = "Channel rules:\n" + (HERE / "channels" / key / "beliefs.md").read_text()
-    build_and_judge(cli, out, d, facts, rules, res)
+
+    def apply(fixed: dict, base: dict) -> tuple[dict, list[str]]:
+        """A rewritten draft on a copy of `base` (the current version is kept when the rewrite breaks a rule)."""
+        humanize.clean_data(fixed)
+        nd = json.loads(json.dumps(base))
+        nd.update({k: fixed[k] for k in ("hook_title", "beats") if k in fixed})
+        nd["title"] = fixed.get("title", nd["title"])[:90]
+        if fixed.get("description"):
+            nd["description"] = fixed["description"].strip() + "\n\nSources:\n" + "\n".join(f"- {s['name']}: {s['url']}" for s in sources)
+        nd["end_question"] = spoken_question({**fixed, "beats": nd["beats"]}) or nd.get("end_question")
+        return nd, EB.layout_errors(nd, cfg)
+
+    def built(d: dict) -> dict:
+        """Build + judge; a pre-render failure (timings, static pictures, empty parts) is rewritten by the free beats
+        step up to twice, before any render or paid call. Returns the version that was rendered."""
+        for rnd in range(3):
+            try:
+                build_and_judge(cli, out, d, facts, rules, res)
+                return d
+            except PreRender as e:
+                res.setdefault("prerender", []).append(str(e)[:700])
+                if rnd == 2:
+                    raise StepFailed(f"pre-render checks still fail after 2 free rewrites: {str(e)[:400]}")
+                fixed = rewrite_beats(cli, key, cfg, text, d, facts, q, e.problems)
+                nd, errs = apply(fixed, d)
+                if errs:
+                    raise StepFailed(f"layout after pre-render rewrite: {errs[:4]}")
+                d = nd
+        return d
+
+    d = built(d)
     if not res["pass"]:
         # ONE automatic repair round: the judge's blocking items and failed checks go back to the script step, the
-        # Short is rebuilt, re-checked and re-judged once. A second failure skips the day (never published).
+        # Short is rebuilt, re-checked and re-judged once. A second failure skips the day (never published). A repair
+        # that breaks a rule keeps the first version (no second render, no crash).
         res["first_try"] = {k: res[k] for k in ("judge", "checks_pass", "checks_failed")}
-        fixed = repair(cli, key, cfg, text, d, facts, q, res)
-        humanize.clean_data(fixed)
-        d.update({k: fixed[k] for k in ("hook_title", "beats") if k in fixed})
-        d["title"] = fixed.get("title", d["title"])[:90]
-        if fixed.get("description"):
-            d["description"] = fixed["description"].strip() + "\n\nSources:\n" + "\n".join(f"- {s['name']}: {s['url']}" for s in sources)
-        errs = EB.layout_errors(d, cfg)
+        try:
+            fixed = repair(cli, key, cfg, text, d, facts, q, res)
+        except StepFailed as e:
+            res["repair_failed"] = str(e)[:400]
+            (HERE / f"{did}.json").write_text(json.dumps(d, indent=1, ensure_ascii=False))
+            return res
+        nd, errs = apply(fixed, d)
         if errs:
-            raise StepFailed(f"layout after repair: {errs[:4]}")
-        (HERE / f"{did}.json").write_text(json.dumps(d, indent=1, ensure_ascii=False))
+            res["repair_failed"] = f"layout after repair: {errs[:4]}"
+            (HERE / f"{did}.json").write_text(json.dumps(d, indent=1, ensure_ascii=False))
+            return res
         res["repaired"] = True
-        build_and_judge(cli, out, d, facts, rules, res)
+        try:
+            built(nd)
+        except StepFailed as e:
+            res["repair_failed"] = str(e)[:400]
+            res.update({k: res["first_try"][k] for k in ("judge", "checks_pass", "checks_failed")})
+            res["pass"] = False
+            (HERE / f"{did}.json").write_text(json.dumps(d, indent=1, ensure_ascii=False))
     return res
 
 
@@ -734,6 +1224,14 @@ def verify_places(d: dict, res: dict) -> None:
         res.setdefault("places", []).append(log)
 
 
+class PreRender(Exception):
+    """build.py stopped before Remotion: the real TTS timings broke a picture rule (fixable by a free rewrite)."""
+
+    def __init__(self, problems: list[str]):
+        super().__init__("; ".join(problems))
+        self.problems = problems
+
+
 def build_and_judge(cli, out, d, facts, rules, res) -> None:
     verify_places(d, res)
     (HERE / f"{d['id']}.json").write_text(json.dumps(d, indent=1, ensure_ascii=False))
@@ -741,7 +1239,11 @@ def build_and_judge(cli, out, d, facts, rules, res) -> None:
     p = subprocess.run([sys.executable, str(HERE / "build.py"), d["id"], "all"], capture_output=True, text=True)
     res["build_seconds"] = round(res.get("build_seconds", 0) + time.time() - t0, 1)
     if p.returncode:
+        m = re.search(r"prerender: (.+)", (p.stderr or "") + "\n" + (p.stdout or ""))
+        if m:
+            raise PreRender([x.strip() for x in m.group(1).split(" | ") if x.strip()])
         raise StepFailed(f"build failed: {(p.stderr or p.stdout)[-1500:]}")
+    d["beats"] = json.loads((HERE / f"{d['id']}.json").read_text())["beats"]   # build may merge a too-short beat
     checks = json.loads((out / "checks.json").read_text())
     res["checks_pass"] = bool(checks["_all_ok"])
     res["checks_failed"] = {k: v["value"] for k, v in checks.items() if not k.startswith("_") and not v["ok"]}
@@ -753,6 +1255,7 @@ def build_and_judge(cli, out, d, facts, rules, res) -> None:
 def repair(cli, key, cfg, text, d, facts, q, res) -> dict:
     """Fix the data file (retitle, re-beat, swap visuals) from the judge's blocking items and failed checks."""
     cur = {k: d[k] for k in ("hook_title", "title", "beats")}
+    cur["beats"] = unsplit(cur["beats"])
     cur["description"] = d["description"].split("\n\nSources:")[0]
     cur["hashtags"], cur["icons"] = d["hashtags"], {n: {"what": n} for n in d["icons"]}
     probs = list(res["judge"].get("blocking") or [])
@@ -763,11 +1266,41 @@ def repair(cli, key, cfg, text, d, facts, q, res) -> dict:
     p = (f"{text}\n\nThis Short was rejected before publishing. Fix every problem below by changing the data: retitle, "
          "rewrite or re-order beats, swap a visual for a better PART, shorten text. Keep what works. Use ONLY the checked facts "
          f"and their exact metrics.\nChecked facts:\n{fl}\n\nProblems:\n- " + "\n- ".join(probs) +
-         f"\n\n{PART_DOC}\nOnly these icons exist (no new ones): {sorted(d['icons'])}.\nSame rules as before: 4-6 beats, beat 1 "
+         f"\n\n{PART_DOC}\n{BEAT_RULES}{DIAGRAM_RULE.get(key, '')}\nOnly these icons exist (no new ones): {sorted(d['icons'])}.\nSame rules as before: 5-8 beats, beat 1 "
          f"opens with the curiosity question (<= 9 words) with visual hook, title = that question + one emoji + "
          f"{TITLE_TAG.get(key, '#shorts')}, beat 2 raises the stakes without answering (no date/source/estimate), last beat takeaway ends on the payoff with no 'Follow for' line, 55-70 words.\n"
          "Current data:\n" + json.dumps(cur, ensure_ascii=False))
-    return cli.json_step("repair", p, BEATS_SCHEMA, max_tokens=7000, check=beats_check(key, cfg, facts, q, set(d["icons"])))
+    return normalise_beats(cli.json_step("repair", p, BEATS_SCHEMA, max_tokens=7000,
+                                         check=beats_check(key, cfg, facts, q, set(d["icons"]))), key, facts, q)
+
+
+def unsplit(beats: list[dict]) -> list[dict]:
+    """Beats as the writer made them: a held second half (visual.variant, from build.split_long_beats) rejoins its beat."""
+    out = []
+    for b in beats:
+        if (b.get("visual") or {}).get("variant") and out:
+            out[-1] = {**out[-1], "say": out[-1]["say"].rstrip() + " " + b["say"].strip()}
+        else:
+            out.append(json.loads(json.dumps(b)))
+    return out
+
+
+def rewrite_beats(cli, key, cfg, text, d, facts, q, problems: list[str]) -> dict:
+    """Free rewrite (the 'beats' step) of a draft that failed the pre-render checks on real TTS timings."""
+    cur = {k: d[k] for k in ("hook_title", "title", "beats")}
+    cur["description"] = d["description"].split("\n\nSources:")[0]
+    cur["hashtags"], cur["icons"] = d["hashtags"], {n: {"what": n} for n in d["icons"]}
+    cur["beats"] = unsplit(cur["beats"])
+    fl = "\n".join(f"- {f['claim']} [{f['source_name']}]" for f in facts)
+    p = (f"{text}\n\nThe voice-over of this Short was timed, and the pictures break these rules (measured seconds):\n- "
+         + "\n- ".join(problems) + "\nFix them by changing the data: shorten the narration of a static beat, move "
+         "explanation onto a moving visual (compare, scale, map, timeline, people), or swap a card for a picture. Keep the "
+         f"topic, title question, hook and payoff. Use ONLY the checked facts.\nChecked facts:\n{fl}\n\n{PART_DOC}\n"
+         f"{BEAT_RULES}{DIAGRAM_RULE.get(key, '')}\nOnly these icons exist (no new ones): {sorted(d['icons'])}.\n"
+         "Narration 55-75 words in total; beat 1 is the one-sentence hook question; the last beat is the takeaway that "
+         "ends on one short question.\nCurrent data:\n" + json.dumps(cur, ensure_ascii=False))
+    return normalise_beats(step_fb(cli, "beats", p, BEATS_SCHEMA, max_tokens=7000,
+                                   check=beats_check(key, cfg, facts, q, set(d["icons"]))), key, facts, q)
 
 
 def main():
