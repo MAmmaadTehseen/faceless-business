@@ -143,7 +143,7 @@ def test_script_rules():
     acts = writer.actions(ep)
     acts[0]["card"] = "LATER"
     acts[2]["line"] = "Sweet dreams, Biscuit."
-    acts[-2]["word"] = "HA!"
+    acts[-3]["word"] = "HA!"   # a word on a react (biscuit's "Works every time!")
     e = clarity.script_errors(ep, S)
     assert any("hides the key action" in x for x in e), e
     assert any("sleep or dreams" in x for x in e), e

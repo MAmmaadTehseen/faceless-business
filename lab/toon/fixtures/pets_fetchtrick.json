@@ -207,19 +207,19 @@
      "dir": "medium"
     },
     {
-     "verb": "eat",
-     "actor": "pepper",
-     "prop": "sausage",
-     "expr": "happy",
-     "word": "CHOMP!",
-     "dir": "medium"
-    },
-    {
      "verb": "react",
      "actor": "biscuit",
      "expr": "happy",
      "pose": "celebrate",
      "line": "Works every time!",
+     "dir": "close"
+    },
+    {
+     "verb": "eat",
+     "actor": "pepper",
+     "prop": "sausage",
+     "expr": "happy",
+     "word": "CHOMP!",
      "dir": "close"
     },
     {

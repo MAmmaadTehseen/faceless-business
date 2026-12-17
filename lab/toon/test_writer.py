@@ -169,6 +169,21 @@ def test_autofix_puts_reach_and_double_grabs_right():
     assert ep3["hashtags"]
 
 
+def test_too_many_lines_are_cut_in_code():
+    """samples 2026-12-17 (rocket): staging rounds failed on 13-14 spoken lines; the longest middle talk goes, the
+    opening two and closing two lines stay"""
+    S = engine.load_series("pets")
+    ep = json.loads((HERE / "fixtures" / "pets_fetchtrick.json").read_text())
+    said = lambda: [a["line"] for b in ep["beats"] for a in b["actions"] if a.get("line")]   # noqa: E731
+    first, last, n = said()[:2], said()[-2:], len(said())
+    for i in range(14 - n):
+        ep["beats"][1 + i]["actions"].insert(1, {"verb": "react", "actor": "pepper", "expr": "smug", "line": f"As you can see, I planned all this {i}."})
+    assert len(said()) == 14, engine.validate(ep, S)
+    assert writer.trim_lines(ep, S)
+    assert len(said()) <= writer.LINES[1] and said()[:2] == first and said()[-2:] == last
+    assert not engine.validate(ep, S)
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_") and callable(fn):

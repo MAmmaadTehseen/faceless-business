@@ -272,9 +272,36 @@ def autofix(ep: dict, S: dict, used: list[dict] | None = None, rounds: int = 6) 
     return changed
 
 
+def trim_lines(ep: dict, S: dict, used: list[dict] | None = None) -> bool:
+    """too many spoken lines (samples 2026-12-17: 9 of 16 staging rounds of 'rocket' failed on 13-14 lines, one or two over
+    the cap) are cut in code: the longest talk-only takes in the middle go first (they explain; the first two lines set
+    the conflict and the last two carry the punchline). A cut stays only if the engine finds no new problem."""
+    import copy
+    changed = False
+    while True:
+        acts = [(bi, ai, a) for bi, b in enumerate(ep.get("beats", [])) for ai, a in enumerate(b.get("actions") or [])]
+        said = [x for x in acts if x[2].get("line")]
+        if len(said) <= min(LINES[1], clarity.MAX_LINES):
+            return changed
+        middle = [x for x in said[2:-2] if x[2].get("verb") == "react"
+                  and not any(x[2].get(k) for k in ("word", "freeze", "card", "cut", "pose"))]
+        before = len(engine.validate(ep, S, used))
+        for bi, ai, a in sorted(middle, key=lambda x: -len(str(x[2]["line"]).split())):
+            t = copy.deepcopy(ep)
+            t["beats"][bi]["actions"].pop(ai)
+            if t["beats"][bi]["actions"] and len(engine.validate(t, S, used)) <= before:
+                ep.clear()
+                ep.update(t)
+                changed = True
+                break
+        else:
+            return changed
+
+
 def check(ep: dict, S: dict, used: list[dict] | None = None, out: Path | None = None) -> list[str]:
     """every problem of a directed episode; with `out` the lines are recorded first, so timing is real"""
     autofix(ep, S, used)
+    trim_lines(ep, S, used)
     errs = engine.validate(ep, S, used) + style_errors(ep, S) + story_errors(ep, S) + clarity.script_errors(ep, S)
     if errs:
         return errs
