@@ -583,4 +583,29 @@ ow = {"icons": {"owl": {"what": "an owl"}}, "beats": [{"say": "How does an owl h
 DY.normalise_beats(ow, "hiddenpowers", OWL)
 assert ow["beats"][0]["visual"]["badge"] in ("up to 270°", "~500 g", ">1,000 km"), ow["beats"][0]["visual"]
 print("hedged badge ok")
+WINF = [{"claim": "The Burj Khalifa is 828 m tall.", "source_name": "Wikipedia", "source_url": "https://en.wikipedia.org/wiki/B",
+         "quote": "Completed in 2010, the Burj Khalifa is 828 m tall."},
+        {"claim": "The Shanghai Tower is 632 m tall.", "source_name": "Wikipedia", "source_url": "https://en.wikipedia.org/wiki/S",
+         "quote": "The Shanghai Tower, finished in 2015, is 632 m tall."},
+        {"claim": "Dubai lies on the Persian Gulf.", "source_name": "Wikipedia", "source_url": "https://en.wikipedia.org/wiki/D",
+         "quote": "Dubai lies on the Persian Gulf."}]
+
+
+class WinCli(SrcCli):
+    def json_step(self, step, prompt, schema, **kw):
+        self.calls.append((step, 0))
+        if step == "facts":
+            return {"facts": [dict(f) for f in WINF], "quran_ref": ""}
+        return {"items": [{"n": i + 1, "agree": True, "note": ""} for i in range(prompt.count("(source: "))]}
+
+
+_ft, _gf = DY.fetch_text, DY.ground_facts
+DY.fetch_text = lambda url: "page"
+DY.ground_facts = lambda cli, topic, facts, result, geo=None: (facts, [])
+try:
+    got, _ = DY.facts_for(WinCli(), "worldinnumbers", "brief", tp, False, {})
+finally:
+    DY.fetch_text, DY.ground_facts = _ft, _gf
+assert [f["claim"] for f in got][:2] == [WINF[0]["quote"], WINF[1]["quote"]], got
+print("win dated sentences ok")
 print("zero-reject tests ok")

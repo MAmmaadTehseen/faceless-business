@@ -530,6 +530,11 @@ def facts_for(cli, key, text, topic, strict, result) -> tuple[list[dict], dict |
             short.append(f"only {len(facts)} facts are stated on their source pages (need 3)")
         if sum(_measured(f["claim"]) for f in facts) < MIN_MEASURED.get(key, 2):
             short.append(f"fewer than {MIN_MEASURED.get(key, 2)} quoted facts give a measured quantity")
+        if key == "worldinnumbers":   # a figure whose source sentence dates it: the sentence itself is the claim
+            # (b/win Burj Khalifa: heights were quoted, their years sat in the same sentences but not in the claims)
+            facts = [{**f, "claim": as_claim(f["quote"]), "grounded_from": f["claim"]}
+                     if _measured(f["claim"]) and not YEAR_RE.search(f["claim"]) and YEAR_RE.search(f.get("quote") or "")
+                     and as_claim(f.get("quote") or "") and _digits(f["claim"]) <= _digits(f["quote"]) else f for f in facts]
         if key == "worldinnumbers" and sum(bool(_measured(f["claim"]) and YEAR_RE.search(f["claim"])) for f in facts) < 2:
             short.append("fewer than 2 quoted facts give a figure together with its year (this channel shows the year of "
                          "every compared figure; quote sentences that state the year)")
