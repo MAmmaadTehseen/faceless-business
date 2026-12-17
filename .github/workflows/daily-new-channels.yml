@@ -33,6 +33,10 @@ on:
         description: "Stock fill (stock-fill.yml): channels below their stock target make one Short; a passing one is banked to Drive, never posted"
         type: boolean
         default: false
+      ref:
+        description: "Tests only, needs dry_run and one channel: engine branch instead of the live one (e.g. claude/aishift-acting)"
+        required: false
+        default: ""
 concurrency:
   group: daily-new-channels-${{ inputs.channel || 'all' }}${{ inputs.stock && '-stock' || '' }}
   cancel-in-progress: false
@@ -86,10 +90,12 @@ jobs:
         run: echo "::error::post_from needs one channel"; exit 1
       - if: inputs.post_from != '' && inputs.stock
         run: echo "::error::post_from and stock do not mix"; exit 1
+      - if: inputs.ref != '' && (!inputs.dry_run || inputs.channel == 'all' || inputs.post_from != '' || inputs.stock)
+        run: echo "::error::ref is for tests only and needs dry_run and one channel, without post_from or stock"; exit 1
       - uses: actions/checkout@v4
       - name: Engine
         uses: actions/checkout@v4
-        with: { ref: "${{ matrix.branch }}", path: lab-src }
+        with: { ref: "${{ inputs.ref || matrix.branch }}", path: lab-src }
       - name: Channel token
         if: env.SKIP != '1'
         env:
