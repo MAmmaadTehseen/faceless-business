@@ -60,7 +60,9 @@ on:
         default: false
 concurrency:
   # retries queue in their own lane so a dispatched retry never replaces a pending scheduled slot
-  group: daily-shorts${{ inputs.retry_id && '-retry' || (inputs.hold && '-extra' || (inputs.stock && '-stock' || '')) }}${{ inputs.dry_run && '-test' || '' }}
+  # a dry run's lane also carries its channel and lab_ref: tests of different channels/branches no longer cancel each
+  # other's pending runs (12-17: a TT test dispatch cancelled another engineer's pending dry run)
+  group: daily-shorts${{ inputs.retry_id && '-retry' || (inputs.hold && '-extra' || (inputs.stock && '-stock' || '')) }}${{ inputs.dry_run && format('-test-{0}-{1}', inputs.channel, inputs.lab_ref) || '' }}
   cancel-in-progress: false
 permissions:
   contents: write
@@ -98,10 +100,12 @@ jobs:
     needs: guard
     if: needs.guard.outputs.proceed == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ (inputs.retry_id || inputs.stock || vars.LAB_HOLD_MODE == 'true') && 120 || 90 }}   # posting waits ~33 min when the home server is off
+    timeout-minutes: ${{ (inputs.retry_id || inputs.stock || inputs.hold || vars.LAB_HOLD_MODE == 'true') && 120 || 90 }}   # posting waits ~33 min when the home server is off
     strategy:
       fail-fast: false
-      max-parallel: 3
+      # hold runs send every step (and the vote panels) to LunaRoute: 2 jobs at once (12-15: 3 parallel hold jobs + retries
+      # lost 13 slots to 429 "Rate exceeded")
+      max-parallel: ${{ (inputs.hold || vars.LAB_HOLD_MODE == 'true') && 2 || 3 }}
       matrix:
         include:
           - { channel: tentongues, key: TENTONGUES, style: chant, review: 0 }
@@ -236,7 +240,7 @@ jobs:
           if [ "$STYLE" = chant ]; then
             cp lab/chant/lang_counts.json /tmp/lang_base.json
             # offline test checks the config routes: run it without hold mode's LAB_STEP_* overrides
-            env $(env | grep -o '^LAB_STEP_[A-Z0-9_]*' | sed 's/^/-u /') python lab/chant/test_offline.py || exit 1
+            env $(env | grep -o '^LAB_STEP_[A-Z0-9_]*\|^LAB_BACKOFF_S' | sed 's/^/-u /') python lab/chant/test_offline.py || exit 1
             python lab/chant/daily.py --id "$RID" --max-usd 0.60
           else
             python lab/$STYLE/daily.py --channel "$CH" --id "$RID" --max-usd 0.60 ${TOPIC:+--topic "$TOPIC"}
