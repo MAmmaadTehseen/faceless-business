@@ -32,12 +32,28 @@ ROUTES = {
     "chant": {"verify": "lunaroute:muse-spark-open", "facts": TEXT, "picture": TEXT, "hook": TEXT, "title": TEXT,
               "repair": TEXT, "beats_fb": TEXT, "icon_fb": TEXT, "topic_fb": TEXT, "judge": "lunaroute:muse-spark-open"},
 }
-# Token floors (raise only) and retries per step. Thinking is disabled for every overridden lunaroute step (lab/kit/llm.py).
-MAX_TOKENS = {"judge": 8000, "verify": 8000, "facts": 5000, "picture": 9000, "hook": 1500, "title": 2500,
-              "repair": 9000, "beats_fb": 9000, "icon_fb": 9000, "topic_fb": 4000, "pick": 2000}
-RETRIES = {"judge": 1, "verify": 1, "pick": 1}
-# Owner 2026-12-14: a free retry still posts publicly, so it keeps the two Claude safety gates (Sonnet fact check and the
-# Opus final judge, ~0.04-0.10 USD a retry, paid from the day's share by scripts/lab_budget.py). Hold mode stays all free.
+# Vote panels (lab/kit/llm.py LAB_STEP_PANEL_<STEP>, zero-reject sprint 2026-12-17): every listed model answers and the
+# replies merge strictly (a fact passes only if every vote agrees; a judge keeps its lowest score and every blocking item).
+# All 4 human-rejected Shorts of 12-16/17 came from hold runs where one free model passed wrong facts or a misleading
+# chart. Explain verify: glm-5.3 + deepseek-4.1-flash (best free list-level false passes, 10/90, and 32/32 wrong numbers
+# caught in the lab/gates study; its failures there were the 3,000-token cap, now 16,000); verify2 (glm-5.3-flash) still
+# runs first, so a fact needs three free models. Explain judge: muse-spark-open twice (repeat consistency only 85%: the
+# same Short scored 42 and 86). Ten Tongues keeps one muse verify and one judge (11 of 12 passed since 12-16 and the
+# translation study found no better pair). The first model listed decides alone if the others fail; lab code without
+# panel support ignores these lines and uses ROUTES.
+PANELS = {
+    "explain": {"verify": f"{TEXT},lunaroute:deepseek-4.1-flash",
+                "judge": "lunaroute:muse-spark-open,lunaroute:muse-spark-open"},
+    "chant": {},
+}
+# Token floors (raise only) and retries per step. Thinking is disabled for every overridden lunaroute step (lab/kit/llm.py),
+# as in the studies. Verify 16,000: the 10-language muse verify overflowed 8,000 four times in 12-16/17 hold runs.
+MAX_TOKENS = {"judge": 12000, "verify": 16000, "facts": 5000, "picture": 9000, "hook": 1500, "title": 2500,
+              "repair": 9000, "beats_fb": 9000, "icon_fb": 9000, "topic_fb": 4000, "pick": 3000}
+RETRIES = {"judge": 2, "verify": 2, "pick": 1}
+# Busy-gateway waits for every step (lab/kit/llm.py caps each at 180 s, adds up to 25% jitter, honours Retry-After):
+# the 12-15 hold runs lost 13 slots to LunaRoute 429 "Rate exceeded" with 3 jobs + retries at once.
+BACKOFF = "30,90,180,180"
 PAID_GATES = ("verify", "judge")   # pick is free GLM already; it overflowed 600 tokens in the first hold test
 
 
@@ -79,6 +95,8 @@ def cmd_env(style: str, free: bool = False) -> int:
     lines += [f"LAB_STEP_{step.upper()}={spec}" for step, spec in ROUTES[style].items() if step not in keep]
     lines += [f"LAB_STEP_MAX_TOKENS_{step.upper()}={n}" for step, n in MAX_TOKENS.items() if step not in keep]
     lines += [f"LAB_STEP_RETRIES_{step.upper()}={n}" for step, n in RETRIES.items() if step not in keep]
+    lines += [f"LAB_STEP_PANEL_{step.upper()}={spec}" for step, spec in PANELS[style].items() if step not in keep]
+    lines.append(f"LAB_BACKOFF_S={BACKOFF}")
     print("::notice::HOLD MODE: free models for the paid steps; a Short that passes is held for owner review, not posted"
           if hold else "::notice::FREE RETRY: free models except the Claude fact check and final judge; a Short that passes is posted as usual")
     print("\n".join(lines))
