@@ -39,14 +39,6 @@
      "expr": "smug",
      "line": "Guarding it? From me?",
      "dir": "two tilt bars"
-    },
-    {
-     "verb": "react",
-     "actor": "leo",
-     "expr": "determined",
-     "pose": "point",
-     "line": "Step one: guard the cupcake.",
-     "dir": "close tilt burst"
     }
    ]
   },
@@ -239,23 +231,11 @@
    "actions": [
     {
      "verb": "react",
-     "actor": "mia",
-     "expr": "happy",
-     "pose": "celebrate",
-     "line": "Waffles. My hero.",
-     "dir": "medium crash burst"
-    },
-    {
-     "verb": "react",
      "actor": "dad",
      "expr": "smug",
      "line": "Good. Then nobody noticed I already licked it.",
      "dir": "close push spot",
      "freeze": "DAD|Decorative crumbs. Sure."
-    },
-    {
-     "verb": "sfx",
-     "name": "squeak"
     }
    ]
   }
