@@ -340,3 +340,10 @@ def test_season_bonus_only_for_calendar_events(http):
     state = S.run_channel(db, "escapevelocity", now=NOW - timedelta(days=5), dry_run=True, cli=cli, search_left=[0])
     by = {q["topic"]: q["comment"] for q in state["queued"]}
     assert "season:" not in by["Why shivering warms you"] and "season: December solstice" in by["Why Jupiter has no solid surface"]
+
+
+def test_regex_family_overrides_model_label(http):
+    db = DB()
+    cli = FakeCli([{"topic": "How does GPS know where you are?", "family": "body & nature", "source_title": "Sun"}])
+    state = S.run_channel(db, "howitworksdrawn", now=NOW, dry_run=True, cli=cli, search_left=[0])
+    assert state["queued"][0]["family"] == "electronics & signals"

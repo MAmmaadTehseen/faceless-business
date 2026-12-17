@@ -771,7 +771,10 @@ def run_channel(db, key: str, *, now: datetime, dry_run: bool, cli=None, search_
         try:
             cands = propose(cli, key, cfg, ctx)
             events = " ".join(e["event"] for e in ctx["season"])
-            for c in cands:   # the season bonus is only for an event that is really on the calendar
+            for c in cands:
+                # the code's own family regex beats the model's label, so a topic cannot borrow a winner's weight
+                c["family"] = regex_family(key, c["topic"]) or c["family"]
+                # the season bonus is only for an event that is really on the calendar
                 if c["season"] and not (T.content_words(c["season"]) & T.content_words(events)):
                     c["season"] = ""
         except Exception as e:
