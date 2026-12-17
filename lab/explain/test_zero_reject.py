@@ -634,4 +634,12 @@ hb = [{"say": "x", "visual": {"type": "bignum", "value": "8", "label": "y"}}, {"
 assert EB.prerender_errors({"beats": hb}, [3.4, 2.0], [{"type": "bignum", "value": "8"}, {"type": "map", "high": [1]}])
 assert not [e for e in EB.prerender_errors({"beats": hb, "hold_margin": 0.6}, [3.4, 2.0], []) if "holds" in e]
 print("near holds ok")
+assert DY.times_digits("Eight million times wider than thick.") == "8000000 times wider than thick."
+assert DY.times_digits("It is three times bigger, at times.") == "It is 3 times bigger, at times."
+SAT = [{"claim": "The main rings extend from 7,000 to 80,000 km above Saturn's equator."},
+       {"claim": "Saturn's rings range in thickness from about 10 meters to a kilometer."}]
+sd = {"title": "How thin are Saturn's rings?", "hook_title": "", "beats": [
+    {"say": "Eight million times wider than they are thick.", "visual": {"type": "takeaway", "text": "Thin"}}]}
+assert any("ratio" in e for e in DY.number_errors(sd, SAT, None)), DY.number_errors(sd, SAT, None)
+print("spoken multipliers ok")
 print("zero-reject tests ok")

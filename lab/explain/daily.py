@@ -711,7 +711,7 @@ def number_errors(d: dict, facts: list[dict], q: dict | None) -> list[str]:
     for i, b in enumerate(d["beats"]):   # 'tripled' / 'more than doubled' / '3 times' must be the real ratio
         texts = [b["say"]] + [t for _, t in _visual_texts(b["visual"])]
         for t in texts:
-            bad += [f"beat {i + 1}: {e}" for e in FG.multiplier_problems(t, fnums, " ".join(f["claim"] for f in facts))]
+            bad += [f"beat {i + 1}: {e}" for e in FG.multiplier_problems(times_digits(t), fnums, " ".join(f["claim"] for f in facts))]
     return sorted(set(bad), key=bad.index)
 
 
@@ -1044,9 +1044,24 @@ def spoken_int(s: str) -> int | None:
             cur = (cur or 1) * 100
         elif w == "thousand":
             total, cur = total + (cur or 1) * 1000, 0
+        elif w in ("million", "billion"):
+            total, cur = (total + (cur or 1)) * (10 ** 6 if w == "million" else 10 ** 9), 0
         else:
             return None
     return total + cur
+
+
+def times_digits(text: str) -> str:
+    """'eight million times' -> '8000000 times', so the ratio check sees spoken multipliers too (d/ev Saturn said 'eight
+    million times wider' = 80,000 km above the equator / 10 m, not a width over a thickness)."""
+    def sub(m):
+        words = m.group(1).split()
+        for k in range(len(words)):
+            n = spoken_int(" ".join(words[k:]))
+            if n is not None and n >= 2 and not re.fullmatch(r"\d+", words[k]):
+                return " ".join(words[:k] + [str(n)]) + " times"
+        return m.group(0)
+    return re.sub(r"((?:[A-Za-z-]+\s+){1,5})times\b", sub, text or "")
 
 
 def timing_errors(o: dict, facts: list[dict]) -> list[str]:
