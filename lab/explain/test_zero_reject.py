@@ -186,7 +186,7 @@ o = {"icons": {"egg": {"what": "a whole egg"}}, "beats": [{"say": "Q?", "visual"
                                                         {"say": "x", "visual": {"type": "takeaway", "text": "t"}}]}
 DY.normalise_beats(o, "howitworksdrawn", [{"claim": "Egg white is about 90% water.", "subject": "egg white"},
                                           {"claim": "A whole egg is about 75% water.", "subject": "whole egg"}])
-assert o["beats"][0]["visual"]["badge"] == "75%", o   # the hook sticker is swapped for a number about the pictured thing
+assert o["beats"][0]["visual"]["badge"] == "~75%", o   # the hook sticker is swapped for a number about the pictured thing
 print("tag on the right object ok")
 
 # 3. name cards are whole words that fit, never a 24-character cut
@@ -573,4 +573,14 @@ finally:
     DY.urllib.request.urlopen, DY.time.sleep = _uo, _sl
 assert "Tunisia%2C+Tunisia" not in seen_q[0] and "featureType=settlement" in seen_q[0], seen_q
 print("geocode towns first ok")
+OWL = [{"claim": "Owls can rotate their heads as much as 270 degrees."}, {"claim": "A barn owl weighs about 500 g."},
+       {"claim": "Its range covers over 1,000 km."}, {"claim": "It has 14 neck vertebrae."}]
+assert DY.hedged_badge("270°", OWL) == "up to 270°"
+assert DY.hedged_badge("500 g", OWL) == "~500 g" and DY.hedged_badge("1,000 km", OWL) == ">1,000 km"
+assert DY.hedged_badge("14", OWL) == "14" and DY.hedged_badge("up to 270°", OWL) == "up to 270°"
+ow = {"icons": {"owl": {"what": "an owl"}}, "beats": [{"say": "How does an owl hear prey in darkness?",
+      "visual": {"type": "hook", "icon": "owl", "badge": "270°"}}, {"say": "x", "visual": {"type": "compare"}}]}
+DY.normalise_beats(ow, "hiddenpowers", OWL)
+assert ow["beats"][0]["visual"]["badge"] in ("up to 270°", "~500 g", ">1,000 km"), ow["beats"][0]["visual"]
+print("hedged badge ok")
 print("zero-reject tests ok")

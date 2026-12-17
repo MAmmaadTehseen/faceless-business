@@ -760,6 +760,28 @@ def _subject_fits(f: dict, words: set[str]) -> bool:
     return any(FG._has(w, words) for w in FG.content(f["claim"]) if w not in MEASURE_NOUNS)
 
 
+HEDGE_BEFORE = [(re.compile(r"\b(up to|as much as|as many as|as long as|as far as|as high as)\s*$", re.I), "up to ", "≤"),
+                (re.compile(r"\b(over|more than|above|at least)\s*$", re.I), "over ", ">"),
+                (re.compile(r"\b(about|around|roughly|approximately|nearly|almost|some|an estimated|estimated)\s*$", re.I),
+                 "~", "~")]
+
+
+def hedged_badge(badge: str, facts: list[dict]) -> str:
+    """The hook badge keeps its fact's qualifier (hp owls, judge 62: '270°' on screen for 'as much as 270 degrees')."""
+    if not badge or BOUND.search(badge) or badge.lstrip().startswith("~"):
+        return badge
+    m = re.search(r"\d[\d,]*(?:\.\d+)?", badge)
+    if not m:
+        return badge
+    for f in facts:
+        for hit in re.finditer(re.escape(m.group(0)) + r"(?![\d,])", f["claim"]):
+            before = f["claim"][max(0, hit.start() - 30):hit.start()]
+            for rx, long, short in HEDGE_BEFORE:
+                if rx.search(before):
+                    return long + badge if len(long + badge) <= 12 else short + badge
+    return badge
+
+
 def _badge_from(f: dict) -> str | None:
     """'<number> <unit>' from a fact for the hook sticker (<= 12 characters), e.g. '12 seconds', '1,250 km', '90%'."""
     for m in re.finditer(r"(\d[\d,]*(?:\.\d+)?)\s*(%|[A-Za-z°/²³]+(?:/[a-z]+)?)?", f["claim"]):
@@ -1168,6 +1190,8 @@ def normalise_beats(o: dict, key: str, facts: list[dict], q: dict | None = None)
                 if nb:
                     v0["badge"] = nb
                     break
+    if v0.get("type") == "hook" and isinstance(v0.get("badge"), str):
+        v0["badge"] = hedged_badge(v0["badge"], facts)
     for b in beats:   # a compared figure's year from the fact that gives it (any channel; required on worldinnumbers)
         v = b.get("visual") or {}
         if v.get("type") in ("compare", "scale") and not re.search(r"\b(1[5-9]|20)\d\d\b", str(v.get("year", ""))):
