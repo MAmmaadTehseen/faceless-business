@@ -881,7 +881,7 @@ def source_errors(o: dict, facts: list[dict]) -> list[str]:
 
 def visual_errors(key: str, o: dict, facts: list[dict]) -> list[str]:
     beats = o.get("beats") or []
-    errs = EB.hold_errors(beats, [spoken_seconds(b.get("say", "")) for b in beats]) + map_errors(o, facts) + \
+    errs = EB.hold_errors(beats, [spoken_seconds(b.get("say", "")) for b in beats], margin=0.4) + map_errors(o, facts) + \
         source_errors(o, facts)
     icons = o.get("icons") or {}
     if key == "howitworksdrawn":

@@ -935,11 +935,12 @@ def text_only(v: dict) -> bool:
     return (v.get("type") in TEXT_ONLY and not v.get("quran")) or (v.get("type") in ("hook", "icon") and bool(v.get("namecard")))
 
 
-def hold_errors(beats: list[dict], seconds: list[float]) -> list[str]:
+def hold_errors(beats: list[dict], seconds: list[float], margin: float = 0.0) -> list[str]:
     """One picture held too long reads as static (howitworksdrawn judged 70-72: 'one static window icon covers 5-14 s',
     ''504 km' sits static for 4 s'): a static picture (icon, name card, big number, quote, stamp) is on screen at most
     3.0 s, counting the held half of a split beat (visual.variant); the hook 3.5 s; the closing takeaway 5.0 s; never two
-    text-only cards in a row. `seconds` are real schedule() timings in build, word estimates in the beat check."""
+    text-only cards in a row. `seconds` are real schedule() timings in build (margin 0), word estimates in the beat check
+    (a margin, so an estimate a little over does not cost the topic: the real timings decide before the render)."""
     errs = []
     i = 0
     while i < len(beats):
@@ -950,12 +951,12 @@ def hold_errors(beats: list[dict], seconds: list[float]) -> list[str]:
             total += seconds[j]
         t = v.get("type")
         if t == "takeaway":
-            if total > TAKEAWAY_MAX_S:
+            if total > TAKEAWAY_MAX_S + margin:
                 errs.append(f"beat {i + 1}: the closing takeaway card holds ~{total:.1f} s (max {TAKEAWAY_MAX_S:.0f} s): land the "
                             "payoff in the beat before it; the last beat says one short payoff line + the question")
         elif (t in STATIC or v.get("namecard")) and not v.get("quran"):
             lim = HOOK_MAX_S if t == "hook" else STATIC_MAX_S
-            if total > lim + 0.05:
+            if total > lim + 0.05 + margin:
                 what = "name card" if v.get("namecard") else ("hook picture" if t == "hook" else t)
                 errs.append(f"beat {i + 1}: one static {what} holds ~{total:.1f} s (max {lim:g} s): cut its narration to <= 8 "
                             "spoken words, or show it with a moving visual (compare, scale, map, timeline, people), or "
