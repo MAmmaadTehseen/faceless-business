@@ -570,7 +570,18 @@ def _icon_words(name: str, spec) -> set[str]:
 
 
 def _facts_with(num: str, facts: list[dict]) -> list[dict]:
-    return [f for f in facts if num in _digits(f["claim"])]
+    """Facts that give this number, exactly or rounded to the shown decimals (42.195 -> 42.2, 1.39 -> 1.4)."""
+    try:
+        v = float(num)
+    except ValueError:
+        return []
+    half = 0.5 * 10 ** -(len(num.split(".")[1]) if "." in num else 0)
+    out = []
+    for f in facts:
+        ds = _digits(f["claim"])
+        if num in ds or any(re.fullmatch(r"\d+(\.\d+)?", x) and "." in x and abs(float(x) - v) <= half + 1e-9 for x in ds):
+            out.append(f)
+    return out
 
 
 def _subject_fits(f: dict, words: set[str]) -> bool:
