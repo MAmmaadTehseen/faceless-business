@@ -614,4 +614,10 @@ sw = {"title": "How fast did the world hit 8 billion?", "beats": [
 se = DY.superlative_errors(sw, [{"claim": "Mount Everest is Earth's highest mountain above sea level."}])
 assert se == ["beat 1: 'fastest' is a superlative no checked fact states; say only what the facts say"], se
 print("superlatives ok")
+rag = {"name": "Dubrovnik, Croatia", "lat": 42.65, "lon": 18.09, "country": "Croatia"}
+g2 = EB.map_geometry(["Croatia", "Italy"], _box, rag)
+assert len(g2["high"]) == 1 and g2["anchors"], g2["high"]   # only Croatia is filled, Italy is plain land
+g3 = EB.map_geometry(["Italy"], _box, rag)
+assert len(g3["high"]) == 1 and g3["high"] == g2["high"]   # Italy never filled; the pin's own country is
+print("map fills only the pin's country ok")
 print("zero-reject tests ok")

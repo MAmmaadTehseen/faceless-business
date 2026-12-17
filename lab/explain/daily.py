@@ -252,7 +252,7 @@ PUBLISHERS = {"wikipedia.org": "Wikipedia", "britannica.com": "Britannica", "nas
               "un.org": "United Nations", "worldbank.org": "World Bank", "oecd.org": "OECD", "imf.org": "IMF",
               "unesco.org": "UNESCO", "nationalgeographic.com": "National Geographic", "si.edu": "Smithsonian",
               "nhm.ac.uk": "Natural History Museum", "amnh.org": "AMNH", "metmuseum.org": "The Met",
-              "britishmuseum.org": "British Museum", "etymonline.com": "Etymonline", "oed.com": "Oxford English Dictionary",
+              "britishmuseum.org": "British Museum", "iranicaonline.org": "Encyclopaedia Iranica", "etymonline.com": "Etymonline", "oed.com": "Oxford English Dictionary",
               "merriam-webster.com": "Merriam-Webster", "quran.com": "Quran.com", "ourworldindata.org": "Our World in Data",
               "iucnredlist.org": "IUCN Red List", "royalsociety.org": "Royal Society", "nature.com": "Nature",
               "science.org": "Science", "ons.gov.uk": "ONS", "census.gov": "US Census Bureau", "usgs.gov": "USGS",
@@ -377,8 +377,9 @@ def get_facts(cli, key, text, topic, strict, objections=None, prev=None) -> dict
     p = (f"{text}\n\nTopic: {topic['topic']} ({topic['format']}).\nGive 3-5 facts for a 35-second Short. Each fact: one short "
          "plain sentence with a concrete number, size or date; source_name = a reliable named source (encyclopaedia, "
          "museum, university, official statistics, UNESCO, NASA); source_url = the exact page on that source that states "
-         "it (prefer an English Wikipedia article URL that really exists: its text is read by code; britannica.com and most news "
-         "sites block the reader, so a fact from them is lost). Only settled facts that any "
+         "it (prefer an English Wikipedia article URL that really exists: its text is read by code; UNESCO World Heritage "
+         "pages (whc.unesco.org) also load; never use britannica.com, iranicaonline.org, metmuseum.org or news sites: they "
+         "block the reader and the fact is lost). Only settled facts that any "
          "encyclopaedia agrees on; round numbers the way the source does. Code then looks for the sentence on that page "
          "that states each fact and DROPS any fact whose numbers or words are not on the page: so state numbers exactly as "
          "the page does (keep its 'about', 'over', 'up to', ranges and units), never compute your own ratios, spans or "
@@ -1553,7 +1554,10 @@ def judge(cli, out, d, facts, rules) -> dict:
         "You judge a 9:16 YouTube Short from its one-frame-per-second contact sheet (first image, timestamps top-left) and "
         f"its frame 0 (second image). Channel: {d['channel_name']}. Title: {d['title']}. Narration: "
         + " ".join(b["say"] for b in d["beats"]) + "\nChecked facts: " + "; ".join(f["claim"] for f in facts) +
-        "\nThe named sources are shown on screen under the picture ('Source: ...') and listed in the description." +
+        "\nThe named sources are shown on screen under the picture ('Source: ...') and listed in the description. Every "
+        "fact above was copied word for word from its source page by code and passed two fact checks: an encyclopaedia "
+        "such as Wikipedia quoted this way IS an acceptable reliable source on every channel; never block or mark down "
+        "'Source: Wikipedia' for that reason." +
         f"\n{rules}\nScore 0-100 for professional quality and clarity for a scrolling viewer; 75 is good enough to publish. "
         "blocking = defects that must stop release: overlapping, cropped or unreadable text; a picture or chart that shows "
         "something different from what is said or misleads (wrong country highlighted, bars in the wrong order of size); "

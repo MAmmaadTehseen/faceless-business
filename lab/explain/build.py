@@ -340,7 +340,13 @@ def place_in_country(lon: float, lat: float, name: str, tol_km: float = 60) -> b
 
 def map_geometry(names: list[str], box: dict, place: dict | None = None) -> dict:
     """Equirectangular view framed on the named countries (largest polygon each), paths in screen px."""
-    feats = [country(n) for n in names]
+    if place:   # a pinned place: only the country that holds it is filled (b/wiab: Italy filled
+        # beside Croatia for 'The Republic of Ragusa', judge 42); no holder = the pin alone is the highlight
+        names = [n for n in names if place_in_country(float(place["lon"]), float(place["lat"]), n)] or names[:0]
+        if not names:
+            names = [place["country"]] if place.get("country") and place_in_country(float(place["lon"]), float(place["lat"]),
+                                                                                       place["country"]) else []
+    feats = [f for f in (country(n) for n in names) if f]
     pts = []
     pring = None
     if place:   # frame on the island/region that holds the place (Hawaii, not the mainland US)
@@ -355,6 +361,10 @@ def map_geometry(names: list[str], box: dict, place: dict | None = None) -> dict
             # event'): frame the place's own region, the country's fill runs off the edges of the view
             plon, plat = float(place["lon"]), float(place["lat"])
             pts, zoom = [(plon - 11 / kk, plat - 7), (plon + 11 / kk, plat + 7)], True
+    if not feats and not pts and place:   # nothing to fill: frame the pin's region
+        plon, plat = float(place["lon"]), float(place["lat"])
+        kk = math.cos(math.radians(max(-60, min(60, plat))))
+        pts, zoom = [(plon - 11 / kk, plat - 7), (plon + 11 / kk, plat + 7)], True
     for f in (feats if not pts else []):
         rings = sorted(_rings(f), key=len, reverse=True)
         main = rings[0]
