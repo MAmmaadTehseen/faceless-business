@@ -77,6 +77,11 @@ def seed_errors(ep: dict, seed: dict, S: dict | None = None) -> list[str]:
     if S:
         plain = lambda t: re.sub(r"[^a-z0-9 ]", "", str(t).partition("|")[2].lower() or str(t).lower()).strip()   # noqa: E731
         old = {plain(a[k]) for f in made(S) if f.get("title") != ep.get("title") for a in actions(f) for k in ("line", "freeze", "cut") if a.get(k)}
+        # a repeated line that is only talk in the middle is cut in code (samples 12-17: 'I am okay!', 'Got you! Got you!' and
+        # their like sank 3 of 12 staging runs); a repeat that carries a gag or the opening/ending still goes back to the model
+        for bi, ai, a in reversed(talk_only(ep)):
+            if len(plain(a["line"]).split()) > 2 and plain(a["line"]) in old:
+                ep["beats"][bi]["actions"].pop(ai)
         e += [f"{a[k]!r} was already used in an earlier episode; write a new one" for a in actions(ep) for k in ("line", "freeze", "cut")
               if a.get(k) and len(plain(a[k]).split()) > 2 and plain(a[k]) in old]
     return e
@@ -273,6 +278,16 @@ def autofix(ep: dict, S: dict, used: list[dict] | None = None, rounds: int = 6) 
     return changed
 
 
+def talk_only(ep: dict) -> list[tuple[int, int, dict]]:
+    """(beat, action, action) of the middle takes that are only talk: not among the first two or last two lines, no comic
+    word, card, cut, freeze or pose, and never the only action of its beat"""
+    acts = [(bi, ai, a) for bi, b in enumerate(ep.get("beats") or []) for ai, a in enumerate(b.get("actions") or [])
+            if isinstance(a, dict)]
+    said = [x for x in acts if x[2].get("line")]
+    return [x for x in said[2:-2] if x[2].get("verb") == "react" and len(ep["beats"][x[0]]["actions"]) > 1
+            and not any(x[2].get(k) for k in ("word", "freeze", "card", "cut", "pose"))]
+
+
 def trim_lines(ep: dict, S: dict, used: list[dict] | None = None) -> bool:
     """too many spoken lines (samples 2026-12-17: 9 of 16 staging rounds of 'rocket' failed on 13-14 lines, one or two over
     the cap) are cut in code: the longest talk-only takes in the middle go first (they explain; the first two lines set
@@ -407,14 +422,16 @@ def trim(ep: dict, S: dict, used: list[dict] | None, res: dict) -> dict:
     """a film a little over the length cap loses its comic pauses, longest first (report 2026-12-17 #6: one episode was
     lost at 71.6 s); changes ep in place and returns the new compile, or the old one when that does not help"""
     import copy
-    for _ in range(4):
+    for _ in range(8):
         if pace(res)["seconds"] <= LENGTH[1]:
             break
         spots = sorted(((bi, ai) for bi, b in enumerate(ep["beats"]) for ai, a in enumerate(b.get("actions") or [])
                         if a.get("verb") == "pause" and len(b["actions"]) > 1),
                        key=lambda x: -float(ep["beats"][x[0]]["actions"][x[1]].get("dur") or 1))
-        if not spots:
-            break
+        if not spots:   # then the longest middle talk (samples 12-17: 11 of 16 guard rounds ran past the cap)
+            spots = [(bi, ai) for bi, ai, a in sorted(talk_only(ep), key=lambda x: -len(str(x[2]["line"]).split()))]
+            if not spots or len([a for a in actions(ep) if a.get("line")]) <= LINES[0]:
+                break
         t = copy.deepcopy(ep)
         t["beats"][spots[0][0]]["actions"].pop(spots[0][1])
         if engine.validate(t, S, used):

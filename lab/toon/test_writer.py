@@ -188,6 +188,28 @@ def test_too_many_lines_are_cut_in_code():
     assert not engine.validate(ep, S)
 
 
+def test_repeated_middle_talk_is_cut_and_long_films_lose_talk():
+    """samples 2026-12-17 run 3: staging rounds lost to lines from earlier episodes and to films past the 32 s cap"""
+    S = engine.load_series("pets")
+    ep = json.loads((HERE / "fixtures" / "pets_fetchtrick.json").read_text())
+    other = json.loads((HERE / "fixtures" / "pets_hideseek.json").read_text())
+    old = next(a["line"] for a in writer.actions(other) if a.get("line") and len(a["line"].split()) > 3)
+    ep["beats"][2]["actions"].insert(1, {"verb": "react", "actor": "pepper", "expr": "smug", "line": old})
+    assert old in [a.get("line") for a in writer.actions(ep)]
+    assert not any("already used" in e for e in writer.seed_errors(ep, {"seed": "x"}, S))
+    assert old not in [a.get("line") for a in writer.actions(ep)]
+    for i in range(3):   # pad it past the cap with talk
+        ep["beats"][1 + i]["actions"].insert(1, {"verb": "react", "actor": "pepper", "expr": "smug", "line": f"Let me explain the whole plan again {i}."})
+    res = engine.compile_episode(ep, S)
+    keep, writer.LENGTH = writer.LENGTH, (0.0, writer.pace(res)["seconds"] - 3)
+    try:
+        res2 = writer.trim(ep, S, None, res)
+    finally:
+        writer.LENGTH = keep
+    assert writer.pace(res2)["seconds"] < writer.pace(res)["seconds"] - 3
+    assert not engine.validate(ep, S)
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_") and callable(fn):
