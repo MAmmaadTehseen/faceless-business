@@ -20,7 +20,7 @@ from collections import Counter
 
 FPS = 30
 HEAD_R = {"kid": 0.19, "adult": 0.128, "dog": 0.2, "cat": 0.19}
-DOG_FACE, DOG_FWD = 1.45, 0.3   # director.face
+FACE = {"dog": (1.4, 0.0), "cat": (1.3, 0.15), "kid": (1.25, 0.0), "adult": (1.2, 0.0)}   # director.FACE
 GAG_VERBS = {"jump", "slip", "grab", "throw", "place", "eat", "wear", "chase", "hide", "prop_break", "toggle"}
 WINDOW = (-4, 12)        # frames around the event moment that must show everything it needs (about half a second)
 MIN_SEEN = 0.7           # share of the window in which each needed character / prop is in the picture
@@ -58,9 +58,8 @@ def head(pr: dict, i: str, f: int) -> tuple[float, float, float]:
     drop = abs(math.sin(r)) * c["h"] * 0.3
     R = c["h"] * HEAD_R.get(c["rig"], 0.18)
     hx, hy = t["x"][f] + x * math.cos(r) - y * math.sin(r), t["y"][f] - c["h"] / 2 + drop + x * math.sin(r) + y * math.cos(r)
-    if c["rig"] == "dog":   # the drawn dog face (snout, ears) is ~1.45x HEAD_R and sits forward (measured on the 12-17 renders)
-        return hx + fc * DOG_FWD * R, hy, R * DOG_FACE
-    return hx, hy, R
+    k, fwd = FACE.get(c["rig"], (1.0, 0.0))
+    return hx + fc * fwd * R, hy, R * k
 
 
 def covered(pr: dict, i: str, f: int) -> str | None:
@@ -155,6 +154,12 @@ def key_events(pr: dict, timeline: list[dict], ep: dict | None = None) -> list[d
         elif v == "place" and p in P and n in A:
             f = _first(fs, lambda f: own(p, f) is None and own(p, f - 1) == n, max(f0, t["f1"] - 6))
             e = {"f": f, "what": f"{n} puts the {p} down", "need": [n, p]}
+        elif v == "hide" and n in A and t.get("behind") in P:
+            # sprint 2026-12-17, hideseek: Pepper hid behind the box while the camera stayed on the dog counting; the
+            # free judge: "where did Pepper go?". The hider slipping behind the hiding place is on screen, both in frame
+            b = t["behind"]
+            f = _first(fs, lambda f: A[n]["z"][f] < 0 <= A[n]["z"][f - 1], max(f0, t["f1"] - 4))
+            e = {"f": max(f0, f - 6), "what": f"{n} hides behind the {b}", "need": [n, b]}
         elif v == "slip" and n in A:
             f = min(N - 1, f0 + 9)
             cause = None

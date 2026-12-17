@@ -54,7 +54,10 @@ BGS = {"burst", "red", "chill", "spot", "dream", "speed"}
 EXTRA = {"flash", "bars", "slow", "hit", "iris", "hush", "plain", "shake", "prop"}   # prop: the shot is of the action's prop
 TOKENS = SHOTS | MOVES | BGS | EXTRA
 HEAD_R = {"kid": 0.19, "adult": 0.128, "dog": 0.2, "cat": 0.19}
-DOG_FACE, DOG_FWD = 1.45, 0.3   # the drawn dog face: bigger than HEAD_R and forward (snout)
+# the face as drawn around the HEAD_R point: (radius x HEAD_R, shift forward x HEAD_R). Measured on the 12-17 sheets:
+# the dog's ears and muzzle reach ~1.4 R either side of its head point, the cat's muzzle and whiskers sit forward, a kid's
+# beanie and hair add a quarter (Mia's face was cut by the frame edge at 14.7 s while its HEAD_R circle was inside)
+FACE = {"dog": (1.4, 0.0), "cat": (1.3, 0.15), "kid": (1.25, 0.0), "adult": (1.2, 0.0)}
 SMOOTH = {"x", "y", "r", "sx", "sy", "ph", "lx", "ly", "s"}
 BURST = {"happy": "#FFC93C", "smug": "#9B5DE5", "determined": "#2EC4B6", "shocked": "#FF8C42"}
 SLIP_WORDS = ["SPLAT!", "BONK!", "WHAM!"]
@@ -522,8 +525,9 @@ def direct(res: dict, S: dict) -> dict:
         """the face as drawn, for keeping it whole in the picture (12-17: the dog's snout and the sausage in it were cut
         by the frame edge while its HEAD_R point was inside)"""
         x, y, R = head(i, f)
-        if i in A and cast.get(i, {}).get("rig") == "dog":
-            return x + (1 if A[i]["fc"][f] >= 0 else -1) * DOG_FWD * R, y, R * DOG_FACE
+        if i in A:
+            k, fwd = FACE.get(cast.get(i, {}).get("rig"), (1.0, 0.0))
+            return x + (1 if A[i]["fc"][f] >= 0 else -1) * fwd * R, y, R * k
         return x, y, R
 
     def camera(base: dict, VW: int, VH: int) -> dict:
@@ -545,8 +549,8 @@ def direct(res: dict, S: dict) -> dict:
                 fc = A[sh["who"]]["fc"][f] if sh["who"] in A else 0
                 full = VW / (5.4 * R) if tall else VH / (5.6 * R)
                 z, cx, cy = full, x + fc * 0.45 * R, y + (0.15 * R if tall else 0.55 * R)
-                if sh["type"] == "eyes":
-                    z, cy = full * 1.75, y
+                if sh["type"] == "eyes":   # was 1.75: the face filled the phone and its ears/muzzle left the frame
+                    z, cy = full * 1.3, y
                 elif sh["type"] == "medium" and cast.get(sh["who"], {}).get("rig") in ("dog", "cat"):   # the whole animal, centred
                     z, cx, cy = full * (0.6 if tall else 0.74), x - fc * 1.5 * R, y + 1.0 * R
                 elif sh["type"] == "medium":
@@ -578,6 +582,8 @@ def direct(res: dict, S: dict) -> dict:
                 if "red" in k or "shake" in k:
                     cx += 5 * math.sin(f * 2.3) / z * 2
                     cy += 5 * math.cos(f * 2.9) / z * 2
+                if sh["who"] in A:     # never so close that the drawn face cannot fit whole: at most 0.3 of the frame width
+                    z = min(z, VW * 0.3 / face(sh["who"], f)[2])
                 z = max(0.9, min(z, 5.5))
                 # the head moves, the camera glides after it
                 sx, sy = (cx, cy) if sx is None or "whip" in k or "crash" in k else (sx + (cx - sx) * 0.35, sy + (cy - sy) * 0.35)

@@ -793,10 +793,51 @@ def build(cues: list[dict], series: dict, weather: str, total: float, out_wav: P
     # tame the peaks first: with a few loud hits loudnorm cannot reach -14 LUFS (run 49250983185: -16)
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(raw), "-af", "acompressor=threshold=-20dB:ratio=2.5:attack=5:release=150:makeup=1.6,"
                     "alimiter=limit=0.6:attack=3:release=60:level=disabled", "-ar", str(RATE), str(flat)], check=True)
-    js = loudnorm(flat, out_wav)
+    js = normalise(flat, out_wav)
     raw.unlink(missing_ok=True)
     flat.unlink(missing_ok=True)
     return {"seconds": round(total, 2), "cues": used, "lufs_in": js.get("input_i"), **loudness(out_wav)}
+
+
+def normalise(flat: Path, out_wav: Path) -> dict:
+    """two-pass loudnorm to -14 LUFS; when that stops short (ballhog 2026-12-17: input -22.9 LUFS came out at -15.6 and
+    the -14 gate failed), lift the mix by the missing gain with a look-ahead peak limiter instead"""
+    js = loudnorm(flat, out_wav)
+    st = loudness(out_wav)
+    if abs(st["lufs"] + 14) > 1.0:
+        lift = out_wav.with_suffix(".lift.wav")
+        try:
+            st2 = lift_to(flat, lift, -14.0)
+            if st2["true_peak"] <= -1.0 and abs(st2["lufs"] + 14) < abs(st["lufs"] + 14):
+                lift.replace(out_wav)
+        except Exception as e:   # noqa: BLE001 - keep the loudnorm result (the build gate reports it)
+            print("lift failed:", e)
+        lift.unlink(missing_ok=True)
+    return js
+
+
+def lift_to(src: Path, dst: Path, target: float = -14.0, ceiling_db: float = -2.2) -> dict:
+    """gain to the target loudness, every peak held under the ceiling by a 6 ms look-ahead limiter (numpy only)"""
+    y0, sr = sf.read(str(src), dtype="float32", always_2d=True)
+    gain_db = target - loudness(src)["lufs"]
+    st = {}
+    for _ in range(3):           # limiting takes a little loudness back: measure and top up
+        y = y0 * 10 ** (gain_db / 20)
+        blk = max(1, sr // 1000)                       # 1 ms blocks: peak per block, spread 6 ms either side
+        a = np.abs(y).max(axis=1)
+        a = np.pad(a, (0, (-len(a)) % blk)).reshape(-1, blk).max(axis=1)
+        pk = np.pad(a, (6, 6), mode="edge")
+        pk = np.max([pk[i:i + len(a)] for i in range(13)], axis=0)
+        g = np.minimum(1.0, 10 ** (ceiling_db / 20) / np.maximum(pk, 1e-9))
+        g = np.minimum(g, np.convolve(np.pad(g, (3, 3), mode="edge"), np.ones(7) / 7, mode="valid"))   # smooth, never above
+        g = np.interp(np.arange(len(y)) / blk, np.arange(len(g)) + 0.5, g)
+        y = np.clip(y * g[:, None], -1, 1)
+        sf.write(str(dst), y, sr)
+        st = loudness(dst)
+        if abs(st["lufs"] - target) <= 0.3:
+            break
+        gain_db += target - st["lufs"]
+    return st
 
 
 def loudnorm(src: Path, dst: Path) -> dict:

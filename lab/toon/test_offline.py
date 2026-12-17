@@ -9,6 +9,7 @@ import tempfile
 from pathlib import Path
 
 import numpy as np
+import soundfile as sf
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "kit")]
@@ -182,6 +183,25 @@ def test_mix_loudness():
     with tempfile.TemporaryDirectory() as d:
         st = sound.build(r["cues"], CW, "sun", r["props"]["seconds"], Path(d) / "mix.wav", 1)
     assert abs(st["lufs"] + 14) < 1.0 and st["true_peak"] <= -1.0
+
+
+def test_peaky_mix_still_reaches_minus_14():
+    """ballhog 2026-12-17: a quiet mix with loud hits came out at -15.6 LUFS (loudnorm stops at the peak ceiling);
+    the fallback lifts it to -14 with every peak under -1 dBTP"""
+    R = sound.RATE
+    rng = np.random.default_rng(3)
+    n = np.convolve(rng.normal(0, 1, R * 20), np.ones(12) / 12, mode="same")
+    env = np.convolve(np.repeat((rng.random(100) < 0.6).astype(float), R // 5)[: len(n)], np.ones(R // 50) / (R // 50), mode="same")
+    y = n / n.std() * 0.03 * env
+    t = np.arange(int(R * 0.25)) / R
+    for k in range(1, 19, 3):
+        y[k * R: k * R + len(t)] += np.sin(2 * np.pi * 2500 * t) * np.exp(-t * 300)
+    with tempfile.TemporaryDirectory() as d:
+        src, dst = Path(d) / "flat.wav", Path(d) / "out.wav"
+        sf.write(src, (y / np.abs(y).max() * 0.7).astype(np.float32), R)
+        assert sound.loudness(src)["lufs"] < -20
+        st = sound.lift_to(src, dst, -14.0)
+    assert abs(st["lufs"] + 14) <= 0.5 and st["true_peak"] <= -1.0, st
 
 
 if __name__ == "__main__":

@@ -11,7 +11,7 @@ from __future__ import annotations
 import math
 
 HEAD_R = {"kid": 0.19, "adult": 0.128, "dog": 0.2, "cat": 0.19}
-DOG_FACE, DOG_FWD = 1.45, 0.3   # director.face
+FACE = {"dog": (1.4, 0.0), "cat": (1.3, 0.15), "kid": (1.25, 0.0), "adult": (1.2, 0.0)}   # director.FACE
 MIN_SHARE = 0.75     # of a line's frames; the judge's sheet samples the middle of every line
 
 
@@ -27,9 +27,8 @@ def head(pr: dict, i: str, f: int) -> tuple[float, float, float]:
     drop = abs(math.sin(r)) * c["h"] * 0.3
     R = c["h"] * HEAD_R.get(c["rig"], 0.18)
     hx, hy = t["x"][f] + x * math.cos(r) - y * math.sin(r), t["y"][f] - c["h"] / 2 + drop + x * math.sin(r) + y * math.cos(r)
-    if c["rig"] == "dog":   # the drawn dog face (snout, ears) is ~1.45x HEAD_R and sits forward (measured on the 12-17 renders)
-        return hx + fc * DOG_FWD * R, hy, R * DOG_FACE
-    return hx, hy, R
+    k, fwd = FACE.get(c["rig"], (1.0, 0.0))
+    return hx + fc * fwd * R, hy, R * k
 
 
 def hidden_by(pr: dict, who: str, f: int) -> str | None:

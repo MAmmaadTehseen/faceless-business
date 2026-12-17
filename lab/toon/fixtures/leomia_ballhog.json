@@ -6,7 +6,7 @@
   "leo": "porch",
   "ball": "porch",
   "rex": "left",
-  "waffles": "right"
+  "waffles": "tree"
  },
  "twists": [
   "Rex steals Leo's ball and throws it away from the dog; Waffles loves him for it and brings it back every time, until Rex gives up."
@@ -66,7 +66,7 @@
     {
      "verb": "walk_to",
      "actor": "waffles",
-     "to": "tree",
+     "to": "left",
      "gait": "run",
      "expr": "happy",
      "dir": "follow speed"
@@ -82,7 +82,7 @@
      "verb": "throw",
      "actor": "rex",
      "prop": "ball",
-     "at": "gate",
+     "at": "swing",
      "dir": "two"
     }
    ]
@@ -93,7 +93,7 @@
     {
      "verb": "walk_to",
      "actor": "waffles",
-     "to": "gate",
+     "to": "swing",
      "gait": "run",
      "expr": "happy",
      "dir": "follow speed"
@@ -227,16 +227,8 @@
    ]
   },
   {
-   "what": "Waffles is in love",
+   "what": "Waffles is in love; Rex runs",
    "actions": [
-    {
-     "verb": "walk_to",
-     "actor": "waffles",
-     "to": "porch",
-     "gait": "run",
-     "expr": "happy",
-     "dir": "follow speed"
-    },
     {
      "verb": "jump",
      "actor": "waffles",
@@ -249,6 +241,14 @@
      "expr": "angry",
      "line": "Stop liking me.",
      "dir": "two push"
+    },
+    {
+     "verb": "chase",
+     "actor": "waffles",
+     "target": "rex",
+     "to": "gate",
+     "expr": "happy",
+     "dir": "follow speed"
     }
    ]
   }

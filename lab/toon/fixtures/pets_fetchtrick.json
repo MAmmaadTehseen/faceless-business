@@ -5,8 +5,8 @@
  "start": {
   "biscuit": "tree",
   "sausage": "tree",
-  "pepper": "porch",
-  "ball": "porch"
+  "pepper": "swing",
+  "ball": "swing"
  },
  "twists": [
   "Biscuit copies Pepper's fetch trick to win his sausage back, and falls for his own throw."
@@ -134,7 +134,7 @@
     {
      "verb": "walk_to",
      "actor": "biscuit",
-     "to": "right",
+     "to": "swing",
      "gait": "run",
      "expr": "happy",
      "dir": "follow"
@@ -169,7 +169,7 @@
      "verb": "throw",
      "actor": "biscuit",
      "prop": "ball",
-     "at": "door",
+     "at": "gate",
      "dir": "follow"
     },
     {
@@ -194,7 +194,7 @@
     {
      "verb": "walk_to",
      "actor": "biscuit",
-     "to": "door",
+     "to": "gate",
      "gait": "run",
      "expr": "happy",
      "dir": "follow speed"

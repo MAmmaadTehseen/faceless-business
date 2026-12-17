@@ -64,6 +64,40 @@ def test_key_events_need_doer_prop_and_target():
     assert [e["need"][-1] for e in soak] == ["biscuit", "biscuit", "pepper"], soak   # whoever the hose soaks is in the frame
 
 
+def test_a_hide_is_framed_with_its_hiding_place():
+    """hideseek 2026-12-17: Pepper hid behind the box while the camera stayed on the counting dog; never shown"""
+    ep, S, res = compiled("pets", fixture("pets_hideseek"))
+    hide = [e for e in clarity.key_events(res["props"], res["timeline"], ep) if e["verb"] == "hide"]
+    assert len(hide) == 1 and set(hide[0]["need"]) == {"pepper", "box"}, hide
+    assert not [x for x in clarity.event_errors(res["props"], res["props"]["cam_v"], res["timeline"], ep) if "hides" in x]
+    bad = copy.deepcopy(ep)          # the old staging: the hide runs under the count; the director still frames it
+    acts = bad["beats"][1]["actions"]
+    acts[1], acts[2] = acts[2], dict(acts[1], together=True)
+    res2 = engine.compile_episode(writer.tidy(bad, S), S)
+    pr2, cam2 = res2["props"], copy.deepcopy(res2["props"]["cam_v"])
+    assert clarity.event_errors(pr2, cam2, res2["timeline"], bad) == []
+    f = next(e["f"] for e in clarity.key_events(pr2, res2["timeline"], bad) if e["verb"] == "hide")
+    for k in range(f - 10, f + 20):  # the camera stays on the dog (x of the rug) through the hide: caught
+        cam2["x"][k], cam2["z"][k] = 960.0, 2.5
+    e = clarity.event_errors(pr2, cam2, res2["timeline"], bad)
+    assert any("hides behind the box" in x for x in e), e
+
+
+def test_close_ups_keep_the_whole_face():
+    """birthdaytax/fetchtrick 2026-12-17: 'eyes' close-ups at 1.75x cut the dog's ears and the cat's whiskers"""
+    for series, name in (("pets", "pets_hideseek"), ("pets", "pets_fetchtrick"), ("leomia", "leomia_birthdaytax")):
+        ep, S, res = compiled(series, fixture(name))
+        pr, cam = res["props"], res["props"]["cam_v"]
+        for f in range(pr["frames"]):
+            for i in pr["A"]:
+                if pr["A"][i]["z"][f] < 0:
+                    continue
+                x, y, R = clarity.head(pr, i, f)
+                z = cam["z"][f]
+                if clarity._inside(540 + (x - cam["x"][f]) * z, 960 + (y - cam["y"][f]) * z, R * z, 1080, 1920) >= 0.5:   # a face in the picture, not a sliver at the edge
+                    assert R * z <= 1080 * 0.31, (name, i, f / 30, R * z)
+
+
 def test_a_hidden_doer_is_an_error():
     ep, S, res = compiled("pets", fixture("pets_fetchtrick"))
     assert clarity.frame_errors(res, ep, writer.PROP_WORDS) == []

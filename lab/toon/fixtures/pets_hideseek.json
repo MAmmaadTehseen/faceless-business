@@ -3,13 +3,13 @@
  "set": "living",
  "weather": "sun",
  "start": {
-  "biscuit": "left",
-  "sausage": "left",
+  "biscuit": "rug",
+  "sausage": "rug",
   "pepper": "right",
   "box": "tv"
  },
  "twists": [
-  "Pepper hides perfectly, but Biscuit announces she won the sausage; she walks out to claim it and he finds her."
+  "Biscuit cannot find Pepper, so he announces she won the sausage; she walks out to claim it and he finds her."
  ],
  "hook": "Hide and seek. The winner gets the sausage.",
  "gags": [
@@ -53,14 +53,21 @@
    ]
   },
   {
-   "what": "Biscuit counts, Pepper hides behind the box",
+   "what": "Biscuit puts the prize down, Pepper hides behind the box, Biscuit counts",
    "actions": [
     {
      "verb": "place",
      "actor": "biscuit",
      "prop": "sausage",
-     "to": "left",
+     "to": "rug",
      "expr": "happy",
+     "dir": "medium"
+    },
+    {
+     "verb": "hide",
+     "actor": "pepper",
+     "behind": "box",
+     "expr": "smug",
      "dir": "medium"
     },
     {
@@ -70,19 +77,11 @@
      "pose": "sit",
      "line": "One... two... three... TEN!",
      "dir": "close tilt"
-    },
-    {
-     "verb": "hide",
-     "actor": "pepper",
-     "behind": "box",
-     "expr": "smug",
-     "together": true,
-     "dir": "medium"
     }
    ]
   },
   {
-   "what": "Biscuit searches right next to her",
+   "what": "Biscuit searches the wrong corner",
    "actions": [
     {
      "verb": "react",
@@ -94,7 +93,7 @@
     {
      "verb": "walk_to",
      "actor": "biscuit",
-     "to": "right",
+     "to": "mirror",
      "gait": "run",
      "expr": "suspicious",
      "dir": "follow speed"
@@ -104,7 +103,7 @@
      "actor": "biscuit",
      "expr": "suspicious",
      "line": "Hmm. Not here.",
-     "dir": "two push"
+     "dir": "medium"
     },
     {
      "verb": "pause",
@@ -113,7 +112,7 @@
    ]
   },
   {
-   "what": "Biscuit gives up and announces the winner",
+   "what": "Biscuit gives up and announces the winner; Pepper comes out for the sausage",
    "actions": [
     {
      "verb": "react",
@@ -126,7 +125,7 @@
     {
      "verb": "walk_to",
      "actor": "pepper",
-     "to": "left",
+     "to": "rug",
      "gait": "walk",
      "expr": "smug",
      "dir": "follow"
@@ -144,7 +143,7 @@
      "expr": "smug",
      "pose": "hold",
      "line": "I win.",
-     "dir": "two"
+     "dir": "close"
     }
    ]
   },
@@ -154,7 +153,7 @@
     {
      "verb": "walk_to",
      "actor": "biscuit",
-     "to": "left",
+     "to": "rug",
      "gait": "run",
      "expr": "happy",
      "dir": "follow speed"
