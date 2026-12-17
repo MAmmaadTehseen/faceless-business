@@ -16,6 +16,7 @@ from __future__ import annotations
 import base64
 import json
 import os
+import random
 import re
 import time
 import urllib.error
@@ -34,7 +35,11 @@ class StepFailed(RuntimeError):
 
 
 class Transient(StepFailed):
-    """Gateway busy or briefly down (429/5xx): worth waiting for."""
+    """Gateway busy or briefly down (429/5xx): worth waiting for. retry_after: the server's Retry-After seconds, if sent."""
+
+    def __init__(self, msg: str, retry_after: float | None = None):
+        super().__init__(msg)
+        self.retry_after = retry_after
 
 
 class TokensOut(StepFailed):
@@ -43,6 +48,22 @@ class TokensOut(StepFailed):
 
 TRANSIENT_HTTP = {408, 425, 429, 500, 502, 503, 504, 520, 522, 524, 529}
 BACKOFF_S = (20, 60, 120)
+MAX_WAIT_S = 180   # a Retry-After above this is capped
+JITTER = 0.25      # up to +25 % per wait, so parallel matrix jobs hit by the same 429 do not retry in lockstep
+
+
+def backoff_wait(base: float, retry_after: float | None = None, rnd=random.random) -> float:
+    """Seconds to wait before the next try: the larger of our step and the server's Retry-After (capped), plus jitter."""
+    w = min(max(float(base), float(retry_after or 0)), MAX_WAIT_S)
+    return round(w * (1 + JITTER * rnd()), 1)
+
+
+def _retry_after(headers) -> float | None:
+    try:
+        v = (headers or {}).get("Retry-After")
+        return float(v) if v is not None and str(v).strip().replace(".", "", 1).isdigit() else None
+    except Exception:   # noqa: BLE001 - an odd header never breaks the call
+        return None
 
 
 # ---------- minimal JSON Schema subset validator (no external deps) ----------
@@ -155,7 +176,7 @@ class Client:
         except urllib.error.HTTPError as e:
             detail = e.read()[:400].decode("utf-8", "replace")
             if e.code in TRANSIENT_HTTP:
-                raise Transient(f"{prov} HTTP {e.code} on step {step!r}: {detail}") from None
+                raise Transient(f"{prov} HTTP {e.code} on step {step!r}: {detail}", _retry_after(e.headers)) from None
             raise StepFailed(f"{prov} HTTP {e.code} on step {step!r}: {detail}") from None
         except (ConnectionResetError, ConnectionRefusedError) as e:
             raise Transient(f"{prov} {type(e).__name__} on step {step!r}: {str(e)[:200]}") from None
@@ -194,7 +215,7 @@ class Client:
             except Transient as e:
                 if not waits:
                     raise StepFailed(str(e)) from None
-                w = waits.pop(0)
+                w = backoff_wait(waits.pop(0), getattr(e, "retry_after", None))
                 print(f"{step}: gateway busy ({str(e)[:80]}), waiting {w}s", flush=True)
                 time.sleep(w)
                 attempt += "-wait"

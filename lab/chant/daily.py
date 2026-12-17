@@ -219,7 +219,8 @@ def pick_words(cli, args) -> list[str]:
             f" Viewers asked or people search for these words: {', '.join(sug)}. Put any that fit every rule above first, spelled exactly." if sug else "")
             + _lessons()).replace(
             "Spanish, French, Italian, Hindi and Japanese", names()),
-        {"type": "object", "required": ["words"], "properties": {"words": {"type": "array", "items": {"type": "string"}}}}, max_tokens=1200, check=ok)
+        {"type": "object", "required": ["words"], "properties": {"words": {"type": "array", "items": {"type": "string"}}}},
+        max_tokens=3000, check=ok)   # free GLM: 600 and 1200 were cut off (12-14..12-17), each costing a second call
     return [x.lower() for x in got["words"][:6]]
 
 

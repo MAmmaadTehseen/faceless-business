@@ -221,6 +221,35 @@ def fit_native(s: str, maxw: float, start: int, script: str) -> tuple[int, int]:
     return size, int(round(sum(NATIVE_BOX) / 2 - (t + b) / 2))
 
 
+# Intro card (Chant.tsx): the word's baseline sits INTRO_BASE below the card top, the yellow pill starts at INTRO_PILL.
+# Its ink must end INTRO_GAP above the pill and start below INTRO_TOP (inside the card's 12 px border).
+INTRO_BASE, INTRO_PILL, INTRO_GAP, INTRO_TOP = 210, 262, 8, 36
+
+
+def fit_intro(s: str, maxw: float, start: int, lo: int = 80, script: str = "latin") -> tuple[int, int]:
+    """(size, baseline offset in the card) for the big intro-card word. Run 49710660148: the Hindi 'कद्दू' at 160 px put
+    its ू matra 64 px under the baseline, into the 'Guess the language?' pill 52 px below (Arabic 'خوخ' reaches 63 px).
+    The baseline moves up just enough for the deepest descender and the size only shrinks when the ink cannot fit
+    between the card top and the pill; Latin words keep 210."""
+    size = fit(s, maxw, start, lo, script)
+    while True:
+        t, b = ink(s, size, script)
+        base = min(INTRO_BASE, INTRO_PILL - INTRO_GAP - b)
+        if base + t >= INTRO_TOP or size <= lo:
+            return size, base
+        size -= 2
+
+
+def intro_ink_errors(s: str, size: int, base: int, script: str = "latin") -> list[str]:
+    t, b = ink(s, size, script)
+    errs = []
+    if base + b > INTRO_PILL - INTRO_GAP:
+        errs.append(f"'{s}' at {size}px reaches {base + b - INTRO_PILL:+d}px into the pill under it")
+    if base + t < INTRO_TOP:
+        errs.append(f"'{s}' at {size}px rises {INTRO_TOP - base - t}px into the card's top border")
+    return errs
+
+
 # ---------------- voices on the beat ----------------
 def synth(text: str, spec: dict, cache: Path) -> np.ndarray:
     key = hashlib.sha256(json.dumps([text, spec, "v1"], ensure_ascii=False).encode()).hexdigest()[:16]
@@ -573,8 +602,9 @@ def make_props(data, frames, bpm, beat_t, placed, mouth, speak, gest) -> dict:
         # pill until the name is said.
         lg0, sc0 = data["languages"][0], font_for(data["languages"][0])
         ha, hb = data["word"].upper(), "Guess the language?"
+        size0, base0 = fit_intro(lg0["native"], L["card"]["w"] - 120, 160, 80, sc0)   # descenders clear the pill
         cards = [{"f": 0, "kind": "intro", "li": 0, "pop": False, "showNative": 0, "echo": 0, "text": lg0["native"],
-                  "font": FONTS[sc0][2], "size": fit(lg0["native"], L["card"]["w"] - 120, 160, 80, sc0)}]   # 160: descenders clear the pill
+                  "font": FONTS[sc0][2], "size": size0, "base": base0}]
         for i in range(n):
             b = 4 * i
             cards.append({"f": bf[b + 1] if i == 0 else bf[b], "kind": "lang", "li": i, "pop": True, "showNative": bf[b],
@@ -674,6 +704,10 @@ def layout_checks(props) -> dict:
     for cd in props["cards"]:   # guess3 opening card: the first native word, drawn huge in its own script
         if cd.get("text") and text_w(cd["text"], cd["size"], font_for(props["langs"][cd["li"]])) > L["card"]["w"] - 120:
             fits.append("opening native word too wide for the card")
+        if cd.get("kind") == "intro":   # the intro word must clear the pill under it and the card's top border
+            s, size, sc = (cd["text"], cd["size"], font_for(props["langs"][cd["li"]])) if cd.get("text") else \
+                (props["hookA"], props["hookSizeA"], "latin")
+            fits += intro_ink_errors(s, size, cd.get("base", INTRO_BASE), sc)
     if props.get("guess") and (text_w(props["hookA"], props["hookSizeA"]) > L["card"]["w"] - 120 or
                                text_w(props["hookB"], props["hookSizeB"]) > L["card"]["w"] - 200):
         fits.append("hook text too wide for the card")
@@ -723,6 +757,30 @@ def frame_png(video_path: Path, idx: int, dst: Path) -> np.ndarray:
     return np.asarray(Image.open(dst).convert("RGB"), dtype=np.float32)
 
 
+SEAM_MAX = 12   # mean |frame 0 - last frame| on 0-255 (classic measures ~2.2)
+
+
+def loop_seam(a: np.ndarray, b: np.ndarray, guess: bool) -> dict:
+    """Last frame vs frame 0 (same scale). guess3 changes the card's words at the loop on purpose (English answer +
+    'How many did you get?' -> next native word + 'Guess the language?'), so its seam is measured with the card's
+    inside (within the 12 px border) taken from frame 0: scene, characters, chip, pips and card frame must still flow.
+    Run 50003762273 (judge 93) failed at 12.02, 6.8 of it the two words ('galleta' vs 'COOKIE'); guess3 seams were
+    7.9-10.8 before, so the word lengths alone decided pass or fail."""
+    full = float(np.abs(a - b).mean())
+    res = {"mean_abs_diff_0_255": round(full, 2)}
+    if guess:
+        k = a.shape[1] / 1080   # frame_png scales 1080x1920 down
+        cd, inset = L["card"], 18
+        y0, y1 = int((cd["y"] + inset) * k), int(np.ceil((cd["y"] + cd["h"] - inset) * k))
+        x0, x1 = int((cd["x"] + inset) * k), int(np.ceil((cd["x"] + cd["w"] - inset) * k))
+        b = b.copy()
+        b[y0:y1, x0:x1] = a[y0:y1, x0:x1]
+        res.update({"measured": "outside the card's words (guess3)", "mean_abs_diff_0_255": round(float(np.abs(a - b).mean()), 2),
+                    "with_card_words": round(full, 2)})
+    res["pass"] = res["mean_abs_diff_0_255"] < SEAM_MAX
+    return res
+
+
 def checks(data: dict, out: Path) -> dict:
     stats = json.loads((out / "audio_stats.json").read_text())
     props = json.loads((out / "props.json").read_text())
@@ -746,8 +804,7 @@ def checks(data: dict, out: Path) -> dict:
     c["layout"] = layout_checks(props)
     a = frame_png(final, 0, out / "_seam0.png")
     b = frame_png(final, props["frames"] - 1, out / "_seam1.png")
-    diff = float(np.abs(a - b).mean())
-    c["loop_seam"] = {"mean_abs_diff_0_255": round(diff, 2), "pass": diff < 12}
+    c["loop_seam"] = loop_seam(a, b, bool(props.get("guess")))
     c["schema"] = {"pass": True}
     c.update(extra_checks(stats, props, out, final, structure(data)["n"]))
     c["pass"] = all(x.get("pass") for x in c.values() if isinstance(x, dict))
