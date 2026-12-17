@@ -1227,7 +1227,8 @@ def normalise_beats(o: dict, key: str, facts: list[dict], q: dict | None = None)
                 s = v.get(k) or {}
                 nums = _digits(str(s.get("display", ""))) | ({f"{s['value']:g}"} if isinstance(s.get("value"), (int, float)) else set())
                 for f in facts:
-                    if nums & _digits(f["claim"]) or str(s.get("label", "")).lower()[:5] in f["claim"].lower():
+                    if nums & _digits(f["claim"]):   # the fact that gives THIS figure (c/ev: a 'Saturn' label pulled
+                        # Galileo's 1610 onto a km scale, judge 62)
                         yrs |= set(re.findall(r"\b(?:1[5-9]|20)\d\d\b", f["claim"]))
             yrs = sorted(yrs)
             if yrs:

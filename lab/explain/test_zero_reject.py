@@ -620,4 +620,10 @@ assert len(g2["high"]) == 1 and g2["anchors"], g2["high"]   # only Croatia is fi
 g3 = EB.map_geometry(["Italy"], _box, rag)
 assert len(g3["high"]) == 1 and g3["high"] == g2["high"]   # Italy never filled; the pin's own country is
 print("map fills only the pin's country ok")
+sat = {"beats": [{"say": "x", "visual": {"type": "compare", "a": {"label": "Saturn ring inner edge", "value": 7000, "display": "7,000 km"},
+                                          "b": {"label": "Saturn ring outer edge", "value": 80000, "display": "80,000 km"}}}]}
+DY.normalise_beats(sat, "escapevelocity", [{"claim": "Saturn's rings were first seen by Galileo in 1610."},
+                                           {"claim": "The rings extend from 7,000 to 80,000 km above Saturn's equator."}])
+assert "year" not in sat["beats"][0]["visual"], sat
+print("compare year only from its own fact ok")
 print("zero-reject tests ok")
