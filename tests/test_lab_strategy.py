@@ -347,3 +347,8 @@ def test_regex_family_overrides_model_label(http):
     cli = FakeCli([{"topic": "How does GPS know where you are?", "family": "body & nature", "source_title": "Sun"}])
     state = S.run_channel(db, "howitworksdrawn", now=NOW, dry_run=True, cli=cli, search_left=[0])
     assert state["queued"][0]["family"] == "electronics & signals"
+
+
+def test_family_regex_edge_cases():
+    assert S.regex_family("islamheritage", "Ibn Khaldun: the historian who invented social science") == "scholar biographies"
+    assert S.regex_family("hiddenpowers", "Bats fly at 160 km/h, the fastest level flight") == "speed & strength"

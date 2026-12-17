@@ -100,7 +100,7 @@ FAMILIES: dict[str, list[tuple[str, str]]] = {
     "hiddenpowers": [
         ("pets", r"\bcats?\b|\bdogs?\b|kitten|puppy"),
         ("ocean animals", r"octopus|shark|whale|squid|jellyfish|\bfish\b|dolphin|ocean|seahorse|eel"),
-        ("insects & tiny", r"\bants?\b|\bbees?\b|spider|mantis|insect|beetle|tardigrade|fly\b|mosquito"),
+        ("insects & tiny", r"\bants?\b|\bbees?\b|spider|mantis|insect|beetle|tardigrade|housefly|mosquito"),
         ("senses", r"sense|\bsee\b|hear|smell|echolocation|vision|magnetic|electric|infrared|ultraviolet"),
         ("speed & strength", r"fastest|strongest|bite|speed|power|jump|lift"),
         ("survival tricks", r"surviv|freeze|regenerat|immortal|never dies|hibernat|camouflage|poison|venom"),
@@ -114,7 +114,7 @@ FAMILIES: dict[str, list[tuple[str, str]]] = {
         ("inventions", r"invent|first|who made"),
     ],
     "islamheritage": [
-        ("machines & inventions", r"machine|clock|automat|astrolabe|device|invent|engine|pump|jazari|mechani|"
+        ("machines & inventions", r"machine|clock|automat|astrolabe|device|engine|pump|jazari|mechani|"
                                   r"water[- ]?wheel|camera obscura"),
         ("manners & daily life", r"adab|manners|salam|smile|parents|neighbou?r|guest|kindness|gratitude"),
         ("journeys & trade", r"battuta|journey|travel|caravan|silk road|trade|voyage|map"),
