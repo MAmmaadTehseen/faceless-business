@@ -363,6 +363,15 @@ def script_errors(ep: dict, S: dict) -> list[str]:
             named = named_prop(cap, PROP_WORDS)
             if named and named not in spec and k != "freeze":
                 e.append(f"the {k} text {a[k]!r} names the {named}, which that picture does not show; name only what is drawn")
+    # owner 2026-12-17: something surprising in the first 1.5 s on every channel. The film opens mid-action: the first entry
+    # moves (a take, throw, chase...), the first beat has no name card, cutaway or time card, and a line comes in the first three
+    if acts and acts[0].get("verb") not in GAG_VERBS | {"walk_to", "fly_to"}:
+        e.append(f"the film opens on a {acts[0].get('verb')}; the first action must be movement already in progress "
+                 "(a grab, throw, chase, splash...) with both leads in the picture")
+    if any(a.get(k) for a in acts[:2] for k in ("freeze", "card", "cut")):   # a card on the 3rd action shows after its line, ~3 s
+        e.append("a name card, time card or cutaway on the first two actions stalls the opening; put it after the first exchange")
+    if not any(a.get("line") for a in acts[:3]):
+        e.append("nobody speaks in the first three actions; the opening line must start right away")
     if not any(a.get("verb") in GAG_VERBS for a in acts[-4:]):
         e.append("the ending is only talk: one of the last four actions must be the punchline ACTED (a grab, a throw, a slip, a hat on a head...)")
     props = Counter(re.sub(r"_\d+$", "", a["prop"]) for a in acts if a.get("verb") in GAG_VERBS and a.get("prop"))   # bald_cap_2 is a bald_cap

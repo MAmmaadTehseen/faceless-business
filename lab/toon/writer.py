@@ -29,8 +29,9 @@ MIN_GAGS = 4             # approved episodes: 4-8
 MAX_GAP = 3.4            # longest stretch (s) in which nothing new happens; approved episodes: 2.9 at most
 SLACK = 0.4              # quicken() works from MAX_GAP on; only a gap beyond this too sends the sheet back to the writer
 MIN_RATE = 8.0           # new things (cut, line, card, effect) per 10 s; approved: 10-12
-LENGTH = (25.0, 57.0)    # s of the finished Short (12-17: Kokoro speaks ~10% faster than the estimate; 28 s films failed at 30)
-LINES = (6, 12)         # Claude 2026-12-14..17: talky episodes scored 40-60; fewer lines, more acted
+LENGTH = (18.0, 32.0)    # s of the finished Short. Sprint 12-17: the hand-made episodes that read cleanly run 25-28 s; written ones of
+                         # 36-48 s scored 65-76 with three or four "X not shown" blockers each (more events than the eye can follow)
+LINES = (4, 11)         # Claude 2026-12-14..17: talky episodes scored 40-60; fewer lines, more acted (the 25-28 s hand-made episodes carry 9-11)
 BANNED = re.compile(r"\b(yellow person|yellow people|small brain|romance|romantic|cancer|chemo\w*|hospital|sick|illness|disease|medicine|doctor|treatment|die|dead|death|kill\w*|stupid|idiot|"
                     r"shut up|hate|damn|hell|ugly|fat|bald(?!\s+is\s+cool)|"
                     r"balls|doggy style|sexy|naked)\b", re.I)   # second line: double meanings have no place in a family show
@@ -76,6 +77,11 @@ def seed_errors(ep: dict, seed: dict, S: dict | None = None) -> list[str]:
     if S:
         plain = lambda t: re.sub(r"[^a-z0-9 ]", "", str(t).partition("|")[2].lower() or str(t).lower()).strip()   # noqa: E731
         old = {plain(a[k]) for f in made(S) if f.get("title") != ep.get("title") for a in actions(f) for k in ("line", "freeze", "cut") if a.get(k)}
+        # a repeated line that is only talk in the middle is cut in code (samples 12-17: 'I am okay!', 'Got you! Got you!' and
+        # their like sank 3 of 12 staging runs); a repeat that carries a gag or the opening/ending still goes back to the model
+        for bi, ai, a in reversed(talk_only(ep)):
+            if len(plain(a["line"]).split()) > 2 and plain(a["line"]) in old:
+                ep["beats"][bi]["actions"].pop(ai)
         e += [f"{a[k]!r} was already used in an earlier episode; write a new one" for a in actions(ep) for k in ("line", "freeze", "cut")
               if a.get(k) and len(plain(a[k]).split()) > 2 and plain(a[k]) in old]
     return e
@@ -272,6 +278,16 @@ def autofix(ep: dict, S: dict, used: list[dict] | None = None, rounds: int = 6) 
     return changed
 
 
+def talk_only(ep: dict) -> list[tuple[int, int, dict]]:
+    """(beat, action, action) of the middle takes that are only talk: not among the first two or last two lines, no comic
+    word, card, cut, freeze or pose, and never the only action of its beat"""
+    acts = [(bi, ai, a) for bi, b in enumerate(ep.get("beats") or []) for ai, a in enumerate(b.get("actions") or [])
+            if isinstance(a, dict)]
+    said = [x for x in acts if x[2].get("line")]
+    return [x for x in said[2:-2] if x[2].get("verb") == "react" and len(ep["beats"][x[0]]["actions"]) > 1
+            and not any(x[2].get(k) for k in ("word", "freeze", "card", "cut", "pose"))]
+
+
 def trim_lines(ep: dict, S: dict, used: list[dict] | None = None) -> bool:
     """too many spoken lines (samples 2026-12-17: 9 of 16 staging rounds of 'rocket' failed on 13-14 lines, one or two over
     the cap) are cut in code: the longest talk-only takes in the middle go first (they explain; the first two lines set
@@ -406,14 +422,16 @@ def trim(ep: dict, S: dict, used: list[dict] | None, res: dict) -> dict:
     """a film a little over the length cap loses its comic pauses, longest first (report 2026-12-17 #6: one episode was
     lost at 71.6 s); changes ep in place and returns the new compile, or the old one when that does not help"""
     import copy
-    for _ in range(4):
+    for _ in range(8):
         if pace(res)["seconds"] <= LENGTH[1]:
             break
         spots = sorted(((bi, ai) for bi, b in enumerate(ep["beats"]) for ai, a in enumerate(b.get("actions") or [])
                         if a.get("verb") == "pause" and len(b["actions"]) > 1),
                        key=lambda x: -float(ep["beats"][x[0]]["actions"][x[1]].get("dur") or 1))
-        if not spots:
-            break
+        if not spots:   # then the longest middle talk (samples 12-17: 11 of 16 guard rounds ran past the cap)
+            spots = [(bi, ai) for bi, ai, a in sorted(talk_only(ep), key=lambda x: -len(str(x[2]["line"]).split()))]
+            if not spots or len([a for a in actions(ep) if a.get("line")]) <= LINES[0]:
+                break
         t = copy.deepcopy(ep)
         t["beats"][spots[0][0]]["actions"].pop(spots[0][1])
         if engine.validate(t, S, used):
@@ -574,16 +592,18 @@ def script_prompt(S: dict, seed: dict, used: list[dict], angle: str) -> str:
             f"PREMISE: {seed['seed']}\nPLACE: {seed['set']}\nCOMIC ANGLE FOR THIS VERSION: {angle}. "
             + ("The premise is a finished plot: keep its steps, their order, the turn and the idea of the last line exactly; add no other events. The angle only "
                "colours how the characters talk.\n\n" if "BUTTON" in seed["seed"] else "Follow the angle even if you must bend the premise.\n\n") +
-            "Write the episode as a script of 18-30 short entries, in order. Each entry is one of:\n"
+            "Write the episode as a script of 12-18 short entries, in order (the film runs about 25 seconds). Each entry is one of:\n"
             "  ACTION: what a character physically does (only what characters can do, only listed props)\n"
             "  NAME (feeling): \"spoken line\" (at most 8 words)\n  NAME CARD: character | one dry line (at most 6 words)\n"
             "  CUTAWAY: scene | narrator's line (at most 6 words)\n  TIME CARD: e.g. THREE HOURS LATER (never seconds or minutes)\n"
-            "7-11 spoken lines, 0-1 name card, 0-1 cutaway (never in place of a take, throw, hit or splash: those are always ACTION entries "
-            "the viewer sees), at most 4 characters and 2 props that the joke is about; "
+            "5-9 spoken lines, 0-1 name card, 0-1 cutaway (never in place of a take, throw, hit or splash: those are always ACTION entries "
+            "the viewer sees), at most 3 characters and 2 props that the joke is about; "
             + ("one TIME CARD where the premise jumps in time. " if "LATER" in seed["seed"].upper() else "no TIME CARD (the judges call it a stall). ") +
             "The FIRST entry is an ACTION: the hero already doing something with the object of the fight. Every take, throw and hit is its own "
             "ACTION entry naming who does it to whom (\"ACTION: Waffles snatches the cupcake from Rex\"). Nobody talks in their sleep or dreams. "
-            "ONE chain of cause and effect, each step physically shown. The ending is ACTED: an ACTION entry pays the joke off, and at most one "
+            "ONE chain of cause and effect, each step physically shown: before every take, throw or fall the viewer already sees its cause "
+            "(the prop in reach, the taker walking up to it, the thing on the floor that trips him); nothing happens off screen. Three or four "
+            "physical steps in all, no more. The ending is ACTED: an ACTION entry pays the joke off, and at most one "
             "short line follows it. The last spoken line is the biggest laugh.")
 
 
@@ -611,7 +631,7 @@ def room(cli, S: dict, seed: dict, used: list[dict], res: dict, n: int = 4) -> d
             "line scores at most 4. Take the best one and punch it up: replace every flat or explaining line with a shorter, more surprising one that "
             "only this character would say, steal a better line for the SAME moment from another script, never a new event or a side gag, cut "
             "whatever does not set up or pay off the premise's joke (side jokes about other things dilute it: judge 2026-12-16), and make the "
-            "last line the biggest laugh. Keep the entry format and the limits (18-30 entries, 7-11 spoken lines of at most 8 words, 0-1 name card, "
+            "last line the biggest laugh. Keep the entry format and the limits (12-18 entries, 5-9 spoken lines of at most 8 words, 0-1 name card, "
             "0-1 cutaway, only listed props and abilities, every take/throw/hit an ACTION entry, the ending acted). Return the improved script."), PICK_SCHEMA, max_tokens=5000)
     except Exception as e:  # noqa: BLE001
         res.setdefault("script_failures", []).append("pick: " + str(e)[:200])

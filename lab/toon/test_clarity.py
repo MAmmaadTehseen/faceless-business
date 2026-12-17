@@ -153,6 +153,84 @@ def test_script_rules():
     assert any("names the vase" in x for x in clarity.script_errors(ep, S))
 
 
+def test_the_opening_moves_and_talks_at_once():
+    """owner 2026-12-17: something surprising in the first 1.5 s; no calm establishing shot, no early card"""
+    S = engine.load_series("pets")
+    ep = fixture("pets_fetchtrick")
+    assert not [x for x in clarity.script_errors(ep, S) if "open" in x or "first" in x]
+    ep["beats"][0]["actions"].insert(0, {"verb": "react", "actor": "pepper", "expr": "neutral"})
+    writer.actions(ep)[1]["freeze"] = "BISCUIT|Guards sausages."
+    e = clarity.script_errors(ep, S)
+    assert any("opens on a react" in x for x in e) and any("stalls the opening" in x for x in e), e
+
+
+def test_every_take_holds_doer_prop_and_giver():
+    """live 2026-12-17 (run 50049743883): splashback and fetchtrick were stopped by "X takes Y not shown". From the reach
+    until 0.3 s after the prop changes hands, everyone the take needs is in the picture"""
+    for series, name in (("pets", "pets_fetchtrick"), ("pets", "pets_splashback"), ("pets", "pets_hideseek"), ("leomia", "leomia_ballhog")):
+        ep, S, res = compiled(series, fixture(name))
+        pr, cam, tl = res["props"], res["props"]["cam_v"], res["timeline"]
+        takes = [e for e in clarity.key_events(pr, tl, ep) if e["verb"] in ("grab", "eat", "throw") and not e.get("flight")]
+        assert takes, name
+        for e in takes:
+            a, b = max(tl[e["i"]]["f0"], e["f"] - 36), e["f"] + 10
+            for i in e["need"]:
+                s, why = clarity.share(pr, cam, i, a, b)
+                # 0.85: in ballhog the ball snaps into Waffles' mouth on the catch and the camera glides after it for 2 frames
+                assert s >= 0.85, (name, e["what"], i, s, why)
+
+
+def test_the_checklist_names_real_panels():
+    """live 2026-12-17: the free judge was asked about '0.2s: pepper takes the hose' (no panel before 0.5 s) and a take
+    off the rug was read as 'biscuit is not visible together with it'"""
+    import tempfile
+    import run
+    ep, S, res = compiled("pets", fixture("pets_fetchtrick"))
+    ev = clarity.key_events(res["props"], res["timeline"], ep)
+    floor = next(e for e in ev if e["what"] == "pepper takes the sausage")
+    with tempfile.TemporaryDirectory() as d:
+        out = Path(d)
+        (out / "props_v.json").write_text(json.dumps(res["props"]))
+        (out / "timeline.json").write_text(json.dumps(res["timeline"]))
+        t = round(floor["f"] / 30 + 0.3, 1)
+        (out / "sheet_times.json").write_text(json.dumps([0.5, t, 27.0]))
+        txt = run.moments_text(ep, out)
+        assert "panel 0.2s" not in txt and "panel 0.5s" not in txt, txt             # the opening take has no panel of its own
+        assert f"panel {t:.1f}s: pepper takes the sausage (it was lying free" in txt, txt
+        assert txt.count("\n- ") == 2 and "panel 27.0s: pepper eats" in txt, txt   # moments with no panel are left to event_errors
+
+
+def test_used_up_ready_list_skips_the_slot():
+    """2026-12-17: no automatic writing (and no paid final judge) once the finished episodes are used up, unless write_new"""
+    import tempfile
+    import daily
+    old = daily.HERE
+    with tempfile.TemporaryDirectory() as d:
+        daily.HERE = Path(d)
+        try:
+            (Path(d) / "fixtures").mkdir()
+            (Path(d) / "fixtures" / "pets_a.json").write_text("{}")
+            (Path(d) / "ready.json").write_text(json.dumps({"pets": ["a"]}))
+            assert [e["episode"] for e in daily.queue("pets", 4)] == ["a"]
+            (Path(d) / "used_pets.json").write_text(json.dumps([{"episode": "a"}]))
+            assert daily.queue("pets", 4) == []
+            (Path(d) / "ready.json").write_text(json.dumps({"pets": ["a"], "write_new": {"pets": True}}))
+            assert [e["episode"] for e in daily.queue("pets", 4)] == ["auto"] * 4
+        finally:
+            daily.HERE = old
+
+
+def test_measured_episodes_ignore_the_free_judges_not_shown():
+    """samples 2026-12-17: the free judge listed four or five 'X not shown' items per run on panels that show X"""
+    import run
+    j = {"score": 74, "funny": 6, "first_second_clear": True, "joke_clear": True,
+         "blocking": ["7.9s: biscuit not visible (neither hose nor soak)", "19.9s: biscuit and hose not visible together"]}
+    assert not run.passes(j, True, free=True) and run.passes(j, True, free=True, measured=True)
+    assert not run.passes(j, False, free=True, measured=True)                     # the geometric check must have passed
+    assert not run.passes(dict(j, blocking=j["blocking"] + ["a face is cut by the frame edge"]), True, free=True, measured=True)
+    assert not run.passes(j, True, measured=True)                                  # the final judge: score below 75
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_") and callable(fn):

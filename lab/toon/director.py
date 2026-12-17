@@ -459,6 +459,14 @@ def direct(res: dict, S: dict) -> dict:
     tmp = {"A": A, "P": P, "frames": N, "fx": fx, "cast": pr["cast"], "propList": pr.get("propList", []), "poses": pr["poses"]}
     follows: list = []    # (f0, f1, prop): the camera rides a thrown prop to its landing
     lead = [x for x in (S.get("hero"), next((r for r in S.get("rivals", []) if r in A), None)) if x in A]
+    def spread_at(ids: list, f: int) -> float:
+        xs = [A[i]["x"][f] if i in A else P[i]["x"][f] for i in ids if i in A or i in P]
+        return max(xs) - min(xs) if xs else 0.0
+
+    def who_of(e: dict, need: list) -> str:
+        doer = timeline[e["i"]].get("actor") if 0 <= e.get("i", -1) < len(timeline) else None
+        return next((i for i in need if i in A), doer if doer in A else need[0])   # a prop alone is never the subject (5x zoom on a cupcake)
+
     for e in clarity.key_events(tmp, timeline):
         need = [i for i in e["need"] if i in A or i in P]
         if not need:
@@ -470,7 +478,23 @@ def direct(res: dict, S: dict) -> dict:
                 xs = [A[i]["x"][e["f"]] if i in A else P[i]["x"][e["f"]] for i in need + [x]]
                 if x not in need and max(xs) - min(xs) <= W * 0.25:
                     need.append(x)
+        if e.get("verb") in ("grab", "eat") and len(need) == 2 and need[1] in P:
+            # a take off the floor: whoever left it there joins the shot when close enough to share it (live 2026-12-17,
+            # fetchtrick: "pepper takes the sausage not shown: biscuit is not visible together with it")
+            ids = [c["id"] for c in pr["cast"]]
+            own = P[need[1]]["own"]
+            last = next((ids[own[f]] for f in range(e["f"] - 1, max(-1, e["f"] - 120), -1) if 0 <= own[f] < len(ids)), None)
+            put = next((t for t in timeline[:e.get("i", 0)][::-1] if t.get("prop") == need[1] and t.get("verb") in ("place", "throw")), None)
+            # only someone standing right there, who put it down by hand: a wide that also holds the far-off owner or
+            # the thrower drew everyone as specks (samples 50060704285: fetchtrick YOINK, ballhog catches)
+            if last in A and last not in need and put and put.get("verb") == "place" and spread_at(need + [last], e["f"]) <= W * 0.2:
+                need.append(last)
         f0, f1 = max(0, e["f"] - 18), min(N, e["f"] + 24)
+        if e.get("verb") in ("grab", "eat", "throw") and 0 <= e.get("i", -1) < len(timeline):
+            # the whole take is one held shot from the reach until 0.3 s after the prop changes hands: no cut to a
+            # close-up of the taker alone in the middle of it (live 2026-12-17: four "X takes Y not shown" verdicts)
+            f0 = max(0, min(f0, max(timeline[e["i"]]["f0"], e["f"] - 36)))
+            f1 = min(N, max(f1, e["f"] + 9))
         if e.get("flight"):
             f0, f1 = max(0, min(f0, e["flight"][0] - 6)), min(N, max(f1, e["flight"][1] + 20))
         if e.get("flight") and not any(i in A for i in need):
@@ -482,8 +506,7 @@ def direct(res: dict, S: dict) -> dict:
             for f in range(max(0, a - 6), min(N, a + 8)):
                 wide[f] = True
             continue
-        doer = timeline[e["i"]].get("actor") if 0 <= e.get("i", -1) < len(timeline) else None
-        who = next((i for i in need if i in A), doer if doer in A else need[0])   # a prop alone is never the subject (5x zoom on a cupcake)
+        who = who_of(e, need)
         rest = [i for i in need if i != who]
         impacts.append((f0, f1, who, rest))
         for f in range(f0, f1):
@@ -524,6 +547,9 @@ def direct(res: dict, S: dict) -> dict:
                     b["f1"] = f0
         bgs[:] = [b for b in bgs if b["f1"] - b["f0"] >= 12]
     for f0, f1, p in follows:      # appended last: the ride wins its frames over the thrower's shot
+        # but it ends where the next take of that prop begins: the catch is framed with its taker (ballhog: the ride on
+        # the landed ball ran on while Waffles grabbed it and carried it off the edge)
+        f1 = min([f1] + [m[0] for m in merged if f0 + 6 < m[0] < f1 and p in (m[2], *m[3])])
         shots.append({"f0": f0, "f1": f1, "type": "prop", "who": p, "near": None, "k": set(), "solo": False})
         for b in bgs:
             if b["f0"] < f1 and f0 < b["f1"]:

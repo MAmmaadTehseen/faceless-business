@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import os
 import shutil
 import sys
@@ -333,9 +334,17 @@ def judge(cli: Client, S: dict, ep: dict, out: Path) -> dict:
         JUDGE_SCHEMA, images=[out / "sheet_judge.jpg", out / "first_second_judge.jpg"], max_tokens=3000)
 
 
-def passes(j: dict, checks_ok: bool, free: bool = False) -> bool:
+UNSEEN = re.compile(r"not (shown|visible|seen|in (the|that|this) (panel|picture|frame))|neither .* nor", re.I)
+
+
+def passes(j: dict, checks_ok: bool, free: bool = False, measured: bool = False) -> bool:
+    """measured: a finished episode whose key moments the geometric check (clarity.event_errors, part of checks_ok) has
+    measured on screen. The free judge's "X not shown" items are then not trusted (samples 50060704285 / 50062628219:
+    "7.9s: biscuit not visible" on a panel of Biscuit being soaked; four to five such items per run on the same four
+    episodes, different ones every run); the final Claude judge still decides"""
+    block = [b for b in j["blocking"] if not (measured and checks_ok and UNSEEN.search(b))]
     return bool(checks_ok and j["score"] >= (FREE_FLOOR if free else PASS_SCORE) and j["first_second_clear"] and j["joke_clear"]
-                and j["funny"] >= (PASS_FUNNY - 1 if free else PASS_FUNNY) and not j["blocking"])
+                and j["funny"] >= (PASS_FUNNY - 1 if free else PASS_FUNNY) and not block)
 
 
 def moments_text(ep: dict, out: Path) -> str:
@@ -349,9 +358,28 @@ def moments_text(ep: dict, out: Path) -> str:
     ev = clarity.key_events(pr, tl, ep)
     if not ev:
         return ""
-    rows = "\n".join(f"- {e['f'] / 30:.1f}s: {e['what']} (must be visible together: {', '.join(e['need'])})" for e in ev[:12])
+    try:   # the panels the sheet really has (daily.sheet): a moment with no panel near it cannot be checked on the sheet
+        panels = json.loads((out / "sheet_times.json").read_text())
+    except (OSError, ValueError):
+        panels = None
+    rows = []
+    for e in ev:
+        t = e["f"] / 30
+        if panels is not None:
+            # live 2026-12-17 (splashback, fetchtrick): "0.2s: pepper takes the hose not shown" had no panel before 0.5 s, and
+            # "17.2s ... not shown" was read off the 16.7 s panel; the checklist names the panel to look at, or leaves the
+            # moment to the geometric check (clarity.event_errors) that already passed
+            near = [u for u in panels if -0.15 <= u - t <= 0.45]
+            if not near or t < 0.4:   # the opening take is the state of panel 0.5 s (checked by clarity.first_second_errors)
+                continue
+            t = min(near, key=lambda u: abs(u - t - 0.2))
+        free = " (it was lying free: nobody handed it over)" if e.get("verb") == "grab" and len(e["need"]) == 2 else ""
+        rows.append(f"- panel {t:.1f}s: {e['what']}{free} (must be visible together: {', '.join(e['need'])})")
+    rows = "\n".join(rows[:12])
+    if not rows:
+        return ""
     return ("\n\nSTRICT CHECKLIST (the final judge rejects the Short for any single 'no'): for each moment below, find the panel nearest that "
-            "time. Is everyone and everything it names visible TOGETHER in that one panel, so a stranger sees who did what to whom? "
+            "time (the panel labelled with that time). Is everyone and everything it names visible TOGETHER in that one panel, so a stranger sees who did what to whom? "
             "For every 'no' add a blocking item \"<time>: <moment> not shown\". Also blocking: a line that names a thing not in its panel, "
             "a speaker not in the panel of their line, a face cut by the frame edge or covered by a card.\n" + rows)
 
@@ -417,7 +445,7 @@ def run(a, res: dict) -> dict:
         ep = writer.tidy(json.loads((HERE / "fixtures" / f"{a.fixture}.json").read_text()), S)   # slips code can put right (a speaker drawn asleep)
         res["title"] = ep["title"]
         j, checks = build_and_judge(cli, S, ep, out, res, "first")
-        res.update({"pass": passes(j, checks["_all_ok"], free=True), "judge": j, "fixture": a.fixture, "episode_json": ep})   # the final judge reads what was built
+        res.update({"pass": passes(j, checks["_all_ok"], free=True, measured=True), "judge": j, "fixture": a.fixture, "episode_json": ep})   # the final judge reads what was built
         return res
     ep = write_story(cli, S, seed, used, res)
     res["title"] = ep["title"]
