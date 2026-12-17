@@ -514,6 +514,37 @@ class Layout:
         return y + s * 0.3
 
 
+REF_LEAD = 1.34      # the reference card's English lines: brackets and quote marks need more than 1.18
+REF_AR_LEAD = 1.78   # Uthmani Arabic: marks above and below the letters
+
+
+def ref_plan(r: dict):
+    """Sizes for the manners reference card (header, Arabic, English, reference line): the largest English size whose
+    whole card fits the stage, the Arabic a little larger than the English. None when even the smallest does not fit."""
+    bottom = STAGE["y"] + STAGE["h"] - 10
+    text = f"\u201c{r.get('text', '')}\u201d"
+    hd = fit(r.get("header", ""), 800, 1, range(46, 29, -2))
+    rf = fit(r.get("reference", ""), 800, 1, range(40, 23, -2))
+    if hd is None or rf is None:
+        return None
+    for es in range(50, 25, -2):
+        en = fit(text, 800, 10, (es,))
+        if en is None:
+            continue
+        y = STAGE["y"] + 40 + hd[0] * 1.22
+        ar = None
+        if r.get("arabic"):
+            ar = fit(r["arabic"], 800, 3, range(min(56, es + 8), 27, -2))
+            if ar is None:
+                continue
+            y += 10 + len(ar[1]) * ar[0] * REF_AR_LEAD + 18
+        y += 14 + es * 0.92 + (len(en[1]) - 1) * es * REF_LEAD + es * 0.3
+        y += 18 + rf[0] * 1.22
+        if y <= bottom:
+            return hd[0], ar, es, rf[0]
+    return None
+
+
 def shorten(text: str, width: float, lines: int, sizes) -> str:
     """Make a label fit before any layout failure: smallest font and wrapping are tried by fit(); if it still does not
     fit, drop a trailing date part ('…, 490 BC', '(1908)'), then parentheses, then words from the end (keeps >= 1)."""
@@ -749,21 +780,22 @@ def part_geometry(L: Layout, i: int, v: dict, d: dict, show: tuple[int, int], ta
                   "ground": S["y"] + 640, "h": 420, "xl": SCX - 230, "xr": SCX + 230})
     elif t == "ref":
         r = d.get("ref") or {}
+        plan = ref_plan(r)
+        if plan is None:
+            L.errors.append(f"{what}: this reference is too long to show on one card; choose a shorter one")
+            plan = (34, (30, wrap(r.get("arabic", ""), 30, 800)[:3]) if r.get("arabic") else None, 26, 24)
+        hs, ar, es, rs = plan
         y = S["y"] + 40
-        y = L.block(f"b{i}hd", r.get("header", ""), cx, y, 800, 1, range(46, 31, -2), fill="accent", show=show, what=what + " header")
-        if r.get("arabic"):
-            fa = fit(r["arabic"], 800, 3, range(56, 33, -2))
-            if fa is None:
-                L.errors.append(f"{what}: this verse is too long to show; choose a shorter verse")
-                fa = (34, wrap(r["arabic"], 34, 800)[:3])
-            s_, lines = fa
+        y = L.block(f"b{i}hd", r.get("header", ""), cx, y, 800, 1, (hs,), fill="accent", show=show, what=what + " header")
+        if ar:
+            s_, lines = ar
             y += 10
             for j, ln in enumerate(lines):
-                y += s_ * 1.45
+                y += s_ * REF_AR_LEAD
                 L.text(f"b{i}ar{j}", ln, cx, y, s_, "text", "middle", show=show, arabic=True)
             y += 18
-        y = L.block(f"b{i}q", f"“{r.get('text', '')}”", cx, y + 14, 800, 8, range(50, 27, -2), show=show, what=what + " text")
-        yb = L.block(f"b{i}ref", r.get("reference", ""), cx, y + 18, 800, 1, range(40, 25, -2), fill="accent", show=show, what=what + " reference")
+        y = L.block(f"b{i}q", f"\u201c{r.get('text', '')}\u201d", cx, y + 14, 800, 10, (es,), show=show, lead=REF_LEAD, what=what + " text")
+        yb = L.block(f"b{i}ref", r.get("reference", ""), cx, y + 18, 800, 1, (rs,), fill="accent", show=show, what=what + " reference")
         bottom = round(yb + 46, 1)
         g["plate"] = {"x": S["x"] + 10, "y": S["y"] + 10, "w": TEXT_X1 - S["x"] - 10, "h": round(bottom - S["y"] - 10, 1)}
         room = S["y"] + S["h"] - 4 - bottom

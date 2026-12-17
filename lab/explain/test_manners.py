@@ -124,4 +124,17 @@ assert M.candidates(allused)[0]["key"] == M.topics()[0]["key"]          # all us
 assert "Prophet" in M.teach_line(0) and "Quran" in M.teach_line(1, "quran") and "Prophet" not in M.teach_line(0, "quran")
 _sr = M.spoken_reference({"kind": "hadith", "text": "Don\u2019t consider \u201cgood\u201d deeds 'small'."}, {"source": {}})
 assert "Don't consider good deeds small." in _sr, _sr
+# every curated topic's card fits the stage (excerpt as the card text; Quran with a long three-line Arabic verse)
+LONG_AR = 'يَٰٓأَيُّهَا ٱلَّذِينَ ءَامَنُوا۟ لَا تَدْخُلُوا۟ بُيُوتًا غَيْرَ بُيُوتِكُمْ حَتَّىٰ تَسْتَأْنِسُوا۟ وَتُسَلِّمُوا۟ عَلَىٰٓ أَهْلِهَا ۚ ذَٰلِكُمْ خَيْرٌۭ لَّكُمْ لَعَلَّكُمْ تَذَكَّرُونَ'
+for e in M.topics():
+    src = e["source"]
+    r = {"kind": src["kind"], "text": src["excerpt"], "full": src["excerpt"], "url": "https://example.org",
+         "reference": ("Quran " + src["ayah"] + " (Sahih International)") if src["kind"] == "quran" else "Sahih al-Bukhari 0000"}
+    if src["kind"] == "quran":
+        r.update({"arabic": LONG_AR, "surah": "An-Nur"})
+    dd = M.build(e, r, lines)
+    dd.update({"id": "t", "channel": "islamheritage", "format": "manners", "icons": {}, "_fetched_text": r["text"],
+               "sources": [{"name": r["reference"], "url": r["url"], "publisher": r["reference"]}]})
+    le = EB.layout_errors(dd)
+    assert le == [], (e["key"], le)
 print("manners offline tests passed")
