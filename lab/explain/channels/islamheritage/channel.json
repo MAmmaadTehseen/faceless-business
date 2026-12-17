@@ -56,5 +56,6 @@
   "youtube_url": "https://www.youtube.com/@islamheritagedaily",
   "description_footer": "Islamic history, scholars, places and good manners, told with sources. Narration is AI-generated; sources are listed in the description. New Short every day: subscribe.",
   "strict_sources": true,
+  "manners_share": 0.5,
   "auto_reply": false
 }

@@ -53,7 +53,10 @@ def run(sp, out: Path) -> dict:
     ok("speech_start_<=0.25s", stats["speech_start"] <= 0.25, stats["speech_start"])
     ok("wpm_150-200", 150 <= stats["wpm_all"] <= 200, stats["wpm_all"])
     ok("max_pause_<=0.6s", stats["max_pause_excl_verdict_gap"] <= 0.6, stats["max_pause_excl_verdict_gap"])
-    ok("length_18-30s", 18 <= stats["seconds"] <= 30, stats["seconds"])   # 20-25 s target since 2026-12-06
+    if sp.data.get("format") == "manners":   # the reference is read in full: 25-38 s (owner 2026-12-17)
+        ok("length_22-40s", 22 <= stats["seconds"] <= 40, stats["seconds"])
+    else:
+        ok("length_18-30s", 18 <= stats["seconds"] <= 30, stats["seconds"])   # 20-25 s target since 2026-12-06
     ok("hook_said_<=4s", stats["hook_end_s"] <= 4.0, stats["hook_end_s"])
     ok("every_beat_>=1.6s", min(stats["beat_seconds"]) >= 1.6, stats["beat_seconds"])
     ok("layout_no_errors", not stats["layout_errors"], stats["layout_errors"][:4])
@@ -74,7 +77,7 @@ def run(sp, out: Path) -> dict:
         if p["type"] in ("compare", "scale"):
             for c in p["cols"]:
                 boxes.append({"x": c["x"] - c["w"] / 2, "y": c["base"] - c["h"], "w": c["w"], "h": c["h"]})
-        if p["type"] == "people":
+        if p["type"] in ("people", "scene"):
             for x in (p["xl"], p["xr"]):
                 boxes.append({"x": x - 0.4 * p["h"], "y": p["ground"] - p["h"], "w": 0.8 * p["h"], "h": p["h"]})
         for b in boxes:

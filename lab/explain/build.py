@@ -54,7 +54,10 @@ CAP = {"y": 1392, "size": 72, "gap": 38, "pad": 14}   # gap > 2 x pad: the highl
 CAP_BOX = {"x": 70, "y": 1318, "w": 850, "h": 110}
 # Kokoro speed per voice so every channel lands near 170-180 wpm (af_nicole is a slow, breathy voice: ~108 wpm at 1.0)
 VOICE_SPEED = {"bf_emma": 1.15, "af_sarah": 1.1, "am_onyx": 1.05, "bm_fable": 1.2, "am_adam": 1.16, "af_aoede": 1.12, "af_heart": 1.2}
-PARTS = ("hook", "icon", "bignum", "compare", "map", "timeline", "scale", "people", "quote", "verdict", "takeaway")
+PARTS = ("hook", "icon", "bignum", "compare", "map", "timeline", "scale", "people", "quote", "verdict", "takeaway", "scene", "ref")
+SCENES = ("door", "greet", "smile", "road", "parent", "voice", "food", "animal", "yawn", "tap")   # motion/src/lab/explain/Manners.tsx
+SCENE_PHASES = ("bad", "good", "teach", "fixed", "end")
+MANNERS_WORDS = (70, 115)   # manners scene Shorts: 25-38 s (the reference is read in full)
 POSES = ("stand", "wave", "handshake", "talk", "listen", "give", "sit", "walk")
 
 
@@ -139,6 +142,8 @@ def _num(x) -> float | None:
 
 def data_errors(d: dict, strict: bool = False) -> list[str]:
     """Structure + content rules (no layout). Returned as plain-language errors for the model repair."""
+    if d.get("format") == "manners":
+        return manners_errors(d)
     e = []
     beats = d.get("beats") or []
     if not 4 <= len(beats) <= 8:   # 20-25 s Shorts (2026-12-06: viewers leave around 6 s whatever the length)
@@ -265,6 +270,57 @@ def data_errors(d: dict, strict: bool = False) -> list[str]:
                 e.append(f"beat {i + 1}: on this channel a quote must be the fetched Quran verse (quran: true) or removed")
             if v.get("type") == "people" and re.search(r"prophet|companion|caliph|sahab", json.dumps(v), re.I):
                 e.append(f"beat {i + 1}: people scenes may never show a prophet or companion")
+    return e
+
+
+def manners_errors(d: dict) -> list[str]:
+    """Manners scene Shorts (islamheritage): acted scenes, one reference card read aloud, a takeaway with the question.
+    Structure is built by code (lab/explain/manners.py); these rules catch a bad rewrite."""
+    e = []
+    beats = d.get("beats") or []
+    types = [(b.get("visual") or {}).get("type") for b in beats]
+    if not 5 <= len(beats) <= 9:
+        e.append(f"need 5-9 beats, got {len(beats)}")
+    if types and types[0] != "scene":
+        e.append("beat 1 must be an acted scene (type 'scene')")
+    if types and types[-1] != "takeaway":
+        e.append("the last beat visual must be type 'takeaway'")
+    if types.count("ref") != 1:
+        e.append("exactly one reference card (type 'ref')")
+    if types.count("takeaway") != 1:
+        e.append("exactly one takeaway beat (the last)")
+    if not d.get("ref") or not d["ref"].get("text") or not d["ref"].get("reference"):
+        e.append("the fetched reference is missing")
+    words = sum(len(b.get("say", "").split()) for b in beats)
+    lo, hi = MANNERS_WORDS
+    if not lo <= words <= hi:
+        e.append(f"narration must be {lo}-{hi} words in total, got {words}")
+    if beats:
+        sents = [x for x in re.split(r"(?<=[.?!])\s+", beats[0].get("say", "").strip()) if x]
+        if len(sents) != 1 or len(sents[0].split()) > 12 or not sents[0].endswith("?"):
+            e.append(f"beat 1 must be exactly one question of at most 12 words: {beats[0].get('say')!r}")
+        last = [x for x in re.split(r"(?<=[.?!])\s+", beats[-1].get("say", "").strip()) if x]
+        if not (last and last[-1].endswith("?") and len(last[-1].split()) <= 9):
+            e.append(f"the last beat must end on ONE short question to the viewer (<= 9 words): {beats[-1].get('say')!r}")
+    for i, b in enumerate(beats):
+        v, n = b.get("visual") or {}, i + 1
+        t = v.get("type")
+        if not b.get("say", "").strip():
+            e.append(f"beat {n}: empty say")
+        if t == "scene":
+            if v.get("scene") not in SCENES or v.get("phase") not in SCENE_PHASES:
+                e.append(f"beat {n}: scene needs scene in {list(SCENES)} and phase in {list(SCENE_PHASES)}")
+            if len(b.get("say", "").split()) > 22:
+                e.append(f"beat {n}: say is longer than 22 words; shorten it")
+            if len(b.get("say", "").split()) < 4 and i > 0:
+                e.append(f"beat {n}: say has under 4 words")
+        elif t == "takeaway":
+            if not v.get("text"):
+                e.append(f"beat {n}: takeaway needs text")
+        elif t != "ref":
+            e.append(f"beat {n}: a manners Short uses only scene, ref and takeaway visuals")
+        if re.search(r"prophet|companion|caliph|sahab", json.dumps(v), re.I):
+            e.append(f"beat {n}: a scene may never show a prophet or companion")
     return e
 
 
@@ -549,6 +605,8 @@ def split_long_beats(d: dict) -> None:
     """In place: a beat whose narration is over 20 words becomes two beats (the picture is held over the second half
     with a gentle variation), instead of failing the 20-word rule. Max 10 beats."""
     beats = d.get("beats") or []
+    if d.get("format") == "manners":   # its beats are built whole by code; the reference is never split
+        return
     i = 0
     while i < len(beats):
         b = beats[i]
@@ -685,6 +743,32 @@ def part_geometry(L: Layout, i: int, v: dict, d: dict, show: tuple[int, int], ta
         g["ground"], g["h"], g["xl"], g["xr"] = S["y"] + 620, 500, SCX - 200, SCX + 200
         if v.get("label"):
             L.block(f"b{i}lab", v.__setitem__("label", shorten(v["label"], 800, 2, range(58, 35, -4))) or v["label"], cx, S["y"] + 665, 800, 2, range(58, 35, -4), show=show, what=what + " label")
+    elif t == "scene":
+        g.update({"kind": v["scene"], "phase": v["phase"], "variant": v.get("variant"), "watch": bool(v.get("watch")),
+                  "ground": S["y"] + 640, "h": 420, "xl": SCX - 230, "xr": SCX + 230})
+    elif t == "ref":
+        r = d.get("ref") or {}
+        y = S["y"] + 40
+        y = L.block(f"b{i}hd", r.get("header", ""), cx, y, 800, 1, range(46, 31, -2), fill="accent", show=show, what=what + " header")
+        if r.get("arabic"):
+            fa = fit(r["arabic"], 800, 3, range(56, 33, -2))
+            if fa is None:
+                L.errors.append(f"{what}: this verse is too long to show; choose a shorter verse")
+                fa = (34, wrap(r["arabic"], 34, 800)[:3])
+            s_, lines = fa
+            y += 10
+            for j, ln in enumerate(lines):
+                y += s_ * 1.45
+                L.text(f"b{i}ar{j}", ln, cx, y, s_, "text", "middle", show=show, arabic=True)
+            y += 18
+        y = L.block(f"b{i}q", f"“{r.get('text', '')}”", cx, y + 14, 800, 8, range(50, 27, -2), show=show, what=what + " text")
+        yb = L.block(f"b{i}ref", r.get("reference", ""), cx, y + 18, 800, 1, range(40, 25, -2), fill="accent", show=show, what=what + " reference")
+        bottom = round(yb + 46, 1)
+        g["plate"] = {"x": S["x"] + 10, "y": S["y"] + 10, "w": TEXT_X1 - S["x"] - 10, "h": round(bottom - S["y"] - 10, 1)}
+        room = S["y"] + S["h"] - 4 - bottom
+        if room >= 190:   # the two people stay on screen under the card (A explaining, B listening)
+            mh = min(260, room - 30)
+            g["mini"] = {"ground": S["y"] + S["h"] - 14, "h": mh, "xl": SCX - 170, "xr": SCX + 170}
     elif t == "quote":
         y = S["y"] + 70
         q = d.get("quran") if v.get("quran") else None
@@ -715,6 +799,9 @@ def part_geometry(L: Layout, i: int, v: dict, d: dict, show: tuple[int, int], ta
         r = fit(v["text"], 760, 3, range(84, 47, -4)) or (48, ["x"] * 3)
         th = r[0] * 0.92 + (len(r[1]) - 1) * r[0] * 1.18 + r[0] * 0.3
         top = S["y"] + 360 - th / 2
+        if v.get("scene"):   # manners: the two friends together under the card
+            top = S["y"] + 90
+            g["mini"] = {"ground": S["y"] + S["h"] - 14, "h": 260, "xl": SCX - 150, "xr": SCX + 150}
         bot = L.block(f"b{i}tk", v["text"], cx, top, 760, 3, range(84, 47, -4), fill="text", show=(show[0], tail_to),
                       what=what + " text")
         g["plate"] = {"x": S["x"] + 20, "y": round(top - 70, 1), "w": TEXT_X1 - S["x"] - 20, "h": round(bot - top + 130, 1)}
@@ -972,10 +1059,10 @@ def hold_errors(beats: list[dict], seconds: list[float], margin: float = 0.0) ->
             total += seconds[j]
         t = v.get("type")
         if t == "takeaway":
-            if total > TAKEAWAY_MAX_S + margin:
+            if total > TAKEAWAY_MAX_S + margin and not v.get("scene"):   # a manners takeaway keeps its people moving
                 errs.append(f"beat {i + 1}: the closing takeaway card holds ~{total:.1f} s (max {TAKEAWAY_MAX_S:.0f} s): land the "
                             "payoff in the beat before it; the last beat says one short payoff line + the question")
-        elif (t in STATIC or v.get("namecard")) and not v.get("quran"):
+        elif (t in STATIC or v.get("namecard")) and not v.get("quran") and t != "ref":
             lim = HOOK_MAX_S if t == "hook" else STATIC_MAX_S
             if total > lim + 0.05 + margin:
                 what = "name card" if v.get("namecard") else ("hook picture" if t == "hook" else t)
@@ -1118,10 +1205,11 @@ def main():
             paras = sp.paragraphs()
             body = paras[1:] or paras
             fast = st["wpm_all"] > 194   # production 47365574296: af_aoede at 1.2 spoke 202 wpm; 47670690131: 214.9
-            slow = not fast and (st["wpm_all"] < 160 or st["seconds"] > 30)
+            cap_s, aim_s = (38, 36) if sp.data.get("format") == "manners" else (30, 28)
+            slow = not fast and (st["wpm_all"] < 160 or st["seconds"] > cap_s)
             if not (slow or fast) or (slow and body[0]["speed"] >= 1.35):
                 break
-            k = 178 / max(st["wpm_all"], 1) if fast else max(178 / max(st["wpm_all"], 1), st["seconds"] / 28)
+            k = 178 / max(st["wpm_all"], 1) if fast else max(178 / max(st["wpm_all"], 1), st["seconds"] / aim_s)
             for p in body:   # the hook keeps its own speed (set above for the 4 s hook rule)
                 p["speed"] = round(min(1.35, p["speed"] * k), 3)
             print(f"re-voicing at speed {sp.paragraphs()[0]['speed']} (wpm {st['wpm_all']}, {st['seconds']} s)", flush=True)
