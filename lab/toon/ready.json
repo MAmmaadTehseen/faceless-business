@@ -1,8 +1,7 @@
 {
  "$comment": "Finished episodes (lab/toon/fixtures) that go out first, in this order. Each one is rendered again and must still pass the free judge and the final Claude judge. When the list is used up, daily.py writes new episodes.",
  "leomia": [
-  "ballhog",
-  "prohands"
+  "ballhog"
  ],
  "pets": [
   "splashback",
