@@ -7,6 +7,14 @@ Evidence: `research-hooks.md` (38 sources, S-numbers below), `research-trends.md
 
 ## This week (updated daily by the research refresh)
 
+_2026-12-17_
+- Our numbers [scoreboard 06:24 UTC, IG paused]: median YT views TT 966 (n=77), HIWD 453, WiN 428, WIAB 243, HP 202, IH 184, AI Shift 180 (n=3), EV 104. Since 12-16: WiN 344->428, AI Shift 69->180, TT 916->966; the rest flat.
+- Best of last 24 h: TT crocodile 1,985 (still the top single word); WiN "largest country in the world" 676 in ~3 h; TT zebra 311 and shirt 309 in ~3 h; AI Shift "ChatGPT Plus dots" 224 (its best so far).
+- Wall still there: the 12-14 explain batch (WiN Jupiter 1,421, EV sky crane 1,038, HIWD pin lock 1,014, IH windmill 1,184, HP beetle 1,233) froze at 1,000-1,400. 12-15/16 explain Shorts mostly sit at 40-240. EV Ingenuity 67.
+- Dead posts: TT pizza and pineapple are at 2 views after 3-4 h. Each was posted 11 min after another TT Short (zebra 01:09 -> pizza 01:20; pineapple 02:52 -> peach 03:03). The first of each close pair got 200-311. Same pattern as the 12-15 duo batch.
+- Pegs: Christmas-tree lights origin, Edward H. Johnson, New York 1882 (WIAB) [history.com/articles/history-of-christmas, checked 2026-12-17]; solstice 21 Dec + SpaceX launch listed 21 Dec 20:30 UTC, AST SpaceMobile 30 Dec, Telesat Lightspeed 31 Dec (dates provisional) [nextspaceflight.com, advanced-television.com/2026/12/01/dec-30th-for-ast-spacemobile-launch, checked 2026-12-17]. TT: "Merry Christmas" searches peak 20-25 Dec; Orthodox Christmas 7 Jan gives Russian a second date [ef.com/wwen/blog/language/how-to-say-merry-christmas-in-other-languages, checked 2026-12-17]. Use "gift", "star", "snow" if the engine has no phrases.
+- Engine: (1) TT needs a hard minimum gap between its own posts (>= 60 min; 2-3 h is safer). Two posts 11 min apart: the second one died both times today. (2) WiN "largest / how big" questions keep winning (Earth water 1,307, Jupiter 1,421, largest country 676 in 3 h). Feed WiN more size-ranking questions, with a web check on every "largest/most" claim.
+
 _2026-12-16_
 - Our numbers [scoreboard 06:08 UTC, IG paused so no IG watch]: median YT views TT 916 (n=71), HIWD 452, WiN 344, WIAB 243, HP 202, IH 184, EV 102, AI Shift 69 (n=1). Since 12-07: HIWD 181->452, IH 33->184, TT 322->916; EV flat.
 - Best of last 24 h: TT duo Spanish dog/cheese 1,106 and Portuguese cat/fish 1,085; TT crocodile 785 in 5 h; WiN "Russia vs Pluto" 435 in 5 h; WIAB parking meter 272.
