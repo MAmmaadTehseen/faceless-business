@@ -152,6 +152,23 @@ def test_prompts_name_everything():
     assert "Mine." in writer.judge_prompt(engine.load_series("pets"), EPS[V], cues, 75)
 
 
+
+def test_autofix_puts_reach_and_double_grabs_right():
+    """report 2026-12-17 #6: 'X cannot get to Y' and 'already holds' are mended in code, not sent back to the model"""
+    S = engine.load_series("leomia")
+    ep = json.loads(json.dumps(EPS[("leomia", "leomia_birthdaytax")]))
+    ep["start"].update(cupcake="bench", mia="door")
+    assert any("cannot get to cupcake" in e for e in engine.validate(ep, S))
+    assert writer.autofix(ep, S) and not engine.validate(ep, S)
+    assert ep["beats"][0]["actions"][0]["verb"] == "walk_to"
+    ep2 = json.loads(json.dumps(EPS[("leomia", "leomia_birthdaytax")]))
+    ep2["beats"][0]["actions"].insert(1, {"verb": "grab", "actor": "mia", "prop": "cupcake"})
+    assert any("already holds" in e for e in engine.validate(ep2, S))
+    assert writer.autofix(ep2, S) and not engine.validate(ep2, S)
+    ep3 = writer.tidy({k: v for k, v in EPS[("leomia", "leomia_birthdaytax")].items() if k != "hashtags"}, S)
+    assert ep3["hashtags"]
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_") and callable(fn):

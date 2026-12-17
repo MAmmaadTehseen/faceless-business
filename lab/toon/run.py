@@ -417,7 +417,7 @@ def run(a, res: dict) -> dict:
         ep = writer.tidy(json.loads((HERE / "fixtures" / f"{a.fixture}.json").read_text()), S)   # slips code can put right (a speaker drawn asleep)
         res["title"] = ep["title"]
         j, checks = build_and_judge(cli, S, ep, out, res, "first")
-        res.update({"pass": passes(j, checks["_all_ok"], free=True), "judge": j, "fixture": a.fixture})
+        res.update({"pass": passes(j, checks["_all_ok"], free=True), "judge": j, "fixture": a.fixture, "episode_json": ep})   # the final judge reads what was built
         return res
     ep = write_story(cli, S, seed, used, res)
     res["title"] = ep["title"]

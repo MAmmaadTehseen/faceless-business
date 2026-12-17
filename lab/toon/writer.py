@@ -220,8 +220,61 @@ def pace_errors(res: dict) -> list[str]:
     return e
 
 
+CANT_GET = re.compile(r"^beat (\d+) action (\d+): (\w+) cannot get to (\w+) \(it is out of reach.*nearest mark to \w+: (\w+)\)")
+HOLDS = re.compile(r"^beat (\d+) action (\d+): (\w+) already holds (\w+)$")
+
+
+def autofix(ep: dict, S: dict, used: list[dict] | None = None, rounds: int = 6) -> bool:
+    """staging slips the engine can name exactly are put right in code (report 2026-12-17 #6: 21 tries lost to 'no valid
+    beat sheet' over them): an actor out of reach runs to the nearest mark first; a second grab of a held prop goes.
+    A fix stays only if the engine then finds fewer problems. Changes ep in place; True if anything changed."""
+    import copy
+    errs, changed = engine.validate(ep, S, used), False
+    for _ in range(rounds):
+        trial = None
+        for e in errs:
+            m, h = CANT_GET.match(e), HOLDS.match(e)
+            if not (m or h):
+                continue
+            bi, ai = int((m or h).group(1)) - 1, int((m or h).group(2)) - 1
+            if bi >= len(ep["beats"]) or ai >= len(ep["beats"][bi].get("actions") or []):
+                continue
+            if m:   # the named mark, else the nearest floor marks beside it, else a hop onto it
+                n, mk = m.group(3), m.group(5)
+                marks = S["sets"].get(ep.get("set"), {}).get("marks", {})
+                near = sorted((k for k, v in marks.items() if k != mk and not k.startswith("off_") and v[2] != "air"),
+                              key=lambda k: abs(marks[k][0] - marks[mk][0]))[:2] if mk in marks else []
+                fixes = [("insert", {"verb": "walk_to", "actor": n, "to": k, "gait": "run"}) for k in [mk] + near] + [("insert", {"verb": "jump", "actor": n, "to": mk})]
+            elif not ep["beats"][bi]["actions"][ai].get("line"):
+                fixes = [("drop", None)]
+            else:
+                continue
+            for how, new_a in fixes:
+                t = copy.deepcopy(ep)
+                acts = t["beats"][bi]["actions"]
+                if how == "insert":
+                    acts.insert(ai, new_a)
+                else:
+                    w = acts.pop(ai).get("word")
+                    if w and ai < len(acts) and not acts[ai].get("word") and acts[ai].get("verb") in GAG_VERBS:
+                        acts[ai]["word"] = w
+                e2 = engine.validate(t, S, used)
+                if len(e2) < len(errs):
+                    trial = (t, e2)
+                    break
+            if trial:
+                break
+        if not trial:
+            break
+        ep.clear()
+        ep.update(trial[0])
+        errs, changed = trial[1], True
+    return changed
+
+
 def check(ep: dict, S: dict, used: list[dict] | None = None, out: Path | None = None) -> list[str]:
     """every problem of a directed episode; with `out` the lines are recorded first, so timing is real"""
+    autofix(ep, S, used)
     errs = engine.validate(ep, S, used) + style_errors(ep, S) + story_errors(ep, S) + clarity.script_errors(ep, S)
     if errs:
         return errs
@@ -237,6 +290,7 @@ def check(ep: dict, S: dict, used: list[dict] | None = None, out: Path | None = 
     res = engine.compile_episode(ep, S)
     if pace(res)["slow"] and quicken(ep, res) and not engine.validate(ep, S, used):   # changes ep in place
         res = engine.compile_episode(ep, S)
+    res = trim(ep, S, used, res)
     return pace_errors(res) + hidden_speakers(res) + unclear(res, ep)
 
 
@@ -259,6 +313,9 @@ def hidden_speakers(res: dict) -> list[str]:
 def tidy(ep: dict, S: dict) -> dict:
     """slips of the pen that code can put right, so that a good episode is not lost over them"""
     ep = json.loads(json.dumps(ep))
+    if isinstance(ep, dict) and ep.get("title"):   # packaging the model forgot is not a story problem
+        ep.setdefault("hashtags", ["#shorts", "#cartoon", "#funny"])
+        ep.setdefault("description", str(ep["title"]))
     if not isinstance(ep.get("beats"), list) or not isinstance(ep.get("start"), dict):
         return ep
     props, cast = S["props"], S["cast"]
@@ -316,6 +373,28 @@ def tidy(ep: dict, S: dict) -> dict:
     for a in sorted(words, key=lambda a: a.get("verb") in GAG_VERBS)[:max(0, len(words) - 4)]:
         a.pop("word")
     return ep
+
+
+def trim(ep: dict, S: dict, used: list[dict] | None, res: dict) -> dict:
+    """a film a little over the length cap loses its comic pauses, longest first (report 2026-12-17 #6: one episode was
+    lost at 71.6 s); changes ep in place and returns the new compile, or the old one when that does not help"""
+    import copy
+    for _ in range(4):
+        if pace(res)["seconds"] <= LENGTH[1]:
+            break
+        spots = sorted(((bi, ai) for bi, b in enumerate(ep["beats"]) for ai, a in enumerate(b.get("actions") or [])
+                        if a.get("verb") == "pause" and len(b["actions"]) > 1),
+                       key=lambda x: -float(ep["beats"][x[0]]["actions"][x[1]].get("dur") or 1))
+        if not spots:
+            break
+        t = copy.deepcopy(ep)
+        t["beats"][spots[0][0]]["actions"].pop(spots[0][1])
+        if engine.validate(t, S, used):
+            break
+        ep.clear()
+        ep.update(t)
+        res = engine.compile_episode(ep, S)
+    return res
 
 
 def quicken(ep: dict, res: dict) -> bool:
@@ -472,10 +551,13 @@ def script_prompt(S: dict, seed: dict, used: list[dict], angle: str) -> str:
             "  ACTION: what a character physically does (only what characters can do, only listed props)\n"
             "  NAME (feeling): \"spoken line\" (at most 8 words)\n  NAME CARD: character | one dry line (at most 6 words)\n"
             "  CUTAWAY: scene | narrator's line (at most 6 words)\n  TIME CARD: e.g. THREE HOURS LATER (never seconds or minutes)\n"
-            "9-14 spoken lines, 1-2 name cards, 1-2 cutaways, at most 4 characters and 3 props; "
+            "7-11 spoken lines, 0-1 name card, 0-1 cutaway (never in place of a take, throw, hit or splash: those are always ACTION entries "
+            "the viewer sees), at most 4 characters and 2 props that the joke is about; "
             + ("one TIME CARD where the premise jumps in time. " if "LATER" in seed["seed"].upper() else "no TIME CARD (the judges call it a stall). ") +
-            "Start in the middle of the "
-            "conflict. The last spoken line is the biggest laugh.")
+            "The FIRST entry is an ACTION: the hero already doing something with the object of the fight. Every take, throw and hit is its own "
+            "ACTION entry naming who does it to whom (\"ACTION: Waffles snatches the cupcake from Rex\"). Nobody talks in their sleep or dreams. "
+            "ONE chain of cause and effect, each step physically shown. The ending is ACTED: an ACTION entry pays the joke off, and at most one "
+            "short line follows it. The last spoken line is the biggest laugh.")
 
 
 PICK_SCHEMA = {"type": "object", "required": ["scores", "best", "why", "title", "script"], "properties": {
@@ -502,8 +584,8 @@ def room(cli, S: dict, seed: dict, used: list[dict], res: dict, n: int = 4) -> d
             "line scores at most 4. Take the best one and punch it up: replace every flat or explaining line with a shorter, more surprising one that "
             "only this character would say, steal a better line for the SAME moment from another script, never a new event or a side gag, cut "
             "whatever does not set up or pay off the premise's joke (side jokes about other things dilute it: judge 2026-12-16), and make the "
-            "last line the biggest laugh. Keep the entry format and the limits (18-30 entries, 9-14 spoken lines of at most 8 words, 1-2 name cards, "
-            "1-2 cutaways, only listed props and abilities). Return the improved script."), PICK_SCHEMA, max_tokens=5000)
+            "last line the biggest laugh. Keep the entry format and the limits (18-30 entries, 7-11 spoken lines of at most 8 words, 0-1 name card, "
+            "0-1 cutaway, only listed props and abilities, every take/throw/hit an ACTION entry, the ending acted). Return the improved script."), PICK_SCHEMA, max_tokens=5000)
     except Exception as e:  # noqa: BLE001
         res.setdefault("script_failures", []).append("pick: " + str(e)[:200])
         best = {**tries[0], "best": 0, "scores": [], "why": "editor failed, first draft used"}
