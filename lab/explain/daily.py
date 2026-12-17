@@ -316,8 +316,9 @@ def pick_topics(cli, key, text, used, suggestions=()) -> list[dict]:
         f"{text}\n\nPick 5 topics for today's 35-second Short on this channel, best first. Each must be one specific, "
         "surprising, well-documented thing (a named place, object, animal, event, word or person) whose key facts are "
         "settled and easy to check in an encyclopaedia, with at least one concrete number or date" + (
-            "" if key == "islamheritage" else " and at least two measured quantities on its encyclopaedia page (a count, "
-            "size, distance, weight, amount or percentage; dates alone are not enough)") + ". No current news, no "
+            "" if not MIN_MEASURED.get(key, 2) else f" and at least {MIN_MEASURED.get(key, 2)} measured quantit"
+            f"{'y' if MIN_MEASURED.get(key, 2) == 1 else 'ies'} on its encyclopaedia page (a count, size, distance, weight, "
+            "amount or percentage; dates alone are not enough)") + ". No current news, no "
         "politics, nothing disputed. Avoid topics whose hook is an exact speed, record, 'fastest/biggest/strongest' ranking or a "
         "measurement that sources quote differently (animal speeds, bite forces, top records): fact checkers reject those. "
         "Prefer how/why mechanisms, named discoveries, structures and dates. Prefer what many people search for. Each topic: a short noun phrase (<= 60 chars) + its "
@@ -345,11 +346,12 @@ def get_facts(cli, key, text, topic, strict, objections=None, prev=None) -> dict
               json.dumps(objections, ensure_ascii=False) + "\nRemove or correct every doubted fact; keep only what is certain.")
     def fcheck(o):
         e = [] if 3 <= len(o["facts"]) <= 6 else ["give 3-6 facts"]
-        measured = [f for f in o["facts"] if re.search(r"\d", re.sub(r"\b(1[0-9]|20)\d\d\b|\b\d{1,4}\s*(BC|BCE|AD|CE)\b", "", f["claim"]))]
+        measured = [f for f in o["facts"] if _measured(f["claim"])]
         if key == "worldinnumbers" and any(not re.search(r"\b(1[5-9]|20)\d\d\b", f["claim"]) for f in o["facts"]):
             e.append("every fact must state the year (or 'as of <year>') of its figure, e.g. 'In 2023, ...'")
-        if key != "islamheritage" and len(measured) < 2:   # the judge blocked a Short whose only number was a year
-            e.append("at least 2 facts must give a measured quantity (size, speed, count, distance, %), not only a year")
+        if len(measured) < MIN_MEASURED.get(key, 2):   # the judge blocked a Short whose only number was a year
+            e.append(f"at least {MIN_MEASURED.get(key, 2)} facts must give a measured quantity (size, speed, count, "
+                     "distance, %), not only a year")
         return e
     return cli.json_step("facts", p, FACTS_SCHEMA, max_tokens=3000, check=fcheck)
 
@@ -377,6 +379,11 @@ def check_facts(cli, topic, facts, rules, result) -> list[dict]:
             break
     result.setdefault("fact_checks", []).append({"topic": topic["topic"], "doubts": doubts})
     return doubts
+
+
+# facts that must carry a measured quantity (not only a year). Where It All Began tells dated origins (map + timeline):
+# one measured number is enough there (the facts rule failed 7 attempts, WIAB topics mostly rest on dates)
+MIN_MEASURED = {"islamheritage": 0, "whereitallbegan": 1}
 
 
 def _measured(claim: str) -> bool:
@@ -466,8 +473,8 @@ def facts_for(cli, key, text, topic, strict, result) -> tuple[list[dict], dict |
         short = []
         if len(facts) < 3:
             short.append(f"only {len(facts)} facts are stated on their source pages (need 3)")
-        if key != "islamheritage" and sum(_measured(f["claim"]) for f in facts) < 2:
-            short.append("fewer than 2 quoted facts give a measured quantity")
+        if sum(_measured(f["claim"]) for f in facts) < MIN_MEASURED.get(key, 2):
+            short.append(f"fewer than {MIN_MEASURED.get(key, 2)} quoted facts give a measured quantity")
         if short:
             if attempt == 1:
                 objections = [{"fact": d["fact"], "note": d["why"]} for d in dropped] + [{"fact": "-", "note": s} for s in short]
