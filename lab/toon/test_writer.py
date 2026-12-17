@@ -60,7 +60,11 @@ def test_banned_words_and_repeats():
 def test_slow_stretch_is_found():
     def slow(ep):
         ep["beats"][3]["actions"] += [{"verb": "pause", "dur": 2.5}, {"verb": "pause", "dur": 2.5}]
-    e = change(V, slow)
+    keep, writer.LENGTH = writer.LENGTH, (0.0, 999.0)   # over the length cap trim() would take the pauses out first
+    try:
+        e = change(V, slow)
+    finally:
+        writer.LENGTH = keep
     assert any("slow stretch" in x and "beat 4" in x for x in e), e
 
 

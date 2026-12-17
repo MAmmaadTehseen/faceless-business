@@ -158,7 +158,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { series: pets, episode: fetchtrick, fixture: pets_fetchtrick }
           - { series: pets, episode: hose }
           - { series: pets, episode: bathtime }
           - { series: pets, episode: guard }
@@ -169,6 +168,8 @@ jobs:
           - { series: leomia, episode: hidingdad }
           - { series: leomia, episode: rocket }
           - { series: leomia, episode: champion }
+          - { series: pets, episode: badnews }
+          - { series: leomia, episode: blushing }
     env:
       PYTHON_DOTENV_DISABLED: "1"
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
