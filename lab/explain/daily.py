@@ -1658,6 +1658,16 @@ def run(a) -> dict:
             except PreRender as e:
                 res.setdefault("prerender", []).append(str(e)[:700])
                 if rnd == 2:
+                    if not d.get("hold_margin") and near_holds(e.problems):
+                        # c/ih checkmate (3.1 s bignum), b/ev Venus (3.4 s icon): a hold a few tenths over its limit
+                        # after two rewrites is rendered and judged rather than losing a fact-checked topic
+                        d = {**d, "hold_margin": 0.6}
+                        res["hold_margin"] = 0.6
+                        try:
+                            build_and_judge(cli, out, d, facts, rules, res)
+                            return d
+                        except PreRender as e2:
+                            e = e2
                     raise StepFailed(f"pre-render checks still fail after 2 free rewrites: {str(e)[:400]}")
                 fixed = rewrite_beats(cli, key, cfg, text, d, facts, q, e.problems)
                 nd, errs = apply(fixed, d)
@@ -1783,6 +1793,18 @@ def repair(cli, key, cfg, text, d, facts, q, res) -> dict:
          "Current data:\n" + json.dumps(cur, ensure_ascii=False))
     return normalise_beats(cli.json_step("repair", p, BEATS_SCHEMA, max_tokens=7000,
                                          check=beats_check(key, cfg, facts, q, icon_choice(d)[0])), key, facts, q)
+
+
+def near_holds(problems: list[str], within: float = 0.6) -> bool:
+    """Every pre-render problem is a static/takeaway hold at most `within` seconds over its limit."""
+    if not problems:
+        return False
+    for p in problems:
+        for part in [x for x in p.split("; ") if x.strip()]:
+            m = re.search(r"holds ~([\d.]+) s \(max ([\d.]+) s\)", part)
+            if not m or float(m.group(1)) - float(m.group(2)) > within + 1e-9:
+                return False
+    return True
 
 
 def namecards_of(d: dict) -> dict:

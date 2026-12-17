@@ -1011,7 +1011,8 @@ def prerender_errors(d: dict, beat_seconds: list[float], parts: list[dict]) -> l
     errs = [f"beat {i + 1} is on screen {s:.2f} s (< 1.6 s); merge its words into a neighbouring beat"
             for i, s in enumerate(beat_seconds) if s < 1.6]
     if len(beat_seconds) == len(beats):
-        errs += hold_errors(beats, beat_seconds)
+        # hold_margin: set by daily.py only after two free rewrites left nothing but holds a few tenths over the limit
+        errs += hold_errors(beats, beat_seconds, margin=min(0.6, float(d.get("hold_margin") or 0)))
     return errs + empty_parts(parts)
 
 

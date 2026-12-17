@@ -626,4 +626,12 @@ DY.normalise_beats(sat, "escapevelocity", [{"claim": "Saturn's rings were first 
                                            {"claim": "The rings extend from 7,000 to 80,000 km above Saturn's equator."}])
 assert "year" not in sat["beats"][0]["visual"], sat
 print("compare year only from its own fact ok")
+assert DY.near_holds(["beat 3: one static bignum holds ~3.1 s (max 3 s): cut its narration to <= 8 spoken words, or show it"])
+assert not DY.near_holds(["beat 4: one static name card holds ~7.4 s (max 3 s): cut"])
+assert not DY.near_holds(["beats 4-5: two text-only cards in a row (bignum, verdict); make one of them a picture"])
+assert not DY.near_holds([])
+hb = [{"say": "x", "visual": {"type": "bignum", "value": "8", "label": "y"}}, {"say": "y", "visual": {"type": "map"}}]
+assert EB.prerender_errors({"beats": hb}, [3.4, 2.0], [{"type": "bignum", "value": "8"}, {"type": "map", "high": [1]}])
+assert not [e for e in EB.prerender_errors({"beats": hb, "hold_margin": 0.6}, [3.4, 2.0], []) if "holds" in e]
+print("near holds ok")
 print("zero-reject tests ok")
