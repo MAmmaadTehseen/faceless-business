@@ -248,6 +248,9 @@ assert not DY.map_errors(mb(["United States", "Canada", "Mexico"], "120 V mains 
                          [{"claim": "In North America, the most common combination is 120 V.", "quote": ""}])
 assert not DY.map_errors(mb(["United Kingdom"], "Where it began"), [{"claim": "The British Army adopted it in 1902.", "quote": ""}])
 assert DY.map_errors(mb(["Ukraine"], "Where it began"), [{"claim": "The UK adopted it in 1902.", "quote": ""}])
+dates = {"beats": [{"say": "x", "visual": {"type": "compare", "unit": "December date", "a": {"label": "Solstice", "value": 21,
+          "display": "Dec 21"}, "b": {"label": "Some years", "value": 22, "display": "Dec 22"}}}]}
+assert any("timeline" in e for e in DY.compare_errors(dates, [{"claim": "It falls on December 21 or 22.", "quote": ""}]))
 print("visual rules ok")
 
 

@@ -680,6 +680,10 @@ def _unit_of(display: str) -> str:
             "metres": "m", "meters": "m", "minute": "min", "minutes": "min", "mins": "min"}.get(u, u)
 
 
+DATEWORD = re.compile(r"\b(jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sep(t|tember)?|oct(ober)?|"
+                      r"nov(ember)?|dec(ember)?|date|day of|year (of|it)|AD|BC|BCE|CE)\b", re.I)
+
+
 def compare_errors(o: dict, facts: list[dict]) -> list[str]:
     """Bars are measurements: each bar's value comes from a fact about that bar's object, both bars use one unit, the
     height follows the value, and a bound ('<1 s') is never a bar (the octopus blink chart, the 1.3 s vs 4 days bars)."""
@@ -689,6 +693,11 @@ def compare_errors(o: dict, facts: list[dict]) -> list[str]:
         if v.get("type") not in ("compare", "scale"):
             continue
         sides = [v.get(k) or {} for k in "ab"]
+        dtxt = " ".join([str(v.get("unit", ""))] + [str(s.get("display", "")) for s in sides])
+        if DATEWORD.search(dtxt):
+            errs.append(f"beat {i + 1}: bars measure amounts; a date or year ({DATEWORD.search(dtxt).group(0)!r}) is not "
+                        "a bar height: put dates on a timeline")
+            continue
         units = [_unit_of(str(s.get("display", ""))) for s in sides]
         if all(units) and units[0] != units[1]:
             errs.append(f"beat {i + 1}: the two bars use different units ({units[0]} vs {units[1]}); bars must share one "
