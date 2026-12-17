@@ -140,6 +140,7 @@ assert B.loop_seam(a, a, True)["mean_abs_diff_0_255"] == 0 and "with_card_words"
 print("zero-reject chant tests ok")
 
 # 3) llm backoff: Retry-After honoured (capped), jitter bounded, a busy gateway is waited out
+os.environ.pop("LAB_BACKOFF_S", None)   # hold mode may set it in CI
 assert llm.backoff_wait(20, None, rnd=lambda: 0) == 20 and llm.backoff_wait(20, None, rnd=lambda: 1) == 25
 assert llm.backoff_wait(20, 45, rnd=lambda: 0) == 45 and llm.backoff_wait(20, 9999, rnd=lambda: 0) == llm.MAX_WAIT_S
 assert llm._retry_after({"Retry-After": "30"}) == 30 and llm._retry_after({"Retry-After": "Wed, 21 Oct"}) is None
@@ -161,3 +162,45 @@ with tempfile.TemporaryDirectory() as d:
         llm.time.sleep = real_sleep
     assert len(slept) == 2 and 30 <= slept[0] <= 37.5 and 60 <= slept[1] <= 75, slept
 print("llm backoff tests ok")
+
+# 4) hold-mode panels: free checkers must all agree, the judge keeps the lowest score and every blocking item
+m = llm.merge_votes([{"items": [{"n": 1, "agree": True, "note": "ok"}, {"n": 2, "agree": True, "note": "ok"}]},
+                     {"items": [{"n": 1, "agree": True, "note": "ok"}, {"n": 2, "agree": False, "note": "really 23 years"}]}],
+                    ["glm-5.3", "deepseek-4.1-flash"])
+assert [i["agree"] for i in m["items"]] == [True, False] and "deepseek-4.1-flash: really 23 years" in m["items"][1]["note"]
+m = llm.merge_votes([{"items": [{"code": "es", "agree": True, "note": ""}, {"code": "hi", "agree": True, "note": ""}]},
+                     {"items": [{"code": "es", "agree": True, "note": ""}]}], ["a", "b"])
+assert [(i["code"], i["agree"]) for i in m["items"]] == [("es", True), ("hi", False)] and "b: did not check it" in m["items"][1]["note"]
+m = llm.merge_votes([{"score": 86, "blocking": [], "notes": "clean", "cover_score": 80, "cover_defects": []},
+                     {"score": 42, "blocking": ["header cropped"], "notes": "bad", "cover_score": 90, "cover_defects": ["x"]}],
+                    ["muse-spark-open", "muse-spark-open#2"])
+assert (m["score"], m["blocking"], m["cover_score"], m["cover_defects"]) == (42, ["header cropped"], 80, ["x"])
+assert m["notes"] == "clean | bad" and [v["score"] for v in m["_votes"]] == [86, 42]
+assert llm.merge_votes([{"score": 80, "blocking": []}]) == {"score": 80, "blocking": []}   # one vote: unchanged
+with tempfile.TemporaryDirectory() as d:
+    os.environ["LAB_STEP_PANEL_VERIFY"] = "lunaroute:glm-5.3,lunaroute:deepseek-4.1-flash,lunaroute:gone-model"
+    c = llm.Client(Path(d))
+    seen = []
+    def post(prov, model, content, max_tokens, step):
+        seen.append(model)
+        if model == "gone-model":
+            raise llm.StepFailed("lunaroute HTTP 404 on step 'verify': unknown model")
+        agree = model != "deepseek-4.1-flash"
+        return {"content": [{"type": "text", "text": json.dumps({"items": [{"code": "es", "agree": True, "note": ""},
+                                                                          {"code": "hi", "agree": agree, "note": "male goat only"}]})}],
+                "usage": {"input_tokens": 10, "output_tokens": 10}, "stop_reason": "end_turn"}
+    c._post = post
+    out = c.json_step("verify", "p", daily.VSCHEMA)
+    assert [i["agree"] for i in out["items"]] == [True, False] and seen == ["glm-5.3", "deepseek-4.1-flash", "gone-model"]
+    seen.clear()
+    c.json_step("verify", "p", daily.VSCHEMA)
+    assert seen == ["glm-5.3", "deepseek-4.1-flash"], seen   # a failed panel model is not asked again in this run
+    assert {r["model"] for r in json.loads((Path(d) / "costs.json").read_text())} == {"glm-5.3", "deepseek-4.1-flash", "gone-model"}
+    os.environ.pop("LAB_STEP_PANEL_VERIFY")
+    seen.clear()
+    c.json_step("verify", "p", daily.VSCHEMA)   # no panel: the configured route only
+    assert len(seen) == 1
+os.environ["LAB_BACKOFF_S"] = "30,90"
+assert llm.env_backoff() == [30.0, 90.0]
+os.environ.pop("LAB_BACKOFF_S")
+print("panel tests ok")
