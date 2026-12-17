@@ -349,9 +349,28 @@ def moments_text(ep: dict, out: Path) -> str:
     ev = clarity.key_events(pr, tl, ep)
     if not ev:
         return ""
-    rows = "\n".join(f"- {e['f'] / 30:.1f}s: {e['what']} (must be visible together: {', '.join(e['need'])})" for e in ev[:12])
+    try:   # the panels the sheet really has (daily.sheet): a moment with no panel near it cannot be checked on the sheet
+        panels = json.loads((out / "sheet_times.json").read_text())
+    except (OSError, ValueError):
+        panels = None
+    rows = []
+    for e in ev:
+        t = e["f"] / 30
+        if panels is not None:
+            # live 2026-12-17 (splashback, fetchtrick): "0.2s: pepper takes the hose not shown" had no panel before 0.5 s, and
+            # "17.2s ... not shown" was read off the 16.7 s panel; the checklist names the panel to look at, or leaves the
+            # moment to the geometric check (clarity.event_errors) that already passed
+            near = [u for u in panels if -0.15 <= u - t <= 0.45]
+            if not near or t < 0.4:   # the opening take is the state of panel 0.5 s (checked by clarity.first_second_errors)
+                continue
+            t = min(near, key=lambda u: abs(u - t - 0.2))
+        free = " (it was lying free: nobody handed it over)" if e.get("verb") == "grab" and len(e["need"]) == 2 else ""
+        rows.append(f"- panel {t:.1f}s: {e['what']}{free} (must be visible together: {', '.join(e['need'])})")
+    rows = "\n".join(rows[:12])
+    if not rows:
+        return ""
     return ("\n\nSTRICT CHECKLIST (the final judge rejects the Short for any single 'no'): for each moment below, find the panel nearest that "
-            "time. Is everyone and everything it names visible TOGETHER in that one panel, so a stranger sees who did what to whom? "
+            "time (the panel labelled with that time). Is everyone and everything it names visible TOGETHER in that one panel, so a stranger sees who did what to whom? "
             "For every 'no' add a blocking item \"<time>: <moment> not shown\". Also blocking: a line that names a thing not in its panel, "
             "a speaker not in the panel of their line, a face cut by the frame edge or covered by a card.\n" + rows)
 

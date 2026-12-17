@@ -164,6 +164,61 @@ def test_the_opening_moves_and_talks_at_once():
     assert any("opens on a react" in x for x in e) and any("stalls the opening" in x for x in e), e
 
 
+def test_every_take_holds_doer_prop_and_giver():
+    """live 2026-12-17 (run 50049743883): splashback and fetchtrick were stopped by "X takes Y not shown". From the reach
+    until 0.3 s after the prop changes hands, everyone the take needs is in the picture"""
+    for series, name in (("pets", "pets_fetchtrick"), ("pets", "pets_splashback"), ("pets", "pets_hideseek"), ("leomia", "leomia_ballhog")):
+        ep, S, res = compiled(series, fixture(name))
+        pr, cam, tl = res["props"], res["props"]["cam_v"], res["timeline"]
+        takes = [e for e in clarity.key_events(pr, tl, ep) if e["verb"] in ("grab", "eat", "throw") and not e.get("flight")]
+        assert takes, name
+        for e in takes:
+            a, b = max(tl[e["i"]]["f0"], e["f"] - 36), e["f"] + 10
+            for i in e["need"]:
+                s, why = clarity.share(pr, cam, i, a, b)
+                assert s >= 0.9, (name, e["what"], i, s, why)
+
+
+def test_the_checklist_names_real_panels():
+    """live 2026-12-17: the free judge was asked about '0.2s: pepper takes the hose' (no panel before 0.5 s) and a take
+    off the rug was read as 'biscuit is not visible together with it'"""
+    import tempfile
+    import run
+    ep, S, res = compiled("pets", fixture("pets_fetchtrick"))
+    ev = clarity.key_events(res["props"], res["timeline"], ep)
+    floor = next(e for e in ev if e["what"] == "pepper takes the sausage")
+    with tempfile.TemporaryDirectory() as d:
+        out = Path(d)
+        (out / "props_v.json").write_text(json.dumps(res["props"]))
+        (out / "timeline.json").write_text(json.dumps(res["timeline"]))
+        t = round(floor["f"] / 30 + 0.3, 1)
+        (out / "sheet_times.json").write_text(json.dumps([0.5, t, 27.0]))
+        txt = run.moments_text(ep, out)
+        assert "panel 0.2s" not in txt and "panel 0.5s" not in txt, txt             # the opening take has no panel of its own
+        assert f"panel {t:.1f}s: pepper takes the sausage (it was lying free" in txt, txt
+        assert txt.count("\n- ") == 2 and "panel 27.0s: pepper eats" in txt, txt   # moments with no panel are left to event_errors
+
+
+def test_used_up_ready_list_skips_the_slot():
+    """2026-12-17: no automatic writing (and no paid final judge) once the finished episodes are used up, unless write_new"""
+    import tempfile
+    import daily
+    old = daily.HERE
+    with tempfile.TemporaryDirectory() as d:
+        daily.HERE = Path(d)
+        try:
+            (Path(d) / "fixtures").mkdir()
+            (Path(d) / "fixtures" / "pets_a.json").write_text("{}")
+            (Path(d) / "ready.json").write_text(json.dumps({"pets": ["a"]}))
+            assert [e["episode"] for e in daily.queue("pets", 4)] == ["a"]
+            (Path(d) / "used_pets.json").write_text(json.dumps([{"episode": "a"}]))
+            assert daily.queue("pets", 4) == []
+            (Path(d) / "ready.json").write_text(json.dumps({"pets": ["a"], "write_new": {"pets": True}}))
+            assert [e["episode"] for e in daily.queue("pets", 4)] == ["auto"] * 4
+        finally:
+            daily.HERE = old
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_") and callable(fn):

@@ -36,8 +36,13 @@ def load(p: Path, default):
 def queue(channel: str, tries: int) -> list[dict]:
     """the episodes to try today: finished ones first, then new ones"""
     done = {u.get("episode") for u in load(HERE / f"used_{channel}.json", [])} | set(load(HERE / f"failed_{channel}.json", []))
-    ready = [e for e in load(HERE / "ready.json", {}).get(channel, []) if e not in done and (HERE / "fixtures" / f"{channel}_{e}.json").exists()]
+    R = load(HERE / "ready.json", {})
+    ready = [e for e in R.get(channel, []) if e not in done and (HERE / "fixtures" / f"{channel}_{e}.json").exists()]
     q = [{"episode": e, "fixture": f"{channel}_{e}"} for e in ready]
+    if not (R.get("write_new") or {}).get(channel, False):
+        # 2026-12-17: written episodes passed the free judge 1 time in 34 and the final judge never; when the finished
+        # ones are used up the slot is skipped instead of paying the final judge for episodes that cannot pass
+        return q[:tries]
     auto = [{"episode": "auto", "fixture": ""}] * tries
     return (q[:max(1, tries - 2)] + auto)[:tries]   # new episodes get a turn too: they are written, doctored and repaired
 
@@ -91,6 +96,7 @@ def sheet(video: Path, out: Path, n: int = 30, moments: list[float] | None = Non
         big.paste(im, ((i % cols) * w, (i // cols) * h))
     f.unlink(missing_ok=True)
     big.save(out / "sheet_judge.jpg", quality=86)
+    (out / "sheet_times.json").write_text(json.dumps([round(t, 1) for t in ts]))   # run.moments_text points the free judge at these panels
 
 
 def final_verdict(R, S, ep: dict, src: Path, n: int, spent: float, max_usd: float) -> tuple[dict, list[dict]]:
@@ -181,7 +187,9 @@ def main() -> int:
         rejected.append(why)
         if e["fixture"] and not why["error"]:   # a finished episode that a judge turned down is not tried again every day
             failed_f.write_text(json.dumps(sorted(set(load(failed_f, [])) | {e["episode"]})))
-    if not res["pass"]:
+    if not res["pass"] and not rejected and not queue(a.channel, a.tries):
+        res["error"] = "StepFailed: no finished episode left in ready.json and writing new ones is off (ready.json write_new)"
+    elif not res["pass"]:
         best = max((x for x in rejected if x.get("score") or x.get("free_score")), key=lambda x: x.get("score") or 0, default={})
         res.update({"error": "StepFailed: no episode passed today", "topic": best.get("title"), "judge": {"score": best.get("score") or best.get("free_score"), "blocking": best.get("blocking", [])}})
     res.update({"rejected": rejected, "usd": round(spent(), 4), "seconds": round(time.time() - t0, 1)})

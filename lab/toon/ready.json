@@ -1,5 +1,5 @@
 {
- "$comment": "Finished episodes (lab/toon/fixtures) that go out first, in this order. Each one is rendered again and must still pass the free judge and the final Claude judge. When the list is used up, daily.py writes new episodes.",
+ "$comment": "Finished episodes (lab/toon/fixtures) that go out first, in this order. Each one is rendered again and must still pass the free judge and the final Claude judge. When the list is used up the slot is skipped, unless write_new is true for the channel (then daily.py writes new episodes).",
  "leomia": [
   "ballhog"
  ],
@@ -7,5 +7,9 @@
   "splashback",
   "fetchtrick",
   "hideseek"
- ]
+ ],
+ "write_new": {
+  "leomia": false,
+  "pets": false
+ }
 }

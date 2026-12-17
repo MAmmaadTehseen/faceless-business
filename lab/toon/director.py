@@ -459,6 +459,10 @@ def direct(res: dict, S: dict) -> dict:
     tmp = {"A": A, "P": P, "frames": N, "fx": fx, "cast": pr["cast"], "propList": pr.get("propList", []), "poses": pr["poses"]}
     follows: list = []    # (f0, f1, prop): the camera rides a thrown prop to its landing
     lead = [x for x in (S.get("hero"), next((r for r in S.get("rivals", []) if r in A), None)) if x in A]
+    def spread_at(ids: list, f: int) -> float:
+        xs = [A[i]["x"][f] if i in A else P[i]["x"][f] for i in ids if i in A or i in P]
+        return max(xs) - min(xs) if xs else 0.0
+
     for e in clarity.key_events(tmp, timeline):
         need = [i for i in e["need"] if i in A or i in P]
         if not need:
@@ -470,7 +474,20 @@ def direct(res: dict, S: dict) -> dict:
                 xs = [A[i]["x"][e["f"]] if i in A else P[i]["x"][e["f"]] for i in need + [x]]
                 if x not in need and max(xs) - min(xs) <= W * 0.25:
                     need.append(x)
+        if e.get("verb") in ("grab", "eat") and len(need) == 2 and need[1] in P:
+            # a take off the floor: whoever left it there joins the shot when close enough to share it (live 2026-12-17,
+            # fetchtrick: "pepper takes the sausage not shown: biscuit is not visible together with it")
+            ids = [c["id"] for c in pr["cast"]]
+            own = P[need[1]]["own"]
+            last = next((ids[own[f]] for f in range(e["f"] - 1, max(-1, e["f"] - 120), -1) if 0 <= own[f] < len(ids)), None)
+            if last in A and last not in need and spread_at(need + [last], e["f"]) <= W * 0.36:
+                need.append(last)
         f0, f1 = max(0, e["f"] - 18), min(N, e["f"] + 24)
+        if e.get("verb") in ("grab", "eat", "throw") and 0 <= e.get("i", -1) < len(timeline):
+            # the whole take is one held shot from the reach until 0.3 s after the prop changes hands: no cut to a
+            # close-up of the taker alone in the middle of it (live 2026-12-17: four "X takes Y not shown" verdicts)
+            f0 = max(0, min(f0, max(timeline[e["i"]]["f0"], e["f"] - 36)))
+            f1 = min(N, max(f1, e["f"] + 9))
         if e.get("flight"):
             f0, f1 = max(0, min(f0, e["flight"][0] - 6)), min(N, max(f1, e["flight"][1] + 20))
         if e.get("flight") and not any(i in A for i in need):
