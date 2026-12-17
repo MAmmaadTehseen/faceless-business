@@ -16,19 +16,21 @@ import re
 import zlib
 from pathlib import Path
 
+import clarity
 import director
 import engine
 
 HERE = Path(__file__).resolve().parent
-APPROVED = {"leomia": ["leomia_beanie"], "pets": ["pets_vacuum", "pets_sausage"]}
-EXAMPLE = {"leomia": "pets_vacuum", "pets": "leomia_beanie"}   # always from the other series: format and craft, not jokes
+# hand-made 2026-12-17 to the clarity rules (clarity.py): one object, every take and hit in one frame, the ending acted
+APPROVED = {"leomia": ["leomia_birthdaytax", "leomia_prohands", "leomia_ballhog"], "pets": ["pets_fetchtrick", "pets_splashback", "pets_hideseek"]}
+EXAMPLE = {"leomia": "pets_fetchtrick", "pets": "leomia_birthdaytax"}   # always from the other series: format and craft, not jokes
 GAG_VERBS = {"jump", "slip", "grab", "throw", "place", "eat", "wear", "chase", "hide", "prop_break", "toggle"}   # what a viewer can SEE happen
 MIN_GAGS = 4             # approved episodes: 4-8
 MAX_GAP = 3.4            # longest stretch (s) in which nothing new happens; approved episodes: 2.9 at most
 SLACK = 0.4              # quicken() works from MAX_GAP on; only a gap beyond this too sends the sheet back to the writer
 MIN_RATE = 8.0           # new things (cut, line, card, effect) per 10 s; approved: 10-12
-LENGTH = (30.0, 57.0)    # s of the finished Short
-LINES = (8, 16)
+LENGTH = (25.0, 57.0)    # s of the finished Short (12-17: Kokoro speaks ~10% faster than the estimate; 28 s films failed at 30)
+LINES = (6, 12)         # Claude 2026-12-14..17: talky episodes scored 40-60; fewer lines, more acted
 BANNED = re.compile(r"\b(yellow person|yellow people|small brain|romance|romantic|cancer|chemo\w*|hospital|sick|illness|disease|medicine|doctor|treatment|die|dead|death|kill\w*|stupid|idiot|"
                     r"shut up|hate|damn|hell|ugly|fat|bald(?!\s+is\s+cool)|"
                     r"balls|doggy style|sexy|naked)\b", re.I)   # second line: double meanings have no place in a family show
@@ -81,10 +83,7 @@ def seed_errors(ep: dict, seed: dict, S: dict | None = None) -> list[str]:
 
 # words that name a series prop; a line or caption that names one the episode never puts on screen confuses the viewer
 # (final judge 2026-12-14: "the cape is a sausage" with no sausage, "every word of this poster" with no poster)
-PROP_WORDS = {"ice_cream": ("ice cream", "cone", "cones"), "beanie": ("beanie",), "cap": ("cap",), "cupcake": ("cupcake",), "flower": ("flower",),
-              "frisbee": ("frisbee",), "hose": ("hose",), "bucket": ("bucket",), "box": ("box",), "ball": ("ball",), "sign": ("sign", "poster"),
-              "cookie_jar": ("cookie jar", "cookies", "cookie"), "cushion": ("cushion", "pillow"), "fish": ("fish",), "newspaper": ("newspaper", "paper"),
-              "sausage": ("sausage", "sausages"), "vacuum": ("vacuum", "hoover"), "vase": ("vase",), "yarn": ("yarn", "wool")}
+PROP_WORDS = clarity.PROP_WORDS
 NEVER_DRAWN = ("cape", "crown", "poster", "phone", "texting", "camera", "medal", "trophy", "sword", "pizza", "cake",
                # changes the rigs cannot act out (judge 2026-12-14/15: "the head-shaving is never shown", "no knighting action")
                "shave", "shaved", "shaving", "knight", "knighted", "paint", "painted")
@@ -110,6 +109,35 @@ def story_errors(ep: dict, S: dict) -> list[str]:
     return e[:4]
 
 
+def cause_errors(ep: dict, S: dict | None = None) -> list[str]:
+    """Claude final judge 2026-12-14..17, the commonest refusal: "SPLAT: the action cannot be read. Leo is suddenly flat on the
+    ground ... nothing shows who hit whom" (blushing, hidingdad: Dad runs and falls on nothing). A slip needs a cause the viewer SEES
+    in one of the two actions before it: something thrown at the one who falls, a prop put down, switched on or broken, or the
+    faller running, chasing or being chased TO the mark where a prop lies on the ground (the ball, the soap). Running alone is not
+    a cause."""
+    acts, e = actions(ep), []
+    floor = {k: v for k, v in (ep.get("start") or {}).items() if isinstance(v, str) and not v.startswith(("on:", "off_"))
+             and (k in S["props"] if S else k not in ("leo", "mia", "rex", "dad", "mum", "waffles", "pepper", "biscuit", "sal", "zoe"))}
+    for i, a in enumerate(acts):
+        v, n = a.get("verb"), a.get("actor")
+        if v == "slip":
+            prev = [x for x in acts[max(0, i - 3):i] if x.get("verb") not in ("pause", "sfx")][-2:]
+            ok = any((x.get("verb") == "throw" and x.get("at") == n) or x.get("verb") in ("place", "toggle", "prop_break")
+                     or (n in (x.get("actor"), x.get("target")) and x.get("verb") in ("walk_to", "chase", "jump") and x.get("to") in floor.values())
+                     for x in prev)
+            if not ok:
+                e.append(f"{n} slips with no visible cause (judge: 'the action cannot be read, nothing shows who hit whom'): right before the slip "
+                         f"show what makes {n} fall: someone throws a prop at {n}, puts down or switches on the prop {n} slips on, or {n} runs "
+                         f"to the mark where a prop lies on the ground ({', '.join(f'{k} at {m}' for k, m in floor.items()) or 'put one there first'})")
+        elif v in ("grab", "eat", "wear"):
+            floor.pop(a.get("prop"), None)
+        elif v == "place" and a.get("prop"):
+            floor[a["prop"]] = a.get("to")
+        elif v == "throw" and a.get("prop"):
+            floor[a["prop"]] = a.get("at")
+    return e
+
+
 def style_errors(ep: dict, S: dict) -> list[str]:
     acts, e = actions(ep), []
     lines = [a for a in acts if a.get("line")]
@@ -122,17 +150,19 @@ def style_errors(ep: dict, S: dict) -> list[str]:
     if len(set(texts)) < len(texts):
         e.append("the same line is spoken twice")
     beats = [b for b in ep.get("beats", []) if isinstance(b, dict)]
-    if beats and not any(a.get("line") for a in beats[0].get("actions", [])[:2] if isinstance(a, dict)):
-        e.append("one of the first two actions must be a react with a spoken line: the attitude or the conflict in second one")
+    if beats and not any(a.get("line") for a in beats[0].get("actions", [])[:3] if isinstance(a, dict)):
+        e.append("one of the first three actions must be a react with a spoken line: the attitude or the conflict in second one")
     if beats and not any(a.get("line") for a in beats[-1].get("actions", []) if isinstance(a, dict)):
         e.append("the last beat needs a spoken punchline (a react with \"line\")")
-    for k, lo, hi, what in (("freeze", 1, 2, "freeze-frame name cards"), ("cut", 1, 3, "b-roll cutaways"), ("word", 2, 6, "comic words"),
-                            ("card", 0, 2, "time cards")):
+    # cards and cutaways hid the key action in 24 of 46 Claude rejections (2026-12-14..17): at most one of each
+    for k, lo, hi, what in (("freeze", 0, 1, "freeze-frame name cards"), ("cut", 0, 1, "b-roll cutaways"), ("word", 1, 4, "comic words"),
+                            ("card", 0, 1, "time cards")):
         if not lo <= len(n(k)) <= hi:
             e.append(f"{len(n(k))} {what} (\"{k}\"); use {lo}-{hi}")
     cuts = [str(a["cut"]).partition("|")[0].split(":")[0] for a in n("cut")]
     if len(set(cuts)) < len(cuts):
         e.append("every cutaway must use a different scene")
+    e += cause_errors(ep, S)
     phys = [a for a in acts if a.get("verb") in GAG_VERBS]
     if len(phys) < MIN_GAGS:
         e.append(f"only {len(phys)} things physically happen; the comedy needs at least {MIN_GAGS} of {sorted(GAG_VERBS)}: people talking is not a cartoon")
@@ -150,9 +180,6 @@ def style_errors(ep: dict, S: dict) -> list[str]:
         if len(str(a["cut"]).partition("|")[2].split()) > 7:
             e.append(f"cutaway caption too long: {a['cut']!r}; at most 7 words after the |")
     dirs = [str(a.get("dir", "")) for a in lines]
-    bgs = {t for d in dirs for t in d.split() if t in director.BGS}
-    if len(bgs) < 3:
-        e.append(f"only {len(bgs)} different drawn backgrounds on spoken lines; use at least 3 of {sorted(director.BGS)}, each where its mood fits")
     for d in set(dirs):
         if d and dirs.count(d) > 3:
             e.append(f"direction {d!r} is used {dirs.count(d)} times; vary the shots")
@@ -193,9 +220,89 @@ def pace_errors(res: dict) -> list[str]:
     return e
 
 
+CANT_GET = re.compile(r"^beat (\d+) action (\d+): (\w+) cannot get to (\w+) \(it is out of reach.*nearest mark to \w+: (\w+)\)")
+HOLDS = re.compile(r"^beat (\d+) action (\d+): (\w+) already holds (\w+)$")
+
+
+def autofix(ep: dict, S: dict, used: list[dict] | None = None, rounds: int = 6) -> bool:
+    """staging slips the engine can name exactly are put right in code (report 2026-12-17 #6: 21 tries lost to 'no valid
+    beat sheet' over them): an actor out of reach runs to the nearest mark first; a second grab of a held prop goes.
+    A fix stays only if the engine then finds fewer problems. Changes ep in place; True if anything changed."""
+    import copy
+    errs, changed = engine.validate(ep, S, used), False
+    for _ in range(rounds):
+        trial = None
+        for e in errs:
+            m, h = CANT_GET.match(e), HOLDS.match(e)
+            if not (m or h):
+                continue
+            bi, ai = int((m or h).group(1)) - 1, int((m or h).group(2)) - 1
+            if bi >= len(ep["beats"]) or ai >= len(ep["beats"][bi].get("actions") or []):
+                continue
+            if m:   # the named mark, else the nearest floor marks beside it, else a hop onto it
+                n, mk = m.group(3), m.group(5)
+                marks = S["sets"].get(ep.get("set"), {}).get("marks", {})
+                near = sorted((k for k, v in marks.items() if k != mk and not k.startswith("off_") and v[2] != "air"),
+                              key=lambda k: abs(marks[k][0] - marks[mk][0]))[:2] if mk in marks else []
+                fixes = [("insert", {"verb": "walk_to", "actor": n, "to": k, "gait": "run"}) for k in [mk] + near] + [("insert", {"verb": "jump", "actor": n, "to": mk})]
+            elif not ep["beats"][bi]["actions"][ai].get("line"):
+                fixes = [("drop", None)]
+            else:
+                continue
+            for how, new_a in fixes:
+                t = copy.deepcopy(ep)
+                acts = t["beats"][bi]["actions"]
+                if how == "insert":
+                    acts.insert(ai, new_a)
+                else:
+                    w = acts.pop(ai).get("word")
+                    if w and ai < len(acts) and not acts[ai].get("word") and acts[ai].get("verb") in GAG_VERBS:
+                        acts[ai]["word"] = w
+                e2 = engine.validate(t, S, used)
+                if len(e2) < len(errs):
+                    trial = (t, e2)
+                    break
+            if trial:
+                break
+        if not trial:
+            break
+        ep.clear()
+        ep.update(trial[0])
+        errs, changed = trial[1], True
+    return changed
+
+
+def trim_lines(ep: dict, S: dict, used: list[dict] | None = None) -> bool:
+    """too many spoken lines (samples 2026-12-17: 9 of 16 staging rounds of 'rocket' failed on 13-14 lines, one or two over
+    the cap) are cut in code: the longest talk-only takes in the middle go first (they explain; the first two lines set
+    the conflict and the last two carry the punchline). A cut stays only if the engine finds no new problem."""
+    import copy
+    changed = False
+    while True:
+        acts = [(bi, ai, a) for bi, b in enumerate(ep.get("beats", [])) for ai, a in enumerate(b.get("actions") or [])]
+        said = [x for x in acts if x[2].get("line")]
+        if len(said) <= min(LINES[1], clarity.MAX_LINES):
+            return changed
+        middle = [x for x in said[2:-2] if x[2].get("verb") == "react"
+                  and not any(x[2].get(k) for k in ("word", "freeze", "card", "cut", "pose"))]
+        before = len(engine.validate(ep, S, used))
+        for bi, ai, a in sorted(middle, key=lambda x: -len(str(x[2]["line"]).split())):
+            t = copy.deepcopy(ep)
+            t["beats"][bi]["actions"].pop(ai)
+            if t["beats"][bi]["actions"] and len(engine.validate(t, S, used)) <= before:
+                ep.clear()
+                ep.update(t)
+                changed = True
+                break
+        else:
+            return changed
+
+
 def check(ep: dict, S: dict, used: list[dict] | None = None, out: Path | None = None) -> list[str]:
     """every problem of a directed episode; with `out` the lines are recorded first, so timing is real"""
-    errs = engine.validate(ep, S, used) + style_errors(ep, S) + story_errors(ep, S)
+    autofix(ep, S, used)
+    trim_lines(ep, S, used)
+    errs = engine.validate(ep, S, used) + style_errors(ep, S) + story_errors(ep, S) + clarity.script_errors(ep, S)
     if errs:
         return errs
     if out:
@@ -210,7 +317,15 @@ def check(ep: dict, S: dict, used: list[dict] | None = None, out: Path | None = 
     res = engine.compile_episode(ep, S)
     if pace(res)["slow"] and quicken(ep, res) and not engine.validate(ep, S, used):   # changes ep in place
         res = engine.compile_episode(ep, S)
-    return pace_errors(res) + hidden_speakers(res)
+    res = trim(ep, S, used, res)
+    return pace_errors(res) + hidden_speakers(res) + unclear(res, ep)
+
+
+def unclear(res: dict, ep: dict) -> list[str]:
+    """clarity.py on the directed Short: the first 1.5 s, every key event whole in one frame, props named in lines in the
+    picture. Before any render, so the model rewrites what the viewer could not follow (2026-12-17: 46 Claude rejections)"""
+    return [b + ": restage it so doer, prop and target are together on screen" if "not in the picture" in b else b
+            for b in clarity.frame_errors(res, ep, PROP_WORDS)][:4]
 
 
 def hidden_speakers(res: dict) -> list[str]:
@@ -225,6 +340,9 @@ def hidden_speakers(res: dict) -> list[str]:
 def tidy(ep: dict, S: dict) -> dict:
     """slips of the pen that code can put right, so that a good episode is not lost over them"""
     ep = json.loads(json.dumps(ep))
+    if isinstance(ep, dict) and ep.get("title"):   # packaging the model forgot is not a story problem
+        ep.setdefault("hashtags", ["#shorts", "#cartoon", "#funny"])
+        ep.setdefault("description", str(ep["title"]))
     if not isinstance(ep.get("beats"), list) or not isinstance(ep.get("start"), dict):
         return ep
     props, cast = S["props"], S["cast"]
@@ -262,10 +380,48 @@ def tidy(ep: dict, S: dict) -> dict:
     if "mia" in ep["start"] and not any(k == "beanie" or k.startswith("bald_cap") for k in ep["start"]):
         ep["start"]["beanie"] = "on:mia"   # she always wears it, unless the plot is about bald heads
     acts = actions(ep)
+    for a in acts:   # judge 2026-12-16/17: "After '4 seconds later' we only see a slip and a SPLAT", "4 SECONDS OF SILENCE": a
+        if re.search(r"SECOND|SILENCE|MINUTE|MOMENT", str(a.get("card", "")), re.I):   # short skip hides the key action; long jumps are jokes
+            a.pop("card")
+    for i, a in enumerate(acts):   # a comic word belongs to what physically happens: on a react it moves to the action just before
+        if a.get("word") and a.get("verb") not in GAG_VERBS:   # (the hit), else it goes ("NOPE." over "My sofa. My rules.")
+            w = a.pop("word")
+            prev = acts[i - 1] if i else None
+            if prev and prev.get("verb") in GAG_VERBS and not prev.get("word"):
+                prev["word"] = w
+        if a.get("verb") in GAG_VERBS:   # nothing covers a key action: cards and cutaways go to the next talking react
+            for k in ("cut", "card", "freeze"):
+                if a.get(k):
+                    x = a.pop(k)
+                    nxt = next((b for b in acts[i + 1:] if b.get("verb") == "react" and b.get("line")), None)
+                    if nxt is not None and k != "card" and not nxt.get(k) and (k != "freeze" or nxt.get("actor") == a.get("actor")):
+                        nxt[k] = x
     words = [a for a in acts if a.get("word")]   # too many comic words: keep the ones on impacts
-    for a in sorted(words, key=lambda a: a.get("verb") in GAG_VERBS)[:max(0, len(words) - 6)]:
+    for a in sorted(words, key=lambda a: a.get("verb") in GAG_VERBS)[:max(0, len(words) - 4)]:
         a.pop("word")
     return ep
+
+
+def trim(ep: dict, S: dict, used: list[dict] | None, res: dict) -> dict:
+    """a film a little over the length cap loses its comic pauses, longest first (report 2026-12-17 #6: one episode was
+    lost at 71.6 s); changes ep in place and returns the new compile, or the old one when that does not help"""
+    import copy
+    for _ in range(4):
+        if pace(res)["seconds"] <= LENGTH[1]:
+            break
+        spots = sorted(((bi, ai) for bi, b in enumerate(ep["beats"]) for ai, a in enumerate(b.get("actions") or [])
+                        if a.get("verb") == "pause" and len(b["actions"]) > 1),
+                       key=lambda x: -float(ep["beats"][x[0]]["actions"][x[1]].get("dur") or 1))
+        if not spots:
+            break
+        t = copy.deepcopy(ep)
+        t["beats"][spots[0][0]]["actions"].pop(spots[0][1])
+        if engine.validate(t, S, used):
+            break
+        ep.clear()
+        ep.update(t)
+        res = engine.compile_episode(ep, S)
+    return res
 
 
 def quicken(ep: dict, res: dict) -> bool:
@@ -421,11 +577,14 @@ def script_prompt(S: dict, seed: dict, used: list[dict], angle: str) -> str:
             "Write the episode as a script of 18-30 short entries, in order. Each entry is one of:\n"
             "  ACTION: what a character physically does (only what characters can do, only listed props)\n"
             "  NAME (feeling): \"spoken line\" (at most 8 words)\n  NAME CARD: character | one dry line (at most 6 words)\n"
-            "  CUTAWAY: scene | narrator's line (at most 6 words)\n  TIME CARD: e.g. 3 SECONDS LATER\n"
-            "9-14 spoken lines, 1-2 name cards, 1-2 cutaways, at most 4 characters and 3 props; "
+            "  CUTAWAY: scene | narrator's line (at most 6 words)\n  TIME CARD: e.g. THREE HOURS LATER (never seconds or minutes)\n"
+            "7-11 spoken lines, 0-1 name card, 0-1 cutaway (never in place of a take, throw, hit or splash: those are always ACTION entries "
+            "the viewer sees), at most 4 characters and 2 props that the joke is about; "
             + ("one TIME CARD where the premise jumps in time. " if "LATER" in seed["seed"].upper() else "no TIME CARD (the judges call it a stall). ") +
-            "Start in the middle of the "
-            "conflict. The last spoken line is the biggest laugh.")
+            "The FIRST entry is an ACTION: the hero already doing something with the object of the fight. Every take, throw and hit is its own "
+            "ACTION entry naming who does it to whom (\"ACTION: Waffles snatches the cupcake from Rex\"). Nobody talks in their sleep or dreams. "
+            "ONE chain of cause and effect, each step physically shown. The ending is ACTED: an ACTION entry pays the joke off, and at most one "
+            "short line follows it. The last spoken line is the biggest laugh.")
 
 
 PICK_SCHEMA = {"type": "object", "required": ["scores", "best", "why", "title", "script"], "properties": {
@@ -452,8 +611,8 @@ def room(cli, S: dict, seed: dict, used: list[dict], res: dict, n: int = 4) -> d
             "line scores at most 4. Take the best one and punch it up: replace every flat or explaining line with a shorter, more surprising one that "
             "only this character would say, steal a better line for the SAME moment from another script, never a new event or a side gag, cut "
             "whatever does not set up or pay off the premise's joke (side jokes about other things dilute it: judge 2026-12-16), and make the "
-            "last line the biggest laugh. Keep the entry format and the limits (18-30 entries, 9-14 spoken lines of at most 8 words, 1-2 name cards, "
-            "1-2 cutaways, only listed props and abilities). Return the improved script."), PICK_SCHEMA, max_tokens=5000)
+            "last line the biggest laugh. Keep the entry format and the limits (18-30 entries, 7-11 spoken lines of at most 8 words, 0-1 name card, "
+            "0-1 cutaway, only listed props and abilities, every take/throw/hit an ACTION entry, the ending acted). Return the improved script."), PICK_SCHEMA, max_tokens=5000)
     except Exception as e:  # noqa: BLE001
         res.setdefault("script_failures", []).append("pick: " + str(e)[:200])
         best = {**tries[0], "best": 0, "scores": [], "why": "editor failed, first draft used"}
@@ -525,14 +684,29 @@ DIRECTIONS (what makes it look directed; put them on the actions):
   longing), speed (running or charging). EXTRAS: hush (music stops, for an awkward beat), bars (stand-off), slow (slow motion, once at most), hit and flash (impact).
   Good combinations: "close crash burst", "close tilt red", "close push spot", "close push dream", "eyes push bars hush", "eyes crash chill", "medium speed", "close push".
 - "line": spoken words on a react (at most 8 words).
-- "word": a comic word at the impact: "YOINK!", "SPLAT!", "NOPE.". Put them on grab, slip, toggle, eat, prop_break or a big react.
-- "freeze": "NAME|dry line": the picture freezes and the narrator introduces the character. Put it on the character's first strong moment.
-- "card": "3 SECONDS LATER": a time card before the action.
-- "cut": "scene|narrator's line": a b-roll cutaway right after the action. Scenes:
+- "word": a comic word at the impact: "YOINK!", "SPLAT!", "BONK!". Only on the physical action itself (grab, throw, slip, toggle, eat,
+  prop_break, wear), never on a react: the word sits on top of the picture of the hit, it never replaces it.
+- "freeze": "NAME|dry line": the picture freezes and the narrator introduces the character. At most one, never in the first 2 seconds and
+  never on a grab, throw, slip or any other key action.
+- "card": "THREE HOURS LATER": a time card before the action, only where the premise jumps hours or days. Never skip seconds or minutes:
+  every action the story needs (who hits, fixes, takes or soaks whom) is SHOWN, never implied by a card.
+- CAUSE BEFORE EFFECT: a slip, a soak or a fall always comes right after what causes it, in view: a throw at that character, the prop put
+  down or switched on, or the character running to the mark where a prop lies on the floor (and slipping on it). Nobody falls or gets hit
+  out of nowhere; a faint is a react, never a slip.
+- WHO DID WHAT TO WHOM IS ON SCREEN: every grab, throw, hit, soak and hat-on-a-head happens between characters standing close (walk them
+  together first). A throw goes at someone or somewhere near, never across the whole yard. Never put a card, cutaway or name card on it.
+- FIRST SECOND: the first action is the main character DOING something with the object everybody wants (grabs it, carries it, eats it,
+  puts it on). No name card, no time card and no standing around before it.
+- EVERY LINE IS SAID ON SCREEN by someone in the picture, about something in the picture. Nobody talks in their sleep or about dreams.
+- THE ENDING IS ACTED: one of the last four actions is the punchline happening (a grab, a throw, a slip, a hat on the wrong head...),
+  then at most one short line or a silent stare.
+- ONE GAG CHAIN: one object everybody wants (two props at most), every action follows from the one before.
+- "cut": "scene|narrator's line": at most one b-roll cutaway, after a line (never on a key action), and its line names nothing that is
+  not in the cutaway. Scenes:
 {scenes_text(S)}
-STYLE CHECKS (code rejects the sheet otherwise): {LINES[0]}-{LINES[1]} spoken lines, at least 2 speakers, a line in the first two actions and in the last beat;
+STYLE CHECKS (code rejects the sheet otherwise): {LINES[0]}-{LINES[1]} spoken lines, at least 2 speakers, a line in the first three actions and in the last beat;
 at least {MIN_GAGS} physical gags ({', '.join(sorted(GAG_VERBS))}), one of them in the first two beats; a name card carries the name of the actor of its action;
-1-2 freeze; 1-3 cut (different scenes); 2-6 word; at most 2 card; at least 3 different drawn backgrounds; finished film {LENGTH[0]:.0f}-{LENGTH[1]:.0f} s;
+0-1 freeze; 0-1 cut; 1-4 word (on physical actions only); at most 1 card; drawn backgrounds only where the mood needs one; finished film {LENGTH[0]:.0f}-{LENGTH[1]:.0f} s;
 never more than {MAX_GAP} s without a cut, a line or an effect. Walks and runs are sped up by the engine, so keep them few and short."""
 
 

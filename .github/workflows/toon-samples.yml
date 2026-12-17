@@ -158,12 +158,17 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { series: leomia, episode: auto1 }
-          - { series: leomia, episode: auto2 }
-          - { series: pets, episode: auto1 }
-          - { series: pets, episode: auto2 }
-          - { series: leomia, episode: magicword, fixture: leomia_magicword }
-          - { series: pets, episode: distract, fixture: pets_distract }
+          - { series: pets, episode: fetchtrick, fixture: pets_fetchtrick }
+          - { series: pets, episode: hose }
+          - { series: pets, episode: bathtime }
+          - { series: pets, episode: guard }
+          - { series: pets, episode: cushion }
+          - { series: pets, episode: diet }
+          - { series: leomia, episode: icecream }
+          - { series: leomia, episode: magicword }
+          - { series: leomia, episode: hidingdad }
+          - { series: leomia, episode: rocket }
+          - { series: leomia, episode: champion }
     env:
       PYTHON_DOTENV_DISABLED: "1"
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -202,6 +207,7 @@ jobs:
         run: |
           python lab/toon/test_offline.py || echo "::warning::toon offline tests failed (parked crab series)"
           python lab/toon/test_writer.py
+          python lab/toon/test_clarity.py
       - uses: actions/cache@v4
         with: { path: lab/out/vsco, key: "vsco-440300901d-v1" }
       - uses: actions/cache@v4

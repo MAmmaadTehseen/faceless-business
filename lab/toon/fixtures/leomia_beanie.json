@@ -16,7 +16,8 @@
   "mia": "sandbox",
   "rex": "climb",
   "waffles": "off_right",
-  "beanie": "on:mia"
+  "beanie": "on:mia",
+  "ball": "center"
  },
  "beats": [
   {
@@ -177,15 +178,24 @@
      "to": "slide_base"
     },
     {
-     "verb": "slip",
-     "actor": "rex",
-     "word": "BONK!"
+     "verb": "grab",
+     "actor": "leo",
+     "prop": "ball",
+     "expr": "determined"
+    },
+    {
+     "verb": "throw",
+     "actor": "leo",
+     "prop": "ball",
+     "at": "rex",
+     "word": "BONK!",
+     "dir": "medium hit"
     },
     {
      "verb": "react",
      "actor": "rex",
      "expr": "sad",
-     "line": "Ow! My bottom!",
+     "line": "Ow! Right in the pride!",
      "dir": "close push"
     }
    ]

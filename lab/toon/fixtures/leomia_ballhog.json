@@ -1,0 +1,271 @@
+{
+ "title": "Rex Stole The Ball. The Dog Kept Giving It Back 🐶⚽",
+ "set": "yard",
+ "weather": "sun",
+ "start": {
+  "leo": "porch",
+  "ball": "porch",
+  "rex": "left",
+  "waffles": "tree"
+ },
+ "twists": [
+  "Rex steals Leo's ball and throws it away from the dog; Waffles loves him for it and brings it back every time, until Rex gives up."
+ ],
+ "hook": "Rex snatches Leo's ball: finders keepers.",
+ "gags": [
+  "finders keepers",
+  "fetch backfires",
+  "stop liking me"
+ ],
+ "description": "Rex steals Leo's ball and throws it as far as he can. Waffles thinks it is the best game ever.",
+ "hashtags": [
+  "cartoon",
+  "dog",
+  "fetch"
+ ],
+ "beats": [
+  {
+   "what": "Rex takes Leo's ball",
+   "actions": [
+    {
+     "verb": "grab",
+     "actor": "leo",
+     "prop": "ball",
+     "expr": "happy",
+     "dir": "medium"
+    },
+    {
+     "verb": "grab",
+     "actor": "rex",
+     "prop": "ball",
+     "expr": "smug",
+     "word": "YOINK!",
+     "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "smug",
+     "line": "Finders keepers.",
+     "dir": "close push",
+     "freeze": "REX|Never shares."
+    },
+    {
+     "verb": "react",
+     "actor": "leo",
+     "expr": "angry",
+     "line": "Waffles! Get the ball!",
+     "pose": "point",
+     "dir": "two"
+    }
+   ]
+  },
+  {
+   "what": "Waffles comes; Rex throws the ball away",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "waffles",
+     "to": "left",
+     "gait": "run",
+     "expr": "happy",
+     "dir": "follow speed"
+    },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "smug",
+     "line": "Fetch THIS, dog.",
+     "dir": "two"
+    },
+    {
+     "verb": "throw",
+     "actor": "rex",
+     "prop": "ball",
+     "at": "swing",
+     "dir": "two"
+    }
+   ]
+  },
+  {
+   "what": "Waffles brings it straight back to Rex",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "waffles",
+     "to": "swing",
+     "gait": "run",
+     "expr": "happy",
+     "dir": "follow speed"
+    },
+    {
+     "verb": "grab",
+     "actor": "waffles",
+     "prop": "ball",
+     "expr": "happy",
+     "word": "SNAP!",
+     "dir": "medium"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "waffles",
+     "to": "left",
+     "gait": "run",
+     "expr": "happy",
+     "dir": "follow speed"
+    },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "shocked",
+     "line": "No! Not to ME!",
+     "dir": "close crash"
+    },
+    {
+     "verb": "grab",
+     "actor": "rex",
+     "prop": "ball",
+     "expr": "angry",
+     "dir": "two"
+    }
+   ]
+  },
+  {
+   "what": "Again, further",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "angry",
+     "line": "FAR away!",
+     "dir": "close"
+    },
+    {
+     "verb": "throw",
+     "actor": "rex",
+     "prop": "ball",
+     "at": "door",
+     "dir": "two"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "waffles",
+     "to": "door",
+     "gait": "run",
+     "expr": "happy",
+     "dir": "follow speed"
+    },
+    {
+     "verb": "grab",
+     "actor": "waffles",
+     "prop": "ball",
+     "expr": "happy",
+     "word": "SNAP!",
+     "dir": "medium"
+    }
+   ]
+  },
+  {
+   "what": "And back again",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "waffles",
+     "to": "left",
+     "gait": "run",
+     "expr": "happy",
+     "dir": "follow speed"
+    },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "angry",
+     "line": "WHY?!",
+     "dir": "close crash"
+    },
+    {
+     "verb": "react",
+     "actor": "leo",
+     "expr": "smug",
+     "line": "He likes you.",
+     "dir": "close"
+    }
+   ]
+  },
+  {
+   "what": "Rex gives up and hands the ball to Leo",
+   "actions": [
+    {
+     "verb": "grab",
+     "actor": "rex",
+     "prop": "ball",
+     "expr": "sad",
+     "dir": "two"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "rex",
+     "to": "porch",
+     "gait": "walk",
+     "expr": "sad",
+     "dir": "follow"
+    },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "sad",
+     "line": "Take it. Take your ball.",
+     "dir": "two"
+    },
+    {
+     "verb": "grab",
+     "actor": "leo",
+     "prop": "ball",
+     "expr": "happy",
+     "dir": "two"
+    }
+   ]
+  },
+  {
+   "what": "Waffles is in love; Rex runs, Waffles follows",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "waffles",
+     "to": "left",
+     "gait": "run",
+     "expr": "happy",
+     "dir": "follow speed"
+    },
+    {
+     "verb": "jump",
+     "actor": "waffles",
+     "expr": "happy",
+     "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "angry",
+     "line": "Stop liking me.",
+     "dir": "two push"
+    },
+    {
+     "verb": "chase",
+     "actor": "waffles",
+     "target": "rex",
+     "to": "swing",
+     "expr": "happy",
+     "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "sad",
+     "line": "Help.",
+     "dir": "two push"
+    }
+   ]
+  }
+ ]
+}

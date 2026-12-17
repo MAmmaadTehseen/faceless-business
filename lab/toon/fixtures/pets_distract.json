@@ -14,7 +14,7 @@
  "weather": "evening",
  "start": {
   "pepper": "sofa_left",
-  "biscuit": "rug",
+  "biscuit": "left",
   "sal": "sofa",
   "cookie_jar": "sofa",
   "yarn": "rug",
@@ -24,14 +24,6 @@
   {
    "what": "The target",
    "actions": [
-    {
-     "verb": "react",
-     "actor": "pepper",
-     "expr": "happy",
-     "pose": "hold",
-     "dur": 0.8,
-     "dir": "eyes push dream"
-    },
     {
      "verb": "react",
      "actor": "pepper",
@@ -69,12 +61,6 @@
    "what": "Subtlety begins",
    "actions": [
     {
-     "verb": "jump",
-     "actor": "biscuit",
-     "expr": "happy",
-     "dir": "follow slow"
-    },
-    {
      "verb": "react",
      "actor": "biscuit",
      "expr": "happy",
@@ -83,11 +69,19 @@
      "dir": "close crash burst"
     },
     {
+     "verb": "walk_to",
+     "actor": "biscuit",
+     "to": "rug",
+     "gait": "run",
+     "expr": "happy",
+     "dir": "medium speed"
+    },
+    {
      "verb": "slip",
      "actor": "biscuit",
      "expr": "shocked",
      "word": "SPLAT!",
-     "dir": "follow hit"
+     "dir": "medium hit"
     },
     {
      "verb": "react",
@@ -259,8 +253,7 @@
      "expr": "happy",
      "pose": "celebrate",
      "dur": 1.0,
-     "dir": "medium crash burst",
-     "cut": "hero:biscuit|In his head, the cookies are already his."
+     "dir": "medium crash burst"
     },
     {
      "verb": "react",

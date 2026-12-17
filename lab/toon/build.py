@@ -65,6 +65,7 @@ def props_step(series: dict, ep: dict, out: Path) -> dict:
         (out / "props_v.json").write_text(json.dumps({**res["props"], "cam": pv, "vw": 1080, "vh": 1920}, separators=(",", ":")))
     (out / "cues.json").write_text(json.dumps(res["cues"], indent=0))
     (out / "beats.json").write_text(json.dumps(res["beats"], indent=1))
+    (out / "timeline.json").write_text(json.dumps(res.get("timeline") or [], separators=(",", ":")))
     return res
 
 
@@ -174,6 +175,14 @@ def checks_step(out: Path, res: dict, st: dict, S: dict | None = None) -> dict:
         cam, VW, VH = (json.loads(pv.read_text())["cam"], 1080, 1920) if pv.exists() else (p["cam"], p["width"], p["height"])
         bad = visible.failures(visible.report(p, cam, VW, VH))
         put("speakers_visible", not bad, "; ".join(bad[:3]) or "all")
+    if S and S.get("directed") and res.get("timeline"):   # who did what to whom is on screen (clarity.py; 46 Claude rejections 12-14..17)
+        import clarity
+        import writer
+        ep = json.loads((out / "episode.json").read_text()) if (out / "episode.json").exists() else {}
+        pv = out / "props_v.json"     # props_step took the vertical camera out of res
+        rv = {**res, "props": {**res["props"], "cam_v": json.loads(pv.read_text())["cam"]}} if pv.exists() else res
+        bad = clarity.frame_errors(rv, ep, writer.PROP_WORDS) + clarity.script_errors(ep, S)
+        put("clear_to_a_stranger", not bad, "; ".join(bad[:4]) or "all")
     # first frame not blank
     im = np.asarray(Image.open(out / "first_second.png").convert("L"), dtype=float)
     put("first_frame_not_blank", im.std() > 12, round(float(im.std()), 1))

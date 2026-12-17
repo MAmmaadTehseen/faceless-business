@@ -54,6 +54,10 @@ BGS = {"burst", "red", "chill", "spot", "dream", "speed"}
 EXTRA = {"flash", "bars", "slow", "hit", "iris", "hush", "plain", "shake", "prop"}   # prop: the shot is of the action's prop
 TOKENS = SHOTS | MOVES | BGS | EXTRA
 HEAD_R = {"kid": 0.19, "adult": 0.128, "dog": 0.2, "cat": 0.19}
+# the face as drawn around the HEAD_R point: (radius x HEAD_R, shift forward x HEAD_R). Measured on the 12-17 sheets:
+# the dog's ears and muzzle reach ~1.4 R either side of its head point, the cat's muzzle and whiskers sit forward, a kid's
+# beanie and hair add a quarter (Mia's face was cut by the frame edge at 14.7 s while its HEAD_R circle was inside)
+FACE = {"dog": (1.4, 0.0), "cat": (1.3, 0.15), "kid": (1.25, 0.0), "adult": (1.2, 0.0)}
 SMOOTH = {"x", "y", "r", "sx", "sy", "ph", "lx", "ly", "s"}
 BURST = {"happy": "#FFC93C", "smug": "#9B5DE5", "determined": "#2EC4B6", "shocked": "#FF8C42"}
 SLIP_WORDS = ["SPLAT!", "BONK!", "WHAM!"]
@@ -133,6 +137,7 @@ def speaker_shots(shots: list[dict], says: list, A: dict, N: int, W: int) -> lis
 
 
 def direct(res: dict, S: dict) -> dict:
+    import clarity
     pr = res["props"]
     A0, P0, N0 = pr["A"], pr["P"], pr["frames"]
     acts = res.pop("acts")
@@ -145,6 +150,13 @@ def direct(res: dict, S: dict) -> dict:
     for a, t0, t1 in acts:
         a = dict(a)
         toks = set((a["dir"] if a.get("dir") else _auto(a, n_line)).split())
+        # a line about a prop is said WITH the prop in the picture (judge 2026-12-15/16: "the newspaper is never visible while
+        # they argue about it", "Supplies. Also this hat ... no hat is ever shown"): no solo backdrop, a two-shot of the speaker and it
+        about = clarity.named_prop(a.get("line") or "", P0) if a.get("line") and a.get("actor") else None
+        if about and P0[about]["st"][min(N0 - 1, int(t0 * FPS))] == 9:
+            about = None   # already eaten: a line about it needs nothing in the picture
+        if about:
+            toks = (toks - BGS - SHOTS) | {"two"}
         # judge 2026-12-15 (distract, goodhuman): fetches, sneaks and grabs played over abstract cutaway backgrounds, so
         # "the key action cannot be read". A cutaway is only for one face reacting: never on a physical action, never on
         # a two-shot (the relationship needs the set), never two in a row, never in the first 2 s (the opening shows
@@ -169,7 +181,22 @@ def direct(res: dict, S: dict) -> dict:
             hit = t1 - 0.35
         elif a["verb"] == "wear":    # the hat lands at the end, after any walk to the wearer (engine v_wear)
             hit = t1 - 0.25
-        plan.append({"a": a, "t0": t0, "t1": t1, "k": toks, "who": who, "hit": hit})
+        plan.append({"a": a, "t0": t0, "t1": t1, "k": toks, "who": who, "hit": hit, "about": about})
+
+    for i, p in enumerate(plan):   # who a line is said to: the next other speaker, else the last one
+        if p["a"].get("line") and p["who"]:
+            nxt = [q["who"] for q in plan[i + 1:] if q["a"].get("line") and q["who"] not in (None, p["who"])]
+            prv = [q["who"] for q in plan[:i] if q["a"].get("line") and q["who"] not in (None, p["who"])]
+            p["listener"] = (nxt or prv[::-1] or [None])[0]
+            # said to whoever it names, else to whoever just did something to the speaker (sample 2026-12-17, ballhog:
+            # "Stop liking me." after the dog jumped at Rex was framed with Leo, the dog it was said to out of the picture)
+            low = " " + "".join(ch if ch.isalnum() else " " for ch in p["a"]["line"].lower()) + " "
+            named = [c for c in cast if c != p["who"] and f" {c} " in low]
+            q = plan[i - 1] if i else None
+            if named:
+                p["listener"] = named[0]
+            elif q and not q["a"].get("line") and q["who"] in cast and q["who"] != p["who"] and q["a"].get("verb") in clarity.GAG_VERBS:
+                p["listener"] = q["who"]
 
     # ---------------------------------------------------------------- time
     ins: dict[int, list] = {}      # story frame -> [(frames, kind, payload)] held before it
@@ -180,7 +207,7 @@ def direct(res: dict, S: dict) -> dict:
             ins.setdefault(min(N0 - 1, max(0, f0)), []).append((max(38, int((said(narration(a)[0]) + 0.5) * FPS)), "card", p))
         if a.get("freeze"):
             at = f1 - 2 if a.get("line") else min(f1 - 2, f0 + 14)
-            ins.setdefault(min(N0 - 1, max(0, at)), []).append((max(46, int((said(narration({"freeze": a["freeze"]})[0]) + 0.5) * FPS)), "freeze", p))
+            ins.setdefault(min(N0 - 1, max(0, at)), []).append((max(42, int((said(narration({"freeze": a["freeze"]})[0]) + 0.3) * FPS)), "freeze", p))
         if a.get("cut"):
             ins.setdefault(min(N0 - 1, f1), []).append((max(52, int((said(narration({"cut": a["cut"]})[0]) + 0.6) * FPS)), "cut", p))
         if "hit" in p["k"] and p["hit"]:
@@ -259,6 +286,9 @@ def direct(res: dict, S: dict) -> dict:
         fx.append({**x, "f0": f0, "f1": f0 + x["f1"] - x["f0"] if x["k"] == "say" else max(f0 + 1, out(x["f1"]))})
     cues = [{**c, "t": round(ot(c["t"]), 3)} for c in res["cues"]]
     says = [(x["f0"], x["f1"], x["a"]) for x in fx if x["k"] == "say"]
+    # every action in output frames, for clarity.py: who did what to whom, and when (the key events are found in the tracks)
+    timeline = [{**{k: p["a"][k] for k in ("verb", "actor", "prop", "at", "on", "target", "by", "behind", "to", "word", "line", "expr")
+                    if k in p["a"]}, "f0": out(p["t0"] * FPS), "f1": out(p["t1"] * FPS)} for p in plan]
 
     # ---------------------------------------------------------------- effects on the characters
     for a, tr in A.items():
@@ -269,6 +299,7 @@ def direct(res: dict, S: dict) -> dict:
     ov: list[dict] = []
     bgs: list[dict] = []
     shots: list[dict] = []
+    impacts: list[tuple] = []   # (hit frame, doer, the one it happens to)
     mutes: list[list[float]] = []
     cue = lambda t, k, **kw: cues.append({"t": round(max(0.0, t), 3), "kind": k, **kw})   # noqa: E731
     vo = lambda t, text: cue(t, "say", actor=NARRATOR, line=text, dur=said(text))   # noqa: E731
@@ -304,7 +335,18 @@ def direct(res: dict, S: dict) -> dict:
             if kind == "two" and who in A:
                 others = sorted((abs(A[b]["x"][f0] - A[who]["x"][f0]), b) for b in A if b != who and 0 <= A[b]["x"][f0] <= W)
                 near = others[0][1] if others and others[0][0] < 620 else None
-            shots.append({"f0": f0, "f1": f1, "type": kind, "who": who, "near": near, "k": k, "solo": bg is not None})
+                # the one spoken TO, not whoever stands closest (sprint 2026-12-17, distract: "You distract" was framed with
+                # Grandpa on the sofa, the dog it was said to stayed out of the picture)
+                lis = p.get("listener")
+                if lis in A and lis != who and 0 <= A[lis]["x"][f0] <= W and abs(A[lis]["x"][f0] - A[who]["x"][f0]) < 620:
+                    near = lis
+                also = []
+                if p.get("about") in P:
+                    if near in A and near != who:
+                        also = [near]          # "Waffles. Cupcake.": the cupcake AND the dog it is said to
+                    near = p["about"]
+            shots.append({"f0": f0, "f1": f1, "type": kind, "who": who, "near": near, "k": k, "solo": bg is not None,
+                          **({"also": also} if kind == "two" and also else {})})
             if bg:
                 bgs.append({"f0": f0, "f1": f1, "k": bg, "c": BURST.get(e, "#FFC93C"), "who": who, "bare": kind == "eyes"})
             if "crash" in k:
@@ -337,6 +379,15 @@ def direct(res: dict, S: dict) -> dict:
                 hit_by = sorted((abs(A[b]["x"][hit] - P[pp]["x"][hit]), b) for b in A if b != who)
                 also += [b for d, b in hit_by if d < 300][:1]
                 focus = next((b for b in also if b in A), who)
+            elif a["verb"] == "slip" and who in A and 0 <= hit < N:
+                # judge 2026-12-17: "Leo is suddenly flat ... nothing shows who hit whom": the fall is framed with its cause,
+                # the prop on the floor next to the faller and whoever threw, chased or bumped him
+                near_p = sorted((abs(P[q]["x"][hit] - A[who]["x"][hit]), q) for q in P if P[q]["x"][hit] is not None)
+                also += [q for d, q in near_p if d < 260][:1]
+                near_a = sorted((abs(A[b]["x"][hit] - A[who]["x"][hit]), b) for b in A if b != who)
+                also += [b for d, b in near_a if d < 380][:1]
+            if a["verb"] in ("react", "walk_to") and who in A:   # a word on a take or a walk: whoever it is about (events cover the rest)
+                impacts.append((max(0, hit - 18), min(N, hit + 24), who, []))
             ov.append({"k": "word", "f0": hit, "f1": hit + 26, "text": a["word"], "who": who, "also": also, "focus": focus,
                        "c": "#FF5A4E" if a["verb"] in ("slip", "prop_break") else "#FFD23F"})
             if a["verb"] == "grab":
@@ -398,6 +449,89 @@ def direct(res: dict, S: dict) -> dict:
             if not any(s["f0"] <= f0 < s["f1"] and who in (s["who"], s["near"]) for s in shots):
                 shots.append({"f0": f0, "f1": f1, "type": "medium", "who": who, "near": None, "k": set(), "solo": False})
     shots[:] = speaker_shots(shots, says, A, N, W)
+    # the impact itself is on screen (sprint 2026-12-17, magicword: the POP of the cap landing on Leo was drawn over Rex's
+    # solo "Wrong head!" cut-in, so the key action never showed): from just before the hit until 0.8 s after it, the doer
+    # and the one it happens to hold the picture, and no drawn backdrop of the next line covers it
+    # every key event (clarity.py: a prop changes hands, a throw, a slip, a break, a comic word) is framed with everyone it
+    # needs: the taker, the prop and whoever had it; the prop in flight and where it lands (sprint 2026-12-17, onlylicked:
+    # "the cupcake going from Rex to the dog is never shown"; sausage: "what crashed and why is not visible")
+    wide = [False] * N    # frames of a key event: the camera may pull back to the whole stage so doer, prop and target all fit
+    tmp = {"A": A, "P": P, "frames": N, "fx": fx, "cast": pr["cast"], "propList": pr.get("propList", []), "poses": pr["poses"]}
+    follows: list = []    # (f0, f1, prop): the camera rides a thrown prop to its landing
+    lead = [x for x in (S.get("hero"), next((r for r in S.get("rivals", []) if r in A), None)) if x in A]
+    for e in clarity.key_events(tmp, timeline):
+        need = [i for i in e["need"] if i in A or i in P]
+        if not need:
+            continue
+        if e["f"] < 1.5 * FPS and not e.get("flight"):
+            # the conflict in second one: the opening take shows both leads, not the hero alone (fetchtrick 12-17:
+            # "the first keyframe doesn't clearly show Pepper")
+            for x in lead:
+                xs = [A[i]["x"][e["f"]] if i in A else P[i]["x"][e["f"]] for i in need + [x]]
+                if x not in need and max(xs) - min(xs) <= W * 0.25:
+                    need.append(x)
+        f0, f1 = max(0, e["f"] - 18), min(N, e["f"] + 24)
+        if e.get("flight"):
+            f0, f1 = max(0, min(f0, e["flight"][0] - 6)), min(N, max(f1, e["flight"][1] + 20))
+        if e.get("flight") and not any(i in A for i in need):
+            # a prop thrown to a spot (nobody hit): the camera hands over from the thrower to the prop and rides it to
+            # where it lands. Holding thrower and landing spot in one frame pulled back to two specks (fetchtrick 12-17:
+            # a ball thrown across the room was a 0.76x wide, "the throw cannot be seen")
+            a, b = e["flight"]
+            follows.append((min(N, a + 8), min(N, b + 14), need[0]))
+            for f in range(max(0, a - 6), min(N, a + 8)):
+                wide[f] = True
+            continue
+        doer = timeline[e["i"]].get("actor") if 0 <= e.get("i", -1) < len(timeline) else None
+        who = next((i for i in need if i in A), doer if doer in A else need[0])   # a prop alone is never the subject (5x zoom on a cupcake)
+        rest = [i for i in need if i != who]
+        impacts.append((f0, f1, who, rest))
+        for f in range(f0, f1):
+            wide[f] = True
+    for p in plan:          # a line about a prop frames speaker and prop: wide enough for both
+        if p.get("about") and p["a"].get("line"):
+            for f in range(out(p["t0"] * FPS), min(N, out(p["t1"] * FPS) + 1)):
+                wide[f] = True
+    def spread(ids: list, f: int) -> float:
+        xs = [A[i]["x"][f] if i in A else P[i]["x"][f] for i in ids if i in A or i in P]
+        return max(xs) - min(xs) if xs else 0.0
+
+    merged: list = []      # overlapping key moments are one shot holding everyone (auto1: the BONK react took the picture
+    for f0, f1, who, rest in sorted(impacts, key=lambda x: x[0]):   # from the landing shot, the thrower vanished mid-throw)
+        if merged and f0 < merged[-1][1]:
+            m = merged[-1]
+            keep = [x for x in [who, *rest] if x != m[2] and x not in m[3]]
+            # everyone of both moments must fit for the whole merged shot, not only halfway (fetchtrick 12-17: the dog
+            # put the sausage down at the edge of a shot already holding the ball he was about to run to)
+            if max(spread([m[2], *m[3], *keep], f) for f in range(m[0], min(N, f1), 3)) <= W * 0.36:
+                merged[-1] = (m[0], max(m[1], f1), m[2], m[3] + keep)
+                continue
+            # two moments far apart on the stage (fetchtrick 12-17: the dog grabs his ball at the gate while the cat eats
+            # the sausage at the bench): one shot of both is a wide of two specks, so each gets its own shot, cut halfway
+            cut_at = max(m[0] + 12, min(f0 + 18, (m[0] + 18 + f0 + 18) // 2))
+            merged[-1] = (m[0], cut_at, m[2], m[3])
+            merged.append((cut_at, f1, who, list(rest)))
+        else:
+            merged.append((f0, f1, who, list(rest)))
+    for f0, f1, who, rest in merged:
+        shots.append({"f0": f0, "f1": f1, "type": "two" if rest else "medium", "who": who, "near": rest[0] if rest else None,
+                      "also": rest[1:], "k": set(), "solo": False})
+        for b in bgs:
+            if b["f0"] < f1 and f0 < b["f1"]:
+                if b["f0"] >= f0:
+                    b["f0"] = f1
+                else:
+                    b["f1"] = f0
+        bgs[:] = [b for b in bgs if b["f1"] - b["f0"] >= 12]
+    for f0, f1, p in follows:      # appended last: the ride wins its frames over the thrower's shot
+        shots.append({"f0": f0, "f1": f1, "type": "prop", "who": p, "near": None, "k": set(), "solo": False})
+        for b in bgs:
+            if b["f0"] < f1 and f0 < b["f1"]:
+                if b["f0"] >= f0:
+                    b["f0"] = f1
+                else:
+                    b["f1"] = f0
+        bgs[:] = [b for b in bgs if b["f1"] - b["f0"] >= 12]
     # an extreme eyes close-up hides the mouth: during the character's own line it becomes a close-up (sprint 2026-12-16:
     # bucketdog, onlylicked and distract each had a line spoken over the speaker's own eyes shot)
     for b in bgs:
@@ -424,9 +558,18 @@ def direct(res: dict, S: dict) -> dict:
         if pr["poses"][t["pose"][f]] in ("seat", "sit"):
             y += {"adult": 0.4, "kid": 0.25}.get(c["rig"], 0) * c["h"]
         r = math.radians(t["r"][f])
-        drop = abs(math.sin(r)) * c["h"] * 0.3
+        drop = abs(math.sin(r)) * c["h"] * (0.34 if c["rig"] in ("kid", "adult") else 0.22)   # as Toon.tsx draws it
         return (t["x"][f] + x * math.cos(r) - y * math.sin(r), t["y"][f] - c["h"] / 2 + drop + x * math.sin(r) + y * math.cos(r),
                 c["h"] * HEAD_R.get(c["rig"], 0.18))
+
+    def face(i: str, f: int) -> tuple[float, float, float]:
+        """the face as drawn, for keeping it whole in the picture (12-17: the dog's snout and the sausage in it were cut
+        by the frame edge while its HEAD_R point was inside)"""
+        x, y, R = head(i, f)
+        if i in A:
+            k, fwd = FACE.get(cast.get(i, {}).get("rig"), (1.0, 0.0))
+            return x + (1 if A[i]["fc"][f] >= 0 else -1) * fwd * R, y, R * k
+        return x, y, R
 
     def camera(base: dict, VW: int, VH: int) -> dict:
         cam = {k: [base[k][int(x)] for x in src] for k in ("x", "y", "z")}
@@ -447,8 +590,8 @@ def direct(res: dict, S: dict) -> dict:
                 fc = A[sh["who"]]["fc"][f] if sh["who"] in A else 0
                 full = VW / (5.4 * R) if tall else VH / (5.6 * R)
                 z, cx, cy = full, x + fc * 0.45 * R, y + (0.15 * R if tall else 0.55 * R)
-                if sh["type"] == "eyes":
-                    z, cy = full * 1.75, y
+                if sh["type"] == "eyes":   # was 1.75: the face filled the phone and its ears/muzzle left the frame
+                    z, cy = full * 1.3, y
                 elif sh["type"] == "medium" and cast.get(sh["who"], {}).get("rig") in ("dog", "cat"):   # the whole animal, centred
                     z, cx, cy = full * (0.6 if tall else 0.74), x - fc * 1.5 * R, y + 1.0 * R
                 elif sh["type"] == "medium":
@@ -463,6 +606,8 @@ def direct(res: dict, S: dict) -> dict:
                     cx, cy = (lo + hi) / 2, (y + y2) / 2 + 0.9 * max(R, R2)
                 elif sh["type"] == "two":
                     z, cy = full * 0.6, y + 1.4 * R
+                elif sh["type"] == "prop":     # a thrown prop in flight: a fixed medium framing of the floor where it lands
+                    z, cx, cy = 2.2, x, head(sh["who"], fs[-1])[1] - 70
                 elif sh["type"] == "wide":
                     z, cx, cy = (1.0, W / 2, H / 2) if not tall else (cam["z"][f], cam["x"][f], cam["y"][f])
                 k = sh["k"]
@@ -480,6 +625,8 @@ def direct(res: dict, S: dict) -> dict:
                 if "red" in k or "shake" in k:
                     cx += 5 * math.sin(f * 2.3) / z * 2
                     cy += 5 * math.cos(f * 2.9) / z * 2
+                if sh["who"] in A:     # never so close that the drawn face cannot fit whole: at most 0.3 of the frame width
+                    z = min(z, VW * 0.3 / face(sh["who"], f)[2])
                 z = max(0.9, min(z, 5.5))
                 # the head moves, the camera glides after it
                 sx, sy = (cx, cy) if sx is None or "whip" in k or "crash" in k else (sx + (cx - sx) * 0.35, sy + (cy - sy) * 0.35)
@@ -516,15 +663,21 @@ def direct(res: dict, S: dict) -> dict:
                     need[f].add(who)
         for f in range(N):
             i = taken[f]
-            if i >= 0 and shots[i]["who"] in A:
+            if i >= 0 and (shots[i]["who"] in A or shots[i]["who"] in P):
                 sh = shots[i]
-                if ("whip" in sh["k"] or "crash" in sh["k"]) and f - start[i] < 9:
-                    moving[f] = True
+                if ("whip" in sh["k"] or "crash" in sh["k"]) and f - start[i] < 9 and not need[f]:
+                    moving[f] = True     # a whip never runs over a line: the speaker is in the picture from its first word
                 if moving[f]:
                     continue
                 need[f].add(sh["who"])
-                if sh["type"] == "two" and sh.get("near") in A:
+                if sh["type"] == "two" and (sh.get("near") in A or sh.get("near") in P):
                     need[f].add(sh["near"])
+                    o = P[sh["near"]]["own"][f] if sh["near"] in P else -1
+                    if 0 <= o < len(pr["cast"]) and pr["cast"][o]["id"] in A:
+                        # a prop in someone's hand comes with its holder (birthdaytax 12-17: "Waffles. Cupcake." showed
+                        # the cupcake floating at the frame edge, Rex who held it out of the picture)
+                        need[f].add(pr["cast"][o]["id"])
+                need[f] |= {x for x in sh.get("also", ()) if x in A or x in P}
         free = [True] * N
         drawn = [list(A) for _ in range(N)]
         for o in ov:
@@ -557,6 +710,8 @@ def direct(res: dict, S: dict) -> dict:
 
         dx, dy, zf = [0.0] * N, [0.0] * N, [1.0] * N
         seg = [(taken[f], next((j for j, b in enumerate(bgs) if b["f0"] <= f < b["f1"]), -1)) for f in range(N)]
+        sid = list(seg)
+        jumps = [0]
         prev = (None, 0.0, 0.0)      # (segment, screen shift x, y): a shot keeps one choice, so smoothing never
         for f in range(N):           # averages "bystander out" with "bystander in" into a half-cut face
             if not free[f] or moving[f] or not drawn[f]:
@@ -566,17 +721,19 @@ def direct(res: dict, S: dict) -> dict:
                 if i in hiding[f] and not bgs_at[f]:
                     need[f].add(hiding[f][i])      # the hiding place stays in the picture with its hider
             req = [i for i in need[f] if i in A or i in P]
-            hs = {i: head(i, f) for i in drawn[f] if i in A}
+            hs = {i: face(i, f) for i in drawn[f] if i in A}
             for i in req:
-                hs.setdefault(i, head(i, f))
+                hs.setdefault(i, face(i, f))
             z0 = cam["z"][f]
             if punch[f] and not bgs_at[f]:
                 R = head(punch[f], f)[2]
                 z0 = max(z0, min(2.6, 135 * VW / 1080 / max(R, 1.0)))
             best = None      # (cost, shift x, shift y, zoom): a half-cut face costs more than pulling back a step
             fitted = False
-            for zs in (1.0, 0.92, 0.84, 0.76, 0.68):
-                z = max(0.9, z0 * zs)
+            levels = (1.0, 0.92, 0.84, 0.76, 0.68, 0.58, 0.48, 0.4, 0.33)   # deep pull-backs: a whole key event must fit
+            zmin = 0.58 if wide[f] else 0.9
+            for zs in levels:
+                z = max(zmin, z0 * zs)
                 scr = {i: (VW / 2 + (x - cam["x"][f]) * z, VH / 2 + (y - cam["y"][f]) * z, R * z) for i, (x, y, R) in hs.items()}
                 lx, hx, ly, hy = -1e9, 1e9, -1e9, 1e9      # allowed screen shift s: the face lands at sx - s
                 for i in req:
@@ -585,7 +742,7 @@ def direct(res: dict, S: dict) -> dict:
                     ly, hy = max(ly, sy - (my1 - r)), min(hy, sy - (my0 + r))
                 fits = lx <= hx and ly <= hy
                 if not fits:
-                    if fitted or zs != 0.68:
+                    if fitted or (zs != levels[-1] and z > zmin):
                         continue
                     lx = hx = (lx + hx) / 2      # cannot fit even zoomed out: keep the nearest compromise
                     ly = hy = (ly + hy) / 2
@@ -604,17 +761,20 @@ def direct(res: dict, S: dict) -> dict:
                         cost = bad * VW + 0.3 * (abs(sxh) + abs(syh)) + abs(sxh - px) + abs(syh - py) + pull
                         if best is None or cost < best[0]:
                             best = (cost, sxh, syh, z)
-                if best and best[0] < VW and z == max(0.9, z0):   # nobody cut at the planned zoom: keep it
+                if best and best[0] < VW and z == max(zmin, z0):   # nobody cut at the planned zoom: keep it
                     break
                 if zs <= 0.76 and fitted:
                     break
             z = best[3]
+            if prev[0] == seg[f] and (abs(best[1] - prev[1]) > VW * 0.15 or abs(best[2] - prev[2]) > VH * 0.1):
+                jumps[0] += 1        # the framing has to jump (a new speaker or key event joins): a clean cut, never a slow
+            sid[f] = (seg[f], jumps[0])   # slide through a frame that has nobody who matters (goodhuman "Good girl." 2026-12-17)
             prev = (seg[f], best[1], best[2])
             dx[f], dy[f], zf[f] = best[1] / z, best[2] / z, z / cam["z"][f] if cam["z"][f] else 1.0
         k = 8                      # ease in and out over about a quarter second, never across a cut
 
         def win(v: list, f: int) -> list:
-            return [v[g] for g in range(max(0, f - k), min(N, f + k + 1)) if seg[g] == seg[f]]
+            return [v[g] for g in range(max(0, f - k), min(N, f + k + 1)) if sid[g] == sid[f]]
 
         for d, key in ((dx, "x"), (dy, "y"), (zf, "z")):
             base = 1.0 if key == "z" else 0.0
@@ -653,6 +813,6 @@ def direct(res: dict, S: dict) -> dict:
     flashes = [(o["f0"], o["f1"]) for o in ov if o["k"] == "flash"]
     clear = lambda t: next((round((b + 4) / FPS, 3) for a, b in flashes if a - 1 <= t * FPS < b + 3), t)   # noqa: E731
     ev = [(clear(t), lab) for t, lab in ev]
-    res.update(cues=cues, beats=beats, total=N / FPS, events=sorted(ev), mutes=mutes,
+    res.update(cues=cues, beats=beats, total=N / FPS, events=sorted(ev), mutes=mutes, timeline=timeline,
                shots=[{k: (sorted(v) if isinstance(v, set) else v) for k, v in s.items()} for s in shots])
     return res

@@ -291,13 +291,15 @@ class Sim:
         return st["x"], st["y"], self.cast(a)["h"]
 
     def can_reach(self, a: str, px: float, py: float, ph: float, pw: float, prop: str | None = None) -> bool:
-        if prop and self.props.get(prop, {}).get("mark") and self.props[prop]["mark"] == self.actors[a].get("mark") \
-                and self.props[prop]["holder"] is None:
-            return True
         x, y, h = self.body(a)
         reach = self.cast(a)["reach"]
         cy = py - ph / 2
         dx = abs(x - px) - pw / 2
+        # same mark counts as in reach only while the actor really stands by it: arrive_x can push a newcomer far off
+        # the mark (12-17: Pepper started at the porch 380 px from the ball and the ball flew into her paw)
+        if prop and self.props.get(prop, {}).get("mark") and self.props[prop]["mark"] == self.actors[a].get("mark") \
+                and self.props[prop]["holder"] is None and dx <= reach + 140:
+            return True
         dy = max(0.0, (y - h) - cy, cy - (y + 30))
         return dx <= reach and dy <= 70
 
@@ -389,7 +391,9 @@ class Sim:
                 continue
             gap = min(self.cast(a).get("half_w", ha * 0.45) + self.cast(b).get("half_w", self.cast(b)["h"] * 0.45) + space, 360 if space > 10 else 330)
             if "body_hw" in self.cast(a) and "body_hw" in self.cast(b):
-                gap = max(gap, (self.cast(a)["body_hw"] + self.cast(b)["body_hw"] + 10) / 0.8 + 2)
+                bw = self.cast(a)["body_hw"] + self.cast(b)["body_hw"] + 10
+                # walking up to take something (tight) may close in to what _overlaps allows: a dog can then snatch from the cat
+                gap = max(gap, bw * 0.8 + 2 if space <= 10 else bw / 0.8 + 2)
             cands += [st["x"] + side * gap, st["x"] - side * gap]
         # a big prop on the floor (box, vacuum) is in the way too: stand beside it, never inside or on it
         # (run 49082354735: Zoe walked to the box's mark and seemed to stand on the box)
@@ -409,6 +413,9 @@ class Sim:
                 if abs(qy - ty) < 40:
                     off = d["w"] / 2 + self.cast(a).get("half_w", ha * 0.45) * 0.6 + 8
                     cands += [qx + side * off, qx - side * off]
+        # nearest free spot first, on the side the newcomer comes from (12-17: Waffles brought the ball back to Rex and
+        # stopped beside Leo on the far side of the yard, because Leo came first in the cast list)
+        cands = cands[:1] + sorted(cands[1:], key=lambda x: (abs(x - tx), 0 if (x - tx) * side >= 0 else 1))
         cands = [x for x in cands if not in_big(x)] + [x for x in cands if in_big(x)]
         for x in cands:
             if lo - 1e-6 <= x <= hi + 1e-6 and not self._overlaps(a, x, ty, space):
@@ -950,7 +957,9 @@ class Sim:
         if holder:
             ho = self.actors[holder]
             if math.hypot(ho["x"] - st["x"], ho["y"] - st["y"]) > c["reach"] + 0.6 * self.cast(holder)["h"] + 60:
-                d0 = self._approach(n, ho["x"], ho["y"], self.cast(holder)["h"] * 0.6, where, t0)
+                # a snatch reaches across the holder's body: a wide dog stops a body-width away (arrive_x keeps them apart),
+                # so the reach counts from the holder's side, not its middle (12-17: Waffles could never take a cupcake from Rex)
+                d0 = self._approach(n, ho["x"], ho["y"], self.cast(holder)["h"] * 0.6 + 120, where, t0)
                 if d0 is None:
                     self.err(where, f"{holder} holds {p} and {n} cannot get to {holder}")
                     return 0.3
@@ -982,6 +991,7 @@ class Sim:
         self.props[p]["mark"] = None
         st["held"] = p
         self.cue(t0 + 0.3, "pop")
+        self.events.append((t0 + 0.4, f"{n} takes {p}" + (f" from {holder}" if holder else "")))   # a key panel for the judges
         self.focus.append((t0, t0 + d, [n, p] + ([holder] if holder else [])))
         return d + (t0 - t_start)
 
@@ -1084,7 +1094,10 @@ class Sim:
                 self.cue(rel + fl, "bonk")
         else:
             self.cue(rel + fl, "thud", soft=True)
-        return d
+        # the action lasts until the prop lands and 0.5 s more, so the next shot never cuts away from a long throw
+        # mid-flight or right on the landing (sprint 2026-12-17: a ball thrown to the gate landed during the dog's
+        # close-up and nobody saw where it went; with 0.2 s the next line still cut in 6 frames after the landing)
+        return max(d, 0.45 + fl + 0.5)
 
     def v_place(self, a, where, t0):
         n = self._actor(a, "actor", where)
@@ -1177,6 +1190,7 @@ class Sim:
         self._expr_opt(a, n, where, t0)
         self.seg(n, k="place", t0=t0, t1=t0 + d, fr=(st["x"], st["y"]), to=(st["x"], st["y"]), facing=st["facing"])
         self.anchors[p].append((t0 + 0.45, ("worn", on)))
+        self.events.append((t0 + 0.55, f"{p} on {on}"))
         self.props[p]["holder"] = on
         self.props[p]["mark"] = None
         st["held"] = None

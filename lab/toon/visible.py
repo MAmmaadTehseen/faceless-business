@@ -11,6 +11,7 @@ from __future__ import annotations
 import math
 
 HEAD_R = {"kid": 0.19, "adult": 0.128, "dog": 0.2, "cat": 0.19}
+FACE = {"dog": (1.4, 0.0), "cat": (1.3, 0.15), "kid": (1.25, 0.0), "adult": (1.2, 0.0)}   # director.FACE
 MIN_SHARE = 0.75     # of a line's frames; the judge's sheet samples the middle of every line
 
 
@@ -23,9 +24,11 @@ def head(pr: dict, i: str, f: int) -> tuple[float, float, float]:
     if pr["poses"][t["pose"][f]] in ("seat", "sit"):
         y += {"adult": 0.4, "kid": 0.25}.get(c["rig"], 0) * c["h"]
     r = math.radians(t["r"][f])
-    drop = abs(math.sin(r)) * c["h"] * 0.3
-    return (t["x"][f] + x * math.cos(r) - y * math.sin(r), t["y"][f] - c["h"] / 2 + drop + x * math.sin(r) + y * math.cos(r),
-            c["h"] * HEAD_R.get(c["rig"], 0.18))
+    drop = abs(math.sin(r)) * c["h"] * (0.34 if c["rig"] in ("kid", "adult") else 0.22)   # as Toon.tsx draws it
+    R = c["h"] * HEAD_R.get(c["rig"], 0.18)
+    hx, hy = t["x"][f] + x * math.cos(r) - y * math.sin(r), t["y"][f] - c["h"] / 2 + drop + x * math.sin(r) + y * math.cos(r)
+    k, fwd = FACE.get(c["rig"], (1.0, 0.0))
+    return hx + fc * fwd * R, hy, R * k
 
 
 def hidden_by(pr: dict, who: str, f: int) -> str | None:

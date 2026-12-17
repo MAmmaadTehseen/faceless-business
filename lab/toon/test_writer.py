@@ -23,7 +23,7 @@ def change(key, fn):
     return errs(key[0], ep)
 
 
-V = ("pets", "pets_vacuum")
+V = ("pets", "pets_fetchtrick")
 
 
 def test_approved_episodes_pass():
@@ -38,10 +38,15 @@ def test_style_is_enforced():
                 for k in keys:
                     a.pop(k, None)
         return go
+    def lots(key, val):
+        def go(ep):
+            for a in writer.actions(ep):
+                if a.get("line"):
+                    a[key] = val
+        return go
     assert any("spoken lines" in e for e in change(V, strip("line")))
-    assert any("cutaways" in e for e in change(V, strip("cut")))
-    assert any("name cards" in e for e in change(V, strip("freeze")))
-    assert any("backgrounds" in e for e in change(V, strip("dir")))
+    assert any("cutaways" in e for e in change(V, lots("cut", "mind:pepper:sausage|Mine.")))
+    assert any("name cards" in e for e in change(V, lots("freeze", "PEPPER|Smug.")))
     assert any("punchline" in e for e in change(V, lambda ep: [a.pop("line", None) for a in ep["beats"][-1]["actions"]]))
 
 
@@ -49,7 +54,7 @@ def test_banned_words_and_repeats():
     def line(text):
         return lambda ep: writer.actions(ep)[0].update(line=text)
     assert any("never use" in e for e in change(V, line("You look sick.")))
-    assert any("spoken twice" in e for e in change(V, line("Our box!")))
+    assert any("spoken twice" in e for e in change(V, line("Every. Time.")))
 
 
 def test_slow_stretch_is_found():
@@ -132,7 +137,7 @@ def test_plot_bank():
 
 
 def test_viewer_transcript():
-    t = writer.seen(EPS[V], engine.load_series("pets"))
+    t = writer.seen(json.loads((HERE / "fixtures" / "pets_vacuum.json").read_text()), engine.load_series("pets"))
     assert "My sofa" in t and "zoe switches" in t and "{" not in t, t
 
 
@@ -142,9 +147,41 @@ def test_prompts_name_everything():
         g, sc = writer.grammar(S), writer.script_prompt(S, S["episodes"][0], [], writer.ANGLES[0])
         assert all(t in g for t in ("freeze", "cut", "word", "card", "close", "burst")) and all(c in sc for c in S["cast"])
         other = writer.model_script(S)
-        assert len(other) > 500
+        assert len(other) > 350   # the 12-17 episodes are short on purpose (6-12 lines)
     cues = [{"kind": "say", "t": 0.1, "actor": "pepper", "line": "Mine."}]
     assert "Mine." in writer.judge_prompt(engine.load_series("pets"), EPS[V], cues, 75)
+
+
+
+def test_autofix_puts_reach_and_double_grabs_right():
+    """report 2026-12-17 #6: 'X cannot get to Y' and 'already holds' are mended in code, not sent back to the model"""
+    S = engine.load_series("leomia")
+    ep = json.loads(json.dumps(EPS[("leomia", "leomia_birthdaytax")]))
+    ep["start"].update(cupcake="bench", mia="door")
+    assert any("cannot get to cupcake" in e for e in engine.validate(ep, S))
+    assert writer.autofix(ep, S) and not engine.validate(ep, S)
+    assert ep["beats"][0]["actions"][0]["verb"] == "walk_to"
+    ep2 = json.loads(json.dumps(EPS[("leomia", "leomia_birthdaytax")]))
+    ep2["beats"][0]["actions"].insert(1, {"verb": "grab", "actor": "mia", "prop": "cupcake"})
+    assert any("already holds" in e for e in engine.validate(ep2, S))
+    assert writer.autofix(ep2, S) and not engine.validate(ep2, S)
+    ep3 = writer.tidy({k: v for k, v in EPS[("leomia", "leomia_birthdaytax")].items() if k != "hashtags"}, S)
+    assert ep3["hashtags"]
+
+
+def test_too_many_lines_are_cut_in_code():
+    """samples 2026-12-17 (rocket): staging rounds failed on 13-14 spoken lines; the longest middle talk goes, the
+    opening two and closing two lines stay"""
+    S = engine.load_series("pets")
+    ep = json.loads((HERE / "fixtures" / "pets_fetchtrick.json").read_text())
+    said = lambda: [a["line"] for b in ep["beats"] for a in b["actions"] if a.get("line")]   # noqa: E731
+    first, last, n = said()[:2], said()[-2:], len(said())
+    for i in range(14 - n):
+        ep["beats"][1 + i]["actions"].insert(1, {"verb": "react", "actor": "pepper", "expr": "smug", "line": f"As you can see, I planned all this {i}."})
+    assert len(said()) == 14, engine.validate(ep, S)
+    assert writer.trim_lines(ep, S)
+    assert len(said()) <= writer.LINES[1] and said()[:2] == first and said()[-2:] == last
+    assert not engine.validate(ep, S)
 
 
 if __name__ == "__main__":
