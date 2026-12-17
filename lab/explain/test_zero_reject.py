@@ -251,6 +251,18 @@ assert DY.map_errors(mb(["Ukraine"], "Where it began"), [{"claim": "The UK adopt
 dates = {"beats": [{"say": "x", "visual": {"type": "compare", "unit": "December date", "a": {"label": "Solstice", "value": 21,
           "display": "Dec 21"}, "b": {"label": "Some years", "value": 22, "display": "Dec 22"}}}]}
 assert any("timeline" in e for e in DY.compare_errors(dates, [{"claim": "It falls on December 21 or 22.", "quote": ""}]))
+# sources: narration and quote cards name only the facts' sources; icons never carry letters (whereitallbegan 'robot')
+RF = [{"claim": "The word robot was introduced to the public by the Czech writer Karel Capek in his play R.U.R., published "
+       "in 1920.", "quote": "", "source_name": "Wikipedia - Robot", "source_url": "https://en.wikipedia.org/wiki/Robot"}]
+rob = {"beats": [{"say": "Etymonline traces it to one Czech play.", "visual": {"type": "quote", "text": "The word 'robot' was "
+       "introduced by Karel Capek in his 1920 play R.U.R.", "ref": "Etymonline, entry 'robot'"}}],
+       "icons": {"robot": {"what": "the word ROBOT over a boxy robot", "looks": "grey riveted robot", "label": "robot"}}}
+er = DY.source_errors(rob, RF)
+assert any("Etymonline" in e for e in er) and any("letters or words" in e for e in er) and any("ref" in e for e in er), er
+ok = {"beats": [{"say": "Wikipedia dates it to one Czech play.", "visual": {"type": "quote", "text": "The word robot was "
+      "introduced to the public by Karel Capek in his play R.U.R.", "ref": "Wikipedia"}}],
+      "icons": {"robot": {"what": "a boxy riveted robot", "looks": "NASA-grey metal body, Saturn's rings badge", "label": "robot"}}}
+assert not DY.source_errors(ok, RF), DY.source_errors(ok, RF)
 print("visual rules ok")
 
 

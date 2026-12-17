@@ -326,6 +326,12 @@ def pick_topics(cli, key, text, used, suggestions=()) -> list[dict]:
     return got["topics"][:5]
 
 
+YEAR_NOTE = {"worldinnumbers": " Every figure is compared with its year, so pick figures whose page sentence itself "
+                                "states the year ('As of 2023, ...', 'In the 2021 census, ...'); a year you add yourself is "
+                                "not on the page and the fact is dropped. Figures from tables or infoboxes cannot be quoted."}
+YEAR_RE = re.compile(r"\b(1[5-9]|20)\d\d\b")
+
+
 def get_facts(cli, key, text, topic, strict, objections=None, prev=None) -> dict:
     extra = ("\nOn this channel: no hadith at all. If (and only if) one Quran verse is directly and plainly about this "
              "topic's theme, give quran_ref as 'surah:ayah' (a short verse, under 25 words in English); otherwise ''. "
@@ -340,7 +346,7 @@ def get_facts(cli, key, text, topic, strict, objections=None, prev=None) -> dict
          "distances, and never write first/only/oldest/largest/record unless the page says it. quote = that sentence copied "
          "from the page if you know it, else ''. subject = the thing the fact's number describes (1-4 words, e.g. 'egg "
          "white', 'Enceladus', 'Usain Bolt'). For a distance between two places also give from_place and to_place "
-         "('Town, Country')." + extra + lessons_for(key))
+         "('Town, Country')." + extra + YEAR_NOTE.get(key, "") + lessons_for(key))
     if objections:
         p += ("\n\nYour last facts were:\n" + json.dumps(prev, ensure_ascii=False) + "\nFact checkers objected:\n" +
               json.dumps(objections, ensure_ascii=False) + "\nRemove or correct every doubted fact; keep only what is certain.")
@@ -475,6 +481,9 @@ def facts_for(cli, key, text, topic, strict, result) -> tuple[list[dict], dict |
             short.append(f"only {len(facts)} facts are stated on their source pages (need 3)")
         if sum(_measured(f["claim"]) for f in facts) < MIN_MEASURED.get(key, 2):
             short.append(f"fewer than {MIN_MEASURED.get(key, 2)} quoted facts give a measured quantity")
+        if key == "worldinnumbers" and sum(bool(_measured(f["claim"]) and YEAR_RE.search(f["claim"])) for f in facts) < 2:
+            short.append("fewer than 2 quoted facts give a figure together with its year (this channel shows the year of "
+                         "every compared figure; quote sentences that state the year)")
         if short:
             if attempt == 1:
                 objections = [{"fact": d["fact"], "note": d["why"]} for d in dropped] + [{"fact": "-", "note": s} for s in short]
@@ -811,9 +820,52 @@ def map_errors(o: dict, facts: list[dict]) -> list[str]:
     return errs
 
 
+# publishers a Short may name as its source: only when a checked fact comes from (or mentions) them. whereitallbegan
+# 12-17: narration 'Etymonline traces it...' and a quote card 'Etymonline, entry robot' with every fact from Wikipedia
+SOURCE_NAMES = sorted({*(v for v in PUBLISHERS.values() if v not in ("Science", "Nature", "The Met")), "Etymonline", "Online Etymology Dictionary", "OED", "Oxford English Dictionary",
+                       "Merriam-Webster", "Britannica", "Encyclopaedia Britannica", "Wikipedia", "Smithsonian",
+                       "National Geographic", "Guinness", "Cambridge Dictionary"}, key=len, reverse=True)
+# icons are drawn from shapes: letters come out mirrored or garbled ('ROBOT' drawn as '5OECTO', judge 38)
+ICON_TEXT = re.compile(r"\b(the word|words|letters|lettering|text|written|spell(s|ed|ing)|inscri\w*|captions?|"
+                       r"sign reading|reads|logos?|headline|banner reading)\b|[\"“][^\"”]{2,}[\"”]", re.I)
+
+
+def source_errors(o: dict, facts: list[dict]) -> list[str]:
+    """A source named on screen or aloud must be a source of the checked facts; a quote card quotes a fact."""
+    ftxt = " ".join(f"{f.get('claim', '')} {f.get('quote', '')} {f.get('source_name', '')} {f.get('source_url', '')}"
+                    for f in facts).lower()
+    errs = []
+    for i, b in enumerate(o.get("beats") or []):
+        v = b.get("visual") or {}
+        texts = [b.get("say", "")] + [t for _, t in _visual_texts(v)]
+        for name in SOURCE_NAMES:
+            if any(re.search(rf"(?<![A-Za-z]){re.escape(name)}(?![A-Za-z])", t) for t in texts) and \
+                    name.lower() not in ftxt and not (name == "OED" and "oxford english dictionary" in ftxt):
+                errs.append(f"beat {i + 1}: names {name} as a source, but no checked fact comes from {name}; name only "
+                            f"the facts' sources ({', '.join(sorted({f.get('source_name', '') for f in facts}))[:80]})")
+                break
+        if v.get("type") == "quote" and not v.get("quran"):
+            qt = str(v.get("text", ""))
+            best = max(facts, key=lambda f: FG.coverage(qt, f"{f.get('quote', '')} {f.get('claim', '')}"), default=None)
+            if best is None or FG.coverage(qt, f"{best.get('quote', '')} {best.get('claim', '')}") < 0.8:
+                errs.append(f"beat {i + 1}: a quote card must quote a checked fact's source sentence")
+            elif (publisher(best.get("source_url", "")) or re.split(r"\s+[-—–:,(]\s*", best.get("source_name", "") or "?")[0]
+                  ).lower() not in str(v.get("ref", "")).lower():
+                errs.append(f"beat {i + 1}: the quote card's ref {v.get('ref')!r} must name its fact's source "
+                            f"({best.get('source_name')})")
+    for n, spec in (o.get("icons") or {}).items():
+        sp = spec if isinstance(spec, dict) else {}
+        m = ICON_TEXT.search(f"{sp.get('what', '')} {sp.get('looks', '')}")
+        if m:
+            errs.append(f"icon {n!r}: icons are drawn from shapes and cannot show letters or words ({m.group(0)!r}); "
+                        "describe the object only (its label is written below it in a real font)")
+    return errs
+
+
 def visual_errors(key: str, o: dict, facts: list[dict]) -> list[str]:
     beats = o.get("beats") or []
-    errs = EB.hold_errors(beats, [spoken_seconds(b.get("say", "")) for b in beats]) + map_errors(o, facts)
+    errs = EB.hold_errors(beats, [spoken_seconds(b.get("say", "")) for b in beats]) + map_errors(o, facts) + \
+        source_errors(o, facts)
     icons = o.get("icons") or {}
     if key == "howitworksdrawn":
         diag = [n for n, s in icons.items() if EB.DIAGRAM.search(json.dumps(s, ensure_ascii=False) + " " + n)]
@@ -953,7 +1005,8 @@ BEAT_RULES = ("PRE-RENDER RULES (code checks these before anything is drawn; a d
               "'N times' in a bignum). Multipliers ('doubled', 'tripled', '3 times') must be the real ratio of two fact "
               "numbers. The object the title asks about is drawn (an icon) or named on a compare/scale/map label. A map fills "
               "whole countries: only countries the facts name (or a continent they name), never for latitudes, "
-              "hemispheres, polar regions or the equator.")
+              "hemispheres, polar regions or the equator. Name a source (aloud, on a quote card) only if a checked fact "
+              "comes from it; a quote card quotes a checked fact. Icons never contain letters, words or logos.")
 DIAGRAM_RULE = {"howitworksdrawn": " This channel shows HOW things work: one of the 2 icons is a cutaway diagram of the "
                                    "mechanism (its 'what' starts with 'cutaway diagram of' and names its 3-5 working parts) "
                                    "and an icon beat shows it while the narration explains the mechanism."}
