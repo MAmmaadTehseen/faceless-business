@@ -246,7 +246,7 @@ def best_hook(cli, key: str, topic: dict, facts: list[dict], res: dict | None = 
 
 
 PART_DOC = """Visual PART types (one per beat; every text short):
-- hook: {"type":"hook","icon":NAME,"badge":"<= 12 chars: the Short's most surprising number from the facts, e.g. '24 bn km'"} (beat 1 only; the head plate already shows hook_title; the badge is a sticker on the picture so frame 0 already shows the number)
+- hook: {"type":"hook","icon":NAME,"badge":"<= 12 chars: the Short's most surprising number from the facts, e.g. '24 bn km'","motion":"roll|spin|shiver|bounce|swing|pulse"} (beat 1 only; the head plate already shows hook_title; the picture fills the frame and already moves as the real subject does: roll = a vehicle driving, spin = a disc/wheel/planet turning, shiver = cold or vibration, bounce = an animal or a jump, swing = a pendulum or a hanging thing, pulse = anything else, e.g. a building; the badge pops up big at 0.3 s)
 - icon: {"type":"icon","icon":NAME,"label":"<= 28 chars"}
 - bignum: {"type":"bignum","value":"<= 9 chars, e.g. '8,849 m' or '1,200'","label":"<= 45 chars"}
 - compare: {"type":"compare","unit":"<= 24 chars","year":"e.g. '2023' or ''","a":{"label":"<= 14 chars","value":NUMBER,"display":"<= 9 chars"},"b":{...}}

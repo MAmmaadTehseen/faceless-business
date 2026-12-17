@@ -52,9 +52,14 @@ SCX = 488                       # stage text centre: middle of x 56..920 (captio
 SRC = {"x": 56, "y": 1262, "w": 864, "h": 46}
 CAP = {"y": 1392, "size": 72, "gap": 38, "pad": 14}   # gap > 2 x pad: the highlight box never touches a neighbour
 CAP_BOX = {"x": 70, "y": 1318, "w": 850, "h": 110}
-HOOK_SIZE, HOOK_TOP = 720, 30   # unlabelled hook picture: 720 px from the stage top (was 600 px at +110)
+HOOK_SIZE, HOOK_TOP = 1000, -26  # unlabelled hook picture: 1000 px box centred on the frame (art ~85 % of the width),
+#                                 from just under the head plate into the caption band (round 3: no empty lower half)
+HOOK_CX = 540
 HOOK_CLEAR_F = 60               # channel chip and source line fade in at 2 s: the first 1.5 s show only subject + hook text
-HOOK_POP_F = 24                 # the hook picture kicks in (zoom, burst, badge pop) at 0.8 s: a visual change by 1.5 s
+HOOK_BADGE_F = 9                # the big hook badge pops in at 0.3 s (second focal point)
+HOOK_POP_F = 33                 # hard zoom cut to the badge/detail at 1.1 s: a visual change by 1.5 s
+HOOK_MOTIONS = ("roll", "spin", "shiver", "bounce", "swing", "pulse")   # loop on the hook picture from frame 0
+STRICT_MOTIONS = {"islamheritage": ("roll", "pulse")}   # buildings and people never bounce or spin
 # Kokoro speed per voice so every channel lands near 170-180 wpm (af_nicole is a slow, breathy voice: ~108 wpm at 1.0)
 VOICE_SPEED = {"bf_emma": 1.15, "af_sarah": 1.1, "am_onyx": 1.05, "bm_fable": 1.2, "am_adam": 1.16, "af_aoede": 1.12, "af_heart": 1.2}
 PARTS = ("hook", "icon", "bignum", "compare", "map", "timeline", "scale", "people", "quote", "verdict", "takeaway")
@@ -598,18 +603,29 @@ def part_geometry(L: Layout, i: int, v: dict, d: dict, show: tuple[int, int], ta
         size = (HOOK_SIZE if not v.get("label") else 540) if t == "hook" else 480
         g["icon"] = v.get("icon")
         top = S["y"] + (60 if v.get("label") else (HOOK_TOP if t == "hook" else 110))
-        g["box"] = {"x": cx - size / 2, "y": top, "w": size, "h": size}
+        big = t == "hook" and not v.get("label")
+        g["box"] = {"x": (HOOK_CX if big else cx) - size / 2, "y": top, "w": size, "h": size}
+        if t == "hook":
+            ok = STRICT_MOTIONS.get(d.get("channel"), HOOK_MOTIONS)
+            g["motion"] = v.get("motion") if v.get("motion") in ok else "pulse"
         if v.get("namecard"):   # no picture that could be wrong: the name itself, big, on a plate
             g["namecard"] = True
             nb = L.block(f"b{i}nc", v["namecard"].upper(), cx, top + size * 0.32, 720, 2, range(120, 59, -6), fill="accent",
                          show=show, what=what + " name card")
             g["box"] = {"x": cx - 380, "y": top + size * 0.32 - 60, "w": 760, "h": round(nb - (top + size * 0.32) + 120, 1)}
         if t == "hook" and v.get("badge"):   # frame 0 shows the most surprising number as a sticker on the picture
-            bs = fit(v["badge"], 360, 1, range(84, 47, -4)) or (48, [v["badge"]])
-            bw = tw(v["badge"], bs[0]) + 56
-            g["badge"] = {"x": round(min(TEXT_X1 - 20 - bw, cx + size * 0.12), 1),
-                          "y": round(top + size - (150 if v.get("label") else 70), 1), "w": round(bw, 1),   # clear of a label below
-                          "h": round(bs[0] * 1.25, 1)}
+            if big:   # round 3: the number is the second focal point, ~2x, low on the picture, clear of the captions
+                bs = fit(v["badge"], 720, 1, range(156, 83, -6)) or (84, [v["badge"]])
+                bw = tw(v["badge"], bs[0]) + 70
+                bh = bs[0] * 1.25
+                g["badge"] = {"x": round(max(S["x"] + 14, min(TEXT_X1 - 14 - bw, HOOK_CX + 40 - bw / 2)), 1),
+                              "y": round(S["y"] + S["h"] - 14 - bh, 1), "w": round(bw, 1), "h": round(bh, 1)}
+            else:
+                bs = fit(v["badge"], 360, 1, range(84, 47, -4)) or (48, [v["badge"]])
+                bw = tw(v["badge"], bs[0]) + 56
+                g["badge"] = {"x": round(min(TEXT_X1 - 20 - bw, cx + size * 0.12), 1),
+                              "y": round(top + size - (150 if v.get("label") else 70), 1), "w": round(bw, 1),   # clear of a label below
+                              "h": round(bs[0] * 1.25, 1)}
             L.text(f"b{i}badge", v["badge"], g["badge"]["x"] + bw / 2, g["badge"]["y"] + bs[0] * 0.95, bs[0], "ink", "middle", show=show)
             L.texts[-1]["own"] = True   # drawn on the tilted sticker by Explain.tsx
         if v.get("label"):
@@ -924,6 +940,7 @@ def schedule(sp, timings: list[dict]) -> dict:
              "theme": THEMES[CHANNEL_THEME.get(d["channel"], "flat")]}
     props["progress"] = {"y": 1500, "starts": [a for a, _ in beat_frames]}
     props["hookPop"] = HOOK_POP_F if beat_frames[0][1] > HOOK_POP_F + 8 else None
+    props["hookBadgeFrom"] = HOOK_BADGE_F
     import endcard   # lab/kit/endcard.py: logo, follow/subscribe/comment, question, handles, hub link
     lastw = timings[-1]["words"]
     fi = next((i for i, w in enumerate(lastw) if _norm(w["text"]) == "follow"), None)

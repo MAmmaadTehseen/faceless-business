@@ -101,6 +101,20 @@ def test_best_hook():
     print("best hook ok")
 
 
+def test_round3_geometry():
+    """Round 3: the hook picture fills the frame, the badge is big and low, the motion fits the channel."""
+    beats = [{"say": "How far did this desert railway run?", "visual": {"type": "hook", "icon": "t", "badge": "~1,300 km", "motion": "spin"}},
+             {"say": "It ran from Damascus to Medina, across the open desert.", "visual": {"type": "icon", "icon": "t", "label": "Damascus to Medina"}}]
+    icons = {"t": {"shapes": [{"t": "circle", "cx": 100, "cy": 100, "r": 80, "fill": "#FFFFFF"}]}}
+    for ch, motion in (("islamheritage", "pulse"), ("escapevelocity", "spin")):
+        d = {"id": "t", "channel": ch, "hook_title": "How far did this railway run?", "beats": json.loads(json.dumps(beats)), "icons": icons}
+        L, parts, _ = EB.build_layout(d, EB.channel_cfg(ch), [(0, 50), (50, 140)], 140)
+        h = parts[0]
+        assert h["motion"] == motion and h["box"]["w"] >= 1000 and h["badge"]["h"] >= 110, h
+        assert not [e for e in L.errors if "badge" in e or "fit" in e], L.errors
+    print("round 3 geometry ok")
+
+
 def test_layout_and_timing():
     d = json.loads((HERE / "t1.json").read_text()) if (HERE / "t1.json").exists() else None
     if d and d.get("beats"):
@@ -119,5 +133,6 @@ if __name__ == "__main__":
     test_hook_rules()
     test_badge_normalised()
     test_best_hook()
+    test_round3_geometry()
     test_layout_and_timing()
     print("hook sprint tests ok")

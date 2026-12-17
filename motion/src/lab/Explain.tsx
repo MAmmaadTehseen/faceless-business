@@ -23,6 +23,7 @@ export type ExplainProps = {
   frames: number; seed: string; accent: string; accent2: string; bg: string; chip: Box; head: Box; stage: Box;
   texts: Txt[]; parts: Part[]; icons: Record<string, { shapes: Shape[] }>; captions: CapEvent[]; cap: { y: number; size: number; gap?: number };
   mode: string; arabic: boolean; theme?: Theme; endcard?: EndCardProps; progress?: { y: number; starts: number[] }; hookPop?: number | null;
+  hookBadgeFrom?: number;
 };
 const th = (p: ExplainProps): Theme => p.theme ?? FLAT;
 
@@ -118,6 +119,22 @@ const Plate: React.FC<{ b: Box; rim?: string; r?: number; o?: number; t?: Theme 
   </g>
 );
 
+/** hook round 3 (2026-12-17): the hook picture moves like its real subject from frame 0 (build.py picks the kind). */
+const hookMotion = (kind: string | undefined, f: number, b: Box): string => {
+  const cx = b.x + b.w / 2, cy = b.y + b.h / 2, at = (r: number) => `rotate(${r} ${cx} ${cy})`;
+  switch (kind) {
+    case "roll": return `translate(${46 * Math.sin(f / 9)} ${4 * Math.sin(f * 1.9)}) ${at(2.5 * Math.sin(f / 9 + 1))}`;
+    case "spin": return at(f * 4);
+    case "shiver": return `translate(${9 * Math.sin(f * 2.3)} ${3 * Math.sin(f * 3.7)}) ${at(2 * Math.sin(f * 3.1))}`;
+    case "bounce": {
+      const u = Math.abs(Math.sin(f / 7)), sq = 1 + 0.08 * (1 - u);
+      return `translate(0 ${-70 * u}) translate(${cx} ${b.y + b.h}) scale(${sq} ${2 - sq}) translate(${-cx} ${-(b.y + b.h)})`;
+    }
+    case "swing": return `rotate(${10 * Math.sin(f / 8)} ${cx} ${b.y + b.h * 0.1})`;
+    default: { const k = 1 + 0.07 * Math.sin(f / 6); return `translate(${cx} ${cy}) scale(${k}) translate(${-cx} ${-cy})`; }
+  }
+};
+
 const PartView: React.FC<{ part: Part; p: ExplainProps; f: number }> = ({ part, p, f }) => {
   const lf = f - part.from;
   const S = p.stage;
@@ -131,14 +148,19 @@ const PartView: React.FC<{ part: Part; p: ExplainProps; f: number }> = ({ part, 
             return u > 0 && u < 1 ? <circle key={d} cx={part.box.x + part.box.w / 2} cy={part.box.y + part.box.h / 2}
               r={part.box.w * (0.3 + 0.45 * easeOutCubic(u))} fill="none" stroke={p.accent} strokeWidth={22 * (1 - u)} opacity={0.9 * (1 - u)} /> : null;
           }) : null}
-          {part.namecard ? <Plate b={part.box} rim={p.accent} o={0.75} t={th(p)} /> : <Icon p={p} name={part.icon} b={part.box} f={f} />}
+          {part.namecard ? <Plate b={part.box} rim={p.accent} o={0.75} t={th(p)} /> : part.type === "hook" && part.motion
+            ? <g transform={hookMotion(part.motion, f, part.box)}><Icon p={p} name={part.icon} b={part.box} f={f} /></g>
+            : <Icon p={p} name={part.icon} b={part.box} f={f} />}
           {part.badge ? (() => {
-            const bd = part.badge, a = part.from === 0 ? 1 : easeOutBack(prog(f, part.from, 10)), t = p.texts.find((x) => x.id.endsWith("badge") && x.from === part.from);
+            // round 3: the frame-0 hook badge pops in big at hookBadgeFrom (0.3 s); later badges enter with their beat
+            const bf = part.from === 0 ? (p.hookBadgeFrom ?? 0) : part.from;
+            if (f < bf) return null;
+            const bd = part.badge, a = bf === 0 ? 1 : easeOutBack(prog(f, bf, 10)), t = p.texts.find((x) => x.id.endsWith("badge") && x.from === part.from);
             const bcx = bd.x + bd.w / 2, bcy = bd.y + bd.h / 2;
             const hp = part.from === 0 ? (p.hookPop ?? -1) : -1;
-            const pop = hp >= 0 ? 0.3 * Math.sin(Math.PI * clamp01((f - hp) / 12)) : 0;   // the badge pops with the kick
+            const pop = hp >= 0 ? 0.12 * Math.sin(Math.PI * clamp01((f - hp) / 8)) : 0;   // the badge pops with the zoom cut
             return (
-              <g transform={`translate(${bcx} ${bcy}) rotate(${-6 + 1.5 * Math.sin(f / 9)}) scale(${0.6 + 0.4 * a + pop}) translate(${-bcx} ${-bcy})`} opacity={clamp01(0.6 + a)}>
+              <g transform={`translate(${bcx} ${bcy}) rotate(${-6 + 1.5 * Math.sin(f / 9)}) scale(${(bf > 0 ? 0.2 + 0.8 * a : 0.6 + 0.4 * a) + pop}) translate(${-bcx} ${-bcy})`} opacity={bf > 0 ? clamp01(prog(f, bf, 3)) : clamp01(0.6 + a)}>
                 <rect x={bd.x} y={bd.y} width={bd.w} height={bd.h} rx={bd.h / 2} fill={p.accent} stroke={C.ink} strokeWidth={6} />
                 {t ? <text x={t.x} y={t.y} fontFamily={FONT} fontWeight={800} fontSize={t.size} fill={C.ink} textAnchor="middle">{t.t}</text> : null}
               </g>
@@ -474,6 +496,7 @@ export const Explain: React.FC<ExplainProps> = (p) => {
       {/* the stage (pictures and their text) drifts very slowly for the whole Short: vendored Remocn Drift */}
       <Drift grow={0.02}>
       <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
+        <defs><clipPath id="hookclip"><rect x={-200} y={p.head.y + p.head.h + 6} width={W + 400} height={H} /></clipPath></defs>
         {prevPart ? (
           <g opacity={0.9 * (1 - prog(f, cur[0].from, 12))}>
             <PartView part={prevPart} p={p} f={f} />
@@ -491,18 +514,24 @@ export const Explain: React.FC<ExplainProps> = (p) => {
           const punch = part.from === 0 && part.type === "hook" ? 0.04 * (1 - easeOutCubic(prog(f, 0, 18))) : 0;
           // hook sprint 2026-12-17: at hookPop (0.8 s) the hook picture kicks forward 8 % with a short overshoot, so
           // the frame has visibly changed by 1.5 s (winners changed 30-39 % of the stage by then, our hooks 2-4 %)
+          // round 3: at hookPop (1.1 s) a hard 4-frame zoom cut (+35 %) onto the badge and the detail behind it
           const hp = p.hookPop ?? -1;
-          const kick = part.from === 0 && part.type === "hook" && hp >= 0
-            ? 0.08 * easeOutCubic(prog(f, hp, 12)) + 0.03 * Math.sin(Math.PI * clamp01((f - hp) / 14)) : 0;
-          const ox = p.stage.x + p.stage.w / 2 - 52, oy = p.stage.y + 330;
-          return (
+          const isHook = part.from === 0 && part.type === "hook" && hp >= 0;
+          const kick = isHook ? 0.35 * easeOutCubic(prog(f, hp, 4)) : 0;
+          const ox = isHook && part.badge ? part.badge.x + part.badge.w / 2 : p.stage.x + p.stage.w / 2 - 52;
+          const oy = isHook && part.badge ? part.badge.y + part.badge.h / 2 : p.stage.y + 330;
+          const g = (
             <g key={`${part.from}-${i}`} opacity={part.from > 0 ? 0.6 + 0.4 * a : 1}
               transform={`translate(0 ${dy}) translate(${ox} ${oy}) scale(${push + punch + kick}) translate(${-ox} ${-oy})`}>
               <PartView part={part} p={p} f={f} />
             </g>
           );
+          // the big hook picture never covers the head plate (it zooms under it)
+          return part.type === "hook" ? <g key={`c${part.from}-${i}`} clipPath="url(#hookclip)">{g}</g> : g;
         })}
         {p.texts.filter((t) => !t.own && t.box === "stage" && f >= t.from && f < t.to).map((t, i) => <TextItem key={`${t.id}-${i}`} t={t} p={p} f={f} />)}
+        {(p.hookPop ?? -1) >= 0 && f >= (p.hookPop as number) && f < (p.hookPop as number) + 4
+          ? <rect x={0} y={p.head.y + p.head.h + 6} width={W} height={H} fill="#FFFFFF" opacity={0.4 * (1 - (f - (p.hookPop as number)) / 4)} /> : null}
       </svg>
       </Drift>
       <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{ position: "absolute", inset: 0 }}>
