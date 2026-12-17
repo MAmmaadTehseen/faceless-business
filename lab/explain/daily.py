@@ -1642,14 +1642,20 @@ def run(a) -> dict:
 def geocode(name: str, country_name: str) -> tuple[float, float] | None:
     """OpenStreetMap Nominatim lookup (one request, generic client name). None when unreachable or not found."""
     import urllib.parse
-    q = urllib.parse.urlencode({"q": f"{name}, {country_name}", "format": "json", "limit": 1})
-    try:
-        r = urllib.request.Request(f"https://nominatim.openstreetmap.org/search?{q}", headers={"User-Agent": "shorts-lab/1.0"})
-        with urllib.request.urlopen(r, timeout=15) as resp:
-            js = json.loads(resp.read())
-        return (float(js[0]["lat"]), float(js[0]["lon"])) if js else None
-    except Exception:
-        return None
+    text = name if (not country_name or country_name.lower() in name.lower()) else f"{name}, {country_name}"
+    # a town first (r22: 'Kairouan, Tunisia, Tunisia' found a street in Tunis, 150 km off), then anything by that name
+    for extra in ({"featureType": "settlement"}, {}):
+        q = urllib.parse.urlencode({"q": text, "format": "json", "limit": 1, **extra})
+        try:
+            r = urllib.request.Request(f"https://nominatim.openstreetmap.org/search?{q}", headers={"User-Agent": "shorts-lab/1.0"})
+            with urllib.request.urlopen(r, timeout=15) as resp:
+                js = json.loads(resp.read())
+            if js:
+                return float(js[0]["lat"]), float(js[0]["lon"])
+        except Exception:
+            return None
+        time.sleep(1.1)
+    return None
 
 
 def verify_places(d: dict, res: dict) -> None:

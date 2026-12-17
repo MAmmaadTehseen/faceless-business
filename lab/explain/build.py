@@ -190,7 +190,9 @@ def data_errors(d: dict, strict: bool = False) -> list[str]:
             e.append(f"beat {n}: empty say")
         elif len(b["say"].split()) < 5 and i > 0:
             e.append(f"beat {n}: say has under 5 words (on screen under ~1.6 s); merge it with a neighbouring beat")
-        if re.search(r"\d\.\d{3,}", b.get("say", "") + json.dumps(b.get("visual") or {})):
+        vis = {k: x for k, x in (b.get("visual") or {}).items() if k != "place"}   # map coordinates are not shown
+        # (r22 islamheritage Kairouan: the geocoded pin lat 36.8898 failed the build after every check had passed)
+        if re.search(r"\d\.\d{3,}", b.get("say", "") + json.dumps(vis)):
             e.append(f"beat {n}: round long decimals (say 42.2 km, not 42.195 km); keep at most 2 decimals")
         if len(b.get("say", "").split()) > 20:
             e.append(f"beat {n}: say is longer than 20 words (a picture held over ~6 s looks static); split it into two beats")

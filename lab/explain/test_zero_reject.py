@@ -537,4 +537,40 @@ nf2, left2 = DY.soften_doubted(so, {"topic": "t"}, QF, [{"by": "verify2", "fact"
 assert nf2 == QF and left2[0]["fact"] == QF[1]["claim"]   # no quote: the doubt stays for drop_doubted
 assert DY.as_claim("Frequency is around a nominal 2.45 GHz.[3]") == "Frequency is around a nominal 2.45 GHz."
 print("softened doubts ok")
+kb = {"id": "t", "channel": "islamheritage", "icons": {"mosque": {"shapes": []}}, "beats": [
+    {"say": "How big is the Great Mosque of Kairouan?", "visual": {"type": "hook", "icon": "mosque", "badge": "9,000 m²"}},
+    {"say": "Most picture a modest prayer hall. But this mosque covers a vast area.", "visual": {"type": "map",
+     "countries": ["Tunisia"], "label": "Kairouan", "place": {"name": "Kairouan, Tunisia", "lat": 35.6781, "lon": 10.0963,
+                                                             "country": "Tunisia"}}}]}
+assert not [e for e in EB.layout_errors(kb) if "decimals" in e], EB.layout_errors(kb)
+print("map pin decimals ok")
+_uo, _sl, seen_q = DY.urllib.request.urlopen, DY.time.sleep, []
+
+
+class _R:
+    def __init__(self, b):
+        self.b = b
+
+    def read(self):
+        return self.b
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+
+def _geo_open(req, timeout=0):
+    seen_q.append(req.full_url)
+    return _R(b'[{"lat": "35.678", "lon": "10.096"}]' if "featureType=settlement" in req.full_url else b"[]")
+
+
+DY.urllib.request.urlopen, DY.time.sleep = _geo_open, lambda s: None
+try:
+    assert DY.geocode("Kairouan, Tunisia", "Tunisia") == (35.678, 10.096)
+finally:
+    DY.urllib.request.urlopen, DY.time.sleep = _uo, _sl
+assert "Tunisia%2C+Tunisia" not in seen_q[0] and "featureType=settlement" in seen_q[0], seen_q
+print("geocode towns first ok")
 print("zero-reject tests ok")
