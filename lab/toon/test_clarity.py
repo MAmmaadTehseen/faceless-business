@@ -220,6 +220,17 @@ def test_used_up_ready_list_skips_the_slot():
             daily.HERE = old
 
 
+def test_measured_episodes_ignore_the_free_judges_not_shown():
+    """samples 2026-12-17: the free judge listed four or five 'X not shown' items per run on panels that show X"""
+    import run
+    j = {"score": 74, "funny": 6, "first_second_clear": True, "joke_clear": True,
+         "blocking": ["7.9s: biscuit not visible (neither hose nor soak)", "19.9s: biscuit and hose not visible together"]}
+    assert not run.passes(j, True, free=True) and run.passes(j, True, free=True, measured=True)
+    assert not run.passes(j, False, free=True, measured=True)                     # the geometric check must have passed
+    assert not run.passes(dict(j, blocking=j["blocking"] + ["a face is cut by the frame edge"]), True, free=True, measured=True)
+    assert not run.passes(j, True, measured=True)                                  # the final judge: score below 75
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_") and callable(fn):

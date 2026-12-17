@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import os
 import shutil
 import sys
@@ -333,9 +334,17 @@ def judge(cli: Client, S: dict, ep: dict, out: Path) -> dict:
         JUDGE_SCHEMA, images=[out / "sheet_judge.jpg", out / "first_second_judge.jpg"], max_tokens=3000)
 
 
-def passes(j: dict, checks_ok: bool, free: bool = False) -> bool:
+UNSEEN = re.compile(r"not (shown|visible|seen|in (the|that|this) (panel|picture|frame))|neither .* nor", re.I)
+
+
+def passes(j: dict, checks_ok: bool, free: bool = False, measured: bool = False) -> bool:
+    """measured: a finished episode whose key moments the geometric check (clarity.event_errors, part of checks_ok) has
+    measured on screen. The free judge's "X not shown" items are then not trusted (samples 50060704285 / 50062628219:
+    "7.9s: biscuit not visible" on a panel of Biscuit being soaked; four to five such items per run on the same four
+    episodes, different ones every run); the final Claude judge still decides"""
+    block = [b for b in j["blocking"] if not (measured and checks_ok and UNSEEN.search(b))]
     return bool(checks_ok and j["score"] >= (FREE_FLOOR if free else PASS_SCORE) and j["first_second_clear"] and j["joke_clear"]
-                and j["funny"] >= (PASS_FUNNY - 1 if free else PASS_FUNNY) and not j["blocking"])
+                and j["funny"] >= (PASS_FUNNY - 1 if free else PASS_FUNNY) and not block)
 
 
 def moments_text(ep: dict, out: Path) -> str:
@@ -436,7 +445,7 @@ def run(a, res: dict) -> dict:
         ep = writer.tidy(json.loads((HERE / "fixtures" / f"{a.fixture}.json").read_text()), S)   # slips code can put right (a speaker drawn asleep)
         res["title"] = ep["title"]
         j, checks = build_and_judge(cli, S, ep, out, res, "first")
-        res.update({"pass": passes(j, checks["_all_ok"], free=True), "judge": j, "fixture": a.fixture, "episode_json": ep})   # the final judge reads what was built
+        res.update({"pass": passes(j, checks["_all_ok"], free=True, measured=True), "judge": j, "fixture": a.fixture, "episode_json": ep})   # the final judge reads what was built
         return res
     ep = write_story(cli, S, seed, used, res)
     res["title"] = ep["title"]
