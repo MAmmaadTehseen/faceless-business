@@ -172,18 +172,25 @@ def wiki_text(url: str, timeout: float = 15) -> str | None:
     title = urllib.parse.unquote(m.group(1)).replace("_", " ")
     q = urllib.parse.urlencode({"action": "query", "prop": "extracts", "explaintext": 1, "redirects": 1, "format": "json",
                                 "titles": title})
-    try:
-        req = urllib.request.Request(f"https://en.wikipedia.org/w/api.php?{q}", headers={"User-Agent": UA})
-        with urllib.request.urlopen(req, timeout=timeout) as r:
-            js = json.loads(r.read())
-        pages = list((js.get("query") or {}).get("pages", {}).values())
-        txt = pages[0].get("extract") if pages and "missing" not in pages[0] else None
-        return FG.clean_page(txt) if txt and len(txt) > 200 else None
-    except Exception:
-        return None
+    for ua in (UA_BOT, UA):   # Wikimedia asks automated clients for a descriptive agent (a browser string from a cloud
+        try:                  # runner can be refused)
+            req = urllib.request.Request(f"https://en.wikipedia.org/w/api.php?{q}", headers={"User-Agent": ua})
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                js = json.loads(r.read())
+            pages = list((js.get("query") or {}).get("pages", {}).values())
+            txt = pages[0].get("extract") if pages and "missing" not in pages[0] else None
+            if txt and len(txt) > 200:
+                return FG.clean_page(txt)
+            _FETCH_ERR[url] = "wikipedia: no such article" if pages and "missing" in pages[0] else "wikipedia: empty extract"
+            return None
+        except Exception as e:
+            _FETCH_ERR[url] = f"wikipedia api: {type(e).__name__}: {str(e)[:80]}"
+    return None
 
 
 _PAGES: dict[str, str | None] = {}
+_FETCH_ERR: dict[str, str] = {}
+UA_BOT = "ShortsLabFactCheck/1.0 (educational fact-checking script; python-urllib)"
 
 
 def fetch_text(url: str, timeout: float = 12) -> str | None:
@@ -197,13 +204,18 @@ def fetch_text(url: str, timeout: float = 12) -> str | None:
 def _fetch_html(url: str, timeout: float = 12) -> str | None:
     if not re.match(r"^https?://", url or ""):
         return None
-    try:
-        req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Language": "en"})
-        with urllib.request.urlopen(req, timeout=timeout) as r:
-            if r.status >= 400:
-                return None
-            raw = r.read(3_000_000).decode("utf-8", "replace")
-    except Exception:
+    raw = None
+    for ua in ((UA_BOT, UA) if "wikipedia.org" in url else (UA, UA_BOT)):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": ua, "Accept-Language": "en"})
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                if r.status >= 400:
+                    continue
+                raw = r.read(3_000_000).decode("utf-8", "replace")
+                break
+        except Exception as e:
+            _FETCH_ERR[url] = (_FETCH_ERR.get(url, "") + f" | html: {type(e).__name__}: {str(e)[:80]}").strip(" |")
+    if raw is None:
         return None
     txt = re.sub(r"<script.*?</script>|<style.*?</style>", " ", raw, flags=re.S | re.I)
     txt = re.sub(r"</(p|div|li|h[1-6]|tr|br)\s*>|<br\s*/?>", "\n", txt, flags=re.I)
@@ -388,7 +400,8 @@ def ground_facts(cli, topic, facts: list[dict], result: dict, geo=None) -> tuple
     for f in facts:
         page = f.get("_page")
         if not page:
-            dropped.append({"fact": f["claim"], "why": f"source page did not load: {f['source_url']}"})
+            dropped.append({"fact": f["claim"], "why": f"source page did not load: {f['source_url']} "
+                                                       f"({_FETCH_ERR.get(f['source_url'], 'unknown')})"})
             continue
         q = f.get("quote") if f.get("quote") and not FG.gate(f["claim"], f["quote"], page) else FG.find_quote(f["claim"], page)
         if q:
@@ -1085,6 +1098,11 @@ def judge(cli, out, d, facts, rules) -> dict:
         max_tokens=1500)
 
 
+_LAST_RES: list[dict] = []
+KEEP_ON_ERROR = ("topic", "rejected", "fact_gate", "fact_checks", "distances", "ground_errors", "prerender", "first_try",
+                 "judge", "checks_failed", "repair_failed", "icons_replaced_by_namecard", "icon_errors", "places")
+
+
 def run(a) -> dict:
     key, did = a.channel, a.id
     cfg, text = brief(key)
@@ -1092,6 +1110,8 @@ def run(a) -> dict:
     out = LAB / "out" / f"explain-{did}"
     cli = Client(out, max_usd=a.max_usd)
     res: dict = {"id": did, "channel": key, "started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "rejected": []}
+    _LAST_RES.clear()
+    _LAST_RES.append(res)   # main() keeps the fact-gate / pre-render diagnosis when the run raises
     uf = HERE / f"used_{key}.json"
     used = [x.lower() for x in (json.loads(uf.read_text()) if uf.exists() else [])]
     import suggest   # lab/kit/suggest.py: viewer ideas from comments (skipped quietly without Supabase env)
@@ -1329,6 +1349,8 @@ def main():
     except (BudgetExceeded, StepFailed, Exception) as e:  # fail loudly, but always write result.json
         res = {"id": a.id, "channel": a.channel, "pass": False, "error": f"{type(e).__name__}: {e}",
                "trace": traceback.format_exc()[-2000:]}
+        if _LAST_RES:
+            res.update({k: _LAST_RES[0][k] for k in KEEP_ON_ERROR if k in _LAST_RES[0]})
     costs = json.loads((out / "costs.json").read_text()) if (out / "costs.json").exists() else []
     res["usd"] = round(sum(c.get("usd", 0) for c in costs), 4)
     res["seconds"] = round(time.time() - t0, 1)
