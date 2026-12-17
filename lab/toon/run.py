@@ -299,8 +299,10 @@ def judge(cli: Client, S: dict, ep: dict, out: Path) -> dict:
                 break
         if len(js) < 3:
             js = [min(js, key=lambda j: j["score"])] * 3   # fewer than three verdicts: the strictest one counts
-        js.sort(key=lambda j: j["score"])   # the free judge wavers by 5-6 points: take the middle one
-        return {**js[1], "scores": [j["score"] for j in js], "blocking": js[1]["blocking"] or [b for j in js for b in j["blocking"]][:4]}
+        # the free judge wavers by 5-6 points and is far kinder than the Claude final judge (2026-12-17: free 75-80, Claude 40-48 on
+        # the same episodes): the STRICTEST verdict counts, and every blocking item any of the three saw
+        js.sort(key=lambda j: j["score"])
+        return {**js[0], "scores": [j["score"] for j in js], "blocking": [b for j in js for b in j["blocking"]][:4]}
     cast = "; ".join(f"{k}: {c['personality']}" for k, c in S["cast"].items() if k in ep["start"])
     return cli.json_step("toon_judge", (
         "You are a strict comedy editor judging a WORDLESS cartoon Short (no dialogue, no on-screen text; music, sound "

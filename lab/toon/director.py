@@ -337,6 +337,13 @@ def direct(res: dict, S: dict) -> dict:
                 hit_by = sorted((abs(A[b]["x"][hit] - P[pp]["x"][hit]), b) for b in A if b != who)
                 also += [b for d, b in hit_by if d < 300][:1]
                 focus = next((b for b in also if b in A), who)
+            elif a["verb"] == "slip" and who in A and 0 <= hit < N:
+                # judge 2026-12-17: "Leo is suddenly flat ... nothing shows who hit whom": the fall is framed with its cause,
+                # the prop on the floor next to the faller and whoever threw, chased or bumped him
+                near_p = sorted((abs(P[q]["x"][hit] - A[who]["x"][hit]), q) for q in P if P[q]["x"][hit] is not None)
+                also += [q for d, q in near_p if d < 260][:1]
+                near_a = sorted((abs(A[b]["x"][hit] - A[who]["x"][hit]), b) for b in A if b != who)
+                also += [b for d, b in near_a if d < 380][:1]
             ov.append({"k": "word", "f0": hit, "f1": hit + 26, "text": a["word"], "who": who, "also": also, "focus": focus,
                        "c": "#FF5A4E" if a["verb"] in ("slip", "prop_break") else "#FFD23F"})
             if a["verb"] == "grab":

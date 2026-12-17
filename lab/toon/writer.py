@@ -110,6 +110,35 @@ def story_errors(ep: dict, S: dict) -> list[str]:
     return e[:4]
 
 
+def cause_errors(ep: dict, S: dict | None = None) -> list[str]:
+    """Claude final judge 2026-12-14..17, the commonest refusal: "SPLAT: the action cannot be read. Leo is suddenly flat on the
+    ground ... nothing shows who hit whom" (blushing, hidingdad: Dad runs and falls on nothing). A slip needs a cause the viewer SEES
+    in one of the two actions before it: something thrown at the one who falls, a prop put down, switched on or broken, or the
+    faller running, chasing or being chased TO the mark where a prop lies on the ground (the ball, the soap). Running alone is not
+    a cause."""
+    acts, e = actions(ep), []
+    floor = {k: v for k, v in (ep.get("start") or {}).items() if isinstance(v, str) and not v.startswith(("on:", "off_"))
+             and (k in S["props"] if S else k not in ("leo", "mia", "rex", "dad", "mum", "waffles", "pepper", "biscuit", "sal", "zoe"))}
+    for i, a in enumerate(acts):
+        v, n = a.get("verb"), a.get("actor")
+        if v == "slip":
+            prev = [x for x in acts[max(0, i - 3):i] if x.get("verb") not in ("pause", "sfx")][-2:]
+            ok = any((x.get("verb") == "throw" and x.get("at") == n) or x.get("verb") in ("place", "toggle", "prop_break")
+                     or (n in (x.get("actor"), x.get("target")) and x.get("verb") in ("walk_to", "chase", "jump") and x.get("to") in floor.values())
+                     for x in prev)
+            if not ok:
+                e.append(f"{n} slips with no visible cause (judge: 'the action cannot be read, nothing shows who hit whom'): right before the slip "
+                         f"show what makes {n} fall: someone throws a prop at {n}, puts down or switches on the prop {n} slips on, or {n} runs "
+                         f"to the mark where a prop lies on the ground ({', '.join(f'{k} at {m}' for k, m in floor.items()) or 'put one there first'})")
+        elif v in ("grab", "eat", "wear"):
+            floor.pop(a.get("prop"), None)
+        elif v == "place" and a.get("prop"):
+            floor[a["prop"]] = a.get("to")
+        elif v == "throw" and a.get("prop"):
+            floor[a["prop"]] = a.get("at")
+    return e
+
+
 def style_errors(ep: dict, S: dict) -> list[str]:
     acts, e = actions(ep), []
     lines = [a for a in acts if a.get("line")]
@@ -133,6 +162,7 @@ def style_errors(ep: dict, S: dict) -> list[str]:
     cuts = [str(a["cut"]).partition("|")[0].split(":")[0] for a in n("cut")]
     if len(set(cuts)) < len(cuts):
         e.append("every cutaway must use a different scene")
+    e += cause_errors(ep, S)
     phys = [a for a in acts if a.get("verb") in GAG_VERBS]
     if len(phys) < MIN_GAGS:
         e.append(f"only {len(phys)} things physically happen; the comedy needs at least {MIN_GAGS} of {sorted(GAG_VERBS)}: people talking is not a cartoon")
@@ -262,6 +292,9 @@ def tidy(ep: dict, S: dict) -> dict:
     if "mia" in ep["start"] and not any(k == "beanie" or k.startswith("bald_cap") for k in ep["start"]):
         ep["start"]["beanie"] = "on:mia"   # she always wears it, unless the plot is about bald heads
     acts = actions(ep)
+    for a in acts:   # judge 2026-12-16/17: "After '4 seconds later' we only see a slip and a SPLAT", "4 SECONDS OF SILENCE": a
+        if re.search(r"SECOND|SILENCE|MINUTE|MOMENT", str(a.get("card", "")), re.I):   # short skip hides the key action; long jumps are jokes
+            a.pop("card")
     words = [a for a in acts if a.get("word")]   # too many comic words: keep the ones on impacts
     for a in sorted(words, key=lambda a: a.get("verb") in GAG_VERBS)[:max(0, len(words) - 6)]:
         a.pop("word")
@@ -421,7 +454,7 @@ def script_prompt(S: dict, seed: dict, used: list[dict], angle: str) -> str:
             "Write the episode as a script of 18-30 short entries, in order. Each entry is one of:\n"
             "  ACTION: what a character physically does (only what characters can do, only listed props)\n"
             "  NAME (feeling): \"spoken line\" (at most 8 words)\n  NAME CARD: character | one dry line (at most 6 words)\n"
-            "  CUTAWAY: scene | narrator's line (at most 6 words)\n  TIME CARD: e.g. 3 SECONDS LATER\n"
+            "  CUTAWAY: scene | narrator's line (at most 6 words)\n  TIME CARD: e.g. THREE HOURS LATER (never seconds or minutes)\n"
             "9-14 spoken lines, 1-2 name cards, 1-2 cutaways, at most 4 characters and 3 props; "
             + ("one TIME CARD where the premise jumps in time. " if "LATER" in seed["seed"].upper() else "no TIME CARD (the judges call it a stall). ") +
             "Start in the middle of the "
@@ -527,7 +560,11 @@ DIRECTIONS (what makes it look directed; put them on the actions):
 - "line": spoken words on a react (at most 8 words).
 - "word": a comic word at the impact: "YOINK!", "SPLAT!", "NOPE.". Put them on grab, slip, toggle, eat, prop_break or a big react.
 - "freeze": "NAME|dry line": the picture freezes and the narrator introduces the character. Put it on the character's first strong moment.
-- "card": "3 SECONDS LATER": a time card before the action.
+- "card": "THREE HOURS LATER": a time card before the action, only where the premise jumps hours or days. Never skip seconds or minutes:
+  every action the story needs (who hits, fixes, takes or soaks whom) is SHOWN, never implied by a card.
+- CAUSE BEFORE EFFECT: a slip, a soak or a fall always comes right after what causes it, in view: a throw at that character, the prop put
+  down or switched on, or the character running to the mark where a prop lies on the floor (and slipping on it). Nobody falls or gets hit
+  out of nowhere; a faint is a react, never a slip.
 - "cut": "scene|narrator's line": a b-roll cutaway right after the action. Scenes:
 {scenes_text(S)}
 STYLE CHECKS (code rejects the sheet otherwise): {LINES[0]}-{LINES[1]} spoken lines, at least 2 speakers, a line in the first two actions and in the last beat;

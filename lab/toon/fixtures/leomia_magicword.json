@@ -13,7 +13,7 @@
   "slip on the ball",
   "please standoff",
   "wrong head",
-  "please on instinct"
+  "please on reflex"
  ],
  "set": "playground",
  "weather": "sun",
@@ -27,7 +27,7 @@
   "beanie": "on:mia"
  },
  "twists": [
-  "Rex finally says please, and Waffles gives the cap to the wrong kid; the second time, Rex says please without even trying."
+  "Rex finally says please and Waffles puts the cap on the wrong kid; at the end the dog only has to stare and Rex says please on reflex: the dog trained him."
  ],
  "beats": [
   {
@@ -78,24 +78,11 @@
      "dir": "medium speed"
     },
     {
-     "verb": "grab",
-     "actor": "rex",
-     "prop": "ball",
-     "expr": "determined"
-    },
-    {
-     "verb": "throw",
-     "actor": "rex",
-     "prop": "ball",
-     "at": "slide_top",
-     "dir": "follow"
-    },
-    {
      "verb": "slip",
      "actor": "rex",
      "expr": "shocked",
      "word": "SPLAT!",
-     "dir": "follow hit"
+     "dir": "medium hit"
     },
     {
      "verb": "walk_to",
@@ -170,8 +157,7 @@
      "to": "left",
      "gait": "run",
      "expr": "happy",
-     "dir": "follow",
-     "card": "2 SECONDS LATER"
+     "dir": "follow"
     },
     {
      "verb": "wear",
@@ -191,7 +177,7 @@
     },
     {
      "verb": "react",
-     "actor": "leo",
+     "actor": "mia",
      "expr": "smug",
      "line": "You said please. Not whose head.",
      "dir": "close push"
@@ -238,88 +224,46 @@
    ]
   },
   {
-   "what": "The dog regrets nothing",
+   "what": "The reflex",
    "actions": [
     {
      "verb": "walk_to",
-     "actor": "rex",
-     "to": "climb",
-     "gait": "walk",
-     "expr": "happy"
-    },
-    {
-     "verb": "place",
-     "actor": "rex",
-     "prop": "cap",
-     "to": "climb",
-     "expr": "happy",
-     "dir": "close push dream"
-    },
-    {
-     "verb": "walk_to",
      "actor": "waffles",
-     "to": "climb",
-     "gait": "sneak",
+     "to": "center",
+     "gait": "walk",
      "expr": "smug",
-     "card": "4 SECONDS LATER",
      "dir": "follow"
     },
-    {
-     "verb": "grab",
-     "actor": "waffles",
-     "prop": "cap",
-     "expr": "smug",
-     "word": "NOPE.",
-     "dir": "close crash"
-    },
-    {
-     "verb": "react",
-     "actor": "rex",
-     "expr": "shocked",
-     "line": "Hey! PLEASE?!",
-     "pose": "point",
-     "dir": "close crash red"
-    }
-   ]
-  },
-  {
-   "what": "The dog sets the price",
-   "actions": [
     {
      "verb": "react",
      "actor": "waffles",
      "expr": "smug",
      "pose": "sit",
-     "dir": "close push hush"
+     "dur": 1.2,
+     "dir": "eyes push hush"
+    },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "scared",
+     "line": "...Please?",
+     "dir": "close push chill"
     },
     {
      "verb": "react",
      "actor": "mia",
      "expr": "smug",
-     "line": "He wants a thank you.",
-     "dir": "close push"
+     "line": "Look. He's housetrained.",
+     "pose": "point",
+     "dir": "close push dream"
     },
     {
      "verb": "react",
      "actor": "rex",
      "expr": "sad",
-     "line": "...Thank you. Sir.",
-     "dir": "eyes push hush"
-    },
-    {
-     "verb": "wear",
-     "actor": "waffles",
-     "prop": "cap",
-     "on": "rex",
-     "word": "POP!",
-     "dir": "close crash"
-    },
-    {
-     "verb": "react",
-     "actor": "rex",
-     "expr": "sad",
+     "dur": 1.0,
      "dir": "close pull",
-     "freeze": "REX|Has now said please. Twice."
+     "freeze": "REX|Has now said please. To a dog."
     }
    ]
   }
