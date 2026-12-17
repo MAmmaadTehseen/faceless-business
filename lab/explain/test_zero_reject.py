@@ -138,6 +138,11 @@ assert DY.tag_errors(fish, [{"claim": "Usain Bolt reached 44.72 km/h in 2009.", 
 cas = {"icons": {"cassini": {"what": "the Cassini spacecraft"}},
        "beats": [{"say": "x", "visual": {"type": "icon", "icon": "cassini", "label": "504 km wide"}}]}
 assert DY.tag_errors(cas, [{"claim": "Enceladus is about 504 km across.", "subject": "Enceladus"}])
+o = {"icons": {"egg": {"what": "a whole egg"}}, "beats": [{"say": "Q?", "visual": {"type": "hook", "icon": "egg", "badge": "90%"}},
+                                                        {"say": "x", "visual": {"type": "takeaway", "text": "t"}}]}
+DY.normalise_beats(o, "howitworksdrawn", [{"claim": "Egg white is about 90% water.", "subject": "egg white"},
+                                          {"claim": "A whole egg is about 75% water.", "subject": "whole egg"}])
+assert o["beats"][0]["visual"]["badge"] == "75%", o   # the hook sticker is swapped for a number about the pictured thing
 print("tag on the right object ok")
 
 # 3. name cards are whole words that fit, never a 24-character cut

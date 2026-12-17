@@ -577,9 +577,22 @@ MEASURE_NOUNS = {"diameter", "radius", "mass", "weight", "speed", "length", "hei
                  "wingspan", "lifespan", "span", "capacity", "power", "pressure", "frequency", "wavelength", "duration"}
 
 
+SYNONYMS = [{"world", "earth", "globe", "planet"}, {"plane", "airplane", "aeroplane", "aircraft", "flyer", "jet", "airliner"},
+            {"car", "automobile", "vehicle"}, {"phone", "smartphone", "telephone", "cellphone"}, {"ship", "boat", "vessel"},
+            {"sun", "star"}, {"human", "person", "people", "man", "woman"}, {"heart", "hearts"}, {"brain", "brains"}]
+PART_WORDS = {"white", "yolk", "shell", "skin", "core", "crust", "mantle", "surface", "peel", "seed", "juice", "root", "leaf",
+              "bark", "tip", "tail", "wing", "blade", "lens", "retina", "cell", "atom", "nucleus", "ring", "engine", "battery",
+              "screen", "chip", "tooth", "teeth", "bone", "blood", "venom", "egg", "eggs", "cap", "membrane", "fur", "feather"}
+
+
 def _icon_words(name: str, spec) -> set[str]:
     spec = spec if isinstance(spec, dict) else {"what": str(spec or "")}
-    return set(FG.content(str(name).replace("_", " ")) + FG.content(spec.get("what", "")) + FG.content(spec.get("label", "")))
+    ws = set(FG.content(str(name).replace("_", " ")) + FG.content(spec.get("what", "")) + FG.content(spec.get("label", ""))
+             + FG.content(spec.get("looks", "")))
+    for group in SYNONYMS:
+        if any(FG._has(w, ws) for w in group):
+            ws |= group
+    return ws
 
 
 def _facts_with(num: str, facts: list[dict]) -> list[dict]:
@@ -598,12 +611,32 @@ def _facts_with(num: str, facts: list[dict]) -> list[dict]:
 
 
 def _subject_fits(f: dict, words: set[str]) -> bool:
-    """A number belongs on a picture only when the fact's subject is that picture ('90% water' is egg white, not a
-    whole egg; 44.72 km/h is Usain Bolt, not a sailfish; 504 km is Enceladus, not Cassini)."""
+    """A number belongs on a picture only when the fact's subject is that picture: 44.72 km/h is Usain Bolt, not a
+    sailfish; 504 km is Enceladus, not Cassini (no subject word drawn); '90% water' is egg WHITE, not a whole egg (a part
+    word of the subject that the picture does not show)."""
     subj = [w for w in FG.content(f.get("subject") or "") if w not in MEASURE_NOUNS]
     if subj:
-        return all(FG._has(w, words) for w in subj)
-    return any(FG._has(w, words) for w in FG.content(f["claim"]))
+        hit = [w for w in subj if FG._has(w, words)]
+        missing = [w for w in subj if not FG._has(w, words)]
+        return bool(hit) and not any(w in PART_WORDS for w in missing)
+    return any(FG._has(w, words) for w in FG.content(f["claim"]) if w not in MEASURE_NOUNS)
+
+
+def _badge_from(f: dict) -> str | None:
+    """'<number> <unit>' from a fact for the hook sticker (<= 12 characters), e.g. '12 seconds', '1,250 km', '90%'."""
+    for m in re.finditer(r"(\d[\d,]*(?:\.\d+)?)\s*(%|[A-Za-z°/²³]+(?:/[a-z]+)?)?", f["claim"]):
+        num, unit = m.group(1).rstrip(","), (m.group(2) or "")
+        if unit.lower() in ("in", "and", "of", "the", "to", "a", "by", "from", "on", "at", "or", "bc", "bce", "ad", "ce",
+                            "is", "was", "were", "are", "people", "it", "he", "she", "they", "that", "which", "when"):
+            unit = ""
+        if re.fullmatch(r"(1[5-9]|20)\d\d", num.replace(",", "")) and not unit:
+            continue   # a bare year is a weak hook number
+        if unit.lower() in ("million", "billion", "trillion", "thousand"):
+            unit = {"million": "m", "billion": "bn", "trillion": "tn", "thousand": "k"}[unit.lower()]
+        b = (num + ("" if unit in ("%", "") else " ") + unit).strip()
+        if len(b) <= 12:
+            return b
+    return None
 
 
 def tag_errors(o: dict, facts: list[dict]) -> list[str]:
@@ -620,7 +653,8 @@ def tag_errors(o: dict, facts: list[dict]) -> list[str]:
                 if fs and not any(_subject_fits(f, words) for f in fs):
                     subj = fs[0].get("subject") or fs[0]["claim"][:40]
                     errs.append(f"beat {i + 1}: the {k} number {n} is about {subj!r}, but it sits on the {v['icon']!r} "
-                                "picture; put a number on a picture only when the fact is about that thing")
+                                f"picture; use a number from a fact about {v['icon']!r} instead, or make the icon (its "
+                                f"'what') the thing the number is about")
     return errs
 
 
@@ -777,6 +811,18 @@ def normalise_beats(o: dict, key: str, facts: list[dict], q: dict | None = None)
         cands = [c.strip() for c in cands if c and re.search(r"\d", c) and len(c.strip()) <= 12 and not BOUND.search(c)]
         if cands:
             v0["badge"] = cands[0]
+    v0 = beats[0].get("visual") or {}
+    spec0 = (o.get("icons") or {}).get(v0.get("icon"))
+    if v0.get("type") == "hook" and spec0 is not None and not v0.get("namecard"):
+        words = _icon_words(v0["icon"], spec0)
+        nums = _digits(str(v0.get("badge") or ""))
+        fs = [f for n in nums for f in _facts_with(n, facts)]
+        if not fs or not any(_subject_fits(f, words) for f in fs):
+            for f in sorted(facts, key=lambda f: not _measured(f["claim"])):
+                nb = _badge_from(f) if _subject_fits(f, words) else None
+                if nb:
+                    v0["badge"] = nb
+                    break
     for b in beats:   # a compared figure's year from the fact that gives it (any channel; required on worldinnumbers)
         v = b.get("visual") or {}
         if v.get("type") in ("compare", "scale") and not re.search(r"\b(1[5-9]|20)\d\d\b", str(v.get("year", ""))):
