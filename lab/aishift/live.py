@@ -28,6 +28,24 @@ def load(p: Path, default):
     return json.loads(p.read_text()) if p.exists() else default
 
 
+def why(r: dict) -> str:
+    """One line saying why a try did not pass. Run 49752024795 logged 'score 77, no blocking' and nothing else: the
+    real cause was an automatic check (max_pause_<=0.6s = 0.8) that only result.json's checks_failed held."""
+    if r.get("pass"):
+        return "passed"
+    out = []
+    if r.get("error"):
+        out.append(str(r["error"])[:200])
+    if r.get("checks_failed"):
+        out.append("automatic checks failed: " + ", ".join(f"{k}={v}" for k, v in r["checks_failed"].items()))
+    j = r.get("judge") or {}
+    if j.get("blocking"):
+        out.append("judge blocking: " + " | ".join(str(b)[:120] for b in j["blocking"][:3]))
+    if isinstance(j.get("score"), (int, float)) and j["score"] < 75:
+        out.append(f"judge score {j['score']} < 75")
+    return "; ".join(out) or "no result recorded (crash?)"
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--id", required=True)
@@ -58,12 +76,16 @@ def main() -> int:
             (LAB / "explain" / f"{a.id}.json").write_text(json.dumps({**d, "id": a.id}, indent=1, ensure_ascii=False))
             break
         j = r.get("judge") or {}
-        rejected.append({"topic": r.get("topic"), "error": str(r.get("error", ""))[:300], "score": j.get("score"), "blocking": (j.get("blocking") or [])[:3]})
+        rejected.append({"topic": r.get("topic"), "why": why(r), "error": str(r.get("error", ""))[:300], "score": j.get("score"),
+                         "blocking": (j.get("blocking") or [])[:3], "checks_failed": r.get("checks_failed") or {},
+                         **({"first_try": r["first_try"]} if r.get("first_try") else {})})
         print("try", n + 1, "did not pass:", json.dumps(rejected[-1], ensure_ascii=False), flush=True)
     res = {**r, "id": a.id, "pass": bool(r.get("pass")), "rejected": rejected + (r.get("rejected") or []), "tries": len(rejected) + bool(r.get("pass")),
            "usd": round(sum(float(c.get("usd") or 0) for c in costs), 4), "seconds": round(time.time() - t0, 1)}
     if not res["pass"] and "judge" not in res and not str(res.get("error", "")).startswith(("StepFailed", "BudgetExceeded")):
         res["crashed"] = True
+    if not res["pass"]:
+        res["fail_reason"] = rejected[-1]["why"] if rejected else why(r)
     (dst / "costs.json").write_text(json.dumps(costs, indent=1))
     (dst / "result.json").write_text(json.dumps(res, indent=1, ensure_ascii=False))
     print(json.dumps({k: v for k, v in res.items() if k != "trace"}, indent=1, ensure_ascii=False))

@@ -1,0 +1,999 @@
+{
+ "posted": [
+  {
+   "run": 49950304977,
+   "try": 1,
+   "note": "posted, judge 77",
+   "title": "ChatGPT dots can now take tasks from your inbox 📧 #ai",
+   "hook_title": "Forward emails to your ChatGPT dot",
+   "how_to_try": "Once you have access, claim an email address for your dot, then forward a thread or attachment to it or CC it on a conversation and tell it how to help.",
+   "beats": [
+    {
+     "say": "Your ChatGPT dot can now take tasks from your email.",
+     "visual": {
+      "type": "hook",
+      "badge": "PLUS"
+     }
+    },
+    {
+     "say": "OpenAI says email for dots is rolling out now.",
+     "visual": {
+      "type": "quote",
+      "text": "We're rolling out email for dots on ChatGPT Plus.",
+      "ref": "OpenAI"
+     }
+    },
+    {
+     "say": "Once you have access, claim an address for your dot.",
+     "visual": {
+      "type": "icon",
+      "label": "Claim your dot's address"
+     }
+    },
+    {
+     "say": "Forward a contractor's invoice and ask how it compares to the quote.",
+     "visual": {
+      "type": "quote",
+      "text": "forward a contractor's invoice and ask your dot how it compares against the quote",
+      "ref": "OpenAI"
+     }
+    },
+    {
+     "say": "Your dot emails you back with updates. No inbox connection needed.",
+     "visual": {
+      "type": "icon",
+      "label": "Your dot emails you back"
+     }
+    },
+    {
+     "say": "Skip the copy-paste. Forward the email, and your dot does the task.",
+     "visual": {
+      "type": "takeaway",
+      "text": "Forward the email. Your dot does the task."
+     }
+    }
+   ],
+   "facts": [
+    {
+     "claim": "Dots on ChatGPT Plus are getting email, and it's rolling out now.",
+     "quote": "We're rolling out email for dots on ChatGPT Plus."
+    },
+    {
+     "claim": "Once you have access, you can claim an email address for your dot and send it tasks by forwarding a thread, an attachment, or CCing it.",
+     "quote": "Once you have access, you can claim an email address for your dot and send it tasks from your inbox, forward a thread or attachment, or CC your dot on a conversation and tell it how to help."
+    },
+    {
+     "claim": "Your dot can email you back and send updates, and you don't need to connect your inbox to ChatGPT.",
+     "quote": "Your dot can email you back and send updates. You don't need to connect your inbox to ChatGPT."
+    },
+    {
+     "claim": "For example, you can forward a contractor's invoice and ask your dot how it compares to the quote.",
+     "quote": "forward a contractor's invoice and ask your dot how it compares against the quote"
+    },
+    {
+     "claim": "You can also CC your dot on a scheduling thread and ask it to find a time that works for everyone.",
+     "quote": "CC your dot on a scheduling thread and ask it to find a time that works for everyone"
+    }
+   ]
+  },
+  {
+   "run": 49813948056,
+   "try": 1,
+   "note": "posted, judge 78",
+   "title": "ChatGPT Images can now ship as real gifts 🎁 #ChatGPT",
+   "hook_title": "Your AI image, shipped to you",
+   "how_to_try": "If you don't see the shop option, ask “How can I order this?” in the same chat.",
+   "beats": [
+    {
+     "say": "ChatGPT can now print your images on gifts.",
+     "visual": {
+      "type": "hook",
+      "badge": "U.S. only"
+     }
+    },
+    {
+     "say": "You can order custom gifts with designs you create. On the web, hover over the image and click Shop.",
+     "visual": {
+      "type": "quote",
+      "text": "On the web, hover over the image and click Shop.",
+      "ref": "OpenAI"
+     }
+    },
+    {
+     "say": "On mobile, just tap the shopping bag icon on the image.",
+     "visual": {
+      "type": "icon",
+      "label": "Tap the bag on mobile"
+     }
+    },
+    {
+     "say": "Checkout and shipping run through a partner, Fourthwall, who print and ship your gift.",
+     "visual": {
+      "type": "quote",
+      "text": "Check out with our partner Fourthwall, who'll print and ship your gift.",
+      "ref": "OpenAI"
+     }
+    },
+    {
+     "say": "Ordering is rolling out in the U.S. only. Follow for AI updates.",
+     "visual": {
+      "type": "takeaway",
+      "text": "Rolling out in the U.S. only."
+     }
+    }
+   ],
+   "facts": [
+    {
+     "claim": "You can order custom gifts with designs you create using ChatGPT Images.",
+     "quote": "Now you can order custom gifts with designs you create using ChatGPT Images."
+    },
+    {
+     "claim": "On mobile, you tap a shopping bag icon on the image ChatGPT creates.",
+     "quote": "On mobile, tap the shopping bag in the bottom-left corner of the image ChatGPT creates."
+    },
+    {
+     "claim": "On the web, you hover over the image and click Shop.",
+     "quote": "On the web, hover over the image and click Shop."
+    },
+    {
+     "claim": "Checkout and shipping are handled by a partner called Fourthwall, who print and ship your gift.",
+     "quote": "Check out with our partner Fourthwall, who’ll print and ship your gift."
+    },
+    {
+     "claim": "Ordering is rolling out in the U.S. only.",
+     "quote": "Ordering is rolling out in the U.S. only."
+    }
+   ]
+  },
+  {
+   "run": 49293373053,
+   "try": 2,
+   "note": "posted, judge 80",
+   "title": "Claude's new Explore page finds your coworkers' work 🔍 #Claude",
+   "hook_title": "Find your coworkers' Claude artifacts",
+   "how_to_try": "Open the Explore page on web or desktop, pick an artifact your coworker shared, and choose Make your own to get a private copy you can change with Claude.",
+   "beats": [
+    {
+     "say": "Claude has a new Explore page in beta.",
+     "visual": {
+      "type": "hook",
+      "badge": "BETA"
+     }
+    },
+    {
+     "say": "It shows artifacts your coworkers share, like dashboards and calculators.",
+     "visual": {
+      "type": "quote",
+      "text": "You can now find artifacts your coworkers share, like dashboards and calculators, on Explore.",
+      "ref": "Anthropic"
+     }
+    },
+    {
+     "say": "An artifact appears there if you share it with your company and keep Show on Explore on.",
+     "visual": {
+      "type": "icon",
+      "label": "Explore page on web and desktop"
+     }
+    },
+    {
+     "say": "Use one as is, or choose Make your own for a private copy.",
+     "visual": {
+      "type": "quote",
+      "text": "Use one as is, or choose Make your own to get a private copy you can change with Claude.",
+      "ref": "Anthropic"
+     }
+    },
+    {
+     "say": "Explore is in beta for eligible Team and Enterprise plans. Follow for AI updates.",
+     "visual": {
+      "type": "takeaway",
+      "text": "Explore: beta for eligible Team and Enterprise plans"
+     }
+    }
+   ],
+   "facts": [
+    {
+     "claim": "Claude has a new Explore page in beta on web and desktop.",
+     "quote": "Find and build on artifacts your coworkers share with the new Explore page, now in beta on web and desktop."
+    },
+    {
+     "claim": "Explore lets you find artifacts your coworkers share, like dashboards and calculators.",
+     "quote": "You can now find artifacts your coworkers share, like dashboards and calculators, on Explore ."
+    },
+    {
+     "claim": "You can use an artifact as is, or make your own private copy and change it with Claude.",
+     "quote": "Use one as is, or choose Make your own to get a private copy you can change with Claude."
+    },
+    {
+     "claim": "An artifact shows up on Explore if you share it with your company and keep Show on Explore on.",
+     "quote": "To list an artifact there, share it with your company and keep Show on Explore on."
+    },
+    {
+     "claim": "Explore is in beta for eligible Team and Enterprise plans.",
+     "quote": "Explore is in beta for eligible Team and Enterprise plans ."
+    }
+   ]
+  },
+  {
+   "run": 49752024795,
+   "try": 2,
+   "note": "posted, judge 78",
+   "title": "Claude lets you move chats into Projects, in beta 🗂️ #Claude",
+   "hook_title": "Your old chats can move now",
+   "how_to_try": "In a chat's options menu, select Move to project, then choose a project.",
+   "beats": [
+    {
+     "say": "Your old Claude chats can move into projects now.",
+     "visual": {
+      "type": "hook",
+      "badge": "BETA"
+     }
+    },
+    {
+     "say": "Anthropic says you can now move your own chats into your private projects, in beta.",
+     "visual": {
+      "type": "quote",
+      "text": "You can now move your own chats into your private projects, in beta on Pro, Max, and Ultra plans.",
+      "ref": "Anthropic"
+     }
+    },
+    {
+     "say": "It's rolling out in beta to Pro, Max, and Ultra users, with the new version of Projects.",
+     "visual": {
+      "type": "icon",
+      "label": "Beta, Pro Max Ultra plans"
+     }
+    },
+    {
+     "say": "One warning: Anthropic says moving a chat can't be undone. Check before you move.",
+     "visual": {
+      "type": "quote",
+      "text": "Moving a chat can't be undone.",
+      "ref": "Anthropic"
+     }
+    },
+    {
+     "say": "So, which chat would you move first? Follow for AI updates.",
+     "visual": {
+      "type": "takeaway",
+      "text": "Move chats into Projects, beta, no undo"
+     }
+    }
+   ],
+   "facts": [
+    {
+     "claim": "You can now move your own chats into your private projects, in beta on Pro, Max, and Ultra plans.",
+     "quote": "You can now move your own chats into your private projects, in beta on Pro, Max, and Ultra plans."
+    },
+    {
+     "claim": "Moving a chat can't be undone.",
+     "quote": "Moving a chat can't be undone."
+    },
+    {
+     "claim": "Moving chats is rolling out in beta to Pro, Max, and Ultra users with the new version of Projects.",
+     "quote": "Moving chats is rolling out in beta to Pro, Max, and Ultra users with the new version of Projects."
+    }
+   ]
+  }
+ ],
+ "rejected": [
+  {
+   "run": 49762846650,
+   "try": 1,
+   "note": "judge 64: headline 'CHATGPT CAN NOW RUN YOUR DEALS'",
+   "title": "ChatGPT's Real Estate Agent plugin tracks your deals 🏠 #ChatGPT",
+   "hook_title": "ChatGPT can now run your deals",
+   "how_to_try": "Find Real Estate Agent in Plugins in ChatGPT, or browse the Real Estate collection for related tools.",
+   "beats": [
+    {
+     "say": "ChatGPT just got a plugin for real estate agents.",
+     "visual": {
+      "type": "hook",
+      "badge": "PLUGIN"
+     }
+    },
+    {
+     "say": "In OpenAI's words, it can organize deal deadlines and draft client follow-ups.",
+     "visual": {
+      "type": "quote",
+      "text": "organize deal deadlines, and draft client follow-ups.",
+      "ref": "OpenAI, official page"
+     }
+    },
+    {
+     "say": "OpenAI says some workflows need a separate app connection or tools in your account.",
+     "visual": {
+      "type": "icon",
+      "label": "Some setups need a connection"
+     }
+    },
+    {
+     "say": "It is available on web and desktop, for a range of ChatGPT plans.",
+     "visual": {
+      "type": "icon",
+      "label": "Web and desktop, many plans"
+     }
+    },
+    {
+     "say": "Deadlines and follow-ups, one plugin. Follow for AI updates.",
+     "visual": {
+      "type": "takeaway",
+      "text": "One plugin for deadlines and follow-ups"
+     }
+    }
+   ],
+   "facts": [
+    {
+     "claim": "ChatGPT has a Real Estate Agent plugin for residential real estate agents.",
+     "quote": "The Real Estate Agent plugin helps residential real estate agents prepare listing and marketing materials, compare properties, organize deal deadlines, and draft client follow-ups."
+    },
+    {
+     "claim": "It can organize deal deadlines and draft client follow-ups.",
+     "quote": "organize deal deadlines, and draft client follow-ups."
+    },
+    {
+     "claim": "It's available on web and desktop for a range of ChatGPT plans.",
+     "quote": "Available on web and desktop for ChatGPT Free, Go, Plus, Pro, and ChatGPT Business Standard and Premium."
+    },
+    {
+     "claim": "Some workflows need a separate app connection or tools available in your account.",
+     "quote": "Some workflows require a separate app connection or depend on the tools available in your account."
+    }
+   ]
+  },
+  {
+   "run": 49762846650,
+   "try": 2,
+   "note": "judge 64: 'open Plugins in ChatGPT and enable Real Estate Agent'",
+   "title": "ChatGPT can now write your real estate listings 🏠 #ChatGPT",
+   "hook_title": "ChatGPT can now write your listings",
+   "how_to_try": "Find Real Estate Agent in Plugins in ChatGPT, or browse the Real Estate collection for related tools.",
+   "beats": [
+    {
+     "say": "ChatGPT can now write your real estate listings.",
+     "visual": {
+      "type": "hook",
+      "badge": "PLUGIN"
+     }
+    },
+    {
+     "say": "OpenAI's Real Estate Agent plugin prepares your listing and marketing materials.",
+     "visual": {
+      "type": "quote",
+      "text": "The Real Estate Agent plugin helps residential real estate agents prepare listing and marketing materials",
+      "ref": "OpenAI"
+     }
+    },
+    {
+     "say": "It also compares properties, organizes deal deadlines, and drafts client follow-ups.",
+     "visual": {
+      "type": "icon",
+      "label": "Compare, deadlines, follow-ups"
+     }
+    },
+    {
+     "say": "It runs on web and desktop for several ChatGPT plans, including Free and Plus.",
+     "visual": {
+      "type": "icon",
+      "label": "Web and desktop, Free and Plus"
+     }
+    },
+    {
+     "say": "Try it: open Plugins in ChatGPT and enable Real Estate Agent.",
+     "visual": {
+      "type": "icon",
+      "label": "Enable under Plugins"
+     }
+    },
+    {
+     "say": "Some workflows need a separate app connection. Follow for AI updates.",
+     "visual": {
+      "type": "takeaway",
+      "text": "One plugin for listings, deadlines, and follow-ups"
+     }
+    }
+   ],
+   "facts": [
+    {
+     "claim": "The Real Estate Agent plugin helps residential real estate agents prepare listing and marketing materials.",
+     "quote": "The Real Estate Agent plugin helps residential real estate agents prepare listing and marketing materials"
+    },
+    {
+     "claim": "It can also compare properties, organize deal deadlines, and draft client follow-ups.",
+     "quote": "compare properties, organize deal deadlines, and draft client follow-ups"
+    },
+    {
+     "claim": "It is available on web and desktop for several ChatGPT plans, including Free and Plus.",
+     "quote": "Available on web and desktop for ChatGPT Free, Go, Plus, Pro, and ChatGPT Business Standard and Premium."
+    },
+    {
+     "claim": "Some workflows require a separate app connection or depend on the tools available in your account.",
+     "quote": "Some workflows require a separate app connection or depend on the tools available in your account."
+    }
+   ]
+  },
+  {
+   "run": 49762846650,
+   "try": 3,
+   "note": "judge 60: 'one tap, one real gift'",
+   "title": "Order real gifts from your ChatGPT images 🎁 #AI",
+   "hook_title": "Order gifts made from your AI images",
+   "how_to_try": "Create a new image on Instant by describing an idea or uploading a photo, then on mobile tap the shopping bag in the bottom-left corner, or on the web hover over the image and click Shop.",
+   "beats": [
+    {
+     "say": "Your ChatGPT images can now become real gifts.",
+     "visual": {
+      "type": "hook",
+      "badge": "GIFTS"
+     }
+    },
+    {
+     "say": "Make a new image from an idea or a photo.",
+     "visual": {
+      "type": "quote",
+      "text": "Now you can order custom gifts with designs you create using ChatGPT Images.",
+      "ref": "OpenAI"
+     }
+    },
+    {
+     "say": "Then on mobile, tap the shopping bag in the bottom-left corner of the image.",
+     "visual": {
+      "type": "icon",
+      "label": "Bag at bottom-left corner"
+     }
+    },
+    {
+     "say": "No button showing? The page has a fix.",
+     "visual": {
+      "type": "quote",
+      "text": "Don't see the option? Ask \"How can I order this?\" in the same chat.",
+      "ref": "OpenAI"
+     }
+    },
+    {
+     "say": "Checkout runs through Fourthwall, who print and ship. Ordering is rolling out in the U.S. only.",
+     "visual": {
+      "type": "quote",
+      "text": "Ordering is rolling out in the U.S. only.",
+      "ref": "OpenAI"
+     }
+    },
+    {
+     "say": "One image, one tap, one real gift. Follow for AI updates.",
+     "visual": {
+      "type": "takeaway",
+      "text": "From AI image to real gift in one tap."
+     }
+    }
+   ],
+   "facts": [
+    {
+     "claim": "You can order custom gifts with designs you create using ChatGPT Images.",
+     "quote": "Now you can order custom gifts with designs you create using ChatGPT Images."
+    },
+    {
+     "claim": "On mobile, you tap the shopping bag in the bottom-left corner of the image to start ordering.",
+     "quote": "On mobile, tap the shopping bag in the bottom-left corner of the image ChatGPT creates."
+    },
+    {
+     "claim": "If you don't see the option, you can ask \"How can I order this?\" in the same chat.",
+     "quote": "Don’t see the option? Ask “How can I order this?” in the same chat."
+    },
+    {
+     "claim": "Checkout is handled by OpenAI's partner Fourthwall, who prints and ships your gift.",
+     "quote": "Check out with our partner Fourthwall, who’ll print and ship your gift."
+    },
+    {
+     "claim": "Ordering is rolling out in the U.S. only.",
+     "quote": "Ordering is rolling out in the U.S. only."
+    }
+   ]
+  },
+  {
+   "run": 49293373053,
+   "try": 1,
+   "note": "judge 55: labels 'LOOK FIRS', '3RD PART' over 'NO TRACK'",
+   "title": "Stop pasting terminal errors into Claude, it sees them now 💻 #Anthropic",
+   "hook_title": "Claude reads your failed build itself",
+   "how_to_try": "Open the chat panel in the VS Code extension and ask \"why did my build fail?\"",
+   "beats": [
+    {
+     "say": "Stop pasting build errors into Claude.",
+     "visual": {
+      "type": "hook",
+      "badge": "BETA"
+     }
+    },
+    {
+     "say": "It reads them itself. Open the chat panel and ask: why did my build fail?",
+     "visual": {
+      "type": "quote",
+      "text": "You can now ask Claude why a build failed in VS Code without copying the terminal output into your prompt.",
+      "ref": "Anthropic"
+     }
+    },
+    {
+     "say": "Anthropic says Claude sees recent terminal commands, their output, and open tabs.",
+     "visual": {
+      "type": "icon",
+      "label": "Permission rules control lookups"
+     }
+    },
+    {
+     "say": "In some modes it looks before asking. Permission rules can require approval first.",
+     "visual": {
+      "type": "icon",
+      "label": "Some modes ask first, some don't"
+     }
+    },
+    {
+     "say": "Not in some setups, like third-party providers or telemetry off. Follow for AI updates.",
+     "visual": {
+      "type": "takeaway",
+      "text": "Build failed? Just ask Claude, no copy-paste."
+     }
+    }
+   ],
+   "facts": [
+    {
+     "claim": "You can ask Claude why your build failed in VS Code without copying the terminal output into your prompt.",
+     "quote": "You can now ask Claude why a build failed in VS Code without copying the terminal output into your prompt."
+    },
+    {
+     "claim": "Claude can see recent commands you ran in the integrated terminal, with their output, and which files you have open in tabs.",
+     "quote": "you can now ask Claude about recent commands you ran in the integrated terminal, along with their output, and about which files you have open in tabs."
+    },
+    {
+     "claim": "In some modes Claude may look up your terminal commands without asking first, while in Manual or Accept edits mode it asks first.",
+     "quote": "In Auto (the default), Plan, or Bypass permissions mode, Claude might not ask before a lookup. In Manual or Accept edits mode, it asks first."
+    },
+    {
+     "claim": "You can use permission rules to require approval for each lookup, or turn off access to your recent terminal commands and open tabs.",
+     "quote": "With permission rules , you can have Claude ask for your approval before each lookup in any mode, or turn off access to your recent terminal commands, your open tabs, or both."
+    },
+    {
+     "claim": "This is not available in some setups, including third-party providers or with telemetry turned off.",
+     "quote": "Not available in some setups, including third-party providers or with telemetry turned off."
+    }
+   ]
+  }
+ ],
+ "checks_failed": [
+  {
+   "run": 49752024795,
+   "try": 1,
+   "note": "judge 77 no blocking; failed automatic check max_pause_<=0.6s = 0.8",
+   "title": "Claude Code can now hear you 🎙️ #ClaudeCode",
+   "hook_title": "Claude Code now takes voice commands",
+   "how_to_try": "Select Talk to Claude in a session to start.",
+   "beats": [
+    {
+     "say": "You can now talk to Claude in Claude Code, by voice.",
+     "visual": {
+      "type": "hook",
+      "badge": "BETA"
+     }
+    },
+    {
+     "say": "It works on web and desktop, and in cloud and local sessions.",
+     "visual": {
+      "type": "quote",
+      "text": "Voice works in cloud and local sessions",
+      "ref": "Anthropic"
+     }
+    },
+    {
+     "say": "It's in beta on Pro, Max, Ultra, and Team plans.",
+     "visual": {
+      "type": "quote",
+      "text": "it's in beta on Pro, Max, Ultra, and Team plans",
+      "ref": "Anthropic"
+     }
+    },
+    {
+     "say": "Anthropic says Claude keeps going, doing what you ask and reporting back.",
+     "visual": {
+      "type": "icon",
+      "label": "You talk, Claude reports back"
+     }
+    },
+    {
+     "say": "Voice beta is in Claude Code on web and desktop. Follow for AI updates.",
+     "visual": {
+      "type": "takeaway",
+      "text": "Voice beta in Claude Code"
+     }
+    }
+   ],
+   "facts": [
+    {
+     "claim": "You can now talk to Claude by voice in Claude Code on web and desktop.",
+     "quote": "You can now have a voice conversation with Claude in Claude Code on web and desktop."
+    },
+    {
+     "claim": "The voice feature is in beta on Pro, Max, Ultra, and Team plans.",
+     "quote": "it's in beta on Pro, Max, Ultra, and Team plans"
+    },
+    {
+     "claim": "Voice works in both cloud and local sessions.",
+     "quote": "Voice works in cloud and local sessions"
+    },
+    {
+     "claim": "Claude keeps the conversation going, doing what you ask and reporting back.",
+     "quote": "Claude Code keeps the conversation going, doing what you ask and reporting back."
+    }
+   ]
+  }
+ ],
+ "acting_49293373053_t1": {
+  "beats": [
+   {
+    "say": "Stop pasting build errors into Claude.",
+    "visual": {
+     "type": "hook",
+     "badge": "BETA"
+    }
+   },
+   {
+    "say": "It reads them itself. Open the chat panel and ask: why did my build fail?",
+    "visual": {
+     "type": "quote",
+     "text": "You can now ask Claude why a build failed in VS Code without copying the terminal output into your prompt.",
+     "ref": "Anthropic"
+    }
+   },
+   {
+    "say": "Anthropic says Claude sees recent terminal commands, their output, and open tabs.",
+    "visual": {
+     "type": "icon",
+     "label": "Permission rules control lookups"
+    }
+   },
+   {
+    "say": "In some modes it looks before asking. Permission rules can require approval first.",
+    "visual": {
+     "type": "icon",
+     "label": "Some modes ask first, some don't"
+    }
+   },
+   {
+    "say": "Not in some setups, like third-party providers or telemetry off. Follow for AI updates.",
+    "visual": {
+     "type": "takeaway",
+     "text": "Build failed? Just ask Claude, no copy-paste."
+    }
+   }
+  ],
+  "acting": {
+   "cast": [
+    {
+     "id": "dev1",
+     "body": "slim",
+     "skin": "medium",
+     "hair": "curly",
+     "hair_color": "black",
+     "outfit": "hoodie",
+     "top": "blue",
+     "bottom": "navy",
+     "glasses": true,
+     "hat": "none",
+     "who": "developer with hoodie"
+    },
+    {
+     "id": "dev2",
+     "body": "regular",
+     "skin": "brown",
+     "hair": "bun",
+     "hair_color": "dark_brown",
+     "outfit": "tshirt",
+     "top": "teal",
+     "bottom": "grey",
+     "glasses": false,
+     "hat": "none",
+     "who": "colleague at next desk"
+    },
+    {
+     "id": "dev3",
+     "body": "tall",
+     "skin": "fair",
+     "hair": "short",
+     "hair_color": "grey",
+     "outfit": "shirt_tie",
+     "top": "white",
+     "bottom": "black",
+     "glasses": true,
+     "hat": "none",
+     "who": "senior developer"
+    },
+    {
+     "id": "dev4",
+     "body": "kid",
+     "skin": "tan",
+     "hair": "spiky",
+     "hair_color": "brown",
+     "outfit": "jacket",
+     "top": "orange",
+     "bottom": "blue",
+     "glasses": false,
+     "hat": "cap",
+     "who": "junior developer"
+    }
+   ],
+   "scenes": [
+    {
+     "beat": 1,
+     "acts_out": "A tired-looking developer at a desk laboriously types with one hand while holding up a printed terminal page with the other, copying it word",
+     "time": "night",
+     "panels": [
+      {
+       "set": "office",
+       "label": "",
+       "actors": [
+        {
+         "id": "dev1",
+         "action": "type",
+         "place": "center",
+         "facing": "right",
+         "enter": "none",
+         "exit": "none",
+         "row": "front",
+         "speaks": false
+        },
+        {
+         "id": "dev2",
+         "action": "wave",
+         "place": "right",
+         "facing": "left",
+         "enter": "none",
+         "exit": "none",
+         "row": "front",
+         "speaks": false
+        }
+       ],
+       "props": [
+        {
+         "kind": "table",
+         "mode": "",
+         "place": "center",
+         "items": [],
+         "trend": "up"
+        }
+       ],
+       "extras": "none"
+      }
+     ],
+     "camera": "push_in"
+    },
+    {
+     "beat": 2,
+     "acts_out": "The developer sits at his desk typing his question into the chat, hands moving and mouth open as he asks why the build failed, while a colle",
+     "time": "day",
+     "panels": [
+      {
+       "set": "home",
+       "label": "",
+       "actors": [
+        {
+         "id": "dev1",
+         "action": "type",
+         "place": "left",
+         "facing": "right",
+         "enter": "none",
+         "exit": "none",
+         "row": "front",
+         "speaks": true
+        },
+        {
+         "id": "dev2",
+         "action": "listen",
+         "place": "right",
+         "facing": "left",
+         "enter": "none",
+         "exit": "none",
+         "row": "front",
+         "speaks": false
+        }
+       ],
+       "props": [
+        {
+         "kind": "table",
+         "mode": "",
+         "place": "left",
+         "items": [],
+         "trend": "up"
+        }
+       ],
+       "extras": "none"
+      }
+     ],
+     "camera": "pull_out"
+    },
+    {
+     "beat": 3,
+     "acts_out": "In a control room, the senior developer points up at the big wall screen showing recent activity while explaining that everything was visibl",
+     "time": "sunset",
+     "panels": [
+      {
+       "set": "control",
+       "label": "",
+       "actors": [
+        {
+         "id": "dev3",
+         "action": "point_up",
+         "place": "left",
+         "facing": "right",
+         "enter": "none",
+         "exit": "none",
+         "row": "front",
+         "speaks": true
+        },
+        {
+         "id": "dev4",
+         "action": "listen",
+         "place": "right",
+         "facing": "left",
+         "enter": "none",
+         "exit": "none",
+         "row": "front",
+         "speaks": false
+        }
+       ],
+       "props": [
+        {
+         "kind": "screen",
+         "mode": "",
+         "place": "center",
+         "items": [],
+         "trend": "up"
+        }
+       ],
+       "extras": "none"
+      }
+     ],
+     "camera": "pan_right"
+    },
+    {
+     "beat": 4,
+     "acts_out": "Two side-by-side setups: in one, the junior must first ask aloud before anything happens; in the other, the reading has already been done wh",
+     "time": "day_to_sunset",
+     "panels": [
+      {
+       "set": "control",
+       "label": "ASK FIRST",
+       "actors": [
+        {
+         "id": "dev4",
+         "action": "talk",
+         "place": "center",
+         "facing": "right",
+         "enter": "none",
+         "exit": "none",
+         "row": "front",
+         "speaks": true
+        },
+        {
+         "id": "dev3",
+         "action": "listen",
+         "place": "right",
+         "facing": "left",
+         "enter": "none",
+         "exit": "none",
+         "row": "back",
+         "speaks": false
+        }
+       ],
+       "props": [
+        {
+         "kind": "screen",
+         "mode": "",
+         "place": "center",
+         "items": [],
+         "trend": "up"
+        }
+       ],
+       "extras": "none"
+      },
+      {
+       "set": "office",
+       "label": "LOOK FIRS",
+       "actors": [
+        {
+         "id": "dev1",
+         "action": "talk",
+         "place": "center",
+         "facing": "right",
+         "enter": "none",
+         "exit": "none",
+         "row": "front",
+         "speaks": false
+        },
+        {
+         "id": "dev2",
+         "action": "type",
+         "place": "right",
+         "facing": "left",
+         "enter": "none",
+         "exit": "none",
+         "row": "front",
+         "speaks": false
+        }
+       ],
+       "props": [
+        {
+         "kind": "table",
+         "mode": "",
+         "place": "center",
+         "items": [],
+         "trend": "up"
+        }
+       ],
+       "extras": "none"
+      }
+     ],
+     "camera": "hold"
+    },
+    {
+     "beat": 5,
+     "acts_out": "Two desks side by side: at one, a developer works on a third-party setup; at the other, a developer checks the setting on the screen; both s",
+     "time": "night",
+     "panels": [
+      {
+       "set": "office",
+       "label": "3RD PARTY",
+       "actors": [
+        {
+         "id": "dev2",
+         "action": "type",
+         "place": "center",
+         "facing": "left",
+         "enter": "none",
+         "exit": "none",
+         "row": "front",
+         "speaks": false
+        }
+       ],
+       "props": [
+        {
+         "kind": "table",
+         "mode": "",
+         "place": "right",
+         "items": [],
+         "trend": "up"
+        }
+       ],
+       "extras": "none"
+      },
+      {
+       "set": "office",
+       "label": "NO TRACK",
+       "actors": [
+        {
+         "id": "dev4",
+         "action": "type",
+         "place": "center",
+         "facing": "right",
+         "enter": "none",
+         "exit": "none",
+         "row": "front",
+         "speaks": false
+        }
+       ],
+       "props": [
+        {
+         "kind": "table",
+         "mode": "",
+         "place": "left",
+         "items": [],
+         "trend": "up"
+        }
+       ],
+       "extras": "none"
+      }
+     ],
+     "camera": "pan_left"
+    }
+   ],
+   "planner": "model"
+  }
+ }
+}
