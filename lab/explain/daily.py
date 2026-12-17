@@ -292,6 +292,27 @@ def quran_verse(ref: str) -> dict | None:
 
 
 # ------------------------------------------------------------------ steps
+def beats_retry(cli, p: str, check, fresh: int = 2) -> dict:
+    """The beat sheet of a topic whose facts already passed: step_fb, then up to `fresh` new free drafts that are told what
+    the code rejected (owner rule: retry $0 steps; hold batch 3 lost IH Aldebaran/al-Idrisi and EV Bennu to hold-time
+    rules after three repairs of one draft)."""
+    try:
+        return step_fb(cli, "beats", p, BEATS_SCHEMA, max_tokens=9000, check=check)
+    except StepFailed as e:
+        last = e
+    for _ in range(fresh):
+        print(f"beats: fresh draft after {str(last)[:160]}", flush=True)
+        try:
+            return cli.json_step("beats", p + "\n\nAn earlier draft was rejected by the code checks: " + str(last)[:1500] +
+                                 "\nWrite a NEW draft that keeps every rule. Before replying, count the spoken words of each "
+                                 "static beat (hook, icon, name card, bignum, quote, verdict: at most 8) and of the takeaway (at "
+                                 "most 14); move longer explanations onto compare, scale, map, timeline or people beats.",
+                                 BEATS_SCHEMA, max_tokens=9000, check=check)
+        except StepFailed as e:
+            last = e
+    raise last
+
+
 def step_fb(cli, step: str, prompt: str, schema: dict, **kw):
     """The cheap model first (llm_config step), then the step's '<step>_fb' model once if the cheap one fails validation."""
     try:
@@ -1237,8 +1258,7 @@ def write_beats(cli, key, cfg, text, topic, facts, q, strict) -> dict:
               "companion as a figure; people beats are only for everyday good manners. Say 'peace be upon him' after the "
               "Prophet's name if you mention him.")
 
-    beats = normalise_beats(step_fb(cli, "beats", p, BEATS_SCHEMA, max_tokens=9000, check=beats_check(key, cfg, facts, q)),
-                            key, facts, q)
+    beats = normalise_beats(beats_retry(cli, p, beats_check(key, cfg, facts, q)), key, facts, q)
     # free pre-render check: the on-screen question must be answered by the narration (the judge blocked a Hubble Short
     # whose headline asked 'why' and never said); one rewrite with the reason when it is not
     sch = {"type": "object", "required": ["delivers", "why"], "properties": {"delivers": {"type": "boolean"}, "why": {"type": "string"}}}

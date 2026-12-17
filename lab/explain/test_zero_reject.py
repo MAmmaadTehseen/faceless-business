@@ -466,4 +466,23 @@ stat = [{"say": "x", "visual": {"type": "icon", "icon": "rock"}}, dict(bs[2], sa
 before = stat[1]["say"]; DY.ease_takeaway(stat)
 assert stat[1]["say"] == before and stat[0]["say"] == "x"   # an icon before it: nothing moves (it would hold too long)
 print("takeaway eased ok")
+
+
+class BeatsCli:   # beats fails three times (step_fb), the first fresh draft passes
+    cfg = {"steps": {"beats_fb": "x"}}
+
+    def __init__(self):
+        self.calls = []
+
+    def json_step(self, step, prompt, schema, **kw):
+        self.calls.append((step, "rejected by the code checks" in prompt))
+        if len(self.calls) < 3:
+            raise DY.StepFailed(f"step {step}: invalid after one repair: ['beat 2: one static icon holds ~3.8 s']")
+        return {"ok": 1}
+
+
+bc = BeatsCli()
+assert DY.beats_retry(bc, "p", None) == {"ok": 1}
+assert bc.calls == [("beats", False), ("beats_fb", False), ("beats", True)], bc.calls
+print("fresh beat drafts ok")
 print("zero-reject tests ok")
