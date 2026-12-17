@@ -17,7 +17,7 @@ type Shape = {
 type Lang = { code: string; name: string; native: string; guide: string; color: string; font: string;
   nativeSize: number; nativeBase: number; guideSize: number; nameSize: number; rowNativeSize: number; rowNameSize: number; scene: string; chipW?: number };
 type Card = { f: number; kind: "intro" | "lang" | "round"; li: number; pop: boolean; showNative: number; echo: number;
-  reveal?: number; text?: string; font?: string; size?: number; sub?: string; subSize?: number };
+  reveal?: number; text?: string; font?: string; size?: number; base?: number; sub?: string; subSize?: number };
 type Rect = { x: number; y: number; w: number; h: number };
 export type ChantProps = { endcard?: EndCardProps;
   frames: number; thumbFrame: number; mode?: string; word: string; hookA: string; hookB: string;
@@ -224,8 +224,9 @@ const CardView: React.FC<{ f: number; p: ChantProps }> = ({ f, p }) => {
       <rect x={card.x} y={card.y} width={card.w} height={card.h} rx={46} fill="none" stroke={accent} strokeWidth={12} />
       {cur.kind === "intro" ? (
         <g>
-          {/* guess3 opening card: the first native word in its own script instead of the English word */}
-          <text x={cx} y={card.y + 210} fontFamily={cur.text ? cur.font : SANS} fontWeight={800} fontSize={cur.text ? cur.size : p.hookSizeA} fill={INK} textAnchor="middle">{cur.text ?? p.hookA}</text>
+          {/* guess3 opening card: the first native word in its own script instead of the English word; cur.base (build.py
+              fit_intro) lifts a word with deep descenders so it clears the pill */}
+          <text x={cx} y={card.y + (cur.base ?? 210)} fontFamily={cur.text ? cur.font : SANS} fontWeight={800} fontSize={cur.text ? cur.size : p.hookSizeA} fill={INK} textAnchor="middle">{cur.text ?? p.hookA}</text>
           {/* guess3 closing card: cur.sub asks for the viewer's score (growth round 2026-12-17) */}
           <rect x={card.x + 60} y={card.y + 262} width={card.w - 120} height={(cur.subSize ?? p.hookSizeB) + 40} rx={((cur.subSize ?? p.hookSizeB) + 40) / 2} fill="#FFCF3F" />
           <text x={cx} y={card.y + 262 + (cur.subSize ?? p.hookSizeB) + 6} fontFamily={SANS} fontWeight={800} fontSize={cur.subSize ?? p.hookSizeB} fill={INK} textAnchor="middle">{cur.sub ?? p.hookB}</text>
