@@ -1,0 +1,215 @@
+{
+ "title": "Dad Said He Has Pro Hands 🥏",
+ "set": "yard",
+ "weather": "sun",
+ "start": {
+  "mia": "left",
+  "frisbee": "left",
+  "leo": "porch",
+  "dad": "tree",
+  "waffles": "right"
+ },
+ "twists": [
+  "Dad promises a pro catch three times and fails twice; the dog makes the catch and Dad takes the credit."
+ ],
+ "hook": "Mia throws. Dad promises pro hands.",
+ "gags": [
+  "catch with the face",
+  "the dive",
+  "the dog catches it"
+ ],
+ "description": "Dad has pro hands. He says so. The frisbee disagrees, twice. Waffles does not.",
+ "hashtags": [
+  "dadjokes",
+  "frisbee",
+  "dogsofyoutube"
+ ],
+ "beats": [
+  {
+   "what": "Mia throws, Dad is ready",
+   "actions": [
+    {
+     "verb": "grab",
+     "actor": "mia",
+     "prop": "frisbee",
+     "expr": "happy",
+     "dir": "medium"
+    },
+    {
+     "verb": "react",
+     "actor": "mia",
+     "expr": "happy",
+     "pose": "point",
+     "line": "Dad! Catch!",
+     "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "dad",
+     "expr": "determined",
+     "line": "Pro hands. Watch this.",
+     "dir": "close crash"
+    }
+   ]
+  },
+  {
+   "what": "Caught it with his face",
+   "actions": [
+    {
+     "verb": "throw",
+     "actor": "mia",
+     "prop": "frisbee",
+     "at": "dad",
+     "word": "BONK!",
+     "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "dad",
+     "expr": "dizzy",
+     "dur": 1.3,
+     "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "dad",
+     "expr": "dizzy",
+     "line": "Caught it. With my face.",
+     "dir": "close pull"
+    },
+    {
+     "verb": "react",
+     "actor": "leo",
+     "expr": "smug",
+     "line": "Pro face, maybe.",
+     "dir": "close"
+    },
+    {
+     "verb": "react",
+     "actor": "mia",
+     "expr": "happy",
+     "pose": "celebrate",
+     "line": "AGAIN!",
+     "dir": "two"
+    }
+   ]
+  },
+  {
+   "what": "Dad sends it back",
+   "actions": [
+    {
+     "verb": "grab",
+     "actor": "dad",
+     "prop": "frisbee",
+     "expr": "determined",
+     "dir": "medium"
+    },
+    {
+     "verb": "throw",
+     "actor": "dad",
+     "prop": "frisbee",
+     "at": "left",
+     "dir": "two"
+    },
+    {
+     "verb": "grab",
+     "actor": "mia",
+     "prop": "frisbee",
+     "expr": "happy",
+     "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "dad",
+     "expr": "determined",
+     "line": "This time. The dive.",
+     "freeze": "DAD|Has never caught anything. Ever.",
+     "dir": "close crash"
+    }
+   ]
+  },
+  {
+   "what": "The dive",
+   "actions": [
+    {
+     "verb": "throw",
+     "actor": "mia",
+     "prop": "frisbee",
+     "at": "swing",
+     "dir": "two"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "dad",
+     "to": "swing",
+     "gait": "run",
+     "expr": "determined",
+     "dir": "follow speed"
+    },
+    {
+     "verb": "slip",
+     "actor": "dad",
+     "expr": "shocked",
+     "word": "SPLAT!",
+     "dir": "medium"
+    },
+    {
+     "verb": "react",
+     "actor": "dad",
+     "expr": "dizzy",
+     "line": "Still pro hands.",
+     "pose": "lie",
+     "dir": "close push"
+    }
+   ]
+  },
+  {
+   "what": "Waffles makes the catch",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "waffles",
+     "to": "swing",
+     "gait": "run",
+     "expr": "determined",
+     "dir": "follow speed"
+    },
+    {
+     "verb": "grab",
+     "actor": "waffles",
+     "prop": "frisbee",
+     "expr": "happy",
+     "word": "SNAP!",
+     "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "mia",
+     "expr": "happy",
+     "pose": "celebrate",
+     "line": "Waffles has pro hands!",
+     "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "leo",
+     "expr": "suspicious",
+     "line": "Dogs do not have hands.",
+     "dir": "close"
+    }
+   ]
+  },
+  {
+   "what": "Dad takes the credit",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "dad",
+     "expr": "smug",
+     "line": "I taught him that.",
+     "dir": "close push"
+    }
+   ]
+  }
+ ]
+}

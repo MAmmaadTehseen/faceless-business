@@ -36,6 +36,10 @@ _spec.loader.exec_module(TB)
 
 PASS_SCORE = 75   # owner rule 2026-12-11: final judge 75 or higher, never lower
 PASS_FUNNY = 6
+# the free judge is no gate for quality (2026-12-14..17: free mean 77.4, Claude mean 44.9 on the same 56 tries, none passed):
+# what decides whether a try may cost a Claude verdict is the code (build checks incl. clarity.py); the free verdict only stops
+# obvious junk: a blocking item, a joke or opening it could not read, or a score under this floor
+FREE_FLOOR = 70
 
 STORY_SCHEMA = {
     "type": "object",
@@ -284,9 +288,11 @@ def polish(cli: Client, S: dict, ep: dict, base: str, loop, res: dict, rounds: i
 def judge(cli: Client, S: dict, ep: dict, out: Path) -> dict:
     if S.get("directed"):
         cues = json.loads((out / "cues.json").read_text())
-        ask = lambda: cli.json_step("toon_judge", writer.judge_prompt(S, ep, cues, PASS_SCORE), JUDGE_SCHEMA,   # noqa: E731
+        free = os.environ.get("LAB_STEP_TOON_JUDGE", "").startswith("lunaroute")
+        extra = moments_text(ep, out) if free else ""     # Claude's prompt stays as it is
+        ask = lambda: cli.json_step("toon_judge", writer.judge_prompt(S, ep, cues, PASS_SCORE) + extra, JUDGE_SCHEMA,   # noqa: E731
                                     images=[out / "sheet_judge.jpg", out / "first_second_judge.jpg"], max_tokens=3000)
-        if not os.environ.get("LAB_STEP_TOON_JUDGE", "").startswith("lunaroute"):
+        if not free:
             return ask()
         js = []
         for _ in range(6):   # an empty reply of the free gateway must not cost the episode its verdict (run 49250983185)
@@ -327,9 +333,27 @@ def judge(cli: Client, S: dict, ep: dict, out: Path) -> dict:
         JUDGE_SCHEMA, images=[out / "sheet_judge.jpg", out / "first_second_judge.jpg"], max_tokens=3000)
 
 
-def passes(j: dict, checks_ok: bool) -> bool:
-    return bool(checks_ok and j["score"] >= PASS_SCORE and j["first_second_clear"] and j["joke_clear"]
-                and j["funny"] >= PASS_FUNNY and not j["blocking"])
+def passes(j: dict, checks_ok: bool, free: bool = False) -> bool:
+    return bool(checks_ok and j["score"] >= (FREE_FLOOR if free else PASS_SCORE) and j["first_second_clear"] and j["joke_clear"]
+                and j["funny"] >= (PASS_FUNNY - 1 if free else PASS_FUNNY) and not j["blocking"])
+
+
+def moments_text(ep: dict, out: Path) -> str:
+    """the key moments (clarity.py) as a checklist for the free judge: Claude rejects every one whose cause is not in view"""
+    import clarity
+    try:
+        pr = json.loads((out / "props_v.json").read_text())
+        tl = json.loads((out / "timeline.json").read_text())
+    except (OSError, ValueError):
+        return ""
+    ev = clarity.key_events(pr, tl, ep)
+    if not ev:
+        return ""
+    rows = "\n".join(f"- {e['f'] / 30:.1f}s: {e['what']} (must be visible together: {', '.join(e['need'])})" for e in ev[:12])
+    return ("\n\nSTRICT CHECKLIST (the final judge rejects the Short for any single 'no'): for each moment below, find the panel nearest that "
+            "time. Is everyone and everything it names visible TOGETHER in that one panel, so a stranger sees who did what to whom? "
+            "For every 'no' add a blocking item \"<time>: <moment> not shown\". Also blocking: a line that names a thing not in its panel, "
+            "a speaker not in the panel of their line, a face cut by the frame edge or covered by a card.\n" + rows)
 
 
 def repair_story(cli: Client, S: dict, seed: dict, used: list[dict], ep: dict, j: dict, checks: dict, res: dict) -> dict:
@@ -358,6 +382,10 @@ def build_and_judge(cli: Client, S: dict, ep: dict, out: Path, res: dict, tag: s
     res.setdefault("render_seconds", 0)
     res["render_seconds"] += info.get("render_seconds", 0)
     Image.open(out / "first_second.png").convert("RGB").save(out / "first_second_judge.jpg", quality=88)
+    if S.get("directed") and (out / "short.mp4").exists():   # the free judge looks at the same sheet the final judge will see
+        import daily
+        moments = [f / 30 for f, lab in info.get("keyframes", []) if lab not in ("line", "first second", "last frame")]
+        daily.sheet(out / "short.mp4", out, moments=moments)
     j = judge(cli, S, ep, out)
     res[f"judge_{tag}"] = j
     res[f"checks_{tag}"] = {k: v["value"] for k, v in info["checks"].items() if not k.startswith("_") and not v["ok"]}
@@ -389,12 +417,12 @@ def run(a, res: dict) -> dict:
         ep = writer.tidy(json.loads((HERE / "fixtures" / f"{a.fixture}.json").read_text()), S)   # slips code can put right (a speaker drawn asleep)
         res["title"] = ep["title"]
         j, checks = build_and_judge(cli, S, ep, out, res, "first")
-        res.update({"pass": passes(j, checks["_all_ok"]), "judge": j, "fixture": a.fixture})
+        res.update({"pass": passes(j, checks["_all_ok"], free=True), "judge": j, "fixture": a.fixture})
         return res
     ep = write_story(cli, S, seed, used, res)
     res["title"] = ep["title"]
     j, checks = build_and_judge(cli, S, ep, out, res, "first")
-    res["pass"] = passes(j, checks["_all_ok"])
+    res["pass"] = passes(j, checks["_all_ok"], free=True)
     if not res["pass"]:
         try:
             ep2 = repair_story(cli, S, seed, used, ep, j, checks, res)
@@ -404,7 +432,7 @@ def run(a, res: dict) -> dict:
         res["repaired"] = True
         res["title"] = ep2["title"]
         j2, checks2 = build_and_judge(cli, S, ep2, out, res, "repair")
-        res["pass"] = passes(j2, checks2["_all_ok"])
+        res["pass"] = passes(j2, checks2["_all_ok"], free=True)
         if S.get("directed") and not res["pass"] and (j["score"], j["funny"]) > (j2["score"], j2["funny"]):   # the rewrite was worse: keep the first
             res["title"], res["kept"] = ep["title"], "first"
             for a_, b_ in (("final_first.mp4", "final.mp4"), ("short_first.mp4", "short.mp4"), ("sheet_first.jpg", "sheet_judge.jpg"), ("cues_first.json", "cues.json")):

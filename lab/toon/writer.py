@@ -16,19 +16,21 @@ import re
 import zlib
 from pathlib import Path
 
+import clarity
 import director
 import engine
 
 HERE = Path(__file__).resolve().parent
-APPROVED = {"leomia": ["leomia_beanie"], "pets": ["pets_vacuum", "pets_sausage"]}
-EXAMPLE = {"leomia": "pets_vacuum", "pets": "leomia_beanie"}   # always from the other series: format and craft, not jokes
+# hand-made 2026-12-17 to the clarity rules (clarity.py): one object, every take and hit in one frame, the ending acted
+APPROVED = {"leomia": ["leomia_birthdaytax", "leomia_prohands"], "pets": ["pets_fetchtrick", "pets_splashback"]}
+EXAMPLE = {"leomia": "pets_fetchtrick", "pets": "leomia_birthdaytax"}   # always from the other series: format and craft, not jokes
 GAG_VERBS = {"jump", "slip", "grab", "throw", "place", "eat", "wear", "chase", "hide", "prop_break", "toggle"}   # what a viewer can SEE happen
 MIN_GAGS = 4             # approved episodes: 4-8
 MAX_GAP = 3.4            # longest stretch (s) in which nothing new happens; approved episodes: 2.9 at most
 SLACK = 0.4              # quicken() works from MAX_GAP on; only a gap beyond this too sends the sheet back to the writer
 MIN_RATE = 8.0           # new things (cut, line, card, effect) per 10 s; approved: 10-12
 LENGTH = (30.0, 57.0)    # s of the finished Short
-LINES = (8, 16)
+LINES = (6, 12)         # Claude 2026-12-14..17: talky episodes scored 40-60; fewer lines, more acted
 BANNED = re.compile(r"\b(yellow person|yellow people|small brain|romance|romantic|cancer|chemo\w*|hospital|sick|illness|disease|medicine|doctor|treatment|die|dead|death|kill\w*|stupid|idiot|"
                     r"shut up|hate|damn|hell|ugly|fat|bald(?!\s+is\s+cool)|"
                     r"balls|doggy style|sexy|naked)\b", re.I)   # second line: double meanings have no place in a family show
@@ -81,10 +83,7 @@ def seed_errors(ep: dict, seed: dict, S: dict | None = None) -> list[str]:
 
 # words that name a series prop; a line or caption that names one the episode never puts on screen confuses the viewer
 # (final judge 2026-12-14: "the cape is a sausage" with no sausage, "every word of this poster" with no poster)
-PROP_WORDS = {"ice_cream": ("ice cream", "cone", "cones"), "beanie": ("beanie",), "cap": ("cap",), "cupcake": ("cupcake",), "flower": ("flower",),
-              "frisbee": ("frisbee",), "hose": ("hose",), "bucket": ("bucket",), "box": ("box",), "ball": ("ball",), "sign": ("sign", "poster"),
-              "cookie_jar": ("cookie jar", "cookies", "cookie"), "cushion": ("cushion", "pillow"), "fish": ("fish",), "newspaper": ("newspaper", "paper"),
-              "sausage": ("sausage", "sausages"), "vacuum": ("vacuum", "hoover"), "vase": ("vase",), "yarn": ("yarn", "wool")}
+PROP_WORDS = clarity.PROP_WORDS
 NEVER_DRAWN = ("cape", "crown", "poster", "phone", "texting", "camera", "medal", "trophy", "sword", "pizza", "cake",
                # changes the rigs cannot act out (judge 2026-12-14/15: "the head-shaving is never shown", "no knighting action")
                "shave", "shaved", "shaving", "knight", "knighted", "paint", "painted")
@@ -151,12 +150,13 @@ def style_errors(ep: dict, S: dict) -> list[str]:
     if len(set(texts)) < len(texts):
         e.append("the same line is spoken twice")
     beats = [b for b in ep.get("beats", []) if isinstance(b, dict)]
-    if beats and not any(a.get("line") for a in beats[0].get("actions", [])[:2] if isinstance(a, dict)):
-        e.append("one of the first two actions must be a react with a spoken line: the attitude or the conflict in second one")
+    if beats and not any(a.get("line") for a in beats[0].get("actions", [])[:3] if isinstance(a, dict)):
+        e.append("one of the first three actions must be a react with a spoken line: the attitude or the conflict in second one")
     if beats and not any(a.get("line") for a in beats[-1].get("actions", []) if isinstance(a, dict)):
         e.append("the last beat needs a spoken punchline (a react with \"line\")")
-    for k, lo, hi, what in (("freeze", 1, 2, "freeze-frame name cards"), ("cut", 1, 3, "b-roll cutaways"), ("word", 2, 6, "comic words"),
-                            ("card", 0, 2, "time cards")):
+    # cards and cutaways hid the key action in 24 of 46 Claude rejections (2026-12-14..17): at most one of each
+    for k, lo, hi, what in (("freeze", 0, 1, "freeze-frame name cards"), ("cut", 0, 1, "b-roll cutaways"), ("word", 1, 4, "comic words"),
+                            ("card", 0, 1, "time cards")):
         if not lo <= len(n(k)) <= hi:
             e.append(f"{len(n(k))} {what} (\"{k}\"); use {lo}-{hi}")
     cuts = [str(a["cut"]).partition("|")[0].split(":")[0] for a in n("cut")]
@@ -180,9 +180,6 @@ def style_errors(ep: dict, S: dict) -> list[str]:
         if len(str(a["cut"]).partition("|")[2].split()) > 7:
             e.append(f"cutaway caption too long: {a['cut']!r}; at most 7 words after the |")
     dirs = [str(a.get("dir", "")) for a in lines]
-    bgs = {t for d in dirs for t in d.split() if t in director.BGS}
-    if len(bgs) < 3:
-        e.append(f"only {len(bgs)} different drawn backgrounds on spoken lines; use at least 3 of {sorted(director.BGS)}, each where its mood fits")
     for d in set(dirs):
         if d and dirs.count(d) > 3:
             e.append(f"direction {d!r} is used {dirs.count(d)} times; vary the shots")
@@ -225,7 +222,7 @@ def pace_errors(res: dict) -> list[str]:
 
 def check(ep: dict, S: dict, used: list[dict] | None = None, out: Path | None = None) -> list[str]:
     """every problem of a directed episode; with `out` the lines are recorded first, so timing is real"""
-    errs = engine.validate(ep, S, used) + style_errors(ep, S) + story_errors(ep, S)
+    errs = engine.validate(ep, S, used) + style_errors(ep, S) + story_errors(ep, S) + clarity.script_errors(ep, S)
     if errs:
         return errs
     if out:
@@ -240,7 +237,14 @@ def check(ep: dict, S: dict, used: list[dict] | None = None, out: Path | None = 
     res = engine.compile_episode(ep, S)
     if pace(res)["slow"] and quicken(ep, res) and not engine.validate(ep, S, used):   # changes ep in place
         res = engine.compile_episode(ep, S)
-    return pace_errors(res) + hidden_speakers(res)
+    return pace_errors(res) + hidden_speakers(res) + unclear(res, ep)
+
+
+def unclear(res: dict, ep: dict) -> list[str]:
+    """clarity.py on the directed Short: the first 1.5 s, every key event whole in one frame, props named in lines in the
+    picture. Before any render, so the model rewrites what the viewer could not follow (2026-12-17: 46 Claude rejections)"""
+    return [b + ": restage it so doer, prop and target are together on screen" if "not in the picture" in b else b
+            for b in clarity.frame_errors(res, ep, PROP_WORDS)][:4]
 
 
 def hidden_speakers(res: dict) -> list[str]:
@@ -295,8 +299,21 @@ def tidy(ep: dict, S: dict) -> dict:
     for a in acts:   # judge 2026-12-16/17: "After '4 seconds later' we only see a slip and a SPLAT", "4 SECONDS OF SILENCE": a
         if re.search(r"SECOND|SILENCE|MINUTE|MOMENT", str(a.get("card", "")), re.I):   # short skip hides the key action; long jumps are jokes
             a.pop("card")
+    for i, a in enumerate(acts):   # a comic word belongs to what physically happens: on a react it moves to the action just before
+        if a.get("word") and a.get("verb") not in GAG_VERBS:   # (the hit), else it goes ("NOPE." over "My sofa. My rules.")
+            w = a.pop("word")
+            prev = acts[i - 1] if i else None
+            if prev and prev.get("verb") in GAG_VERBS and not prev.get("word"):
+                prev["word"] = w
+        if a.get("verb") in GAG_VERBS:   # nothing covers a key action: cards and cutaways go to the next talking react
+            for k in ("cut", "card", "freeze"):
+                if a.get(k):
+                    x = a.pop(k)
+                    nxt = next((b for b in acts[i + 1:] if b.get("verb") == "react" and b.get("line")), None)
+                    if nxt is not None and k != "card" and not nxt.get(k) and (k != "freeze" or nxt.get("actor") == a.get("actor")):
+                        nxt[k] = x
     words = [a for a in acts if a.get("word")]   # too many comic words: keep the ones on impacts
-    for a in sorted(words, key=lambda a: a.get("verb") in GAG_VERBS)[:max(0, len(words) - 6)]:
+    for a in sorted(words, key=lambda a: a.get("verb") in GAG_VERBS)[:max(0, len(words) - 4)]:
         a.pop("word")
     return ep
 
@@ -558,18 +575,29 @@ DIRECTIONS (what makes it look directed; put them on the actions):
   longing), speed (running or charging). EXTRAS: hush (music stops, for an awkward beat), bars (stand-off), slow (slow motion, once at most), hit and flash (impact).
   Good combinations: "close crash burst", "close tilt red", "close push spot", "close push dream", "eyes push bars hush", "eyes crash chill", "medium speed", "close push".
 - "line": spoken words on a react (at most 8 words).
-- "word": a comic word at the impact: "YOINK!", "SPLAT!", "NOPE.". Put them on grab, slip, toggle, eat, prop_break or a big react.
-- "freeze": "NAME|dry line": the picture freezes and the narrator introduces the character. Put it on the character's first strong moment.
+- "word": a comic word at the impact: "YOINK!", "SPLAT!", "BONK!". Only on the physical action itself (grab, throw, slip, toggle, eat,
+  prop_break, wear), never on a react: the word sits on top of the picture of the hit, it never replaces it.
+- "freeze": "NAME|dry line": the picture freezes and the narrator introduces the character. At most one, never in the first 2 seconds and
+  never on a grab, throw, slip or any other key action.
 - "card": "THREE HOURS LATER": a time card before the action, only where the premise jumps hours or days. Never skip seconds or minutes:
   every action the story needs (who hits, fixes, takes or soaks whom) is SHOWN, never implied by a card.
 - CAUSE BEFORE EFFECT: a slip, a soak or a fall always comes right after what causes it, in view: a throw at that character, the prop put
   down or switched on, or the character running to the mark where a prop lies on the floor (and slipping on it). Nobody falls or gets hit
   out of nowhere; a faint is a react, never a slip.
-- "cut": "scene|narrator's line": a b-roll cutaway right after the action. Scenes:
+- WHO DID WHAT TO WHOM IS ON SCREEN: every grab, throw, hit, soak and hat-on-a-head happens between characters standing close (walk them
+  together first). A throw goes at someone or somewhere near, never across the whole yard. Never put a card, cutaway or name card on it.
+- FIRST SECOND: the first action is the main character DOING something with the object everybody wants (grabs it, carries it, eats it,
+  puts it on). No name card, no time card and no standing around before it.
+- EVERY LINE IS SAID ON SCREEN by someone in the picture, about something in the picture. Nobody talks in their sleep or about dreams.
+- THE ENDING IS ACTED: one of the last four actions is the punchline happening (a grab, a throw, a slip, a hat on the wrong head...),
+  then at most one short line or a silent stare.
+- ONE GAG CHAIN: one object everybody wants (two props at most), every action follows from the one before.
+- "cut": "scene|narrator's line": at most one b-roll cutaway, after a line (never on a key action), and its line names nothing that is
+  not in the cutaway. Scenes:
 {scenes_text(S)}
-STYLE CHECKS (code rejects the sheet otherwise): {LINES[0]}-{LINES[1]} spoken lines, at least 2 speakers, a line in the first two actions and in the last beat;
+STYLE CHECKS (code rejects the sheet otherwise): {LINES[0]}-{LINES[1]} spoken lines, at least 2 speakers, a line in the first three actions and in the last beat;
 at least {MIN_GAGS} physical gags ({', '.join(sorted(GAG_VERBS))}), one of them in the first two beats; a name card carries the name of the actor of its action;
-1-2 freeze; 1-3 cut (different scenes); 2-6 word; at most 2 card; at least 3 different drawn backgrounds; finished film {LENGTH[0]:.0f}-{LENGTH[1]:.0f} s;
+0-1 freeze; 0-1 cut; 1-4 word (on physical actions only); at most 1 card; drawn backgrounds only where the mood needs one; finished film {LENGTH[0]:.0f}-{LENGTH[1]:.0f} s;
 never more than {MAX_GAP} s without a cut, a line or an effect. Walks and runs are sped up by the engine, so keep them few and short."""
 
 

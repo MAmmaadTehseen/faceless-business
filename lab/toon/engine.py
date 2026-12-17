@@ -950,7 +950,9 @@ class Sim:
         if holder:
             ho = self.actors[holder]
             if math.hypot(ho["x"] - st["x"], ho["y"] - st["y"]) > c["reach"] + 0.6 * self.cast(holder)["h"] + 60:
-                d0 = self._approach(n, ho["x"], ho["y"], self.cast(holder)["h"] * 0.6, where, t0)
+                # a snatch reaches across the holder's body: a wide dog stops a body-width away (arrive_x keeps them apart),
+                # so the reach counts from the holder's side, not its middle (12-17: Waffles could never take a cupcake from Rex)
+                d0 = self._approach(n, ho["x"], ho["y"], self.cast(holder)["h"] * 0.6 + 120, where, t0)
                 if d0 is None:
                     self.err(where, f"{holder} holds {p} and {n} cannot get to {holder}")
                     return 0.3
@@ -982,6 +984,7 @@ class Sim:
         self.props[p]["mark"] = None
         st["held"] = p
         self.cue(t0 + 0.3, "pop")
+        self.events.append((t0 + 0.4, f"{n} takes {p}" + (f" from {holder}" if holder else "")))   # a key panel for the judges
         self.focus.append((t0, t0 + d, [n, p] + ([holder] if holder else [])))
         return d + (t0 - t_start)
 
@@ -1177,6 +1180,7 @@ class Sim:
         self._expr_opt(a, n, where, t0)
         self.seg(n, k="place", t0=t0, t1=t0 + d, fr=(st["x"], st["y"]), to=(st["x"], st["y"]), facing=st["facing"])
         self.anchors[p].append((t0 + 0.45, ("worn", on)))
+        self.events.append((t0 + 0.55, f"{p} on {on}"))
         self.props[p]["holder"] = on
         self.props[p]["mark"] = None
         st["held"] = None

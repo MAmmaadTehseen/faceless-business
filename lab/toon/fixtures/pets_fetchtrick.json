@@ -1,0 +1,228 @@
+{
+ "title": "The Dog Tried The Cat's Trick 🐶🌭",
+ "set": "yard",
+ "weather": "sun",
+ "start": {
+  "biscuit": "left",
+  "sausage": "left",
+  "pepper": "porch",
+  "ball": "porch"
+ },
+ "twists": [
+  "Biscuit copies Pepper's fetch trick to win his sausage back, and falls for his own throw."
+ ],
+ "hook": "Biscuit has a sausage. Pepper has a plan and Biscuit's ball.",
+ "gags": [
+  "fetch trick",
+  "sausage swap",
+  "the dog fetches his own throw"
+ ],
+ "description": "Pepper throws Biscuit's ball and walks off with his sausage. Biscuit copies the trick. He is still a dog.",
+ "hashtags": [
+  "catvsdog",
+  "fetch",
+  "sausage"
+ ],
+ "beats": [
+  {
+   "what": "Biscuit gets the sausage; Pepper wants it",
+   "actions": [
+    {
+     "verb": "grab",
+     "actor": "biscuit",
+     "prop": "sausage",
+     "expr": "happy",
+     "dir": "medium"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "happy",
+     "pose": "hold",
+     "line": "My sausage. Nobody touch it.",
+     "dir": "two push"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "smug",
+     "line": "Biscuit. Look. Your ball.",
+     "dir": "close"
+    }
+   ]
+  },
+  {
+   "what": "Pepper throws the ball; Biscuit drops the sausage and runs",
+   "actions": [
+    {
+     "verb": "grab",
+     "actor": "pepper",
+     "prop": "ball",
+     "expr": "smug",
+     "dir": "two"
+    },
+    {
+     "verb": "throw",
+     "actor": "pepper",
+     "prop": "ball",
+     "at": "tree",
+     "dir": "follow"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "shocked",
+     "line": "BALL!",
+     "dir": "close crash"
+    },
+    {
+     "verb": "place",
+     "actor": "biscuit",
+     "prop": "sausage",
+     "to": "left",
+     "dir": "medium"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "biscuit",
+     "to": "tree",
+     "gait": "run",
+     "expr": "happy",
+     "dir": "follow speed"
+    },
+    {
+     "verb": "grab",
+     "actor": "biscuit",
+     "prop": "ball",
+     "expr": "happy",
+     "dir": "medium"
+    }
+   ]
+  },
+  {
+   "what": "Pepper takes the sausage",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "pepper",
+     "to": "left",
+     "gait": "sneak",
+     "expr": "smug",
+     "dir": "follow"
+    },
+    {
+     "verb": "grab",
+     "actor": "pepper",
+     "prop": "sausage",
+     "expr": "smug",
+     "word": "YOINK!",
+     "dir": "medium"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "smug",
+     "line": "Works every time.",
+     "freeze": "PEPPER|Has done this four hundred times.",
+     "dir": "close push"
+    }
+   ]
+  },
+  {
+   "what": "Biscuit sees the sausage is gone",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "shocked",
+     "line": "Hey! That is MY sausage!",
+     "dir": "two crash"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "smug",
+     "line": "Was.",
+     "dir": "eyes push hush"
+    }
+   ]
+  },
+  {
+   "what": "Biscuit copies the trick",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "determined",
+     "line": "My turn. Pepper, FETCH!",
+     "dir": "close crash"
+    },
+    {
+     "verb": "throw",
+     "actor": "biscuit",
+     "prop": "ball",
+     "at": "right",
+     "dir": "follow"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "neutral",
+     "line": "I am a cat.",
+     "dir": "two"
+    }
+   ]
+  },
+  {
+   "what": "Biscuit fetches his own throw; Pepper eats",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "shocked",
+     "line": "MY BALL!",
+     "dir": "close crash"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "biscuit",
+     "to": "right",
+     "gait": "run",
+     "expr": "happy",
+     "dir": "follow speed"
+    },
+    {
+     "verb": "grab",
+     "actor": "biscuit",
+     "prop": "ball",
+     "expr": "happy",
+     "word": "YAY!",
+     "dir": "medium"
+    },
+    {
+     "verb": "eat",
+     "actor": "pepper",
+     "prop": "sausage",
+     "expr": "happy",
+     "word": "CHOMP!",
+     "dir": "medium"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "happy",
+     "pose": "celebrate",
+     "line": "Works every time!",
+     "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "smug",
+     "line": "Every. Time.",
+     "dir": "close push"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,211 @@
+{
+ "title": "Rex Taxed Mia's Birthday Cupcake 🧁",
+ "set": "yard",
+ "weather": "sun",
+ "start": {
+  "mia": "porch",
+  "cupcake": "porch",
+  "rex": "left",
+  "cap": "on:rex",
+  "leo": "swing",
+  "waffles": "right"
+ },
+ "twists": [
+  "Rex invents a 'birthday tax' to take Mia's cupcake; Waffles collects the tax back from Rex, cap included."
+ ],
+ "hook": "Mia has a birthday cupcake. Rex has a new tax.",
+ "gags": [
+  "birthday tax",
+  "dog tax collector",
+  "hat tax"
+ ],
+ "description": "Rex takes Mia's birthday cupcake as a 'birthday tax'. Leo knows a better tax collector: Waffles.",
+ "hashtags": [
+  "siblings",
+  "birthday",
+  "dogsofyoutube"
+ ],
+ "beats": [
+  {
+   "what": "Mia's birthday cupcake",
+   "actions": [
+    {
+     "verb": "grab",
+     "actor": "mia",
+     "prop": "cupcake",
+     "expr": "happy",
+     "dir": "medium"
+    },
+    {
+     "verb": "react",
+     "actor": "mia",
+     "expr": "happy",
+     "pose": "hold",
+     "line": "My birthday cupcake!",
+     "dir": "two push"
+    }
+   ]
+  },
+  {
+   "what": "Rex takes it",
+   "actions": [
+    {
+     "verb": "grab",
+     "actor": "rex",
+     "prop": "cupcake",
+     "expr": "smug",
+     "word": "YOINK!",
+     "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "smug",
+     "line": "Birthday tax. Mine now.",
+     "dir": "close push",
+     "freeze": "REX|Eleven. Already invented a tax."
+    },
+    {
+     "verb": "react",
+     "actor": "mia",
+     "expr": "angry",
+     "line": "That is not a thing!",
+     "dir": "close tilt"
+    }
+   ]
+  },
+  {
+   "what": "Leo sends Waffles",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "leo",
+     "expr": "determined",
+     "pose": "point",
+     "line": "Waffles. Cupcake.",
+     "dir": "close"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "waffles",
+     "to": "left",
+     "gait": "run",
+     "expr": "determined",
+     "dir": "follow speed"
+    },
+    {
+     "verb": "grab",
+     "actor": "waffles",
+     "prop": "cupcake",
+     "expr": "happy",
+     "word": "SNAP!",
+     "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "shocked",
+     "line": "Hey! Bad dog!",
+     "dir": "close crash"
+    }
+   ]
+  },
+  {
+   "what": "Waffles brings it back",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "waffles",
+     "to": "porch",
+     "gait": "run",
+     "expr": "happy",
+     "dir": "follow"
+    },
+    {
+     "verb": "grab",
+     "actor": "mia",
+     "prop": "cupcake",
+     "expr": "happy",
+     "dir": "medium"
+    },
+    {
+     "verb": "react",
+     "actor": "mia",
+     "expr": "smug",
+     "line": "Dog tax.",
+     "dir": "close push"
+    }
+   ]
+  },
+  {
+   "what": "Rex protests; Waffles takes the cap",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "angry",
+     "line": "That was MY tax!",
+     "dir": "close tilt red"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "waffles",
+     "to": "left",
+     "gait": "run",
+     "expr": "happy",
+     "dir": "follow"
+    },
+    {
+     "verb": "grab",
+     "actor": "waffles",
+     "prop": "cap",
+     "expr": "happy",
+     "word": "YOINK!",
+     "dir": "two"
+    },
+    {
+     "verb": "wear",
+     "actor": "waffles",
+     "prop": "cap",
+     "expr": "smug",
+     "dir": "medium"
+    }
+   ]
+  },
+  {
+   "what": "Hat tax",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "mia",
+     "expr": "happy",
+     "pose": "celebrate",
+     "line": "And that is hat tax.",
+     "dir": "two"
+    },
+    {
+     "verb": "eat",
+     "actor": "mia",
+     "prop": "cupcake",
+     "expr": "happy",
+     "word": "CHOMP!",
+     "dir": "medium"
+    },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "sad",
+     "line": "Can I at least have a bite?",
+     "dir": "close"
+    },
+    {
+     "verb": "react",
+     "actor": "mia",
+     "expr": "smug",
+     "line": "Bite tax.",
+     "dir": "close push"
+    }
+   ]
+  }
+ ]
+}
