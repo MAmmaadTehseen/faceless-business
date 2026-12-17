@@ -351,4 +351,89 @@ with tempfile.TemporaryDirectory() as td:
     assert calls["build"] == 1 and r["pass"] is False and "repair_failed" in r, r
     assert json.loads((tdp / "zr-test.json").read_text())["beats"]   # the first version stays on disk
 print("repair fallback ok")
+
+# hold batch 3 (run 50022694663) regressions -------------------------------------------------------------------------
+# 1. a timing claim worked out from sparse dates (London 'passed its 1939 record only in 2021, 82 years later': GLA
+#    estimates had it above 8.6M in 2015) is refused unless a checked fact states it
+LON = [{"claim": "In 1939, London's population peaked at about 8.6 million.", "quote": ""},
+       {"claim": "In 1988, London's population had fallen to about 6.7 million.", "quote": ""},
+       {"claim": "The 2021 census counted about 8.8 million people in London, back above its 1939 level.", "quote": ""}]
+bad = {"title": "When did London beat its 1939 record?", "beats": [
+    {"say": "London passed its own 1939 record only in 2021. Eighty-two years later.", "visual": {"type": "bignum"}},
+    {"say": "It took 82 years to recover.", "visual": {"type": "bignum"}},
+    {"say": "Not until 2021 did it pass 8.6 million.", "visual": {"type": "bignum"}},
+    {"say": "For the first time since 1939, London grew past it.", "visual": {"type": "bignum"}}]}
+te = DY.timing_errors(bad, LON)
+assert len(te) == 5 and all(e.startswith("beat") for e in te), te
+good = {"beats": [{"say": "The 2021 census put London back above its 1939 level.", "visual": {"type": "bignum"}},
+                  {"say": "From 8.6 million in 1939 to 6.7 million in 1988.", "visual": {"type": "timeline"}}]}
+assert not DY.timing_errors(good, LON)
+assert DY.spoken_int("eighty-two") == 82 and DY.spoken_int("a hundred") == 100 and DY.spoken_int("many") is None
+assert not DY.timing_errors({"beats": [{"say": "Nast drew Santa 23 years later.", "visual": {}}]},
+                            [{"claim": "Nast drew Santa from 1863 until 1886, for 23 years.", "quote": ""}])
+
+# 2. one or two doubted side facts are dropped, not the whole topic; the paid checker still reads the rest
+HUB = [{"claim": "Hubble was launched in 1990 aboard Space Shuttle Discovery.", "subject": "Hubble"},
+       {"claim": "Hubble carries 6 reaction wheels.", "subject": "reaction wheels"},
+       {"claim": "Hubble's primary mirror is 2.4 metres across.", "subject": "Hubble mirror"},
+       {"claim": "Hubble orbits about 540 km above Earth.", "subject": "Hubble orbit"},
+       {"claim": "Hubble weighs about 11,000 kg.", "subject": "Hubble"}]
+tp = {"topic": "How the Hubble Space Telescope points so precisely", "format": "How Stuff Works"}
+rest = DY.drop_doubted("howitworksdrawn", tp, HUB, [{"by": "verify2", "fact": HUB[1]["claim"], "note": "4 wheels"}])
+assert rest is not None and len(rest) == 4 and HUB[1] not in rest
+core = DY.core_facts(tp, HUB)
+assert DY.drop_doubted("howitworksdrawn", tp, HUB, [{"by": "verify", "fact": core[0]["claim"], "note": "x"}]) is None
+assert DY.drop_doubted("howitworksdrawn", tp, HUB, [{"by": "verify", "fact": f["claim"], "note": "x"} for f in HUB[1:4]]) is None
+dart = [{"claim": "DART hit Dimorphos and shortened its orbit by about 33 minutes.", "subject": "Dimorphos orbit"},
+        {"claim": "DART launched in November 2021.", "subject": "DART"},
+        {"claim": "Dimorphos is about 160 m across.", "subject": "Dimorphos"},
+        {"claim": "DART hit at about 6.1 km/s.", "subject": "DART"}]
+assert DY.drop_doubted("escapevelocity", {"topic": "DART: the crash that shortened Dimorphos's orbit by 32 minutes"},
+                       dart, [{"by": "verify", "fact": dart[0]["claim"], "note": "33"}]) is None   # the core fact
+
+
+class PanelCli:
+    def __init__(self):
+        self.calls = []
+
+    def json_step(self, step, prompt, schema, **k):
+        n = prompt.count("(source: ")
+        self.calls.append((step, n))
+        if step == "facts":
+            return {"facts": [dict(f, source_name="Wikipedia", source_url="u", quote="") for f in HUB], "quran_ref": ""}
+        doubt = step == "verify2" and n == 5
+        return {"items": [{"n": i + 1, "agree": not (doubt and i == 1), "note": "4 reaction wheels" if doubt and i == 1 else ""}
+                          for i in range(n)]}
+
+
+_ft, _gf = DY.fetch_text, DY.ground_facts
+DY.fetch_text = lambda url: "page"
+DY.ground_facts = lambda cli, topic, facts, result, geo=None: ([{**f, "quote": f["claim"]} for f in facts], [])
+try:
+    pc, r = PanelCli(), {}
+    got, _ = DY.facts_for(pc, "howitworksdrawn", "brief", tp, False, r)
+finally:
+    DY.fetch_text, DY.ground_facts = _ft, _gf
+assert [f["claim"] for f in got] == [f["claim"] for f in HUB if f is not HUB[1]], got
+assert pc.calls == [("facts", 0), ("verify2", 5), ("verify", 4)], pc.calls
+assert r["doubted_dropped"][0]["dropped"][0]["fact"] == HUB[1]["claim"]
+
+# 3. islamheritage: a non-Quran quote beat becomes plain narration in code (no model call), Quran quotes stay
+ih = {"icons": {"mosque": {"what": "a mosque"}}, "beats": [
+    {"say": "Why does this mosque face Mecca?", "visual": {"type": "hook", "icon": "mosque", "badge": "1,400"}},
+    {"say": 'A traveller wrote: "The city is vast."', "visual": {"type": "quote", "text": "The city is vast.",
+                                                                    "ref": "Ibn Battuta, Rihla"}},
+    {"say": "The Quran says to face the Sacred Mosque.", "visual": {"type": "quote", "quran": True, "text": "", "ref": ""}},
+    {"say": "That is why. Which way does yours face?", "visual": {"type": "takeaway", "text": "It faces Mecca"}}]}
+DY.normalise_beats(ih, "islamheritage", [])
+assert [b["visual"]["type"] for b in ih["beats"]] == ["hook", "icon", "quote", "takeaway"], ih["beats"]
+assert ih["beats"][1]["visual"] == {"type": "icon", "icon": "mosque", "label": "Ibn Battuta, Rihla"}
+assert '"' not in ih["beats"][1]["say"] and "The city is vast." in ih["beats"][1]["say"]
+assert not [e for e in EB.layout_errors({**ih, "id": "t", "channel": "islamheritage", "quran": {"ref": "Quran 2:144",
+            "english": "Turn your face toward the Sacred Mosque.", "arabic": "x"}, "icons": {"mosque": {"shapes": []}}},
+            json.loads((HERE / "channels" / "islamheritage" / "channel.json").read_text())) if "Quran verse" in e]
+other = {"beats": [{"say": "x", "visual": {"type": "quote", "text": "t", "ref": "Wikipedia"}}]}
+DY.normalise_beats(other, "worldinnumbers", [])
+assert other["beats"][0]["visual"]["type"] == "quote"
+print("hold batch 3 regressions ok")
 print("zero-reject tests ok")

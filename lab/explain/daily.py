@@ -379,14 +379,14 @@ def get_facts(cli, key, text, topic, strict, objections=None, prev=None) -> dict
     return cli.json_step("facts", p, FACTS_SCHEMA, max_tokens=3000, check=fcheck)
 
 
-def check_facts(cli, topic, facts, rules, result) -> list[dict]:
+def check_facts(cli, topic, facts, rules, result, steps=("verify2", "verify")) -> list[dict]:
     """Both checkers must agree with every fact. Returns the doubts (empty = all agreed)."""
     lines = []
     for i, f in enumerate(facts):
         seen = f' [the source page says: "{f["quote"]}"]' if f.get("quote") else ""
         lines.append(f"{i + 1}. {f['claim']} (source: {f['source_name']}){seen}")
     doubts = []
-    for step in ("verify2", "verify"):
+    for step in steps:
         items = cli.json_step(step, (
             f"You are a strict fact checker for a short educational video about: {topic['topic']}.\n{rules}\n"
             "For each numbered fact answer agree=true only if it is correct as stated, settled (no serious dispute) and "
@@ -509,6 +509,16 @@ def facts_for(cli, key, text, topic, strict, result) -> tuple[list[dict], dict |
                 continue
             raise StepFailed(f"fact gate: {'; '.join(short)}; dropped {[(d['fact'][:60], d['why'][:90]) for d in dropped[:3]]}")
         doubts = check_facts(cli, topic, facts, rules, result)
+        rest = drop_doubted(key, topic, facts, doubts) if doubts else None
+        if rest is not None:
+            # the checkers agreed on every other fact (a doubt from the free checker: the paid one still reads the rest)
+            more = [] if all(d["by"] == "verify" for d in doubts) else check_facts(cli, topic, rest, rules, result,
+                                                                                    steps=("verify",))
+            result.setdefault("doubted_dropped", []).append({"topic": topic["topic"], "dropped": doubts, "after": more})
+            if not more:
+                facts, doubts = rest, []
+            else:
+                doubts = more
         if not doubts:
             q = None
             if strict and (got.get("quran_ref") or "").strip():
@@ -521,6 +531,34 @@ def facts_for(cli, key, text, topic, strict, result) -> tuple[list[dict], dict |
             got = get_facts(cli, key, text, topic, strict, doubts + [{"fact": d["fact"], "note": d["why"]} for d in dropped],
                             [f["claim"] for f in facts])
     raise StepFailed(f"fact doubts remain: {doubts[:3]}")
+
+
+def core_facts(topic: dict, facts: list[dict]) -> list[dict]:
+    """The facts the topic stands on: any fact carrying a number of the topic line, and the fact closest to its words."""
+    tw = set(FG.content(topic.get("topic", "")))
+    tn = _digits(topic.get("topic", ""))
+    core = [f for f in facts if tn & _digits(f["claim"])]
+    if facts and tw:
+        best = max(facts, key=lambda f: sum(FG._has(w, set(FG.content(f["claim"] + " " + (f.get("subject") or ""))))
+                                            for w in tw))
+        if best not in core:
+            core.append(best)
+    return core
+
+
+def drop_doubted(key: str, topic: dict, facts: list[dict], doubts: list[dict]) -> list[dict] | None:
+    """One or two doubted side facts are dropped instead of the whole topic (hold batch 3: three channels lost all
+    topics to a single borderline doubt each). None = reject the topic: the core fact is doubted, more than two are,
+    or too few checked facts (3, the measured / dated minimums) remain."""
+    bad = {d["fact"] for d in doubts}
+    if not bad or len(bad) > 2 or any(f["claim"] in bad for f in core_facts(topic, facts)):
+        return None
+    rest = [f for f in facts if f["claim"] not in bad]
+    if len(rest) < 3 or sum(_measured(f["claim"]) for f in rest) < MIN_MEASURED.get(key, 2):
+        return None
+    if key == "worldinnumbers" and sum(bool(_measured(f["claim"]) and YEAR_RE.search(f["claim"])) for f in rest) < 2:
+        return None
+    return rest
 
 
 SMALL_COUNTS = {"1", "2", "3", "4", "5", "10"}   # 'two people', 'one word': only as bare counts, never as a measure
@@ -879,10 +917,81 @@ def source_errors(o: dict, facts: list[dict]) -> list[str]:
     return errs
 
 
+# 'first time / only in / not until / took N years / N years later' (worldinnumbers 12-17, judge 84, human-rejected:
+# 'London passed its 1939 record only in 2021, 82 years later' worked out from three census figures; the GLA had it
+# above 8.6M in 2015). Such a claim must be stated by a checked fact, never worked out from the facts' dates.
+TIMING = [(re.compile(r"\bonly (in|after|since|by|when|once|then)\b", re.I), re.compile(r"\bonly\b", re.I)),
+          (re.compile(r"\b(for the )?first time\b|\bfirst[- ]ever\b|\bnever before\b", re.I),
+           re.compile(r"\bfirst\b|\bnever\b", re.I)),
+          (re.compile(r"\b(not|n't) until\b|\bwas(n't| not) until\b", re.I), re.compile(r"\buntil\b", re.I))]
+SPAN_CLAIM = re.compile(r"\b(?:took|takes|taking|needed)\s+(?:only\s+|just\s+|about\s+|nearly\s+|over\s+)?"
+                        r"(?P<a>[\w,-]+(?:\s[\w-]+)?)\s+years?\b|\b(?P<b>[\w,-]+(?:[\s-][\w-]+)?)\s+years?\s+"
+                        r"(?:later|after(?:wards)?|on)\b", re.I)
+_UNITS_W = {w: i for i, w in enumerate("zero one two three four five six seven eight nine ten eleven twelve thirteen "
+                                       "fourteen fifteen sixteen seventeen eighteen nineteen".split())}
+_TENS_W = {w: 10 * i for i, w in enumerate("_ _ twenty thirty forty fifty sixty seventy eighty ninety".split()) if w != "_"}
+
+
+def spoken_int(s: str) -> int | None:
+    """'82', '1,000', 'eighty-two', 'a hundred', 'twenty one' -> int; anything else None."""
+    t = (s or "").lower().replace(",", "").strip()
+    if re.fullmatch(r"\d+", t):
+        return int(t)
+    words = [w for w in re.split(r"[\s-]+", t) if w and w != "and"]
+    if not words or words in (["a"], ["an"]):
+        return None
+    total, cur = 0, 0
+    for w in words:
+        if w in ("a", "an"):
+            cur = cur or 1
+        elif w in _UNITS_W:
+            cur += _UNITS_W[w]
+        elif w in _TENS_W:
+            cur += _TENS_W[w]
+        elif w == "hundred":
+            cur = (cur or 1) * 100
+        elif w == "thousand":
+            total, cur = total + (cur or 1) * 1000, 0
+        else:
+            return None
+    return total + cur
+
+
+def timing_errors(o: dict, facts: list[dict]) -> list[str]:
+    ftexts = [f"{f.get('claim', '')} {f.get('quote', '')}" for f in facts]
+    errs = []
+    spots = [("title", o.get("title", "")), ("hook_title", o.get("hook_title", ""))]
+    for i, b in enumerate(o.get("beats") or []):
+        spots += [(f"beat {i + 1}", b.get("say", ""))] + [(f"beat {i + 1}", t) for _, t in _visual_texts(b.get("visual"))]
+    for where, t in spots:
+        if not t:
+            continue
+        sw = set(FG.content(t))
+        for pat, need in TIMING:
+            m = pat.search(t)
+            if m and not any(need.search(ft) and set(FG.content(ft)) & sw for ft in ftexts):
+                errs.append(f"{where}: {m.group(0)!r} is a timing claim no checked fact states; say only what the facts "
+                            "say (remove it)")
+        for m in SPAN_CLAIM.finditer(t):
+            raw = m.group("a") or m.group("b")
+            n = None
+            for k in range(len(raw.split()), 0, -1):   # the number is the end of the phrase: 'later, eighty-two'
+                n = spoken_int(" ".join(raw.split()[-k:]))
+                if n is not None:
+                    break
+            if n is None:
+                continue
+            if not any(re.search(rf"(?<![\d,.]){n:,}(?![\d])\s*(-|\s)?years?|(?<![\d,.]){n}(?![\d])\s*(-|\s)?years?", ft)
+                       for ft in ftexts):
+                errs.append(f"{where}: {m.group(0)!r} works out a span the facts never state; drop it (say the two "
+                            "dates, or only what a fact says)")
+    return errs
+
+
 def visual_errors(key: str, o: dict, facts: list[dict]) -> list[str]:
     beats = o.get("beats") or []
     errs = EB.hold_errors(beats, [spoken_seconds(b.get("say", "")) for b in beats], margin=0.4) + map_errors(o, facts) + \
-        source_errors(o, facts)
+        source_errors(o, facts) + timing_errors(o, facts)
     icons = o.get("icons") or {}
     if key == "howitworksdrawn":
         diag = [n for n, s in icons.items() if EB.DIAGRAM.search(json.dumps(s, ensure_ascii=False) + " " + n)]
@@ -908,11 +1017,52 @@ def visual_errors(key: str, o: dict, facts: list[dict]) -> list[str]:
     return errs
 
 
+def _strict(key: str) -> bool:
+    try:
+        return bool(json.loads((HERE / "channels" / key / "channel.json").read_text()).get("strict_sources"))
+    except (OSError, ValueError):
+        return False
+
+
+def _cut(text: str, n: int) -> str:
+    """At most n characters, cut at a word boundary (never mid-word)."""
+    t = re.sub(r"\s+", " ", (text or "").strip())
+    if len(t) <= n:
+        return t
+    t = t[:n + 1].rsplit(" ", 1)[0]
+    return re.sub(r"[\s,;:.\-–—]+(of|the|and|a|an|in|to|for|with)?$", "", t).strip()
+
+
+def drop_non_quran_quotes(o: dict) -> None:
+    """Strict-source channels (islamheritage) show a quote card only for the fetched Quran verse. Any other quote beat
+    becomes plain narration in code (no second model call; hold batch 3 crashed in repair on exactly this): the words
+    are kept without quote marks and the beat shows the Short's own icon, or joins the beat before it."""
+    beats = o.get("beats") or []
+    icons = list((o.get("icons") or {}).keys())
+    hook_icon = next(((b.get("visual") or {}).get("icon") for b in beats if (b.get("visual") or {}).get("type") == "hook"),
+                     None) or (icons[0] if icons else None)
+    out = []
+    for b in beats:
+        v = b.get("visual") or {}
+        if v.get("type") == "quote" and not v.get("quran"):
+            say = re.sub(r"[\"“”‘’]|(?<![A-Za-z])'|'(?![A-Za-z])", "", b.get("say", "")).strip()
+            if hook_icon:
+                label = _cut(str(v.get("ref") or "") or re.sub(r"[\"“”]", "", str(v.get("text", ""))), 28)
+                out.append({**b, "say": say, "visual": {"type": "icon", "icon": hook_icon, "label": label}})
+            elif out:
+                out[-1] = {**out[-1], "say": (out[-1].get("say", "").rstrip() + " " + say).strip()}
+            continue
+        out.append(b)
+    o["beats"] = out
+
+
 def normalise_beats(o: dict, key: str, facts: list[dict], q: dict | None = None) -> dict:
     """Deterministic fixes before any rule is checked (zero-reject sprint), applied in the step's check AND on the
     object it returns (lab/kit/llm.py re-parses the reply, so fixes made inside a check alone are lost):
     beat 1 is the hook; the hook badge is a number from the facts; a compared figure gets its year from the fact;
     narration over 75 words is trimmed in code."""
+    if _strict(key):
+        drop_non_quran_quotes(o)
     beats = o.get("beats") or []
     if not beats:
         return o
@@ -1023,7 +1173,8 @@ BEAT_RULES = ("PRE-RENDER RULES (code checks these before anything is drawn; a d
               "numbers. The object the title asks about is drawn (an icon) or named on a compare/scale/map label. A map fills "
               "whole countries: only countries the facts name (or a continent they name), never for latitudes, "
               "hemispheres, polar regions or the equator. Name a source (aloud, on a quote card) only if a checked fact "
-              "comes from it; a quote card quotes a checked fact. Icons never contain letters, words or logos.")
+              "comes from it; a quote card quotes a checked fact. Icons never contain letters, words or logos. Never say "
+              "'first time', 'only in', 'not until', 'took N years' or 'N years later' unless a checked fact says exactly that.")
 DIAGRAM_RULE = {"howitworksdrawn": " This channel shows HOW things work: one of the 2 icons is a cutaway diagram of the "
                                    "mechanism (its 'what' starts with 'cutaway diagram of' and names its 3-5 working parts) "
                                    "and an icon beat shows it while the narration explains the mechanism."}
