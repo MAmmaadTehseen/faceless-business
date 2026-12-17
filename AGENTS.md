@@ -689,3 +689,23 @@ main checkout). All guards live in `pipeline/publish/meta.py`; every Instagram G
   numbers); Ten Tongues phrases must be "say <word>". Output: YouTube tags + description top line, Instagram caption opener
   (`content.qa_notes.lab.stretch.ig_line`, read by `captions.reels_caption`), Facebook question. Any failure = normal
   captions. Samples without posting: `gh workflow run trends.yml -f stretch_sample=5`.
+
+## Weekly strategist (2026-12-17, branch claude/strategist, off until enabled)
+- `scripts/lab_strategy.py` + `strategy.yml` (Mondays 01:00 UTC; dispatch with `channel`, `dry_run`): for all ten
+  Shorts channels, views per lab Short from the latest `metrics` snapshot grouped into topic families (regexes in
+  `FAMILIES`, one free LunaRoute call for leftovers, remembered in `strategy_<key>.post_families`); family median vs
+  channel median over 28 days (posts >= 2 days old) gives weight = 1 + (ratio-1)*n/(n+2) in 0.5..2 (winners n>=2,
+  ratio>=1.5; losers n>=3, ratio<=0.5); demand from `lab_trends.gather`/`gather_words`; competitors via YouTube
+  search.list + videos.list (101 units, max `strategy_search_calls_per_week` = 10 per run, quota ledger with 3,000
+  kept, never on dry runs); a season calendar (sky events, holidays, tabular Hijri dates). One free LunaRoute call
+  per channel (never Claude) proposes topics with the channel's rules (shorts-test beliefs.md, toon series tone).
+  Code drops rule breakers (Islam Heritage: rulings, sects, politics, end-times, "science in the Quran",
+  depictions), loser families, duplicates and topics without an existing Wikipedia page (Wiktionary for Ten Tongues).
+- Best `strategy_per_week` (5) go to `topic_suggestions_<key>` as platform "strategy" (extra keys family, score,
+  base). Open strategy items are re-scored weekly and kept at the end of the list, best last (engines offer the last
+  first); unused ones go after 21 days. Strategy/trend items of loser families and viewer ideas that break the rules
+  are set to status "dismissed". lab_trends.prune trims bot items (trends, strategy) before viewer ideas.
+- Writes `strategy_<key>` = {updated_at, winners, losers, family_stats, season, queued, dismissed, rejected, notes,
+  ...}, artifact `strategy-<run id>` (report.md + results.json) and one Jarvis report per week.
+- Gates: `lab_strategy_enabled` (default false), `lab_paused`. Dry run: reads only (no settings, quota, cost rows or Jarvis).
+  AI Shift and the cartoons do not read the suggestion box yet, so their queued ideas wait for the engines.

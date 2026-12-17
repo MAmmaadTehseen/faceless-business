@@ -1,0 +1,74 @@
+name: strategy
+# Weekly content strategist (scripts/lab_strategy.py): our views by topic family, search demand, similar channels'
+# top Shorts (at most strategy_search_calls_per_week YouTube search calls, quota-booked), a season calendar, then
+# ONE free LunaRoute call per channel (never the paid Claude API) proposes topics; code checks the channel rules and
+# that a Wikipedia/Wiktionary page exists, and the best go into topic_suggestions_<key> (platform "strategy").
+# Does nothing until setting lab_strategy_enabled is JSON true. dry_run reads only: no settings, no quota, no Jarvis;
+# the report is the artifact either way.
+on:
+  schedule:
+    - cron: "0 1 * * 1"
+  push:   # test runs from the dev branch only (dry run); never matches main
+    branches: [claude/strategist]
+    paths: [scripts/lab_strategy.py, .github/workflows/strategy.yml]
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: "One channel key (empty = all ten)"
+        required: false
+        default: ""
+      dry_run:
+        description: "Report only; write nothing"
+        type: boolean
+        required: false
+        default: true
+permissions:
+  contents: read
+concurrency:
+  group: strategy
+  cancel-in-progress: false
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+      LUNAROUTE_API_KEY: ${{ secrets.LUNAROUTE_API_KEY }}
+      LUNAROUTE_BASE_URL: ${{ vars.LUNAROUTE_BASE_URL || 'https://gw.lunaroute.com' }}
+      LLM_PROVIDER: lunaroute
+      JARVIS_WEBHOOK_URL: ${{ secrets.JARVIS_WEBHOOK_URL }}
+      JARVIS_WEBHOOK_SECRET: ${{ secrets.JARVIS_WEBHOOK_SECRET }}
+      YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+      YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+      YT_REFRESH_TOKEN_ESCAPEVELOCITY: ${{ secrets.YT_REFRESH_TOKEN_ESCAPEVELOCITY }}
+      YT_REFRESH_TOKEN_TENTONGUES: ${{ secrets.YT_REFRESH_TOKEN_TENTONGUES }}
+      YT_REFRESH_TOKEN_WORLDINNUMBERS: ${{ secrets.YT_REFRESH_TOKEN_WORLDINNUMBERS }}
+      YT_REFRESH_TOKEN_HOWITWORKSDRAWN: ${{ secrets.YT_REFRESH_TOKEN_HOWITWORKSDRAWN }}
+      YT_REFRESH_TOKEN_HIDDENPOWERS: ${{ secrets.YT_REFRESH_TOKEN_HIDDENPOWERS }}
+      YT_REFRESH_TOKEN_WHEREITALLBEGAN: ${{ secrets.YT_REFRESH_TOKEN_WHEREITALLBEGAN }}
+      YT_REFRESH_TOKEN_ISLAMHERITAGE: ${{ secrets.YT_REFRESH_TOKEN_ISLAMHERITAGE }}
+      YT_REFRESH_TOKEN_AISHIFT: ${{ secrets.YT_REFRESH_TOKEN_AISHIFT }}
+      YT_REFRESH_TOKEN_LEOMIA: ${{ secrets.YT_REFRESH_TOKEN_LEOMIA }}
+      YT_REFRESH_TOKEN_PETS: ${{ secrets.YT_REFRESH_TOKEN_PETS }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+      - name: Plan topics
+        env:
+          CHANNEL: ${{ inputs.channel }}
+          DRY_RUN: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+        run: |
+          args=(run --report out/strategy)
+          if [ -n "$CHANNEL" ]; then args+=(--channel "$CHANNEL"); fi
+          if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+          python scripts/lab_strategy.py "${args[@]}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: strategy-${{ github.run_id }}
+          path: out/strategy/
+          retention-days: 30
+          if-no-files-found: ignore
