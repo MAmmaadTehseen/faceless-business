@@ -608,4 +608,10 @@ finally:
     DY.fetch_text, DY.ground_facts = _ft, _gf
 assert [f["claim"] for f in got][:2] == [WINF[0]["quote"], WINF[1]["quote"]], got
 print("win dated sentences ok")
+sw = {"title": "How fast did the world hit 8 billion?", "beats": [
+    {"say": "From four billion in 1974 to eight billion in 2022, the fastest doubling yet.", "visual": {"type": "timeline"}},
+    {"say": "Mount Everest is the highest mountain.", "visual": {"type": "icon", "icon": "x", "label": "Highest peak"}}]}
+se = DY.superlative_errors(sw, [{"claim": "Mount Everest is Earth's highest mountain above sea level."}])
+assert se == ["beat 1: 'fastest' is a superlative no checked fact states; say only what the facts say"], se
+print("superlatives ok")
 print("zero-reject tests ok")

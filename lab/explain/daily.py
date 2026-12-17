@@ -1079,10 +1079,30 @@ def timing_errors(o: dict, facts: list[dict]) -> list[str]:
     return errs
 
 
+SUPERL = re.compile(r"\b(fastest|slowest|largest|biggest|smallest|tallest|shortest|longest|highest|lowest|oldest|youngest|"
+                    r"newest|earliest|deepest|hottest|coldest|heaviest|lightest|strongest|weakest|brightest|darkest|"
+                    r"loudest|richest|poorest|busiest|widest|farthest|furthest|greatest|best|worst|rarest|record)\b", re.I)
+
+
+def superlative_errors(o: dict, facts: list[dict]) -> list[str]:
+    """A superlative said or shown must be in a checked fact (c/win said 'the fastest doubling yet' for 4 to 8 billion in
+    48 years, while 2 to 4 billion took 47: judge 87, a wrong fact)."""
+    fx = " ".join(f["claim"] for f in facts).lower()
+    errs = []
+    texts = [("title", o.get("title", "")), ("hook_title", o.get("hook_title", ""))]
+    texts += [(f"beat {i + 1}", b.get("say", "") + " " + " ".join(t for _, t in _visual_texts(b.get("visual") or {})))
+              for i, b in enumerate(o.get("beats") or [])]
+    for where, t in texts:
+        for w in {m.group(1).lower() for m in SUPERL.finditer(t or "")}:
+            if not re.search(rf"\b{w}\b", fx):
+                errs.append(f"{where}: '{w}' is a superlative no checked fact states; say only what the facts say")
+    return errs
+
+
 def visual_errors(key: str, o: dict, facts: list[dict]) -> list[str]:
     beats = o.get("beats") or []
     errs = EB.hold_errors(beats, [spoken_seconds(b.get("say", "")) for b in beats], margin=0.4) + map_errors(o, facts) + \
-        source_errors(o, facts) + timing_errors(o, facts)
+        source_errors(o, facts) + timing_errors(o, facts) + superlative_errors(o, facts)
     icons = o.get("icons") or {}
     if key == "howitworksdrawn":
         diag = [n for n, s in icons.items() if EB.DIAGRAM.search(json.dumps(s, ensure_ascii=False) + " " + n)]
@@ -1278,7 +1298,7 @@ BEAT_RULES = ("PRE-RENDER RULES (code checks these before anything is drawn; a d
               "beat is spoken, so its 'say' is at most 8 spoken words (a number counts as the words said aloud: 1,250 = "
               "'one thousand two hundred fifty' = 5 words); put longer explanations on MOVING visuals: compare, scale, map, "
               "timeline, people. Never two text-only cards (bignum, quote, verdict) in a row. The last beat (takeaway) says "
-              "at most 14 words. A number on a picture (hook badge, icon label) must be a fact ABOUT that pictured thing "
+              "at most 14 words. No superlative (fastest, largest, oldest, best, record...) unless a checked fact says it. A number on a picture (hook badge, icon label) must be a fact ABOUT that pictured thing "
               "(a fact about egg white never sits on a whole egg; a sprinter's speed never sits on a fish). compare/scale: "
               "each bar is an object whose number a checked fact gives, both bars use the same unit, 'display' is exactly "
               "that number (never '<1 s', '>5' or 'up to'), and the bigger is at most 40 times the smaller (else say "
