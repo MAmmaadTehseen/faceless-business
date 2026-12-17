@@ -2,7 +2,8 @@
 // needs no filesystem access at runtime. Keep in sync when a channel.json changes.
 
 export type ChannelKey = "futurework" | "tradewinds" | "escapevelocity" | "tentongues" | "filmreview"
-  | "worldinnumbers" | "howitworksdrawn" | "hiddenpowers" | "whereitallbegan" | "islamheritage";
+  | "worldinnumbers" | "howitworksdrawn" | "hiddenpowers" | "whereitallbegan" | "islamheritage"
+  | "aishift" | "leomia" | "pets";
 export type ChannelFilter = "all" | ChannelKey;
 
 export type ChannelMeta = {
@@ -60,6 +61,18 @@ export const CHANNELS: ChannelMeta[] = [
   {
     key: "islamheritage", name: "Islam Heritage Daily", short: "Islam Heritage", handle: "islamheritagedaily",
     accent: [45, 212, 191], brand: { bg: "#081a1c", fg: "#2dd4bf" }, schedule: "Daily Short (review period)", lab: true,
+  },
+  {
+    key: "aishift", name: "AI Shift Today", short: "AI Shift", handle: "aishifttoday",
+    accent: [190, 242, 100], brand: { bg: "#0b0d10", fg: "#bef264" }, schedule: "Daily Short", lab: true,
+  },
+  {
+    key: "leomia", name: "The Leo & Mia Show", short: "Leo & Mia", handle: "theleoandmiashow",
+    accent: [255, 201, 60], brand: { bg: "#2ec4b6", fg: "#ffc93c" }, schedule: "Daily cartoon Short", lab: true,
+  },
+  {
+    key: "pets", name: "Biscuit & Pepper", short: "Biscuit & Pepper", handle: "biscuitandpeppertoons",
+    accent: [255, 201, 60], brand: { bg: "#9b5de5", fg: "#ffc93c" }, schedule: "Daily cartoon Short", lab: true,
   },
 ];
 
