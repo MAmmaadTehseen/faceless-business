@@ -58,6 +58,7 @@ POSTED_DAYS = 30
 DEFAULT_PER_DAY = 3
 LLM_CANDIDATES = 40
 PLATFORM = "trends"
+MACHINE = ("trends", "strategy")   # bot-written ideas (this script, scripts/lab_strategy.py): trimmed before viewers'
 
 TOPIC_CHANNELS = ["tentongues", "escapevelocity", "worldinnumbers", "howitworksdrawn", "hiddenpowers",
                   "whereitallbegan", "islamheritage", "aishift"]
@@ -506,12 +507,13 @@ def today_count(items: list[dict], day: str) -> int:
 
 
 def prune(items: list[dict], now: datetime) -> list[dict]:
-    """Drop stale unused trend items, then trim to SUGGESTION_CAP taking old trend items before viewer ones."""
+    """Drop stale unused trend items, then trim to SUGGESTION_CAP taking old bot items (trends, strategy) before
+    viewer ones."""
     cutoff = (now - timedelta(days=TREND_TTL_DAYS)).isoformat()
     items = [i for i in items if not (i.get("platform") == PLATFORM and i.get("status") == "new"
                                       and str(i.get("at", "")) < cutoff)]
     while len(items) > SUGGESTION_CAP:
-        idx = next((n for n, i in enumerate(items) if i.get("platform") == PLATFORM), 0)
+        idx = next((n for n, i in enumerate(items) if i.get("platform") in MACHINE), 0)
         items.pop(idx)
     return items
 
