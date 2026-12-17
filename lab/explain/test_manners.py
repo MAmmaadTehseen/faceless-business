@@ -137,4 +137,5 @@ for e in M.topics():
                "sources": [{"name": r["reference"], "url": r["url"], "publisher": r["reference"]}]})
     le = EB.layout_errors(dd)
     assert le == [], (e["key"], le)
+assert MS.excerpt_in('said, "Your mother."', 'He said, "Your mother." Then') == 'said, "Your mother."'
 print("manners offline tests passed")

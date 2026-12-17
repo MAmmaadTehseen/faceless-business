@@ -10,6 +10,7 @@ import { clamp01, easeInOutCubic, rgba } from "../kit/core";
 type P = [number, number];
 const A_COL = "#F5F7FA";
 const B_COL = "#FFD9A0";
+const OUTDOOR = ["road", "animal", "parent", "greet"];
 const sg = (o: P, a: number, l: number, dir: number): P => [o[0] + Math.sin(a) * l * dir, o[1] + Math.cos(a) * l];
 const pl = (pts: P[]) => pts.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
 const seg01 = (u: number, a: number, b: number) => clamp01((u - a) / Math.max(1e-6, b - a));
@@ -161,6 +162,25 @@ export const Manners: React.FC<MannersProps> = (pr) => {
   const actName = actorIsA ? nA : nB, othName = actorIsA ? nB : nA;
   const floor = <line key="floor" x1={xl - 0.45 * h} y1={ground + 0.03 * h} x2={xr + 0.45 * h} y2={ground + 0.03 * h} stroke={rgba(A_COL, 0.18)} strokeWidth={4} strokeLinecap="round" />;
   out.push(floor);
+  // the set behind the actors: soft hills outdoors, a window and a wall band indoors (frame 0 is a picture, not lines)
+  if (!pr.small) {
+    const cx = (xl + xr) / 2, x0 = xl - 0.45 * h, x1 = xr + 0.45 * h, fillA = rgba(accent, 0.17), lineA = rgba(accent, 0.4);
+    if (OUTDOOR.includes(kind)) {
+      const g0 = ground + 0.02 * h;
+      out.push(<path key="hills" d={`M ${x0} ${g0} Q ${x0 + 0.18 * (x1 - x0)} ${ground - 0.46 * h} ${x0 + 0.42 * (x1 - x0)} ${ground - 0.2 * h}`
+        + ` Q ${x0 + 0.62 * (x1 - x0)} ${ground - 0.05 * h} ${x0 + 0.8 * (x1 - x0)} ${ground - 0.34 * h} Q ${x0 + 0.92 * (x1 - x0)} ${ground - 0.44 * h} ${x1} ${ground - 0.24 * h} L ${x1} ${g0} Z`}
+        fill={fillA} stroke={lineA} strokeWidth={4} />);
+      out.push(<circle key="sun" cx={cx} cy={ground - 1.32 * h} r={0.13 * h} fill={rgba(accent, 0.22)} stroke={lineA} strokeWidth={4} />);
+    } else {
+      const ww = 0.42 * h, wh = 0.34 * h, wy = ground - 1.4 * h;
+      out.push(<rect key="wall" x={x0} y={ground - 0.3 * h} width={x1 - x0} height={0.33 * h} fill={rgba(accent, 0.14)} />);
+      out.push(<g key="win">
+        <rect x={cx - ww / 2} y={wy} width={ww} height={wh} rx={10} fill={fillA} stroke={lineA} strokeWidth={6} />
+        <line x1={cx} y1={wy} x2={cx} y2={wy + wh} stroke={lineA} strokeWidth={5} />
+        <line x1={cx - ww / 2} y1={wy + wh / 2} x2={cx + ww / 2} y2={wy + wh / 2} stroke={lineA} strokeWidth={5} />
+      </g>);
+    }
+  }
 
   // ---------------------------------------------------------------- shared phases
   if (phase === "teach" || phase === "end") {

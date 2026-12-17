@@ -101,6 +101,11 @@ def excerpt_in(excerpt: str, full: str) -> str | None:
     if k < 0:
         return None
     a, b = idx[k], idx[k + len(ne) - 1] + 1
+    # take the closing (or opening) quote mark of a speech the excerpt ends (or starts) inside, so the card is balanced
+    if full[a:b].count('"') % 2 and b < len(full) and full[b] == '"':
+        b += 1
+    elif full[a:b].count('"') % 2 and a > 0 and full[a - 1] == '"':
+        a -= 1
     return re.sub(r"\s+", " ", full[a:b]).strip()
 
 
