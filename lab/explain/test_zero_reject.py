@@ -205,6 +205,14 @@ print("name cards ok")
 # 2b. Istanbul sits in Natural Earth's Bosphorus gap: inside Turkey with the coastal tolerance; Athens is not
 assert not EB.in_country(28.96, 41.01, "Turkey") and EB.place_in_country(28.96, 41.01, "Turkey")
 assert not EB.place_in_country(23.73, 37.98, "Turkey")
+# a city in a big country: the map frames the city's region, not the whole country (New York, judge 58)
+_box = {"x": 50, "y": 300, "w": 900, "h": 600}
+g_ny = EB.map_geometry(["United States"], _box, {"name": "New York City", "lat": 40.71, "lon": -74.01, "country": "United States"})
+g_us = EB.map_geometry(["United States"], _box)
+assert abs(g_ny["anchors"][0][0] - 500) < 5 and abs(g_ny["anchors"][0][1] - 600) < 5, g_ny["anchors"]
+assert len(g_ny["high"][0]["d"]) != len(g_us["high"][0]["d"])
+g_pr = EB.map_geometry(["Czechia"], _box, {"name": "Prague", "lat": 50.08, "lon": 14.44, "country": "Czechia"})
+assert 50 < g_pr["anchors"][0][0] < 950
 print("coastal places ok")
 
 # 2c. normalisation: hook first, badge, compare.year from the fact, narration trimmed into range

@@ -344,8 +344,15 @@ def map_geometry(names: list[str], box: dict, place: dict | None = None) -> dict
     if place:   # frame on the island/region that holds the place (Hawaii, not the mainland US)
         pf = country(place["country"])
         pring = next((r for r in _rings(pf) if _in_ring(float(place["lon"]), float(place["lat"]), r)), None) if pf else None
+    zoom = False
     if pring is not None and len(feats) == 1:
         pts = list(pring)
+        kk = math.cos(math.radians(max(-60, min(60, float(place["lat"])))))
+        if (max(p[0] for p in pts) - min(p[0] for p in pts)) * kk > 30 or max(p[1] for p in pts) - min(p[1] for p in pts) > 20:
+            # a city in a big country (New York in the US, judge 58: 'map highlights the entire USA for a New York
+            # event'): frame the place's own region, the country's fill runs off the edges of the view
+            plon, plat = float(place["lon"]), float(place["lat"])
+            pts, zoom = [(plon - 11 / kk, plat - 7), (plon + 11 / kk, plat + 7)], True
     for f in (feats if not pts else []):
         rings = sorted(_rings(f), key=len, reverse=True)
         main = rings[0]
@@ -359,8 +366,8 @@ def map_geometry(names: list[str], box: dict, place: dict | None = None) -> dict
     k = math.cos(math.radians(max(-60, min(60, (lat0 + lat1) / 2))))
     cx, cy = (lon0 + lon1) / 2, (lat0 + lat1) / 2
     island = pring is not None and len(feats) == 1
-    span_x = max((lon1 - lon0) * k, 7 if island else 24) * 1.35   # an island frame zooms in close enough to see it
-    span_y = max(lat1 - lat0, 4 if island else 14) * 1.35
+    span_x = max((lon1 - lon0) * k, 7 if island else 24) * (1.0 if zoom else 1.35)   # an island frame zooms in close
+    span_y = max(lat1 - lat0, 4 if island else 14) * (1.0 if zoom else 1.35)        # enough to see it
     scale = min(box["w"] / span_x, box["h"] / span_y)
 
     def P(lon, lat):
