@@ -234,6 +234,20 @@ assert DY.visual_errors("howitworksdrawn", o, []) == [], DY.visual_errors("howit
 o2 = {"title": "How many Earths fit inside Jupiter? 🪐 #worldfacts", "icons": {"saturn": {"what": "Saturn"}},
       "beats": [{"say": "How many?", "visual": {"type": "hook", "icon": "saturn"}}]}
 assert any("title promises" in e for e in DY.visual_errors("worldinnumbers", o2, []))
+# maps: only countries the facts name, never a latitude idea (escapevelocity solstice: Canada for 'northern half')
+SOL = [{"claim": "True polar night is limited to latitudes above roughly 84° 34' North or South.", "quote": ""},
+       {"claim": "In 1087, part of the relics were moved to Bari, in Apulia, Italy.", "quote": ""}]
+mb = lambda c, label, say="x", place=None: {"beats": [{"say": say, "visual": {"type": "map", "countries": c, "label": label,  # noqa: E731
+                                                                              "place": place}}]}
+assert DY.map_errors(mb(["Canada", "Russia"], "The northern half leans away from the Sun"), SOL)
+assert DY.map_errors(mb(["Greenland", "Russia"], "True polar night: above 84° 34' N"), SOL)
+assert DY.map_errors(mb(["Canada"], "Where it is dark"), SOL)                       # Canada is in no fact
+assert not DY.map_errors(mb(["Italy"], "Bari, Italy"), SOL)
+assert not DY.map_errors(mb(["Turkey", "Italy"], "From Myra to Bari", place="Myra"), SOL)
+assert not DY.map_errors(mb(["United States", "Canada", "Mexico"], "120 V mains region"),
+                         [{"claim": "In North America, the most common combination is 120 V.", "quote": ""}])
+assert not DY.map_errors(mb(["United Kingdom"], "Where it began"), [{"claim": "The British Army adopted it in 1902.", "quote": ""}])
+assert DY.map_errors(mb(["Ukraine"], "Where it began"), [{"claim": "The UK adopted it in 1902.", "quote": ""}])
 print("visual rules ok")
 
 

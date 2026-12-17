@@ -759,9 +759,52 @@ TITLE_GENERIC = {"how", "why", "what", "many", "much", "fit", "inside", "far", "
                  "first", "ever", "world", "earth", "thing", "things", "time", "times", "years", "year"}
 
 
+# a map fills whole countries: it cannot draw a latitude band, a hemisphere or a polar region (escapevelocity 12-17:
+# 'northern half' and 'above 84 N' shown as Canada/Russia fills, judge 38 then 48)
+LATITUDE = re.compile(r"\b(latitudes?|hemispheres?|(northern|southern) half|(ant)?arctic circle|polar (circle|night|day|"
+                      r"region|cap)s?|equator|tropics? of|degrees? (north|south))\b|\d\s*°", re.I)
+REGIONS = ("north america", "south america", "latin america", "central america", "the americas", "europe", "africa", "asia",
+           "oceania", "middle east", "scandinavia", "caribbean", "balkans", "arabia", "mediterranean", "arctic", "antarctica")
+DEMONYMS = {"france": ("french",), "netherlands": ("dutch", "holland"), "united kingdom": ("british", "britain", "english",
+            "england", "scottish", "scotland", "welsh", "wales", "uk"), "spain": ("spanish",), "turkey": ("turkish", "ottoman",
+            "anatolia", "türkiye"), "switzerland": ("swiss",), "greece": ("greek",), "iran": ("persian", "persia"),
+            "united states of america": ("american", "united states", "usa", "u.s."), "china": ("chinese",),
+            "germany": ("german",), "japan": ("japanese",), "ireland": ("irish",), "denmark": ("danish",),
+            "sweden": ("swedish",), "norway": ("norwegian",), "finland": ("finnish",), "poland": ("polish",),
+            "portugal": ("portuguese",), "thailand": ("thai",), "philippines": ("filipino",), "iraq": ("mesopotamia",
+            "baghdad"), "saudi arabia": ("mecca", "makkah", "medina", "madinah", "hejaz"), "egypt": ("egyptian", "cairo")}
+
+
+def map_errors(o: dict, facts: list[dict]) -> list[str]:
+    """A map beat shows only countries the facts (or the beat itself) name, and never a latitude idea."""
+    ftxt = " ".join(f"{f.get('claim', '')} {f.get('quote', '')}" for f in facts).lower()
+    errs = []
+    for i, b in enumerate(o.get("beats") or []):
+        v = b.get("visual") or {}
+        if v.get("type") != "map":
+            continue
+        own = f"{b.get('say', '')} {v.get('label', '')}".lower()
+        m = LATITUDE.search(v.get("label") or "")   # the label is what the map claims to show
+        if m:
+            errs.append(f"beat {i + 1}: a map can only fill whole countries, it cannot show {m.group(0)!r}; use an icon, "
+                        "scale or bignum for latitudes, hemispheres and polar regions")
+            continue
+        if v.get("place") or any(r in own or r in ftxt for r in REGIONS):
+            continue   # a named place is checked against its country by the build; a region names many countries
+        for c in v.get("countries") or []:
+            f = EB.country(c)
+            names = {c.lower()} | ({f["properties"].get(k, "").lower() for k in ("NAME", "NAME_LONG", "ADMIN")} if f else set())
+            names |= {x for n in list(names) for x in DEMONYMS.get(n, ())}
+            if not any(re.search(rf"(?<![a-z]){re.escape(n)}(?:e?s)?(?![a-z])", own + " " + ftxt) for n in names if n):
+                errs.append(f"beat {i + 1}: the map fills {c}, but no fact and not this beat names it; show only the "
+                            "countries the facts are about")
+                break
+    return errs
+
+
 def visual_errors(key: str, o: dict, facts: list[dict]) -> list[str]:
     beats = o.get("beats") or []
-    errs = EB.hold_errors(beats, [spoken_seconds(b.get("say", "")) for b in beats])
+    errs = EB.hold_errors(beats, [spoken_seconds(b.get("say", "")) for b in beats]) + map_errors(o, facts)
     icons = o.get("icons") or {}
     if key == "howitworksdrawn":
         diag = [n for n, s in icons.items() if EB.DIAGRAM.search(json.dumps(s, ensure_ascii=False) + " " + n)]
@@ -899,7 +942,9 @@ BEAT_RULES = ("PRE-RENDER RULES (code checks these before anything is drawn; a d
               "each bar is an object whose number a checked fact gives, both bars use the same unit, 'display' is exactly "
               "that number (never '<1 s', '>5' or 'up to'), and the bigger is at most 40 times the smaller (else say "
               "'N times' in a bignum). Multipliers ('doubled', 'tripled', '3 times') must be the real ratio of two fact "
-              "numbers. The object the title asks about is drawn (an icon) or named on a compare/scale/map label.")
+              "numbers. The object the title asks about is drawn (an icon) or named on a compare/scale/map label. A map fills "
+              "whole countries: only countries the facts name (or a continent they name), never for latitudes, "
+              "hemispheres, polar regions or the equator.")
 DIAGRAM_RULE = {"howitworksdrawn": " This channel shows HOW things work: one of the 2 icons is a cutaway diagram of the "
                                    "mechanism (its 'what' starts with 'cutaway diagram of' and names its 3-5 working parts) "
                                    "and an icon beat shows it while the narration explains the mechanism."}
