@@ -20,6 +20,7 @@ from collections import Counter
 
 FPS = 30
 HEAD_R = {"kid": 0.19, "adult": 0.128, "dog": 0.2, "cat": 0.19}
+DOG_FACE, DOG_FWD = 1.45, 0.3   # director.face
 GAG_VERBS = {"jump", "slip", "grab", "throw", "place", "eat", "wear", "chase", "hide", "prop_break", "toggle"}
 WINDOW = (-4, 12)        # frames around the event moment that must show everything it needs (about half a second)
 MIN_SEEN = 0.7           # share of the window in which each needed character / prop is in the picture
@@ -55,8 +56,11 @@ def head(pr: dict, i: str, f: int) -> tuple[float, float, float]:
         y += {"adult": 0.4, "kid": 0.25}.get(c["rig"], 0) * c["h"]
     r = math.radians(t["r"][f])
     drop = abs(math.sin(r)) * c["h"] * 0.3
-    return (t["x"][f] + x * math.cos(r) - y * math.sin(r), t["y"][f] - c["h"] / 2 + drop + x * math.sin(r) + y * math.cos(r),
-            c["h"] * HEAD_R.get(c["rig"], 0.18))
+    R = c["h"] * HEAD_R.get(c["rig"], 0.18)
+    hx, hy = t["x"][f] + x * math.cos(r) - y * math.sin(r), t["y"][f] - c["h"] / 2 + drop + x * math.sin(r) + y * math.cos(r)
+    if c["rig"] == "dog":   # the drawn dog face (snout, ears) is ~1.45x HEAD_R and sits forward (measured on the 12-17 renders)
+        return hx + fc * DOG_FWD * R, hy, R * DOG_FACE
+    return hx, hy, R
 
 
 def covered(pr: dict, i: str, f: int) -> str | None:
@@ -220,8 +224,12 @@ def first_second_errors(pr: dict, cam: dict, timeline: list[dict], ep: dict) -> 
             break
     p = main_prop(ep)
     if p and p in pr["P"]:
+        # two objects in a swap story (ball and sausage): opening on either one is opening on the conflict
+        c = Counter(a.get("prop") or a.get("behind") for b in ep.get("beats", []) for a in b.get("actions", [])
+                    if isinstance(a, dict) and a.get("verb") in GAG_VERBS and (a.get("prop") or a.get("behind")))
+        alts = [q for q, n in c.items() if q != p and q in pr["P"] and n >= c[p] - 1]
         s, why = share(pr, cam, p, 0, N)
-        if s < 0.8:
+        if s < 0.8 and not any(share(pr, cam, q, 0, N)[0] >= 0.8 for q in alts):
             out.append(f"the {p} (what the episode is about) is in the picture for only {int(s * 100)}% of the first 1.5 s ({why}); open on it")
     acts = [t for t in timeline if t["f0"] < N and t.get("verb") in GAG_VERBS | {"walk_to"} and t.get("actor") in pr["A"]]
     if not any(share(pr, cam, t["actor"], t["f0"], min(N, t["f1"]))[0] >= 0.7 for t in acts):
@@ -248,13 +256,76 @@ def line_prop_errors(pr: dict, cam: dict, ep: dict, prop_words: dict) -> list[st
     return out
 
 
+def _inside(sx: float, sy: float, r: float, VW: int, VH: int) -> float:
+    fx = max(0.0, min(sx + r, VW) - max(sx - r, 0)) / (2 * r)
+    fy = max(0.0, min(sy + r, VH) - max(sy - r, 0)) / (2 * r)
+    return fx * fy
+
+
+EDGE_RUN, OVER_RUN = 12, 18    # frames: a face half out of the picture for 0.4 s, two faces on top of each other for 0.6 s
+MOVING_PX = 5                 # screen px per frame: a face moving this fast is passing through, not parked
+
+
+def face_errors(pr: dict, cam: dict, VW: int = 1080, VH: int = 1920) -> list[str]:
+    """broken pictures a viewer notices (sprint 2026-12-17, splashback/fetchtrick: the dog's head hidden behind the cat
+    for four lines, a face half out of the frame): a big face 15-85% inside the picture, or one face on top of another"""
+    N, ids = pr["frames"], list(pr["A"])
+    stop = [False] * N
+    for o in pr.get("ov") or []:
+        if o["k"] in ("cut", "card", "name"):
+            for f in range(max(0, o["f0"]), min(N, o["f1"])):
+                stop[f] = True
+    for b in pr.get("bgs") or []:
+        for f in range(max(0, b["f0"]), min(N, b["f1"])):
+            stop[f] = True
+    out, run, last = [], {}, {}
+    for f in range(N):
+        if stop[f]:
+            run.clear()
+            last = {}
+            continue
+        z = cam["z"][f]
+        scr = {}
+        for i in ids:
+            if pr["A"][i]["z"][f] < 0:   # hiding behind a prop: the prop covers that face on purpose
+                continue
+            x, y, R = head(pr, i, f)
+            scr[i] = (x, y, R, VW / 2 + (x - cam["x"][f]) * z, VH / 2 + (y - cam["y"][f]) * z, R * z)
+        now = set()
+        for i, (x, y, R, sx, sy, r) in scr.items():
+            q = _inside(sx, sy, r, VW, VH)
+            # a face sliding through the edge in a pan or a walk-in reads as motion; a face parked half out does not
+            moving = i in last and abs(sx - last[i][0]) + abs(sy - last[i][1]) > MOVING_PX
+            if r > VW * 0.05 and 0.15 < q < 0.85 and not moving:
+                now.add(("edge", i))
+        last = {i: (v[3], v[4]) for i, v in scr.items()}
+        for a in scr:
+            for b in scr:
+                if a < b:
+                    xa, ya, Ra, sxa, sya, ra = scr[a]
+                    xb, yb, Rb, sxb, syb, rb = scr[b]
+                    if (_inside(sxa, sya, ra, VW, VH) > 0.5 and _inside(sxb, syb, rb, VW, VH) > 0.5 and max(ra, rb) > VW * 0.05
+                            and ((xa - xb) ** 2 + (ya - yb) ** 2) ** 0.5 < 0.6 * (Ra + Rb)):
+                        now.add(("over", a, b))
+        for k in list(run):
+            if k not in now:
+                run.pop(k)
+        for k in now:
+            run[k] = run.get(k, 0) + 1
+            if run[k] == (EDGE_RUN if k[0] == "edge" else OVER_RUN):
+                t = (f - run[k] + 1) / FPS
+                out.append(f"{t:.1f}s: {k[1]}'s face is cut by the frame edge" if k[0] == "edge" else
+                           f"{t:.1f}s: {k[1]}'s and {k[2]}'s faces overlap (one hides the other); stand them further apart")
+    return out
+
+
 def frame_errors(res: dict, ep: dict, prop_words: dict | None = None) -> list[str]:
     """everything above on a directed, compiled episode (engine.compile_episode); [] when it reads"""
     pr = res["props"]
     cam = pr.get("cam_v") or pr["cam"]
     tl = res.get("timeline") or []
     return (first_second_errors(pr, cam, tl, ep) + event_errors(pr, cam, tl, ep)
-            + (line_prop_errors(pr, cam, ep, prop_words) if prop_words else []))
+            + (line_prop_errors(pr, cam, ep, prop_words) if prop_words else []) + face_errors(pr, cam))
 
 
 # ------------------------------------------------------------------------------------------------ the script itself

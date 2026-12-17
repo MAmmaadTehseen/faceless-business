@@ -23,6 +23,12 @@ def compiled(series, ep):
     return ep, S, engine.compile_episode(ep, S)
 
 
+def scripted(series, ep):
+    """script rules only: a rejected episode need not stage any more (the engine got stricter about reach)"""
+    S = engine.load_series(series)
+    return writer.tidy(ep, S), S
+
+
 def test_new_episodes_read_clearly():
     for s, names in writer.APPROVED.items():
         for n in names:
@@ -38,11 +44,11 @@ def test_rejected_scripts_are_caught():
     assert any("first 1.5 s" in x for x in e), e
     assert any("SPLAT" in x and "nothing makes the fall" in x for x in e), e
     # distract: a sleep/dream line the picture cannot show; sausage: three props, no single gag chain
-    assert any("sleep or dreams" in x for x in clarity.script_errors(*compiled("pets", fixture("pets_distract"))[:2]))
-    assert any("different props" in x for x in clarity.script_errors(*compiled("pets", fixture("pets_sausage"))[:2]))
+    assert any("sleep or dreams" in x for x in clarity.script_errors(*scripted("pets", fixture("pets_distract"))))
+    assert any("different props" in x for x in clarity.script_errors(*scripted("pets", fixture("pets_sausage"))))
     # goodhuman, onlylicked: the ending is only talk
     for s, n in (("pets", "pets_goodhuman"), ("leomia", "leomia_onlylicked")):
-        assert any("ending is only talk" in x for x in clarity.script_errors(*compiled(s, fixture(n))[:2])), n
+        assert any("ending is only talk" in x for x in clarity.script_errors(*scripted(s, fixture(n)))), n
 
 
 def test_key_events_need_doer_prop_and_target():

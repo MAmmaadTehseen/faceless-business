@@ -173,15 +173,29 @@
    ]
   },
   {
-   "what": "Hat tax",
+   "what": "Hat tax, then bite tax",
    "actions": [
     {
      "verb": "react",
      "actor": "mia",
      "expr": "happy",
-     "pose": "celebrate",
+     "pose": "point",
      "line": "And that is hat tax.",
      "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "sad",
+     "line": "Can I at least have a bite?",
+     "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "mia",
+     "expr": "smug",
+     "line": "Bite tax.",
+     "dir": "close"
     },
     {
      "verb": "eat",
@@ -189,21 +203,7 @@
      "prop": "cupcake",
      "expr": "happy",
      "word": "CHOMP!",
-     "dir": "medium"
-    },
-    {
-     "verb": "react",
-     "actor": "rex",
-     "expr": "sad",
-     "line": "Can I at least have a bite?",
-     "dir": "close"
-    },
-    {
-     "verb": "react",
-     "actor": "mia",
-     "expr": "smug",
-     "line": "Bite tax.",
-     "dir": "close push"
+     "dir": "two"
     }
    ]
   }

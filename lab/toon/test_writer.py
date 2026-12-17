@@ -54,7 +54,7 @@ def test_banned_words_and_repeats():
     def line(text):
         return lambda ep: writer.actions(ep)[0].update(line=text)
     assert any("never use" in e for e in change(V, line("You look sick.")))
-    assert any("spoken twice" in e for e in change(V, line("BALL!")))
+    assert any("spoken twice" in e for e in change(V, line("Every. Time.")))
 
 
 def test_slow_stretch_is_found():

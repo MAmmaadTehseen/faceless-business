@@ -161,7 +161,8 @@ jobs:
           - { series: leomia, episode: birthdaytax, fixture: leomia_birthdaytax }
           - { series: leomia, episode: prohands, fixture: leomia_prohands }
           - { series: pets, episode: fetchtrick, fixture: pets_fetchtrick }
-          - { series: pets, episode: splashback, fixture: pets_splashback }
+          - { series: leomia, episode: ballhog, fixture: leomia_ballhog }
+          - { series: pets, episode: hideseek, fixture: pets_hideseek }
           - { series: leomia, episode: auto4 }
           - { series: pets, episode: auto4 }
     env:

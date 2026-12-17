@@ -3,8 +3,8 @@
  "set": "yard",
  "weather": "sun",
  "start": {
-  "biscuit": "left",
-  "sausage": "left",
+  "biscuit": "tree",
+  "sausage": "tree",
   "pepper": "porch",
   "ball": "porch"
  },
@@ -25,7 +25,7 @@
  ],
  "beats": [
   {
-   "what": "Biscuit gets the sausage; Pepper wants it",
+   "what": "Biscuit has a sausage; Pepper has his ball",
    "actions": [
     {
      "verb": "grab",
@@ -65,27 +65,27 @@
      "verb": "throw",
      "actor": "pepper",
      "prop": "ball",
-     "at": "tree",
+     "at": "gate",
      "dir": "follow"
     },
     {
      "verb": "react",
      "actor": "biscuit",
      "expr": "shocked",
-     "line": "BALL!",
+     "line": "Must. Fetch.",
      "dir": "close crash"
     },
     {
      "verb": "place",
      "actor": "biscuit",
      "prop": "sausage",
-     "to": "left",
+     "to": "tree",
      "dir": "medium"
     },
     {
      "verb": "walk_to",
      "actor": "biscuit",
-     "to": "tree",
+     "to": "gate",
      "gait": "run",
      "expr": "happy",
      "dir": "follow speed"
@@ -105,7 +105,7 @@
     {
      "verb": "walk_to",
      "actor": "pepper",
-     "to": "left",
+     "to": "tree",
      "gait": "sneak",
      "expr": "smug",
      "dir": "follow"
@@ -129,8 +129,16 @@
    ]
   },
   {
-   "what": "Biscuit sees the sausage is gone",
+   "what": "Biscuit comes back and sees",
    "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "biscuit",
+     "to": "right",
+     "gait": "run",
+     "expr": "happy",
+     "dir": "follow"
+    },
     {
      "verb": "react",
      "actor": "biscuit",
@@ -161,7 +169,7 @@
      "verb": "throw",
      "actor": "biscuit",
      "prop": "ball",
-     "at": "right",
+     "at": "door",
      "dir": "follow"
     },
     {
@@ -180,13 +188,13 @@
      "verb": "react",
      "actor": "biscuit",
      "expr": "shocked",
-     "line": "MY BALL!",
+     "line": "Must. FETCH!",
      "dir": "close crash"
     },
     {
      "verb": "walk_to",
      "actor": "biscuit",
-     "to": "right",
+     "to": "door",
      "gait": "run",
      "expr": "happy",
      "dir": "follow speed"
@@ -213,7 +221,7 @@
      "expr": "happy",
      "pose": "celebrate",
      "line": "Works every time!",
-     "dir": "two"
+     "dir": "close"
     },
     {
      "verb": "react",

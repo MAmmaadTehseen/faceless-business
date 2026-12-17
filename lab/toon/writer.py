@@ -22,14 +22,14 @@ import engine
 
 HERE = Path(__file__).resolve().parent
 # hand-made 2026-12-17 to the clarity rules (clarity.py): one object, every take and hit in one frame, the ending acted
-APPROVED = {"leomia": ["leomia_birthdaytax", "leomia_prohands"], "pets": ["pets_fetchtrick", "pets_splashback"]}
+APPROVED = {"leomia": ["leomia_birthdaytax", "leomia_prohands", "leomia_ballhog"], "pets": ["pets_fetchtrick", "pets_splashback", "pets_hideseek"]}
 EXAMPLE = {"leomia": "pets_fetchtrick", "pets": "leomia_birthdaytax"}   # always from the other series: format and craft, not jokes
 GAG_VERBS = {"jump", "slip", "grab", "throw", "place", "eat", "wear", "chase", "hide", "prop_break", "toggle"}   # what a viewer can SEE happen
 MIN_GAGS = 4             # approved episodes: 4-8
 MAX_GAP = 3.4            # longest stretch (s) in which nothing new happens; approved episodes: 2.9 at most
 SLACK = 0.4              # quicken() works from MAX_GAP on; only a gap beyond this too sends the sheet back to the writer
 MIN_RATE = 8.0           # new things (cut, line, card, effect) per 10 s; approved: 10-12
-LENGTH = (30.0, 57.0)    # s of the finished Short
+LENGTH = (25.0, 57.0)    # s of the finished Short (12-17: Kokoro speaks ~10% faster than the estimate; 28 s films failed at 30)
 LINES = (6, 12)         # Claude 2026-12-14..17: talky episodes scored 40-60; fewer lines, more acted
 BANNED = re.compile(r"\b(yellow person|yellow people|small brain|romance|romantic|cancer|chemo\w*|hospital|sick|illness|disease|medicine|doctor|treatment|die|dead|death|kill\w*|stupid|idiot|"
                     r"shut up|hate|damn|hell|ugly|fat|bald(?!\s+is\s+cool)|"

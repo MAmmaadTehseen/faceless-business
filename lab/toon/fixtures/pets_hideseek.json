@@ -1,0 +1,208 @@
+{
+ "title": "The Dog Won Hide And Seek With A Sausage 🐶🌭",
+ "set": "living",
+ "weather": "sun",
+ "start": {
+  "biscuit": "left",
+  "sausage": "left",
+  "pepper": "right",
+  "box": "tv"
+ },
+ "twists": [
+  "Pepper hides perfectly, but Biscuit announces she won the sausage; she walks out to claim it and he finds her."
+ ],
+ "hook": "Hide and seek. The winner gets the sausage.",
+ "gags": [
+  "fast counting",
+  "not here",
+  "found you"
+ ],
+ "description": "Pepper has never lost a game of hide and seek. Biscuit has a sausage and, for once, a plan.",
+ "hashtags": [
+  "catvsdog",
+  "hideandseek",
+  "sausage"
+ ],
+ "beats": [
+  {
+   "what": "The prize",
+   "actions": [
+    {
+     "verb": "grab",
+     "actor": "biscuit",
+     "prop": "sausage",
+     "expr": "happy",
+     "dir": "medium"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "happy",
+     "pose": "hold",
+     "line": "Hide and seek! Winner gets the sausage!",
+     "dir": "medium"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "smug",
+     "line": "Deal.",
+     "dir": "close push",
+     "freeze": "PEPPER|Undefeated. 212 games."
+    }
+   ]
+  },
+  {
+   "what": "Biscuit counts, Pepper hides behind the box",
+   "actions": [
+    {
+     "verb": "place",
+     "actor": "biscuit",
+     "prop": "sausage",
+     "to": "left",
+     "expr": "happy",
+     "dir": "medium"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "determined",
+     "pose": "sit",
+     "line": "One... two... three... TEN!",
+     "dir": "close tilt"
+    },
+    {
+     "verb": "hide",
+     "actor": "pepper",
+     "behind": "box",
+     "expr": "smug",
+     "together": true,
+     "dir": "medium"
+    }
+   ]
+  },
+  {
+   "what": "Biscuit searches right next to her",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "determined",
+     "line": "Ready or not!",
+     "dir": "close crash"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "biscuit",
+     "to": "right",
+     "gait": "run",
+     "expr": "suspicious",
+     "dir": "follow speed"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "suspicious",
+     "line": "Hmm. Not here.",
+     "dir": "two push"
+    },
+    {
+     "verb": "pause",
+     "dur": 0.6
+    }
+   ]
+  },
+  {
+   "what": "Biscuit gives up and announces the winner",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "sad",
+     "line": "I give up! Pepper wins!",
+     "pose": "point",
+     "dir": "medium"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "pepper",
+     "to": "left",
+     "gait": "walk",
+     "expr": "smug",
+     "dir": "follow"
+    },
+    {
+     "verb": "grab",
+     "actor": "pepper",
+     "prop": "sausage",
+     "expr": "smug",
+     "dir": "medium"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "smug",
+     "pose": "hold",
+     "line": "I win.",
+     "dir": "two"
+    }
+   ]
+  },
+  {
+   "what": "Found you: he snatches the prize",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "biscuit",
+     "to": "left",
+     "gait": "run",
+     "expr": "happy",
+     "dir": "follow speed"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "happy",
+     "pose": "point",
+     "line": "Found you!",
+     "dir": "two crash"
+    },
+    {
+     "verb": "grab",
+     "actor": "biscuit",
+     "prop": "sausage",
+     "expr": "happy",
+     "word": "YOINK!",
+     "dir": "two"
+    },
+    {
+     "verb": "eat",
+     "actor": "biscuit",
+     "prop": "sausage",
+     "expr": "happy",
+     "word": "CHOMP!",
+     "dir": "two push"
+    }
+   ]
+  },
+  {
+   "what": "Pepper has lost to the dog",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "shocked",
+     "dur": 1.6,
+     "dir": "eyes push hush"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "angry",
+     "line": "He's learning. Terrible.",
+     "dir": "close push"
+    }
+   ]
+  }
+ ]
+}

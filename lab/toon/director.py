@@ -54,6 +54,7 @@ BGS = {"burst", "red", "chill", "spot", "dream", "speed"}
 EXTRA = {"flash", "bars", "slow", "hit", "iris", "hush", "plain", "shake", "prop"}   # prop: the shot is of the action's prop
 TOKENS = SHOTS | MOVES | BGS | EXTRA
 HEAD_R = {"kid": 0.19, "adult": 0.128, "dog": 0.2, "cat": 0.19}
+DOG_FACE, DOG_FWD = 1.45, 0.3   # the drawn dog face: bigger than HEAD_R and forward (snout)
 SMOOTH = {"x", "y", "r", "sx", "sy", "ph", "lx", "ly", "s"}
 BURST = {"happy": "#FFC93C", "smug": "#9B5DE5", "determined": "#2EC4B6", "shocked": "#FF8C42"}
 SLIP_WORDS = ["SPLAT!", "BONK!", "WHAM!"]
@@ -457,12 +458,24 @@ def direct(res: dict, S: dict) -> dict:
         if p.get("about") and p["a"].get("line"):
             for f in range(out(p["t0"] * FPS), min(N, out(p["t1"] * FPS) + 1)):
                 wide[f] = True
+    def spread(ids: list, f: int) -> float:
+        xs = [A[i]["x"][f] if i in A else P[i]["x"][f] for i in ids if i in A or i in P]
+        return max(xs) - min(xs) if xs else 0.0
+
     merged: list = []      # overlapping key moments are one shot holding everyone (auto1: the BONK react took the picture
     for f0, f1, who, rest in sorted(impacts, key=lambda x: x[0]):   # from the landing shot, the thrower vanished mid-throw)
         if merged and f0 < merged[-1][1]:
             m = merged[-1]
             keep = [x for x in [who, *rest] if x != m[2] and x not in m[3]]
-            merged[-1] = (m[0], max(m[1], f1), m[2], m[3] + keep)
+            fm = min(N - 1, (f0 + merged[-1][1]) // 2)
+            if spread([m[2], *m[3], *keep], fm) <= W * 0.36:
+                merged[-1] = (m[0], max(m[1], f1), m[2], m[3] + keep)
+                continue
+            # two moments far apart on the stage (fetchtrick 12-17: the dog grabs his ball at the gate while the cat eats
+            # the sausage at the bench): one shot of both is a wide of two specks, so each gets its own shot, cut halfway
+            cut_at = max(m[0] + 12, min(f0 + 18, (m[0] + 18 + f0 + 18) // 2))
+            merged[-1] = (m[0], cut_at, m[2], m[3])
+            merged.append((cut_at, f1, who, list(rest)))
         else:
             merged.append((f0, f1, who, list(rest)))
     for f0, f1, who, rest in merged:
@@ -504,6 +517,14 @@ def direct(res: dict, S: dict) -> dict:
         drop = abs(math.sin(r)) * c["h"] * 0.3
         return (t["x"][f] + x * math.cos(r) - y * math.sin(r), t["y"][f] - c["h"] / 2 + drop + x * math.sin(r) + y * math.cos(r),
                 c["h"] * HEAD_R.get(c["rig"], 0.18))
+
+    def face(i: str, f: int) -> tuple[float, float, float]:
+        """the face as drawn, for keeping it whole in the picture (12-17: the dog's snout and the sausage in it were cut
+        by the frame edge while its HEAD_R point was inside)"""
+        x, y, R = head(i, f)
+        if i in A and cast.get(i, {}).get("rig") == "dog":
+            return x + (1 if A[i]["fc"][f] >= 0 else -1) * DOG_FWD * R, y, R * DOG_FACE
+        return x, y, R
 
     def camera(base: dict, VW: int, VH: int) -> dict:
         cam = {k: [base[k][int(x)] for x in src] for k in ("x", "y", "z")}
@@ -646,9 +667,9 @@ def direct(res: dict, S: dict) -> dict:
                 if i in hiding[f] and not bgs_at[f]:
                     need[f].add(hiding[f][i])      # the hiding place stays in the picture with its hider
             req = [i for i in need[f] if i in A or i in P]
-            hs = {i: head(i, f) for i in drawn[f] if i in A}
+            hs = {i: face(i, f) for i in drawn[f] if i in A}
             for i in req:
-                hs.setdefault(i, head(i, f))
+                hs.setdefault(i, face(i, f))
             z0 = cam["z"][f]
             if punch[f] and not bgs_at[f]:
                 R = head(punch[f], f)[2]
