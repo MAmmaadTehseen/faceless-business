@@ -10,6 +10,7 @@ import { clamp01, easeInOutCubic, rgba } from "../kit/core";
 type P = [number, number];
 const A_COL = "#F5F7FA";
 const B_COL = "#FFD9A0";
+const ELDER_COL = "#B9C7FF";   // the parent: neither Rayan's white nor Sami's sand
 const OUTDOOR = ["road", "animal", "parent", "greet"];
 const sg = (o: P, a: number, l: number, dir: number): P => [o[0] + Math.sin(a) * l * dir, o[1] + Math.cos(a) * l];
 const pl = (pts: P[]) => pts.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
@@ -256,15 +257,18 @@ export const Manners: React.FC<MannersProps> = (pr) => {
       const wave = good && u > (kind === "greet" ? 0.35 : 0.1) && !shake;
       // the other person: greets first in the bad phase (and gets no answer), answers in the good ones
       const othGreets = bad ? u > 0.15 : good && u > 0.5;
+      // greet, bad: Sami walks past; the greeter stands a step further back so the two never read as one figure
+      const passBy = bad && kind === "greet";
       const othMood = bad ? (u > 0.6 ? -0.3 : 0.8) : good && u > 0.45 ? 1 : 0.3;
       const oth = stick({ x: ox, dir: -1, color: othCol, sit, mouth: othMood,
-        armF: othGreets && !(shake) ? [2.55, 2.55 + 0.45 * Math.sin(t * 9)] : shake ? [1.15, 1.55 + 0.12 * Math.sin(t * 10)] : undefined }, ground, h, t + 0.9);
+        armF: othGreets && !(shake) ? [2.55, 2.55 + 0.45 * Math.sin(t * 9)] : shake ? [1.15, 1.55 + 0.12 * Math.sin(t * 10)] : undefined },
+        passBy ? ground - 0.07 * h : ground, passBy ? h * 0.92 : h, t + 0.9);
       const turnAway = bad && kind === "smile";
       const act = stick({ x: ax, dir: bad && kind === "greet" && ax > ox ? 1 : 1, color: actCol, look: turnAway ? -1 : undefined,
         walk: walking ? t * 6.5 : null, mouth: bad ? -0.9 : 1,
         armF: wave ? [2.55, 2.55 + 0.45 * Math.sin(t * 9)] : shake ? [1.15, 1.55 + 0.12 * Math.sin(t * 10)] : turnAway ? [1.0, 2.6] : undefined,
         armB: turnAway ? [1.0, 2.6] : undefined, lean: turnAway ? -0.06 : 0 }, ground, h, t);
-      out.push(oth.g, act.g, tag(ox, othName, othCol), tag(ax, actName, actCol));
+      out.push(oth.g, act.g, tag(ox, othName, othCol), Math.abs(ax - ox) < 0.4 * h ? null : tag(ax, actName, actCol));
       if (bad) out.push(<Bubble key="b1" x={ox - 20} y={oth.head[1] - 120} text="Salam!" col={accent} a={othGreets ? 1 - seg01(u, 0.53, 0.6) : 0} t={t} />);
       if (bad && u > 0.55) out.push(<Bubble key="b2" x={ox + 10} y={oth.head[1] - 120 + (u > 0.6 ? 0 : 0)} text="…?" col={rgba(A_COL, 0.6)} a={seg01(u, 0.6, 0.7)} t={t} />);
       if (good) out.push(<Bubble key="g1" x={ax + 30} y={act.head[1] - 120} text={kind === "smile" ? "Salam!" : "As-salamu alaykum!"} col={accent} a={wave ? seg01(u, 0.35, 0.45) * (1 - seg01(u, 0.7, 0.8)) : 0} t={t} />);
@@ -313,11 +317,11 @@ export const Manners: React.FC<MannersProps> = (pr) => {
       // the elder (a parent): stooped, with a cane and two bags; never a religious figure
       const ex = xr + 0.05 * W;
       const run = good ? ease(u, 0, 0.35) : 0;
-      const ax = good ? xl - 0.2 * W + run * (ex - 0.3 * h - (xl - 0.2 * W)) : xl;
+      const ax = good ? xl - 0.2 * W + run * (ex - 0.56 * h - (xl - 0.2 * W)) : xl;   // stops beside her: figures and name tags never overlap
       const take = good && u > 0.38;
       const together = good ? ease(u, 0.5, 1) * 0.12 * W : 0;
       const wob = !take ? 0.06 * Math.sin(t * 5) : 0;
-      const elder = stick({ x: ex + together, dir: -1, color: rgba(A_COL, 0.85), bent: 0.6, mouth: take ? 1 : -0.4, lean: wob,
+      const elder = stick({ x: ex + together, dir: -1, color: ELDER_COL, bent: 0.6, mouth: take ? 1 : -0.4, lean: wob,
         armF: [0.2, 0.1], armB: [-0.1, 0], walk: good && u > 0.5 ? t * 3 : null }, ground, h * 0.9, t + 2);
       const act = stick({ x: ax + together, dir: 1, color: actCol, walk: (good && (u < 0.35 || u > 0.5)) ? t * 6.5 : null, mouth: good ? 1 : 0,
         armF: bad ? [2.6, 2.75] : take ? [0.05, 0.05] : undefined, armB: take ? [-0.05, 0] : undefined, look: bad ? 1 : undefined }, ground, h, t);
@@ -332,7 +336,7 @@ export const Manners: React.FC<MannersProps> = (pr) => {
         [0, 1].map((i) => { const q = ((t * 0.8) + i * 0.5) % 1; out.push(<circle key={`sw${i}`} cx={elder.head[0] + 34 + 8 * i} cy={elder.head[1] - 10 + q * 60} r={7} fill="#9AD8FF" opacity={1 - q} />); return null; });
       }
       if (good && u > 0.6) out.push(<Hearts key="h" x={(ax + ex) / 2 + together} y={act.head[1] - 40} lf={lf} col={accent} />);
-      out.push(tag(ax + together, actName, actCol), tag(ex + together, "PARENT", A_COL));
+      out.push(tag(ax + together, actName, actCol), tag(ex + together, "PARENT", ELDER_COL));
       break;
     }
     case "voice": {
