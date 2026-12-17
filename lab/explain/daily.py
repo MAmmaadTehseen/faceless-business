@@ -315,7 +315,9 @@ def pick_topics(cli, key, text, used, suggestions=()) -> list[dict]:
     got = step_fb(cli, "topic", (
         f"{text}\n\nPick 5 topics for today's 35-second Short on this channel, best first. Each must be one specific, "
         "surprising, well-documented thing (a named place, object, animal, event, word or person) whose key facts are "
-        "settled and easy to check in an encyclopaedia, with at least one concrete number or date. No current news, no "
+        "settled and easy to check in an encyclopaedia, with at least one concrete number or date" + (
+            "" if key == "islamheritage" else " and at least two measured quantities on its encyclopaedia page (a count, "
+            "size, distance, weight, amount or percentage; dates alone are not enough)") + ". No current news, no "
         "politics, nothing disputed. Avoid topics whose hook is an exact speed, record, 'fastest/biggest/strongest' ranking or a "
         "measurement that sources quote differently (animal speeds, bite forces, top records): fact checkers reject those. "
         "Prefer how/why mechanisms, named discoveries, structures and dates. Prefer what many people search for. Each topic: a short noun phrase (<= 60 chars) + its "
@@ -403,7 +405,8 @@ def ground_facts(cli, topic, facts: list[dict], result: dict, geo=None) -> tuple
             dropped.append({"fact": f["claim"], "why": f"source page did not load: {f['source_url']} "
                                                        f"({_FETCH_ERR.get(f['source_url'], 'unknown')})"})
             continue
-        q = f.get("quote") if f.get("quote") and not FG.gate(f["claim"], f["quote"], page) else FG.find_quote(f["claim"], page)
+        q0 = FG.snap_quote(f.get("quote"), page)
+        q = q0 if q0 and not FG.gate(f["claim"], q0, page) else FG.find_quote(f["claim"], page)
         if q:
             kept.append({**f, "quote": q})
         else:
@@ -428,11 +431,12 @@ def ground_facts(cli, topic, facts: list[dict], result: dict, geo=None) -> tuple
         for i, f in enumerate(todo):
             g = by_n.get(i + 1) or {"drop": True}
             claim = (g.get("claim") or f["claim"]).strip()
-            why = ["the model found no supporting sentence"] if g.get("drop") else FG.gate(claim, g.get("quote", ""), f["_page"])
+            gq = FG.snap_quote(g.get("quote", ""), f["_page"]) or g.get("quote", "")
+            why = ["the model found no supporting sentence"] if g.get("drop") else FG.gate(claim, gq, f["_page"])
             if why:
                 dropped.append({"fact": f["claim"], "why": "; ".join(why)[:300]})
             else:
-                kept.append({**f, "claim": claim, "quote": g["quote"], "subject": g.get("subject") or f.get("subject", ""),
+                kept.append({**f, "claim": claim, "quote": gq, "subject": g.get("subject") or f.get("subject", ""),
                              "grounded_from": f["claim"] if claim != f["claim"] else None})
     final = []
     for f in kept:   # distances between two named places: computed from coordinates, never trusted from the model

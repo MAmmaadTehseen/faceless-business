@@ -95,6 +95,20 @@ facts = [{"claim": "The 1823 poem gave Santa his red suit.", "source_name": "Wik
 k, dr = DY.ground_facts(GroundCli(), {"topic": "Santa"}, facts, res, geo=geo)
 assert [f["source_url"] for f in k] == ["u2"], (k, dr)
 assert {d["fact"][:10] for d in dr} == {"The 1823 p", "In 1087, p"}, dr
+# a 'copied' sentence with a word or bracket left out snaps to the page's own sentence; an invented one does not
+TREE = ("The custom of the Christmas tree developed in early modern Germany (where it is today called Weihnachtsbaum or "
+        "Christbaum) with predecessors that can be traced to the 16th and possibly the 15th century, in which devout "
+        "Christians brought decorated trees into their homes. The Rockefeller Center tree is traditionally a Norway spruce "
+        "69 to 100 feet tall.")
+tp = FG.clean_page(TREE)
+sq = FG.snap_quote("The Christmas tree developed in early modern Germany with predecessors that can be traced to the 16th "
+                   "and possibly the 15th century.", tp)
+assert sq.startswith("The custom of the Christmas tree") and FG.in_page(sq, tp), sq
+assert not FG.snap_quote("The Christmas tree developed in 1605 in Strasbourg, where it was decorated with roses.", tp)
+assert not FG.snap_quote("The Rockefeller Center tree is traditionally a Norway spruce 75 to 100 feet tall.", tp)
+assert not FG.gate("The Rockefeller Center tree is typically a Norway spruce 69 to 100 feet tall.",
+                   "The Rockefeller Center tree is traditionally a Norway spruce 69 to 100 feet tall.", tp, 2026)
+assert FG.gate("The Christmas tree began in Germany in the 16th century.", sq, tp, 2026)        # 'possibly' must stay
 print("ground_facts ok")
 
 # 2. numbers on screen: a small count is never a measure (octopus '5 mm rice grain', '0.3 s blink')

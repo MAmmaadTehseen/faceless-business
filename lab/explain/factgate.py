@@ -214,7 +214,8 @@ TRUTH_HEDGES = ("believed", "thought to", "thought that", "traditionally", "trad
                 "often called", "often cited", "often credited", "often described", "often considered",
                 "sometimes called", "sometimes credited", "apocryphal", "myth", "debated", "speculat")
 CLAIM_HEDGES = TRUTH_HEDGES + ("may", "might", "often", "credited", "said", "thought", "believe", "historians",
-                               "some sources", "sources", "disagree", "about", "around", "roughly", "up to")
+                               "some sources", "sources", "disagree", "about", "around", "roughly", "up to",
+                               "typically", "usually", "customarily", "generally", "according to")
 
 
 def _before(text: str, at: int, n_words: int = 4) -> str:
@@ -378,6 +379,32 @@ def find_quote(claim: str, page: str | None, today_year: int | None = None) -> s
             if best is None or score > best[0]:
                 best = (score, w)
     return best[1] if best else None
+
+
+def snap_quote(quote: str | None, page: str | None, min_cov: float = 0.85) -> str:
+    """A model's 'copied' sentence that is not verbatim on the page (a word dropped, a bracket left out): the page's own
+    one- or two-sentence window it was copied from, when nearly all its words and every number are there; else ''.
+    The gate then judges the claim against the page's real words, never the model's copy."""
+    if not quote or not page:
+        return ""
+    if in_page(quote, page):
+        return quote
+    qw = content(quote)
+    if len(qw) < 4:
+        return ""
+    qn = numbers(clean_page(quote))
+    best, score = "", 0.0
+    for w in windows(page):
+        if len(w) > 700:
+            continue
+        bag = set(content(w))
+        cov = sum(_has(x, bag) for x in qw) / len(qw)
+        if cov < min_cov or cov <= score:
+            continue
+        wn = numbers(w)
+        if all(num_match(n, wn) for n in qn):
+            best, score = w, cov
+    return best
 
 
 def passages(claim: str, page: str | None, limit: int = 2400) -> str:
