@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 import time
@@ -429,8 +430,8 @@ def main():
         used = json.loads(uf.read_text()) if uf.exists() else []
         if res["word"].lower() not in used:
             uf.write_text(json.dumps(used + [res["word"].lower()]))
-        import suggest   # close the viewer's request when their word became a passing Short
-        res["suggestion_marked"] = suggest.mark_used("tentongues", res["word"])
+        import suggest   # close the viewer's request when their word became a passing Short (not in test runs: dry_run)
+        res["suggestion_marked"] = False if os.environ.get("LAB_RETRY_TEST") else suggest.mark_used("tentongues", res["word"])
         counts = json.loads(COUNTS.read_text()) if COUNTS.exists() else {}
         for c in res.get("languages", []):   # rotation memory: only Shorts that passed count
             counts[c] = counts.get(c, 0) + 1
