@@ -5,7 +5,8 @@
   "Dots, ChatGPT's proactive assistant, now for Plus users worldwide",
   "Claude's new Explore page helps you find coworkers' artifacts",
   "You can now move existing Claude chats into your private projects",
-  "Shop ChatGPT Images designs as custom gifts and merch"
+  "Shop ChatGPT Images designs as custom gifts and merch",
+  "ChatGPT Plus dots can now get email: forward a thread and it does the task"
  ],
  "keywords": [
   "WATCH",
@@ -13,7 +14,8 @@
   "DOTS",
   "EXPLORE",
   "PROJECTS",
-  "SHOP"
+  "SHOP",
+  "DOT"
  ],
  "slugs": [
   "claude-apple-watch",
@@ -21,7 +23,8 @@
   "chatgpt-dots-plus-worldwide",
   "claude-explore-beta",
   "claude-move-chats-into-projects",
-  "chatgpt-image-shop"
+  "chatgpt-image-shop",
+  "chatgpt-dot-email"
  ],
  "items": [
   "20684910d5c0077a",
@@ -29,6 +32,7 @@
   "472e764eb88a464d",
   "9313f2748198406c",
   "77b4c83c9334e04c",
-  "5d043e86d3ddbb0d"
+  "5d043e86d3ddbb0d",
+  "43563a57ebb5ba4a"
  ]
 }
