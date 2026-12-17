@@ -99,7 +99,10 @@ def spoken_reference(ref: dict, entry: dict) -> str:
         intro = entry["source"].get("intro") or "The Prophet, peace be upon him, said:"
     text = text.replace("(ﷺ)", ", peace be upon him,").replace("ﷺ", ", peace be upon him,")
     text = re.sub(r"\(i\.\s*e\.\)\s*", "", text)
-    text = "".join(c for c in text if c not in MS.QUOTES)
+    text = re.sub("[\u2018\u2019\u02bc]", "'", text)
+    # quote marks go, apostrophes inside words (Don't, Allah's) stay
+    text = "".join(c for j, c in enumerate(text) if c not in MS.QUOTES
+                   or (c == "'" and 0 < j < len(text) - 1 and text[j - 1].isalpha() and text[j + 1].isalpha()))
     text = re.sub(r"\s+([,.!?;:])", r"\1", text)
     text = re.sub(r",\s*([!?.])", r"\1", text)
     text = re.sub(r"([,;:])\1+", r"\1", text)
@@ -118,7 +121,11 @@ def card_header(ref: dict, entry: dict) -> str:
     return "The Prophet ﷺ said:" if intro.startswith("the prophet") else ref["reference"].rsplit(" ", 1)[0]
 
 
-def teach_line(i: int = 0) -> str:
+def teach_line(i: int = 0, kind: str = "hadith") -> str:
+    """Hadith: the owner's line. Quran: the verse is Allah's word, so the line names the Quran, not the Prophet."""
+    if kind == "quran":
+        return [f"{A_NAME} smiles: the Quran teaches us this.",
+                f"{A_NAME} says kindly: the Quran teaches us this."][i % 2]
     return [f"{A_NAME} smiles: our Prophet, peace be upon him, taught us this.",
             f"{A_NAME} says kindly: our Prophet, peace be upon him, taught us this."][i % 2]
 
@@ -198,7 +205,7 @@ def build(entry: dict, ref: dict, o: dict, day_salt: int = 0) -> dict:
         {"say": o["hook_question"].strip(), "visual": sc("bad")},
         {"say": o["good"].strip(), "visual": sc("good")},
         {"say": o["bad"].strip(), "visual": sc("bad", watch=True)},
-        {"say": teach_line(day_salt), "visual": sc("teach")},
+        {"say": teach_line(day_salt, ref["kind"]), "visual": sc("teach")},
         {"say": say_ref, "visual": {"type": "ref"}},
         {"say": o["fixed"].strip(), "visual": sc("fixed")},
         {"say": (o["payoff"].strip().rstrip(".!") + ". " + o["end_question"].strip()),

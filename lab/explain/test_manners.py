@@ -121,4 +121,7 @@ c = M.candidates(["manners:permission-three-times"])
 assert c[0]["key"] != "permission-three-times"
 allused = [f"manners:{t['key']}" for t in M.topics()]
 assert M.candidates(allused)[0]["key"] == M.topics()[0]["key"]          # all used: least recently used first
+assert "Prophet" in M.teach_line(0) and "Quran" in M.teach_line(1, "quran") and "Prophet" not in M.teach_line(0, "quran")
+_sr = M.spoken_reference({"kind": "hadith", "text": "Don\u2019t consider \u201cgood\u201d deeds 'small'."}, {"source": {}})
+assert "Don't consider good deeds small." in _sr, _sr
 print("manners offline tests passed")

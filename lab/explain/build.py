@@ -745,6 +745,7 @@ def part_geometry(L: Layout, i: int, v: dict, d: dict, show: tuple[int, int], ta
             L.block(f"b{i}lab", v.__setitem__("label", shorten(v["label"], 800, 2, range(58, 35, -4))) or v["label"], cx, S["y"] + 665, 800, 2, range(58, 35, -4), show=show, what=what + " label")
     elif t == "scene":
         g.update({"kind": v["scene"], "phase": v["phase"], "variant": v.get("variant"), "watch": bool(v.get("watch")),
+                  "hook": i == 0,
                   "ground": S["y"] + 640, "h": 420, "xl": SCX - 230, "xr": SCX + 230})
     elif t == "ref":
         r = d.get("ref") or {}

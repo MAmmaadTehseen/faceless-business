@@ -114,7 +114,9 @@ def quran(ref: str, timeout: float = 20) -> dict | None:
     try:
         js = json.loads(raw or "")
         ar, en = js["data"][0], js["data"][1]
-        return {"arabic": ar["text"].strip(), "english": re.sub(r"\s+", " ", en["text"]).strip(),
+        # U+06DE (hizb sign) and U+06E9 (sajda sign) are mushaf margin marks, not verse words
+        arabic = re.sub(r"\s+", " ", re.sub("[\u06de\u06e9]", "", ar["text"])).strip()
+        return {"arabic": arabic, "english": re.sub(r"\s+", " ", en["text"]).strip(),
                 "reference": f"Quran {s}:{a}", "translation": "Sahih International",
                 "surah": ar["surah"]["englishName"], "url": f"https://quran.com/{s}/{a}"}
     except Exception:   # noqa: BLE001

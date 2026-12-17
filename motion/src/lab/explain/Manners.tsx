@@ -137,7 +137,7 @@ const Hearts: React.FC<{ x: number; y: number; lf: number; col: string }> = ({ x
   </g>
 );
 
-export type MannersProps = { kind: string; phase: string; variant?: string; watch?: boolean; xl: number; xr: number; ground: number; h: number;
+export type MannersProps = { kind: string; phase: string; variant?: string; watch?: boolean; hook?: boolean; xl: number; xr: number; ground: number; h: number;
   lf: number; dur: number; accent: string; names?: [string, string]; small?: boolean };
 
 /** The whole scene for one beat. */
@@ -145,7 +145,8 @@ export const Manners: React.FC<MannersProps> = (pr) => {
   const { kind, phase, xl, xr, ground, h, lf, accent } = pr;
   const t = lf / 30;
   const dur = Math.max(30, pr.dur);
-  const u = clamp01(lf / dur);
+  // the hook beat starts with the action already under way, so frame 0 shows the scene, not an empty stage
+  const u = pr.hook ? 0.2 + 0.8 * clamp01(lf / dur) : clamp01(lf / dur);
   const actorIsA = phase === "good";
   const actCol = actorIsA ? A_COL : B_COL;
   const othCol = actorIsA ? B_COL : A_COL;

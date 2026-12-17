@@ -226,7 +226,7 @@ const PartView: React.FC<{ part: Part; p: ExplainProps; f: number }> = ({ part, 
     case "people":
       return <People left={part.left as Pose} right={part.right as Pose} xl={part.xl} xr={part.xr} ground={part.ground} h={part.h} lf={lf} accent={p.accent} />;
     case "scene":
-      return <Manners kind={part.kind} phase={part.phase} variant={part.variant} watch={part.watch} xl={part.xl} xr={part.xr}
+      return <Manners kind={part.kind} phase={part.phase} variant={part.variant} watch={part.watch} hook={part.hook} xl={part.xl} xr={part.xr}
         ground={part.ground} h={part.h} lf={lf} dur={part.to - part.from} accent={p.accent} />;
     case "ref": {
       const b = part.plate;
