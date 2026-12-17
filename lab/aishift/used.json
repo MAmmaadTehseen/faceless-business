@@ -6,7 +6,8 @@
   "Claude's new Explore page helps you find coworkers' artifacts",
   "You can now move existing Claude chats into your private projects",
   "Shop ChatGPT Images designs as custom gifts and merch",
-  "ChatGPT Plus dots can now get email: forward a thread and it does the task"
+  "ChatGPT Plus dots can now get email: forward a thread and it does the task",
+  "Claude Code: you can now talk to Claude by voice on web and desktop"
  ],
  "keywords": [
   "WATCH",
@@ -15,7 +16,8 @@
   "EXPLORE",
   "PROJECTS",
   "SHOP",
-  "DOT"
+  "DOT",
+  "VOICE"
  ],
  "slugs": [
   "claude-apple-watch",
@@ -24,7 +26,8 @@
   "claude-explore-beta",
   "claude-move-chats-into-projects",
   "chatgpt-image-shop",
-  "chatgpt-dot-email"
+  "chatgpt-dot-email",
+  "claude-code-voice"
  ],
  "items": [
   "20684910d5c0077a",
@@ -33,6 +36,7 @@
   "9313f2748198406c",
   "77b4c83c9334e04c",
   "5d043e86d3ddbb0d",
-  "43563a57ebb5ba4a"
+  "43563a57ebb5ba4a",
+  "a1386048942b91a6"
  ]
 }
