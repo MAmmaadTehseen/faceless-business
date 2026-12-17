@@ -1119,7 +1119,27 @@ def normalise_beats(o: dict, key: str, facts: list[dict], q: dict | None = None)
             if yrs:
                 v["year"] = yrs[-1] if len(yrs) == 1 else f"{yrs[0]}-{yrs[-1]}"
     trim_words(beats)
+    ease_takeaway(beats)
     return o
+
+
+def ease_takeaway(beats: list[dict], target: float = 4.6) -> None:
+    """The closing takeaway card is held at most 5 s (r14 Bennu lost the topic on '~5.8 s'): when its narration is
+    longer, its leading sentences move onto the beat before it if that one is a moving picture (no hold limit there),
+    keeping the last sentence (the payoff line and question) on the card."""
+    if len(beats) < 2:
+        return
+    last, prev = beats[-1], beats[-2]
+    v, pv = last.get("visual") or {}, prev.get("visual") or {}
+    if v.get("type") != "takeaway" or pv.get("type") in EB.STATIC or EB.text_only(pv) or pv.get("type") == "takeaway":
+        return
+    sents = [x for x in re.split(r"(?<=[.!?])\s+", (last.get("say") or "").strip()) if x]
+    moved = []
+    while len(sents) > 1 and spoken_seconds(" ".join(sents)) > target:
+        moved.append(sents.pop(0))
+    if moved:
+        prev["say"] = (prev.get("say") or "").rstrip() + " " + " ".join(moved)
+        last["say"] = " ".join(sents)
 
 
 FILLERS = [r"\bactually,?\s+", r"\breally\s+", r"\bjust\s+", r"\bvery\s+", r"\bin fact,?\s+", r"\bbasically,?\s+",
@@ -1500,6 +1520,11 @@ def run(a) -> dict:
         humanize.clean_data(fixed)
         nd = json.loads(json.dumps(base))
         nd.update({k: fixed[k] for k in ("hook_title", "beats") if k in fixed})
+        cards = namecards_of(base)
+        for b in nd["beats"]:   # a failed drawing stays a name card in the rewrite
+            v = b.get("visual") or {}
+            if v.get("icon") in cards and v["icon"] not in nd["icons"]:
+                v["namecard"] = cards[v["icon"]]
         nd["title"] = fixed.get("title", nd["title"])[:90]
         if fixed.get("description"):
             nd["description"] = fixed["description"].strip() + "\n\nSources:\n" + "\n".join(f"- {s['name']}: {s['url']}" for s in sources)
@@ -1620,7 +1645,7 @@ def repair(cli, key, cfg, text, d, facts, q, res) -> dict:
     cur = {k: d[k] for k in ("hook_title", "title", "beats")}
     cur["beats"] = unsplit(cur["beats"])
     cur["description"] = d["description"].split("\n\nSources:")[0]
-    cur["hashtags"], cur["icons"] = d["hashtags"], {n: {"what": n} for n in d["icons"]}
+    cur["hashtags"], cur["icons"] = d["hashtags"], {n: {"what": n} for n in icon_choice(d)[0]}
     probs = list(res["judge"].get("blocking") or [])
     if res["judge"]["score"] < PASS_SCORE:
         probs.append(f"judge score {res['judge']['score']} < {PASS_SCORE}; notes: {res['judge'].get('notes', '')[:900]}")
@@ -1629,12 +1654,26 @@ def repair(cli, key, cfg, text, d, facts, q, res) -> dict:
     p = (f"{text}\n\nThis Short was rejected before publishing. Fix every problem below by changing the data: retitle, "
          "rewrite or re-order beats, swap a visual for a better PART, shorten text. Keep what works. Use ONLY the checked facts "
          f"and their exact metrics.\nChecked facts:\n{fl}\n\nProblems:\n- " + "\n- ".join(probs) +
-         f"\n\n{PART_DOC}\n{BEAT_RULES}{DIAGRAM_RULE.get(key, '')}\nOnly these icons exist (no new ones): {sorted(d['icons'])}.\nSame rules as before: 5-8 beats, beat 1 "
+         f"\n\n{PART_DOC}\n{BEAT_RULES}{DIAGRAM_RULE.get(key, '')}\nOnly these icons exist (no new ones): {icon_choice(d)[1]}.\nSame rules as before: 5-8 beats, beat 1 "
          f"opens with the curiosity question (<= 9 words) with visual hook, title = that question + one emoji + "
          f"{TITLE_TAG.get(key, '#shorts')}, beat 2 raises the stakes without answering (no date/source/estimate), last beat takeaway ends on the payoff with no 'Follow for' line, 55-70 words.\n"
          "Current data:\n" + json.dumps(cur, ensure_ascii=False))
     return normalise_beats(cli.json_step("repair", p, BEATS_SCHEMA, max_tokens=7000,
-                                         check=beats_check(key, cfg, facts, q, set(d["icons"]))), key, facts, q)
+                                         check=beats_check(key, cfg, facts, q, icon_choice(d)[0])), key, facts, q)
+
+
+def namecards_of(d: dict) -> dict:
+    """{icon name: name-card text} for icons whose drawing failed (their beats show the name as a text card)."""
+    return {v["icon"]: v["namecard"] for b in d.get("beats") or [] for v in [b.get("visual") or {}]
+            if v.get("icon") and v.get("namecard") and v["icon"] not in (d.get("icons") or {})}
+
+
+def icon_choice(d: dict) -> tuple[set, str]:
+    """Icon names a rewrite may use: drawn icons and name cards (a failed drawing is still a usable name card)."""
+    nc = namecards_of(d)
+    names = set(d.get("icons") or {}) | set(nc)
+    txt = ", ".join(sorted(d.get("icons") or {}) + [f"{n} (a NAME CARD: text only, counts as a text card)" for n in sorted(nc)])
+    return names, txt or "none"
 
 
 def unsplit(beats: list[dict]) -> list[dict]:
@@ -1652,18 +1691,18 @@ def rewrite_beats(cli, key, cfg, text, d, facts, q, problems: list[str]) -> dict
     """Free rewrite (the 'beats' step) of a draft that failed the pre-render checks on real TTS timings."""
     cur = {k: d[k] for k in ("hook_title", "title", "beats")}
     cur["description"] = d["description"].split("\n\nSources:")[0]
-    cur["hashtags"], cur["icons"] = d["hashtags"], {n: {"what": n} for n in d["icons"]}
+    cur["hashtags"], cur["icons"] = d["hashtags"], {n: {"what": n} for n in icon_choice(d)[0]}
     cur["beats"] = unsplit(cur["beats"])
     fl = "\n".join(f"- {f['claim']} [{f['source_name']}]" for f in facts)
     p = (f"{text}\n\nThe voice-over of this Short was timed, and the pictures break these rules (measured seconds):\n- "
          + "\n- ".join(problems) + "\nFix them by changing the data: shorten the narration of a static beat, move "
          "explanation onto a moving visual (compare, scale, map, timeline, people), or swap a card for a picture. Keep the "
          f"topic, title question, hook and payoff. Use ONLY the checked facts.\nChecked facts:\n{fl}\n\n{PART_DOC}\n"
-         f"{BEAT_RULES}{DIAGRAM_RULE.get(key, '')}\nOnly these icons exist (no new ones): {sorted(d['icons'])}.\n"
+         f"{BEAT_RULES}{DIAGRAM_RULE.get(key, '')}\nOnly these icons exist (no new ones): {icon_choice(d)[1]}.\n"
          "Narration 55-75 words in total; beat 1 is the one-sentence hook question; the last beat is the takeaway that "
          "ends on one short question.\nCurrent data:\n" + json.dumps(cur, ensure_ascii=False))
     return normalise_beats(step_fb(cli, "beats", p, BEATS_SCHEMA, max_tokens=7000,
-                                   check=beats_check(key, cfg, facts, q, set(d["icons"]))), key, facts, q)
+                                   check=beats_check(key, cfg, facts, q, icon_choice(d)[0])), key, facts, q)
 
 
 def main():

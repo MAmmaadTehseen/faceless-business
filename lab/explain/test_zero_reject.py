@@ -436,4 +436,34 @@ other = {"beats": [{"say": "x", "visual": {"type": "quote", "text": "t", "ref": 
 DY.normalise_beats(other, "worldinnumbers", [])
 assert other["beats"][0]["visual"]["type"] == "quote"
 print("hold batch 3 regressions ok")
+
+# r13 (WIN everest): an icon whose drawing failed became a name card; the pre-render rewrite then failed with
+# "icon 'everest' does not exist; use only []". Name cards are usable icons in rewrites and repairs.
+nd = {"icons": {}, "beats": [
+    {"say": "Why did Everest get taller?", "visual": {"type": "hook", "icon": "everest", "namecard": "MOUNT EVEREST"}},
+    {"say": "x", "visual": {"type": "compare"}}]}
+assert DY.namecards_of(nd) == {"everest": "MOUNT EVEREST"}
+names, txt = DY.icon_choice(nd)
+assert names == {"everest"} and "NAME CARD" in txt, (names, txt)
+assert DY.icon_choice({"icons": {"rope": {}}, "beats": []}) == ({"rope"}, "rope")
+assert DY.icon_choice({"icons": {}, "beats": []})[1] == "none"
+chk = DY.beats_check("worldinnumbers", {}, [], None, names)
+import inspect
+assert "icon_choice(d)[0]" in inspect.getsource(DY.rewrite_beats) and "icon_choice(d)[0]" in inspect.getsource(DY.repair)
+assert "namecards_of(base)" in inspect.getsource(DY.run)
+print("name cards in rewrites ok")
+
+# r14 (EV Bennu): "takeaway card holds ~5.8 s (max 5 s)" cost the topic; leading sentences move onto a moving beat before it
+bs = [{"say": "Why is Bennu rich?", "visual": {"type": "hook", "icon": "rock"}},
+      {"say": "It is 490 metres wide.", "visual": {"type": "scale"}},
+      {"say": "So a sample from it shows the early Solar System. It came back in 2023. What would you look for?",
+       "visual": {"type": "takeaway", "text": "A time capsule"}}]
+DY.ease_takeaway(bs)
+assert bs[2]["say"] == "What would you look for?" or DY.spoken_seconds(bs[2]["say"]) <= 4.6, bs
+assert bs[1]["say"].startswith("It is 490 metres wide. So a sample"), bs
+assert not EB.hold_errors(bs, [DY.spoken_seconds(b["say"]) for b in bs], margin=0.4), EB.hold_errors(bs, [DY.spoken_seconds(b["say"]) for b in bs], 0.4)
+stat = [{"say": "x", "visual": {"type": "icon", "icon": "rock"}}, dict(bs[2], say="One two three four five. Six seven eight nine ten. Eleven twelve?")]
+before = stat[1]["say"]; DY.ease_takeaway(stat)
+assert stat[1]["say"] == before and stat[0]["say"] == "x"   # an icon before it: nothing moves (it would hold too long)
+print("takeaway eased ok")
 print("zero-reject tests ok")
