@@ -160,6 +160,8 @@ jobs:
         include:
           - { series: leomia, episode: auto3 }
           - { series: pets, episode: auto3 }
+          - { series: leomia, episode: magicword, fixture: leomia_magicword }
+          - { series: pets, episode: distract, fixture: pets_distract }
           - { series: leomia, episode: onlylicked, fixture: leomia_onlylicked }
           - { series: pets, episode: goodhuman, fixture: pets_goodhuman }
           - { series: pets, episode: sausage, fixture: pets_sausage }

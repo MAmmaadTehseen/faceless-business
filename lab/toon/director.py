@@ -171,6 +171,12 @@ def direct(res: dict, S: dict) -> dict:
             hit = t1 - 0.25
         plan.append({"a": a, "t0": t0, "t1": t1, "k": toks, "who": who, "hit": hit})
 
+    for i, p in enumerate(plan):   # who a line is said to: the next other speaker, else the last one
+        if p["a"].get("line") and p["who"]:
+            nxt = [q["who"] for q in plan[i + 1:] if q["a"].get("line") and q["who"] not in (None, p["who"])]
+            prv = [q["who"] for q in plan[:i] if q["a"].get("line") and q["who"] not in (None, p["who"])]
+            p["listener"] = (nxt or prv[::-1] or [None])[0]
+
     # ---------------------------------------------------------------- time
     ins: dict[int, list] = {}      # story frame -> [(frames, kind, payload)] held before it
     rate = [1.0] * N0
@@ -269,6 +275,7 @@ def direct(res: dict, S: dict) -> dict:
     ov: list[dict] = []
     bgs: list[dict] = []
     shots: list[dict] = []
+    impacts: list[tuple] = []   # (hit frame, doer, the one it happens to)
     mutes: list[list[float]] = []
     cue = lambda t, k, **kw: cues.append({"t": round(max(0.0, t), 3), "kind": k, **kw})   # noqa: E731
     vo = lambda t, text: cue(t, "say", actor=NARRATOR, line=text, dur=said(text))   # noqa: E731
@@ -304,6 +311,11 @@ def direct(res: dict, S: dict) -> dict:
             if kind == "two" and who in A:
                 others = sorted((abs(A[b]["x"][f0] - A[who]["x"][f0]), b) for b in A if b != who and 0 <= A[b]["x"][f0] <= W)
                 near = others[0][1] if others and others[0][0] < 620 else None
+                # the one spoken TO, not whoever stands closest (sprint 2026-12-17, distract: "You distract" was framed with
+                # Grandpa on the sofa, the dog it was said to stayed out of the picture)
+                lis = p.get("listener")
+                if lis in A and lis != who and 0 <= A[lis]["x"][f0] <= W and abs(A[lis]["x"][f0] - A[who]["x"][f0]) < 620:
+                    near = lis
             shots.append({"f0": f0, "f1": f1, "type": kind, "who": who, "near": near, "k": k, "solo": bg is not None})
             if bg:
                 bgs.append({"f0": f0, "f1": f1, "k": bg, "c": BURST.get(e, "#FFC93C"), "who": who, "bare": kind == "eyes"})
@@ -344,6 +356,9 @@ def direct(res: dict, S: dict) -> dict:
                 also += [q for d, q in near_p if d < 260][:1]
                 near_a = sorted((abs(A[b]["x"][hit] - A[who]["x"][hit]), b) for b in A if b != who)
                 also += [b for d, b in near_a if d < 380][:1]
+            if a["verb"] not in ("react", "pause", "sfx") and who in A:
+                other = next((x for x in (a.get("on"), a.get("at"), a.get("target")) if x in A and x != who), None)
+                impacts.append((hit, who, other))
             ov.append({"k": "word", "f0": hit, "f1": hit + 26, "text": a["word"], "who": who, "also": also, "focus": focus,
                        "c": "#FF5A4E" if a["verb"] in ("slip", "prop_break") else "#FFD23F"})
             if a["verb"] == "grab":
@@ -405,6 +420,19 @@ def direct(res: dict, S: dict) -> dict:
             if not any(s["f0"] <= f0 < s["f1"] and who in (s["who"], s["near"]) for s in shots):
                 shots.append({"f0": f0, "f1": f1, "type": "medium", "who": who, "near": None, "k": set(), "solo": False})
     shots[:] = speaker_shots(shots, says, A, N, W)
+    # the impact itself is on screen (sprint 2026-12-17, magicword: the POP of the cap landing on Leo was drawn over Rex's
+    # solo "Wrong head!" cut-in, so the key action never showed): from just before the hit until 0.8 s after it, the doer
+    # and the one it happens to hold the picture, and no drawn backdrop of the next line covers it
+    for hit, who, other in impacts:
+        f0, f1 = max(0, hit - 18), min(N, hit + 24)
+        shots.append({"f0": f0, "f1": f1, "type": "two" if other else "medium", "who": who, "near": other, "k": set(), "solo": False})
+        for b in bgs:
+            if b["f0"] < f1 and f0 < b["f1"]:
+                if b["f0"] >= f0:
+                    b["f0"] = f1
+                else:
+                    b["f1"] = f0
+        bgs[:] = [b for b in bgs if b["f1"] - b["f0"] >= 12]
     # an extreme eyes close-up hides the mouth: during the character's own line it becomes a close-up (sprint 2026-12-16:
     # bucketdog, onlylicked and distract each had a line spoken over the speaker's own eyes shot)
     for b in bgs:

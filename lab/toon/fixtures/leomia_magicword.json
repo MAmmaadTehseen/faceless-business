@@ -240,14 +240,14 @@
      "expr": "smug",
      "pose": "sit",
      "dur": 1.2,
-     "dir": "eyes push hush"
+     "dir": "two push hush"
     },
     {
      "verb": "react",
      "actor": "rex",
      "expr": "scared",
      "line": "...Please?",
-     "dir": "close push chill"
+     "dir": "two push"
     },
     {
      "verb": "react",
