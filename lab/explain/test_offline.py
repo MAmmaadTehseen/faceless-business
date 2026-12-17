@@ -89,7 +89,7 @@ g = EB.map_geometry(["United States"], {"x": 66, "y": 496, "w": 948, "h": 600}, 
 # event'), so the pin sits at the frame centre and the view is ~22 degrees wide, not the whole country
 assert abs(g["anchors"][0][0] - (66 + 948 / 2)) < 3 and abs(g["anchors"][0][1] - (496 + 300)) < 3, g["anchors"]
 whole = EB.map_geometry(["United States"], {"x": 66, "y": 496, "w": 948, "h": 600})
-assert g["high"][0]["d"] != whole["high"][0]["d"]
+assert g["high"] == [] and g["land"] and whole["high"]   # zoomed on the town: only the pin is highlighted
 m["beats"][1]["visual"]["place"]["lat"], m["beats"][1]["visual"]["place"]["lon"] = 52.0, 5.0   # in the Netherlands
 assert any("not inside" in e for e in EB.layout_errors(m))
 assert EB.map_geometry(["Japan"], {"x": 66, "y": 496, "w": 948, "h": 600})["anchors"] == []

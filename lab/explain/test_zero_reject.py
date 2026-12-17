@@ -210,7 +210,7 @@ _box = {"x": 50, "y": 300, "w": 900, "h": 600}
 g_ny = EB.map_geometry(["United States"], _box, {"name": "New York City", "lat": 40.71, "lon": -74.01, "country": "United States"})
 g_us = EB.map_geometry(["United States"], _box)
 assert abs(g_ny["anchors"][0][0] - 500) < 5 and abs(g_ny["anchors"][0][1] - 600) < 5, g_ny["anchors"]
-assert len(g_ny["high"][0]["d"]) != len(g_us["high"][0]["d"])
+assert g_ny["high"] == [] and len(g_ny["land"]) >= 2 and g_us["high"]   # r16: no country fill for a city (judge 62)
 g_pr = EB.map_geometry(["Czechia"], _box, {"name": "Prague", "lat": 50.08, "lon": 14.44, "country": "Czechia"})
 assert 50 < g_pr["anchors"][0][0] < 950
 print("coastal places ok")

@@ -372,7 +372,9 @@ def map_geometry(names: list[str], box: dict, place: dict | None = None) -> dict
 
     def P(lon, lat):
         return (box["x"] + box["w"] / 2 + (lon - cx) * k * scale, box["y"] + box["h"] / 2 - (lat - cy) * scale)
-    hi = {id(f): i for i, f in enumerate(feats)}
+    # zoomed on a city: the pin is the highlight; a country fill would still read as 'the eastern half of the USA'
+    # (r16 judge 62: 'map highlights the eastern half of the USA while narration says ... NYC')
+    hi = {} if zoom else {id(f): i for i, f in enumerate(feats)}
     land, high, seen = [], [], set()
     for f in _geo().values():
         if id(f) in seen:
