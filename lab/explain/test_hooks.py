@@ -87,6 +87,17 @@ def test_best_hook():
         def json_step(self, *a, **k):
             raise DY.StepFailed("down")
     assert DY.best_hook(Boom([]), "islamheritage", {"topic": "noria"}, facts, {}) is None
+    # run 50059370953: the model put the badge value (1300) in "fact"; it is matched by digits, and one survivor is
+    # recorded as the pick; a retried topic never keeps the previous topic's hooks
+    rail = [{"claim": "The Hejaz Railway ran about 1,300 km from Damascus to Medina.", "source_name": "W", "source_url": "u"}]
+    res = {"hook_pick": {"question": "How did this hilltop palace get its water?"}}
+    one = {"hooks": [{"question": "How far did this desert railway run?", "hook_title": "How far did this railway run?",
+                      "fact": 1300, "badge": "1,300 km"}]}
+    h = DY.best_hook(FakeCli([one]), "islamheritage", {"topic": "Hejaz Railway"}, rail, res)
+    assert h and h["fact"] == 1 and res["hook_pick"]["question"] == "How far did this desert railway run?", (h, res)
+    res = {"hook_pick": {"question": "old"}}
+    DY.best_hook(Boom([]), "islamheritage", {"topic": "x"}, rail, res)
+    assert "hook_pick" not in res and "hook_pick_failed" in res, res
     print("best hook ok")
 
 

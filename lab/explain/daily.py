@@ -143,7 +143,7 @@ def badge_errors(badge) -> list[str]:
     return []
 
 
-def hook_errors(o: dict) -> list[str]:
+def hook_errors(o: dict, badge: bool = True) -> list[str]:
     """Code rules for the first 1.5 s: a short spoken hook with no number or year in it (the number is on the badge),
     the on-screen headline asks the same thing, and the badge is a quantity with its unit."""
     errs = []
@@ -161,7 +161,7 @@ def hook_errors(o: dict) -> list[str]:
         errs.append(f"hook_title {o.get('hook_title')!r} must ask the same question beat 1 speaks ({first!r}): the "
                     "viewer reads and hears one thing")
     v0 = ((o.get("beats") or [{}])[0].get("visual") or {})
-    if v0.get("type") == "hook":
+    if badge and v0.get("type") == "hook":
         errs += badge_errors(v0.get("badge"))
     return errs
 
@@ -180,6 +180,9 @@ def best_hook(cli, key: str, topic: dict, facts: list[dict], res: dict | None = 
     """Three candidate hooks from the free model, filtered by the code rules, then scored by the free model on surprise,
     clarity and truth (truth is a gate: < 4 is dropped). None when the steps fail: the beats step then writes its own."""
     fl = "\n".join(f"{i + 1}. {f['claim']}" for i, f in enumerate(facts))
+    if res is not None:  # a retried topic must not keep the last topic's hooks
+        for k in ("hook_candidates", "hook_pick", "hook_pick_failed"):
+            res.pop(k, None)
     strict = _strict(key)
     tone = (" This channel is respectful: surprising but calm, never 'shocking', no fear, no sensational words."
             if strict else "")
@@ -191,8 +194,8 @@ def best_hook(cli, key: str, topic: dict, facts: list[dict], res: dict | None = 
             "'this' + the concrete thing on screen + the surprising part, e.g. 'How did this noria lift water with no "
             "engine?', 'What happens when a toad swallows this beetle?'. Also good: 'How many Earths fit inside Jupiter?'. "
             "Rules: name the real subject (or 'this <subject>'); no number or year in the question; no 'Nobody tells "
-            "you', no 'you won't believe', no clickbait; a checked fact must answer it plainly (fact = that fact's "
-            "number). hook_title: the same question for the screen, <= 34 characters. badge: the fact's most "
+            "you', no 'you won't believe', no clickbait; a checked fact must answer it plainly (fact = the list index 1, 2, 3 ... of "
+            "that fact, not its value). hook_title: the same question for the screen, <= 34 characters. badge: the fact's most "
             "surprising quantity WITH its unit, <= 12 characters, copied from the fact (e.g. '1,250 km', '3 hearts', "
             "'90%'), never a bare year." + tone), HOOK_SCHEMA, max_tokens=1500)
         cands = []
@@ -201,8 +204,14 @@ def best_hook(cli, key: str, topic: dict, facts: list[dict], res: dict | None = 
             errs = hook_errors(stub)
             if not h["question"].strip().endswith("?") or len(h["hook_title"]) > 34:
                 errs.append("not a short question")
-            if not (1 <= h.get("fact", 0) <= len(facts)) or not (_digits(h["badge"]) <= _digits(facts[h["fact"] - 1]["claim"])):
-                errs.append("badge number not in its fact")
+            n = h.get("fact", 0)
+            if not (1 <= n <= len(facts)) or not (_digits(h["badge"]) <= _digits(facts[n - 1]["claim"])):
+                # the free model often puts the badge's value here instead of the list index: match by the digits
+                n = next((i + 1 for i, f in enumerate(facts) if _digits(h["badge"]) <= _digits(f["claim"])), 0)
+                if n:
+                    h = {**h, "fact": n}
+                else:
+                    errs.append("badge number not in its fact")
             cands.append({**h, "errors": errs})
         ok = [c for c in cands if not c["errors"]]
         if res is not None:
@@ -210,6 +219,8 @@ def best_hook(cli, key: str, topic: dict, facts: list[dict], res: dict | None = 
         if not ok:
             return None
         if len(ok) == 1:
+            if res is not None:
+                res["hook_pick"] = {"question": ok[0]["question"], "score": None}
             return ok[0]
         lst = "\n".join(f"{i + 1}. {c['question']} (answered by fact {c['fact']}; badge {c['badge']})" for i, c in enumerate(ok))
         sc = cli.json_step("hookpick", (
@@ -1556,7 +1567,9 @@ def beats_check(key, cfg, facts, q, icon_names=None):
             errs.append("at most 2 icons")
         if len(o.get("title", "")) > 90:
             errs.append("title over 90 characters")
-        errs += packaging_errors(key, o) + hook_errors(o)
+        # the badge is fixed in normalise_beats when any fact gives a quantity with a unit; when none does (run
+        # 50059498027: al-Jazari's dates only) the bare number stays rather than rejecting the topic
+        errs += packaging_errors(key, o) + hook_errors(o, badge=False)
         if not (o.get("hashtags") and o["hashtags"][0].lower() == "#shorts"):
             errs.append("hashtags must start with #shorts")
         if o.get("accent2") and not re.fullmatch(r"#[0-9A-Fa-f]{6}", o["accent2"]):
