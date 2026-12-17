@@ -109,6 +109,33 @@ assert not FG.snap_quote("The Rockefeller Center tree is traditionally a Norway 
 assert not FG.gate("The Rockefeller Center tree is typically a Norway spruce 69 to 100 feet tall.",
                    "The Rockefeller Center tree is traditionally a Norway spruce 69 to 100 feet tall.", tp, 2026)
 assert FG.gate("The Christmas tree began in Germany in the 16th century.", sq, tp, 2026)        # 'possibly' must stay
+# an invented Wikipedia title is looked up with Wikipedia's own search, and '/Christmas_lights' (no /wiki/) still loads
+import io  # noqa: E402
+import urllib.parse as _up  # noqa: E402
+_calls = []
+
+
+def _fake_open(req, timeout=0):
+    q = dict(_up.parse_qsl(req.full_url.split("?", 1)[1]))
+    _calls.append(q)
+    if q["action"] == "opensearch":
+        body = [q["search"], ["Animal echolocation"], [""], [""]]
+    elif q["titles"] in ("Animal echolocation", "Christmas lights"):
+        body = {"query": {"pages": {"1": {"extract": "Bats use echolocation to hunt. " * 20}}}}
+    else:
+        body = {"query": {"pages": {"-1": {"missing": ""}}}}
+    return io.BytesIO(json.dumps(body).encode())
+
+
+_real_open = DY.urllib.request.urlopen
+DY.urllib.request.urlopen = _fake_open
+try:
+    assert DY.wiki_text("https://en.wikipedia.org/wiki/Echolocation_in_bats").startswith("Bats use echolocation")
+    assert "Animal echolocation" in DY._FETCH_ERR["https://en.wikipedia.org/wiki/Echolocation_in_bats"]
+    assert DY.wiki_text("https://en.wikipedia.org/Christmas_lights")
+    assert DY.wiki_text("https://en.wikipedia.org/w/index.php?title=X") is None
+finally:
+    DY.urllib.request.urlopen = _real_open
 print("ground_facts ok")
 
 # 2. numbers on screen: a small count is never a measure (octopus '5 mm rice grain', '0.3 s blink')

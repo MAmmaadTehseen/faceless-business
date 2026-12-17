@@ -166,25 +166,42 @@ def _digits(s: str) -> set[str]:
 def wiki_text(url: str, timeout: float = 15) -> str | None:
     """English Wikipedia article as clean plain text (no reference markers) through the MediaWiki extracts API."""
     import urllib.parse
-    m = re.match(r"^https?://en\.(?:m\.)?wikipedia\.org/wiki/([^#?]+)", url or "")
-    if not m:
+    m = re.match(r"^https?://en\.(?:m\.)?wikipedia\.org/(?:wiki/)?([^#?/][^#?]*)", url or "")   # '/Christmas_lights' too
+    if not m or m.group(1).startswith("w/"):
         return None
     title = urllib.parse.unquote(m.group(1)).replace("_", " ")
-    q = urllib.parse.urlencode({"action": "query", "prop": "extracts", "explaintext": 1, "redirects": 1, "format": "json",
-                                "titles": title})
-    for ua in (UA_BOT, UA):   # Wikimedia asks automated clients for a descriptive agent (a browser string from a cloud
-        try:                  # runner can be refused)
-            req = urllib.request.Request(f"https://en.wikipedia.org/w/api.php?{q}", headers={"User-Agent": ua})
-            with urllib.request.urlopen(req, timeout=timeout) as r:
-                js = json.loads(r.read())
+
+    def api(params: dict):
+        q = urllib.parse.urlencode({**params, "format": "json"})
+        err = None
+        for ua in (UA_BOT, UA):   # Wikimedia asks automated clients for a descriptive agent (a browser string from a
+            try:                  # cloud runner can be refused)
+                req = urllib.request.Request(f"https://en.wikipedia.org/w/api.php?{q}", headers={"User-Agent": ua})
+                with urllib.request.urlopen(req, timeout=timeout) as r:
+                    return json.loads(r.read())
+            except Exception as e:
+                err = e
+        raise err
+
+    try:
+        for attempt in (1, 2):
+            js = api({"action": "query", "prop": "extracts", "explaintext": 1, "redirects": 1, "titles": title})
             pages = list((js.get("query") or {}).get("pages", {}).values())
             txt = pages[0].get("extract") if pages and "missing" not in pages[0] else None
             if txt and len(txt) > 200:
                 return FG.clean_page(txt)
+            if attempt == 1 and pages and "missing" in pages[0]:
+                # an invented title ('Echolocation in bats'): the article Wikipedia's own search puts first. The gate
+                # still needs the fact quoted on that page, so a wrong article only drops the fact.
+                hit = api({"action": "opensearch", "search": title, "limit": 1, "namespace": 0})
+                if isinstance(hit, list) and len(hit) > 1 and hit[1]:
+                    _FETCH_ERR[url] = f"wikipedia: no such article, read '{hit[1][0]}' instead"
+                    title = hit[1][0]
+                    continue
             _FETCH_ERR[url] = "wikipedia: no such article" if pages and "missing" in pages[0] else "wikipedia: empty extract"
             return None
-        except Exception as e:
-            _FETCH_ERR[url] = f"wikipedia api: {type(e).__name__}: {str(e)[:80]}"
+    except Exception as e:
+        _FETCH_ERR[url] = f"wikipedia api: {type(e).__name__}: {str(e)[:80]}"
     return None
 
 
@@ -389,7 +406,7 @@ def check_facts(cli, topic, facts, rules, result) -> list[dict]:
 
 # facts that must carry a measured quantity (not only a year). Where It All Began tells dated origins (map + timeline):
 # one measured number is enough there (the facts rule failed 7 attempts, WIAB topics mostly rest on dates)
-MIN_MEASURED = {"islamheritage": 0, "whereitallbegan": 1}
+MIN_MEASURED = {"islamheritage": 0, "whereitallbegan": 1, "hiddenpowers": 1}   # Brain Glitch effects rarely have numbers
 
 
 def _measured(claim: str) -> bool:
