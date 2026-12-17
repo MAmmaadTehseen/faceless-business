@@ -220,8 +220,12 @@ def test_go_row():
 def test_beats_cannot_overstate_facts():
     d = beats_fixture()
     facts = [{"claim": "The watch app is rolling out to Pro and Max plans.", "quote": "The watch app is rolling out to Pro and Max plans"},
-             {"claim": "It supports 12 languages.", "quote": "It supports 12 languages"}]
+             {"claim": "It supports 12 languages.", "quote": "It supports 12 languages"},
+             {"claim": "Claude works on Apple Watch.", "quote": "Claude now works on Apple Watch"},
+             {"claim": "Ask Claude a question from your wrist.", "quote": "Ask Claude a question from your wrist"},
+             {"claim": "Open the Claude app on your watch to start.", "quote": "Open the Claude app on your watch"}]
     assert AD.beat_rule_errors(d, facts) == []
+    assert "'open'" in " | ".join(AD.beat_rule_errors(d, facts[:4]))   # the step itself must be a checked fact
     d["beats"][2]["visual"]["text"] = "Available on every Claude plan"
     e = " | ".join(AD.beat_rule_errors(d, facts))
     assert "'everyone'" in e and "copy words from one fact's quote" in e
@@ -251,3 +255,102 @@ def test_candidates_rotate_companies(tmp_path, monkeypatch):
     (tmp_path / "seen.json").write_text(json.dumps(seen))
     assert [x["id"] for x in S.candidates(5, "2026-12-06")] == ["b", "c"]
     assert [x["id"] for x in S.candidates(5, "2026-12-06", recent=["a"])] == ["c", "b"]
+
+
+# ------------------------------------------------------------------ zero-reject sprint 2026-12-17 (real run data)
+RUNS = json.loads((HERE / "fixtures" / "runs-2026-12.json").read_text())
+
+
+def _o(r: dict) -> dict:
+    return {"hook_title": r["hook_title"], "title": r["title"], "description": "", "hashtags": [], "icons": {}, "beats": r["beats"]}
+
+
+def test_posted_shorts_pass_every_beat_rule():
+    for r in RUNS["posted"]:
+        assert AD.beat_rule_errors(_o(r), r["facts"]) == [], r["run"]
+
+
+def test_judge_rejected_claims_fail_before_render():
+    want = {(49762846650, 1): ["'run'"], (49762846650, 2): ["'open'", "'enable'", "enable under plugins"],
+            (49762846650, 3): ["'idea'", "'one tap'"], (49293373053, 1): ["'chat', 'panel'", "'reads'"]}
+    for r in RUNS["rejected"]:
+        e = " | ".join(AD.claim_errors(_o(r), r["facts"]))
+        for w in want[(r["run"], r["try"])]:
+            assert w in e, (r["run"], r["try"], w, e)
+
+
+def test_first_try_lines_the_judge_blocked_are_caught():
+    by = {(r["run"], r["try"]): r for r in RUNS["posted"] + RUNS["rejected"] + RUNS["checks_failed"]}
+    cases = [  # (facts of run/try, beat 1 say, a later beat's say, word that must be named)
+        ((49950304977, 1), "Your AI can now answer your email.", "", "'answer'"),
+        ((49813948056, 1), "ChatGPT can now print your images on gifts.", "No shop option? Just ask: how can I order this?", "'ask'"),
+        ((49752024795, 1), "You can now talk to Claude in Claude Code, by voice.", "To try it, select Talk to Claude in a session.", "'select'"),
+        ((49752024795, 1), "", "", "'commands'"),   # judge 77, no blocking, but 'voice commands' is not the page's 'voice conversation'
+        ((49752024795, 2), "Your old Claude chats can move into projects now.", "Open a chat's options menu and select Move to project.", "'menu'"),
+        ((49762846650, 1), "ChatGPT has a plugin for real estate agents.", "Find Real Estate Agent in Plugins, or browse the Real Estate collection.", "'browse', 'collection'"),
+    ]
+    for key, b1, step, word in cases:
+        if not b1:
+            assert word in " | ".join(AD.claim_errors(_o(by[key]), by[key]["facts"]))
+            continue
+        o = {"hook_title": "", "title": "", "beats": [{"say": b1, "visual": {"type": "hook"}}] + ([{"say": step, "visual": {"type": "icon"}}] if step else [])}
+        e = " | ".join(AD.claim_errors(o, by[key]["facts"]))
+        assert word in e, (key, e)
+
+
+def test_unchecked_how_to_is_not_given_to_the_writer():
+    by = {(r["run"], r["try"]): r for r in RUNS["posted"] + RUNS["rejected"]}
+    r = by[(49762846650, 1)]   # 'Find Real Estate Agent in Plugins ... browse the Real Estate collection': not in the facts
+    assert "give NO how-to step" in AD.how_to_try_line(r["how_to_try"], r["facts"])
+    assert "give NO how-to step" in AD.how_to_try_line("", r["facts"])
+    ok = by[(49950304977, 1)]   # claim an address, forward a thread: the facts say so
+    assert AD.how_to_try_line(ok["how_to_try"], ok["facts"]).startswith("How to try it (in the checked facts)")
+
+
+def test_words_match_their_inflections_not_other_words():
+    facts = [{"claim": "OpenAI ships it.", "quote": "Shipping deals and drafting follow-ups for agents"}]
+    assert AD.unsupported("shipped deal drafts agent follow up", facts) == []
+    assert AD.unsupported("open the deal", facts) == ["open"]   # 'open' is not 'OpenAI'
+
+
+def test_namecard_is_cut_at_a_word():
+    assert AD.cut_words("Permission rules control lookups", 24) == "Permission rules control"
+    assert AD.cut_words("Permission rules control lookups", 20) == "Permission rules"
+    assert AD.cut_words("Short label", 24) == "Short label"
+    assert AD.cut_words("Supercalifragilisticexpialidocious", 24) == "Supercalifragilisticexpialidocious"
+
+
+def test_panel_labels_keep_whole_words_and_stay_inside_their_panel(tmp_path):
+    AD.install_acting_labels()
+    import acting
+    src = RUNS["acting_49293373053_t1"]
+    d = {"id": "t", "channel": "aishift", "beats": src["beats"]}
+    raw = json.loads(json.dumps(src["acting"]))
+    raw["scenes"][3]["panels"][1]["label"] = "LOOK FIRST"      # the planner's label; acting.py's [:9] made it 'LOOK FIRS'
+    raw["scenes"][4]["panels"][0]["label"] = "Print/Ship"
+    plan = acting.clean(raw, d)
+    assert [pn["label"] for pn in plan["scenes"][3]["panels"]] == ["ASK FIRST", "LOOK FIRST"]
+    assert [pn["label"] for pn in plan["scenes"][4]["panels"]] == ["PRINT SHIP", "NO TRACK"]
+    plan["scenes"][4]["panels"][0]["label"] = "3RD PARTY"
+    n = len(d["beats"])
+    lay = acting.layout(plan, [(k * 90, (k + 1) * 90) for k in range(n)], "t", [None] * n)
+    sc = lay["scenes"][4]["panels"]
+    old = [(p["labelX"] - (len(p["label"]) * 34 + 48) / 2, p["labelX"] + (len(p["label"]) * 34 + 48) / 2) for p in sc]
+    assert old[0][1] > old[1][0]   # the old drawing: '3RD PARTY' ran over 'NO TRACK' (judge, run 49293373053)
+    assert AD.label_layout_errors(lay) == []
+    for pn in sc:
+        size, x, w = AD.label_plate(pn["label"], pn["x"], pn["w"], pn.get("labelX"))
+        assert pn["x"] <= x and x + w <= pn["x"] + pn["w"] and size == 50
+    bad = {"scenes": [{"panels": [{"x": 0, "w": 540, "label": "X" * 30, "labelX": 270}, {"x": 540, "w": 540, "label": "OK", "labelX": 810}]}]}
+    assert "min 34" in " | ".join(AD.label_layout_errors(bad))
+    assert AD.label_text("enterprise") == "ENTERPRISE" and AD.label_text("third party apps") == "THIRD PARTY"
+    fb = acting.plan(d, tmp_path, use_model=False)   # keyword plan through the wrapped plan: whole words, checked layout
+    assert all(" " not in pn["label"] or len(pn["label"]) <= AD.LABEL_CHARS for s in fb["scenes"] for pn in s["panels"])
+
+
+def test_live_records_why_a_try_failed():
+    import live
+    r = {"pass": False, "judge": {"score": 77, "blocking": []}, "checks_pass": False, "checks_failed": {"max_pause_<=0.6s": 0.8}}
+    assert live.why(r) == "automatic checks failed: max_pause_<=0.6s=0.8"   # run 49752024795: 'score 77, no blocking'
+    assert "judge score 64 < 75" in live.why({"judge": {"score": 64, "blocking": ["x"]}})
+    assert live.why({}) == "no result recorded (crash?)"

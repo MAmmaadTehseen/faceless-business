@@ -49,8 +49,10 @@ ALLOWED_PARTS = {"hook", "icon", "bignum", "compare", "quote", "takeaway"}
 BRAND_WORDS = {"CLAUDE", "CHATGPT", "GPT", "OPENAI", "ANTHROPIC", "GEMINI", "GOOGLE", "CODEX", "DEEPMIND", "COPILOT",
                "HUGGING", "META", "LLAMA", "SORA"}
 FORMAT = ("News (one official update: what changed, who gets it exactly as the source says, how to try it in one "
-          "concrete step: hook, icon, quote, takeaway; bignum or compare only for a number the official page states) and "
-          "How-to (one feature in 2-3 concrete steps from the official help page: hook, icon, quote, takeaway). Never "
+          "concrete step ONLY when a checked fact states that step: hook, icon, quote, takeaway; bignum or compare only for a "
+          "number the official page states) and How-to (one feature in 2-3 concrete steps, each one stated by a checked fact: "
+          "hook, icon, quote, takeaway). A step, button, menu or setting no checked fact names is never said or shown; the "
+          "headline promises only what a fact says, in the facts' own words (no 'one tap', 'instantly', 'automatically'). Never "
           "map, people, timeline, scale or verdict. Icons are generic everyday objects (phone, watch, laptop, folder, chat "
           "bubble, gear, plain terminal window), never a company logo, app icon, mascot or a drawing of a real app screen. "
           "hook.badge: a number from the facts if there is one, else one short word the page itself uses ('BETA', 'PREVIEW'). "
@@ -177,9 +179,225 @@ def fix_quote_cards(o: dict, facts: list[dict]) -> None:
                 v["text"] = q
 
 
+# ------------------------------------------------------------------ claims vs the checked facts (free, pre-render)
+# Zero-reject sprint 2026-12-17: the final judge blocked Shorts whose headline or how-to step said more than the checked
+# facts: "CHATGPT CAN NOW RUN YOUR DEALS" (49762846650), "YOUR AI CAN NOW ANSWER YOUR EMAIL" (49950304977), "open Plugins
+# in ChatGPT and enable Real Estate Agent", "select Talk to Claude" (49752024795), "Open the chat panel" (49293373053),
+# "one tap". The headline's promise and every instruction the viewer is told to follow must use the facts' own words.
+FILLER = set("""a an the and or but so to of in on at by for from with into onto over under about as than then just now new
+only also still even more most very really not no yes this that these those it its itself you your yours yourself we our us
+they them their he she his her i me my one's can could will would should may might must do does did done be is are was were
+been being am get gets got getting have has had having make makes made making take takes took taken taking use uses used
+using let lets help helps helped way ways thing things something anything everything here there what which who whom whose
+when where why how all any each every some many much few other another same own up out off back down again once don't can't
+won't doesn't isn't aren't become becomes became real ai try go head turn set sign log switch""".split())
+# (the last verbs are generic: for 'go to Settings' or 'turn on Memory' the object is what must come from the facts)
+UI_VERBS = {"open", "enable", "disable", "tap", "click", "select", "choose", "toggle", "turn", "switch", "go", "head",
+            "navigate", "install", "download", "update", "sign", "log", "press", "type", "hover", "upload", "find", "browse",
+            "visit", "ask", "search", "pick", "add", "connect", "set", "claim", "forward", "make", "create", "try"}
+LEAD_INS = re.compile(r"^(?:(?:then|just|now|first|next|and|or|so|simply|also|please|you|to try it|try it|to start)\b[\s,]*)+")
+MODAL = re.compile(r"\b(can now|can|now|lets you|let you|helps you|help you|will)\b")
+ABSOLUTE = re.compile(r"\bone (tap|click|step|button|swipe)\b|\binstant(ly)?\b|\bautomatic(ally)?\b|\bin seconds\b|"
+                      r"\bno setup\b|\beffortless(ly)?\b")
+_SUFFIXES = ("ations", "ation", "ings", "ing", "ers", "er", "ies", "ied", "es", "ed", "ly", "s", "e", "y")
+
+
+def _stem(w: str) -> str:
+    for suf in _SUFFIXES:
+        if w.endswith(suf) and len(w) - len(suf) >= 3:
+            w = w[: -len(suf)]
+            break
+    return w[:-1] if len(w) > 3 and w[-1] == w[-2] and w[-1] not in "aeiou" else w   # shipp -> ship, runn -> run
+
+
+def _content(text: str) -> list[str]:
+    """Plain content words: lower case, possessives and hyphens split off, no numbers (other checks own numbers)."""
+    ws = re.findall(r"[a-z0-9]+(?:'[a-z]+)?", norm(text).replace("-", " "))
+    ws = [w[:-2] if w.endswith("'s") else w for w in ws]
+    return [w for w in ws if w not in FILLER and not re.search(r"\d", w)]
+
+
+def unsupported(text: str, facts: list[dict]) -> list[str]:
+    """Content words of `text` that no checked fact (claim or verbatim quote) contains, inflections allowed."""
+    vocab = set(_content(" ".join(f.get("claim", "") + " " + f.get("quote", "") for f in facts)))
+    stems = {_stem(v) for v in vocab} | vocab
+    out = []
+    for w in _content(text):
+        if w not in vocab and _stem(w) not in stems and w not in out:
+            out.append(w)
+    return out
+
+
+def _clauses(text: str) -> list[str]:
+    return [LEAD_INS.sub("", c.strip(" \"'()")) for c in re.split(r"[.!?;:,\"]|\s+(?:and|or|then)\s+", norm(text)) if c.strip()]
+
+
+def claim_errors(o: dict, facts: list[dict]) -> list[str]:
+    """The headline (hook_title, and beat 1's 'X can now ...') and every step the viewer is told to do (open, tap,
+    select, enable, ask ... in the narration or on a card) use only words the checked facts contain."""
+    errs = []
+    fix = "say only what a checked fact says, in the facts' own words, or leave it out"
+    bs = o.get("beats") or []
+    heads = [("headline", o.get("hook_title", ""), True)] + ([("beat 1", bs[0].get("say", ""), False)] if bs else [])
+    for where, t, whole in heads:
+        m = MODAL.search(norm(t))
+        part = re.split(r"[.!?;:,]", norm(t)[m.end():])[0] if m else (norm(t) if whole else "")
+        bad = unsupported(part, facts)
+        if bad:
+            errs.append(f"{where} {t!r}: {', '.join(repr(w) for w in bad)} is not in the checked facts; {fix}")
+    for i, b in enumerate(bs, 1):
+        v = b.get("visual") or {}
+        texts = [b.get("say", "")] + [str(v.get(k) or "") for k in ("label", "text") if not (k == "text" and v.get("type") == "quote")]
+        for t in texts:
+            for c in _clauses(t):
+                ws = c.split()
+                if ws and ws[0] in UI_VERBS:
+                    bad = unsupported(c, facts)
+                    if bad:
+                        errs.append(f"beat {i}: the step {c!r} is not in the checked facts ({', '.join(repr(w) for w in bad)}); "
+                                    "give only a step a fact states, in its words, or drop the step")
+    ft = norm(" ".join(f.get("claim", "") + " " + f.get("quote", "") for f in facts))
+    for where, t in [("title", o.get("title", "")), ("headline", o.get("hook_title", ""))] + \
+            [(f"beat {i}", b.get("say", "") + " " + str((b.get("visual") or {}).get("text") or "") + " " +
+              str((b.get("visual") or {}).get("label") or "")) for i, b in enumerate(bs, 1)]:
+        m = ABSOLUTE.search(norm(t))
+        if m and m.group(0) not in ft:
+            errs.append(f"{where}: {m.group(0)!r} is a promise the checked facts do not make; remove it")
+    return errs
+
+
+def how_to_try_line(how: str, facts: list[dict]) -> str:
+    """The page's how-to step goes to the writer only when the checked facts contain it; otherwise the writer is told
+    there is no checked step (the unchecked how_to_try was where most blocked instructions came from)."""
+    if how and not unsupported(how, facts):
+        return f"How to try it (in the checked facts): {how}"
+    return ("How to try it: no step is in the checked facts, so give NO how-to step (no open, tap, select, enable or click "
+            "instruction, no menu or button name); end on what the viewer can now do")
+
+
+def cut_words(s: str, n: int) -> str:
+    """At most n characters, cut at a word boundary (a single longer word is kept whole: never cut mid-word)."""
+    s = str(s or "").strip()
+    if len(s) <= n:
+        return s
+    head = s[: n + 1]
+    return head.rsplit(" ", 1)[0].rstrip(" ,;:-") if " " in head else s.split()[0]
+
+
+# ------------------------------------------------------------------ acting panel labels (split scenes)
+# lab/explain/acting.py cuts a planner's panel label at 9 characters mid-word ('LOOK FIRST' -> 'LOOK FIRS', 'PRINT/SHIP'
+# -> 'PRINTSHIP'), and Scene.tsx drew the plate centred on the actor even past its panel or the frame ('3RD PARTY' ran
+# over 'NO TRACK', run 49293373053). AI Shift keeps whole words (install_acting_labels), Scene.tsx keeps every plate
+# inside its own panel (shrinking a long one), and label_layout_errors() proves it on the real acting.layout() positions
+# before the render; a label that still cannot fit fails the try there, never on screen.
+LABEL_CHARS, LABEL_WORD_MAX = 12, 18
+LABEL_SIZE, LABEL_MIN, LABEL_EM, LABEL_PAD, LABEL_MARGIN = 50, 34, 0.68, 48, 12   # same numbers as Scene.tsx SplitChrome
+FRAME_W = 1080
+
+
+def label_text(s) -> str:
+    """Upper-case label of whole words, at most LABEL_CHARS characters; a single longer word (<= LABEL_WORD_MAX) is kept
+    whole and the plate shrinks for it; '' when nothing fits."""
+    words = re.sub(r"[^A-Z0-9&'-]+", " ", str(s or "").upper()).split()
+    out = ""
+    for w in words:
+        nxt = f"{out} {w}".strip()
+        if len(nxt) > LABEL_CHARS:
+            break
+        out = nxt
+    return out or (words[0] if words and len(words[0]) <= LABEL_WORD_MAX else "")
+
+
+def label_plate(label: str, px: float, pw: float, label_x: float | None) -> tuple[float, float, float]:
+    """(font size, plate left, plate width) of a split panel's label exactly as Scene.tsx draws it."""
+    room = pw - 2 * LABEL_MARGIN
+    size = min(LABEL_SIZE, (room - LABEL_PAD) / max(1, len(label) * LABEL_EM))
+    w = len(label) * size * LABEL_EM + LABEL_PAD
+    cx = px + pw / 2 if label_x is None else label_x
+    cx = min(max(cx, px + LABEL_MARGIN + w / 2), px + pw - LABEL_MARGIN - w / 2)
+    return size, cx - w / 2, w
+
+
+def label_layout_errors(lay: dict) -> list[str]:
+    """Every split-scene label inside its own panel and the frame, readable (>= LABEL_MIN px), no two overlapping."""
+    errs = []
+    for i, sc in enumerate(lay.get("scenes") or [], 1):
+        if len(sc.get("panels") or []) < 2:
+            continue   # Scene.tsx draws panel labels only in split scenes
+        rects = []
+        for pn in sc["panels"]:
+            if not pn.get("label"):
+                continue
+            size, x, w = label_plate(pn["label"], pn["x"], pn["w"], pn.get("labelX"))
+            if size < LABEL_MIN:
+                errs.append(f"scene {i}: label {pn['label']!r} needs {size:.0f} px to fit its panel (min {LABEL_MIN})")
+            if x < max(0, pn["x"]) - 0.5 or x + w > min(FRAME_W, pn["x"] + pn["w"]) + 0.5:
+                errs.append(f"scene {i}: label {pn['label']!r} runs outside its panel or the frame")
+            rects.append((x, x + w, pn["label"]))
+        rects.sort()
+        for (a0, a1, la), (b0, b1, lb) in zip(rects, rects[1:]):
+            if a1 > b0:
+                errs.append(f"scene {i}: labels {la!r} and {lb!r} overlap")
+    return errs
+
+
+def install_acting_labels() -> None:
+    """Wrap lab/explain/acting.py (not edited: it belongs to the explain engine) so AI Shift's acting plans keep whole-word
+    labels and are checked against the drawn label plates before any render."""
+    import acting
+    if getattr(acting.plan, "_aishift", False):
+        return
+    base_clean, base_fb, base_plan = acting.clean, acting.fallback, acting.plan
+
+    def by_beat(plan: dict) -> dict:
+        got = {}
+        for s in plan.get("scenes") or []:
+            try:
+                got.setdefault(int(s.get("beat", 0)) - 1, s)
+            except (TypeError, ValueError, AttributeError):
+                continue
+        return got
+
+    def fallback(d: dict) -> dict:
+        fb = base_fb(d)
+        for sc, b in zip(fb["scenes"], d["beats"]):
+            v = b.get("visual") or {}
+            if len(sc["panels"]) == 2:
+                c = list(v.get("countries") or []) + ["A", "B"]
+                src = [(v.get("a") or {}).get("label") or c[0], (v.get("b") or {}).get("label") or c[1]]
+                for pn, s in zip(sc["panels"], src):
+                    pn["label"] = label_text(s)
+        return fb
+
+    def clean(plan: dict, d: dict) -> dict:
+        res = base_clean(plan, d)
+        raw, fb = by_beat(plan), None
+        for i, sc in enumerate(res["scenes"]):
+            src = (raw.get(i) or {}).get("panels") if isinstance(raw.get(i), dict) else None
+            if not src:
+                fb = fb or fallback(d)
+                src = fb["scenes"][i]["panels"]
+            for pn, s in zip(sc["panels"], src[:2]):
+                pn["label"] = label_text(s.get("label") if isinstance(s, dict) else "")
+        return res
+
+    def plan(d: dict, out, max_usd: float = 0.05, use_model: bool = True) -> dict:
+        res = base_plan(d, out, max_usd, use_model)
+        n = len(d["beats"])
+        lay = acting.layout(res, [(k * 90, (k + 1) * 90) for k in range(n)], d["id"], [None] * n)
+        errs = label_layout_errors(lay)
+        if errs:
+            raise StepFailed(f"acting labels do not fit (pre-render check): {errs[:3]}")
+        return res
+
+    plan._aishift = True
+    acting.clean, acting.fallback, acting.plan = clean, fallback, plan
+
+
 def beat_rule_errors(o: dict, facts: list[dict] | None = None) -> list[str]:
     errs = []
     if facts is not None:   # what is shown or said may not claim more than the checked facts (judge: 'every Claude plan')
+        errs += claim_errors(o, facts)
         ft = norm(" ".join(f["claim"] + " " + f.get("quote", "") for f in facts))
         for i, b in enumerate(o.get("beats") or [], 1):
             v = b.get("visual") or {}
@@ -225,6 +443,7 @@ def install_channel_rules() -> None:
     """Register the channel with the explain engine and add this channel's beat rules to its checks."""
     DX.FORMATS[KEY] = FORMAT
     DX.CTA[KEY] = CTA_YT
+    install_acting_labels()
     if getattr(DX.beats_check, "_aishift", False):
         return
     base = DX.beats_check
@@ -315,7 +534,8 @@ def facts_for(cli, item: dict, topic: str, res: dict) -> tuple[list[dict], dict,
          "sentence or phrase); source_url = " + url + ". A claim says nothing its quote does not: no price, plan, date, "
          "country, region, 'free' or 'everyone' unless the quote says it; keep 'beta', 'preview' or 'rolling out' when the "
          "quote says it; numbers exactly as the quote gives them; no opinions or predictions. how_to_try: one concrete step "
-         "from the page (or '' if the page gives none). who: who gets it, in the page's words (or '' if it does not say).")
+         "from the page (or '' if the page gives none); when you give one, one of the facts must state that step with "
+         "its exact quote (only checked steps reach the video). who: who gets it, in the page's words (or '' if it does not say).")
     got = cli.json_step("facts", p, FACTS, max_tokens=3000, check=lambda o: fact_errors(o["facts"], page, allowed))
     for attempt in (1, 2):
         doubts = check_facts(cli, topic, got["facts"], rules, res)
@@ -422,7 +642,7 @@ def run(a) -> dict:
             facts, extra, page = facts_for(cli, item, pk["topic"], res)
             topic = {"topic": pk["topic"], "format": pk["angle"]}
             beats = DX.write_beats(cli, KEY, cfg, text + f"\nOfficial page date: {item.get('published') or 'not stated'}. "
-                                   f"How to try it (from the page): {extra.get('how_to_try') or 'not stated'}. Who gets it: "
+                                   f"{how_to_try_line(extra.get('how_to_try') or '', facts)}. Who gets it: "
                                    f"{extra.get('who') or 'not stated'}.\nA quote card's text must be copied exactly from one of "
                                    "these official quotes (a whole quote or a piece of it, word for word): "
                                    + json.dumps([f["quote"] for f in facts], ensure_ascii=False), topic, facts, None, False)
@@ -445,7 +665,7 @@ def run(a) -> dict:
         for b in beats["beats"]:
             v = b.get("visual") or {}
             if v.get("icon") == name:
-                v["namecard"] = label[:24]
+                v["namecard"] = cut_words(label, 24)
     day = item.get("published") or time.strftime("%Y-%m-%d", time.gmtime())
     src_url = facts[0]["source_url"]
     pub = sources.official(src_url) or item.get("org")

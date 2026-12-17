@@ -153,7 +153,12 @@ const SplitChrome: React.FC<{ sc: SceneP; f: number; accent: string; accent2: st
     <g>
       {sc.panels.slice(1).map((pn, i) => <g key={i}><rect x={pn.x - 9} y={452} width={18} height={846} fill="#0B1220" /><rect x={pn.x - 4} y={452} width={8} height={846} fill="#F5F7FA" /></g>)}
       {sc.panels.map((pn, i) => pn.label ? (() => {
-        const size = 50, w = pn.label.length * size * 0.68 + 48, cx = pn.labelX ?? pn.x + pn.w / 2, x = cx - w / 2, y = pn.labelY ?? 900;
+        // the plate stays inside its own panel (so inside the frame, never over the other label) and a long label shrinks
+        // instead of spilling (run 49293373053: '3RD PARTY' ran over 'NO TRACK', 'LOOK FIRST' past the right edge).
+        // lab/aishift/daily.py label_plate() mirrors these numbers for the pre-render check.
+        const m = 12, room = pn.w - 2 * m, size = Math.min(50, (room - 48) / Math.max(1, pn.label.length * 0.68));
+        const w = pn.label.length * size * 0.68 + 48, y = pn.labelY ?? 900;
+        const cx = Math.min(Math.max(pn.labelX ?? pn.x + pn.w / 2, pn.x + m + w / 2), pn.x + pn.w - m - w / 2), x = cx - w / 2;
         return (
           <g key={`l${i}`} opacity={a} transform={`translate(0 ${(1 - a) * 20})`}>
             <rect x={x} y={y - size} width={w} height={size * 1.4} rx={size * 0.7} fill={i === 0 ? accent : accent2} stroke="#0B1220" strokeWidth={6} />
