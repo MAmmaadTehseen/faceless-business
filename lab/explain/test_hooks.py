@@ -475,6 +475,11 @@ def test_round12_every_line_against_its_source():
     assert DY.lost_point(day, [{"claim": "At the equator, day length is about 12 hours all year round."}, {"claim": "London is in England."}])
     assert not DY.lost_point(day, [{"claim": "On the winter solstice London gets 7 hours and 50 minutes of daylight."}])
     assert not DY.lost_point(day, [{"claim": "London sees just under eight hours of daylight in December."}])
+    clue = {"topic": "The word 'clue' — from a ball of thread in Greek myth"}
+    assert DY.lost_point(clue, [{"claim": "Ariadne gave Theseus a ball of thread."}])
+    assert not DY.lost_point(clue, [{"claim": "The word clue comes from clew, a ball of thread."}])
+    assert DY.topic_word({"topic": "The word ‘amen’ in three faiths"}) == "amen" and not DY.topic_word({"topic": "Newton's word and deed"})
+    assert DY.says_word("clue", "So 'clue' meant thread.") and not DY.says_word("clue", "clueless")
     assert not DY.lost_point({"topic": "Days of the week named after gods"}, [{"claim": "Thursday is named after Thor."}])
 
     fs = [{"claim": "Philae bounced.", "quote": "It bounced when its anchoring harpoons failed to deploy.", "subject": "Philae"}]

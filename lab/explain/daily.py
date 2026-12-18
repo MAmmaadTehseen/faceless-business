@@ -1025,9 +1025,21 @@ def core_facts(topic: dict, facts: list[dict]) -> list[dict]:
     return core
 
 
+def topic_word(topic: dict) -> str:
+    """'clue' from "The word 'clue' — from a ball of thread in Greek myth"; '' for a topic that is not about a word."""
+    m = re.search(r"\b(?:word|term|name|phrase)\s+['\"‘’“”]([^'\"‘’“”]{2,30})['\"‘’“”]", topic.get("topic", ""), re.I)
+    return m.group(1).strip().lower() if m else ""
+
+
+def says_word(word: str, text: str) -> bool:
+    return bool(re.search(rf"(?<!\w){re.escape(word)}(?!\w)", text.lower()))
+
+
 def lost_point(topic: dict, facts: list[dict]) -> bool:
     """True when the topic promises a figure and no surviving fact is about it. Round 12: 'The Sun loses 4 million tonnes
     every second' lost that fact at the gate and became a Short made of leftovers (the metre, a probe, a sunspot cycle)."""
+    if (w := topic_word(topic)) and not any(says_word(w, f["claim"]) for f in facts):
+        return True   # r44: the word 'clue' became a Short about Theseus that never says 'clue'
     line = re.sub(r"\([^)]*\)", " ", topic.get("topic", ""))
     want = {float(x) for x in _digits(line) if re.fullmatch(r"\d+(\.\d+)?", x) and not re.fullmatch(r"1[0-9]{3}|20\d\d", x)}
     want |= {float(x) for x in _word_numbers(line)}
@@ -2259,6 +2271,9 @@ def write_beats(cli, key, cfg, text, topic, facts, q, strict, res: dict | None =
     check = beats_check(key, cfg, facts, q)
     for attempt in range(1, 9):
         why, wrong = broken_promise(cli, beats), unsupported(cli, beats, facts)
+        w = topic_word(topic)
+        if not why and w and not says_word(w, " ".join(b["say"] for b in beats["beats"])):
+            why = f"This Short is about the word {w!r} and where it comes from, but no line says the word {w!r}."
         unclear = None if why or wrong else review(cli, beats, facts)   # only a script whose facts hold is read as a viewer
         if not why and not wrong and not unclear:
             return beats
