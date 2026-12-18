@@ -264,6 +264,8 @@ def place(data, out, B, toks, j, a, sr, seed, key) -> dict:
     fade = int(0.012 * sr)
     seg[:fade] *= np.linspace(0, 1, fade)[:, None]
     seg[-int(0.25 * sr):] *= np.linspace(1, 0, int(0.25 * sr))[:, None]
+    per = sr // B.FPS   # whole video frames: pad the last one with silence
+    seg = np.concatenate([seg, np.zeros((-len(seg) % per, seg.shape[1]), np.float32)])
     T = len(seg) / sr
     times = j["times"]
     S = B.structure(data)

@@ -13,7 +13,7 @@
   53,
   71
  ],
- "cer_max": 0.35,
+ "cer_max": 0.28,
  "min_matched": 0.75,
  "tail_s": 0.8,
  "whisper": "small",
