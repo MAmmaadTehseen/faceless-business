@@ -509,6 +509,15 @@ def test_no_made_up_start():
     assert [p["label"] for p in o["beats"][0]["visual"]["points"]] == ["De Mestral's idea", "Apollo missions"]
 
 
+def test_no_figure_twice():
+    two = "Salt water is 97.5 percent, fresh water just 2.5. Of 1.39 billion cubic kilometres, fresh water holds just 2.5 percent."
+    one = "Salt water is 97.5 percent, fresh water just 2.5."
+    c = {"type": "compare"}
+    o = {"beats": [{"say": "q?", "visual": {"type": "hook"}}, {"say": two, "visual": dict(c)}, {"say": "It was 40 percent. Now it is 60 percent.", "visual": dict(c)}, {"say": "end", "visual": {}}]}
+    DY.no_figure_twice(o)
+    assert [b["say"] for b in o["beats"]] == ["q?", one, "It was 40 percent. Now it is 60 percent.", "end"]
+
+
 def test_round13_first_time_viewer():
     b = {"hook_title": "Chasing an asteroid", "title": "How long did this probe chase its asteroid?", "beats": [
         {"say": "How long did this probe chase its asteroid?", "visual": {"type": "hook", "icon": "probe"}},

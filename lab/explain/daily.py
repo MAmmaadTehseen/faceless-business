@@ -1809,6 +1809,21 @@ def no_made_up_start(o: dict, facts: list[dict]) -> None:
                 x["label"] = cut
 
 
+def no_figure_twice(o: dict) -> None:
+    """'... fresh water just 2.5. Of 1.39 billion cubic kilometres, fresh water holds just 2.5 percent.' over the same two bars
+    (water 2026-12-18): a second sentence that only brings the percentage back is cut."""
+    for b in (o.get("beats") or [])[1:-1]:
+        if (b.get("visual") or {}).get("type") != "compare":
+            continue
+        keep: list[str] = []
+        for t in re.split(r"(?<=[.!?])\s+", b.get("say") or ""):
+            pct = set(re.findall(r"\d+(?:\.\d+)?(?=\s*(?:%|percent|per cent))", t))
+            if keep and pct and pct <= set(re.findall(r"\d+(?:\.\d+)?", " ".join(keep))):
+                continue
+            keep.append(t)
+        b["say"] = " ".join(keep)
+
+
 def honest_lines(o: dict, key: str) -> None:
     """In place, never a reason to lose the topic (round 6, 2026-12-18): 'Most people guess a stadium's worth' is a claim no
     source backs -> 'You might guess ...'; white-line people standing for two chemicals -> the Short's own picture; 'height
@@ -1864,6 +1879,7 @@ def normalise_beats(o: dict, key: str, facts: list[dict], q: dict | None = None)
         drop_non_quran_quotes(o)
     honest_lines(o, key)
     no_made_up_start(o, facts)
+    no_figure_twice(o)
     whole_title(o)
     one_map(o)
     if key == "howitworksdrawn":
