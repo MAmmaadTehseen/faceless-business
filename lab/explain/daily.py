@@ -134,7 +134,7 @@ FACTS_SCHEMA = {"type": "object", "required": ["facts"], "properties": {
         "claim": {"type": "string"}, "source_name": {"type": "string"}, "source_url": {"type": "string"},
         "subject": {"type": "string"}, "quote": {"type": "string"}, "from_place": {"type": "string"},
         "to_place": {"type": "string"}}}},
-    "quran_ref": {"type": "string"}}}
+    "quran_ref": {"type": "string"}, "hadith_ref": {"type": "string"}, "hadith_quote": {"type": "string"}}}
 GROUND_SCHEMA = {"type": "object", "required": ["items"], "properties": {"items": {"type": "array", "items": {
     "type": "object", "required": ["n", "drop"], "properties": {
         "n": {"type": "integer"}, "drop": {"type": "boolean"}, "quote": {"type": "string"}, "claim": {"type": "string"},
@@ -291,6 +291,44 @@ def quran_verse(ref: str) -> dict | None:
         return None
 
 
+def bukhari(ref: str, quote: str) -> dict | None:
+    """A Sahih al-Bukhari hadith the Short may show: the number must exist and `quote` must be one unbroken, word-for-word
+    piece of its published English text (never the model's memory). Bukhari only: its numbers match sunnah.com, while the
+    Sahih Muslim numbers in this data set are a different count and would point at the wrong hadith."""
+    m = re.fullmatch(r"\s*(?:sahih\s+)?(?:al-)?bukhari[\s:#]*(\d{1,4})\s*", ref or "", re.I)
+    words = lambda s: re.findall(r"[a-z0-9']+", re.sub(r"[`‘’]", "'", (s or "").lower()).replace("\ufdfa", " "))  # noqa: E731
+    want = words(quote)
+    if not m or not 4 <= len(want) <= 25:
+        return None
+    n = int(m.group(1))
+    url = f"https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/eng-bukhari/{n}.json"
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": UA}), timeout=20) as r:
+            h = json.loads(r.read())["hadiths"][0]
+    except Exception:
+        return None
+    if int(h["hadithnumber"]) != n or f" {' '.join(want)} " not in f" {' '.join(words(h['text']))} ":
+        return None
+    return {"arabic": "", "english": re.sub(r"\s+", " ", quote).strip().strip("\"“”"), "ref": f"Sahih al-Bukhari {n}",
+            "url": f"https://sunnah.com/bukhari:{n}", "full": re.sub(r"\s+", " ", h["text"]).strip()}
+
+
+def hadith_for(cli, topic, got, rules, result) -> dict | None:
+    """The fetched hadith, once both fact checkers agree the excerpt is fair to the whole text and fits the channel rules."""
+    h = bukhari(got.get("hadith_ref", ""), got.get("hadith_quote", ""))
+    if h is None or len(h["english"]) > 150:
+        result["hadith_skipped"] = got.get("hadith_ref")
+        return None
+    side = {}   # its own record: a doubt here drops the hadith, never the Short's facts
+    doubts = check_facts(cli, topic, [{"claim": f"{h['ref']} contains these words, the excerpt is not misleading out of its "
+                                                f"context, and it is about this topic: \"{h['english']}\"",
+                                       "source_name": "Sahih al-Bukhari, sunnah.com", "quote": h["full"]}], rules, side)
+    if doubts:
+        result["hadith_skipped"] = {"ref": h["ref"], "doubts": doubts}
+        return None
+    return h
+
+
 # ------------------------------------------------------------------ steps
 def beats_retry(cli, p: str, check, fresh: int = 2) -> dict:
     """The beat sheet of a topic whose facts already passed: step_fb, then up to `fresh` new free drafts that are told what
@@ -371,7 +409,10 @@ YEAR_RE = re.compile(r"\b(1[5-9]|20)\d\d\b")
 
 
 def get_facts(cli, key, text, topic, strict, objections=None, prev=None) -> dict:
-    extra = ("\nOn this channel: no hadith at all. If (and only if) one Quran verse is directly and plainly about this "
+    extra = ("\nHadith: if (and only if) one Sahih al-Bukhari hadith is directly and plainly about this topic, give hadith_ref as "
+             "'bukhari:N' (its sunnah.com number) and hadith_quote = 4-25 words copied exactly, unbroken, from its English text; "
+             "otherwise both ''. Code fetches the hadith and drops it when the words differ. Never put hadith in the facts, never "
+             "use one about rulings, punishments, sects, end times or miracles of science. If (and only if) one Quran verse is directly and plainly about this "
              "topic's theme, give quran_ref as 'surah:ayah' (a short verse, under 25 words in English); otherwise ''. "
              "Never claim a verse predicted science.") if strict else "\nquran_ref: ''."
     p = (f"{text}\n\nTopic: {topic['topic']} ({topic['format']}).\nGive 3-5 facts for a 35-second Short. Each fact: one short "
@@ -567,6 +608,8 @@ def facts_for(cli, key, text, topic, strict, result) -> tuple[list[dict], dict |
                 if q is None or len(q["english"]) > 150 or len(q["arabic"]) > 120:   # too long to show: no verse today
                     result["quran_skipped"] = got["quran_ref"]
                     q = None
+            if strict and q is None and (got.get("hadith_ref") or "").strip():   # one quote card per Short: verse or hadith
+                q = hadith_for(cli, topic, got, rules, result)
             return [{k: v for k, v in f.items() if k != "_page"} for f in facts], q
         if attempt == 1:
             got = get_facts(cli, key, text, topic, strict, doubts + [{"fact": d["fact"], "note": d["why"]} for d in dropped],
@@ -1332,8 +1375,10 @@ DIAGRAM_RULE = {"howitworksdrawn": " This channel shows HOW things work: one of 
 
 def write_beats(cli, key, cfg, text, topic, facts, q, strict) -> dict:
     fl = "\n".join(f"- {f['claim']} [{f['source_name']}]" for f in facts)
-    qtxt = (f"\nA checked Quran verse is available: {q['ref']}: \"{q['english']}\". You may use it in ONE quote beat as "
-            '{"type":"quote","quran":true,"text":"","ref":""} and say in English what it means (never recite Arabic).') if q else ""
+    kind = "hadith" if q and q.get("url") else "Quran verse"
+    qtxt = (f"\nA checked {kind} is available: {q['ref']}: \"{q['english']}\". You may use it in ONE quote beat as "
+            '{"type":"quote","quran":true,"text":"","ref":""} and say in English what it means (never recite Arabic)'
+            + (", naming it aloud as 'a hadith in Sahih al-Bukhari'; add nothing the quoted words do not say." if q.get("url") else ".")) if q else ""
     p = (f"{text}\n\nWrite today's Short about: {topic['topic']} ({topic['format']}).\nChecked facts (use ONLY these facts "
          f"and numbers; nothing else):\n{fl}{qtxt}\n\n{PART_DOC}\nIcons already drawn for this channel (free to reuse by exactly this name): "
          f"{', '.join(sorted(icon_library(key))) or 'none yet'}.\n\n"
@@ -1631,7 +1676,7 @@ def run(a) -> dict:
         if f["source_url"] not in [s["url"] for s in sources]:
             sources.append({"name": f["source_name"], "url": f["source_url"], "publisher": f["publisher"]})
     if q:
-        sources.append({"name": q["ref"], "url": "https://quran.com/" + q["ref"].split()[1].replace(":", "/")})
+        sources.append({"name": q["ref"], "url": q.get("url") or "https://quran.com/" + q["ref"].split()[1].replace(":", "/")})
     desc = beats["description"].strip() + "\n\nSources:\n" + "\n".join(f"- {s['name']}: {s['url']}" for s in sources)
     d = {"id": did, "channel": key, "channel_name": cfg["name"], "topic": topic["topic"], "format": topic["format"],
          "title": beats["title"][:90], "description": desc, "hashtags": beats["hashtags"][:7], "sources": sources,

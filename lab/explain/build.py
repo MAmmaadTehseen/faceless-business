@@ -262,7 +262,7 @@ def data_errors(d: dict, strict: bool = False) -> list[str]:
         for i, b in enumerate(beats):
             v = b.get("visual") or {}
             if v.get("type") == "quote" and not v.get("quran"):
-                e.append(f"beat {i + 1}: on this channel a quote must be the fetched Quran verse (quran: true) or removed")
+                e.append(f"beat {i + 1}: on this channel a quote must be the fetched Quran verse or hadith (quran: true) or removed")
             if v.get("type") == "people" and re.search(r"prophet|companion|caliph|sahab", json.dumps(v), re.I):
                 e.append(f"beat {i + 1}: people scenes may never show a prophet or companion")
     return e
@@ -689,7 +689,7 @@ def part_geometry(L: Layout, i: int, v: dict, d: dict, show: tuple[int, int], ta
         y = S["y"] + 70
         q = d.get("quran") if v.get("quran") else None
         if q:
-            r = fit(q["arabic"], 800, 3, range(64, 39, -4))
+            r = fit(q["arabic"], 800, 3, range(64, 39, -4)) if q["arabic"] else (40, [])   # a hadith card is English only
             if r is None:
                 L.errors.append(f"{what}: this verse is too long to show; choose a shorter verse")
                 r = (40, wrap(q["arabic"], 40, 820)[:3])

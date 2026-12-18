@@ -440,6 +440,33 @@ DY.normalise_beats(other, "worldinnumbers", [])
 assert other["beats"][0]["visual"]["type"] == "quote"
 print("hold batch 3 regressions ok")
 
+# owner 2026-12-18: hadith allowed on islamheritage, Sahih al-Bukhari only, word for word from the fetched text
+_uo, BUK = DY.urllib.request.urlopen, {"hadiths": [{"hadithnumber": 3039, "text": "He instructed them, \"Stick to your place, and "
+                                                   "don't leave it even if you see birds snatching us, till I send for you.\""}]}
+import io as _io
+DY.urllib.request.urlopen = lambda *a, **k: _io.BytesIO(json.dumps(BUK).encode())
+try:
+    ok = DY.bukhari("bukhari:3039", "don’t leave it even if you see birds snatching us")
+    assert ok["ref"] == "Sahih al-Bukhari 3039" and ok["url"] == "https://sunnah.com/bukhari:3039" and ok["arabic"] == ""
+    assert DY.bukhari("bukhari:3039", "never leave it even if you see birds") is None   # not the published words
+    assert DY.bukhari("bukhari:3040", "don't leave it even if you see birds") is None   # number and text disagree
+    assert DY.bukhari("muslim:3039", "don't leave it even if you see birds") is None    # other numbering
+    HG = {"hadith_ref": "bukhari:3039", "hadith_quote": "don't leave it even if you see birds snatching us"}
+
+    class HCli:
+        def __init__(self, agree):
+            self.agree = agree
+
+        def json_step(self, step, prompt, schema, **k):
+            assert "snatching us" in prompt
+            return {"items": [{"n": 1, "agree": self.agree, "note": "" if self.agree else "out of context"}]}
+    r = {}
+    assert DY.hadith_for(HCli(True), {"topic": "Uhud"}, HG, "rules", r)["ref"] == ok["ref"] and not r
+    assert DY.hadith_for(HCli(False), {"topic": "Uhud"}, HG, "rules", r) is None and r["hadith_skipped"]["doubts"]
+finally:
+    DY.urllib.request.urlopen = _uo
+print("hadith rule ok")
+
 # r13 (WIN everest): an icon whose drawing failed became a name card; the pre-render rewrite then failed with
 # "icon 'everest' does not exist; use only []". Name cards are usable icons in rewrites and repairs.
 nd = {"icons": {}, "beats": [
