@@ -187,7 +187,9 @@ FILLER = re.compile(r"\b(this|these|any|really|ever|actually|just|the)\s+", re.I
 
 
 class NoQuestion(StepFailed):
-    """The checked facts answer no good question: the topic is dropped before anything is written or drawn."""
+    """The checked facts answer no good question. need: what they lack (the fact step looks for it once), then the topic is
+    dropped before anything is written or drawn."""
+    need = ""
 
 
 def tidy_hook(h: dict) -> dict:
@@ -228,7 +230,8 @@ def hook_fit(cli, topic: dict, fl: str, cands: list[dict]) -> tuple[list[dict], 
     return kept, why
 
 
-def best_hook(cli, key: str, topic: dict, facts: list[dict], res: dict | None = None, retry: str = "") -> dict | None:
+def best_hook(cli, key: str, topic: dict, facts: list[dict], res: dict | None = None, retry: str = "",
+              _unanswered: list[str] | None = None) -> dict | None:
     """Three candidate hooks from the free model, filtered by the code rules, then scored by the free model on surprise,
     clarity and truth (truth is a gate: < 4 is dropped). None when the steps fail: the beats step then writes its own."""
     fl = "\n".join(f"{i + 1}. {f['claim']}" for i, f in enumerate(facts))
@@ -283,9 +286,12 @@ def best_hook(cli, key: str, topic: dict, facts: list[dict], res: dict | None = 
             res.setdefault("hook_unanswered", []).extend(why)
         if not fit:
             if retry:
-                raise NoQuestion(f"the checked facts fully answer no question about the topic: {'; '.join(why)[:400]}")
+                e = NoQuestion(f"the checked facts fully answer no question about the topic: {'; '.join(why)[:400]}")
+                e.need = "; ".join(dict.fromkeys(w for w in (_unanswered or []) + why if not w.endswith("a side detail of the topic")))[:500]
+                raise e
+            _unanswered = why
             return best_hook(cli, key, topic, facts, res, " These questions were rejected because the facts do not fully answer "
-                             f"them: {'; '.join(why)[:700]}. Ask only what the facts answer completely.")
+                             f"them: {'; '.join(why)[:700]}. Ask only what the facts answer completely.", _unanswered)
         ok = fit
         if len(ok) == 1:
             if res is not None:
@@ -619,7 +625,7 @@ def _dated(facts: list[dict]) -> bool:
     return any(DATE_RE.search(f["claim"]) for f in facts)
 
 
-def page_facts(topic: dict, pages: dict[str, str], per_page: int = 14) -> str:
+def page_facts(topic: dict, pages: dict[str, str], per_page: int = 14, plain: bool = False) -> str:
     """Real sentences with figures from the pages already loaded, closest to the topic first: a retry that picks from these
     cannot invent a fact the page does not state (round 9 honey: nine invented or misplaced facts in three tries)."""
     want = set(FG.content(topic["topic"]))
@@ -627,7 +633,7 @@ def page_facts(topic: dict, pages: dict[str, str], per_page: int = 14) -> str:
     for url, page in pages.items():
         scored = []
         for i, t in enumerate(FG.sentences(page)):
-            if 40 <= len(t) <= 260 and re.search(r"\d", re.sub(r"\[\d+\]", "", t)):
+            if 40 <= len(t) <= 260 and (plain or re.search(r"\d", re.sub(r"\[\d+\]", "", t))):   # plain: how a thing works has no figure
                 scored.append((2 * sum(w in want for w in set(FG.content(t))) + bool(_measured(t)), -i, t))
         top = sorted(scored, reverse=True)[:per_page]
         if top:
@@ -691,7 +697,8 @@ def check_facts(cli, topic, facts, rules, result, steps=("verify2", "verify")) -
             "sentence (a detail, a 'first', a cause, a popular legend the sentence does not state), or when the sentence itself "
             "is outdated or a known myth. The passage shows WHICH place, thing or person the sentence describes: agree=false "
             "when the claim does not name it or moves it to another one (a figure from the section on Egypt told about "
-            "Iran). If unsure, agree=false. Short note.\n" + "\n".join(lines)), VSCHEMA, max_tokens=5000 if step == "verify2" else 3000)["items"]
+            "Iran). Code found the sentence word for word on the page: the passage is only the text just before it, so never answer "
+            "false because the passage does not repeat the sentence. If unsure, agree=false. Short note.\n" + "\n".join(lines)), VSCHEMA, max_tokens=5000 if step == "verify2" else 3000)["items"]
         if sorted(x["n"] for x in items) != list(range(1, len(facts) + 1)):
             raise StepFailed(f"{step} did not check every fact")
         doubts += [{"by": step, "fact": facts[x["n"] - 1]["claim"], "note": x["note"]} for x in items if not x["agree"]]
@@ -782,10 +789,17 @@ def ground_facts(cli, topic, facts: list[dict], result: dict, geo=None) -> tuple
     return final, dropped
 
 
-def facts_for(cli, key, text, topic, strict, result) -> tuple[list[dict], dict | None]:
+def facts_for(cli, key, text, topic, strict, result, need: str = "", had: list[dict] | None = None) -> tuple[list[dict], dict | None]:
+    """need: what the first set of facts (had) did not say ('how the gauge measured the flood'); looked up on their pages."""
     rules = ("Channel rules (any fact that breaks them: agree=false):\n" + (HERE / "channels" / key / "beliefs.md").read_text())
-    got = get_facts(cli, key, text, topic, strict)
     pages: dict[str, str] = {}
+    if need:   # round 15 nilometer: five facts on who and when, none on how it measured, though its page says it
+        pages = {u: t for u in {f["source_url"] for f in had or []} if (t := fetch_text(u))}
+        asked = {**topic, "topic": f"{topic['topic']}. {need}"}
+        got = get_facts(cli, key, text, topic, strict, [{"fact": "-", "note": "these facts leave the viewer's question open. Add 2-3 facts "
+                        f"that answer it (keep the best of the others): {need}"}], [f["claim"] for f in had or []], page_facts(asked, pages, 20, plain=True))
+    else:
+        got = get_facts(cli, key, text, topic, strict)
     for attempt in (1, 2, 3):   # a third look costs one free call; a lost topic costs the slot (round 6: hiwd lost 3 of 3)
         facts, unnamed = [], []
         for f in got["facts"]:
@@ -930,7 +944,7 @@ def drop_doubted(key: str, topic: dict, facts: list[dict], doubts: list[dict]) -
     rest = [f for f in facts if f["claim"] not in bad]
     if len(rest) < 3 or sum(_measured(f["claim"]) for f in rest) < MIN_MEASURED.get(key, 2):
         return None
-    if key == "worldinnumbers" and sum(bool(_measured(f["claim"]) and YEAR_RE.search(f["claim"])) for f in rest) < 2:
+    if key == "worldinnumbers" and (undated(rest) or sum(bool(_measured(f["claim"])) for f in rest) < 2):
         return None
     if key in DATED and not _dated(rest):
         return None
@@ -2267,7 +2281,7 @@ def judge(cli, out, d, facts, rules) -> dict:
 
 
 _LAST_RES: list[dict] = []
-KEEP_ON_ERROR = ("topic", "hook_candidates", "hook_unanswered", "hook_fit_failed", "promise", "support", "review", "rejected", "fact_gate", "fact_checks", "distances", "ground_errors", "prerender", "first_try",
+KEEP_ON_ERROR = ("topic", "looked_up", "hook_candidates", "hook_unanswered", "hook_fit_failed", "promise", "support", "review", "rejected", "fact_gate", "fact_checks", "distances", "ground_errors", "prerender", "first_try",
                  "judge", "checks_failed", "repair_failed", "icons_replaced_by_namecard", "icon_errors", "places")
 
 
@@ -2296,7 +2310,15 @@ def run(a) -> dict:
         try:
             facts, q = facts_for(cli, key, text, topic, strict, res)
             facts = [{**f, "claim": with_km(f["claim"])} for f in facts]
-            beats = write_beats(cli, key, cfg, text, topic, facts, q, strict, res)
+            try:
+                beats = write_beats(cli, key, cfg, text, topic, facts, q, strict, res)
+            except NoQuestion as e:
+                if not e.need:
+                    raise
+                res.setdefault("looked_up", []).append(e.need)
+                facts, q = facts_for(cli, key, text, topic, strict, res, e.need, facts)
+                facts = [{**f, "claim": with_km(f["claim"])} for f in facts]
+                beats = write_beats(cli, key, cfg, text, topic, facts, q, strict, res)
             hero = (beats["beats"][0].get("visual") or {}).get("icon")
             spec = (beats.get("icons") or {}).get(hero)
             if hero and spec and not spare:   # the subject itself must be drawable: a Short about a beetle that never

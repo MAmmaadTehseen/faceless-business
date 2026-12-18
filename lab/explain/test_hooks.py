@@ -419,6 +419,7 @@ def test_round14_questions_the_facts_answer():
         raise AssertionError("a question without an answer must drop the topic")
     except DY.StepFailed as e:
         assert "how the gauge works" in str(e)
+        assert "how the gauge works" in e.need, e.need
     assert cli.steps == ["hooks", "hookfit"] * 2 and len(res["hook_unanswered"]) == 2
     d = {"channel": "islamheritage", "id": "t", "icons": {}, "hook_title": "x?", "beats": [{"say": "x?", "visual": {"type": "hook", "icon": "c"}}, {"say": "A first one.", "visual": {
         "type": "compare", "unit": "nilometer on Roda Island", "a": {"label": "First", "value": 715, "display": "715"},
