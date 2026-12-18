@@ -525,13 +525,13 @@ def ref_plan(r: dict, reserve: int = 240):
     whole card fits the stage, the Arabic a little larger than the English. First try leaving `reserve` px under the
     card for the two people (no empty band under a long hadith); then the whole stage. None when nothing fits."""
     if reserve:
-        p = _ref_plan(r, STAGE["y"] + STAGE["h"] - 10 - reserve, min_size=32)
+        p = _ref_plan(r, STAGE["y"] + STAGE["h"] - 10 - reserve, min_size=34, min_ar=38)
         if p:
             return p
     return _ref_plan(r, STAGE["y"] + STAGE["h"] - 10)
 
 
-def _ref_plan(r: dict, bottom: float, min_size: int = 26):
+def _ref_plan(r: dict, bottom: float, min_size: int = 26, min_ar: int = 28):
     text = f"\u201c{r.get('text', '')}\u201d"
     hd = fit(r.get("header", ""), 800, 1, range(46, 29, -2))
     rf = fit(r.get("reference", ""), 800, 1, range(40, 23, -2))
@@ -547,7 +547,7 @@ def _ref_plan(r: dict, bottom: float, min_size: int = 26):
             if y0 + rest <= bottom:
                 return hd[0], None, es, rf[0]
             continue
-        for a in range(min(56, es + 8), max(27, es - 11), -2):   # the Arabic shrinks with the English, never far below it
+        for a in range(min(56, es + 8), max(min_ar - 1, es - 11), -2):   # the Arabic shrinks with the English, never far below it
             ar = fit(r["arabic"], 800, 3, (a,))
             if ar and y0 + 10 + len(ar[1]) * a * REF_AR_LEAD + 18 + rest <= bottom:
                 return hd[0], ar, es, rf[0]

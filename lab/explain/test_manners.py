@@ -124,6 +124,9 @@ assert M.candidates(allused)[0]["key"] == M.topics()[0]["key"]          # all us
 assert "Prophet" in M.teach_line(0) and "Quran" in M.teach_line(1, "quran") and "Prophet" not in M.teach_line(0, "quran")
 _sr = M.spoken_reference({"kind": "hadith", "text": "Don\u2019t consider \u201cgood\u201d deeds 'small'."}, {"source": {}})
 assert "Don't consider good deeds small." in _sr, _sr
+VARIANTS = {"door": {"barge"}, "greet": {"sit"}, "smile": {"sit"}, "road": {"stone"}, "food": {"reach"}}   # Manners.tsx
+for e in M.topics():
+    assert e.get("variant") is None or e["variant"] in VARIANTS.get(e["scene"], set()), (e["key"], e.get("variant"))
 # every curated topic's card fits the stage (excerpt as the card text; Quran with a long three-line Arabic verse)
 LONG_AR = 'يَٰٓأَيُّهَا ٱلَّذِينَ ءَامَنُوا۟ لَا تَدْخُلُوا۟ بُيُوتًا غَيْرَ بُيُوتِكُمْ حَتَّىٰ تَسْتَأْنِسُوا۟ وَتُسَلِّمُوا۟ عَلَىٰٓ أَهْلِهَا ۚ ذَٰلِكُمْ خَيْرٌۭ لَّكُمْ لَعَلَّكُمْ تَذَكَّرُونَ'
 for e in M.topics():
@@ -138,6 +141,7 @@ for e in M.topics():
     le = EB.layout_errors(dd)
     assert le == [], (e["key"], le)
     _, pp, _ = EB.build_layout(dd, cfg, [(k * 90, (k + 1) * 90) for k in range(len(dd["beats"]))], len(dd["beats"]) * 90 + 24)
-    assert next(q for q in pp if q["type"] == "ref").get("mini"), (e["key"], "no room for the two people under the card")
+    # hadith cards always leave room for the two people; a long verse with its Arabic may take the whole stage instead
+    assert src["kind"] == "quran" or next(q for q in pp if q["type"] == "ref").get("mini"), (e["key"], "no room under the card")
 assert MS.excerpt_in('said, "Your mother."', 'He said, "Your mother." Then') == 'said, "Your mother."'
 print("manners offline tests passed")
