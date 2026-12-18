@@ -836,7 +836,10 @@ def number_errors(d: dict, facts: list[dict], q: dict | None) -> list[str]:
     bad = []
     for i, b in enumerate(d["beats"]):
         bad += bad_in(b["say"], f"beat {i + 1}")
+        base = ratio_base(b["visual"] or {}, facts)
         for k, t in _visual_texts(b["visual"]):
+            if base and k == f"{base}.display":
+                continue
             bad += bad_in(t, f"beat {i + 1}", measure_key=k.split(".")[-1] in ("display", "badge", "unit", "value") or
                           (b["visual"] or {}).get("type") == "bignum")
     for n in _digits(d.get("hook_title", "")) | _digits(d.get("title", "")):
@@ -975,6 +978,20 @@ DATEWORD = re.compile(r"\b(jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|ju
                       r"nov(ember)?|dec(ember)?|date|day of|year (of|it)|AD|BC|BCE|CE)\b", re.I)
 
 
+def ratio_base(v: dict, facts: list[dict]) -> str | None:
+    """The side ('a' or 'b') that is the '1' of a checked ratio ('Olympus Mons is about 2.5 times the height of Everest':
+    bars 2.5 and 1), else None. The 1 is not a number of its own, so it needs no fact (run 50251059807)."""
+    if v.get("type") not in ("compare", "scale"):
+        return None
+    nums = {k: _digits(str((v.get(k) or {}).get("display", ""))) for k in "ab"}
+    for k, other in (("a", "b"), ("b", "a")):
+        if nums[k] == {"1"} and any(
+                re.search(rf"(?<![\d.]){re.escape(n)}\s*(times|x\b|×)", times_digits(f["claim"]), re.I)
+                for n in nums[other] for f in _facts_with(n, facts)):
+            return k
+    return None
+
+
 def compare_errors(o: dict, facts: list[dict]) -> list[str]:
     """Bars are measurements: each bar's value comes from a fact about that bar's object, both bars use one unit, the
     height follows the value, and a bound ('<1 s') is never a bar (the octopus blink chart, the 1.3 s vs 4 days bars)."""
@@ -993,7 +1010,7 @@ def compare_errors(o: dict, facts: list[dict]) -> list[str]:
         if all(units) and units[0] != units[1]:
             errs.append(f"beat {i + 1}: the two bars use different units ({units[0]} vs {units[1]}); bars must share one "
                         "unit, or use a bignum")
-        vals = []
+        vals, base = [], ratio_base(v, facts)
         for k, s in zip("ab", sides):
             disp = str(s.get("display", ""))
             if BOUND.search(disp):
@@ -1004,6 +1021,8 @@ def compare_errors(o: dict, facts: list[dict]) -> list[str]:
             except (TypeError, ValueError):
                 continue
             vals.append(val)
+            if k == base and val == 1:
+                continue
             if dn and not any(abs(val - x) <= 0.011 * max(abs(x), 1e-9) or abs(val - x * sc) <= 0.011 * x * sc
                               for x in dn for sc in (1e3, 1e6, 1e9)):
                 errs.append(f"beat {i + 1}: bar {k} value {val:g} does not match its display {disp!r}")
@@ -1414,6 +1433,9 @@ def normalise_beats(o: dict, key: str, facts: list[dict], q: dict | None = None)
             # '1 September' over "How far did this railway stretch?" answers nothing: no badge beats a weak one (the
             # zoom cut still changes the frame; a name card has no zoom, so it keeps its badge)
             v0.pop("badge")
+    if v0.get("type") == "hook" and "badge" in v0 and not (isinstance(v0["badge"], str) and 1 <= len(v0["badge"]) <= 12
+                                                          and re.search(r"\d", v0["badge"])):
+        v0.pop("badge")   # wordy or empty with no better number in the facts: never a reason to lose the topic
     for b in beats:   # a compared figure's year from the fact that gives it (any channel; required on worldinnumbers)
         v = b.get("visual") or {}
         if v.get("type") in ("compare", "scale") and not re.search(r"\b(1[5-9]|20)\d\d\b", str(v.get("year", ""))):

@@ -150,7 +150,25 @@ def test_metres_and_km():
     print("metres and km ok")
 
 
+def test_small_slips_never_lose_a_topic():
+    """EV run 50251059807: 54 words, a wordy badge and the '1' of a checked ratio lost the whole topic"""
+    facts = [{"claim": "Olympus Mons is about 2.5 times the height of Mount Everest.", "subject": "Olympus Mons", "source_name": "W",
+              "source_url": "u"}]
+    v = {"type": "compare", "a": {"label": "Everest", "display": "1", "value": 1}, "b": {"label": "Olympus Mons", "display": "2.5", "value": 2.5}}
+    o = {"title": "t", "hook_title": "How tall is it?", "icons": {"volcano": {"what": "Olympus Mons"}},
+         "beats": [{"say": "How tall is this volcano?", "visual": {"type": "hook", "icon": "volcano", "badge": "taller than everything"}},
+                   {"say": "Much taller than Everest.", "visual": v}]}
+    assert DY.ratio_base(v, facts) == "a"
+    assert not [e for e in DY.compare_errors(o, facts) if "no checked fact" in e], DY.compare_errors(o, facts)
+    assert DY.ratio_base(v, [{"claim": "The volcano erupted 2.5 million years ago."}]) is None
+    assert any("no checked fact" in e for e in DY.compare_errors(o, [{"claim": "It is 2.5 km wide."}]))
+    DY.normalise_beats(o, "escapevelocity", facts)
+    assert "badge" not in o["beats"][0]["visual"] or len(o["beats"][0]["visual"]["badge"]) <= 12, o["beats"][0]["visual"]
+    print("small slips ok")
+
+
 if __name__ == "__main__":
+    test_small_slips_never_lose_a_topic()
     test_metres_and_km()
     test_badges()
     test_hook_rules()

@@ -156,7 +156,7 @@ def data_errors(d: dict, strict: bool = False) -> list[str]:
     if beats and beats[-1].get("visual", {}).get("type") != "takeaway":
         e.append("the last beat visual must be type 'takeaway'")
     words = sum(len(b.get("say", "").split()) for b in beats)
-    if not 55 <= words <= 75:   # under 55 words a fast voice lands under the 18 s floor
+    if not 53 <= words <= 77:   # the ask stays 55-75; a word or two off never costs a topic (54 words, run 50251059807)
         e.append(f"narration must be 55-75 words in total (20-25 s), got {words}")
     if beats:
         sents = [x for x in re.split(r"(?<=[.?!])\s+", beats[0].get("say", "").strip()) if x]
