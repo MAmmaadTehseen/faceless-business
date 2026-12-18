@@ -1,0 +1,151 @@
+{
+ "id": "basket-songcheck",
+ "word": "basket",
+ "bpm": 80,
+ "hook": "BASKET in 3 languages?",
+ "title": "Basket in Spanish vs French vs Japanese 🧠 Can you guess all 3 languages? #languages",
+ "description": "Can you guess each language? The word 'basket' is cesta (SES-tah), panier (pah-nyay), and かご (KAH-go). Listen and guess before each language is revealed!",
+ "hashtags": [
+  "#shorts",
+  "#languages",
+  "#learnlanguages",
+  "#polyglot",
+  "#languagequiz"
+ ],
+ "languages": [
+  {
+   "code": "es",
+   "name": "Spanish",
+   "native": "cesta",
+   "guide": "SES-tah",
+   "tts_text": "cesta"
+  },
+  {
+   "code": "fr",
+   "name": "French",
+   "native": "panier",
+   "guide": "pah-nyay",
+   "tts_text": "panier"
+  },
+  {
+   "code": "ja",
+   "name": "Japanese",
+   "native": "かご",
+   "guide": "KAH-go",
+   "tts_text": "かご"
+  }
+ ],
+ "picture": {
+  "label": "A woven wicker basket with a raised handle, shown on a soft ground shadow",
+  "shapes": [
+   {
+    "t": "ellipse",
+    "fill": "#000000",
+    "opacity": 0.15,
+    "cx": 100,
+    "cy": 183,
+    "rx": 62,
+    "ry": 9
+   },
+   {
+    "t": "path",
+    "fill": "#B5793A",
+    "d": "M45 85 L155 85 L142 165 Q140 172 132 172 L68 172 Q60 172 58 165 Z"
+   },
+   {
+    "t": "path",
+    "fill": "#96581F",
+    "d": "M118 85 L155 85 L142 165 Q140 172 132 172 L110 172 Z"
+   },
+   {
+    "t": "rect",
+    "fill": "#C98A45",
+    "x": 42,
+    "y": 78,
+    "w": 116,
+    "h": 22,
+    "rx": 8
+   },
+   {
+    "t": "rect",
+    "fill": "#8A4E17",
+    "x": 42,
+    "y": 106,
+    "w": 116,
+    "h": 7,
+    "rx": 3.5
+   },
+   {
+    "t": "rect",
+    "fill": "#8A4E17",
+    "x": 42,
+    "y": 130,
+    "w": 116,
+    "h": 7,
+    "rx": 3.5
+   },
+   {
+    "t": "rect",
+    "fill": "#8A4E17",
+    "x": 42,
+    "y": 152,
+    "w": 116,
+    "h": 7,
+    "rx": 3.5
+   },
+   {
+    "t": "path",
+    "fill": "none",
+    "stroke": "#8A4E17",
+    "sw": 5,
+    "d": "M78 106 L78 159 M100 106 L100 159 M122 106 L122 159"
+   },
+   {
+    "t": "path",
+    "fill": "#B5793A",
+    "stroke": "#8A4E17",
+    "sw": 9,
+    "d": "M60 80 Q100 10 140 80",
+    "anim": "bob"
+   },
+   {
+    "t": "ellipse",
+    "fill": "#E8B26B",
+    "opacity": 0.85,
+    "cx": 70,
+    "cy": 118,
+    "rx": 9,
+    "ry": 26
+   },
+   {
+    "t": "ellipse",
+    "fill": "#F4D9A8",
+    "opacity": 0.9,
+    "cx": 52,
+    "cy": 89,
+    "rx": 10,
+    "ry": 5,
+    "anim": "pulse"
+   },
+   {
+    "t": "path",
+    "fill": "none",
+    "stroke": "#6E3B10",
+    "sw": 5,
+    "d": "M45 85 L155 85 L142 165 Q140 172 132 172 L68 172 Q60 172 58 165 Z"
+   },
+   {
+    "t": "rect",
+    "fill": "none",
+    "stroke": "#6E3B10",
+    "sw": 5,
+    "x": 42,
+    "y": 78,
+    "w": 116,
+    "h": 22,
+    "rx": 8
+   }
+  ]
+ },
+ "variant": "guess3"
+}
