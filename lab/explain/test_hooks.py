@@ -535,6 +535,9 @@ def test_lock_card_and_badge():
     o["beats"][1]["say"] = "One rotation takes 243."
     DY.badge_is_told(o)
     assert o["beats"][0]["visual"]["badge"] == "243 days"
+    o["beats"][0]["visual"]["badge"] = "243 its"
+    DY.badge_is_told(o)
+    assert "badge" not in o["beats"][0]["visual"]
     DY.clean_takeaway(o)
     assert o["beats"][-1]["visual"]["text"] == "Wrong key, plug stuck."
     o["beats"][-1]["visual"]["text"] = "Gut walls may shape bricks. Could you?"

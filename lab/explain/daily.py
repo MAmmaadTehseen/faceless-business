@@ -1838,7 +1838,9 @@ def badge_is_told(o: dict) -> None:
     if len(beats) > 1 and v0.get("badge"):
         rest = " ".join([b.get("say") or "" for b in beats] + [str(t) for b in beats[1:] for _, t in _visual_texts(b.get("visual") or {})])
         rest += " ".join(str((b.get("visual") or {}).get("value") or "") for b in beats[1:])
-        if _digits(str(v0["badge"])) and not _digits(str(v0["badge"])) & _digits(rest):
+        if re.search(r"\b(?:its?|the|an?|and|or|of|in|by|on|at|to|was|is|were|are|this|that|with|for|from)\W*$", str(v0["badge"]), re.I):
+            v0.pop("badge")   # '2020 its' (Betelgeuse 2026-12-18): half a phrase is no quantity
+        elif _digits(str(v0["badge"])) and not _digits(str(v0["badge"])) & _digits(rest):
             v0.pop("badge")
 
 
