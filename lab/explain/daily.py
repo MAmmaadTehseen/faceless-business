@@ -151,6 +151,10 @@ VAGUE_ASK = re.compile(r"^\W*how (extreme|special|unusual|amazing|impressive|str
                        r"different|important|significant|notable)\b|^\W*how many\b.*\b(types|kinds|sorts|forms|versions|names)\b", re.I)
 
 
+QUIZ_ASK = re.compile(r"^\W*(?:(?:which|what|whose)\s+(?:\w+\s+)?(?:caliph|king|queen|sultan|ruler|emperor|dynasty|scholar|scientist|engineer|architect|"
+                      r"mathematician|astronomer|year|century|decade)\b|who\s+(?:reigned|ruled|governed)\b|(?:in\s+)?(?:what|which)\s+year\b)", re.I)
+
+
 def hook_errors(o: dict, badge: bool = True) -> list[str]:
     """Code rules for the first 1.5 s: a short spoken hook with no number or year in it (the number is on the badge),
     the on-screen headline asks the same thing, and the badge is a quantity with its unit."""
@@ -167,6 +171,9 @@ def hook_errors(o: dict, badge: bool = True) -> list[str]:
     if VAGUE_ASK.match(first):
         errs.append(f"beat 1's hook question {first!r} asks for an opinion or a dull list; ask for the surprising thing itself (how little, how "
                     "long, why, what happens)")
+    if QUIZ_ASK.match(first):   # House of Wisdom, 2026-12-18: "Which caliph reigned when this library flourished?"
+        errs.append(f"beat 1's hook question {first!r} is an exam question: its answer is a name or date the viewer never heard of; ask about "
+                    "the thing itself (how it worked, what was inside, what happened to it, what we still use from it)")
     ht = _qwords(o.get("hook_title", ""))
     if ht and first and len(ht & _qwords(first)) < max(1, (len(ht) + 1) // 2):
         errs.append(f"hook_title {o.get('hook_title')!r} must ask the same question beat 1 speaks ({first!r}): the "

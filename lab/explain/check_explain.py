@@ -56,7 +56,9 @@ def run(sp, out: Path) -> dict:
     if sp.data.get("format") == "manners":   # the reference is read in full: 25-38 s (owner 2026-12-17)
         ok("length_22-40s", 22 <= stats["seconds"] <= 40, stats["seconds"])
     else:
-        ok("length_18-30s", 18 <= stats["seconds"] <= 30, stats["seconds"])   # 20-25 s target since 2026-12-06
+        # 20-25 s target since 2026-12-06; 46 words are enough since 12-18, which is ~16 s: a tight 17.3 s Short judged 86
+        # (Everest in the trench) was lost to the old 18 s floor
+        ok("length_15-30s", 15 <= stats["seconds"] <= 30, stats["seconds"])
     ok("hook_said_<=4s", stats["hook_end_s"] <= 4.0, stats["hook_end_s"])
     ok("every_beat_>=1.6s", min(stats["beat_seconds"]) >= 1.6, stats["beat_seconds"])
     ok("layout_no_errors", not stats["layout_errors"], stats["layout_errors"][:4])
@@ -102,7 +104,10 @@ def run(sp, out: Path) -> dict:
     worst = int(np.argmin(ink))
     # round 14: the single frame of the hook's zoom cut (33) measured 0.5-1 % on three good films; a picture that is really
     # missing is gone for longer, so the zone counts as empty after 3 thin frames in a row (0.1 s)
-    thin = ink < 1.0
+    # a dark blue trench on the dark green stage has few hard edges (0.2-0.9 %) and fills the picture all the same: a thin frame
+    # must also lack soft edges (that film 2-4 %)
+    soft = ((np.abs(np.diff(z, axis=2))[:, :-1, :] + np.abs(np.diff(z, axis=1))[:, :, :-1]) > 14).mean(axis=(1, 2)) * 100
+    thin = (ink < 1.0) & (soft < 1.5)
     ok("picture_zone_never_empty_>=1%", not (len(thin) > 2 and (thin[:-2] & thin[1:-1] & thin[2:]).any()),
        {"min_pct": round(float(ink.min()), 2), "at_frame": worst, "at_s": round(worst / 30, 2)})
     # hook sprint 2026-12-17: share of stage pixels that differ between frame 0 and 1.5 s. Shorts that kept >= 0.5 of

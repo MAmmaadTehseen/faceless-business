@@ -25,6 +25,12 @@ def test_closing_card_a_little_long_is_near():
     assert errs and DY.near_holds(errs, 0.3) and DY.near_holds(["; ".join(errs * 2)], 0.3) and not DY.near_holds(errs, 0.1)
 
 
+def test_no_exam_questions():
+    bad = lambda q: any("exam question" in e for e in DY.hook_errors({"hook_title": q, "beats": [{"say": q, "visual": {"type": "hook"}}]}))  # noqa: E731
+    assert bad("Which caliph reigned when this library flourished?") and bad("Who ruled this city?") and bad("What year did it open?")
+    assert not bad("How did this library lose its books?") and not bad("Which animal sleeps longest?") and not bad("What was inside this library?")
+
+
 def test_label_names_the_picture():
     o = {"icons": {"probe": {"what": "probe"}, "heat_shield": {"what": "shield"}, "sun": {"what": "the Sun"}},
          "beats": [{"say": "How close?", "visual": {"type": "hook", "icon": "probe"}},
