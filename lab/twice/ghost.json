@@ -1,0 +1,9 @@
+{"channel":"hiddenpowers","voice":"af_aoede","title":"This ghost can vanish from your eye 👻","say":[
+{"id":"hook","text":"This ghost can vanish from your eye. No edit, no trick.","speed":1.12},
+{"id":"close","text":"Close your left eye. Stare at the star.","speed":1.05,"lead":0.15},
+{"id":"move","text":"Now bring the phone slowly closer. Keep staring at the star.","speed":1.02,"lead":0.35},
+{"id":"gone","text":"Gone? It never moved.","speed":1.08,"lead":3.6},
+{"id":"hole","text":"Each eye has a hole, where the nerve goes out.","speed":1.1,"lead":0.25},
+{"id":"paint","text":"Your brain just paints over it.","speed":1.1,"lead":0.05},
+{"id":"did","text":"But while it was gone, the ghost did something.","speed":1.1,"lead":0.25},
+{"id":"q","text":"Watch again with both eyes. What was it?","speed":1.08,"lead":0.1}]}

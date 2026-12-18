@@ -1,0 +1,7 @@
+{"channel":"aishift","voice":"am_puck","title":"Prove you're not a robot. 3 seconds. 🤖","answer":"Square 6","source":"https://en.wikipedia.org/wiki/ReCAPTCHA","subs":{"three":"3"},"say":[
+{"id":"hook","text":"Prove you're not a robot. Three seconds. Go!","speed":1.12},
+{"id":"who","text":"Nice. But who were you working for?","speed":1.1,"lead":2.9},
+{"id":"words","text":"Those old wobbly words? Many came from scanned books that computers couldn't read.","speed":1.14,"lead":0.2},
+{"id":"nyt","text":"By typing them, people helped digitize the New York Times archive.","speed":1.14,"lead":0.15},
+{"id":"street","text":"Then came photos from Google Street View.","speed":1.12,"lead":0.15},
+{"id":"q","text":"Now look again. One of those traffic lights was a robot. Which square?","speed":1.1,"lead":0.35}]}

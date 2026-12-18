@@ -1,0 +1,8 @@
+{"channel":"whereitallbegan","voice":"bm_fable","title":"Why is someone shooting peas at your window? 🫛","source":"https://en.wikipedia.org/wiki/Knocker-up","subs":{"five":"5","nineteen seventies":"1970s"},"say":[
+{"id":"hook","text":"It's five in the morning, and somebody is shooting peas at your window. Why?","speed":1.12},
+{"id":"job","text":"Because you paid them to.","speed":1.05,"lead":0.2},
+{"id":"paid","text":"For a few pence a week, a knocker-up got British workers out of bed.","speed":1.12,"lead":0.5},
+{"id":"tube","text":"Some used a long stick. Some used a tube and dried peas.","speed":1.1,"lead":0.15},
+{"id":"stay","text":"And some wouldn't leave until you were up.","speed":1.1,"lead":0.1},
+{"id":"late","text":"In parts of England, it lasted until the early nineteen seventies.","speed":1.12,"lead":0.2},
+{"id":"q","text":"So, who woke the knocker-up?","speed":1.04,"lead":0.2}]}

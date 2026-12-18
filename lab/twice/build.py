@@ -15,6 +15,20 @@ import audio  # noqa: E402
 from playwright.sync_api import sync_playwright  # noqa: E402
 
 FPS = 30
+_tts = audio.tts
+
+
+def tts(text, voice, speed):
+    """Kokoro gives word timings for English only: elsewhere the whole line is one word, starting where the sound does."""
+    a, words = _tts(text, voice, speed)
+    if not words:
+        loud = np.nonzero(np.abs(a) > 0.02 * np.abs(a).max())[0]
+        assert len(loud), f"silent line: {text}"
+        words = [{"text": text, "start": loud[0] / audio.TTS_RATE, "end": loud[-1] / audio.TTS_RATE, "ws": False}]
+    return a, words
+
+
+audio.tts = tts
 
 
 def main(name: str) -> None:

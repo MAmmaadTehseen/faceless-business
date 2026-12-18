@@ -1,0 +1,8 @@
+{"channel":"worldinnumbers","voice":"am_eric","title":"A million seconds ago was 12 days ago. A billion? ⏳","subs":{"nineteen ninety-five":"1995","thirty-one thousand seven hundred":"31,700","thirty-one":"31","twelve":"12","eight":"8"},"say":[
+{"id":"mil","text":"A million seconds ago was just twelve days ago.","speed":1.12},
+{"id":"guess","text":"So when was a billion? Take a guess.","speed":1.12,"lead":0.25},
+{"id":"bil","text":"Nineteen ninety-five.","speed":1.02,"lead":0.9},
+{"id":"next","text":"Okay. One trillion?","speed":1.1,"lead":0.6},
+{"id":"tri","text":"Say hello to the mammoths.","speed":1.08,"lead":0.9},
+{"id":"old","text":"That's about thirty-one thousand seven hundred years.","speed":1.14,"lead":1.0},
+{"id":"q","text":"You turn one billion seconds old at thirty-one years and eight months. Are you there yet?","speed":1.14,"lead":0.15}]}

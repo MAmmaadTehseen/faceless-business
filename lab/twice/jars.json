@@ -1,0 +1,9 @@
+{"channel":"tentongues","voice":"af_bella","title":"Which word is not a butterfly? 🦋","answer":"Joaninha: Portuguese for ladybird","subs":{"five":"5","four":"4","one":"1"},"say":[
+{"id":"hook","text":"Five words, five languages. Four mean butterfly.","speed":1.12},
+{"id":"lie","text":"One is lying.","speed":1.05,"lead":0.1},
+{"id":"es","text":"Mariposa.","voice":"ef_dora","speed":0.95,"lead":0.4},
+{"id":"fr","text":"Papillon.","voice":"ff_siwis","speed":0.95,"lead":0.45},
+{"id":"pt","text":"Joaninha.","voice":"pf_dora","speed":0.95,"lead":0.45},
+{"id":"hi","text":"तितली।","voice":"hf_alpha","speed":0.9,"lead":0.45},
+{"id":"it","text":"Farfalla.","voice":"if_sara","speed":0.95,"lead":0.45},
+{"id":"q","text":"So, which one is not a butterfly?","speed":1.08,"lead":0.5}]}

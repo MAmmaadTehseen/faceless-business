@@ -1,0 +1,7 @@
+{"channel":"howitworksdrawn","voice":"am_adam","title":"Only one key opens this lock. Which one? 🔑","answer":"C","subs":{"five":"5","two":"2"},"say":[
+{"id":"hook","text":"Only one of these keys opens this lock. Can you see which?","speed":1.12},
+{"id":"pins","text":"Inside are five pins, each one cut in two.","speed":1.12,"lead":0.15},
+{"id":"line","text":"It turns only when every cut sits exactly on this line.","speed":1.1,"lead":0.1},
+{"id":"try","text":"This key pushes two pins too high. Stuck.","speed":1.05,"lead":0.2},
+{"id":"long","text":"So a long pin needs a deep cut. A short pin, a shallow one.","speed":1.1,"lead":0.6},
+{"id":"q","text":"Which key is it? A, B, or C?","speed":1.05,"lead":0.2}]}

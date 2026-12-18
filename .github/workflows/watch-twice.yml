@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        name: [cups, neptune, uhud, cake]
+        name: [ghost, lock, lift, peas, robot, jars]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
