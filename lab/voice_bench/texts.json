@@ -1,5 +1,5 @@
 {
-  "note": "Fixed inputs for voice-bench.yml (2026-12-17). Narration = a real worldinnumbers Short (run 50214485759) with numbers spelled out; song = a real Ten Tongues word (water, run 50226509871).",
+  "note": "Fixed inputs for voice-bench.yml (2026-12-17). Narration = a real worldinnumbers Short (run 50214485759) with numbers spelled out; song = a real Ten Tongues word (water, run 50226509871). Round 2: the production 12 s guess3 format (crab: Spanish, German, Russian, run 50226509871), LM on/off, cover of the existing chant.",
   "narration": [
     "Who works longer hours, Japan or the UK?",
     "Most people guess Japan, by a mile.",
@@ -8,21 +8,58 @@
     "So is Japan the overtime capital? Not any more.",
     "The gap is now about one week of work a year. Did you guess that?"
   ],
-  "voices": ["escapevelocity", "worldinnumbers", "whereitallbegan"],
+  "voices": [
+    "escapevelocity",
+    "worldinnumbers",
+    "whereitallbegan"
+  ],
   "song": {
-    "caption": "catchy upbeat children's pop song, bright friendly female vocal, very clear diction, ukulele, hand claps, light drums, happy, educational sing-along",
-    "bpm": 100,
-    "duration": 32,
+    "caption": "catchy upbeat children's pop song, one bright friendly female singer, very clear diction, ukulele, hand claps, light drums, happy sing-along, educational",
+    "bpm": 80,
+    "duration": 14,
+    "cover_src": "chant_crab.wav",
     "variants": {
-      "romanised": {"vocal_language": "en", "lyrics": "[Intro]\nWater! Water!\n\n[Verse]\nIn Spanish, agua\nIn French, eau\nIn Italian, acqua\nIn Hindi, paani\nIn Japanese, mizu\n\n[Chorus]\nWater, water, sing it slow\nAgua, eau, acqua, paani, mizu\n"},
-      "native": {"vocal_language": "unknown", "lyrics": "[Intro]\nWater! Water!\n\n[Verse]\nIn Spanish, agua\nIn French, eau\nIn Italian, acqua\nIn Hindi, पानी\nIn Japanese, みず\n\n[Chorus]\nWater, water, sing it slow\nAgua, eau, acqua, पानी, みず\n"}
+      "guess3": {
+        "vocal_language": "en",
+        "lyrics": "[Verse]\nCangrejo! Cangrejo! That's Spanish!\nKrabbe! Krabbe! That's German!\nKrab! Krab! That's Russian!\n\n[Chorus]\nCangrejo, Krabbe, krab, crab!\n"
+      },
+      "guess3_native": {
+        "vocal_language": "unknown",
+        "lyrics": "[Verse]\nCangrejo! Cangrejo! That's Spanish!\nKrabbe! Krabbe! That's German!\nКраб! Краб! That's Russian!\n\n[Chorus]\nCangrejo, Krabbe, краб, crab!\n"
+      }
     },
+    "modes": [
+      "dit",
+      "lm06",
+      "lm17",
+      "cover"
+    ],
+    "seeds": [
+      11,
+      23,
+      37
+    ],
     "words": [
-      {"code": "es", "native": "agua", "roman": "agua"},
-      {"code": "fr", "native": "eau", "roman": "o"},
-      {"code": "it", "native": "acqua", "roman": "acqua"},
-      {"code": "hi", "native": "पानी", "roman": "paani"},
-      {"code": "ja", "native": "みず", "roman": "mizu"}
+      {
+        "code": "es",
+        "native": "cangrejo",
+        "roman": "cangrejo"
+      },
+      {
+        "code": "de",
+        "native": "Krabbe",
+        "roman": "krabbe"
+      },
+      {
+        "code": "ru",
+        "native": "краб",
+        "roman": "krab"
+      },
+      {
+        "code": "en",
+        "native": "crab",
+        "roman": "crab"
+      }
     ]
   }
 }
