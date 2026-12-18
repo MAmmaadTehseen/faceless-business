@@ -81,6 +81,13 @@
      "expr": "smug",
      "line": "Want a biscuit?",
      "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "happy",
+     "dir": "close",
+     "dur": 0.7
     }
    ]
   },
@@ -189,7 +196,7 @@
      "expr": "smug",
      "line": "It suits you.",
      "dir": "two",
-     "dur": 2.6
+     "dur": 1.8
     }
    ]
   }
