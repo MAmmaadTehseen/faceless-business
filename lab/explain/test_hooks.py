@@ -381,6 +381,28 @@ def test_round12_every_line_against_its_source():
     print("every line against its source ok")
 
 
+def test_round13_first_time_viewer():
+    b = {"hook_title": "Chasing an asteroid", "title": "How long did this probe chase its asteroid?", "beats": [
+        {"say": "How long did this probe chase its asteroid?", "visual": {"type": "hook", "icon": "probe"}},
+        {"say": "Cold air sinks.", "visual": {"type": "people", "left": "stand", "right": "stand", "label": "Cold air"}}]}
+    f = [{"claim": "It launched in December 2014 and arrived in June 2018."}]
+    ok = {"question": "how long", "true_answer": "3.5 years", "script_answer": "3.5 years", "answers_it": True, "problems": []}
+    bad = {**ok, "script_answer": "six years", "answers_it": False, "problems": [
+        {"n": 2, "kind": "picture", "blocking": True, "fix": "Show the ice house."}, {"n": 1, "kind": "style", "blocking": False, "fix": "x"}]}
+    cli = ScriptCli(review=[bad, ok])
+    got = DY.review(cli, b, f)
+    assert "3.5 years" in got and "Show the ice house" in got and "style" not in got and "two stick people" in cli.prompts[0][1], got
+    assert DY.review(cli, b, f) is None and DY.review(ScriptCli(), b, f) is None
+    fs = [{"claim": "Most mammals withstand 12-14% dehydration; camels 25%.", "quote": ""}]
+    o = {"hook_title": "Camel?", "beats": [{"say": "Why?", "visual": {"type": "hook", "icon": "c"}}, {"say": "x", "visual": {
+        "type": "compare", "unit": "%", "a": {"label": "m", "value": 12, "display": "12%"}, "b": {"label": "c", "value": 25, "display": "25%"}}}]}
+    v = DY.normalise_beats(o, "hiddenpowers", fs, None)["beats"][1]["visual"]
+    assert v["a"]["display"] == "12–14%" and v["b"]["display"] == "25%", v
+    lab = {"beats": [{"say": "The water sits in the blood.", "visual": {"type": "icon", "icon": "c", "label": "2.15 m tall"}}]}
+    assert any("does not say" in e for e in DY.overclaim_errors(lab, [{"claim": "x", "quote": ""}]))
+    print("first-time viewer ok")
+
+
 def test_round10_names_quotes_and_page_facts():
     f = [{"claim": "The Milky Way contains between 100 and 400 billion stars.", "quote": "", "subject": "Milky Way"}]
     b = {"beats": [{"say": "How many planets does this galaxy hold?", "visual": {"type": "hook"}}]}
@@ -398,6 +420,7 @@ if __name__ == "__main__":
     test_round10_names_quotes_and_page_facts()
     test_round11_word_numbers_and_the_asked_count()
     test_round12_every_line_against_its_source()
+    test_round13_first_time_viewer()
     test_round9_overclaims()
     test_round9_answers_dates_and_manners()
     test_round8_holds_and_scenes()

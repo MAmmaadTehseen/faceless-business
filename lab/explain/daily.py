@@ -887,6 +887,10 @@ def overclaim_errors(o: dict, facts: list[dict]) -> list[str]:
             if f" {said} " not in " " + re.sub(r"\W+", " ", ft.lower()) + " ":
                 errs.append(f"beat {i + 1}: a quote card shows words copied exactly from a source sentence; copy them (at most 14 "
                             "words) or use another visual (icon, people, timeline, map)")
+        # round 13 camel: '2.15 m tall at the hump' stood on screen while the voice spoke about blood
+        if v.get("type") == "icon" and _digits(str(v.get("label") or "")) - _digits(" ".join(
+                (x.get("say") or "") for x in (o.get("beats") or [])[max(0, i - 1):i + 1])) - SMALL_COUNTS:
+            errs.append(f"beat {i + 1}: the label shows a number the voice does not say; label the picture with what is said")
         if re.search(r"tempting|wrong answer|wrong guess|raises? the stakes|payoff", str(v.get("label") or "") + " " + str(v.get("text") or ""), re.I):
             errs.append(f"beat {i + 1}: the label describes the picture for the viewer, not the script's plan")
         n = str(v.get("value") or "").strip() if v.get("type") == "bignum" else ""
@@ -1634,6 +1638,16 @@ def normalise_beats(o: dict, key: str, facts: list[dict], q: dict | None = None)
     if v0.get("type") == "hook" and "badge" in v0 and not (isinstance(v0["badge"], str) and 1 <= len(v0["badge"]) <= 12
                                                           and re.search(r"\d", v0["badge"])):
         v0.pop("badge")   # wordy or empty with no better number in the facts: never a reason to lose the topic
+    ranges = [m.groups() for f in facts for m in re.finditer(r"(?<![\d.,])(\d+(?:\.\d+)?)\s*%?\s*(?:-|–|to)\s*(\d+(?:\.\d+)?)\s*(?:%|percent)",
+                                                             f["claim"] + " " + (f.get("quote") or ""))]
+    for b in beats:   # round 12/13: a bar labelled '80' or '12%' where the source gives 70 to 80% or 12-14%
+        for k in "ab":
+            side = (b.get("visual") or {}).get(k)
+            if isinstance(side, dict) and (m := re.fullmatch(r"\W*(\d+(?:\.\d+)?)\s*(%?)", str(side.get("display") or "").strip())):
+                for lo, hi in ranges:
+                    if m.group(1) in (lo, hi) and "%" in m.group(2) + str((b.get("visual") or {}).get("unit") or ""):
+                        side["display"] = f"{lo}–{hi}%"
+                        break
     for b in beats:   # a compared figure's year from the fact that gives it (any channel; required on worldinnumbers)
         v = b.get("visual") or {}
         if v.get("type") in ("compare", "scale") and not re.search(r"\b(1[5-9]|20)\d\d\b", str(v.get("year", ""))):
@@ -1779,8 +1793,11 @@ def write_beats(cli, key, cfg, text, topic, facts, q, strict, res: dict | None =
     # whose headline asked 'why' and never said); one rewrite with the reason when it is not
     for attempt in (1, 2, 3, 4):
         why, wrong = broken_promise(cli, beats), unsupported(cli, beats, facts)
-        if not why and not wrong:
+        unclear = None if why or wrong else review(cli, beats, facts)   # only a script whose facts hold is read as a viewer
+        if not why and not wrong and not unclear:
             return beats
+        if res is not None and unclear:
+            res.setdefault("review", []).append(unclear)
         if res is not None and why:
             res.setdefault("promise", []).append(why)
         if res is not None and wrong:
@@ -1794,12 +1811,17 @@ def write_beats(cli, key, cfg, text, topic, facts, q, strict, res: dict | None =
         if wrong:
             note += (f" These lines are not what the sources say: {wrong}. Correct or remove them; keep every line that was "
                      "right. Previous lines: " + " / ".join(b["say"] for b in beats["beats"]))
+        if unclear:
+            note += (f" A first-time viewer stumbled: {unclear}. Fix exactly these, keep the rest. Previous lines: "
+                     + " / ".join(b["say"] for b in beats["beats"]))
         again = beats_retry(cli, plain + note, beats_check(key, cfg, facts, q))
         beats = normalise_beats(again, key, facts, q)
     # round 8 honey: 'how much energy is in honey?' was answered with a glycemic index; the judge let it through
     if why:
         raise StepFailed(f"the narration never answers its own question: {why[:200]}")
-    raise StepFailed(f"the narration says more than its sources: {wrong[:300]}")
+    if wrong:
+        raise StepFailed(f"the narration says more than its sources: {wrong[:300]}")
+    raise StepFailed(f"a first-time viewer cannot follow it: {unclear[:300]}")
 
 
 PROMISE_SCHEMA = {"type": "object", "required": ["asks_for", "answer_said", "same_thing", "why"], "properties": {
@@ -1842,6 +1864,49 @@ def unsupported(cli, beats: dict, facts: list[dict]) -> str | None:
     bad = [f"beat {x['n']} ({beats['beats'][x['n'] - 1]['say'][:60]!r}): {x['why'].strip()[:220]}" for x in items
            if not x["supported"] and x["why"].strip() and 1 <= x["n"] <= len(beats["beats"])]
     return "; ".join(bad) or None
+
+
+REVIEW_SCHEMA = {"type": "object", "required": ["question", "true_answer", "script_answer", "answers_it", "problems"], "properties": {
+    "question": {"type": "string"}, "true_answer": {"type": "string"}, "script_answer": {"type": "string"},
+    "answers_it": {"type": "boolean"}, "problems": {"type": "array", "items": {
+        "type": "object", "required": ["n", "kind", "blocking", "fix"], "properties": {
+            "n": {"type": "integer"}, "kind": {"type": "string"}, "blocking": {"type": "boolean"}, "fix": {"type": "string"}}}}}}
+
+
+def review(cli, beats: dict, facts: list[dict]) -> str | None:
+    """One free call by a second model (not the writer), reading the whole script as a first-time viewer. Round 13: a probe
+    'chased its asteroid for six years' (it arrived after 3.5), a price list nobody introduced, stick people as cold air."""
+    lines = []
+    for i, b in enumerate(beats["beats"]):
+        v = b.get("visual") or {}
+        shown = "; ".join(t for _, t in _visual_texts(v))
+        pic = {"icon": f"drawing of {v.get('icon')}", "hook": f"drawing of {v.get('icon')}", "people": "two stick people",
+               "map": f"map of {', '.join(v.get('countries') or [])}"}.get(v.get("type"), v.get("type"))
+        lines.append(f"{i + 1}. SAYS: {b['say']} | PICTURE: {pic} | TEXT ON IT: {shown}")
+    try:
+        o = cli.json_step("review", (
+            "You see a 20-second video script for the first time. You know nothing about the subject. Headline: "
+            f"{beats.get('hook_title')!r}. Title: {beats.get('title')!r}.\n\nSCRIPT\n" + "\n".join(lines) + "\n\nCHECKED FACTS\n"
+            + "\n".join(f"- {f['claim']}" for f in facts) +
+            "\n\nFirst work out: question = what line 1 asks; true_answer = the correct answer from the facts alone (do the "
+            "arithmetic on the dates: from which event to which event does the asked time run?); script_answer = what the "
+            "script answers; answers_it = the script's answer is that true answer, not a neighbouring figure.\n"
+            "Then problems, one per fault, n = line number, blocking = true only for these:\n"
+            "- 'unclear': a line uses a thing, name or number that was never introduced, so a newcomer is lost;\n"
+            "- 'unrelated': a line has nothing to do with the headline question (a leftover fact);\n"
+            "- 'picture': the picture or the text on it shows something else than the words being said (people standing in for "
+            "air, a height label while the voice talks about blood);\n"
+            "- 'contradiction': two lines or two numbers contradict each other;\n"
+            "- 'repeat': a line says again what an earlier line said (the last line may sum up).\n"
+            "A plain but correct script has no problems: return an empty list. Taste, style and missing detail are never "
+            "blocking. fix = one concrete sentence: what to say or show instead."), REVIEW_SCHEMA, max_tokens=8000)
+    except StepFailed:
+        return None
+    out = [] if o["answers_it"] else [f"the question {o['question'][:90]!r} has the answer {o['true_answer'][:90]!r}, but the script "
+                                      f"answers {o['script_answer'][:90]!r}"]
+    out += [f"line {x['n']} ({x['kind'][:20]}): {x['fix'].strip()[:180]}" for x in o["problems"] if x["blocking"] and x["fix"].strip()
+            and 1 <= x["n"] <= len(beats["beats"])]
+    return "; ".join(out) or None
 
 
 def broken_promise(cli, beats: dict) -> str | None:
@@ -1903,6 +1968,9 @@ def beats_check(key, cfg, facts, q, icon_names=None):
         if o.get("accent2") and not re.fullmatch(r"#[0-9A-Fa-f]{6}", o["accent2"]):
             errs.append("accent2 must be #RRGGBB")
         errs += metric_errors(o, facts) + overclaim_errors(o, facts)
+        if key == "islamheritage":   # round 13: stick people stood in for cold air (judge 58); people belong to manners Shorts
+            errs += [f"beat {i + 1}: no people visual on a heritage topic; use an icon, map, timeline, compare or bignum"
+                     for i, b in enumerate(o.get("beats") or []) if (b.get("visual") or {}).get("type") == "people"]
         errs += tag_errors(o, facts) + compare_errors(o, facts) + visual_errors(key, o, facts)
         if key == "worldinnumbers":
             for i, b in enumerate(o.get("beats") or []):
@@ -2076,7 +2144,7 @@ def judge(cli, out, d, facts, rules) -> dict:
 
 
 _LAST_RES: list[dict] = []
-KEEP_ON_ERROR = ("topic", "promise", "support", "rejected", "fact_gate", "fact_checks", "distances", "ground_errors", "prerender", "first_try",
+KEEP_ON_ERROR = ("topic", "promise", "support", "review", "rejected", "fact_gate", "fact_checks", "distances", "ground_errors", "prerender", "first_try",
                  "judge", "checks_failed", "repair_failed", "icons_replaced_by_namecard", "icon_errors", "places")
 
 
