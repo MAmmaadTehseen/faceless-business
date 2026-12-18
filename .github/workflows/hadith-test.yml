@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12", cache: pip }
-      - run: pip install -q pillow numpy requests anthropic python-dotenv pydantic jsonschema fonttools
+      - run: pip install -q pillow numpy requests anthropic python-dotenv pydantic jsonschema fonttools soundfile scipy
       - if: matrix.suite != 'live'
         run: python lab/explain/${{ matrix.suite }}.py
       - if: matrix.suite == 'live'
