@@ -1796,6 +1796,22 @@ ENDS = re.compile(r"(?:(?:low|high|lower|upper|top|bottom)(?:est)?(?: (?:end|est
 BEGINS = re.compile(r"\s*\b(?:begins?|began|starts?|started|launch(?:es)? begins?|ends?|ended)\s*$", re.I)
 
 
+def not_perfect(o: dict, facts: list[dict]) -> None:
+    """'A city built as a perfect circle' from a fact that says round (Baghdad 2026-12-18): 'perfect' needs a source."""
+    if re.search(r"\bperfect", " ".join(f"{f.get('claim', '')} {f.get('quote') or ''}" for f in facts), re.I):
+        return
+
+    def cut(t: str) -> str:
+        t = re.sub(r"\b(an?)\s+perfect(?:ly)?\s+([a-z])", lambda m: ("an " if m[2] in "aeiou" else "a ") + m[2], t)
+        return re.sub(r"\bperfectly\s+(?=(?:round|circular|square|straight|flat|spherical|smooth|still)\b)", "", t)
+    for b in o.get("beats") or []:
+        v = b.get("visual") or {}
+        b["say"] = cut(b.get("say") or "")
+        for k in ("label", "text", "claim"):
+            if isinstance(v.get(k), str):
+                v[k] = cut(v[k])
+
+
 def no_made_up_start(o: dict, facts: list[dict]) -> None:
     """'1969: Apollo missions begin' on a timeline, from a fact about 1969-1972 that tells no beginning (Velcro 2026-12-18):
     a beginning or an end no source states leaves the label."""
@@ -1879,6 +1895,7 @@ def normalise_beats(o: dict, key: str, facts: list[dict], q: dict | None = None)
         drop_non_quran_quotes(o)
     honest_lines(o, key)
     no_made_up_start(o, facts)
+    not_perfect(o, facts)
     no_figure_twice(o)
     whole_title(o)
     one_map(o)

@@ -509,6 +509,16 @@ def test_no_made_up_start():
     assert [p["label"] for p in o["beats"][0]["visual"]["points"]] == ["De Mestral's idea", "Apollo missions"]
 
 
+def test_not_perfect():
+    mk = lambda: {"beats": [{"say": "It was perfectly round.", "visual": {"type": "icon", "label": "A city built as a perfect circle"}}]}  # noqa: E731
+    o = mk()
+    DY.not_perfect(o, [{"claim": "The Round City was built as a circle."}])
+    assert o["beats"][0] == {"say": "It was round.", "visual": {"type": "icon", "label": "A city built as a circle"}}
+    o = mk()
+    DY.not_perfect(o, [{"claim": "The city was a perfect circle."}])
+    assert o == mk()
+
+
 def test_no_figure_twice():
     two = "Salt water is 97.5 percent, fresh water just 2.5. Of 1.39 billion cubic kilometres, fresh water holds just 2.5 percent."
     one = "Salt water is 97.5 percent, fresh water just 2.5."
