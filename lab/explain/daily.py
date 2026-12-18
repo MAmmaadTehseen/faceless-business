@@ -615,9 +615,14 @@ _MONTH = r"(?:January|February|March|April|May|June|July|August|September|Octobe
 CALENDAR = re.compile(rf"\b\d{{1,2}}(?:\s*(?:or|and|to|[-–])\s*\d{{1,2}})?\s+{_MONTH}\b|\b{_MONTH}\s+\d{{1,2}}(?:\s*(?:or|and|to|[-–])\s*\d{{1,2}})?\b(?!,?\s*\d)")
 
 
+SPAN = re.compile(r"\byears?\s+(?:since|after|before)\b|\btimes\s+\w+\s+than\s+(?:the\s+)?(?:previous|earlier|older)\b", re.I)
+
+
 def needs_year(text: str) -> bool:
     """A latitude ('23°26′ N') never changes. A figure that changes over time, or one code cannot tell is fixed, must carry its year."""
     text = CALENDAR.sub("that day", text)   # 'the winter solstice falls on December 21 or 22' is the same every year
+    if SPAN.search(text):      # 'in the 12,000 years since farming began', 'eight times higher than previous estimates': says its own when
+        return False
     if not re.search(r"\d", text) and re.search(r"\b(solstice|equinox)\b", text, re.I):
         return False
     fixed = FIXED.search(text) or re.search(r"\d\s*°\s*\d", text) or any(unit.search(text) and word.search(text) for unit, word in FIXED_IF)
@@ -689,14 +694,19 @@ def get_facts(cli, key, text, topic, strict, objections=None, prev=None, on_page
     if on_page:
         p += ("\n\nThese sentences really are on the source pages. Build the facts from the ones that are about the topic "
               "(quote = the sentence exactly, source_url = its page); a fact that is in none of them will be dropped:\n" + on_page)
+    told = []
+
     def fcheck(o):
         e = [] if 3 <= len(o["facts"]) <= 6 else ["give 3-6 facts"]
         measured = [f for f in o["facts"] if _measured(f["claim"])]
         u = undated(o["facts"]) if key == "worldinnumbers" else []
         left = [f for f in measured if f["claim"] not in u]   # undated figures are dropped later; complain only if too few are left
-        if u and (len(o["facts"]) - len(u) < 3 or len(left) < MIN_MEASURED.get(key, 2)):
+        # said once: the rounds after this one drop what is still undated and ask again (trees on Earth, 2026-12-18: a second miss here
+        # threw the whole topic away with '3.04 trillion' already found on its page)
+        if u and not told and (len(o["facts"]) - len(u) < 3 or len(left) < MIN_MEASURED.get(key, 2)):
             e.append("a figure that changes over time must state its year (or 'as of <year>'), e.g. 'In 2023, ...': "
                      + "; ".join(c[:90] for c in u[:3]))
+            told.append(1)
         if len(measured) < MIN_MEASURED.get(key, 2):   # the judge blocked a Short whose only number was a year
             e.append(f"at least {MIN_MEASURED.get(key, 2)} facts must give a measured quantity (size, speed, count, "
                      "distance, %), not only a year")
@@ -873,6 +883,7 @@ def facts_for(cli, key, text, topic, strict, result, need: str = "", had: list[d
             short.append(f"no quoted fact states the point of the topic itself ({topic['topic'][:120]!r}); quote the sentence that does")
         if short:
             if attempt < 3:
+                sure = facts       # each stands in a quoted sentence of its page; the checkers still read them in the next round
                 objections = [{"fact": d["fact"], "note": d["why"]} for d in dropped] + [{"fact": "-", "note": s} for s in short]
                 got = get_facts(cli, key, text, topic, strict, objections, [f["claim"] for f in facts] +
                                 [d["fact"] for d in dropped], page_facts(topic, pages))
