@@ -3097,7 +3097,17 @@ def broken_errors(beats: list[dict]) -> list[str]:
         if m := BROKEN_SAY.search(re.sub(r"(?<=\d)[.,](?=\d)", "", b.get("say", ""))):
             out.append(f"beat {i + 1}: {m.group(1).strip()[:70]!r} is not a full sentence; say who or what does it "
                        "(e.g. 'The spray hits 100 °C, and a fifth of it turns to steam.')")
+        if m := re.search(r"\bhow (?:many|much)\s+(?:will|would|do|does|did|can|could|has|have|is|are)\s+(?:it|they|he|she|this|that|these|those)\b[^?]*\?", b.get("say", ""), re.I):
+            if not re.search(r"\b(?:weigh|cost|earn|eat|drink|know|hold|carry|lift|sleep|grow|pay|charge|change)\b", m.group(0), re.I):
+                out.append(f"beat {i + 1}: {m.group(0)[:60]!r} does not say how many of WHAT; name the thing (e.g. 'How many galaxies will it see?')")
     return out
+
+
+def fit_tag(d: dict) -> None:
+    """Hidden Powers also covers illusions and the brain; '#animalfacts' on a spinning disk (r44) sends it to the wrong viewers."""
+    if d.get("channel") == "hiddenpowers" and re.search(r"\b(illusions?|optical|your (?:brain|eyes?))\b", " ".join(
+            [str(d.get("title", "")), str(d.get("hook_title", ""))] + [b.get("say", "") for b in d.get("beats") or []]), re.I):
+        d["title"] = str(d.get("title", "")).replace("#animalfacts", "#illusion")
 
 
 def show_named_subject(d: dict) -> None:
@@ -3122,6 +3132,7 @@ def show_named_subject(d: dict) -> None:
 def build_and_judge(cli, out, d, facts, rules, res) -> None:
     verify_places(d, res)
     show_named_subject(d)
+    fit_tag(d)
     no_tiny_beats(d["beats"])
     (HERE / f"{d['id']}.json").write_text(json.dumps(d, indent=1, ensure_ascii=False))
     t0 = time.time()

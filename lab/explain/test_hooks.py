@@ -675,6 +675,15 @@ def test_broken_sentence_and_named_subject():
     for ok in ("121.6 grams of Bennu, home. Would you touch it?", "In 1969, landing on the Moon took four days.", "Near 100 °C, a fifth of it vaporizes.",
                "At the equator, days stay about 12 hours.", "It reaches 100 degrees, turning a fifth into steam.", "On 20 October 2020, it touched down."):
         assert not DY.broken_errors(say(ok)), ok
+    assert DY.broken_errors(say("It sees far. How many will it see?"))
+    for ok in ("How many galaxies will it see?", "How much does it weigh?", "How many can you name?", "How much would you pay?"):
+        assert not DY.broken_errors(say(ok)), ok
+    d = {"channel": "hiddenpowers", "title": "What illusion hides here? #animalfacts", "beats": []}
+    DY.fit_tag(d)
+    assert d["title"].endswith("#illusion")
+    d = {"channel": "hiddenpowers", "title": "How hot is this beetle's spray? #animalfacts", "beats": [{"say": "It boils."}]}
+    DY.fit_tag(d)
+    assert d["title"].endswith("#animalfacts")
     def short(icon, later):
         return {"icons": {"steam": {"what": "hot spray mixture"}, "beetle": {"what": "a bombardier beetle"}},
                 "beats": [{"say": "How hot does this beetle's spray get?", "visual": {"type": "hook", "icon": icon}}] +
