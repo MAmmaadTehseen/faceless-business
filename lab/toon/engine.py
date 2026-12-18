@@ -57,8 +57,8 @@ VERBS = {
              "reach (on: who); anyone can later grab it off the wearer's head"),
     "chase": (["actor", "target", "to"], [], "actor chases target; both run to the mark (target arrives first)"),
     "hide": (["actor", "behind"], [], "go behind a prop on the same surface and crouch (hidden until it moves again)"),
-    "react": (["actor", "expr"], ["pose", "line"], "a held reaction: expression (+ optional pose); the comic 'take'. line: an optional "
-              "short spoken line (at most 9 words)"),
+    "react": (["actor", "expr"], ["pose", "line", "eyes"], "a held reaction: expression (+ optional pose); the comic 'take'. line: an optional "
+              "short spoken line (at most 9 words). eyes: 'shut' squeezes the eyes closed for the whole reaction"),
     "prop_break": (["prop"], ["by"], "a prop breaks (optionally by a character within reach)"),
     "toggle": (["actor", "prop"], [], "switch a switchable prop on/off (within reach)"),
     "sfx": (["name"], [], "a sound effect at this moment"),
@@ -1363,7 +1363,9 @@ class Sim:
             o = self.actors[min(others)[1]]
             if abs(o["x"] - st["x"]) > 40 and not self.cast(n).get("fixed"):
                 facing = 1 if o["x"] > st["x"] else -1
-        self.seg(n, k="react", expr=e, pose=pose, t0=t0, t1=t0 + d, fr=(st["x"], st["y"]), to=(st["x"], st["y"]), facing=facing)
+        if a.get("eyes") not in (None, "shut"):
+            self.err(where, "react eyes can only be 'shut'")
+        self.seg(n, k="react", expr=e, pose=pose, shut=a.get("eyes") == "shut", t0=t0, t1=t0 + d, fr=(st["x"], st["y"]), to=(st["x"], st["y"]), facing=facing)
         st["facing"] = facing
         st["rest"] = "fly" if st["surf"] == "air" else (pose if pose in ("sit", "lie", "sneak") else ("sit" if e == "sleepy" else "idle"))
         self.set_expr(n, t0, e)
@@ -2174,6 +2176,9 @@ def compile_episode(ep: dict, S: dict) -> dict:
                     e = "suspicious"
             asleep = e == "sleepy" and o["pose"] in ("seat", "sit", "lie")   # really asleep: eyes shut, not half open
             blink = 1 if asleep or (e not in ("sleepy", "dizzy") and ((f + seed * 7) % (int(2.6 * FPS) + seed % 23)) < 4) else 0
+            if any(s.get("shut") and s["t0"] + 0.15 <= t <= s["t1"] + END_HOLD for s in sim.segs[a][-1:]) or \
+                    any(s.get("shut") and s["t0"] + 0.15 <= t < s["t1"] for s in sim.segs[a]):
+                blink = 1   # squeezed shut on purpose; the last one stays shut through the end hold
             # eyes: on whoever is acting; otherwise on the nearest other character
             lx = ly = 0.0
             best = (abs(tgt_xy[0] - o["x"]), tgt_xy[0], tgt_xy[1]) if tgt_xy else None

@@ -8,7 +8,7 @@
   "leo": "porch",
   "ice_cream": "swing",
   "cupcake": "porch",
-  "waffles": "off_right",
+  "waffles": "gate",
   "beanie": "on:mia"
  },
  "twists": [
@@ -21,7 +21,8 @@
   "stolen ice cream",
   "huge bee",
   "second victim",
-  "huge dog"
+  "huge dog",
+  "good bee"
  ],
  "description": "Rex invented a bee. Mia has something bigger.",
  "hashtags": [
@@ -97,6 +98,13 @@
     },
     {
      "verb": "react",
+     "actor": "waffles",
+     "expr": "sad",
+     "dir": "close",
+     "dur": 0.9
+    },
+    {
+     "verb": "react",
      "actor": "rex",
      "expr": "smug",
      "line": "Nope. HUGE bee.",
@@ -164,7 +172,7 @@
     {
      "verb": "walk_to",
      "actor": "waffles",
-     "to": "tree",
+     "to": "swing",
      "expr": "happy",
      "dir": "two",
      "gait": "run"
@@ -197,6 +205,13 @@
      "actor": "mia",
      "expr": "smug",
      "line": "Nope. HUGE dog.",
+     "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "mia",
+     "expr": "happy",
+     "line": "Good bee.",
      "dir": "two",
      "dur": 1.8
     }

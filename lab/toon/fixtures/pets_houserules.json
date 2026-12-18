@@ -1,5 +1,5 @@
 {
- "title": "Biscuit Is In Charge Of The House Rules 📋",
+ "title": "Rule One: Break NOTHING! 📋",
  "set": "living",
  "weather": "sun",
  "start": {
@@ -12,7 +12,7 @@
  },
  "twists": [
   "the jar is full of biscuits",
-  "he hides behind the tiny pieces"
+  "he shuts his own eyes so nobody can see him"
  ],
  "hook": "Pepper runs at the vase and smashes it.",
  "gags": [
@@ -20,7 +20,7 @@
   "jar of biscuits",
   "new rule",
   "he is in charge",
-  "hide"
+  "eyes shut"
  ],
  "description": "One dog. One rule. One jar of biscuits.",
  "hashtags": [
@@ -180,8 +180,10 @@
      "verb": "react",
      "actor": "biscuit",
      "expr": "scared",
+     "eyes": "shut",
+     "line": "Now you can't.",
      "dir": "close push",
-     "dur": 1.6
+     "dur": 2.2
     }
    ]
   }
