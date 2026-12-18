@@ -12,6 +12,7 @@ Every model below is free and allows commercial use (monetised YouTube/Instagram
 | faster-whisper (SYSTRAN) + Whisper small/small.en weights (OpenAI) | word timings for captions and lip sync; pronunciation check of sung words | MIT (both) | https://github.com/SYSTRAN/faster-whisper · https://github.com/openai/whisper |
 | num2words | numbers and years spelled as words before speaking | LGPL 2.1 (used as an unmodified library) | https://github.com/savoirfairelinux/num2words |
 | ACE-Step 1.5 (ACE Studio + StepFun) | Ten Tongues sung songs (vocals + instruments from lyrics) | MIT (code and weights; model card `license: mit`) | https://github.com/ACE-Step/ACE-Step-1.5 · https://huggingface.co/ACE-Step/Ace-Step1.5 |
+| anyascii | romanises non-Latin words (Hindi, Russian, Japanese...) for the sung-word pronunciation check | ISC | https://github.com/anyascii/anyascii |
 
 Notes
 - Chatterbox output carries Resemble's inaudible Perth watermark (an AI-audio marker). Harmless; our footer already
