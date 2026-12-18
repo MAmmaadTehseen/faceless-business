@@ -536,6 +536,9 @@ def direct(res: dict, S: dict) -> dict:
         else:
             merged.append((f0, f1, who, list(rest)))
     for f0, f1, who, rest in merged:
+        # a key moment hands over when someone outside it starts to speak, 0.4 s after the hit at the earliest (bee 2026-12-18: Mia's
+        # "Rex. Don't move." opened on a wide of three specks because the YOINK! shot ran on)
+        f1 = min([f1] + [max(g0, f1 - 11) for g0, g1, w in says if w not in (who, *rest) and f0 < g0 < f1])
         shots.append({"f0": f0, "f1": f1, "type": "two" if rest else "medium", "who": who, "near": rest[0] if rest else None,
                       "also": rest[1:], "k": set(), "solo": False})
         for b in bgs:
@@ -724,7 +727,10 @@ def direct(res: dict, S: dict) -> dict:
         punch = [None] * N      # a comic word is the key action: its character in the picture and big enough to read
         for o in ov:            # (judge 2026-12-16: "SPLAT unreadable", "how Rex gets soaked cannot be read")
             if o["k"] == "word" and (o.get("who") in A or o.get("who") in P):
-                for f in range(max(0, o["f0"] - 4), min(N, o["f1"] + 10)):
+                # the word's tail ends where the next character's line starts: holding both pulled back to specks (2026-12-18,
+                # houserules: SMASH! at one end of the room, "I like this rule." at the other, a 0.66x wide)
+                tail = min([o["f1"] + 10] + [max(f0, o["f1"]) for f0, f1, w in says if w != o["who"] and f1 > o["f1"]])
+                for f in range(max(0, o["f0"] - 4), min(N, tail)):
                     if free[f] and drawn[f] and not moving[f]:
                         punch[f] = o.get("focus") or o["who"]
                         if not bgs_at[f]:

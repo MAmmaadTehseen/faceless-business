@@ -4,10 +4,10 @@
  "weather": "sun",
  "start": {
   "biscuit": "rug",
-  "pepper": "mirror",
-  "vase": "left",
-  "vase_2": "right",
-  "cookie_jar": "tv",
+  "pepper": "door",
+  "vase": "tv",
+  "vase_2": "left",
+  "cookie_jar": "right",
   "sal": "off_right"
  },
  "twists": [
@@ -35,7 +35,7 @@
     {
      "verb": "walk_to",
      "actor": "pepper",
-     "to": "left",
+     "to": "tv",
      "expr": "smug",
      "dir": "two",
      "gait": "run"
@@ -64,7 +64,7 @@
     {
      "verb": "walk_to",
      "actor": "pepper",
-     "to": "tv",
+     "to": "right",
      "expr": "smug",
      "dir": "follow speed",
      "gait": "run"
@@ -111,7 +111,7 @@
     {
      "verb": "walk_to",
      "actor": "biscuit",
-     "to": "right",
+     "to": "left",
      "expr": "happy",
      "dir": "follow speed",
      "gait": "run"
@@ -129,7 +129,7 @@
      "actor": "pepper",
      "expr": "smug",
      "line": "I like this rule.",
-     "dir": "two"
+     "dir": "close"
     }
    ]
   },
@@ -140,28 +140,27 @@
      "verb": "walk_to",
      "actor": "sal",
      "to": "door",
-     "expr": "sleepy",
+     "expr": "angry",
      "dir": "two"
     },
     {
      "verb": "react",
      "actor": "sal",
-     "expr": "sleepy",
-     "line": "What was that noise?",
-     "dir": "close"
+     "expr": "angry",
+     "line": "Who did THIS?",
+     "dir": "two"
     }
    ]
   },
   {
-   "what": "Back to rule one",
+   "what": "The dog blames the cat",
    "actions": [
     {
      "verb": "react",
      "actor": "biscuit",
-     "expr": "angry",
-     "line": "HEY! Rule one: break NOTHING!",
-     "dir": "two",
-     "pose": "point"
+     "expr": "happy",
+     "line": "The cat.",
+     "dir": "close"
     },
     {
      "verb": "react",
@@ -173,7 +172,7 @@
     {
      "verb": "walk_to",
      "actor": "biscuit",
-     "to": "tv",
+     "to": "right",
      "expr": "smug",
      "dir": "follow",
      "gait": "run"

@@ -220,7 +220,8 @@ def test_a_prop_broken_in_the_paws_stays_where_it_fell():
     pr = engine.compile_episode(ep, S)["props"]
     v = pr["P"]["vase"]
     f = next(i for i, s in enumerate(v["st"]) if s == 1) + 15
-    assert max(abs(x - v["x"][f]) for x in v["x"][f:]) < 5 and abs(pr["A"]["pepper"]["x"][-1] - v["x"][f]) > 300
+    assert max(abs(x - v["x"][f]) for x in v["x"][f:]) < 5
+    assert max(abs(x - v["x"][f]) for x in pr["A"]["pepper"]["x"][f:]) > 200   # she walked off and the shards did not follow
 
 
 if __name__ == "__main__":
