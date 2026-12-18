@@ -272,7 +272,7 @@ class Sim:
         if anc[0] == "on" and depth < 4:
             px, py = self.resolve(self.anchor_at(anc[1], t), anc[1], t, depth + 1)
             return px + anc[2], py + anc[3]
-        if anc[0] in ("held", "worn"):   # simulation-time approximation: the holder's / wearer's position
+        if anc[0] in ("held", "worn", "pop"):   # simulation-time approximation: the holder's / wearer's position
             a = self.actors[anc[1]]
             return a["x"], a["y"]
         if anc[0] == "fly":
@@ -1165,7 +1165,11 @@ class Sim:
         if not self.S["props"][p].get("wearable"):
             self.err(where, f"{p} is not wearable")
             return 0.3
-        if self.props[p]["holder"] != n or st["held"] != p:
+        # a jar is never carried in the mouth: the head goes straight in, and it pops off one head onto the next at full size
+        # (houserules 2026-12-18, judge: "a small jar on his nose, then Pepper is suddenly inside the dome")
+        cur = self.anchor_at(p, t0)
+        dive = bool(self.S["props"][p].get("dive")) and st["held"] != p and (cur[:2] == ("worn", n) or (cur[0] in ("at", "on") and not self.props[p]["holder"]))
+        if not dive and (self.props[p]["holder"] != n or st["held"] != p):
             self.err(where, f"{n} must be holding {p} to put it on")
             return 0.3
         on = a.get("on") or n
@@ -1181,13 +1185,33 @@ class Sim:
                     self.err(where, f"{n} cannot get to {on}")
                     return 0.3
                 t0 += d0
+        if dive and cur[0] != "worn":
+            d0 = self._reach_or_approach(n, p, where, t0)
+            if d0 is None:
+                return 0.3
+            t0 += d0
         if any(self.anchor_at(q, t0)[:2] == ("worn", on) for q in self.anchors if q != p):
             self.err(where, f"{on} already wears something")
             return 0.3
-        d = 0.7
+        d = 1.3 if dive else 0.7
         if self.busy(n, t0, t0 + d, where):
             return 0.3
         self._expr_opt(a, n, where, t0)
+        if dive:
+            tx = self.actors[on]["x"] if on != n else self.prop_pos(p, t0)[0]
+            if abs(tx - st["x"]) > 20:
+                st["facing"] = 1 if tx > st["x"] else -1
+            land = t0 + 1.0
+            self.seg(n, k="place", t0=t0 + 0.3, t1=t0 + d, fr=(st["x"], st["y"]), to=(st["x"], st["y"]), facing=st["facing"])
+            self.anchors[p] += [(t0 + 0.45, ("pop", on, t0 + 0.45, land, cur[0] == "worn")), (land, ("worn", on))]
+            if on != n:
+                self.set_expr(on, land, "shocked")
+            self.events.append((land, f"{p} on {on}"))
+            self.props[p]["holder"], self.props[p]["mark"] = on, None
+            self.cue(t0 + 0.45, "whoosh")
+            self.cue(land, "pop")
+            self.focus.append((t0, t0 + d, [n, p] + ([on] if on != n else [])))
+            return d + (t0 - t_start)
         self.seg(n, k="place", t0=t0, t1=t0 + d, fr=(st["x"], st["y"]), to=(st["x"], st["y"]), facing=st["facing"])
         self.anchors[p].append((t0 + 0.45, ("worn", on)))
         self.events.append((t0 + 0.55, f"{p} on {on}"))
@@ -2261,6 +2285,21 @@ def compile_episode(ep: dict, S: dict) -> dict:
                 x, y = A[w]["x"][f] + fc * hx * A[w]["sx"][f], A[w]["y"][f] + hy * A[w]["sy"][f]
                 r = A[w]["r"][f]
                 front = 2   # 2 = worn: the 2D renderer pulls a hat down over the head (held or dropped, it stays whole)
+                if sim.S["props"][p].get("dive"):   # he shakes it just before it pops off
+                    tp = next((tt for tt, aa in sim.anchors[p] if aa[0] == "pop" and t < tt <= t + 0.4), None)
+                    if tp is not None:
+                        r += 9 * math.sin(2 * math.pi * 7 * (tp - t))
+            elif anc[0] == "pop":   # off one head (or the floor), through the air at full size, over the next head
+                w, ta, tb, was_worn = anc[1:]
+                hx, hy = hat_point(sim.cast(w), POSES[A[w]["pose"][f]], EXPRS[A[w]["expr"][f]])
+                fc = 1 if A[w]["fc"][f] >= 0 else -1
+                to = (A[w]["x"][f] + fc * hx * A[w]["sx"][f], A[w]["y"][f] + hy * A[w]["sy"][f])
+                f_a = max(0, min(f - 1, math.ceil(ta * FPS) - 1))
+                fr = (tr["x"][f_a], tr["y"][f_a]) if tr["x"] else to
+                q = clamp01((t - ta) / max(1e-6, tb - ta))
+                x = fr[0] + (to[0] - fr[0]) * q
+                y = fr[1] + (to[1] - fr[1]) * q - 4 * (150 if was_worn else 60) * q * (1 - q)
+                front = 2 if was_worn or q >= 0.5 else 1
             elif anc[0] == "held":
                 x, y = hand_point(anc[1], f, p, anc)
                 r = A[anc[1]]["r"][f] * 0.5

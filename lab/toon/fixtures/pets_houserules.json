@@ -77,13 +77,6 @@
     },
     {
      "verb": "react",
-     "actor": "biscuit",
-     "expr": "shocked",
-     "line": "Me?",
-     "dir": "close"
-    },
-    {
-     "verb": "react",
      "actor": "pepper",
      "expr": "smug",
      "line": "Want a biscuit?",
@@ -94,13 +87,6 @@
   {
    "what": "Head in the jar",
    "actions": [
-    {
-     "verb": "grab",
-     "actor": "biscuit",
-     "prop": "cookie_jar",
-     "expr": "happy",
-     "dir": "two"
-    },
     {
      "verb": "wear",
      "actor": "biscuit",
@@ -122,6 +108,13 @@
      "expr": "smug",
      "line": "It suits you.",
      "dir": "close"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "biscuit",
+     "to": "rug",
+     "expr": "happy",
+     "dir": "two"
     }
    ]
   },
@@ -140,7 +133,7 @@
      "actor": "sal",
      "expr": "sleepy",
      "line": "Who broke my vase?",
-     "dir": "two"
+     "dir": "close"
     },
     {
      "verb": "react",
@@ -156,16 +149,9 @@
    "what": "The jar changes heads",
    "actions": [
     {
-     "verb": "react",
+     "verb": "walk_to",
      "actor": "biscuit",
-     "expr": "smug",
-     "dir": "close",
-     "dur": 0.9
-    },
-    {
-     "verb": "grab",
-     "actor": "biscuit",
-     "prop": "cookie_jar",
+     "to": "right",
      "expr": "smug",
      "dir": "two"
     },
@@ -176,7 +162,14 @@
      "on": "pepper",
      "expr": "smug",
      "dir": "two",
-     "word": "SHLOP!"
+     "word": "PLOP!"
+    },
+    {
+     "verb": "react",
+     "actor": "sal",
+     "expr": "shocked",
+     "dir": "two",
+     "dur": 0.8
     },
     {
      "verb": "react",

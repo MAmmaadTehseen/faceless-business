@@ -217,7 +217,8 @@ const CookieJar: React.FC<PP> = ({ st, ink, worn }) =>
       {[[-84, -6, 14], [-52, -10, -30], [-18, -8, 20], [14, -22, -12], [40, -8, 34], [76, -7, -18], [104, -5, 8]].map(([x, y, r], i) => <Bone key={i} x={x} y={y} r={r} k={0.62} ink={ink} />)}
     </g>
   ) : (
-    <g>
+    // as big as the dome it becomes on a head (judge 2026-12-18: "the small treat jar becomes a huge glass dome")
+    <g transform="scale(1.85)">
       <path d="M -38 -86 L 38 -86 C 48 -60 48 -14 38 0 L -38 0 C -48 -14 -48 -60 -38 -86 Z" fill="#DCEBF2" fillOpacity={0.9} {...S(ink)} />
       {[[-18, -70, 20], [16, -74, -25], [-2, -62, 5]].map(([x, y, r], i) => <Bone key={i} x={x} y={y} r={r} k={0.5} ink={ink} />)}
       <rect x={-43} y={-52} width={86} height={38} rx={5} fill="#FFF6E3" {...S(ink, 5)} />

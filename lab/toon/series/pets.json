@@ -350,10 +350,10 @@
   },
   "cookie_jar": {
    "size": "small",
-   "h": 160,
-   "w": 130,
-   "breakable": true, "wearable": true,
-   "what": "a glass jar full of dog biscuits (it can break, or get stuck on a greedy head: grab it, then wear it)"
+   "h": 200,
+   "w": 165,
+   "breakable": true, "wearable": true, "dive": true,
+   "what": "a big glass jar full of dog biscuits (it can break, or get stuck on a greedy head: wear it, no grab needed; whoever has it on his head can pop it over someone else's head: wear with on)"
   },
   "newspaper": {
    "size": "small",

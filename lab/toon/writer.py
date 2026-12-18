@@ -377,7 +377,11 @@ def tidy(ep: dict, S: dict) -> dict:
             n, p = a.get("actor"), a.get("prop")
             if a.get("together") and a.get("line"):   # one voice and one camera at a time
                 a.pop("together")
-            if v in ("throw", "place", "wear") and n in cast and p in props and held.get(n) != p:
+            if v == "wear" and (props.get(p) or {}).get("dive"):   # the head goes straight in: no jar carried in the mouth first
+                if new and new[-1].get("verb") == "grab" and new[-1].get("actor") == n and new[-1].get("prop") == p:
+                    new.pop()
+                held = {k: x for k, x in held.items() if x != p}
+            elif v in ("throw", "place", "wear") and n in cast and p in props and held.get(n) != p:
                 new.append({"verb": "grab", "actor": n, "prop": p, **({"expr": a["expr"]} if a.get("expr") else {})})   # hands first
             if v == "grab" and n in cast:
                 held = {k: x for k, x in held.items() if x != p}

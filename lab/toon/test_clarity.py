@@ -231,6 +231,23 @@ def test_measured_episodes_ignore_the_free_judges_not_shown():
     assert not run.passes(j, True, measured=True)                                  # the final judge: score below 75
 
 
+def test_jar_pops_from_head_to_head():
+    import json, pathlib, writer
+    S = engine.load_series("pets")
+    ep = json.loads((pathlib.Path(__file__).parent / "fixtures" / "pets_houserules.json").read_text())
+    c = engine.compile_episode(ep, S)
+    p = c.get("props", c)
+    P, ids = p["P"]["cookie_jar"], [x["id"] for x in p["cast"]]
+    jumps = [abs(P["x"][f] - P["x"][f - 1]) + abs(P["y"][f] - P["y"][f - 1]) for f in range(1, p["frames"])]
+    assert max(jumps) < 160, max(jumps)   # it flies, it never appears on the next head
+    on = [f for f in range(p["frames"]) if P["front"][f] == 2]
+    assert on and all(P["front"][f] == 2 for f in range(on[0], p["frames"]))   # never a small jar in the mouth again
+    assert ids[P["own"][on[-1]]] == "pepper"
+    b = {"beats": [{"actions": [{"verb": "grab", "actor": "biscuit", "prop": "cookie_jar"}, {"verb": "wear", "actor": "biscuit", "prop": "cookie_jar"}]}], "start": ep["start"]}
+    assert [a["verb"] for a in writer.tidy(b, S)["beats"][0]["actions"]] == ["wear"]
+    print("jar pops from head to head ok")
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_") and callable(fn):

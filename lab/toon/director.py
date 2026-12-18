@@ -180,7 +180,7 @@ def direct(res: dict, S: dict) -> dict:
         elif a["verb"] == "grab":    # the snatch ends the action, after any walk or hop to the prop (engine v_grab)
             hit = t1 - 0.35
         elif a["verb"] == "wear":    # the hat lands at the end, after any walk to the wearer (engine v_wear)
-            hit = t1 - 0.25
+            hit = t1 - (0.3 if a.get("prop") == "cookie_jar" else 0.25)
         plan.append({"a": a, "t0": t0, "t1": t1, "k": toks, "who": who, "hit": hit, "about": about})
 
     for i, p in enumerate(plan):   # who a line is said to: the next other speaker, else the last one
@@ -224,7 +224,7 @@ def direct(res: dict, S: dict) -> dict:
         if v == "react" and p["a"].get("expr") == "sleepy" and not p["a"].get("line"):
             continue               # a sleeper in the background never holds the others back
         for f in range(f0, f1):
-            x = 1.0 if "slow" in p["k"] or (v == "slip" and f < f0 + 30) else FAST.get(v, 1.0)   # the fall itself plays in full
+            x = 1.0 if "slow" in p["k"] or (v == "wear" and p["a"].get("prop") == "cookie_jar" and f >= f1 - int(1.3 * FPS)) or (v == "slip" and f < f0 + 30) else FAST.get(v, 1.0)   # the fall itself plays in full
             quick[f] = min(quick[f] or x, x)
     for f in range(N0):
         if rate[f] == 1.0 and quick[f] > 1.0:
