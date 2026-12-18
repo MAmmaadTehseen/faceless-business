@@ -149,8 +149,9 @@
      "verb": "react",
      "actor": "leo",
      "expr": "scared",
-     "dir": "close crash",
-     "dur": 1.0
+     "line": "Where?!",
+     "dir": "two",
+     "dur": 1.2
     }
    ]
   },
@@ -178,15 +179,15 @@
      "actor": "leo",
      "expr": "scared",
      "line": "Is it gone?",
-     "dir": "close"
+     "dir": "two"
     },
     {
      "verb": "react",
      "actor": "rex",
      "expr": "smug",
-     "line": "HUGE bee.",
+     "line": "Nope. TWO bees.",
      "dir": "two push",
-     "dur": 1.8
+     "dur": 2.0
     }
    ]
   }

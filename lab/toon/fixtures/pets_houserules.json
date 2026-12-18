@@ -112,6 +112,12 @@
      "expr": "happy",
      "line": "Biscuits?! New rule: break EVERYTHING!",
      "dir": "close push"
+    },
+    {
+     "verb": "jump",
+     "actor": "biscuit",
+     "expr": "happy",
+     "dir": "two"
     }
    ]
   },
@@ -132,6 +138,13 @@
      "expr": "angry",
      "line": "WHO did this?!",
      "dir": "close"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "scared",
+     "dir": "close crash",
+     "dur": 1.0
     }
    ]
   },
@@ -145,6 +158,13 @@
      "line": "Ask him. He's in charge.",
      "dir": "two",
      "pose": "point"
+    },
+    {
+     "verb": "react",
+     "actor": "sal",
+     "expr": "angry",
+     "line": "In charge?",
+     "dir": "two"
     },
     {
      "verb": "prop_break",
