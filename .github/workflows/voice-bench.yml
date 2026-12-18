@@ -1,48 +1,32 @@
 name: voice-bench
-# Human-sounding voices + Ten Tongues songs (2026-12-17, branch claude/voice): how fast do free models run on a GitHub CPU
-# runner, and what do they sound like? Samples only: NOTHING is posted, no database, no secrets, no Claude.
-# Runs on a push to claude/voice that touches lab/voice_bench/ (workflow_dispatch needs the file on the default branch).
+# Ten Tongues song samples (ACE-Step 1.5, MIT), one machine per mode so an out-of-memory crash loses one mode only.
+# Nothing posted, no Claude. Round 1 (Chatterbox, Qwen3-TTS, ACE-Step speed) = run 50240260922.
 on:
   push:
-    branches: ["claude/voice"]
+    branches: [claude/voice]
     paths: ["lab/voice_bench/bench.py", "lab/voice_bench/texts.json", ".github/workflows/voice-bench.yml"]
 permissions:
   contents: read
-env:
-  PYTHON_DOTENV_DISABLED: "1"
-  HF_HOME: ${{ github.workspace }}/.hf
 jobs:
-  engine:
+  song:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
-        engine: [chatterbox, qwen, acestep]
+        mode: [dit, cover, lm06]
+    env:
+      SONG_MODES: ${{ matrix.mode }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg sox libsox-dev >/dev/null
-      - name: Free disk (models are large)
-        run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL; df -h /
-      - name: Chatterbox venv
-        if: matrix.engine == 'chatterbox'
-        run: |
-          python -m venv /tmp/env && . /tmp/env/bin/activate
-          pip install -q torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu
-          pip install -q chatterbox-tts soundfile
-          pip install -q --force-reinstall --no-deps torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu
-          pip show chatterbox-tts | head -3
-      - name: Qwen3-TTS venv
-        if: matrix.engine == 'qwen'
-        run: |
-          python -m venv /tmp/env && . /tmp/env/bin/activate
-          pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
-          pip install -q qwen-tts soundfile numpy
-          pip install -q --force-reinstall --no-deps torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg sox libsox-dev >/dev/null
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          sudo fallocate -l 16G /swap2 && sudo chmod 600 /swap2 && sudo mkswap /swap2 >/dev/null && sudo swapon /swap2
+          free -g; df -h /
       - name: ACE-Step 1.5 venv (CPU torch, no vLLM)
-        if: matrix.engine == 'acestep'
         run: |
           git clone --depth 1 https://github.com/ACE-Step/ACE-Step-1.5 /tmp/ace
           python -m venv /tmp/env && . /tmp/env/bin/activate
@@ -64,30 +48,16 @@ jobs:
           pip install -q -r /tmp/ace-req.txt
           pip install -q --no-deps -e /tmp/ace
           pip install -q --force-reinstall --no-deps torch==2.10.0 torchaudio==2.10.0 torchvision==0.25.0 --index-url https://download.pytorch.org/whl/cpu
-      - name: Run
+      - name: Sing
         run: |
           . /tmp/env/bin/activate
-          nproc; free -g
-          /usr/bin/time -v python lab/voice_bench/bench.py ${{ matrix.engine }} --out out/vb 2> out-time.txt || true
-          tail -25 out-time.txt
+          python lab/voice_bench/bench.py acestep --out out/vb --repo /tmp/ace
+      - name: Is every word recognisable in its own language?
+        if: always()
+        run: |
+          python -m venv /tmp/chk
+          /tmp/chk/bin/pip install -q faster-whisper soundfile numpy scipy anyascii
+          /tmp/chk/bin/python lab/voice_bench/check.py --out out/vb
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: "vb-${{ matrix.engine }}", path: out/vb, retention-days: 14 }
-
-  check:
-    needs: engine
-    if: always()
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: { python-version: "3.12" }
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
-      - uses: actions/download-artifact@v4
-        with: { pattern: "vb-*", path: out/vb, merge-multiple: true }
-      - run: pip install -q faster-whisper soundfile numpy scipy anyascii
-      - run: python lab/voice_bench/bench.py check --out out/vb
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: "vb-all", path: out/vb, retention-days: 14 }
+        with: { name: "song-${{ matrix.mode }}", path: out/vb, retention-days: 14 }
