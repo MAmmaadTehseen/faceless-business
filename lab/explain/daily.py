@@ -331,7 +331,7 @@ PART_DOC = """Visual PART types (one per beat; every text short):
 - map: {"type":"map","countries":["Common English country names", 1-4],"label":"<= 40 chars","place":null or {"name":"Town, Region","lat":42.08,"lon":-70.94,"country":"one of countries"}} (a label naming a town/city/site needs place with its real coordinates; otherwise only countries are highlighted)
 - timeline: {"type":"timeline","points":[{"year":"1492","label":"<= 20 chars"}, 3-5 points, real years only]} (two dates are a compare or bignum, never a timeline)
 - people: {"type":"people","left":POSE,"right":POSE,"label":"<= 30 chars"} POSE one of stand, wave, handshake, talk, listen, give, sit, walk (two plain white-line figures; an everyday scene only)
-- quote: {"type":"quote","text":"<= 14 words copied exactly from a source sentence","ref":"named source, <= 40 chars"}
+- quote: {"type":"quote","text":"<= 14 words copied exactly from a source sentence","ref":"who said or wrote it, <= 40 chars"} (only real words of a person or a historical document; never an encyclopedia sentence: a figure goes on a bignum)
 - verdict: {"type":"verdict","stamp":"MYTH" or "FACT","claim":"<= 60 chars: a popular belief stated plainly; MYTH = the belief is false, FACT = it is true"}
 - takeaway: {"type":"takeaway","text":"<= 60 chars"} (last beat only; stays on screen)
 Icons: every NAME used must appear in "icons" as {"NAME": {"what": "the object to draw", "looks": "its REAL appearance in one line, from the facts (e.g. Sputnik 1: a 58 cm polished metal sphere with four long antennas; the Kaaba: a black cube draped in black cloth with a gold band; Pluto: a beige-grey dwarf planet with a pale heart-shaped plain)", "label": "its short name, <= 18 chars"}}; at most 2 icons. A specific named object/place/body must be drawn as it really looks, never a generic stand-in."""
@@ -1658,6 +1658,23 @@ PERSON = re.compile(r"\b(people|person|man|men|woman|women|child(?:ren)?|kids?|b
 OFF_EARTH = re.compile(r"\b(mars|martian|olympus mons|moon|lunar|venus|venusian|mercury|io|titan|pluto|vesta|ceres|asteroid|comet)\b", re.I)
 
 
+ENCYCLOPEDIA = re.compile(r"wikipedia|britannica|encyclop|wiktionary", re.I)
+
+
+def plain_quote(v: dict, say: str, icon: str | None) -> dict:
+    """An encyclopedia sentence is nobody's quote: the Bennu Short showed '"the successful collection of material"
+    Wikipedia' at its payoff (2026-12-18). Its figure becomes the big number, else the Short's own picture."""
+    if v.get("type") != "quote" or v.get("quran") or not (ENCYCLOPEDIA.search(str(v.get("ref") or "")) or not v.get("ref")):
+        return v
+    m = next((m for m in re.finditer(r"(\d[\d,]*(?:\.\d+)?)\s*((?:million|billion|trillion)\s+)?([A-Za-z%°]+)?", say)
+              if not YEAR_RE.fullmatch(m.group(1))), None)
+    if m and m.group(3) and len(m.group(1)) <= 9:
+        return {"type": "bignum", "value": m.group(1), "label": ((m.group(2) or "") + m.group(3)).strip()}
+    if icon:
+        return {"type": "icon", "icon": icon, "label": _cut(re.sub(r"[\"“”]", "", str(v.get("text") or "")), 28)}
+    return v
+
+
 def honest_lines(o: dict, key: str) -> None:
     """In place, never a reason to lose the topic (round 6, 2026-12-18): 'Most people guess a stadium's worth' is a claim no
     source backs -> 'You might guess ...'; white-line people standing for two chemicals -> the Short's own picture; 'height
@@ -1668,6 +1685,8 @@ def honest_lines(o: dict, key: str) -> None:
     for b in beats:
         b["say"] = GUESS.sub(lambda m: "You might" if m.group(0)[0].isupper() else "you might", b.get("say", "")).replace("might would", "might")
         v = b.get("visual") or {}
+        if v.get("type") == "quote":
+            v = b["visual"] = plain_quote(v, b["say"], hook.get("icon"))
         # only a noun for a person counts: 'You might guess sharp studs pierce the ice' put two stick people under snow
         # chains, 'it relays signals' two of them for a Mars orbiter (round 7)
         if v.get("type") == "people" and key != "islamheritage" and hook.get("icon") and \
@@ -2026,6 +2045,8 @@ def review(cli, beats: dict, facts: list[dict]) -> str | None:
             "air, a height label while the voice talks about blood);\n"
             "- 'contradiction': two lines or two numbers contradict each other;\n"
             "- 'repeat': a line says again what an earlier line said (the last line may sum up).\n"
+            "- 'source': a line says where a figure is written ('the mission log lists', 'records show', 'a study found') and no "
+            "checked fact names that document; fix = state the figure plainly;\n"
             "- 'jargon': a technical word or a part ('setae', 'cladding', 'each hair') a 12-year-old does not know and no line "
             "explains.\nLine 1 shows the subject and the question on purpose; never ask to change line 1's picture or sticker.\n"
             "A plain but correct script has no problems: return an empty list. Taste, style and missing detail are never "

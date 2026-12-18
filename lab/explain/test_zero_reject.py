@@ -228,6 +228,14 @@ for _q in ("“From 20 May to 24 July, daylight in Reykjavík is essentially per
     assert not _L.errors and not [e for e in EB.fit_errors(_L.texts) if "overlap" in e], EB.fit_errors(_L.texts)
 print("quote lines ok")
 
+# 2b3. an encyclopedia sentence is never a quote card; a person's words and the Quran stay (Bennu, 2026-12-18)
+_q = {"type": "quote", "text": "the successful collection of material (121.6 grams)", "ref": "Wikipedia: OSIRIS-REx"}
+assert DY.plain_quote(_q, "The mission brought back 121.6 grams.", "probe") == {"type": "bignum", "value": "121.6", "label": "grams"}
+assert DY.plain_quote(_q, "In 2023 it came home.", "probe")["type"] == "icon"
+for _k in ({"type": "quote", "text": "That's one small step", "ref": "Neil Armstrong, 1969"}, {"type": "quote", "quran": True}):
+    assert DY.plain_quote(dict(_k), "He said 12 words.", "probe") == _k
+print("encyclopedia quotes ok")
+
 # 2c. normalisation: hook first, badge, compare.year from the fact, narration trimmed into range
 o = {"icons": {"moon": {"what": "the Moon"}},
      "beats": [{"say": "Why is the Moon drifting away?", "visual": {"type": "icon", "icon": "moon"}},
