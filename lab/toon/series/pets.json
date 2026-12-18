@@ -92,7 +92,7 @@
    "kit_voice": "cat",
    "kit_pitch": 1.0,
    "body_hw": 150,
-   "human": {"ref": "toon/pets_pepper.wav", "exaggeration": 0.35, "cfg_weight": 0.5},
+   "human": {"ref": "toon/pets_pepper.wav", "tempo": 1.15, "exaggeration": 0.35, "cfg_weight": 0.5},
    "tts": {
     "voice": "bf_emma",
     "pitch": 1.08,
@@ -159,7 +159,7 @@
    "kit_voice": "dog",
    "kit_pitch": 0.95,
    "body_hw": 170,
-   "human": {"ref": "toon/pets_biscuit.wav", "exaggeration": 0.75, "cfg_weight": 0.35},
+   "human": {"ref": "toon/pets_biscuit.wav", "tempo": 1.28, "exaggeration": 0.75, "cfg_weight": 0.35},
    "tts": {
     "voice": "am_puck",
     "pitch": 1.06,
@@ -230,7 +230,7 @@
    },
    "kit_voice": "oldman",
    "kit_pitch": 1.0,
-   "human": {"ref": "toon/pets_sal.wav", "exaggeration": 0.45, "cfg_weight": 0.5},
+   "human": {"ref": "toon/pets_sal.wav", "tempo": 1.15, "exaggeration": 0.45, "cfg_weight": 0.5},
    "tts": {
     "voice": "am_fenrir",
     "pitch": 0.86,
@@ -296,7 +296,7 @@
    },
    "kit_voice": "girl",
    "kit_pitch": 0.9,
-   "human": {"ref": "toon/pets_zoe.wav", "exaggeration": 0.5, "cfg_weight": 0.5},
+   "human": {"ref": "toon/pets_zoe.wav", "tempo": 1.2, "exaggeration": 0.5, "cfg_weight": 0.5},
    "tts": {
     "voice": "af_nova",
     "pitch": 1.06,

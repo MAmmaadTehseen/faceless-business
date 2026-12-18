@@ -56,6 +56,34 @@ def _human_spec(actor: str, series: dict) -> dict | None:
     return h
 
 
+def _tighten(y: np.ndarray, sr: int, tempo: float, max_pause: float = 0.22) -> np.ndarray:
+    """Comic timing: pauses inside a line are cut to max_pause and the line is sped up a little (ffmpeg atempo keeps
+    the pitch, so the voice does not turn into a chipmunk)."""
+    import subprocess
+    h = sr // 100
+    n = len(y) // h
+    if n < 10:
+        return y
+    r = np.sqrt((y[:n * h].reshape(n, h) ** 2).mean(1))
+    quiet = r < 0.05 * np.percentile(r, 95)
+    keep, run, lim = np.ones(n, bool), 0, int(max_pause * 100)
+    for i in range(n + 1):
+        if i < n and quiet[i]:
+            run += 1
+            continue
+        if run > lim:   # drop the middle of the pause, keep its edges (no clicks, natural decay)
+            a = i - run + lim // 2
+            keep[a:a + run - lim] = False
+        run = 0
+    y = np.concatenate([y[:n * h].reshape(n, h)[keep].reshape(-1), y[n * h:]])
+    if abs(tempo - 1) < 0.01:
+        return y
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-f", "f32le", "-ar", str(sr), "-ac", "1", "-i", "-", "-af",
+                          f"atempo={tempo}", "-f", "f32le", "-"], input=y.astype(np.float32).tobytes(),
+                         capture_output=True, check=True).stdout
+    return np.frombuffer(raw, np.float32).astype(np.float64)
+
+
 def _human_batch(lines: list[tuple[str, str]], series: dict) -> dict:
     """All human-voiced lines of an episode in one Chatterbox run: {(actor, text): 24 kHz float64 audio}."""
     import json
@@ -84,8 +112,9 @@ def _human_batch(lines: list[tuple[str, str]], series: dict) -> dict:
     if r.returncode or not (wd / "done.json").exists():
         raise RuntimeError(f"voice_say failed: {(r.stderr or r.stdout)[-1200:]}")
     out = {}
-    for i, (actor, text, _) in enumerate(todo):
+    for i, (actor, text, h) in enumerate(todo):
         y, sr = sf.read(wd / f"s{i}.wav", dtype="float64")
+        y = _tighten(_trim(y, sr), sr, float(h.get("tempo", 1.0)))
         out[(actor, text)] = y if sr == SRC else np.interp(np.linspace(0, len(y) - 1, int(len(y) * SRC / sr)), np.arange(len(y)), y)
     return out
 
