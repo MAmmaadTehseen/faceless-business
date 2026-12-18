@@ -636,6 +636,19 @@ def test_round10_names_quotes_and_page_facts():
     assert "18% water" in got and "1.8 million" in got and "weather" not in got and "https://x" in got
 
 
+def test_no_tiny_beats():
+    mk = lambda *l: [{"say": x, "visual": {"type": "icon"}} for x in l]
+    b = mk("How does this machine throw snow so far?", "One fast fan is not the answer.", "The spinning auger pulls snow in.",
+           "It feeds the impeller.", "The impeller directs it out the chute.", "Which one works harder?")
+    DY.no_tiny_beats(b)
+    assert b[-1]["say"] == "Now you tell me: which one works harder?" and len(b) == 5
+    assert all(len(x["say"].split()) >= 5 for x in b[1:]) and "It feeds the impeller." in " ".join(x["say"] for x in b)
+    c = mk("How does it work so well?", "You might guess it is the fan.", "It is not the fan.", "Would you try it yourself today?")
+    before = [x["say"] for x in c]
+    DY.no_tiny_beats(c)
+    assert [x["say"] for x in c] == before
+
+
 if __name__ == "__main__":
     for _n, _t in list(globals().items()):
         if _n.startswith("test_"):

@@ -3005,8 +3005,39 @@ class PreRender(Exception):
         self.problems = problems
 
 
+def no_tiny_beats(beats: list[dict]) -> None:
+    """A late cut can leave a line under 5 words, which build.py refuses after everything else passed (r40 snowblower:
+    the last beat was only "Which one works harder?"). A short closing question gets a spoken lead-in; any other short
+    line joins its neighbour and gives up its own picture. No new claim is added."""
+    i = 1
+    while i < len(beats):
+        say = beats[i].get("say", "").strip()
+        n = len(say.split())
+        if not say or n >= 5:
+            i += 1
+            continue
+        if i == len(beats) - 1:
+            if say.endswith("?"):
+                lead = "Now you tell me:"
+                beats[i]["say"] = f"{lead} {say[0].lower() + say[1:] if say.split()[0].lower() in ASK_WORDS else say}"
+            i += 1
+            continue
+        for j in ((i - 1, i + 1) if i > 1 else (i + 1,)):
+            if j < len(beats) and len(beats[j].get("say", "").split()) + n <= 20 and len(beats) > 5:
+                a, b = beats[min(i, j)], beats[max(i, j)]
+                beats[j]["say"] = f"{a['say'].strip()} {b['say'].strip()}"
+                del beats[i]
+                break
+        else:
+            i += 1
+
+
+ASK_WORDS = set("which what who where when why how would could should do does did is are can will have has".split())
+
+
 def build_and_judge(cli, out, d, facts, rules, res) -> None:
     verify_places(d, res)
+    no_tiny_beats(d["beats"])
     (HERE / f"{d['id']}.json").write_text(json.dumps(d, indent=1, ensure_ascii=False))
     t0 = time.time()
     p = subprocess.run([sys.executable, str(HERE / "build.py"), d["id"], "all"], capture_output=True, text=True)
