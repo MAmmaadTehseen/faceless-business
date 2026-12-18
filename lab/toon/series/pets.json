@@ -352,8 +352,8 @@
    "size": "small",
    "h": 160,
    "w": 130,
-   "breakable": true,
-   "what": "a cookie jar full of dog biscuits"
+   "breakable": true, "wearable": true,
+   "what": "a glass jar full of dog biscuits (it can break, or get stuck on a greedy head: grab it, then wear it)"
   },
   "newspaper": {
    "size": "small",

@@ -1,28 +1,27 @@
 {
- "title": "Rule One: Break NOTHING! 📋",
+ "title": "Who Broke the Vase? 🏺",
  "set": "living",
  "weather": "sun",
  "start": {
   "biscuit": "rug",
   "pepper": "door",
   "vase": "tv",
-  "vase_2": "left",
   "cookie_jar": "right",
   "sal": "off_right"
  },
  "twists": [
-  "the jar is full of dog biscuits",
-  "the dog who made the rule breaks it, blames the cat, then slips on his own biscuits"
+  "Pepper traps Biscuit's head in the jar to blame him",
+  "Biscuit moves the jar onto Pepper"
  ],
- "hook": "Pepper runs at the vase and smashes it.",
+ "hook": "Pepper runs at Grandpa's vase and smashes it.",
  "gags": [
   "vase",
-  "jar of biscuits",
-  "new rule",
-  "Biscuit smashes the other vase",
-  "slips on the biscuits"
+  "YOU did",
+  "head in the jar",
+  "nice hat",
+  "the jar changes heads"
  ],
- "description": "One dog. One rule. One jar of biscuits.",
+ "description": "The cat had a perfect plan. The jar had other ideas.",
  "hashtags": [
   "cartoon",
   "cat",
@@ -51,15 +50,15 @@
     {
      "verb": "react",
      "actor": "biscuit",
-     "expr": "angry",
-     "line": "HEY! Rule one: break NOTHING!",
+     "expr": "shocked",
+     "line": "You broke the VASE!",
      "dir": "two",
      "pose": "point"
     }
    ]
   },
   {
-   "what": "The jar is next",
+   "what": "The plan",
    "actions": [
     {
      "verb": "walk_to",
@@ -71,70 +70,63 @@
     },
     {
      "verb": "react",
-     "actor": "biscuit",
-     "expr": "scared",
-     "line": "NOT the biscuit jar!",
+     "actor": "pepper",
+     "expr": "smug",
+     "line": "No. YOU did.",
      "dir": "two"
     },
-    {
-     "verb": "prop_break",
-     "prop": "cookie_jar",
-     "by": "pepper",
-     "expr": "smug",
-     "word": "KABOOM!",
-     "dir": "two"
-    }
-   ]
-  },
-  {
-   "what": "Biscuits everywhere",
-   "actions": [
     {
      "verb": "react",
      "actor": "biscuit",
      "expr": "shocked",
-     "line": "Biscuits?",
-     "dir": "close push"
+     "line": "Me?",
+     "dir": "close"
     },
     {
      "verb": "react",
-     "actor": "biscuit",
-     "expr": "happy",
-     "line": "New rule: break EVERYTHING!",
-     "dir": "close crash"
+     "actor": "pepper",
+     "expr": "smug",
+     "line": "Want a biscuit?",
+     "dir": "two"
     }
    ]
   },
   {
-   "what": "Biscuit breaks the other vase",
+   "what": "Head in the jar",
    "actions": [
     {
-     "verb": "walk_to",
+     "verb": "grab",
      "actor": "biscuit",
-     "to": "left",
+     "prop": "cookie_jar",
      "expr": "happy",
-     "dir": "follow speed",
-     "gait": "run"
+     "dir": "two"
     },
     {
-     "verb": "prop_break",
-     "prop": "vase_2",
-     "by": "biscuit",
+     "verb": "wear",
+     "actor": "biscuit",
+     "prop": "cookie_jar",
      "expr": "happy",
-     "word": "SMASH!",
+     "dir": "two",
+     "word": "SHLOP!"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "scared",
+     "line": "Who turned off the lights?",
      "dir": "two"
     },
     {
      "verb": "react",
      "actor": "pepper",
      "expr": "smug",
-     "line": "I like this rule.",
+     "line": "Nice hat.",
      "dir": "close"
     }
    ]
   },
   {
-   "what": "Grandpa wakes up",
+   "what": "Grandpa comes in",
    "actions": [
     {
      "verb": "walk_to",
@@ -147,50 +139,57 @@
      "verb": "react",
      "actor": "sal",
      "expr": "angry",
-     "line": "Who did THIS?",
+     "line": "Who broke my vase?",
+     "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "smug",
+     "line": "The one in the JAR!",
+     "dir": "two",
+     "pose": "point"
+    }
+   ]
+  },
+  {
+   "what": "The jar changes heads",
+   "actions": [
+    {
+     "verb": "grab",
+     "actor": "biscuit",
+     "prop": "cookie_jar",
+     "expr": "angry",
+     "dir": "two"
+    },
+    {
+     "verb": "wear",
+     "actor": "biscuit",
+     "prop": "cookie_jar",
+     "on": "pepper",
+     "expr": "smug",
+     "dir": "two",
+     "word": "SHLOP!"
+    },
+    {
+     "verb": "react",
+     "actor": "sal",
+     "expr": "angry",
+     "line": "PEPPER!",
      "dir": "two"
     }
    ]
   },
   {
-   "what": "The dog blames the cat",
+   "what": "Nice hat",
    "actions": [
     {
      "verb": "react",
      "actor": "biscuit",
-     "expr": "happy",
-     "line": "The cat.",
-     "dir": "close"
-    },
-    {
-     "verb": "react",
-     "actor": "pepper",
-     "expr": "shocked",
-     "line": "...Wow.",
-     "dir": "close"
-    },
-    {
-     "verb": "walk_to",
-     "actor": "biscuit",
-     "to": "right",
      "expr": "smug",
-     "dir": "follow",
-     "gait": "run"
-    },
-    {
-     "verb": "slip",
-     "actor": "biscuit",
-     "expr": "shocked",
-     "word": "BONK!",
-     "dir": "two"
-    },
-    {
-     "verb": "react",
-     "actor": "pepper",
-     "expr": "smug",
-     "line": "Rule two: look DOWN.",
+     "line": "Nice hat.",
      "dir": "two",
-     "dur": 2.0
+     "dur": 1.8
     }
    ]
   }

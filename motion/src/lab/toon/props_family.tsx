@@ -201,8 +201,16 @@ const Bone: React.FC<{ x: number; y: number; r: number; k: number; ink: string }
   </g>
 );
 
-const CookieJar: React.FC<PP> = ({ st, ink }) =>
-  st === 1 ? (
+const CookieJar: React.FC<PP> = ({ st, ink, worn }) =>
+  worn ? (
+    // stuck on a head (the hat point is the top of the skull): the glass turned upside down over the whole face, rim at the neck
+    <g transform="translate(16 0)">
+      <path d="M -92 -22 C -84 -48 84 -48 92 -22 C 112 24 112 92 96 128 L -96 128 C -112 92 -112 24 -92 -22 Z" fill="#DCEBF2" fillOpacity={0.5} {...S(ink)} />
+      <Bone x={-44} y={-24} r={18} k={0.6} ink={ink} /><Bone x={8} y={-30} r={-12} k={0.6} ink={ink} /><Bone x={54} y={-22} r={28} k={0.6} ink={ink} />
+      <rect x={-106} y={116} width={212} height={26} rx={12} fill="#E5533D" {...S(ink)} />
+      {shine("M -80 4 C -90 40 -88 70 -82 96")}
+    </g>
+  ) : st === 1 ? (
     <g>
       <path d="M -46 0 L -30 -30 L -10 0 Z M 6 0 L 22 -26 L 40 0 Z" fill="#DCEBF2" {...S(ink, 5)} />
       {/* the biscuits spill out: bone shapes, so "BISCUITS!" is something the viewer sees (judge 2026-12-18) */}

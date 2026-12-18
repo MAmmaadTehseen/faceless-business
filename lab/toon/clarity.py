@@ -28,7 +28,7 @@ FIRST = 45               # frames of the opening (1.5 s) that must show a charac
 MAX_LINES = 12           # speaking turns per episode (the judge: "too many lines", "narrator padding drags")
 PROP_WORDS = {"ice_cream": ("ice cream", "cone", "cones"), "beanie": ("beanie",), "cap": ("cap",), "cupcake": ("cupcake",), "flower": ("flower",),
               "frisbee": ("frisbee",), "hose": ("hose",), "bucket": ("bucket",), "box": ("box",), "ball": ("ball",), "sign": ("sign", "poster"),
-              "cookie_jar": ("cookie jar", "cookies", "cookie"), "cushion": ("cushion", "pillow"), "fish": ("fish",), "newspaper": ("newspaper", "paper"),
+              "cookie_jar": ("cookie jar", "jar", "cookies", "cookie"), "cushion": ("cushion", "pillow"), "fish": ("fish",), "newspaper": ("newspaper", "paper"),
               "sausage": ("sausage", "sausages"), "vacuum": ("vacuum", "hoover"), "vase": ("vase",), "yarn": ("yarn", "wool")}
 SLEEP_WORDS = re.compile(r"\b(dream\w*|zzz+|asleep|sleep\w*|snor\w*)\b", re.I)
 
@@ -233,6 +233,9 @@ def first_second_errors(pr: dict, cam: dict, timeline: list[dict], ep: dict) -> 
         c = Counter(a.get("prop") or a.get("behind") for b in ep.get("beats", []) for a in b.get("actions", [])
                     if isinstance(a, dict) and a.get("verb") in GAG_VERBS and (a.get("prop") or a.get("behind")))
         alts = [q for q, n in c.items() if q != p and q in pr["P"] and n >= c[p] - 1]
+        # or on the object the film is named after (houserules 2026-12-18: "Who Broke the Vase?" opens on the vase being smashed,
+        # the jar it is blamed on turns up later)
+        alts += [q for q in pr["P"] if q != p and q not in alts and c[q] and re.search(rf"\b{q.split('_')[0]}\b", str(ep.get("title", "")), re.I)]
         s, why = share(pr, cam, p, 0, N)
         if s < 0.8 and not any(share(pr, cam, q, 0, N)[0] >= 0.8 for q in alts):
             out.append(f"the {p} (what the episode is about) is in the picture for only {int(s * 100)}% of the first 1.5 s ({why}); open on it")
