@@ -19,7 +19,8 @@
   "vase",
   "jar of biscuits",
   "new rule",
-  "he is in charge"
+  "he is in charge",
+  "run"
  ],
  "description": "One dog. One rule. One jar of biscuits.",
  "hashtags": [
@@ -110,7 +111,14 @@
      "verb": "react",
      "actor": "biscuit",
      "expr": "happy",
-     "line": "Biscuits?! New rule: break EVERYTHING!",
+     "line": "Ooh! It was full of BISCUITS!",
+     "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "happy",
+     "line": "New rule: break EVERYTHING!",
      "dir": "close push"
     },
     {
@@ -160,13 +168,6 @@
      "pose": "point"
     },
     {
-     "verb": "react",
-     "actor": "sal",
-     "expr": "angry",
-     "line": "In charge?",
-     "dir": "two"
-    },
-    {
      "verb": "prop_break",
      "prop": "vase_2",
      "by": "biscuit",
@@ -176,11 +177,26 @@
     },
     {
      "verb": "react",
+     "actor": "sal",
+     "expr": "angry",
+     "line": "BISCUIT!",
+     "dir": "close"
+    },
+    {
+     "verb": "react",
      "actor": "biscuit",
      "expr": "scared",
-     "line": "...Rule one?",
-     "dir": "close push",
-     "dur": 1.8
+     "line": "New rule: RUN!",
+     "dir": "close",
+     "dur": 1.2
+    },
+    {
+     "verb": "walk_to",
+     "actor": "biscuit",
+     "to": "off_left",
+     "expr": "scared",
+     "dir": "follow speed",
+     "gait": "run"
     }
    ]
   }

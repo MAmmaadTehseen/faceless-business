@@ -1,5 +1,5 @@
 {
- "title": "Don't Move. There's A Bee On You 🐝",
+ "title": "Rex, Don't Move! 🐝",
  "set": "yard",
  "weather": "sun",
  "start": {
@@ -11,7 +11,7 @@
  },
  "twists": [
   "there is no bee",
-  "Rex uses it back"
+  "Leo falls for his own bee"
  ],
  "hook": "Leo shouts at Rex not to move.",
  "gags": [
@@ -123,7 +123,7 @@
      "actor": "rex",
      "expr": "angry",
      "dir": "close crash",
-     "dur": 1.2
+     "dur": 0.9
     }
    ]
   },
@@ -149,9 +149,8 @@
      "verb": "react",
      "actor": "leo",
      "expr": "scared",
-     "line": "Where?!",
      "dir": "two",
-     "dur": 1.2
+     "dur": 0.9
     }
    ]
   },
@@ -186,7 +185,14 @@
      "actor": "rex",
      "expr": "smug",
      "line": "Nope. TWO bees.",
-     "dir": "two push",
+     "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "mia",
+     "expr": "smug",
+     "line": "Leo. You INVENTED the bee.",
+     "dir": "close",
      "dur": 2.0
     }
    ]
