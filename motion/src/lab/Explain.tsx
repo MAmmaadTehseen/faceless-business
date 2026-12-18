@@ -153,7 +153,9 @@ const PartView: React.FC<{ part: Part; p: ExplainProps; f: number }> = ({ part, 
             ? <g transform={hookMotion(part.motion, f, part.box)}><Icon p={p} name={part.icon} b={part.box} f={f} /></g>
             : part.punch && f < part.punch   // round 8: a long-held picture starts smaller and cuts to the close-up halfway
               ? <g transform={`translate(${part.box.x + part.box.w / 2} ${part.box.y + part.box.h / 2}) scale(0.74) rotate(-4) translate(${-(part.box.x + part.box.w / 2)} ${-(part.box.y + part.box.h / 2)})`}><Icon p={p} name={part.icon} b={part.box} f={f} /></g>
-              : <Icon p={p} name={part.icon} b={part.box} f={f} />}
+              : part.closeup   // third use of one drawing: bigger, tilted and swinging, never the same picture again
+                ? <g transform={`rotate(${-12 + 5 * Math.sin(f / 8)} ${part.box.x + part.box.w / 2} ${part.box.y + part.box.h / 2})`}><Icon p={p} name={part.icon} b={part.box} f={f} /></g>
+                : <Icon p={p} name={part.icon} b={part.box} f={f} />}
           {part.punch && !part.namecard && f >= part.punch && f < part.punch + 20 ? <circle cx={part.box.x + part.box.w / 2} cy={part.box.y + part.box.h / 2}
             r={part.box.w * (0.3 + 0.4 * easeOutCubic((f - part.punch) / 20))} fill="none" stroke={p.accent} strokeWidth={20 * (1 - (f - part.punch) / 20)} /> : null}
           {part.badge ? (() => {

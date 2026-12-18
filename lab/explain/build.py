@@ -269,7 +269,8 @@ def data_errors(d: dict, strict: bool = False) -> list[str]:
         if t == "takeaway" and not v.get("text"):
             e.append(f"beat {n}: takeaway needs text")
     icons_used = [b.get("visual", {}).get("icon") for b in beats if b.get("visual", {}).get("type") in ("hook", "icon")
-                  and not b.get("visual", {}).get("variant") and not b.get("visual", {}).get("namecard")]
+                  and not b.get("visual", {}).get("variant") and not b.get("visual", {}).get("namecard")
+                  and not b.get("visual", {}).get("closeup")]
     for name in set(icons_used):
         if icons_used.count(name) > 2:
             e.append(f"icon {name!r} is shown in more than 2 beats; use a different visual (bignum, compare, scale, map, timeline)")
@@ -699,13 +700,18 @@ def teased_badge(badge: str, beats: list[dict]) -> str | None:
 
 
 def cap_icon_reuse(d: dict) -> None:
-    """In place: an icon shown in more than 2 beats (held halves count once) turns its later uses into name cards."""
+    """In place: an icon shown in more than 2 beats (held halves count once): its third use becomes one bigger, tilted
+    close-up (the ballpoint Short lost its rolling ball to a text card at the key line, 2026-12-18), later ones name
+    cards."""
     seen: dict = {}
     for b in d.get("beats") or []:
         v = b.get("visual") or {}
         if v.get("type") in ("hook", "icon") and v.get("icon") and not v.get("variant") and not v.get("namecard"):
             seen[v["icon"]] = seen.get(v["icon"], 0) + 1
-            if seen[v["icon"]] > 2:
+            if seen[v["icon"]] == 3 and v["type"] == "icon":
+                v["closeup"] = True
+            elif seen[v["icon"]] > 2:
+                v.pop("closeup", None)
                 v["namecard"] = namecard_text([v.get("label"), str(v["icon"]).replace("_", " ")])
 
 
@@ -785,9 +791,10 @@ def part_geometry(L: Layout, i: int, v: dict, d: dict, show: tuple[int, int], ta
     if t in ("hook", "icon"):
         # hook sprint 2026-12-17: the hook picture fills the stage (winners' subject filled the frame; ours was a
         # 600 px icon in an empty stage); a labelled hook keeps the old size so its label still fits
-        size = (HOOK_SIZE if not v.get("label") else 540) if t == "hook" else 480
+        size = (HOOK_SIZE if not v.get("label") else 540) if t == "hook" else 620 if v.get("closeup") and not v.get("namecard") else 480
         g["icon"] = v.get("icon")
-        top = S["y"] + (60 if v.get("label") else (HOOK_TOP if t == "hook" else 110))
+        g["closeup"] = bool(v.get("closeup")) and not v.get("namecard")
+        top = S["y"] + (30 if g["closeup"] else 60 if v.get("label") else (HOOK_TOP if t == "hook" else 110))
         big = t == "hook" and not v.get("label")
         g["box"] = {"x": (HOOK_CX if big else cx) - size / 2, "y": top, "w": size, "h": size}
         if t == "hook":

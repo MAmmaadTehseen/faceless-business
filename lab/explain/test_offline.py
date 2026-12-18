@@ -221,7 +221,9 @@ ru = json.loads(json.dumps(d))
 for k in (1, 2, 4):
     ru["beats"][k]["visual"] = {"type": "icon", "icon": "clock", "label": "Clock"}
 EB.cap_icon_reuse(ru)
-assert [b["visual"].get("namecard") for b in ru["beats"] if b["visual"].get("icon") == "clock"].count(None) == 2
+_ck = [b["visual"] for b in ru["beats"] if b["visual"].get("icon") == "clock"]   # twice plain, then one close-up, then cards
+_n = sum(not v.get("namecard") and not v.get("closeup") for v in _ck)
+assert _n == 2 and [bool(v.get("closeup")) for v in _ck].count(True) == 1 and not any(v.get("closeup") and v.get("namecard") for v in _ck), _ck
 yrs = {"title": "Japan vs UK hours", "hook_title": "x", "description": "x.", "hashtags": ["#shorts"], "icons": {},
        "beats": [{"say": "Japan works more hours than the UK.", "visual": {"type": "compare", "unit": "hours", "year": "",
                   "a": {"label": "Japan", "value": 1611, "display": "1,611"}, "b": {"label": "UK", "value": 1524, "display": "1,524"}}}]}
