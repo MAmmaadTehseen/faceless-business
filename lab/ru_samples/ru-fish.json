@@ -1,0 +1,125 @@
+{
+ "id": "ru-fish",
+ "word": "fish",
+ "bpm": 80,
+ "hook": "FISH in 5 languages?",
+ "title": "How do you say fish in 5 languages?",
+ "description": "Fish is pescado in Spanish, poisson in French, pesce in Italian, рыба in Russian and 魚 in Japanese.",
+ "hashtags": [
+  "#languagelearning",
+  "#water",
+  "#spanish",
+  "#japanese",
+  "#hindi",
+  "#shorts"
+ ],
+ "languages": [
+  {
+   "code": "es",
+   "name": "Spanish",
+   "native": "pescado",
+   "guide": "pes-KAH-doh",
+   "tts_text": "pescado"
+  },
+  {
+   "code": "fr",
+   "name": "French",
+   "native": "poisson",
+   "guide": "pwah-SOHN",
+   "tts_text": "poisson"
+  },
+  {
+   "code": "it",
+   "name": "Italian",
+   "native": "pesce",
+   "guide": "PEH-sheh",
+   "tts_text": "pesce"
+  },
+  {
+   "code": "ru",
+   "name": "Russian",
+   "native": "рыба",
+   "guide": "RIH-bah",
+   "tts_text": "рыба"
+  },
+  {
+   "code": "ja",
+   "name": "Japanese",
+   "native": "魚",
+   "guide": "sah-kah-nah",
+   "tts_text": "さかな"
+  }
+ ],
+ "picture": {
+  "label": "a fish",
+  "shapes": [
+   {
+    "t": "ellipse",
+    "fill": "#1B2A41",
+    "opacity": 0.25,
+    "cx": 100,
+    "cy": 172,
+    "rx": 60,
+    "ry": 8
+   },
+   {
+    "t": "path",
+    "fill": "#F57C00",
+    "stroke": "#4A2500",
+    "sw": 5,
+    "d": "M140 100 L185 65 L175 100 L185 138 Z"
+   },
+   {
+    "t": "path",
+    "fill": "#F57C00",
+    "stroke": "#4A2500",
+    "sw": 5,
+    "d": "M75 62 Q100 30 130 70 Z"
+   },
+   {
+    "t": "ellipse",
+    "fill": "#FF9800",
+    "stroke": "#4A2500",
+    "sw": 5,
+    "cx": 85,
+    "cy": 102,
+    "rx": 68,
+    "ry": 44
+   },
+   {
+    "t": "path",
+    "fill": "#E67A00",
+    "d": "M22 112 Q85 165 148 112 Q85 138 22 112 Z"
+   },
+   {
+    "t": "path",
+    "fill": "#FFC766",
+    "opacity": 0.8,
+    "d": "M45 80 Q80 58 115 76 Q80 70 45 80 Z"
+   },
+   {
+    "t": "path",
+    "fill": "#F57C00",
+    "stroke": "#4A2500",
+    "sw": 4,
+    "d": "M92 105 Q120 100 118 125 Q100 128 92 105 Z"
+   },
+   {
+    "t": "circle",
+    "fill": "#FFFFFF",
+    "stroke": "#4A2500",
+    "sw": 4,
+    "cx": 50,
+    "cy": 92,
+    "r": 12
+   },
+   {
+    "t": "circle",
+    "fill": "#1A1A1A",
+    "cx": 47,
+    "cy": 93,
+    "r": 5
+   }
+  ]
+ }
+}
