@@ -377,6 +377,9 @@ def plan_guess(data: dict) -> list[dict]:
 
 
 def build_audio(data: dict, out: Path) -> dict:
+    import song   # opt-in sung version (lab/chant/song.py, off by default); None = build the chant exactly as before
+    if song.wanted(data) and (sung := song.build(data, out, sys.modules[__name__])) is not None:
+        return sung
     bpm = float(data["bpm"])
     bl = 60.0 / bpm
     S = structure(data)
@@ -803,7 +806,7 @@ def checks(data: dict, out: Path) -> dict:
     pr = json.loads(sh(["ffprobe", "-v", "error", "-show_streams", "-show_format", "-of", "json", final]))
     v = next(s for s in pr["streams"] if s["codec_type"] == "video")
     dur = float(pr["format"]["duration"])
-    lo, hi = structure(data)["seconds"]   # classic 20-26 s (unchanged); guess3 11-14 s
+    lo, hi = stats.get("seconds_range") or structure(data)["seconds"]   # song mode brings its own range; classic 20-26 s (unchanged); guess3 11-14 s
     c["format"] = {"w": v["width"], "h": v["height"], "fps": v["r_frame_rate"], "seconds": round(dur, 2),
                    "range_s": [lo, hi], "pass": v["width"] == 1080 and v["height"] == 1920 and v["r_frame_rate"] == "30/1" and lo <= dur <= hi}
     ln = audio.loudness(final)

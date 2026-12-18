@@ -1,0 +1,58 @@
+# Ten Tongues song mode: hit rate of the singer + gate on fixed words. Free, posts nothing, no secrets.
+name: voice songs (test)
+on:
+  push:
+    branches: [claude/voice]
+    paths: [".github/workflows/voice-songs.yml", "lab/voice_bench/song_batch.py"]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  recheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh run download 50283000481 -R "$GITHUB_REPOSITORY" -p "song-*" -D old
+      - run: |
+          pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          pip install -q faster-whisper soundfile numpy scipy anyascii demucs
+          python lab/voice_bench/song_batch.py recheck old --out out/songs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: recheck, path: out/songs, retention-days: 14 }
+  sing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        word: [crab, bread]
+        seed: [37, 23, 11, 53]
+    env:
+      ACESTEP_GENERATION_TIMEOUT: "1500"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg sox libsox-dev >/dev/null
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          sudo fallocate -l 16G /swap2 && sudo chmod 600 /swap2 && sudo mkswap /swap2 >/dev/null && sudo swapon /swap2
+          pip install -q numpy soundfile
+          python lab/voice_bench/song_batch.py env
+      - run: |
+          /tmp/songenv/bin/python lab/voice_bench/song_batch.py sing ${{ matrix.word }} ${{ matrix.seed }} --out out/songs
+          ffmpeg -v error -y -i out/songs/s${{ matrix.seed }}.wav -b:a 192k out/songs/${{ matrix.word }}_s${{ matrix.seed }}.mp3
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: "song6-${{ matrix.word }}-s${{ matrix.seed }}"
+          path: |
+            out/songs/*.mp3
+            out/songs/s*.json
+          retention-days: 14

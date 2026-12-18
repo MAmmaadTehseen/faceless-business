@@ -1,0 +1,43 @@
+{
+ "enabled": false,
+ "_note": "Ten Tongues song mode (lab/chant/song.py), guess3 format only. enabled=true: one AI singer (ACE-Step 1.5 sft, MIT) sings the Short; every language's word must pass a Whisper check in that language (cer_max) or the chant is built as before. Style: caption.",
+ "repo_url": "https://github.com/ACE-Step/ACE-Step-1.5",
+ "repo_commit": "2e59c9d00d62c86ddb3d3b779203a20663f001f7",
+ "caption": "simple nursery rhyme, solo female singer, loud clear lead vocal up front, very clear diction, one soft ukulele, no drums, slow and happy",
+ "vocal_language": "en",
+ "duration_s": 23,
+ "seeds": [
+  37,
+  23,
+  11,
+  53,
+  71
+ ],
+ "cer_max": 0.14,
+ "min_matched": 0.75,
+ "tail_s": 0.8,
+ "whisper": "small",
+ "timeout_s": 4500,
+ "model": "acestep-v15-sft",
+ "steps": 50,
+ "guidance": 7.0,
+ "shift": 1.0,
+ "seconds": [
+  11,
+  24
+ ],
+ "bpm": 100,
+ "time_budget_s": 3000,
+ "countries": {
+  "ar": "Egypt",
+  "de": "Germany",
+  "es": "Spain",
+  "fr": "France",
+  "hi": "India",
+  "it": "Italy",
+  "ja": "Japan",
+  "pt": "Brazil",
+  "ru": "Russia",
+  "zh": "China"
+ }
+}

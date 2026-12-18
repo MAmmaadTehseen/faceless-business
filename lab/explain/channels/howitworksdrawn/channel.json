@@ -14,6 +14,8 @@
     "engineering explained"
   ],
   "voice": {
+    "engine": "kokoro",
+    "human": {"ref": "human/howitworksdrawn.wav", "hook_exaggeration": 0.55, "exaggeration": 0.45, "end_exaggeration": 0.4, "cfg_weight": 0.5},
     "kokoro": "am_adam",
     "lang": "a"
   },

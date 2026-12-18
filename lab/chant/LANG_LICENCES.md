@@ -51,3 +51,13 @@ Sources:
 | Arabic | Piper `ar_JO-kareem-*` | "See URL", no clear licence | not used |
 | Turkish | Piper `tr_TR-dfki-medium` | CC BY-NC-SA 4.0 | not allowed |
 | Indonesian | Piper `id_ID-news_tts-medium` | "See URL" (unclear) | not used |
+
+## Song mode (opt-in, lab/chant/song.py, 2026-12-18)
+| Part | Model | Licence | Source |
+|---|---|---|---|
+| Singer + backing (one AI singer sings the whole Short) | ACE-Step 1.5 (sft checkpoint) | MIT (code and weights) | https://github.com/ACE-Step/ACE-Step-1.5 · https://huggingface.co/ACE-Step/Ace-Step1.5 |
+| Pronunciation gate (each language's word re-heard in that language) | faster-whisper + Whisper small | MIT | https://github.com/SYSTRAN/faster-whisper |
+| Romanising for the gate | anyascii | ISC | https://github.com/anyascii/anyascii |
+Rejected for singing: YuE2 (weights CC BY-NC), DiffRhythm/others with NC weights. With song mode on, no Piper/Kokoro voice
+is used, so the Arabic CC BY credit line is only needed when the chant fallback ran (the build records which in
+audio_stats.json "audio"). Keep the credit line in descriptions whenever Arabic is one of the languages, to be safe.

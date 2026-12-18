@@ -1,0 +1,52 @@
+name: voice-design
+# Designed reference voices (Qwen3-TTS VoiceDesign, Apache 2.0, text description only) + Chatterbox (MIT) test lines.
+# Samples only: NOTHING is posted, no database, no secrets, no Claude. Runs on a push to claude/voice touching designs.json.
+on:
+  push:
+    branches: ["claude/voice"]
+    paths: ["lab/voice_bench/designs.json", "lab/voice_bench/design.py", ".github/workflows/voice-design.yml"]
+permissions:
+  contents: read
+env:
+  PYTHON_DOTENV_DISABLED: "1"
+  HF_HOME: ${{ github.workspace }}/.hf
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      keys: ${{ steps.p.outputs.keys }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: echo "keys=$(python3 lab/voice_bench/design.py keys)" >> "$GITHUB_OUTPUT"
+  voice:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        key: ${{ fromJson(needs.plan.outputs.keys) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg sox >/dev/null
+      - name: Design (Qwen VoiceDesign venv)
+        run: |
+          python -m venv /tmp/q && . /tmp/q/bin/activate
+          pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          pip install -q qwen-tts soundfile numpy
+          pip install -q --force-reinstall --no-deps torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          python lab/voice_bench/design.py design --key ${{ matrix.key }} --out out/vd
+      - name: Sample (Chatterbox venv)
+        run: |
+          python -m venv /tmp/c && . /tmp/c/bin/activate
+          pip install -q torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install -q chatterbox-tts==0.1.7 soundfile
+          pip install -q --force-reinstall --no-deps torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+          python lab/voice_bench/design.py sample --key ${{ matrix.key }} --out out/vd
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "vd-${{ matrix.key }}", path: out/vd, retention-days: 14 }
