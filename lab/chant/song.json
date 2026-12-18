@@ -5,7 +5,7 @@
  "repo_commit": "2e59c9d00d62c86ddb3d3b779203a20663f001f7",
  "caption": "simple nursery rhyme, solo female singer, loud clear lead vocal up front, very clear diction, one soft ukulele, no drums, slow and happy",
  "vocal_language": "en",
- "duration_s": 20,
+ "duration_s": 23,
  "seeds": [
   37,
   23,
@@ -13,7 +13,7 @@
   53,
   71
  ],
- "cer_max": 0.28,
+ "cer_max": 0.14,
  "min_matched": 0.75,
  "tail_s": 0.8,
  "whisper": "small",
@@ -24,7 +24,7 @@
  "shift": 1.0,
  "seconds": [
   11,
-  21
+  24
  ],
  "bpm": 100,
  "time_budget_s": 3000,

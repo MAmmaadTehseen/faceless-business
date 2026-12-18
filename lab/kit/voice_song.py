@@ -27,13 +27,48 @@ def roman(s: str) -> str:
     return re.sub(r"[^a-z]", "", anyascii(s).lower())
 
 
+def sound(r: str) -> str:
+    """Guide spellings (Mahlahkoh) and the recogniser's (malako) meet: only the silent-h vowels of OUR guide."""
+    return re.sub(r"(ah|oh|eh)(?![aeiou])", lambda m: m.group(1)[0], r).replace("ee", "i").replace("oo", "u")
+
+
 def cer(want: str, heard: str) -> float:
     a, b = roman(want), roman(heard)
+    return min(_cer(a, b), _cer(sound(a), b))
+
+
+def _cer(a: str, b: str) -> float:
     if not a or not b:
         return 1.0
-    sm = difflib.SequenceMatcher(None, a, b, autojunk=False)
-    same = sum(m.size for m in sm.get_matching_blocks())
-    return round(1 - 2 * same / (len(a) + len(b)), 3)
+    best = 1.0
+    for k in (1, 2, 3):   # the song repeats each word; languages without spaces are heard as one run (kakao -> kakaokakao)
+        sm = difflib.SequenceMatcher(None, a * k, b, autojunk=False)
+        same = sum(m.size for m in sm.get_matching_blocks())
+        best = min(best, 1 - 2 * same / (len(a) * k + len(b)))
+    return round(best, 3)
+
+
+FRAME = {"they", "say", "said", "it", "in", "can", "you", "guess", "the", "word", "its"}
+
+
+def spans(hw: list[dict], words: list[dict], total: float) -> list[tuple[float, float]]:
+    """Where each word may be: between the previous line's country and its own country (the sung line is "X, X, they say
+    it in <land>"), the English word after the last country. Without this "Papa" was matched to "Japan"."""
+    ends, k0 = [], 0
+    for ex in words:
+        hit = None
+        if ex.get("land"):
+            last = ex["land"].split()[-1]
+            hit = next((k for k in range(k0, len(hw)) if cer(last, hw[k]["w"]) <= 0.3), None)
+        if hit is not None:
+            k0 = hit + 1
+        ends.append(hit)
+    out = []
+    for i, ex in enumerate(words):
+        prev = next((ends[j] for j in range(i - 1, -1, -1) if ends[j] is not None), None)
+        nxt = next((ends[j] for j in range(i, len(words)) if ends[j] is not None), None)
+        out.append((hw[prev]["e"] if prev is not None else 0.0, hw[nxt]["s"] if nxt is not None else total))
+    return out
 
 
 def to16k(path: Path):
@@ -67,21 +102,34 @@ def hear(asr, a, words: list[dict], limit: float) -> tuple[list[dict], list[dict
     hw = [{"w": w.word.strip(), "r": roman(w.word), "s": round(w.start, 3), "e": round(w.end, 3),
            "p": round(w.probability, 2)} for s in segs for w in (s.words or [])]
     checks = []
-    for ex in words:
-        miss = lambda t: min(cer(ex["native"], t), cer(ex["roman"], t))  # noqa: E731
-        best = min(hw, key=lambda w: miss(w["w"]), default=None)
-        if best is None:
+    for ex, (lo, hi) in zip(words, spans(hw, words, len(a) / 16000)):
+        miss = lambda t: min(cer(f, t) for f in (ex["native"], ex["roman"], ex.get("kana") or ex["native"]))  # noqa: E731
+        inside = [w for w in hw if w["s"] >= lo - 0.05 and w["e"] <= hi + 0.05]
+        best = min((w for w in inside if w["r"] not in FRAME), key=lambda w: miss(w["w"]), default=None)
+        clips = []
+        if best is not None:
+            clips.append((best["s"] - 0.3, best["e"] + 0.3))
+        if ex.get("land"):   # the whole "X, X" part of the line, up to "they say it in"
+            stop = next((w["s"] for w in inside if w["r"] in ("they", "say") and w["s"] > lo + 0.5), min(hi, lo + 4.0))
+            clips.append((lo, stop + 0.1))
+        if not clips:
             checks.append({"code": ex["code"], "native": ex["native"], "pass": False, "heard": "", "cer": 1.0})
             continue
-        s0, s1 = max(0, int((best["s"] - 0.3) * 16000)), int((best["e"] + 0.3) * 16000)
-        sg, _ = asr.transcribe(a[s0:s1], language=ex["code"], beam_size=5, condition_on_previous_text=False)
-        heard = " ".join(x.text.strip() for x in sg)
-        c = min(miss(t) for t in [heard, *heard.split()])
+        tries = []
+        for c0, c1 in clips:
+            x0, x1 = max(0, int(max(c0, lo - 0.1) * 16000)), int(min(c1, hi + 0.1) * 16000)
+            if x1 - x0 < 1600:
+                continue
+            sg, _ = asr.transcribe(a[x0:x1], language=ex["code"], beam_size=5, condition_on_previous_text=False)
+            heard = " ".join(x.text.strip() for x in sg)
+            tries.append((min(miss(t) for t in [heard, *heard.split()]), heard))
+        c, heard = min(tries, default=(1.0, ""))
         # the language recogniser often returns nothing for a 1 s clip: a near-exact sound match in the full pass counts
-        near = miss(best["w"])
+        near = miss(best["w"]) if best else 1.0
         c = min(c, near) if near <= 0.15 else c
-        checks.append({"code": ex["code"], "native": ex["native"], "at": best["s"], "first_pass": best["w"],
-                       "heard": heard, "cer": c, "pass": c <= limit})
+        checks.append({"code": ex["code"], "native": ex["native"], "at": best["s"] if best else round(lo, 3),
+                       "first_pass": best["w"] if best else "", "span": [round(lo, 2), round(hi, 2)],
+                       "heard": heard, "cer": c, "pass": c <= (min(limit, 0.08) if ex["code"] == "en" else limit)})   # crabby, crabe: not crab
     return hw, checks, info.language
 
 

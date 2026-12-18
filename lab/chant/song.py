@@ -210,7 +210,9 @@ def build(data: dict, out: Path, B) -> dict | None:
     text, toks = lyrics(data, events, c, B.script_of)
     words = []
     for i, lg in enumerate(data["languages"]):
-        words.append({"code": lg["code"], "native": lg["native"], "roman": sung(lg, c, B.script_of)})
+        words.append({"code": lg["code"], "native": lg["native"], "roman": sung(lg, c, B.script_of),
+                      "kana": lg["tts_text"],   # kanji romanises to its Chinese reading, the kana spelling does not
+                      "land": c["countries"][lg["code"]]})
     words.append({"code": "en", "native": data["word"], "roman": data["word"]})
     job = {"caption": c["caption"], "lyrics": text, "bpm": c["bpm"], "duration": c["duration_s"],
            "vocal_language": c["vocal_language"], "seeds": c["seeds"], "words": words, "cer_max": c["cer_max"],
