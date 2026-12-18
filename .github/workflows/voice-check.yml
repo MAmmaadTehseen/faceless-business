@@ -1,0 +1,32 @@
+name: voice-check
+# Whisper check of finished voice-bench / voice-design runs (run ids in lab/voice_bench/check_runs.txt). Samples only.
+on:
+  push:
+    branches: [claude/voice]
+    paths: [".github/workflows/voice-check.yml", "lab/voice_bench/check.py", "lab/voice_bench/check_runs.txt"]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env: { GH_TOKEN: "${{ github.token }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q faster-whisper soundfile numpy scipy anyascii
+      - name: Artifacts
+        run: |
+          mkdir -p out/vc
+          for r in $(grep -v '^#' lab/voice_bench/check_runs.txt); do gh run download "$r" -R "$GITHUB_REPOSITORY" -D "out/vc/$r" || echo "::warning::run $r: no artifacts"; done
+          find out/vc -name '*.wav' | wc -l
+      - run: python lab/voice_bench/check.py --out out/vc
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vc-report
+          path: |
+            out/vc/**/transcripts.json
+            out/vc/**/songcheck.json
+          retention-days: 14

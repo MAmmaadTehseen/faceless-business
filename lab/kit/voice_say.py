@@ -5,7 +5,9 @@ Qwen3-TTS VoiceDesign clip made from a text description, no real person). faster
 back and they are aligned to the SCRIPT words (captions show the script, numbers as written).
 
   python voice_say.py --job job.json --out DIR
-job.json: {"ref": path, "items": [{"text", "exaggeration", "cfg_weight", "seed"}], "whisper": "small.en"}
+job.json: {"ref": path, "items": [{"text", "exaggeration", "cfg_weight", "seed", optional "ref"}], "whisper": "small.en"}
+An item's own "ref" overrides the job's (cartoons: one designed voice per character). "whisper": null skips word times
+(DIR/s<i>.json is then []).
 DIR/s<i>.wav (24 kHz mono) + DIR/s<i>.json ([{text, start, end}] per script word) + DIR/done.json
 """
 from __future__ import annotations
@@ -106,19 +108,24 @@ def main() -> None:
     from faster_whisper import WhisperModel
     t0 = time.time()
     m = ChatterboxTTS.from_pretrained(device="cpu")
-    asr = WhisperModel(job.get("whisper", "small.en"), device="cpu", compute_type="int8")
+    asr = WhisperModel(job["whisper"], device="cpu", compute_type="int8") if job.get("whisper", "small.en") else None
     a.out.mkdir(parents=True, exist_ok=True)
     stats = []
     for i, it in enumerate(job["items"]):
         t = time.time()
         torch.manual_seed(int(it.get("seed", 7)))
-        wav = m.generate(spoken(it["text"]), audio_prompt_path=job["ref"],
+        wav = m.generate(spoken(it["text"]), audio_prompt_path=it.get("ref") or job.get("ref"),
                          exaggeration=float(it.get("exaggeration", 0.5)), cfg_weight=float(it.get("cfg_weight", 0.5)))
         x = wav.detach().cpu().numpy().reshape(-1).astype(np.float32)
         if m.sr != RATE:
             import scipy.signal as ss
             x = ss.resample_poly(x, RATE, m.sr).astype(np.float32)
         sf.write(a.out / f"s{i}.wav", x, RATE)
+        if asr is None:
+            (a.out / f"s{i}.json").write_text("[]")
+            stats.append({"i": i, "seconds": round(len(x) / RATE, 2), "compute_s": round(time.time() - t, 1)})
+            print(json.dumps(stats[-1]), flush=True)
+            continue
         import scipy.signal as ss
         segs, _ = asr.transcribe(ss.resample_poly(x, 2, 3).astype(np.float32), word_timestamps=True, beam_size=5,
                                  language="en")
