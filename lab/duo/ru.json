@@ -11,7 +11,7 @@
    "backend": "qwen-ru",
    "voice": "ru_m"
   },
-  "semitones": 0,
+  "semitones": -1,
   "base": 110
  },
  "voiceA_sing": {
