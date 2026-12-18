@@ -1748,7 +1748,7 @@ def whole_title(o: dict) -> None:
         o["hook_title"] = say
 
 
-HISTORY = re.compile(r"\b(?:in|since|by|until|from)\s+(?:1\d{3}|20[0-2]\d)\b(?=\s*(?:[.,;:]|$))|\b(BC|BCE|century|centuries|patent(?:s|ed)?|invent(?:or|ed|s))\b", re.I)
+HISTORY = re.compile(r"\b(?:in|since|by|until|from)\s+(?:1\d{3}|20[0-2]\d)\b(?=\s*(?:[.,;:]|$|(?:and|but|by|when|it|the|that|this|these|as|with|for|is|was|still|a|an)\b))|\b(BC|BCE|century|centuries|patent(?:s|ed)?|invent(?:or|ed|s))\b", re.I)
 
 
 def no_history(o: dict) -> None:
@@ -2374,6 +2374,10 @@ def beats_check(key, cfg, facts, q, icon_names=None):
                  if (b.get("visual") or {}).get("type") == "people" and not (key != "islamheritage" and re.search(
                      r"\b(shak\w*|handshakes?|greet\w*|wav(?:e[sd]?|ing)|hug\w*|kiss\w*|bow(?:s|ed|ing)?|guests?|strangers?|friends?|"
                      r"neighbou?rs?|gifts?|couples?|talk\w*|whisper\w*)\b", b.get("say", ""), re.I))]
+        bs = o.get("beats") or []
+        if key == "howitworksdrawn" and bs and not re.search(r"\b(who|when|invent\w*|old|year)\b", bs[0].get("say", ""), re.I):
+            errs += [f"beat {i + 1}: no year, inventor or history in a how-it-works Short: say the next step of how it works instead"
+                     for i, b in enumerate(bs) if HISTORY.search(b.get("say", ""))]   # what no_history could not cut (short script, last beat)
         errs += tag_errors(o, facts) + compare_errors(o, facts) + visual_errors(key, o, facts)
         if key == "worldinnumbers":
             for i, b in enumerate(o.get("beats") or []):

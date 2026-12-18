@@ -71,7 +71,8 @@ def test_history_leaves_and_wrong_badge_goes():
     assert len(o["beats"]) == 6 and not any("1805" in x["say"] for x in o["beats"])
     o = {"beats": [{"say": "Who invented this lock?"}, *b[1:]]}
     DY.no_history(o)
-    assert len(o["beats"]) == 7 and not DY.HISTORY.search("It heats the bread from 20 to 1200 degrees.")
+    assert len(o["beats"]) == 7 and not DY.HISTORY.search("It heats the bread from 20 to 1200 degrees.") and not DY.HISTORY.search("Heats up from 1200 degrees.")
+    assert DY.HISTORY.search("This pin design arrived in 1861 and still guards doors today.")
     def check(o):
         return ["beat 1: the badge number 0.2 is about 'spatulae', but it sits on the 'gecko' picture; use"] if "badge" in o["beats"][0]["visual"] else []
     got = DY.salvage_pictures({"icons": {"gecko": {}}, "beats": [{"say": "How?", "visual": {"type": "hook", "icon": "gecko", "badge": "0.2 um"}}, b[1], b[2]]}, check)
