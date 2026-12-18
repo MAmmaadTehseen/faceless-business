@@ -2167,6 +2167,8 @@ def unsupported(cli, beats: dict, facts: list[dict]) -> str | None:
             "finish this.') that no source states. A teasing line that is not such a guess is fine.\n"
             "g) words the script adds to explain a term or a figure that are wrong by what you know ('one sunrise-to-sunset solar "
             "day: 116.75 days' on Venus: a solar day runs from one sunrise to the NEXT sunrise, sunset is half of it).\n"
+            "h) ON SCREEN words that say something else than the source, a direction or a from/to turned round above all ('6.1 km "
+            "route east FROM the river' when the source puts the river's intake 6.1 km east of the palace).\n"
             "supported=true for questions, a common mistake named as one ('Myth: ...') that the next line corrects, a guess that really is wrong, calls to the viewer, simple arithmetic or "
             "comparison of sourced figures, rounding, and plain paraphrase. source: the source words that support the line, "
             "copied, or ''. why: one sentence, only when false, with the correct wording.\n\nSCRIPT\n" + "\n".join(lines)
