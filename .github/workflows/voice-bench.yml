@@ -1,0 +1,70 @@
+name: voice-bench
+# Ten Tongues song samples (ACE-Step 1.5, MIT), one machine per mode so an out-of-memory crash loses one mode only.
+# Nothing posted, no Claude. Round 1 (Chatterbox, Qwen3-TTS, ACE-Step speed) = run 50240260922.
+on:
+  push:
+    branches: [claude/voice]
+    paths: ["lab/voice_bench/bench.py", "lab/voice_bench/texts.json", ".github/workflows/voice-bench.yml"]
+permissions:
+  contents: read
+jobs:
+  song:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 9
+      matrix:
+        variant: [crab5, water5, book5, sun5, cat5]
+        seed: [11, 23, 37]
+    env:
+      SONG_MODES: sft
+      SONG_VARIANTS: ${{ matrix.variant }}
+      SONG_SEEDS: ${{ matrix.seed }}
+      ACESTEP_GENERATION_TIMEOUT: "1500"   # its default 600 s killed a slow runner's song in round 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg sox libsox-dev >/dev/null
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          sudo fallocate -l 16G /swap2 && sudo chmod 600 /swap2 && sudo mkswap /swap2 >/dev/null && sudo swapon /swap2
+          free -g; df -h /
+      - name: ACE-Step 1.5 venv (CPU torch, no vLLM)
+        run: |
+          git clone --depth 1 https://github.com/ACE-Step/ACE-Step-1.5 /tmp/ace
+          python -m venv /tmp/env && . /tmp/env/bin/activate
+          pip install -q torch==2.10.0 torchaudio==2.10.0 torchvision==0.25.0 --index-url https://download.pytorch.org/whl/cpu
+          python - <<'EOF' > /tmp/ace-req.txt
+          import tomllib
+          deps = tomllib.load(open("/tmp/ace/pyproject.toml", "rb"))["project"]["dependencies"]
+          skip = ("torch", "torchvision", "torchaudio", "mlx", "nano-vllm")
+          for d in deps:
+              name, _, marker = d.partition(";")
+              name = name.strip()
+              if "win32" in marker or "darwin" in marker or "== 'aarch64'" in marker:
+                  continue
+              if name.split("=")[0].split(">")[0].split("<")[0].split("[")[0].strip() in skip:
+                  continue
+              print(name)
+          EOF
+          cat /tmp/ace-req.txt
+          pip install -q -r /tmp/ace-req.txt
+          pip install -q --no-deps -e /tmp/ace
+          pip install -q --force-reinstall --no-deps torch==2.10.0 torchaudio==2.10.0 torchvision==0.25.0 --index-url https://download.pytorch.org/whl/cpu
+      - name: Sing
+        run: |
+          . /tmp/env/bin/activate
+          python lab/voice_bench/bench.py acestep --out out/vb --repo /tmp/ace
+      - name: Is every word recognisable in its own language?
+        if: always()
+        run: |
+          python -m venv /tmp/chk
+          /tmp/chk/bin/pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          /tmp/chk/bin/pip install -q faster-whisper soundfile numpy scipy anyascii
+          /tmp/chk/bin/pip install -q demucs
+          /tmp/chk/bin/python lab/voice_bench/check.py --out out/vb
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "song-${{ matrix.variant }}-s${{ matrix.seed }}", path: out/vb, retention-days: 14 }

@@ -179,7 +179,20 @@ def _trim(a: np.ndarray, words: list[dict], pad: float = 0.06) -> tuple[np.ndarr
 
 
 def build_voice(paragraphs: list[dict], voice: str, gap: float = 0.12):
-    """paragraphs: [{id, text, speed, lead?, subs?}] -> (24k audio, timings per paragraph)."""
+    """paragraphs: [{id, text, speed, lead?, subs?}] -> (24k audio, timings per paragraph).
+    voice "human:<channel>:<kokoro voice>" = the opt-in human-sounding engine (voice_human.py); any failure there
+    falls back to the Kokoro voice after the last colon, and the reason is kept in each timing's "engine"."""
+    if voice.startswith("human:"):
+        _, channel, kvoice = voice.split(":", 2)
+        try:
+            import voice_human
+            return voice_human.build_voice(paragraphs, channel, gap)
+        except Exception as e:  # noqa: BLE001
+            print(f"human voice failed, Kokoro fallback: {e!r}"[:1500], flush=True)
+            a, timings = build_voice(paragraphs, kvoice, gap)
+            for t in timings:
+                t["engine"] = f"kokoro:{kvoice} (human voice failed: {str(e)[-400:]})"
+            return a, timings
     pieces, timings, t0 = [], [], 0.0
     for p in paragraphs:
         a, words = tts(p["text"], voice, p.get("speed", 1.0))

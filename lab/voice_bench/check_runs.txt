@@ -1,0 +1,2 @@
+# runs whose wavs get a Whisper check
+50252596024

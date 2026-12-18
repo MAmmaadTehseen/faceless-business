@@ -14,6 +14,8 @@
     "islamic heritage"
   ],
   "voice": {
+    "engine": "human",
+    "human": {"ref": "human/islamheritage.wav", "hook_exaggeration": 0.45, "exaggeration": 0.4, "end_exaggeration": 0.35, "cfg_weight": 0.55},
     "kokoro": "am_onyx",
     "lang": "a"
   },

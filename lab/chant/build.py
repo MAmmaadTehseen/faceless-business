@@ -54,7 +54,8 @@ VOICES = {  # brief: es ef_dora, fr ff_siwis, it if_sara, hi hf_alpha, ja jf_alp
     "zh": {"backend": "kokoro", "lang": "z", "voice": "zf_xiaoxiao"},
     "pt": {"backend": "kokoro", "lang": "p", "voice": "pf_dora"},
     "de": {"backend": "piper", "voice": "de_DE-thorsten-medium"},
-    "ru": {"backend": "piper", "voice": "ru_RU-denis-medium"},
+    # Piper ru_RU-denis mispronounced common words (viewer reports, confirmed 2026-12-18): lab/kit/voice_ru.py
+    "ru": {"backend": "qwen-ru", "voice": "ru_f"},
     # Arabic (owner decision 2026-12-04): ClArTTS, CC BY 4.0 -> credit line in every description (LANG_LICENCES.md)
     "ar": {"backend": "piper", "voice": "ar_JO-clartts-medium"},
 }
@@ -66,6 +67,7 @@ VOICES_B = {**VOICES,
             "hi": {"backend": "kokoro", "lang": "h", "voice": "hm_omega"},
             "ja": {"backend": "kokoro", "lang": "j", "voice": "jm_kumo"},
             "zh": {"backend": "kokoro", "lang": "z", "voice": "zm_yunxi"},
+            "ru": {"backend": "qwen-ru", "voice": "ru_m"},
             "pt": {"backend": "kokoro", "lang": "p", "voice": "pm_alex"}}   # Piper languages have one voice: shared
 NATIVE_BOX = (128, 356)  # native word must stay inside these y offsets of the card (chip above, guide pill below)
 POP_MAX = 1.1            # echo pop scale
@@ -254,6 +256,16 @@ def intro_ink_errors(s: str, size: int, base: int, script: str = "latin") -> lis
 def synth(text: str, spec: dict, cache: Path) -> np.ndarray:
     key = hashlib.sha256(json.dumps([text, spec, "v1"], ensure_ascii=False).encode()).hexdigest()[:16]
     wav = cache / f"{key}.wav"
+    if not wav.exists() and spec.get("backend") == "qwen-ru":
+        sys.path.insert(0, str(LAB / "kit"))
+        import voice_ru
+        raw = cache / f"{key}.raw.wav"
+        try:
+            voice_ru.say(text, {"ref": spec["voice"]}, raw)
+        except voice_ru.MisheardWord as e:
+            raise SystemExit(str(e)) from None   # daily.py drops this word and tries the next one
+        sh(["ffmpeg", "-y", "-v", "error", "-i", raw, "-ac", "1", "-ar", SR, wav])
+        raw.unlink()
     if not wav.exists():
         from pipeline.words_tts import synth_one  # reuse the channel's multilingual TTS
         mp3 = cache / f"{key}.mp3"
@@ -365,6 +377,9 @@ def plan_guess(data: dict) -> list[dict]:
 
 
 def build_audio(data: dict, out: Path) -> dict:
+    import song   # opt-in sung version (lab/chant/song.py, off by default); None = build the chant exactly as before
+    if song.wanted(data) and (sung := song.build(data, out, sys.modules[__name__])) is not None:
+        return sung
     bpm = float(data["bpm"])
     bl = 60.0 / bpm
     S = structure(data)
@@ -730,6 +745,8 @@ def stills(out: Path, frames: list[int], scale=0.5) -> list[Path]:
 
 
 def video(data: dict, out: Path, conc: int = min(6, os.cpu_count() or 2)) -> dict:
+    if "voice_ru" in sys.modules:
+        sys.modules["voice_ru"].close()   # its models hold about 8 GB
     npx = node_path()
     props = json.loads((out / "props.json").read_text())
     n = props["frames"]
@@ -789,7 +806,7 @@ def checks(data: dict, out: Path) -> dict:
     pr = json.loads(sh(["ffprobe", "-v", "error", "-show_streams", "-show_format", "-of", "json", final]))
     v = next(s for s in pr["streams"] if s["codec_type"] == "video")
     dur = float(pr["format"]["duration"])
-    lo, hi = structure(data)["seconds"]   # classic 20-26 s (unchanged); guess3 11-14 s
+    lo, hi = stats.get("seconds_range") or structure(data)["seconds"]   # song mode brings its own range; classic 20-26 s (unchanged); guess3 11-14 s
     c["format"] = {"w": v["width"], "h": v["height"], "fps": v["r_frame_rate"], "seconds": round(dur, 2),
                    "range_s": [lo, hi], "pass": v["width"] == 1080 and v["height"] == 1920 and v["r_frame_rate"] == "30/1" and lo <= dur <= hi}
     ln = audio.loudness(final)
