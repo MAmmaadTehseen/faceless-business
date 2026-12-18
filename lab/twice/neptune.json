@@ -1,0 +1,14 @@
+{"channel": "escapevelocity", "voice": "af_heart", "title": "Left for Neptune when the pyramids were built. There yet? 🚗",
+ "subs": {"one hundred kilometres an hour": "100 km/h", "five thousand": "5,000", "four thousand five hundred": "4,500"},
+ "say": [
+ {"id": "hook", "text": "You left for Neptune when the Great Pyramid was finished. Are you there yet?", "speed": 1.12},
+ {"id": "go", "text": "One hundred kilometres an hour. No stops.", "speed": 1.12, "lead": 0.1},
+ {"id": "moon", "text": "Five months in, you pass the Moon.", "speed": 1.12, "lead": 0.15},
+ {"id": "jup", "text": "Seven hundred years in, Jupiter.", "speed": 1.12, "lead": 0.15},
+ {"id": "sat", "text": "Saturn. Back home, Tutankhamun is long dead.", "speed": 1.12, "lead": 0.15},
+ {"id": "rome", "text": "Rome rises. Rome falls.", "speed": 1.1, "lead": 0.1},
+ {"id": "ura", "text": "You've only just reached Uranus.", "speed": 1.12, "lead": 0.05},
+ {"id": "voy", "text": "Then Voyager 2 overtakes you. It left in nineteen seventy-seven.", "speed": 1.12, "lead": 0.15},
+ {"id": "today", "text": "Today. Four thousand five hundred years of driving, and you're still not there.", "speed": 1.12, "lead": 0.2},
+ {"id": "arrive", "text": "You park at Neptune around the year twenty-four hundred.", "speed": 1.12, "lead": 0.2},
+ {"id": "q", "text": "So, what's playing on the radio for five thousand years?", "speed": 1.1, "lead": 0.15}]}
