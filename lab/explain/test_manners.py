@@ -137,5 +137,7 @@ for e in M.topics():
                "sources": [{"name": r["reference"], "url": r["url"], "publisher": r["reference"]}]})
     le = EB.layout_errors(dd)
     assert le == [], (e["key"], le)
+    _, pp, _ = EB.build_layout(dd, cfg, [(k * 90, (k + 1) * 90) for k in range(len(dd["beats"]))], len(dd["beats"]) * 90 + 24)
+    assert next(q for q in pp if q["type"] == "ref").get("mini"), (e["key"], "no room for the two people under the card")
 assert MS.excerpt_in('said, "Your mother."', 'He said, "Your mother." Then') == 'said, "Your mother."'
 print("manners offline tests passed")

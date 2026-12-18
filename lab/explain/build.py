@@ -520,30 +520,37 @@ REF_LEAD = 1.34      # the reference card's English lines: brackets and quote ma
 REF_AR_LEAD = 1.78   # Uthmani Arabic: marks above and below the letters
 
 
-def ref_plan(r: dict):
+def ref_plan(r: dict, reserve: int = 240):
     """Sizes for the manners reference card (header, Arabic, English, reference line): the largest English size whose
-    whole card fits the stage, the Arabic a little larger than the English. None when even the smallest does not fit."""
-    bottom = STAGE["y"] + STAGE["h"] - 10
+    whole card fits the stage, the Arabic a little larger than the English. First try leaving `reserve` px under the
+    card for the two people (no empty band under a long hadith); then the whole stage. None when nothing fits."""
+    if reserve:
+        p = _ref_plan(r, STAGE["y"] + STAGE["h"] - 10 - reserve, min_size=32)
+        if p:
+            return p
+    return _ref_plan(r, STAGE["y"] + STAGE["h"] - 10)
+
+
+def _ref_plan(r: dict, bottom: float, min_size: int = 26):
     text = f"\u201c{r.get('text', '')}\u201d"
     hd = fit(r.get("header", ""), 800, 1, range(46, 29, -2))
     rf = fit(r.get("reference", ""), 800, 1, range(40, 23, -2))
     if hd is None or rf is None:
         return None
-    for es in range(50, 25, -2):
+    for es in range(50, min_size - 1, -2):
         en = fit(text, 800, 10, (es,))
         if en is None:
             continue
-        y = STAGE["y"] + 40 + hd[0] * 1.22
-        ar = None
-        if r.get("arabic"):
-            ar = fit(r["arabic"], 800, 3, range(min(56, es + 8), 27, -2))
-            if ar is None:
-                continue
-            y += 10 + len(ar[1]) * ar[0] * REF_AR_LEAD + 18
-        y += 14 + es * 0.92 + (len(en[1]) - 1) * es * REF_LEAD + es * 0.3
-        y += 18 + rf[0] * 1.22
-        if y <= bottom:
-            return hd[0], ar, es, rf[0]
+        rest = 14 + es * 0.92 + (len(en[1]) - 1) * es * REF_LEAD + es * 0.3 + 18 + rf[0] * 1.22
+        y0 = STAGE["y"] + 40 + hd[0] * 1.22
+        if not r.get("arabic"):
+            if y0 + rest <= bottom:
+                return hd[0], None, es, rf[0]
+            continue
+        for a in range(min(56, es + 8), max(27, es - 11), -2):   # the Arabic shrinks with the English, never far below it
+            ar = fit(r["arabic"], 800, 3, (a,))
+            if ar and y0 + 10 + len(ar[1]) * a * REF_AR_LEAD + 18 + rest <= bottom:
+                return hd[0], ar, es, rf[0]
     return None
 
 
