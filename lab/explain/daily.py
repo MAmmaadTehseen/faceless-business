@@ -260,7 +260,7 @@ PART_DOC = """Visual PART types (one per beat; every text short):
 - map: {"type":"map","countries":["Common English country names", 1-4],"label":"<= 40 chars","place":null or {"name":"Town, Region","lat":42.08,"lon":-70.94,"country":"one of countries"}} (a label naming a town/city/site needs place with its real coordinates; otherwise only countries are highlighted)
 - timeline: {"type":"timeline","points":[{"year":"1492","label":"<= 20 chars"}, 3-5 points, real years only]} (two dates are a compare or bignum, never a timeline)
 - people: {"type":"people","left":POSE,"right":POSE,"label":"<= 30 chars"} POSE one of stand, wave, handshake, talk, listen, give, sit, walk (two plain white-line figures; an everyday scene only)
-- quote: {"type":"quote","text":"<= 160 chars","ref":"named source, <= 40 chars"}
+- quote: {"type":"quote","text":"<= 14 words copied exactly from a source sentence","ref":"named source, <= 40 chars"}
 - verdict: {"type":"verdict","stamp":"MYTH" or "FACT","claim":"<= 60 chars: a popular belief stated plainly; MYTH = the belief is false, FACT = it is true"}
 - takeaway: {"type":"takeaway","text":"<= 60 chars"} (last beat only; stays on screen)
 Icons: every NAME used must appear in "icons" as {"NAME": {"what": "the object to draw", "looks": "its REAL appearance in one line, from the facts (e.g. Sputnik 1: a 58 cm polished metal sphere with four long antennas; the Kaaba: a black cube draped in black cloth with a gold band; Pluto: a beige-grey dwarf planet with a pale heart-shaped plain)", "label": "its short name, <= 18 chars"}}; at most 2 icons. A specific named object/place/body must be drawn as it really looks, never a generic stand-in."""
@@ -860,6 +860,14 @@ def overclaim_errors(o: dict, facts: list[dict]) -> list[str]:
         v = b.get("visual") or {}
         if v.get("type") == "quote" and not v.get("quran") and len(str(v.get("text") or "").split()) > 14:
             errs.append(f"beat {i + 1}: a quote card holds at most 14 words; shorten it to the key words or show a picture")
+        # round 12 Philae: a sentence the model wrote itself stood in quotation marks with 'Wikipedia' under it
+        if v.get("type") == "quote" and not v.get("quran") and str(v.get("text") or "").strip():
+            said = re.sub(r"\W+", " ", v["text"].lower()).strip()
+            if f" {said} " not in " " + re.sub(r"\W+", " ", ft.lower()) + " ":
+                errs.append(f"beat {i + 1}: a quote card shows words copied exactly from a source sentence; copy them (at most 14 "
+                            "words) or use another visual (icon, people, timeline, map)")
+        if re.search(r"tempting|wrong answer|wrong guess|raises? the stakes|payoff", str(v.get("label") or "") + " " + str(v.get("text") or ""), re.I):
+            errs.append(f"beat {i + 1}: the label describes the picture for the viewer, not the script's plan")
         n = str(v.get("value") or "").strip() if v.get("type") == "bignum" else ""
         num = re.match(r"\d[\d,]*(?:\.\d+)?", n)
         if not num:
@@ -901,6 +909,27 @@ def word_number_errors(d: dict, facts: list[dict]) -> list[str]:
             for i, b in enumerate(d.get("beats") or [])
             for n, w in _word_numbers(" . ".join([b.get("say") or ""] + [t for _, t in _visual_texts(b.get("visual"))])).items()
             if n not in known]
+
+
+LEGEND = re.compile(r"\b(legend\w*|myth\w*|folklore|traditionally|tradition|the story goes|said to|supposedly|reputedly|"
+                    r"so the story|story says|apocryphal\w*|tale)\b", re.I)
+
+
+def legend_errors(o: dict, facts: list[dict]) -> list[str]:
+    """Round 12 microwave: 'According to legend' his chocolate melted; the Short told it as what happened (judge 48)."""
+    told = [f for f in facts if LEGEND.search(f["claim"] + " " + (f.get("quote") or ""))]
+    plain = set(FG.content(" ".join(f["claim"] for f in facts if f not in told)))
+    errs = []
+    says = [(b.get("say") or "") + " " + str((b.get("visual") or {}).get("label") or "") for b in o.get("beats") or []]
+    for f in told:
+        own = [w for w in dict.fromkeys(FG.content(f["claim"])) if w not in plain and not LEGEND.search(w)]
+        for i, t in enumerate(says):
+            hit = [w for w in own if FG._has(w, set(FG.content(t)))]
+            if len(hit) >= 2 and not LEGEND.search(" ".join(says[max(0, i - 1):i + 1])):
+                errs.append(f"beat {i + 1}: the source calls this a legend or tradition ({', '.join(hit[:3])}); say 'legend says' "
+                            "in that line, or leave the story out")
+                break
+    return errs
 
 
 def number_errors(d: dict, facts: list[dict], q: dict | None) -> list[str]:
@@ -962,6 +991,7 @@ def number_errors(d: dict, facts: list[dict], q: dict | None) -> list[str]:
             bad += [f"beat {i + 1}: {e}" for e in FG.multiplier_problems(times_digits(t), fnums, " ".join(f["claim"] for f in facts))]
     if not q:
         bad += word_number_errors(d, facts)
+    bad += legend_errors(d, facts)
     return sorted(set(bad), key=bad.index)
 
 

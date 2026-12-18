@@ -357,6 +357,16 @@ def test_round12_every_line_against_its_source():
     cli = ScriptCli(support=[{"items": wrong}, {"items": wrong[1:2]}])
     got = DY.unsupported(cli, b, f)
     assert "Egypt" in got and "beat 9" not in got and "Kharga" in cli.prompts[0][1] and "in Iran" in cli.prompts[0][1], got
+    fs = [{"claim": "Philae bounced.", "quote": "It bounced when its anchoring harpoons failed to deploy.", "subject": "Philae"}]
+    card = lambda t: {"beats": [{"say": "Philae.", "visual": {"type": "quote", "text": t, "ref": "Wikipedia"}}]}   # noqa: E731
+    assert any("copied exactly" in e for e in DY.overclaim_errors(card("Harpoons failed to deploy; the lander bounced twice."), fs))
+    assert not DY.overclaim_errors(card("its anchoring harpoons failed to deploy"), fs)
+    lf = [{"claim": "According to legend, Spencer stood at a radar set when the candy bar in his pocket melted.", "quote": ""},
+          {"claim": "The 1947 Radarange weighed 340 kilograms.", "quote": ""}]
+    mw = lambda t: {"beats": [{"say": t, "visual": {"type": "icon", "icon": "c", "label": "x"}}]}   # noqa: E731
+    assert DY.legend_errors(mw("It begins with a candy bar melted beside a radar set."), lf)
+    assert not DY.legend_errors(mw("Legend says a candy bar melted beside a radar set."), lf)
+    assert not DY.legend_errors(mw("It weighed 340 kilograms."), lf)
     q = [{"say": "x", "visual": {"type": "quote", "text": "a b", "ref": "r"}}]
     assert not DY.EB.hold_errors(q, [4.1]) and DY.EB.hold_errors(q, [4.9])
     assert DY.unsupported(cli, b, f) is None and DY.unsupported(ScriptCli(), b, f) is None
