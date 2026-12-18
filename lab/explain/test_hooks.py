@@ -62,6 +62,22 @@ def test_one_bad_picture_is_rescued():
     assert DY.salvage_pictures(draft(more=["say the year of the figures in the narration"]), check) is None
 
 
+def test_history_leaves_and_wrong_badge_goes():
+    b = [{"say": x, "visual": {"type": "icon", "icon": "lock"}} for x in (
+        "Why do these pins stop wrong keys?", "Pins sit in a row.", "Springs push them down.", "The right key lifts them.",
+        "England patented this in 1805.", "The plug turns.", "Which key would you try?")]
+    o = {"beats": list(b)}
+    DY.no_history(o)
+    assert len(o["beats"]) == 6 and not any("1805" in x["say"] for x in o["beats"])
+    o = {"beats": [{"say": "Who invented this lock?"}, *b[1:]]}
+    DY.no_history(o)
+    assert len(o["beats"]) == 7 and not DY.HISTORY.search("It heats the bread from 20 to 1200 degrees.")
+    def check(o):
+        return ["beat 1: the badge number 0.2 is about 'spatulae', but it sits on the 'gecko' picture; use"] if "badge" in o["beats"][0]["visual"] else []
+    got = DY.salvage_pictures({"icons": {"gecko": {}}, "beats": [{"say": "How?", "visual": {"type": "hook", "icon": "gecko", "badge": "0.2 um"}}, b[1], b[2]]}, check)
+    assert got["beats"][0]["visual"] == {"type": "hook", "icon": "gecko"}
+
+
 def test_long_closing_card_keeps_only_the_question():
     errs = EB.hold_errors([{"say": "x", "visual": {"type": "takeaway", "text": "y"}}], [5.6])
     d = {"beats": [{"say": "A.", "visual": {}}, {"say": "A near-vacuum traps heat. What would you insulate?",

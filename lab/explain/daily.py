@@ -49,7 +49,7 @@ UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chr
 
 FORMATS = {
     "worldinnumbers": "Every figure that changes over time (people, money, prices, output, shares, rankings) carries its year (say the year and show it: compare.year); fixed sizes (a planet's day, a building's height, a lake's depth) need none. Map Battles (country vs country, use map + compare), Then vs Now (a price or thing across time, use timeline + compare), Size Matters (scale comparisons, use scale + bignum)",
-    "howitworksdrawn": "At least 60% of the narration explains HOW it works (the mechanism, step by step); history or trivia at most one beat. Kitchen Physics (the science of one everyday food or cooking moment) and How Stuff Works (one machine or object); use icon, bignum, timeline (steps as years is wrong: only real years), compare, verdict for myths",
+    "howitworksdrawn": "At least 60% of the narration explains HOW it works (the mechanism, step by step); no inventor, year or history line unless the question asks who or when. Kitchen Physics (the science of one everyday food or cooking moment) and How Stuff Works (one machine or object); use icon, bignum, compare, verdict for myths",
     "hiddenpowers": "Animal Superpowers (one ability with a measured number and a human comparison: bignum, compare, scale) and Brain Glitch (one well-established perception effect the viewer can try: icon, people, verdict)",
     "whereitallbegan": "One Minute History (one real moment: map + timeline), Word Roots (one English word's documented journey: timeline + map), Myth or Fact (one popular belief: verdict)",
     "escapevelocity": "Mission Numbers (one real mission or spacecraft: bignum, timeline, scale, compare), Planet Facts (one planet or moon: scale, compare, bignum), Sky Facts (one star, rocket or astronomy measurement: bignum, scale, verdict for a popular space myth); only measured or published numbers, never speculation stated as fact, no 'aliens found' or doom clickbait",
@@ -1748,6 +1748,20 @@ def whole_title(o: dict) -> None:
         o["hook_title"] = say
 
 
+HISTORY = re.compile(r"\b(?:in|since|by|until|from)\s+(?:1\d{3}|20[0-2]\d)\b(?=\s*(?:[.,;:]|$))|\b(BC|BCE|century|centuries|patent(?:s|ed)?|invent(?:or|ed|s))\b", re.I)
+
+
+def no_history(o: dict) -> None:
+    """How It Works Drawn: 'England patented this design in 1805' in a Short about why wrong keys fail cost a good lock video
+    (2026-12-18). A middle beat of history leaves in code, unless the question asks who or when."""
+    beats = o.get("beats") or []
+    if not beats or re.search(r"\b(who|when|invent\w*|old|year)\b", beats[0].get("say", ""), re.I):
+        return
+    for b in beats[1:-1]:
+        if len(beats) > 5 and HISTORY.search(b.get("say", "")):
+            beats.remove(b)
+
+
 def one_map(o: dict) -> None:
     """The same map with the same pin twice in a row stood still for 8 seconds (Alhambra 2026-12-18): the second becomes the
     least shown drawing, under its own label."""
@@ -1824,6 +1838,8 @@ def normalise_beats(o: dict, key: str, facts: list[dict], q: dict | None = None)
     honest_lines(o, key)
     whole_title(o)
     one_map(o)
+    if key == "howitworksdrawn":
+        no_history(o)
     known = set().union(*(_digits(f["claim"]) for f in facts)) if facts else set()
     for b in o.get("beats") or []:
         b["say"], b["visual"] = _round_km(b.get("say", ""), known), _round_km(b.get("visual") or {}, known)
@@ -2278,17 +2294,23 @@ def salvage_pictures(o: dict, check) -> dict | None:
     """A whole script was thrown away for one bad picture (2026-12-18: a two-date timeline under the trees, a number label on
     the wrong drawing under Voyager). When every complaint left after the repairs is about single beats, those beats show
     one of the Short's own drawings without a label, and the full check runs again. None = it still does not hold."""
-    for _ in range(3):
+    for _ in range(4):
         errs = check(o)
         if not errs:
             return o
-        bad = set()
+        bad, beats, tagged = set(), o.get("beats") or [], False
         for e in errs:
-            m = re.match(r"beats? (\d+)(?:-(\d+))?: ", e)
+            m = re.match(r"beats? (\d+)(?:-(\d+))?: (?:the (badge|label) number)?", e)
             if not m:
                 return None
-            bad.add(int(m.group(2) or m.group(1)) - 1)
-        beats = o.get("beats") or []
+            n = int(m.group(2) or m.group(1)) - 1
+            if m.group(3) and n < len(beats):   # a right number on the wrong drawing (gecko, Voyager): the drawing stays, the number goes
+                beats[n]["visual"].pop("badge", None) if m.group(3) == "badge" else beats[n]["visual"].update(label="")
+                tagged = True
+            else:
+                bad.add(n)
+        if tagged:
+            continue
         if len(bad) > 2 or 0 in bad or max(bad) >= len(beats) - 1:
             return None
         for i in bad:
