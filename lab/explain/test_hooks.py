@@ -138,7 +138,20 @@ def test_layout_and_timing():
     print("layout + timing ok")
 
 
+def test_metres_and_km():
+    assert DY.with_km("Everest is 8,848.86 m high.") == "Everest is 8,848.86 m (8.85 km) high."
+    assert DY.with_km("It is 8,849 metres (29,032 ft) tall.") == "It is 8,849 metres (29,032 ft) tall."   # already converted
+    assert DY.with_km("Olympus Mons is 21,900 m tall") == "Olympus Mons is 21,900 m (21.9 km) tall"
+    assert DY.with_km("a 3,000 m deep sea") == "a 3,000 m (3 km) deep sea"
+    for same in ("2,500 men and 1,200 mm", "1,235 m/s", "in 1969 men landed", "about 300 m wide"):
+        assert DY.with_km(same) == same, DY.with_km(same)
+    assert DY._round_km({"display": "8.849 km", "n": 3}, {"8.85"}) == {"display": "8.85 km", "n": 3}
+    assert DY._round_km("8.849 km", {"9"}) == "8.849 km"
+    print("metres and km ok")
+
+
 if __name__ == "__main__":
+    test_metres_and_km()
     test_badges()
     test_hook_rules()
     test_badge_normalised()

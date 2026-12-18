@@ -1318,6 +1318,30 @@ def drop_non_quran_quotes(o: dict) -> None:
     o["beats"] = out
 
 
+_METRES = re.compile(r"(?<![\d.,])(\d{1,3}(?:,\d{3})+|\d{4,6})(?:\.\d+)?\s?(?:m|metres|meters)\b(?!\s*(?:per|/|above|below)?\s*(?:second|s\b))(?! \()")
+
+
+def with_km(claim: str) -> str:
+    """'8,849 m' -> '8,849 m (8.85 km)': the writer may use either unit and code still finds the number in the fact
+    (run 50249145428: Everest's '8.849 km' beside Olympus Mons in km was rejected as an unchecked number)."""
+    def sub(m):
+        km = float(re.match(r"[\d,]+(?:\.\d+)?", m.group(0)).group(0).replace(",", "")) / 1000
+        return f"{m.group(0)} ({km:.2f}".rstrip("0").rstrip(".") + " km)"
+    return _METRES.sub(sub, claim)
+
+
+def _round_km(x, known: set[str]):
+    """'8.849 km' -> '8.85 km' wherever the checked facts hold the rounded figure."""
+    if isinstance(x, str):
+        def sub(m):
+            r = f"{float(m.group(1)):.2f}".rstrip("0").rstrip(".")
+            return r + m.group(2) if r in known else m.group(0)
+        return re.sub(r"(?<![\d.,])(\d+\.\d{3,})(\s?(?:km|kilomet))", sub, x)
+    if isinstance(x, dict):
+        return {k: _round_km(v, known) for k, v in x.items()}
+    return [_round_km(v, known) for v in x] if isinstance(x, list) else x
+
+
 def normalise_beats(o: dict, key: str, facts: list[dict], q: dict | None = None) -> dict:
     """Deterministic fixes before any rule is checked (zero-reject sprint), applied in the step's check AND on the
     object it returns (lab/kit/llm.py re-parses the reply, so fixes made inside a check alone are lost):
@@ -1325,6 +1349,9 @@ def normalise_beats(o: dict, key: str, facts: list[dict], q: dict | None = None)
     narration over 75 words is trimmed in code."""
     if _strict(key):
         drop_non_quran_quotes(o)
+    known = set().union(*(_digits(f["claim"]) for f in facts)) if facts else set()
+    for b in o.get("beats") or []:
+        b["say"], b["visual"] = _round_km(b.get("say", ""), known), _round_km(b.get("visual") or {}, known)
     beats = o.get("beats") or []
     if not beats:
         return o
@@ -1765,6 +1792,7 @@ def run(a) -> dict:
     for topic in topics[:3]:
         try:
             facts, q = facts_for(cli, key, text, topic, strict, res)
+            facts = [{**f, "claim": with_km(f["claim"])} for f in facts]
             beats = write_beats(cli, key, cfg, text, topic, facts, q, strict, res)
             break
         except StepFailed as e:
