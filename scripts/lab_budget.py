@@ -161,7 +161,7 @@ def check(slot: str, ignore_budget: bool = False, channel: str | None = None, ho
                 ok, why, cap = False, f"{slot}: {channel} already posted today", runs + 1
         if runs >= cap:
             ok, why = False, f"{slot}: {channel} already ran {runs} of its {cap} Shorts today"
-        elif channel != "tentongues" and not hold:
+        elif channel != "tentongues" and channel not in NEW_CHANNELS and not hold:   # the reserves exist for these, so they never block them
             reserve = float(setting(sb, "lab_tt_reserve_usd", 0.6))
             held = new_reserve(sb, now, channel)
             if spent + RUN_USD > daily_share(budget, now) - reserve - held:

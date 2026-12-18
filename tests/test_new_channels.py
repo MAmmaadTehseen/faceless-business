@@ -19,7 +19,7 @@ def test_channel_config(key):
     ch = Channel(key)
     assert ch.cfg["format"] == "lab_shorts" and ch.cfg["max_youtube_per_day"] == 1
     assert "AI-generated" in ch.cfg["description_footer"]
-    assert "instagram_handle" not in ch.cfg   # none exists yet; the description must not send viewers to one
+    assert ch.cfg.get("instagram_handle")   # Instagram accounts exist since 2026-12-14
     assert ch.cfg["articles"] is False
 
 
@@ -64,3 +64,21 @@ def test_new_channels_reserve_blocks_other_channels(monkeypatch, tmp_path, poste
     monkeypatch.setattr(LB, "posted_today", lambda sb, c, now: c in posted)
     LB.check("am", channel="hiddenpowers")
     assert (not env.exists()) is ok
+
+
+@pytest.mark.parametrize("key", KEYS)
+def test_reserve_never_blocks_the_new_channels_themselves(monkeypatch, tmp_path, key):
+    # 17 Dec: 1.94 spent, nobody new posted -> every new-channel slot was skipped by its own reserve
+    env = tmp_path / "env"
+    monkeypatch.setenv("GITHUB_ENV", str(env))
+    monkeypatch.setattr(LB, "client", lambda: None)
+    monkeypatch.setattr(LB, "setting", lambda sb, k, d: d)
+    monkeypatch.setattr(LB, "_now", lambda: datetime(2026, 12, 17, 16, 10, tzinfo=timezone.utc))
+    monkeypatch.setattr(LB, "day_spend", lambda sb, now: 1.94)
+    monkeypatch.setattr(LB, "channel_runs_today", lambda sb, c, now: 0)
+    monkeypatch.setattr(LB, "posted_today", lambda sb, c, now: False)
+    LB.check("am", channel=key, until_posted=True)
+    assert not env.exists()
+    monkeypatch.setattr(LB, "day_spend", lambda sb, now: 2.80)   # the full daily share still applies
+    LB.check("am", channel=key, until_posted=True)
+    assert env.exists()
