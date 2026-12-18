@@ -328,7 +328,21 @@ def test_round9_overclaims():
     assert DY.overclaim_errors(o("It always hits at 60."), [{"claim": "Each piece hit at 60 km/s."}]) == []
 
 
+def test_round10_names_quotes_and_page_facts():
+    f = [{"claim": "The Milky Way contains between 100 and 400 billion stars.", "quote": "", "subject": "Milky Way"}]
+    b = {"beats": [{"say": "How many planets does this galaxy hold?", "visual": {"type": "hook"}}]}
+    assert any("out loud" in e for e in DY.overclaim_errors(b, f))
+    b["beats"].append({"say": "The Milky Way has billions.", "visual": {"type": "quote", "text": " ".join(["word"] * 20)}})
+    errs = DY.overclaim_errors(b, f)
+    assert not any("out loud" in e for e in errs) and any("14 words" in e for e in errs)
+    page = ("Honey is a sweet food made by bees from nectar of flowers. In 2020, global production of honey was 1.8 million tonnes. "
+            "The weather was mild. Nectar holds up to 80% water and bees dry it to about 18% water in honey.")
+    got = DY.page_facts({"topic": "How bees turn nectar into honey"}, {"https://x": page})
+    assert "18% water" in got and "1.8 million" in got and "weather" not in got and "https://x" in got
+
+
 if __name__ == "__main__":
+    test_round10_names_quotes_and_page_facts()
     test_round9_overclaims()
     test_round9_answers_dates_and_manners()
     test_round8_holds_and_scenes()

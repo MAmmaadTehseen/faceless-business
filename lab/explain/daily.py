@@ -516,7 +516,23 @@ def _dated(facts: list[dict]) -> bool:
     return any(DATE_RE.search(f["claim"]) for f in facts)
 
 
-def get_facts(cli, key, text, topic, strict, objections=None, prev=None) -> dict:
+def page_facts(topic: dict, pages: dict[str, str], per_page: int = 14) -> str:
+    """Real sentences with figures from the pages already loaded, closest to the topic first: a retry that picks from these
+    cannot invent a fact the page does not state (round 9 honey: nine invented or misplaced facts in three tries)."""
+    want = set(FG.content(topic["topic"]))
+    out = []
+    for url, page in pages.items():
+        scored = []
+        for i, t in enumerate(FG.sentences(page)):
+            if 40 <= len(t) <= 260 and re.search(r"\d", re.sub(r"\[\d+\]", "", t)):
+                scored.append((2 * sum(w in want for w in set(FG.content(t))) + bool(_measured(t)), -i, t))
+        top = sorted(scored, reverse=True)[:per_page]
+        if top:
+            out.append(f"On {url}:\n" + "\n".join(f"- {t}" for _, _, t in sorted(top, key=lambda x: -x[1])))
+    return "\n".join(out)[:7000]
+
+
+def get_facts(cli, key, text, topic, strict, objections=None, prev=None, on_page: str = "") -> dict:
     extra = ("\nOn this channel: no hadith at all. If (and only if) one Quran verse is directly and plainly about this "
              "topic's theme, give quran_ref as 'surah:ayah' (a short verse, under 25 words in English); otherwise ''. "
              "Never claim a verse predicted science.") if strict else "\nquran_ref: ''."
@@ -536,6 +552,9 @@ def get_facts(cli, key, text, topic, strict, objections=None, prev=None) -> dict
     if objections:
         p += ("\n\nYour last facts were:\n" + json.dumps(prev, ensure_ascii=False) + "\nFact checkers objected:\n" +
               json.dumps(objections, ensure_ascii=False) + "\nRemove or correct every doubted fact; keep only what is certain.")
+    if on_page:
+        p += ("\n\nThese sentences really are on the source pages. Build the facts from the ones that are about the topic "
+              "(quote = the sentence exactly, source_url = its page); a fact that is in none of them will be dropped:\n" + on_page)
     def fcheck(o):
         e = [] if 3 <= len(o["facts"]) <= 6 else ["give 3-6 facts"]
         measured = [f for f in o["facts"] if _measured(f["claim"])]
@@ -659,6 +678,7 @@ def ground_facts(cli, topic, facts: list[dict], result: dict, geo=None) -> tuple
 def facts_for(cli, key, text, topic, strict, result) -> tuple[list[dict], dict | None]:
     rules = ("Channel rules (any fact that breaks them: agree=false):\n" + (HERE / "channels" / key / "beliefs.md").read_text())
     got = get_facts(cli, key, text, topic, strict)
+    pages: dict[str, str] = {}
     for attempt in (1, 2, 3):   # a third look costs one free call; a lost topic costs the slot (round 6: hiwd lost 3 of 3)
         facts, unnamed = [], []
         for f in got["facts"]:
@@ -670,6 +690,8 @@ def facts_for(cli, key, text, topic, strict, result) -> tuple[list[dict], dict |
             page = fetch_text(f["source_url"])
             if page is None and not reliable(f["source_url"]):
                 result.setdefault("dropped_sources", []).append(f["source_url"])
+            if page:
+                pages[f["source_url"]] = page
             facts.append({**f, "_page": page})
         facts, dropped = ground_facts(cli, topic, facts, result)
         dropped = unnamed + dropped
@@ -694,7 +716,7 @@ def facts_for(cli, key, text, topic, strict, result) -> tuple[list[dict], dict |
             if attempt < 3:
                 objections = [{"fact": d["fact"], "note": d["why"]} for d in dropped] + [{"fact": "-", "note": s} for s in short]
                 got = get_facts(cli, key, text, topic, strict, objections, [f["claim"] for f in facts] +
-                                [d["fact"] for d in dropped])
+                                [d["fact"] for d in dropped], page_facts(topic, pages))
                 continue
             raise StepFailed(f"fact gate: {'; '.join(short)}; dropped {[(d['fact'][:60], d['why'][:90]) for d in dropped[:3]]}")
         doubts = check_facts(cli, topic, facts, rules, result)
@@ -827,8 +849,14 @@ def overclaim_errors(o: dict, facts: list[dict]) -> list[str]:
             if m and not t.strip().endswith("?") and not re.search(r"\b(every|each|all|always|never|none|no)\b", ft, re.I):
                 errs.append(f"beat {i + 1}: no fact says {m.group(1).lower()!r}; say only what the facts say")
                 break
+    # round 9 galaxy: 'this galaxy' was never named, and a 25-word quote card stood for 3 seconds
+    subjects = [set(FG.content(f["subject"])) for f in facts if f.get("subject")]
+    if subjects and o.get("beats") and not any(w in spoken.lower() for ws in subjects for w in ws):
+        errs.append(f"say the subject's name out loud once ({next(f['subject'] for f in facts if f.get('subject'))})")
     for i, b in enumerate(o.get("beats") or []):
         v = b.get("visual") or {}
+        if v.get("type") == "quote" and not v.get("quran") and len(str(v.get("text") or "").split()) > 14:
+            errs.append(f"beat {i + 1}: a quote card holds at most 14 words; shorten it to the key words or show a picture")
         n = str(v.get("value") or "").strip() if v.get("type") == "bignum" else ""
         num = re.match(r"\d[\d,]*(?:\.\d+)?", n)
         if not num:
