@@ -1,0 +1,93 @@
+name: voice-bench
+# Human-sounding voices + Ten Tongues songs (2026-12-17, branch claude/voice): how fast do free models run on a GitHub CPU
+# runner, and what do they sound like? Samples only: NOTHING is posted, no database, no secrets, no Claude.
+# Runs on a push to claude/voice that touches lab/voice_bench/ (workflow_dispatch needs the file on the default branch).
+on:
+  push:
+    branches: ["claude/voice"]
+    paths: ["lab/voice_bench/**", ".github/workflows/voice-bench.yml"]
+permissions:
+  contents: read
+env:
+  PYTHON_DOTENV_DISABLED: "1"
+  HF_HOME: ${{ github.workspace }}/.hf
+jobs:
+  engine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chatterbox, qwen, acestep]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg sox libsox-dev >/dev/null
+      - name: Free disk (models are large)
+        run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL; df -h /
+      - name: Chatterbox venv
+        if: matrix.engine == 'chatterbox'
+        run: |
+          python -m venv /tmp/env && . /tmp/env/bin/activate
+          pip install -q torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install -q chatterbox-tts soundfile
+          pip install -q --force-reinstall --no-deps torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+          pip show chatterbox-tts | head -3
+      - name: Qwen3-TTS venv
+        if: matrix.engine == 'qwen'
+        run: |
+          python -m venv /tmp/env && . /tmp/env/bin/activate
+          pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          pip install -q qwen-tts soundfile numpy
+          pip install -q --force-reinstall --no-deps torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+      - name: ACE-Step 1.5 venv (CPU torch, no vLLM)
+        if: matrix.engine == 'acestep'
+        run: |
+          git clone --depth 1 https://github.com/ACE-Step/ACE-Step-1.5 /tmp/ace
+          python -m venv /tmp/env && . /tmp/env/bin/activate
+          pip install -q torch==2.10.0 torchaudio==2.10.0 torchvision==0.25.0 --index-url https://download.pytorch.org/whl/cpu
+          python - <<'EOF' > /tmp/ace-req.txt
+          import tomllib
+          deps = tomllib.load(open("/tmp/ace/pyproject.toml", "rb"))["project"]["dependencies"]
+          skip = ("torch", "torchvision", "torchaudio", "mlx", "nano-vllm")
+          for d in deps:
+              name, _, marker = d.partition(";")
+              name = name.strip()
+              if "win32" in marker or "darwin" in marker or "== 'aarch64'" in marker:
+                  continue
+              if name.split("=")[0].split(">")[0].split("<")[0].split("[")[0].strip() in skip:
+                  continue
+              print(name)
+          EOF
+          cat /tmp/ace-req.txt
+          pip install -q -r /tmp/ace-req.txt
+          pip install -q --no-deps -e /tmp/ace
+          pip install -q --force-reinstall --no-deps torch==2.10.0 torchaudio==2.10.0 torchvision==0.25.0 --index-url https://download.pytorch.org/whl/cpu
+      - name: Run
+        run: |
+          . /tmp/env/bin/activate
+          nproc; free -g
+          /usr/bin/time -v python lab/voice_bench/bench.py ${{ matrix.engine }} --out out/vb 2> out-time.txt || true
+          tail -25 out-time.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "vb-${{ matrix.engine }}", path: out/vb, retention-days: 14 }
+
+  check:
+    needs: engine
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+      - uses: actions/download-artifact@v4
+        with: { pattern: "vb-*", path: out/vb, merge-multiple: true }
+      - run: pip install -q faster-whisper soundfile numpy
+      - run: python lab/voice_bench/bench.py check --out out/vb
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "vb-all", path: out/vb, retention-days: 14 }
