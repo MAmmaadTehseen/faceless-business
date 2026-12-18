@@ -489,6 +489,32 @@ def test_round12_every_line_against_its_source():
     assert DY.theory_errors([{"say": "That is 480 km/h."}], [air])
     assert not DY.theory_errors([{"say": "In theory it would hit 134 m/s."}, {"say": "It rises 15 kilometres."}], [air])
     assert not DY.theory_errors([{"say": "The jet blows at 134 m/s."}], [air, {"claim": "The jet stream was measured at 134 m/s."}])
+    bennu = [{"claim": "Third-grade student Michael Puzio proposed the name Bennu in reference to the Egyptian mythological bird Bennu."}]
+    assert not DY.legend_errors({"beats": [{"say": "A third-grade student named it Bennu."}]}, bennu)
+    assert DY.legend_errors({"beats": [{"say": "Ariadne gave Theseus a ball of thread."}]}, [{"claim": "In Greek mythology, Ariadne gave Theseus a ball of thread."}])
+    _s, _f = DY.wiki_search, DY.fetch_text
+    DY.wiki_search = lambda q, n=3, timeout=12: ["https://en.wikipedia.org/wiki/Trade_winds", "https://en.wikipedia.org/wiki/Fish"]
+    DY.fetch_text = lambda u: {"https://en.wikipedia.org/wiki/Trade_winds": "African dust from the Sahara reaches the Amazon basin. It is dry.",
+                               "https://en.wikipedia.org/wiki/Fish": "Fish swim.", "https://en.wiktionary.org/wiki/clue": "Variant of clew, a ball of thread."}.get(u)
+    try:
+        assert list(DY.more_pages(dust_topic := {"topic": "Sahara dust fertilizes the Amazon every year"}, [], {})) == ["https://en.wikipedia.org/wiki/Trade_winds"]
+        assert not DY.more_pages(dust_topic, [], {"https://en.wikipedia.org/wiki/Trade_winds": "x"})
+        assert list(DY.more_pages(clue, [], {}))[0] == "https://en.wiktionary.org/wiki/clue"
+    finally:
+        DY.wiki_search, DY.fetch_text = _s, _f
+    assert DY.publisher("https://en.wiktionary.org/wiki/clue") == "Wiktionary"
+    import io, urllib.error
+    calls, slept, _u, _sl = [], [], DY.urllib.request.urlopen, DY.time.sleep
+    def busy(req, timeout=0):
+        calls.append(req.full_url)
+        if len(calls) == 1:
+            raise urllib.error.HTTPError(req.full_url, 429, "Too Many Requests", {"retry-after": "9"}, None)
+        return io.BytesIO(b'{"query": {"search": [{"title": "Laika"}]}}')
+    DY.urllib.request.urlopen, DY.time.sleep = busy, slept.append
+    try:
+        assert DY.wiki_search("laika dog") == ["https://en.wikipedia.org/wiki/Laika"] and slept == [10], slept
+    finally:
+        DY.urllib.request.urlopen, DY.time.sleep = _u, _sl
     assert not DY.lost_point({"topic": "Days of the week named after gods"}, [{"claim": "Thursday is named after Thor."}])
 
     fs = [{"claim": "Philae bounced.", "quote": "It bounced when its anchoring harpoons failed to deploy.", "subject": "Philae"}]

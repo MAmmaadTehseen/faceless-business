@@ -19,6 +19,7 @@ import subprocess
 import sys
 import time
 import traceback
+import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -387,22 +388,35 @@ def _digits(s: str) -> set[str]:
     return {x.replace(",", "") for x in re.findall(r"\d[\d,]*(?:\.\d+)?", s or "")}
 
 
+def _wiki_json(site: str, params: dict, timeout: float, ua: str):
+    """One MediaWiki API call; a 429 is waited out as asked (retry-after, at most 20 s, twice) instead of losing the page."""
+    import urllib.parse
+    req = urllib.request.Request(f"https://en.{site}.org/w/api.php?{urllib.parse.urlencode({**params, 'format': 'json'})}",
+                                 headers={"User-Agent": ua})
+    for attempt in (1, 2, 3):
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return json.loads(r.read())
+        except urllib.error.HTTPError as e:
+            if e.code != 429 or attempt == 3:
+                raise
+            wait = str((e.headers or {}).get("retry-after") or "")
+            time.sleep(min(20, int(wait) + 1 if wait.isdigit() else 5 * attempt))
+
+
 def wiki_text(url: str, timeout: float = 15) -> str | None:
     """English Wikipedia article as clean plain text (no reference markers) through the MediaWiki extracts API."""
     import urllib.parse
-    m = re.match(r"^https?://en\.(?:m\.)?wikipedia\.org/(?:wiki/)?([^#?/][^#?]*)", url or "")   # '/Christmas_lights' too
-    if not m or m.group(1).startswith("w/"):
+    m = re.match(r"^https?://en\.(?:m\.)?(wikipedia|wiktionary)\.org/(?:wiki/)?([^#?/][^#?]*)", url or "")   # '/Christmas_lights' too
+    if not m or m.group(2).startswith("w/"):
         return None
-    title = urllib.parse.unquote(m.group(1)).replace("_", " ")
+    title, site = urllib.parse.unquote(m.group(2)).replace("_", " "), m.group(1)
 
     def api(params: dict):
-        q = urllib.parse.urlencode({**params, "format": "json"})
         err = None
         for ua in (UA_BOT, UA):   # Wikimedia asks automated clients for a descriptive agent (a browser string from a
             try:                  # cloud runner can be refused)
-                req = urllib.request.Request(f"https://en.wikipedia.org/w/api.php?{q}", headers={"User-Agent": ua})
-                with urllib.request.urlopen(req, timeout=timeout) as r:
-                    return json.loads(r.read())
+                return _wiki_json(site, params, timeout, ua)
             except Exception as e:
                 err = e
         raise err
@@ -413,6 +427,8 @@ def wiki_text(url: str, timeout: float = 15) -> str | None:
             pages = list((js.get("query") or {}).get("pages", {}).values())
             txt = pages[0].get("extract") if pages and "missing" not in pages[0] else None
             if txt and len(txt) > 200:
+                if site == "wiktionary":   # the English word only, not the same letters in other languages
+                    txt = re.split(r"\n== (?!English)[^=\n]+ ==\n", txt[max(0, txt.find("== English ==")):])[0]
                 return FG.clean_page(txt)
             if attempt == 1 and pages and "missing" in pages[0]:
                 # an invented title ('Echolocation in bats'): the article Wikipedia's own search puts first. The gate
@@ -427,6 +443,35 @@ def wiki_text(url: str, timeout: float = 15) -> str | None:
     except Exception as e:
         _FETCH_ERR[url] = f"wikipedia api: {type(e).__name__}: {str(e)[:80]}"
     return None
+
+
+def wiki_search(query: str, n: int = 3, timeout: float = 12) -> list[str]:
+    """Article URLs Wikipedia's own search gives for the words; [] when it does not answer."""
+    import urllib.parse
+    try:
+        hits = _wiki_json("wikipedia", {"action": "query", "list": "search", "srsearch": query[:250], "srlimit": n}, timeout, UA_BOT)["query"]["search"]
+        return ["https://en.wikipedia.org/wiki/" + urllib.parse.quote(h["title"].replace(" ", "_")) for h in hits]
+    except Exception:
+        return []
+
+
+def more_pages(topic: dict, dropped: list[dict], have: dict[str, str], most: int = 3) -> dict[str, str]:
+    """Pages that do load and talk about the topic, for a retry whose main fact was lost (r45: NASA's Sahara dust page was a 404,
+    Etymonline refuses the reader; both Shorts were then made of side facts or lost). A page counts when one of its
+    sentences has at least two of the topic's words; the fact gate still needs every fact quoted on its page."""
+    want = {w for w in FG.content(re.sub(r"\([^)]*\)", " ", topic.get("topic", ""))) if not re.search(r"\d", w)}
+    urls = []
+    if w := topic_word(topic):
+        urls.append("https://en.wiktionary.org/wiki/" + w.replace(" ", "_"))
+    for q in [d["fact"] for d in dropped if "did not load" in d.get("why", "")][:2] + [" ".join(sorted(want)), topic.get("topic", "")]:
+        urls += [u for u in wiki_search(q) if u not in urls]
+    scored = []
+    for u in [u for u in urls if u not in have][:8]:
+        if page := fetch_text(u):
+            best = max((sum(FG._has(x, set(FG.content(t))) for x in want) for t in FG.sentences(page)), default=0)
+            if best >= 2 or "wiktionary" in u:
+                scored.append((("wiktionary" in u) * 100 + best, u, page))
+    return {u: page for _, u, page in sorted(scored, key=lambda x: -x[0])[:most]}
 
 
 _PAGES: dict[str, str | None] = {}
@@ -464,14 +509,14 @@ def _fetch_html(url: str, timeout: float = 12) -> str | None:
     return FG.clean_page(txt)
 
 
-RELIABLE = re.compile(r"^https?://([a-z0-9-]+\.)*(wikipedia\.org|britannica\.com|nasa\.gov|noaa\.gov|nih\.gov|[a-z0-9-]+\.gov|"
+RELIABLE = re.compile(r"^https?://([a-z0-9-]+\.)*(wikipedia\.org|wiktionary\.org|britannica\.com|nasa\.gov|noaa\.gov|nih\.gov|[a-z0-9-]+\.gov|"
                       r"[a-z0-9-]+\.edu|[a-z0-9-]+\.ac\.uk|un\.org|who\.int|worldbank\.org|oecd\.org|imf\.org|unesco\.org|"
                       r"esa\.int|jaxa\.jp|iau\.org|eso\.org|jpl\.nasa\.gov|nationalgeographic\.com|si\.edu|nhm\.ac\.uk|amnh\.org|metmuseum\.org|britishmuseum\.org|"
                       r"etymonline\.com|oed\.com|merriam-webster\.com|quran\.com|sunnah\.com|ons\.gov\.uk|stats\.oecd\.org|"
                       r"ourworldindata\.org|iucnredlist\.org|royalsociety\.org|nature\.com|science\.org)(/|$)", re.I)
 
 
-PUBLISHERS = {"wikipedia.org": "Wikipedia", "britannica.com": "Britannica", "nasa.gov": "NASA", "esa.int": "ESA",
+PUBLISHERS = {"wikipedia.org": "Wikipedia", "wiktionary.org": "Wiktionary", "britannica.com": "Britannica", "nasa.gov": "NASA", "esa.int": "ESA",
               "jaxa.jp": "JAXA", "iau.org": "IAU", "eso.org": "ESO", "noaa.gov": "NOAA", "nih.gov": "NIH", "who.int": "WHO",
               "un.org": "United Nations", "worldbank.org": "World Bank", "oecd.org": "OECD", "imf.org": "IMF",
               "unesco.org": "UNESCO", "nationalgeographic.com": "National Geographic", "si.edu": "Smithsonian",
@@ -711,7 +756,7 @@ def page_facts(topic: dict, pages: dict[str, str], per_page: int = 14, plain: bo
     for url, page in pages.items():
         scored = []
         for i, t in enumerate(FG.sentences(page)):
-            if 40 <= len(t) <= 260 and (plain or re.search(r"\d", re.sub(r"\[\d+\]", "", t))):   # plain: how a thing works has no figure
+            if 40 <= len(t) <= (700 if "wiktionary.org" in url else 260) and (plain or re.search(r"\d", re.sub(r"\[\d+\]", "", t))):   # plain: how a thing works has no figure
                 scored.append((2 * sum(w in want for w in set(FG.content(t))) + bool(_measured(t)), -i, t))
         top = sorted(scored, reverse=True)[:per_page]
         if top:
@@ -940,8 +985,13 @@ def facts_for(cli, key, text, topic, strict, result, need: str = "", had: list[d
             if attempt < 3:
                 sure = facts       # each stands in a quoted sentence of its page; the checkers still read them in the next round
                 objections = [{"fact": d["fact"], "note": d["why"]} for d in dropped] + [{"fact": "-", "note": s} for s in short]
+                lost = not facts or lost_point(topic, facts)
+                if lost or any("did not load" in d["why"] for d in dropped):
+                    found = more_pages(topic, dropped, pages)
+                    pages = {**found, **pages}   # first in the prompt: page_facts cuts the end
+                    result.setdefault("pages_found", []).append({"topic": topic["topic"], "pages": list(found)})
                 got = get_facts(cli, key, text, topic, strict, objections, [f["claim"] for f in facts] +
-                                [d["fact"] for d in dropped], page_facts(topic, pages))
+                                [d["fact"] for d in dropped], page_facts(topic, pages, plain=lost))
                 continue
             raise StepFailed(f"fact gate: {'; '.join(short)}; dropped {[(d['fact'][:60], d['why'][:90]) for d in dropped[:3]]}")
         doubts = check_facts(cli, topic, facts, rules, result)
@@ -1206,7 +1256,8 @@ LEGEND = re.compile(r"\b(legend\w*|myth\w*|folklore|traditionally|tradition|the 
 
 def legend_errors(o: dict, facts: list[dict]) -> list[str]:
     """Round 12 microwave: 'According to legend' his chocolate melted; the Short told it as what happened (judge 48)."""
-    told = [f for f in facts if LEGEND.search(f["claim"] + " " + (f.get("quote") or ""))]
+    # 'named after the Egyptian mythological bird Bennu' is a plain fact about a name (r45: 'Legend says a third grader named it')
+    told = [f for f in facts if LEGEND.search(re.sub(r"\b(?:mythological|mythical)\s+(?=\w)", "", f["claim"] + " " + (f.get("quote") or ""), flags=re.I))]
     plain = set(FG.content(" ".join(f["claim"] for f in facts if f not in told)))
     errs = []
     says = [(b.get("say") or "") + " " + str((b.get("visual") or {}).get("label") or "") for b in o.get("beats") or []]
