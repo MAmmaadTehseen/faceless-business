@@ -18,7 +18,7 @@
   "vase",
   "YOU did",
   "head in the jar",
-  "nice hat",
+  "it suits you",
   "the jar changes heads"
  ],
  "description": "The cat had a perfect plan. The jar had other ideas.",
@@ -112,15 +112,15 @@
     {
      "verb": "react",
      "actor": "biscuit",
-     "expr": "scared",
-     "line": "Who turned off the lights?",
+     "expr": "happy",
+     "line": "Best hat EVER!",
      "dir": "two"
     },
     {
      "verb": "react",
      "actor": "pepper",
      "expr": "smug",
-     "line": "Nice hat.",
+     "line": "It suits you.",
      "dir": "close"
     }
    ]
@@ -132,13 +132,13 @@
      "verb": "walk_to",
      "actor": "sal",
      "to": "door",
-     "expr": "angry",
+     "expr": "sleepy",
      "dir": "two"
     },
     {
      "verb": "react",
      "actor": "sal",
-     "expr": "angry",
+     "expr": "sleepy",
      "line": "Who broke my vase?",
      "dir": "two"
     },
@@ -156,10 +156,17 @@
    "what": "The jar changes heads",
    "actions": [
     {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "smug",
+     "dir": "close",
+     "dur": 0.9
+    },
+    {
      "verb": "grab",
      "actor": "biscuit",
      "prop": "cookie_jar",
-     "expr": "angry",
+     "expr": "smug",
      "dir": "two"
     },
     {
@@ -181,15 +188,15 @@
    ]
   },
   {
-   "what": "Nice hat",
+   "what": "It suits you",
    "actions": [
     {
      "verb": "react",
      "actor": "biscuit",
      "expr": "smug",
-     "line": "Nice hat.",
+     "line": "It suits you.",
      "dir": "two",
-     "dur": 1.8
+     "dur": 2.6
     }
    ]
   }
