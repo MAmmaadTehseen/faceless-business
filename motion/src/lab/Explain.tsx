@@ -468,7 +468,11 @@ export const Explain: React.FC<ExplainProps> = (p) => {
   const f = Math.min(useCurrentFrame(), p.frames - 1);
   const cur = p.parts.filter((q) => f >= q.from && f < q.to);
   // the previous picture stays (fading) under the incoming one for its first 12 frames: never a near-empty frame
-  const prevPart = cur.length && cur[0].from > 0 && f < cur[0].from + 12 ? p.parts.find((q) => q.to === cur[0].from) : undefined;
+  // the big hook leaves in 5 frames and its badge at the cut itself: the old number never sits under the next beat's words
+  const prev0 = cur.length && cur[0].from > 0 && f < cur[0].from + 12 ? p.parts.find((q) => q.to === cur[0].from) : undefined;
+  const hookOut = prev0?.type === "hook" && prev0.from === 0;
+  const prevFade = hookOut ? 5 : 12;
+  const prevPart = prev0 && f < cur[0].from + prevFade ? (hookOut ? { ...prev0, badge: undefined } : prev0) : undefined;
   const blobs = [0, 1, 2].map((i) => ({
     x: 540 + 380 * Math.sin(f / (110 + 30 * i) + i * 2.1), y: 900 + 520 * Math.cos(f / (140 + 20 * i) + i), r: 520 - 80 * i,
   }));
@@ -498,7 +502,7 @@ export const Explain: React.FC<ExplainProps> = (p) => {
       <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
         <defs><clipPath id="hookclip"><rect x={-200} y={p.head.y + p.head.h + 6} width={W + 400} height={H} /></clipPath></defs>
         {prevPart ? (
-          <g opacity={0.9 * (1 - prog(f, cur[0].from, 12))}>
+          <g opacity={0.9 * (1 - prog(f, cur[0].from, prevFade))}>
             <PartView part={prevPart} p={p} f={f} />
           </g>
         ) : null}

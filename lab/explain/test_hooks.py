@@ -59,7 +59,12 @@ def test_badge_normalised():
     facts[1] = {"claim": "Tunisia's coastline is 1,148 km long.", "subject": "Tunisia coastline", "source_name": "W", "source_url": "u"}
     o["beats"][0]["visual"]["badge"] = "670"
     DY.normalise_beats(o, "worldinnumbers", facts)
-    assert o["beats"][0]["visual"]["badge"] == "670", o["beats"][0]["visual"]
+    assert "badge" not in o["beats"][0]["visual"], o["beats"][0]["visual"]   # no badge beats a weak one ('1 September')
+    # and a Short without a badge still builds; a name card (no zoom cut) keeps its badge
+    assert not any("hook.badge" in e for e in DY.EB.data_errors(o)), DY.EB.data_errors(o)
+    o["beats"][0]["visual"] = {"type": "hook", "namecard": "Kairouan", "badge": "670"}
+    DY.normalise_beats(o, "worldinnumbers", facts)
+    assert o["beats"][0]["visual"].get("badge"), o["beats"][0]["visual"]
     print("badge normalised ok:", b)
 
 

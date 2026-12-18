@@ -1383,6 +1383,10 @@ def normalise_beats(o: dict, key: str, facts: list[dict], q: dict | None = None)
             if nb and not badge_errors(nb):
                 v0["badge"] = hedged_badge(nb, facts)
                 break
+        if badge_errors(v0.get("badge")) and not v0.get("namecard"):
+            # '1 September' over "How far did this railway stretch?" answers nothing: no badge beats a weak one (the
+            # zoom cut still changes the frame; a name card has no zoom, so it keeps its badge)
+            v0.pop("badge")
     for b in beats:   # a compared figure's year from the fact that gives it (any channel; required on worldinnumbers)
         v = b.get("visual") or {}
         if v.get("type") in ("compare", "scale") and not re.search(r"\b(1[5-9]|20)\d\d\b", str(v.get("year", ""))):

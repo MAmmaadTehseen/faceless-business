@@ -206,7 +206,7 @@ def data_errors(d: dict, strict: bool = False) -> list[str]:
             e.append(f"beat {n}: say is longer than 20 words (a picture held over ~6 s looks static); split it into two beats")
         if t in ("hook", "icon") and not v.get("namecard") and v.get("icon") not in (d.get("icons") or {}):
             e.append(f"beat {n}: icon {v.get('icon')!r} is not in icons")
-        if t == "hook" and not (isinstance(v.get("badge"), str) and 1 <= len(v["badge"]) <= 12 and re.search(r"\d", v["badge"])):
+        if t == "hook" and v.get("badge") is not None and not (isinstance(v["badge"], str) and 1 <= len(v["badge"]) <= 12 and re.search(r"\d", v["badge"])):
             e.append(f"beat {n}: hook.badge must be the most surprising number of the Short, <= 12 characters (e.g. '24 bn km')")
         if t == "bignum" and not (v.get("value") and v.get("label")):
             e.append(f"beat {n}: bignum needs value and label")
