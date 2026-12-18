@@ -240,8 +240,8 @@ print("normalise ok")
 beats = [{"say": "a", "visual": {"type": "hook", "icon": "x"}}, {"say": "b", "visual": {"type": "icon", "icon": "x"}},
          {"say": "c", "visual": {"type": "icon", "icon": "x", "variant": 1}}, {"say": "d", "visual": {"type": "bignum"}},
          {"say": "e", "visual": {"type": "verdict", "stamp": "FACT"}}, {"say": "f", "visual": {"type": "takeaway"}}]
-errs = EB.hold_errors(beats, [2.4, 2.0, 2.5, 2.8, 2.0, 4.0])
-assert any("beat 2" in e and "4.5 s" in e for e in errs), errs              # icon + its held half = 4.5 s
+errs = EB.hold_errors(beats, [2.4, 3.0, 2.5, 2.8, 2.0, 4.0])
+assert any("beat 2" in e and "5.5 s" in e for e in errs), errs              # icon + its held half = 5.5 s, over the 5.2 s with a close-up cut
 assert any("beats 4-5" in e for e in errs), errs                             # two text-only cards in a row
 assert not any("beat 6" in e for e in errs)
 assert EB.hold_errors(beats[:2] + beats[3:4] + beats[5:], [2.4, 2.9, 2.5, 4.5]) == []
@@ -631,8 +631,8 @@ assert not DY.near_holds(["beat 4: one static name card holds ~7.4 s (max 3 s): 
 assert not DY.near_holds(["beats 4-5: two text-only cards in a row (bignum, verdict); make one of them a picture"])
 assert not DY.near_holds([])
 hb = [{"say": "x", "visual": {"type": "bignum", "value": "8", "label": "y"}}, {"say": "y", "visual": {"type": "map"}}]
-assert EB.prerender_errors({"beats": hb}, [3.4, 2.0], [{"type": "bignum", "value": "8"}, {"type": "map", "high": [1]}])
-assert not [e for e in EB.prerender_errors({"beats": hb, "hold_margin": 0.6}, [3.4, 2.0], []) if "holds" in e]
+assert EB.prerender_errors({"beats": hb}, [4.6, 2.0], [{"type": "bignum", "value": "8"}, {"type": "map", "high": [1]}])
+assert not [e for e in EB.prerender_errors({"beats": hb, "hold_margin": 0.6}, [4.6, 2.0], []) if "holds" in e]
 print("near holds ok")
 assert DY.times_digits("Eight million times wider than thick.") == "8000000 times wider than thick."
 assert DY.times_digits("It is three times bigger, at times.") == "It is 3 times bigger, at times."

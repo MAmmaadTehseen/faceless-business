@@ -197,7 +197,7 @@ def test_round6_honest_lines():
                     "a": {"label": "Everest"}, "b": {"label": "K2"}}}]}
     DY.honest_lines(o, "hiddenpowers")
     b = o["beats"]
-    assert b[1]["say"] == "You might guess a stadium's worth." and b[1]["visual"]["type"] == "people", b[1]
+    assert b[1]["say"] == "You might guess a stadium's worth." and b[1]["visual"]["type"] == "icon", b[1]
     assert b[2]["visual"] == {"type": "icon", "icon": "beetle", "label": "Two chemicals meet"}, b[2]
     assert b[3]["visual"]["label"] == "height" and b[4]["visual"]["label"] == "height above sea level", b[3:]
     B = sys.modules[DY.EB.__name__] if DY.EB.__name__ in sys.modules else DY.EB
@@ -240,7 +240,33 @@ def test_round6_undrawable_subject_gives_way():
                 setattr(DY, n, v)
 
 
+def test_round8_holds_and_scenes():
+    ic = lambda **k: {"type": "icon", "icon": "x", **k}  # noqa: E731
+    beats = [{"say": "a", "visual": {"type": "hook", "icon": "x"}}, {"say": "b", "visual": ic()},
+             {"say": "c", "visual": {"type": "bignum"}}, {"say": "d", "visual": {"type": "takeaway"}}]
+    assert EB.hold_errors(beats, [2.4, 5.1, 3.8, 4.0]) == []          # r7 hiddenpowers, whereitallbegan
+    assert EB.hold_errors(beats, [2.4, 5.6, 3.8, 4.0]) and EB.hold_errors(beats, [2.4, 5.0, 4.6, 4.0])
+    beats[1]["visual"] = ic(namecard="X")
+    assert EB.hold_errors(beats, [2.4, 3.4, 2.8, 4.0])                # a name card has no close-up
+    beats[1]["visual"] = ic()
+    fr = [(0, 72), (72, 220), (220, 300), (300, 420)]
+    assert EB.punch_frames(beats, fr) == {1: 146}
+    two = [beats[0], beats[1], {"say": "c", "visual": ic(variant=1)}, beats[3]]
+    assert EB.punch_frames(two, fr) == {1: 186, 2: 186}                # both halves share one cut
+    sc = {"beats": [{"say": "Her hands are full?", "visual": {"type": "scene", "scene": "parent", "phase": "bad"}}]}
+    assert not EB.hook_timing_errors({"speech_start_s": 0.05, "beat_seconds": [2.2]}, sc)
+    o = {"icons": {"orb": {}, "ice": {}}, "beats": [
+        {"say": "How long can it go?", "visual": {"type": "hook", "icon": "orb"}},
+        {"say": "You might guess a year. It relays signals for us.", "visual": {"type": "people", "left": "talk", "right": "talk", "label": "signals relayed"}},
+        {"say": "An engineer patented it.", "visual": {"type": "people", "left": "walk", "right": "stand", "label": ""}},
+        {"say": "Patent.", "visual": {"type": "bignum", "value": "0,768,495", "label": "x"}}]}
+    DY.honest_lines(o, "escapevelocity")
+    assert o["beats"][1]["visual"] == {"type": "icon", "icon": "ice", "label": "signals relayed"}, o["beats"][1]
+    assert o["beats"][2]["visual"]["type"] == "people" and o["beats"][3]["visual"]["value"] == "768,495"
+
+
 if __name__ == "__main__":
+    test_round8_holds_and_scenes()
     test_round6_honest_lines()
     test_round6_undrawable_subject_gives_way()
     test_badge_clear_of_the_animal_and_teasing()

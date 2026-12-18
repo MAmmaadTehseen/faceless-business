@@ -151,7 +151,11 @@ const PartView: React.FC<{ part: Part; p: ExplainProps; f: number }> = ({ part, 
           }) : null}
           {part.namecard ? <Plate b={part.box} rim={p.accent} o={0.75} t={th(p)} /> : part.type === "hook" && part.motion
             ? <g transform={hookMotion(part.motion, f, part.box)}><Icon p={p} name={part.icon} b={part.box} f={f} /></g>
-            : <Icon p={p} name={part.icon} b={part.box} f={f} />}
+            : part.punch && f < part.punch   // round 8: a long-held picture starts smaller and cuts to the close-up halfway
+              ? <g transform={`translate(${part.box.x + part.box.w / 2} ${part.box.y + part.box.h / 2}) scale(0.74) rotate(-4) translate(${-(part.box.x + part.box.w / 2)} ${-(part.box.y + part.box.h / 2)})`}><Icon p={p} name={part.icon} b={part.box} f={f} /></g>
+              : <Icon p={p} name={part.icon} b={part.box} f={f} />}
+          {part.punch && !part.namecard && f >= part.punch && f < part.punch + 20 ? <circle cx={part.box.x + part.box.w / 2} cy={part.box.y + part.box.h / 2}
+            r={part.box.w * (0.3 + 0.4 * easeOutCubic((f - part.punch) / 20))} fill="none" stroke={p.accent} strokeWidth={20 * (1 - (f - part.punch) / 20)} /> : null}
           {part.badge ? (() => {
             // round 3: the frame-0 hook badge pops in big at hookBadgeFrom (0.3 s); later badges enter with their beat
             const bf = part.from === 0 ? (p.hookBadgeFrom ?? 0) : part.from;
@@ -177,6 +181,11 @@ const PartView: React.FC<{ part: Part; p: ExplainProps; f: number }> = ({ part, 
         <g>
           {[0, 1, 2].map((k) => <circle key={k} cx={cx} cy={part.y - part.size * 0.35} r={part.size * (0.9 + 0.25 * k) + 6 * Math.sin(lf / 12 + k)}
             fill="none" stroke={rgba(p.accent, 0.08 - 0.02 * k)} strokeWidth={10} />)}
+          {part.punch && f >= part.punch ? [0, 6, 12].map((d) => {   // round 8: a long-held number bursts again halfway
+            const v = clamp01((f - part.punch - d) / 26);
+            return v > 0 && v < 1 ? <circle key={`p${d}`} cx={cx} cy={part.y - part.size * 0.35} r={part.size * (0.5 + 1.6 * easeOutCubic(v))}
+              fill="none" stroke={p.accent} strokeWidth={20 * (1 - v)} opacity={1 - v} /> : null;
+          }) : null}
           <rect x={cx - 180 * u} y={part.y + 34} width={360 * u} height={12} rx={6} fill={p.accent} />
           <rect x={cx - 180 + sweep} y={part.y + 34} width={36 * u} height={12} rx={6} fill={rgba("#FFFFFF", 0.55)} />
         </g>

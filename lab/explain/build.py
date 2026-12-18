@@ -1134,6 +1134,8 @@ def schedule(sp, timings: list[dict]) -> dict:
     starts = even_cuts(starts, N)
     beat_frames = [(starts[i], starts[i + 1] if i + 1 < len(starts) else N) for i in range(len(starts))]
     L, parts, chip = build_layout(d, cfg, beat_frames, N)
+    for i, cut in punch_frames(d["beats"], beat_frames).items():
+        parts[i]["punch"] = cut
     accent = rgbhex(cfg["style"]["accent"])
     bg = rgbhex(cfg["style"]["bg"])
     icons = {k: {"shapes": v["shapes"]} for k, v in (d.get("icons") or {}).items()}
@@ -1177,6 +1179,25 @@ def schedule(sp, timings: list[dict]) -> dict:
 STATIC = ("hook", "icon", "bignum", "quote", "verdict")
 TEXT_ONLY = ("bignum", "quote", "verdict")
 STATIC_MAX_S, HOOK_MAX_S, TAKEAWAY_MAX_S = 3.0, 3.5, 5.0
+# round 8 (2026-12-18): a drawn icon or a big number held over 2.9 s gets a hard close-up cut in its middle (punch_frames ->
+# Explain.tsx), so no framing of it is on screen longer than about 2.6 s; 4 of 6 topics were lost on 3.2-5.1 s holds
+PUNCH_MAX_S = {"icon": 5.2, "bignum": 4.2}
+PUNCH_FROM_S = 2.9
+
+
+def punch_frames(beats: list[dict], beat_frames: list[tuple[int, int]]) -> dict[int, int]:
+    """beat index -> frame of its close-up cut; a held second half (visual.variant) shares the cut of its beat."""
+    out, i = {}, 0
+    while i < len(beats):
+        v, j = beats[i].get("visual") or {}, i
+        while j + 1 < len(beats) and (beats[j + 1].get("visual") or {}).get("variant"):
+            j += 1
+        a, b = beat_frames[i][0], beat_frames[j][1]
+        if v.get("type") in PUNCH_MAX_S and not v.get("namecard") and b - a > PUNCH_FROM_S * FPS:
+            for k in range(i, j + 1):
+                out[k] = (a + b) // 2
+        i = j + 1
+    return out
 DIAGRAM = re.compile(r"cut-?away|cross[- ]section|diagram|inside view|interior|exploded|mechanism|internal|labell?ed parts", re.I)
 
 
@@ -1204,7 +1225,7 @@ def hold_errors(beats: list[dict], seconds: list[float], margin: float = 0.0) ->
                 errs.append(f"beat {i + 1}: the closing takeaway card holds ~{total:.1f} s (max {TAKEAWAY_MAX_S:.0f} s): land the "
                             "payoff in the beat before it; the last beat says one short payoff line + the question")
         elif (t in STATIC or v.get("namecard")) and not v.get("quran") and t != "ref":
-            lim = HOOK_MAX_S if t == "hook" else STATIC_MAX_S
+            lim = HOOK_MAX_S if t == "hook" else STATIC_MAX_S if v.get("namecard") else PUNCH_MAX_S.get(t, STATIC_MAX_S)
             if total > lim + 0.05 + margin:
                 what = "name card" if v.get("namecard") else ("hook picture" if t == "hook" else t)
                 errs.append(f"beat {i + 1}: one static {what} holds ~{total:.1f} s (max {lim:g} s): cut its narration to <= 8 "
@@ -1254,7 +1275,9 @@ def hook_timing_errors(st: dict, d: dict) -> list[str]:
     if len(first.split()) > 9:
         errs.append(f"beat 1's hook question is {len(first.split())} words (max 8-9): cut it to a short question")
     bs = st.get("beat_seconds") or [0]
-    if bs[0] > 1.5 and not (HOOK_POP_F <= 45 and ((d.get("beats") or [{}])[0].get("visual") or {}).get("type") == "hook"):
+    v0 = (d.get("beats") or [{}])[0].get("visual") or {}
+    # an acted scene (manners) moves from frame 0: its people walk, carry and turn (run 50256197581 was refused for it)
+    if bs[0] > 1.5 and v0.get("type") != "scene" and not (HOOK_POP_F <= 45 and v0.get("type") == "hook"):
         errs.append("nothing changes on screen in the first 1.5 s: beat 1 must be the hook picture")
     return errs
 

@@ -1363,9 +1363,9 @@ def _round_km(x, known: set[str]):
 
 GUESS = re.compile(r"\b(?:most|many) people(?= (?:would )?(?:guess|think|believe|assume|expect|say|imagine)\b)", re.I)
 PERSON = re.compile(r"\b(people|person|man|men|woman|women|child(?:ren)?|kids?|boys?|girls?|friends?|neighbou?rs?|guests?|parents?|mother|father|"
-                    r"someone|somebody|anyone|everyone|you|your|we|us|our|he|she|his|her|him|they said|scientists?|engineers?|doctors?|"
+                    r"someone|somebody|anyone|everyone|he|she|scientists?|engineers?|doctors?|"
                     r"patients?|workers?|traders?|merchants?|farmers?|sailors?|soldiers?|kings?|queens?|emperors?|monks?|scholars?|"
-                    r"poets?|poem|inventors?|explorers?|astronauts?|crews?|humans?|viewers?|brains?|asked?|told|taught|served?|named?)\b", re.I)
+                    r"poets?|inventors?|explorers?|astronauts?|crews?|humans?|viewers?)\b", re.I)
 OFF_EARTH = re.compile(r"\b(mars|martian|olympus mons|moon|lunar|venus|venusian|mercury|io|titan|pluto|vesta|ceres|asteroid|comet)\b", re.I)
 
 
@@ -1375,12 +1375,20 @@ def honest_lines(o: dict, key: str) -> None:
     above sea level' over a bar for a mountain on Mars -> 'height'."""
     beats = o.get("beats") or []
     hook = next((b["visual"] for b in beats if (b.get("visual") or {}).get("type") == "hook"), {})
+    shown = [(b.get("visual") or {}).get("icon") for b in beats]
     for b in beats:
         b["say"] = GUESS.sub(lambda m: "You might" if m.group(0)[0].isupper() else "you might", b.get("say", "")).replace("might would", "might")
         v = b.get("visual") or {}
+        # only a noun for a person counts: 'You might guess sharp studs pierce the ice' put two stick people under snow
+        # chains, 'it relays signals' two of them for a Mars orbiter (round 7)
         if v.get("type") == "people" and key != "islamheritage" and hook.get("icon") and \
                 not PERSON.search(f"{b['say']} {v.get('label', '')}"):
-            b["visual"] = {"type": "icon", "icon": hook["icon"], "label": v.get("label") or ""}
+            pics = list(dict.fromkeys([*(o.get("icons") or {}), hook["icon"]]))
+            pic = min(pics, key=lambda n: (shown.count(n), n == hook["icon"]))   # the least shown drawing
+            shown.append(pic)
+            b["visual"] = {"type": "icon", "icon": pic, "label": v.get("label") or ""}
+        if v.get("type") == "bignum" and re.match(r"0,\d{3}", str(v.get("value", ""))):
+            v["value"] = re.sub(r"^0,0*", "", str(v["value"]))   # a patent's padded '0,768,495' reads as a broken number
         if v.get("type") in ("compare", "scale") and OFF_EARTH.search(json.dumps(v, ensure_ascii=False)):
             for k in ("label", "title", "metric", "unit", "caption"):
                 if isinstance(v.get(k), str):
