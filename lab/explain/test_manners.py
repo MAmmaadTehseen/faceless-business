@@ -124,7 +124,7 @@ assert M.candidates(allused)[0]["key"] == M.topics()[0]["key"]          # all us
 assert "Prophet" in M.teach_line(0) and "Quran" in M.teach_line(1, "quran") and "Prophet" not in M.teach_line(0, "quran")
 _sr = M.spoken_reference({"kind": "hadith", "text": "Don\u2019t consider \u201cgood\u201d deeds 'small'."}, {"source": {}})
 assert "Don't consider good deeds small." in _sr, _sr
-VARIANTS = {"door": {"barge"}, "greet": {"sit"}, "smile": {"sit"}, "road": {"stone"}, "food": {"reach"}}   # Manners.tsx
+VARIANTS = {"parent": {"mother", "father"}, "door": {"barge"}, "greet": {"sit"}, "smile": {"sit"}, "road": {"stone"}, "food": {"reach"}}   # Manners.tsx
 for e in M.topics():
     assert e.get("variant") is None or e["variant"] in VARIANTS.get(e["scene"], set()), (e["key"], e.get("variant"))
 # every curated topic's card fits the stage (excerpt as the card text; Quran with a long three-line Arabic verse)

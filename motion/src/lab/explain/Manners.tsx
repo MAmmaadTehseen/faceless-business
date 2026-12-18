@@ -339,7 +339,7 @@ export const Manners: React.FC<MannersProps> = (pr) => {
         [0, 1].map((i) => { const q = ((t * 0.8) + i * 0.5) % 1; out.push(<circle key={`sw${i}`} cx={elder.head[0] + 34 + 8 * i} cy={elder.head[1] - 10 + q * 60} r={7} fill="#9AD8FF" opacity={1 - q} />); return null; });
       }
       if (good && u > 0.6) out.push(<Hearts key="h" x={(ax + ex) / 2 + together} y={act.head[1] - 40} lf={lf} col={accent} />);
-      out.push(tag(ax + together, actName, actCol), tag(ex + together, "PARENT", ELDER_COL));
+      out.push(tag(ax + together, actName, actCol), tag(ex + together, (pr.variant === "mother" ? "MOTHER" : pr.variant === "father" ? "FATHER" : "PARENT"), ELDER_COL));
       break;
     }
     case "voice": {

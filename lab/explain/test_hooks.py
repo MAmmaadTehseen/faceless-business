@@ -265,7 +265,62 @@ def test_round8_holds_and_scenes():
     assert o["beats"][2]["visual"]["type"] == "people" and o["beats"][3]["visual"]["value"] == "768,495"
 
 
+class ScriptCli:
+    """json_step answers from queues; records the prompts."""
+    def __init__(self, **q):
+        self.q, self.prompts = q, []
+
+    def json_step(self, step, prompt, schema, **k):
+        self.prompts.append((step, prompt))
+        if step not in self.q:
+            raise DY.StepFailed(step)
+        return self.q[step].pop(0)
+
+
+def test_round9_answers_dates_and_manners():
+    import manners as MN
+    good = {"asks_for": "energy", "answer_said": "304 calories", "same_thing": True, "why": "ok"}
+    bad = {"asks_for": "energy in honey", "answer_said": "a glycemic index of 31 to 78", "same_thing": False, "why": "index is not energy"}
+    b = {"hook_title": "Energy in this honey?", "title": "How much energy is in honey? x", "beats": [{"say": "It ranges from 31 to 78."}]}
+    assert DY.broken_promise(ScriptCli(promise=[good]), b) is None
+    assert "energy in honey" in DY.broken_promise(ScriptCli(promise=[bad]), b)
+    assert DY.broken_promise(ScriptCli(promise=[{**good, "answer_said": " "}]), b)
+    assert DY.broken_promise(ScriptCli(), b) is None   # the checker being down never costs a topic
+    saved = {n: getattr(DY, n) for n in ("best_hook", "beats_retry", "step_fb", "normalise_beats", "beats_check", "lessons_for")}
+    try:
+        DY.best_hook = lambda *a: {"question": "PICKED?", "badge": "78 GI", "hook_title": "PICKED", "fact": 1}
+        DY.beats_retry = lambda *a, **k: b
+        DY.normalise_beats = lambda o, *a: o
+        DY.beats_check = lambda *a: None
+        DY.lessons_for = lambda key: ""
+        seen = []
+        DY.step_fb = lambda cli, step, p, *a, **k: seen.append(p) or b
+        cfg = {"style": {"accent": [1, 2, 3]}}
+        args = ("hiddenpowers", cfg, "t", {"topic": "honey", "format": "x"}, [{"claim": "c", "source_name": "s"}], None, False)
+        res = {}
+        assert DY.write_beats(ScriptCli(promise=[bad, good]), *args, res) is b
+        assert len(seen) == 1 and "PICKED" not in seen[0] and "index is not energy" in seen[0] and len(res["promise"]) == 1
+        try:
+            DY.write_beats(ScriptCli(promise=[bad, bad, bad]), *args, {})
+            raise AssertionError("a script that never answers its question must give way to the next topic")
+        except DY.StepFailed as e:
+            assert "never answers" in str(e)
+    finally:
+        for n, v in saved.items():
+            setattr(DY, n, v)
+    for t in ("used since 1886", "in the 3rd century BC", "by the nineteenth century", "about 250 BCE", "AD 79", "the 1920s", "5,000 years ago"):
+        assert DY.DATE_RE.search(t), t
+    for t in ("a Hebrew word", "the first second counts", "it weighs 1,250 kg", "3 times"):
+        assert not DY.DATE_RE.search(t), t
+    f = [{"claim": f"Amen is a Hebrew word {i}."} for i in range(3)]
+    assert not DY._dated(f) and DY._dated(f + [{"claim": "It entered English before the 12th century."}])
+    for em in ("\U0001F931", "\U0001F37A"):
+        assert any(e.startswith("emoji") for e in MN.line_errors({"emoji": em})), em
+    assert {t["variant"] for t in MN.topics() if t["scene"] == "parent"} == {"mother", "father"}
+
+
 if __name__ == "__main__":
+    test_round9_answers_dates_and_manners()
     test_round8_holds_and_scenes()
     test_round6_honest_lines()
     test_round6_undrawable_subject_gives_way()

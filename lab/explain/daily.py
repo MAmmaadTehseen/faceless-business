@@ -196,7 +196,8 @@ def best_hook(cli, key: str, topic: dict, facts: list[dict], res: dict | None = 
             "hears in the first 1.5 seconds while the picture already shows the subject. Best pattern on our channels: "
             "'this' + the concrete thing on screen + the surprising part, e.g. 'How did this noria lift water with no "
             "engine?', 'What happens when a toad swallows this beetle?'. Also good: 'How many Earths fit inside Jupiter?'. "
-            "Rules: name the real subject (or 'this <subject>'); no number or year in the question; no 'Nobody tells "
+            "Rules: the fact must give the SAME thing the question asks (a question about energy needs an energy fact, one about "
+            "age needs an age; never a neighbouring figure); name the real subject (or 'this <subject>'); no number or year in the question; no 'Nobody tells "
             "you', no 'you won't believe', no clickbait; a checked fact must answer it plainly (fact = the list index 1, 2, 3 ... of "
             "that fact, not its value). hook_title: the same question for the screen, <= 34 characters. badge: the fact's most "
             "surprising quantity WITH its unit, <= 12 characters, copied from the fact (e.g. '1,250 km', '3 hearts', "
@@ -503,6 +504,16 @@ YEAR_NOTE = {"worldinnumbers": " Every figure is compared with its year, so pick
                                 "states the year ('As of 2023, ...', 'In the 2021 census, ...'); a year you add yourself is "
                                 "not on the page and the fact is dropped. Figures from tables or infoboxes cannot be quoted."}
 YEAR_RE = re.compile(r"\b(1[5-9]|20)\d\d\b")
+# origin stories need a when (round 8: "Why we say amen" had no date at all and the judge failed the finished video)
+DATED = {"whereitallbegan"}
+DATE_RE = re.compile(r"\b1\d{3}s?\b|\b20\d\ds?\b|\b\d[\d,]*\s*(?:BCE?|CE|AD)\b|\bAD\s*\d+|"
+                     r"\b(?:\d+(?:st|nd|rd|th)|first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth|"
+                     r"thirteenth|fourteenth|fifteenth|sixteenth|seventeenth|eighteenth|nineteenth|twentieth)[\s-]+(?:century|centuries|millennium)\b|"
+                     r"\b\d[\d,]*\s+years\s+ago\b", re.I)
+
+
+def _dated(facts: list[dict]) -> bool:
+    return any(DATE_RE.search(f["claim"]) for f in facts)
 
 
 def get_facts(cli, key, text, topic, strict, objections=None, prev=None) -> dict:
@@ -533,6 +544,8 @@ def get_facts(cli, key, text, topic, strict, objections=None, prev=None) -> dict
         if len(measured) < MIN_MEASURED.get(key, 2):   # the judge blocked a Short whose only number was a year
             e.append(f"at least {MIN_MEASURED.get(key, 2)} facts must give a measured quantity (size, speed, count, "
                      "distance, %), not only a year")
+        if key in DATED and not _dated(o["facts"]):
+            e.append("at least one fact must say WHEN it began (a year or century its page states, e.g. 'In 1886, ...')")
         return e
     return cli.json_step("facts", p, FACTS_SCHEMA, max_tokens=3000, check=fcheck)
 
@@ -675,6 +688,8 @@ def facts_for(cli, key, text, topic, strict, result) -> tuple[list[dict], dict |
         if key == "worldinnumbers" and sum(bool(_measured(f["claim"]) and YEAR_RE.search(f["claim"])) for f in facts) < 2:
             short.append("fewer than 2 quoted facts give a figure together with its year (this channel shows the year of "
                          "every compared figure; quote sentences that state the year)")
+        if key in DATED and facts and not _dated(facts):
+            short.append("no quoted fact says when it began (quote a sentence that states a year or century)")
         if short:
             if attempt < 3:
                 objections = [{"fact": d["fact"], "note": d["why"]} for d in dropped] + [{"fact": "-", "note": s} for s in short]
@@ -762,6 +777,8 @@ def drop_doubted(key: str, topic: dict, facts: list[dict], doubts: list[dict]) -
     if len(rest) < 3 or sum(_measured(f["claim"]) for f in rest) < MIN_MEASURED.get(key, 2):
         return None
     if key == "worldinnumbers" and sum(bool(_measured(f["claim"]) and YEAR_RE.search(f["claim"])) for f in rest) < 2:
+        return None
+    if key in DATED and not _dated(rest):
         return None
     return rest
 
@@ -1604,6 +1621,7 @@ def write_beats(cli, key, cfg, text, topic, facts, q, strict, res: dict | None =
               "companion as a figure; people beats are only for everyday good manners. Say 'peace be upon him' after the "
               "Prophet's name if you mention him.")
 
+    plain = p   # a rejected draft is rewritten without the picked hook: the hook may be what the facts cannot answer
     hk = best_hook(cli, key, topic, facts, res)
     if hk:   # the picked hook (3 free candidates, scored on surprise + clarity + truth) opens the Short word for word
         p += (f"\nUse this opening, already checked: beat 1 starts with exactly {hk['question']!r} (visual hook with badge "
@@ -1612,24 +1630,42 @@ def write_beats(cli, key, cfg, text, topic, facts, q, strict, res: dict | None =
     beats = normalise_beats(beats_retry(cli, p, beats_check(key, cfg, facts, q)), key, facts, q)
     # free pre-render check: the on-screen question must be answered by the narration (the judge blocked a Hubble Short
     # whose headline asked 'why' and never said); one rewrite with the reason when it is not
-    sch = {"type": "object", "required": ["delivers", "why"], "properties": {"delivers": {"type": "boolean"}, "why": {"type": "string"}}}
+    for attempt in (1, 2, 3):
+        why = broken_promise(cli, beats)
+        if not why:
+            return beats
+        if res is not None:
+            res.setdefault("promise", []).append(why)
+        if attempt == 3:
+            break
+        again = step_fb(cli, "beats", plain + f"\n\nA reviewer rejected your previous draft: {why} Either ask a question the "
+                        "checked facts answer exactly, or answer the question plainly with the right fact.", BEATS_SCHEMA,
+                        max_tokens=7000, check=beats_check(key, cfg, facts, q))
+        beats = normalise_beats(again, key, facts, q)
+    # round 8 honey: 'how much energy is in honey?' was answered with a glycemic index; the judge let it through
+    raise StepFailed(f"the narration never answers its own question: {why[:200]}")
+
+
+PROMISE_SCHEMA = {"type": "object", "required": ["asks_for", "answer_said", "same_thing", "why"], "properties": {
+    "asks_for": {"type": "string"}, "answer_said": {"type": "string"}, "same_thing": {"type": "boolean"}, "why": {"type": "string"}}}
+
+
+def broken_promise(cli, beats: dict) -> str | None:
+    """One free call before any drawing or render: the reason the narration does not answer its headline, or None."""
     try:
         v = cli.json_step("promise", (
             f"On-screen headline for the whole Short: {beats['hook_title']!r}. Title: {beats['title']!r}. Narration: "
-            + " ".join(b["say"] for b in beats["beats"]) + "\nDoes the narration clearly deliver what the headline and title "
-            "promise (if they ask a question, is the answer said plainly)? delivers=false with a one-sentence reason if not."),
-            sch, max_tokens=600)
+            + " ".join(b["say"] for b in beats["beats"]) + "\n\nasks_for: what exactly the headline and title ask for, in a few "
+            "words (a cause, a place, a name, or which quantity: energy, age, height, speed ...). answer_said: the words of the "
+            "narration that answer it, copied exactly, or '' if nothing does. same_thing: true only if answer_said gives exactly "
+            "what is asked. A neighbouring figure is NOT an answer (asked for energy, told the glycemic index: false; asked how "
+            "old, told how big: false). If the headline is a statement, same_thing = the narration delivers it. A correct short "
+            "answer is enough; do not ask for more detail. why: one sentence."), PROMISE_SCHEMA, max_tokens=900)
     except StepFailed:
-        return beats
-    if v["delivers"]:
-        return beats
-    try:
-        again = step_fb(cli, "beats", p + f"\n\nA reviewer rejected your previous draft: {v['why']} Make the headline and "
-                        "title promise exactly what the narration delivers, or answer the question plainly.", BEATS_SCHEMA,
-                        max_tokens=7000, check=beats_check(key, cfg, facts, q))
-    except StepFailed:   # the first draft passed every code rule; keep it rather than lose the topic
-        return beats
-    return normalise_beats(again, key, facts, q)
+        return None
+    if v["same_thing"] and v["answer_said"].strip():
+        return None
+    return f"it asks for {v['asks_for'].strip()[:80]!r} but: {v['why'].strip()[:200]}"
 
 
 METRIC_WORDS = ("land", "total", "water", "surface", "nominal", "ppp", "per capita", "gdp", "population", "metro", "metropolitan",
@@ -1681,6 +1717,8 @@ def beats_check(key, cfg, facts, q, icon_names=None):
                     errs.append(f"beat {i + 1}: a compared figure needs its year on screen (compare.year) and in the narration")
             if not re.search(r"\b(1[5-9]|20)\d\d\b", " ".join(b.get("say", "") for b in o.get("beats") or [])):
                 errs.append("say the year of the figures in the narration")
+        if key in DATED and not DATE_RE.search(" ".join(b.get("say", "") for b in o.get("beats") or [])):
+            errs.append("say when it began (the year or century from the checked facts) in a middle beat")
         if re.search(r"\b(disputed|contested|uncertain|unproven|legend|traditionally|may have|possibly|probably)\b",
                      " ".join(f["claim"] for f in facts), re.I) and any((b.get("visual") or {}).get("type") == "verdict"
                                                                          for b in o.get("beats") or []):

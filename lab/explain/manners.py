@@ -167,10 +167,16 @@ def line_errors(o: dict) -> list[str]:
     em = (o.get("emoji") or "").strip()
     if not (1 <= len(em) <= 3 and not re.search(r"[\w#?]", em)):
         e.append("emoji: exactly one emoji")
+    if any(c in BAD_EMOJI for c in em):   # round 8: a breastfeeding emoji on 'mother first'
+        e.append("emoji: use a plain everyday one for the scene (e.g. \U0001F91D \U0001F60A \U0001F6AA \U0001F6CD), not this one")
     first = re.split(r"(?<=[.?!])\s", (o.get("description") or "").strip())[0]
     if not first or len(first) > 125:
         e.append("description: the first sentence under 125 characters")
     return e
+
+
+BAD_EMOJI = set("\U0001F931\U0001F930\U0001FAC3\U0001FAC4\U0001F37C\U0001F48B\U0001F498\U0001F51E\U0001F377\U0001F37A\U0001F37B"
+                "\U0001F942\U0001F437\U0001F416\U0001F953\U0001F52B\U0001F480\U0001F595\U0001F351\U0001F346")
 
 
 def named(line: str) -> str:
