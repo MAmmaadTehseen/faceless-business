@@ -140,6 +140,15 @@ def test_compile_deterministic_and_bounded():
     assert abs((fr["x"][-1] - k["x"][-1])) < 5
 
 
+def test_pets_stay_face_to_face():
+    """the begging dog was turned round for 12 s and his tail covered the cat's face (cushionbox 2026-12-18)"""
+    ep = json.loads((HERE / "fixtures" / "pets_cushionbox.json").read_text())
+    S = json.loads((HERE / "series" / "pets.json").read_text())
+    A = engine.compile_episode(ep, S)["props"]["A"]
+    for f in range(0, 30 * 8, 10):
+        assert A["biscuit"]["x"][f] < A["pepper"]["x"][f] and A["biscuit"]["fc"][f] > 0 and A["pepper"]["fc"][f] < 0, f
+
+
 def test_squash_anticipation_overshoot():
     p = engine.compile_episode(LID, CW)["props"]
     crab = p["A"]["crab"]

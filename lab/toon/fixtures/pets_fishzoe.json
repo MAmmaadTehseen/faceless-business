@@ -152,10 +152,10 @@
     {
      "verb": "react",
      "actor": "pepper",
-     "expr": "shocked",
-     "line": "...Truce?",
+     "expr": "neutral",
+     "line": "Great guarding.",
      "dir": "two",
-     "dur": 2.8
+     "dur": 2.4
     }
    ]
   }

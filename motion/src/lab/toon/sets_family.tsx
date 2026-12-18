@@ -59,6 +59,8 @@ const Living: React.FC<SP> = ({ frame, pal }) => {
       <rect x={X0} y={TOP} width={W} height={BASE - TOP} fill="url(#fwall)" />
       {Array.from({ length: 28 }, (_, i) => <rect key={i} x={X0 + i * 120} y={TOP} width={56} height={BASE - TOP} fill={wd} opacity={0.2} />)}
       {/* floor: planks converge a little towards the wall */}
+      {/* below the drawn planks: a deep pull-back showed a white strip under the floor (2026-12-18) */}
+      <rect x={X0} y={BOT - 4} width={W} height={2000} fill={tone(pal.floor, 0.8)} />
       <rect x={X0} y={BASE} width={W} height={BOT - BASE} fill="url(#ffloor)" />
       {[878, 936, 1016, 1124, 1268, 1456].map((y) => <line key={y} x1={X0} y1={y} x2={X0 + W} y2={y} stroke={tone(pal.floor, 0.72)} strokeWidth={4} />)}
       {Array.from({ length: 34 }, (_, i) => {
@@ -155,6 +157,7 @@ const Sky: React.FC<SP> = ({ frame, pal }) => (
 
 const Grass: React.FC<{ pal: Record<string, string>; y: number }> = ({ pal, y }) => (
   <g>
+    <rect x={X0} y={BOT - 4} width={W} height={2000} fill={pal.grass_dark} />
     <rect x={X0} y={y} width={W} height={BOT - y} fill="url(#fgrass)" />
     <path d={`M ${X0} ${y} H ${X0 + W}`} stroke={pal.ink} strokeWidth={5} />
     {Array.from({ length: 90 }, (_, i) => {
@@ -287,7 +290,7 @@ export const FamilySet2D: React.FC<SP> = (p) => {
         <radialGradient id="flamp"><stop offset="0" stopColor="#FFE9A8" stopOpacity={0.5} /><stop offset="1" stopColor="#FFE9A8" stopOpacity={0} /></radialGradient>
       </defs>
       {p.set === "living" ? <Living {...p} /> : p.set === "playground" ? <Playground {...p} /> : <Yard {...p} />}
-      {p.weather === "evening" || p.weather === "night" ? <rect x={X0} y={TOP} width={W} height={BOT - TOP} fill={p.weather === "night" ? "#2A2F6B" : "#F08A3C"} opacity={p.weather === "night" ? 0.4 : 0.12} /> : null}
+      {p.weather === "evening" || p.weather === "night" ? <rect x={X0} y={TOP} width={W} height={BOT - TOP + 2000} fill={p.weather === "night" ? "#2A2F6B" : "#F08A3C"} opacity={p.weather === "night" ? 0.4 : 0.12} /> : null}
     </g>
   );
 };

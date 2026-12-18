@@ -166,6 +166,27 @@
      "actor": "rex",
      "expr": "shocked",
      "dir": "close crash",
+     "dur": 1.2
+    }
+   ]
+  },
+  {
+   "what": "Leo gets the last word",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "leo",
+     "to": "tree",
+     "expr": "happy",
+     "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "leo",
+     "expr": "smug",
+     "pose": "point",
+     "line": "NOW say cheese!",
+     "dir": "two",
      "dur": 2.4
     }
    ]

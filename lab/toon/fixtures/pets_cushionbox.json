@@ -10,14 +10,14 @@
   "box": "right"
  },
  "twists": [
-  "the cat leaves on her own"
+  "he wants the box now"
  ],
  "hook": "Biscuit wants the cushion Pepper sits on.",
  "gags": [
   "please",
   "a whole sausage",
   "one word",
-  "the cat leaves on her own"
+  "he wants the box now"
  ],
  "description": "Biscuit offers everything for Pepper's cushion. The answer was a box.",
  "hashtags": [
@@ -146,7 +146,7 @@
    ]
   },
   {
-   "what": "Biscuit wins the cushion",
+   "what": "Biscuit gets the cushion and wants the box",
    "actions": [
     {
      "verb": "walk_to",
@@ -156,20 +156,31 @@
      "dir": "two"
     },
     {
-     "verb": "grab",
+     "verb": "react",
      "actor": "biscuit",
-     "prop": "cushion",
      "expr": "happy",
-     "word": "YOINK!",
-     "dir": "two"
+     "pose": "lie",
+     "dir": "medium",
+     "dur": 1.6
+    },
+    {
+     "verb": "pause",
+     "dur": 0.5
     },
     {
      "verb": "react",
      "actor": "biscuit",
-     "expr": "happy",
-     "pose": "celebrate",
+     "expr": "suspicious",
+     "line": "Cushion for the box?",
+     "dir": "two",
+     "dur": 2.0
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "smug",
      "dir": "close push",
-     "dur": 2.6
+     "dur": 2.0
     }
    ]
   }

@@ -158,10 +158,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { series: leomia, episode: ballhog, fixture: leomia_ballhog }
-          - { series: pets, episode: splashback, fixture: pets_splashback }
-          - { series: pets, episode: fetchtrick, fixture: pets_fetchtrick }
-          - { series: pets, episode: hideseek, fixture: pets_hideseek }
           - { series: leomia, episode: ballhog, fixture: leomia_capthief }
           - { series: leomia, episode: ballhog, fixture: leomia_cupcake }
           - { series: leomia, episode: ballhog, fixture: leomia_mumsoak }

@@ -2034,12 +2034,18 @@ def _unclash(sim: "Sim", A: dict, N: int) -> None:
     pr = {"cast": [dict(sim.cast(a), id=a) for a in A], "A": A, "poses": POSES}
     ids = [a for a in A if not sim.cast(a).get("fixed") and sim.cast(a)["rig"] in ("kid", "adult", "dog", "cat")]
     moving = {POSE_I[p] for p in ("walk", "run", "sneak", "jump", "fall", "fly")}
+    floor_y = max((m["y"] for k, m in sim.marks.items() if m["surf"] != "air" and not k.startswith("off_")), default=H)
 
     def clashes(i: str, j: str, f: int) -> float:
         if A[i]["z"][f] < 0 or A[j]["z"][f] < 0:
             return 0.0
         hi, hj = visible.head(pr, i, f), visible.head(pr, j, f)
         return 1.1 * (hi[2] + hj[2]) - math.dist(hi[:2], hj[:2])   # > 0: too close (hair and caps reach past R), in px
+
+    def ease_apart(w: str, d: float, f0: int, f1: int, ramp: int = 8) -> None:
+        for f in range(max(0, f0 - ramp), min(N, f1 + ramp + 1)):
+            q = 1.0 if f0 <= f <= f1 else (1 - (f0 - f) / ramp if f < f0 else 1 - (f - f1) / ramp)
+            A[w]["x"][f] = round(A[w]["x"][f] + d * (3 * q * q - 2 * q * q * q), 1)
 
     for ai in range(len(ids)):
         for bi in range(ai + 1, len(ids)):
@@ -2055,6 +2061,19 @@ def _unclash(sim: "Sim", A: dict, N: int) -> None:
                 if f1 - f0 < 8:
                     continue
                 f0, f1 = max(0, f0 - 6), min(N - 1, f1 + 6)
+                # a small step apart is enough: keep them face to face (pets_cushionbox 2026-12-18: the begging dog was
+                # turned round for 12 s, so his tail covered the face of the cat he was talking to)
+                gap = max(clashes(i, j, f) for f in range(f0, f1 + 1)) + 16
+                mid = {w: sorted(A[w]["y"][f0:f1 + 1])[(f1 - f0) // 2] for w in (i, j)}   # a hop does not count
+                free = [w for w in (i, j) if mid[w] >= floor_y - 40]      # nobody is pushed off a sofa
+                calm = f1 - f0 > 60 or all(max(A[w]["x"][f0:f1 + 1]) - min(A[w]["x"][f0:f1 + 1]) <= 30 for w in (i, j))
+                pets = all(sim.cast(w)["rig"] in ("dog", "cat") for w in (i, j))   # beside a person the dog's turn reads fine
+                if pets and free and calm and gap / len(free) <= 100:
+                    for w in free:
+                        o = j if w == i else i
+                        away = 1 if sum(A[w]["x"][f0:f1 + 1]) >= sum(A[o]["x"][f0:f1 + 1]) else -1
+                        ease_apart(w, away * gap / len(free), f0, f1)
+                    continue
                 fixed = False
                 for w in sorted((i, j), key=lambda k: -abs(sim.cast(k)["head"][0])):
                     if abs(sim.cast(w)["head"][0]) < 40 or any(A[w]["pose"][f] in moving for f in range(f0, f1 + 1)):
@@ -2074,12 +2093,8 @@ def _unclash(sim: "Sim", A: dict, N: int) -> None:
                     continue
                 need = min(90.0, max(clashes(i, j, f) for f in range(f0, f1 + 1)) / 2 + 8)
                 side = 1 if sum(A[i]["x"][f0:f1 + 1]) >= sum(A[j]["x"][f0:f1 + 1]) else -1
-                ramp = 8
-                for f in range(max(0, f0 - ramp), min(N, f1 + ramp + 1)):
-                    q = 1.0 if f0 <= f <= f1 else (1 - (f0 - f) / ramp if f < f0 else 1 - (f - f1) / ramp)
-                    d = need * (3 * q * q - 2 * q * q * q)
-                    A[i]["x"][f] = round(A[i]["x"][f] + side * d, 1)
-                    A[j]["x"][f] = round(A[j]["x"][f] - side * d, 1)
+                ease_apart(i, side * need, f0, f1)
+                ease_apart(j, -side * need, f0, f1)
 
 
 def compile_episode(ep: dict, S: dict) -> dict:

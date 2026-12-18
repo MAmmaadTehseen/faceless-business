@@ -10,14 +10,14 @@
   "box": "gate"
  },
  "twists": [
-  "dog gets Rex"
+  "dog tax"
  ],
  "hook": "Rex wants Leo's cupcake.",
  "gags": [
   "snatch",
   "lick it",
   "dog wants it",
-  "dog gets Rex"
+  "dog tax"
  ],
  "description": "Rex steals Leo's birthday cupcake. Waffles saw everything.",
  "hashtags": [
@@ -174,7 +174,20 @@
      "expr": "shocked",
      "line": "My tax!",
      "dir": "close crash",
-     "dur": 2.6
+     "dur": 1.4
+    }
+   ]
+  },
+  {
+   "what": "Leo charges the dog tax",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "leo",
+     "expr": "smug",
+     "line": "Dog tax.",
+     "dir": "close push",
+     "dur": 2.2
     }
    ]
   }

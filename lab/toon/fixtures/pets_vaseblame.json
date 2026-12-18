@@ -62,7 +62,7 @@
      "expr": "neutral",
      "line": "Mm-hm.",
      "dir": "medium",
-     "dur": 1.0
+     "dur": 1.5
     },
     {
      "verb": "react",
@@ -133,7 +133,7 @@
      "expr": "shocked",
      "line": "That's MY fish!",
      "dir": "close crash",
-     "dur": 1.4
+     "dur": 2.0
     },
     {
      "verb": "eat",
