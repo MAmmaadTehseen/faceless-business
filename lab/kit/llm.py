@@ -388,6 +388,15 @@ class Client:
                 return extract_json(text)
             repair = (full + "\n\nYour previous reply was:\n" + text[:6000] + "\n\nIt failed validation:\n- " +
                       "\n- ".join(errs[:20]) + "\nReturn the corrected JSON object only.")
+        rescue = getattr(check, "salvage", None)   # the caller can mend what is left in code (one bad picture, not the story)
+        if rescue:
+            try:
+                obj = rescue(extract_json(text))
+            except Exception as e:  # noqa: BLE001 - a failed rescue is the old failure
+                obj = print(f"{step}: rescue failed: {str(e)[:160]}", flush=True)
+            if obj is not None and not validate(obj, schema):
+                print(f"{step}: rescued in code after {errs[:3]}", flush=True)
+                return obj
         raise StepFailed(f"step {step}: invalid after one repair: {errs[:5]}")
 
     @staticmethod

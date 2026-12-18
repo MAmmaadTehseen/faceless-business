@@ -2272,6 +2272,35 @@ def metric_errors(o: dict, facts: list[dict]) -> list[str]:
     return errs
 
 
+def salvage_pictures(o: dict, check) -> dict | None:
+    """A whole script was thrown away for one bad picture (2026-12-18: a two-date timeline under the trees, a number label on
+    the wrong drawing under Voyager). When every complaint left after the repairs is about single beats, those beats show
+    one of the Short's own drawings without a label, and the full check runs again. None = it still does not hold."""
+    for _ in range(3):
+        errs = check(o)
+        if not errs:
+            return o
+        bad = set()
+        for e in errs:
+            m = re.match(r"beats? (\d+)(?:-(\d+))?: ", e)
+            if not m:
+                return None
+            bad.add(int(m.group(2) or m.group(1)) - 1)
+        beats = o.get("beats") or []
+        if len(bad) > 2 or 0 in bad or max(bad) >= len(beats) - 1:
+            return None
+        for i in bad:
+            shown = [(b.get("visual") or {}).get("icon") for b in beats]
+            near = {shown[i - 1], shown[i + 1]}
+            pics = [n for n in dict.fromkeys([*(o.get("icons") or {}), *(x for x in shown if x)]) if shown.count(n) < 3]
+            if not pics:
+                return None
+            line = " ".join(FG.content(beats[i].get("say", "")))
+            beats[i]["visual"] = {"type": "icon", "label": "", "icon": min(pics, key=lambda n: (
+                -sum(len(t) > 3 and t[:5] in line for t in str(n).split("_")), n in near, shown.count(n)))}
+    return None
+
+
 def beats_check(key, cfg, facts, q, icon_names=None):
     def check(o):
         humanize.clean_data(o)   # free fixes first (em dashes, invisible characters, stock words)
@@ -2324,6 +2353,7 @@ def beats_check(key, cfg, facts, q, icon_names=None):
         if icon_names is not None:
             errs += [f"icon {n!r} does not exist; use only {sorted(icon_names)}" for n in (o.get("icons") or {}) if n not in icon_names]
         return errs
+    check.salvage = lambda o: salvage_pictures(o, check)
     return check
 
 

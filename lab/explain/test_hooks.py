@@ -51,6 +51,17 @@ def test_whole_title_and_one_map():
     assert o["hook_title"] == "Uphill water?"
 
 
+def test_one_bad_picture_is_rescued():
+    def check(o):
+        return [f"beat {i + 1}: timeline needs 3-5 points" for i, b in enumerate(o["beats"]) if b["visual"]["type"] == "timeline"] + o.get("more", [])
+    def draft(**k):  # noqa: E306
+        return {"icons": {"tree": {}, "axe": {}}, "beats": [{"say": "How many trees?", "visual": {"type": "hook", "icon": "tree"}},
+                {"say": "An axe took 46%.", "visual": {"type": "timeline"}}, {"say": "Wow?", "visual": {"type": "takeaway", "text": "t"}}], **k}
+    got = DY.salvage_pictures(draft(), check)
+    assert got["beats"][1]["visual"] == {"type": "icon", "label": "", "icon": "axe"}
+    assert DY.salvage_pictures(draft(more=["say the year of the figures in the narration"]), check) is None
+
+
 def test_long_closing_card_keeps_only_the_question():
     errs = EB.hold_errors([{"say": "x", "visual": {"type": "takeaway", "text": "y"}}], [5.6])
     d = {"beats": [{"say": "A.", "visual": {}}, {"say": "A near-vacuum traps heat. What would you insulate?",
