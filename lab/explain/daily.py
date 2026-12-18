@@ -588,14 +588,21 @@ FIXED = re.compile(r"\d\s*-?\s*(?:(?:thousand|million|billion|trillion)\s+)?(?:s
 
 
 # hours and tonnes are also statistics ('Japan 1,611 hours', 'China 900 million tonnes'): fixed only beside such a word
-FIXED_IF = (re.compile(r"\d\s*-?\s*(?:\w+\s+){0,2}(?:seconds?|minutes?|hours?|days?|years?)\b", re.I),
-            re.compile(r"\b(rotat\w*|turns?|spins?|orbits?|daylight|sunlight|light|sunrise|circles?|planet|moon)\b", re.I)), (
+FIXED_IF = (re.compile(r"(?:\d|\b(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty))\s*-?\s*(?:\w+\s+){0,2}(?:seconds?|minutes?|hours?|days?|years?)\b", re.I),
+            re.compile(r"\b(rotat\w*|turns?|spins?|orbits?|day length|solstice|equinox|daylight|sunlight|light|sunrise|circles?|planet|moon)\b", re.I)), (
             re.compile(r"\d\s*-?\s*(?:\w+\s+)?(?:kg|kilograms?|tonnes?|tons?|grams?|lit(?:re|er)s?)\b", re.I),
             re.compile(r"\b(weigh\w*|weight|mass|heavy|holds?|volume)\b", re.I))
 
 
+_MONTH = r"(?:January|February|March|April|May|June|July|August|September|October|November|December)"
+CALENDAR = re.compile(rf"\b\d{{1,2}}(?:\s*(?:or|and|to|[-–])\s*\d{{1,2}})?\s+{_MONTH}\b|\b{_MONTH}\s+\d{{1,2}}(?:\s*(?:or|and|to|[-–])\s*\d{{1,2}})?\b(?!,?\s*\d)")
+
+
 def needs_year(text: str) -> bool:
     """A latitude ('23°26′ N') never changes. A figure that changes over time, or one code cannot tell is fixed, must carry its year."""
+    text = CALENDAR.sub("that day", text)   # 'the winter solstice falls on December 21 or 22' is the same every year
+    if not re.search(r"\d", text) and re.search(r"\b(solstice|equinox)\b", text, re.I):
+        return False
     fixed = FIXED.search(text) or re.search(r"\d\s*°\s*\d", text) or any(unit.search(text) and word.search(text) for unit, word in FIXED_IF)
     return bool(CHANGING.search(text) or not fixed)
 
@@ -667,7 +674,9 @@ def get_facts(cli, key, text, topic, strict, objections=None, prev=None, on_page
     def fcheck(o):
         e = [] if 3 <= len(o["facts"]) <= 6 else ["give 3-6 facts"]
         measured = [f for f in o["facts"] if _measured(f["claim"])]
-        if key == "worldinnumbers" and (u := undated(o["facts"])):
+        u = undated(o["facts"]) if key == "worldinnumbers" else []
+        left = [f for f in measured if f["claim"] not in u]   # undated figures are dropped later; complain only if too few are left
+        if u and (len(o["facts"]) - len(u) < 3 or len(left) < MIN_MEASURED.get(key, 2)):
             e.append("a figure that changes over time must state its year (or 'as of <year>'), e.g. 'In 2023, ...': "
                      + "; ".join(c[:90] for c in u[:3]))
         if len(measured) < MIN_MEASURED.get(key, 2):   # the judge blocked a Short whose only number was a year
