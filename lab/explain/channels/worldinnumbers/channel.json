@@ -14,7 +14,7 @@
     "prices over time"
   ],
   "voice": {
-    "engine": "kokoro",
+    "engine": "human",
     "human": {"ref": "human/worldinnumbers.wav", "hook_exaggeration": 0.6, "exaggeration": 0.5, "end_exaggeration": 0.4, "cfg_weight": 0.5},
     "kokoro": "am_eric",
     "lang": "a"

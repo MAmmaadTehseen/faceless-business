@@ -27,7 +27,7 @@
     "satellite"
   ],
   "voice": {
-    "engine": "kokoro",
+    "engine": "human",
     "human": {"ref": "human/escapevelocity.wav", "hook_exaggeration": 0.65, "exaggeration": 0.5, "end_exaggeration": 0.4, "cfg_weight": 0.5},
     "kokoro": "af_heart",
     "edge": "en-US-AvaMultilingualNeural",
