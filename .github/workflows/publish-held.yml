@@ -69,6 +69,7 @@ jobs:
           pip install -q supabase
           S=$(python scripts/lab_hold.py status --run "$RUN" --channel "$CH")
           if [ "$S" != missing ]; then echo "::error::run $RUN $CH is already '$S' in lab_held: not posting"; exit 1; fi
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg   # bundle draws a contact sheet
           gh run download "$RUN" -n "daily-$CH-$RUN" -D lab-src/lab
           python scripts/lab_hold.py bundle --channel "$CH" --style explain --rid "$CH-$RUN" --run "$RUN" --out held
       - name: Still held? (never post one twice)
