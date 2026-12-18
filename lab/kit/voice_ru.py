@@ -16,6 +16,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -95,6 +96,15 @@ def say(text: str, spec: dict, wav: Path) -> dict:
     return r
 
 
+def close() -> None:
+    """Free the models' memory (about 8 GB) before the render."""
+    global _PROC
+    if _PROC is not None:
+        _PROC.stdin.close()
+        _PROC.wait(timeout=60)
+        _PROC = None
+
+
 def worker() -> None:
     out, sys.stdout = sys.stdout, sys.stderr
     import numpy as np
@@ -102,12 +112,23 @@ def worker() -> None:
     import torch
     from faster_whisper import WhisperModel
     from qwen_tts import Qwen3TTSModel
-    ears = WhisperModel("large-v3-turbo", device="cpu", compute_type="int8")
+
+    def patient(load):
+        """Hugging Face rate-limits runners (429): wait and try again instead of losing the Short."""
+        for wait in (20, 60, 150, None):
+            try:
+                return load()
+            except Exception as e:  # noqa: BLE001
+                if wait is None:
+                    raise
+                print(f"model not loaded ({type(e).__name__}: {str(e)[:150]}); again in {wait} s", flush=True)
+                time.sleep(wait)
+    ears = patient(lambda: WhisperModel("large-v3-turbo", device="cpu", compute_type="int8"))
     models, prompts = {}, {}
 
     def model(kind):
         if kind not in models:
-            models[kind] = Qwen3TTSModel.from_pretrained(f"Qwen/Qwen3-TTS-12Hz-1.7B-{kind}", device_map="cpu", dtype=torch.float32)
+            models[kind] = patient(lambda: Qwen3TTSModel.from_pretrained(f"Qwen/Qwen3-TTS-12Hz-1.7B-{kind}", device_map="cpu", dtype=torch.float32))
         return models[kind]
 
     def speak(job, seed):
