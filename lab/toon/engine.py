@@ -1206,6 +1206,8 @@ class Sim:
             self.anchors[p] += [(t0 + 0.45, ("pop", on, t0 + 0.45, land, cur[0] == "worn")), (land, ("worn", on))]
             if on != n:
                 self.set_expr(on, land, "shocked")
+            if cur[0] == "worn":   # the swap itself must be in the judge's picture strip (houserules 70: "it happens off-screen")
+                self.events.append((t0 + 0.72, f"{p} flies onto {on}"))
             self.events.append((land, f"{p} on {on}"))
             self.props[p]["holder"], self.props[p]["mark"] = on, None
             self.cue(t0 + 0.45, "whoosh")

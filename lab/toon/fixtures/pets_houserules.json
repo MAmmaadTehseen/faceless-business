@@ -132,8 +132,9 @@
      "verb": "walk_to",
      "actor": "sal",
      "to": "door",
-     "expr": "sleepy",
-     "dir": "two"
+     "expr": "suspicious",
+     "dir": "two",
+     "gait": "run"
     },
     {
      "verb": "react",
@@ -173,10 +174,10 @@
     },
     {
      "verb": "react",
-     "actor": "sal",
-     "expr": "shocked",
-     "dir": "two",
-     "dur": 0.8
+     "actor": "pepper",
+     "expr": "neutral",
+     "dir": "close",
+     "dur": 0.9
     },
     {
      "verb": "react",
