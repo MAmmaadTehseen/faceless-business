@@ -8,7 +8,7 @@
   "pepper": "rug",
   "yarn": "rug",
   "zoe": "off_left",
-  "vacuum": "right"
+  "vacuum": "sofa_left"
  },
  "twists": [
   "Zoe eats it"
@@ -85,26 +85,26 @@
    "what": "Trick three: the vacuum",
    "actions": [
     {
-     "verb": "walk_to",
-     "actor": "pepper",
-     "to": "right",
-     "gait": "run",
-     "expr": "smug",
-     "dir": "follow speed"
-    },
-    {
      "verb": "toggle",
      "actor": "pepper",
      "prop": "vacuum",
      "word": "VROOOM!",
+     "expr": "smug",
      "dir": "two"
     },
     {
      "verb": "react",
      "actor": "biscuit",
      "expr": "scared",
+     "dir": "two",
+     "dur": 0.9
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "scared",
      "line": "Still... guarding!",
-     "dir": "close crash"
+     "dir": "close"
     }
    ]
   },
@@ -155,7 +155,8 @@
      "verb": "react",
      "actor": "biscuit",
      "expr": "shocked",
-     "dir": "close crash"
+     "dir": "close crash",
+     "dur": 1.6
     },
     {
      "verb": "react",
@@ -163,7 +164,7 @@
      "expr": "neutral",
      "line": "Great guarding.",
      "dir": "two",
-     "dur": 2.4
+     "dur": 2.8
     }
    ]
   }

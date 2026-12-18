@@ -7,19 +7,19 @@
   "box": "tree",
   "rex": "swing",
   "cap": "swing",
-  "ice_cream": "swing",
-  "mum": "off_left"
+  "ice_cream": "swing"
  },
  "twists": [
-  "she told the truth",
-  "Rex runs the same trick"
+  "he told the truth",
+  "then he lies about the cap"
  ],
  "hook": "Rex must know what is in Leo's box.",
  "gags": [
   "the cap",
   "the ice cream",
+  "the allowance",
   "empty box",
-  "Rex tries it on Mum"
+  "the cap on his head"
  ],
  "description": "Leo has a box. Rex has questions. And soon, no cap.",
  "hashtags": [
@@ -113,12 +113,34 @@
      "expr": "happy",
      "dir": "two",
      "word": "YOINK!"
+    },
+    {
+     "verb": "eat",
+     "actor": "leo",
+     "prop": "ice_cream",
+     "expr": "happy",
+     "word": "CHOMP!",
+     "dir": "two"
     }
    ]
   },
   {
-   "what": "The trade",
+   "what": "The biggest price",
    "actions": [
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "angry",
+     "line": "And my allowance! For a YEAR!",
+     "dir": "close crash"
+    },
+    {
+     "verb": "react",
+     "actor": "leo",
+     "expr": "smug",
+     "line": "Deal.",
+     "dir": "close"
+    },
     {
      "verb": "walk_to",
      "actor": "leo",
@@ -156,41 +178,27 @@
    ]
   },
   {
-   "what": "Mum arrives",
+   "what": "Rex wants his cap",
    "actions": [
     {
-     "verb": "walk_to",
-     "actor": "leo",
-     "to": "porch",
-     "expr": "happy",
-     "dir": "two"
-    },
-    {
-     "verb": "walk_to",
-     "actor": "mum",
-     "to": "left",
-     "expr": "neutral",
-     "dir": "two"
-    },
-    {
      "verb": "react",
-     "actor": "mum",
-     "expr": "shocked",
-     "line": "Ooh! What's in the box?",
+     "actor": "rex",
+     "expr": "angry",
+     "line": "And what's on your HEAD?!",
      "dir": "two",
      "pose": "point"
     }
    ]
   },
   {
-   "what": "Rex learns",
+   "what": "Leo in the cap",
    "actions": [
     {
      "verb": "react",
-     "actor": "rex",
+     "actor": "leo",
      "expr": "smug",
-     "line": "Nothing. Got ten dollars?",
-     "dir": "two",
+     "line": "Nothing.",
+     "dir": "close push",
      "dur": 2.4
     }
    ]
