@@ -210,7 +210,9 @@ export const Manners: React.FC<MannersProps> = (pr) => {
     case "door": {
       const dx = xr + 0.02 * W, dw = 0.36 * h, dh = 0.66 * h, dy = ground - dh;
       const barge = bad && pr.variant === "barge";
-      const open = barge ? ease(u, 0.35, 0.55) : 0;
+      // the "greet before entering" topic ends with the door opening, not with the visitor going home
+      const welcomed = good && pr.variant === "barge";
+      const open = barge ? ease(u, 0.35, 0.55) : welcomed ? ease(u, 0.72, 0.9) : 0;
       const bang = bad && !barge;
       const doorShake = bang ? 5 * Math.sin(t * 38) : 0;
       // knocks: good = three calm knocks with a pause; bad = fast banging the whole beat
@@ -218,7 +220,7 @@ export const Manners: React.FC<MannersProps> = (pr) => {
       let kn = 0;
       if (good) knocks.forEach((k) => { const q = seg01(u, k, k + 0.08); if (q > 0 && q < 1) kn = Math.sin(q * Math.PI); });
       if (bang) kn = Math.abs(Math.sin(t * 11));
-      const leave = good ? ease(u, 0.74, 1) : 0;
+      const leave = good && !welcomed ? ease(u, 0.74, 1) : 0;
       const arrive = barge ? 0 : 0;
       const ax0 = dx - 0.27 * h;
       let ax = ax0 - arrive - leave * 0.75 * W;
@@ -235,14 +237,14 @@ export const Manners: React.FC<MannersProps> = (pr) => {
       );
       const actor = stick({ x: ax, dir: dirA, color: actCol, mouth: bang ? -0.8 : barge ? -0.4 : 0.8, shake: bang ? 2 : 0,
         walk: leave > 0.02 && leave < 0.98 ? t * 6.5 : barge && u > 0.5 && u < 0.9 ? t * 6.5 : null,
-        armF: (good && leave < 0.05) || bang ? [1.45 + 0.25 * kn, 1.75 - 0.35 * kn] : undefined }, ground, h, t);
+        armF: (good && leave < 0.05 && open < 0.05) || bang ? [1.45 + 0.25 * kn, 1.75 - 0.35 * kn] : undefined }, ground, h, t);
       out.push(actor.g, tag(ax, actName, actCol));
       if (good) {
         const n = knocks.filter((k) => u >= k).length;
-        const bx = dx - 0.2 * h, by = dy - 70;
+        const bx = dx + 0.1 * h, by = dy - 70;   // over the door, clear of the face
         out.push(<Bubble key="salam" x={bx} y={by} text={`Salam ${"●".repeat(n)}${"○".repeat(3 - n)}`} col={accent} a={n > 0 && leave < 0.3 ? 1 : 0} t={t} />);
       }
-      if (bang) out.push(<Bubble key="bang" x={dx - 0.12 * h} y={dy - 70} text="BANG! BANG!" col="#FF6B5E" a={1} angry t={t} />);
+      if (bang) out.push(<Bubble key="bang" x={dx + 0.13 * h} y={dy - 70} text="BANG! BANG!" col="#FF6B5E" a={1} angry t={t} />);
       if (bad && pr.watch) watcher(xl - 0.12 * W, 1, -0.3);
       break;
     }
