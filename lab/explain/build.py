@@ -412,6 +412,8 @@ def place_in_country(lon: float, lat: float, name: str, tol_km: float = 60) -> b
     near = min((_seg_km(lon, lat, a, b) for r in _rings(f) for a, b in zip(r, list(r[1:]) + list(r[:1]))), default=1e9)
     if near > tol_km:
         return False
+    if near <= 25:     # the coarse outline puts Geneva itself in France
+        return True
     return not any(g is not f and any(_in_ring(lon, lat, r) for r in _rings(g)) for g in {id(x): x for x in _geo().values()}.values())
 
 

@@ -25,6 +25,19 @@ def test_closing_card_a_little_long_is_near():
     assert errs and DY.near_holds(errs, 0.3) and DY.near_holds(["; ".join(errs * 2)], 0.3) and not DY.near_holds(errs, 0.1)
 
 
+def test_wrong_pin_and_range_bars():
+    sw = {"type": "map", "countries": ["Switzerland"], "place": {"name": "Switzerland", "lat": 38.8, "lon": -85.0, "country": "Switzerland"}}
+    far = {"type": "map", "countries": ["Switzerland"], "place": {"name": "Nyon", "lat": 38.8, "lon": -85.0, "country": "Switzerland"}}
+    ok = {"type": "map", "countries": ["Switzerland"], "place": {"name": "Geneva", "lat": 46.2, "lon": 6.15, "country": "Switzerland"}}
+    rng = {"type": "compare", "a": {"label": "High end", "value": 138, "display": "138 m"}, "b": {"label": "Low end", "value": 120, "display": "120 m"}}
+    two = {"type": "compare", "a": {"label": "Low tide", "value": 1, "display": "1 m"}, "b": {"label": "High tide", "value": 16, "display": "16 m"}}
+    o = {"beats": [{"say": "x", "visual": v} for v in (sw, far, ok, rng, two)]}
+    DY.honest_lines(o, "whereitallbegan")
+    got = [b["visual"] for b in o["beats"]]
+    assert "place" not in got[0] and "place" not in got[1] and got[2]["place"]["name"] == "Geneva"
+    assert got[3]["type"] == "bignum" and got[3]["value"] == "120 to 138 m" and got[4]["type"] == "compare", got
+
+
 def test_long_closing_card_keeps_only_the_question():
     errs = EB.hold_errors([{"say": "x", "visual": {"type": "takeaway", "text": "y"}}], [5.6])
     d = {"beats": [{"say": "A.", "visual": {}}, {"say": "A near-vacuum traps heat. What would you insulate?",

@@ -1737,6 +1737,9 @@ def plain_quote(v: dict, say: str, icon: str | None) -> dict:
     return v
 
 
+ENDS = re.compile(r"(?:(?:low|high|lower|upper|top|bottom)(?:est)?(?: (?:end|estimate|bound|limit|range))?|min(?:imum)?|max(?:imum)?)", re.I)
+
+
 def honest_lines(o: dict, key: str) -> None:
     """In place, never a reason to lose the topic (round 6, 2026-12-18): 'Most people guess a stadium's worth' is a claim no
     source backs -> 'You might guess ...'; white-line people standing for two chemicals -> the Short's own picture; 'height
@@ -1763,6 +1766,18 @@ def honest_lines(o: dict, key: str) -> None:
             first = min((n for n in at if at[n] >= 0), key=lambda n: (at[n], -len(n)), default=None)
             if first and first != v.get("icon"):
                 v["icon"] = first
+        place = v.get("place") if v.get("type") == "map" else None
+        if isinstance(place, dict) and place.get("country") in (v.get("countries") or []) and \
+                (str(place.get("name") or "").strip().lower() == str(place["country"]).strip().lower()
+                 or (EB._num(place.get("lat")) is not None and EB._num(place.get("lon")) is not None and EB.country(place["country"]) is not None
+                     and not EB.place_in_country(EB._num(place["lon"]), EB._num(place["lat"]), place["country"]))):
+            v.pop("place")   # Velcro 2026-12-18: a pin for 'Switzerland' stood in Indiana; the lit-up country is the true part
+        if v.get("type") in ("compare", "scale") and all(ENDS.fullmatch(str((v.get(k) or {}).get("label") or "").strip()) for k in "ab"):
+            # 'Low end' beside 'High end' of one estimate is a range, not two things to compare (trees 2026-12-18)
+            lo, hi = sorted(("a", "b"), key=lambda k: EB._num(v[k].get("value")) or 0)
+            lo, hi = (str(v[k].get("display") or v[k].get("value") or "") for k in (lo, hi))
+            v = b["visual"] = {"type": "bignum", "value": f"{re.match(r'[^ ]*', lo).group(0)} to {hi}",
+                               "label": str(v.get("metric") or v.get("label") or v.get("title") or "The estimated range")}
         if v.get("type") == "bignum" and re.match(r"0,\d{3}", str(v.get("value", ""))):
             v["value"] = re.sub(r"^0,0*", "", str(v["value"]))   # a patent's padded '0,768,495' reads as a broken number
         if v.get("type") in ("compare", "scale") and OFF_EARTH.search(json.dumps(v, ensure_ascii=False)):
@@ -2120,6 +2135,8 @@ def unsupported(cli, beats: dict, facts: list[dict]) -> str | None:
             "f) a tempting wrong answer ('You might guess a rich queen.') that is in truth right or partly right by what you know or "
             "the sources say (the road is named after the queen who paid for it), or its correction ('But no single builder could "
             "finish this.') that no source states. A teasing line that is not such a guess is fine.\n"
+            "g) words the script adds to explain a term or a figure that are wrong by what you know ('one sunrise-to-sunset solar "
+            "day: 116.75 days' on Venus: a solar day runs from one sunrise to the NEXT sunrise, sunset is half of it).\n"
             "supported=true for questions, a common mistake named as one ('Myth: ...') that the next line corrects, a guess that really is wrong, calls to the viewer, simple arithmetic or "
             "comparison of sourced figures, rounding, and plain paraphrase. source: the source words that support the line, "
             "copied, or ''. why: one sentence, only when false, with the correct wording.\n\nSCRIPT\n" + "\n".join(lines)
