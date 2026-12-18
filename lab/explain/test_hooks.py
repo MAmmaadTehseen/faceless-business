@@ -471,6 +471,12 @@ def test_round12_every_line_against_its_source():
     assert DY.lost_point({"topic": "ISS crew sees 16 sunrises every day (NASA, as of 2024)"}, [{"claim": "As of 2010, the cost of the ISS was US$150 billion."}])
     assert not DY.lost_point({"topic": "Mars Odyssey: 24 years of mapping Mars"}, [{"claim": "2001 Mars Odyssey has been mapping Mars."}])
     assert not DY.lost_point({"topic": "The telephone, 1876"}, left)
+    day = {"topic": "Hours of daylight in London on the winter solstice"}
+    assert DY.lost_point(day, [{"claim": "At the equator, day length is about 12 hours all year round."}, {"claim": "London is in England."}])
+    assert not DY.lost_point(day, [{"claim": "On the winter solstice London gets 7 hours and 50 minutes of daylight."}])
+    assert not DY.lost_point(day, [{"claim": "London sees just under eight hours of daylight in December."}])
+    assert not DY.lost_point({"topic": "Days of the week named after gods"}, [{"claim": "Thursday is named after Thor."}])
+
     fs = [{"claim": "Philae bounced.", "quote": "It bounced when its anchoring harpoons failed to deploy.", "subject": "Philae"}]
     card = lambda t: {"beats": [{"say": "Philae.", "visual": {"type": "quote", "text": t, "ref": "Wikipedia"}}]}   # noqa: E731
     assert any("copied exactly" in e for e in DY.overclaim_errors(card("Harpoons failed to deploy; the lander bounced twice."), fs))
@@ -660,6 +666,23 @@ def test_human_voice_pause_is_real_silence():
     assert abs(gap(np.concatenate([tone(1), hush(.3), tone(1)]), .75, 1.4, 2.3) - .3) < .03   # edges 0.65 s apart, 0.3 s silent
     assert gap(np.concatenate([tone(1), hush(.9), tone(1)]), .9, 1.9, 2.9) > .85              # a long pause still fails
     assert gap(tone(2), .8, 1.3, 2) == 0
+
+
+def test_broken_sentence_and_named_subject():
+    say = lambda s: [{"say": s}]
+    assert DY.broken_errors(say("Near 100 °C, vaporizing about a fifth of it. Could you dodge it?"))
+    assert DY.broken_errors(say("It is hot. 1,200 kilometres, crossing three countries."))
+    for ok in ("121.6 grams of Bennu, home. Would you touch it?", "In 1969, landing on the Moon took four days.", "Near 100 °C, a fifth of it vaporizes.",
+               "At the equator, days stay about 12 hours.", "It reaches 100 degrees, turning a fifth into steam.", "On 20 October 2020, it touched down."):
+        assert not DY.broken_errors(say(ok)), ok
+    def short(icon, later):
+        return {"icons": {"steam": {"what": "hot spray mixture"}, "beetle": {"what": "a bombardier beetle"}},
+                "beats": [{"say": "How hot does this beetle's spray get?", "visual": {"type": "hook", "icon": icon}}] +
+                         [{"say": "x", "visual": {"type": "icon", "icon": n}} for n in later]}
+    for icon, later, want in (("steam", ["beetle", "steam"], "beetle"), ("steam", ["beetle"], "steam"), ("beetle", ["steam"], "beetle")):
+        d = short(icon, later)
+        DY.show_named_subject(d)
+        assert d["beats"][0]["visual"]["icon"] == want, (icon, later)
 
 
 if __name__ == "__main__":

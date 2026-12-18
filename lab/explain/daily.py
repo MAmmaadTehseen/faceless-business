@@ -1032,7 +1032,13 @@ def lost_point(topic: dict, facts: list[dict]) -> bool:
     want = {float(x) for x in _digits(line) if re.fullmatch(r"\d+(\.\d+)?", x) and not re.fullmatch(r"1[0-9]{3}|20\d\d", x)}
     want |= {float(x) for x in _word_numbers(line)}
     if not want:
-        return False
+        # r43: 'Hours of daylight in London on the winter solstice' lost its 7 h 50 min at the gate and never said a number
+        m = re.match(r"\W*(hour|minute|second)s of\b", line, re.I)
+        names = {w.lower() for w in re.findall(r"\b[A-Z][a-z]{2,}", line[m.end():])} if m else set()
+        return bool(m) and not any(
+            (re.search(rf"\d[\d.,]*[\s-]*(?:\w+\s+)?{m.group(1)}s?\b", f["claim"], re.I) or
+             any(re.search(rf"\b{w}\s+{m.group(1)}s?\b", f["claim"], re.I) for w in list(_UNITS_W) + list(_TENS_W)))
+            and (not names or any(n in f["claim"].lower() for n in names)) for f in facts)
     words = {w for w in FG.content(line) if not re.search(r"\d", w)}
     for f in facts:
         have = {float(x) for x in _digits(f["claim"]) | set(_word_numbers(f["claim"])) if re.fullmatch(r"\d+(\.\d+)?", x)}
@@ -2414,7 +2420,8 @@ def review(cli, beats: dict, facts: list[dict]) -> str | None:
             "- 'source': a line says where a figure is written ('the mission log lists', 'records show', 'a study found') and no "
             "checked fact names that document; fix = state the figure plainly;\n"
             "- 'jargon': a technical word or a part ('setae', 'cladding', 'each hair') a 12-year-old does not know and no line "
-            "explains.\nLine 1 shows the subject and the question on purpose; never ask to change line 1's picture or sticker.\n"
+            "explains;\n- 'broken': a sentence is cut short or is not correct spoken English ('Near 100 degrees, vaporizing a fifth of "
+            "it.'); short punchy phrases ('Not even close.', '121 grams.') are fine.\nLine 1 shows the subject and the question on purpose; never ask to change line 1's picture or sticker.\n"
             "A plain but correct script has no problems: return an empty list. Taste, style and missing detail are never "
             "blocking. fix = one concrete sentence: what to say or show instead."), REVIEW_SCHEMA, max_tokens=8000)
     except StepFailed:
@@ -2519,7 +2526,7 @@ def beats_check(key, cfg, facts, q, icon_names=None):
             errs.append("hashtags must start with #shorts")
         if o.get("accent2") and not re.fullmatch(r"#[0-9A-Fa-f]{6}", o["accent2"]):
             errs.append("accent2 must be #RRGGBB")
-        errs += metric_errors(o, facts) + overclaim_errors(o, facts)
+        errs += metric_errors(o, facts) + overclaim_errors(o, facts) + broken_errors(o.get("beats") or [])
         # rounds 13/14: two stick people stood in for cold air, for uranium pipes and for a gecko's hairs. They fit only a line
         # about two people doing something to each other (manners Shorts build their scenes elsewhere)
         errs += [f"beat {i + 1}: two stick people do not show {b.get('say', '')[:60]!r}; use an icon of the thing said, a bignum, "
@@ -3080,8 +3087,41 @@ def no_tiny_beats(beats: list[dict]) -> None:
 ASK_WORDS = set("which what who where when why how would could should do does did is are can will have has".split())
 
 
+# r43 bombardier beetle closed on "Near 100 °C, vaporizing about a fifth of it.": an amount, then an -ing word, no verb
+BROKEN_SAY = re.compile(r"(?:^|[.!?]\s+)((?:(?:near|about|around|nearly|over|almost|at|up to|just|only)\s+)?\d[^.!?,]{0,30},\s+(?!during|morning|evening|king|spring)\w{2,}ing\b[^.!?]*)(?=[.!?]|$)", re.I)
+
+
+def broken_errors(beats: list[dict]) -> list[str]:
+    out = []
+    for i, b in enumerate(beats):
+        if m := BROKEN_SAY.search(re.sub(r"(?<=\d)[.,](?=\d)", "", b.get("say", ""))):
+            out.append(f"beat {i + 1}: {m.group(1).strip()[:70]!r} is not a full sentence; say who or what does it "
+                       "(e.g. 'The spray hits 100 °C, and a fifth of it turns to steam.')")
+    return out
+
+
+def show_named_subject(d: dict) -> None:
+    """'How hot does this beetle's spray get?' opened on a spray nozzle while the beetle came two seconds later (r43): the
+    opening shows the thing the question points at, when it is already drawn for this Short. The old picture must still be
+    used by another line, so nothing drawn is left over."""
+    beats, icons = d.get("beats") or [], d.get("icons") or {}
+    v = (beats[0].get("visual") or {}) if beats else {}
+    m = re.search(r"\b(?:this|these)\s+([a-z]{3,})", beats[0].get("say", ""), re.I) if beats else None
+    if not m or v.get("type") != "hook" or v.get("namecard") or v.get("icon") not in icons:
+        return
+    noun = set(FG.content(m.group(1)))
+    def named(n):
+        return any(FG._has(w, set(FG.content(n.replace("_", " ")))) for w in noun)
+    if not noun or named(v["icon"]) or any(FG._has(w, _icon_words(v["icon"], icons[v["icon"]])) for w in noun):
+        return
+    fits = [n for n in icons if named(n)]
+    if len(fits) == 1 and any((b.get("visual") or {}).get("icon") == v["icon"] for b in beats[1:]):
+        v["icon"] = fits[0]
+
+
 def build_and_judge(cli, out, d, facts, rules, res) -> None:
     verify_places(d, res)
+    show_named_subject(d)
     no_tiny_beats(d["beats"])
     (HERE / f"{d['id']}.json").write_text(json.dumps(d, indent=1, ensure_ascii=False))
     t0 = time.time()
