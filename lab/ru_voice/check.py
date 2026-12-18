@@ -1,6 +1,6 @@
 """Russian voice check (samples only, nothing posted): are the words viewers reported really mispronounced, and which
 free voice or setting says them right?  python check.py synth|judge --out DIR [--engine piper|qwen]"""
-import argparse, json, re, subprocess, time
+import argparse, json, re, shutil, subprocess, sys, time
 from pathlib import Path
 import numpy as np, soundfile as sf
 REPORTED = ["бабочка", "змея", "снег", "ложка", "чашка", "рыба", "мёд"]
@@ -51,6 +51,21 @@ def qwen(out):
                 save(out / tag / f"{w}_{take}.wav", a[0], sr); print(tag, w, take, round(len(a[0]) / sr, 2), "s audio", round(time.time() - t), "s", flush=True)
 
 
+def kit(out):
+    """The production path (lab/kit/voice_ru.py): designed references, then cloned words, each listened to."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1])); from kit import voice_ru as V
+    for r in ("ru_f", "ru_m"):
+        if not (V.VOICES / f"{r}.wav").exists():
+            V.VOICES.mkdir(parents=True, exist_ok=True); print("REF", r, V._ask({"text": V.REF_TEXT, "design": r, "wav": str(V.VOICES / f"{r}.wav")}), flush=True)
+            (V.VOICES / f"{r}.txt").write_text(V.REF_TEXT)
+        (out / "refs").mkdir(parents=True, exist_ok=True); shutil.copy(V.VOICES / f"{r}.wav", out / "refs" / f"{r}.ref"); shutil.copy(V.VOICES / f"{r}.txt", out / "refs")
+        for w in WORDS + ["танцуй", "паук", "ключ", "сыр", "чай", "луна"]:
+            d = out / f"kit-{r}"; d.mkdir(parents=True, exist_ok=True); t = time.time()
+            try: V.say(w, {"ref": r}, d / f"{w}_0.wav")
+            except V.MisheardWord as e: print("GIVEUP", r, e, flush=True); (d / f"{w}_0.wav").unlink(missing_ok=True)
+            print("TIME", r, w, round(time.time() - t), flush=True)
+
+
 def norm(s):
     return re.sub(r"[^а-я]", "", s.lower().replace("ё", "е"))
 
@@ -70,7 +85,7 @@ def judge(out):
     import librosa, torch
     from faster_whisper import WhisperModel
     from transformers import Wav2Vec2ForCTC, Wav2Vec2Processor
-    wm = WhisperModel("large-v3-turbo", device="cpu", compute_type="int8")
+    wm = WhisperModel("large-v3", device="cpu", compute_type="int8")
     n = "jonatasgrosman/wav2vec2-large-xlsr-53-russian"; pr = Wav2Vec2Processor.from_pretrained(n); cm = Wav2Vec2ForCTC.from_pretrained(n).eval()
     rows = []
     for p in sorted(out.rglob("*.wav")):
@@ -92,4 +107,4 @@ def judge(out):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("cmd"); ap.add_argument("--engine", default="piper"); ap.add_argument("--out", type=Path, default=Path("out/ru"))
-    a = ap.parse_args(); judge(a.out) if a.cmd == "judge" else {"piper": piper, "qwen": qwen}[a.engine](a.out)
+    a = ap.parse_args(); judge(a.out) if a.cmd == "judge" else {"piper": piper, "qwen": qwen, "kit": kit}[a.engine](a.out)

@@ -3,7 +3,7 @@ name: ru-voice-check
 on:
   push:
     branches: [claude/ru-voice]
-    paths: ["lab/ru_voice/**", ".github/workflows/ru-voice-check.yml"]
+    paths: ["lab/ru_voice/**", "lab/kit/voice_ru.py", ".github/workflows/ru-voice-check.yml"]
 permissions:
   contents: read
 jobs:
@@ -13,16 +13,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        engine: [piper, qwen]
+        engine: [kit]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg sox >/dev/null
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
       - name: Say the words
         run: |
           python -m venv /tmp/t && . /tmp/t/bin/activate
-          if [ "${{ matrix.engine }}" = piper ]; then pip install -q piper-tts soundfile numpy; else
+          if [ "${{ matrix.engine }}" != qwen ]; then pip install -q piper-tts soundfile numpy; else
             pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
             pip install -q qwen-tts soundfile numpy
             pip install -q --force-reinstall --no-deps torch torchaudio --index-url https://download.pytorch.org/whl/cpu
