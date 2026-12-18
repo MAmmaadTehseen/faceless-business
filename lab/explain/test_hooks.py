@@ -403,6 +403,22 @@ def test_round13_first_time_viewer():
     print("first-time viewer ok")
 
 
+def test_round13_only_changing_figures_need_a_year():
+    for t in ("Venus takes 243 Earth days to turn once.", "The temple grounds cover 162.6 hectares.",
+              "It holds about 2.3 million stone blocks.", "The trench is 10,935 m deep."):
+        assert not DY.needs_year(t), t
+    for t in ("Delhi has 33 million people.", "A loaf costs $2.", "Norway gets 88% of its power from water.", "It is the tallest, at 828 m.",
+              "France produces 6 tonnes a year.", "There are 25 thousand of them.",
+              "Japan 1,611 and UK 1,524 hours.", "China made 900 million tonnes of steel."):
+        assert DY.needs_year(t), t
+    f = [{"claim": "Venus turns once in 243 Earth days."}, {"claim": "Earth turns once in 24 hours."}, {"claim": "Delhi has 33 million people."}]
+    assert DY.undated(f) == [f[2]["claim"]]
+    v = {"a": {"display": "243", "value": 243}, "b": {"display": "24", "value": 24}}
+    assert not DY.side_needs_year(v, f) and DY.side_needs_year({**v, "b": {"display": "33 m", "value": 33}}, f)
+    assert DY.side_needs_year({**v, "b": {"display": "77"}}, f)
+    print("only changing figures need a year ok")
+
+
 def test_round10_names_quotes_and_page_facts():
     f = [{"claim": "The Milky Way contains between 100 and 400 billion stars.", "quote": "", "subject": "Milky Way"}]
     b = {"beats": [{"say": "How many planets does this galaxy hold?", "visual": {"type": "hook"}}]}
@@ -421,6 +437,7 @@ if __name__ == "__main__":
     test_round11_word_numbers_and_the_asked_count()
     test_round12_every_line_against_its_source()
     test_round13_first_time_viewer()
+    test_round13_only_changing_figures_need_a_year()
     test_round9_overclaims()
     test_round9_answers_dates_and_manners()
     test_round8_holds_and_scenes()

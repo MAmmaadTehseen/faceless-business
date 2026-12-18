@@ -47,7 +47,7 @@ PICTURE = json.loads((LAB / "chant" / "schema.json").read_text())["properties"][
 UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
 
 FORMATS = {
-    "worldinnumbers": "Every compared figure carries its year (say the year and show it: compare.year); facts must give the year of each figure. Map Battles (country vs country, use map + compare), Then vs Now (a price or thing across time, use timeline + compare), Size Matters (scale comparisons, use scale + bignum)",
+    "worldinnumbers": "Every figure that changes over time (people, money, prices, output, shares, rankings) carries its year (say the year and show it: compare.year); fixed sizes (a planet's day, a building's height, a lake's depth) need none. Map Battles (country vs country, use map + compare), Then vs Now (a price or thing across time, use timeline + compare), Size Matters (scale comparisons, use scale + bignum)",
     "howitworksdrawn": "At least 60% of the narration explains HOW it works (the mechanism, step by step); history or trivia at most one beat. Kitchen Physics (the science of one everyday food or cooking moment) and How Stuff Works (one machine or object); use icon, bignum, timeline (steps as years is wrong: only real years), compare, verdict for myths",
     "hiddenpowers": "Animal Superpowers (one ability with a measured number and a human comparison: bignum, compare, scale) and Brain Glitch (one well-established perception effect the viewer can try: icon, people, verdict)",
     "whereitallbegan": "One Minute History (one real moment: map + timeline), Word Roots (one English word's documented journey: timeline + map), Myth or Fact (one popular belief: verdict)",
@@ -500,10 +500,48 @@ def pick_topics(cli, key, text, used, suggestions=()) -> list[dict]:
     return got["topics"][:5]
 
 
-YEAR_NOTE = {"worldinnumbers": " Every figure is compared with its year, so pick figures whose page sentence itself "
+YEAR_NOTE = {"worldinnumbers": " A figure that changes over time (people, money, prices, output, shares, rankings) needs its year, so for those pick figures whose page sentence itself "
                                 "states the year ('As of 2023, ...', 'In the 2021 census, ...'); a year you add yourself is "
                                 "not on the page and the fact is dropped. Figures from tables or infoboxes cannot be quoted."}
 YEAR_RE = re.compile(r"\b(1[5-9]|20)\d\d\b")
+# Round 13: 'A day on Venus', the Great Pyramid's blocks and Angkor Wat's area were all refused for having no year, and the
+# slot stayed empty. Only figures that change need one; a figure counts as fixed only when it clearly is a physical size.
+CHANGING = re.compile(r"\b(population|people|inhabitants|residents|speakers|users|visitors|tourists|passengers|workers|students|"
+                      r"births?|deaths?|price[sd]?|costs?|gdp|income|wages?|salar(?:y|ies)|sales|sold|revenue|exports?|imports?|produc\w*|"
+                      r"output|emissions?|consum\w*|shares?|per cent|percent|per capita|rate|average|annual(?:ly)?|per year|a year|each year|"
+                      r"every year|record|rank\w*|largest|biggest|tallest|longest|highest|fastest|most|dollars?|euros?|pounds? sterling|"
+                      r"usd|rupees?|currently|today|now|work\w*|spend\w*|farm\w*|crops?|wheat|rice|forests?|harvest\w*)\b|[$€£%]", re.I)
+FIXED = re.compile(r"\d\s*-?\s*(?:(?:thousand|million|billion|trillion)\s+)?(?:square\s+|cubic\s+|light[\s-]+|earth\s+)?"
+                   r"(?:m|km|cm|mm|metres?|meters?|kilomet(?:re|er)s?|centimet(?:re|er)s?|millimet(?:re|er)s?|feet|foot|ft|inch(?:es)?|"
+                   r"miles?|hectares?|acres?|m²|km²|°\s*[CF]?|degrees?|km/h|mph|(?:\w+\s+)?(?:blocks?|stones?|steps?|columns?|bones?|moons?|teeth))(?![\w])", re.I)
+
+
+# hours and tonnes are also statistics ('Japan 1,611 hours', 'China 900 million tonnes'): fixed only beside such a word
+FIXED_IF = (re.compile(r"\d\s*-?\s*(?:\w+\s+){0,2}(?:seconds?|minutes?|hours?|days?|years?)\b", re.I),
+            re.compile(r"\b(rotat\w*|turns?|spins?|orbits?|daylight|sunlight|light|sunrise|circles?|planet|moon)\b", re.I)), (
+            re.compile(r"\d\s*-?\s*(?:\w+\s+)?(?:kg|kilograms?|tonnes?|tons?|grams?|lit(?:re|er)s?)\b", re.I),
+            re.compile(r"\b(weigh\w*|weight|mass|heavy|holds?|volume)\b", re.I))
+
+
+def needs_year(text: str) -> bool:
+    """A figure that changes over time, or one code cannot tell is fixed, must carry its year."""
+    fixed = FIXED.search(text) or any(unit.search(text) and word.search(text) for unit, word in FIXED_IF)
+    return bool(CHANGING.search(text) or not fixed)
+
+
+def undated(facts: list[dict]) -> list[str]:
+    return [f["claim"] for f in facts if _measured(f["claim"]) and not YEAR_RE.search(f["claim"]) and needs_year(f["claim"])]
+
+
+def figure_facts(side: dict, facts: list[dict]) -> list[dict]:
+    """The facts that give the figure shown on one side of a compare/scale."""
+    nums = _digits(str((side or {}).get("display", ""))) | ({f"{side['value']:g}"} if isinstance((side or {}).get("value"), (int, float)) else set())
+    return [f for f in facts if nums & _digits(f["claim"])]
+
+
+def side_needs_year(v: dict, facts: list[dict]) -> bool:
+    got = [figure_facts(v.get(k) or {}, facts) for k in "ab"]
+    return any(not g or any(needs_year(f["claim"]) for f in g) for g in got)
 # origin stories need a when (round 8: "Why we say amen" had no date at all and the judge failed the finished video)
 DATED = {"whereitallbegan"}
 DATE_RE = re.compile(r"\b1\d{3}s?\b|\b20\d\ds?\b|\b\d[\d,]*\s*(?:BCE?|CE|AD)\b|\bAD\s*\d+|"
@@ -558,8 +596,9 @@ def get_facts(cli, key, text, topic, strict, objections=None, prev=None, on_page
     def fcheck(o):
         e = [] if 3 <= len(o["facts"]) <= 6 else ["give 3-6 facts"]
         measured = [f for f in o["facts"] if _measured(f["claim"])]
-        if key == "worldinnumbers" and any(not re.search(r"\b(1[5-9]|20)\d\d\b", f["claim"]) for f in o["facts"]):
-            e.append("every fact must state the year (or 'as of <year>') of its figure, e.g. 'In 2023, ...'")
+        if key == "worldinnumbers" and (u := undated(o["facts"])):
+            e.append("a figure that changes over time must state its year (or 'as of <year>'), e.g. 'In 2023, ...': "
+                     + "; ".join(c[:90] for c in u[:3]))
         if len(measured) < MIN_MEASURED.get(key, 2):   # the judge blocked a Short whose only number was a year
             e.append(f"at least {MIN_MEASURED.get(key, 2)} facts must give a measured quantity (size, speed, count, "
                      "distance, %), not only a year")
@@ -710,9 +749,13 @@ def facts_for(cli, key, text, topic, strict, result) -> tuple[list[dict], dict |
             facts = [{**f, "claim": as_claim(f["quote"]), "grounded_from": f["claim"]}
                      if _measured(f["claim"]) and not YEAR_RE.search(f["claim"]) and YEAR_RE.search(f.get("quote") or "")
                      and as_claim(f.get("quote") or "") and _digits(f["claim"]) <= _digits(f["quote"]) else f for f in facts]
-        if key == "worldinnumbers" and sum(bool(_measured(f["claim"]) and YEAR_RE.search(f["claim"])) for f in facts) < 2:
-            short.append("fewer than 2 quoted facts give a figure together with its year (this channel shows the year of "
-                         "every compared figure; quote sentences that state the year)")
+        if key == "worldinnumbers":
+            late = set(undated(facts))   # an undated changing figure is never used; fixed sizes stand without a year
+            dropped += [{"fact": c, "why": "a changing figure without its year"} for c in late]
+            facts = [f for f in facts if f["claim"] not in late]
+            if sum(bool(_measured(f["claim"])) for f in facts) < 2 or len(facts) < 3 and late:
+                short.append("too few figures left: a figure that changes over time needs its year in the quoted sentence "
+                             "(fixed sizes do not)")
         if key in DATED and facts and not _dated(facts):
             short.append("no quoted fact says when it began (quote a sentence that states a year or century)")
         if facts and lost_point(topic, facts):
@@ -1975,9 +2018,12 @@ def beats_check(key, cfg, facts, q, icon_names=None):
         if key == "worldinnumbers":
             for i, b in enumerate(o.get("beats") or []):
                 v = b.get("visual") or {}
-                if v.get("type") in ("compare", "scale") and not re.search(r"\b(1[5-9]|20)\d\d\b", str(v.get("year", "")) + str(v.get("unit", ""))):
+                if v.get("type") in ("compare", "scale") and side_needs_year(v, facts) and not re.search(
+                        r"\b(1[5-9]|20)\d\d\b", str(v.get("year", "")) + str(v.get("unit", ""))):
                     errs.append(f"beat {i + 1}: a compared figure needs its year on screen (compare.year) and in the narration")
-            if not re.search(r"\b(1[5-9]|20)\d\d\b", " ".join(b.get("say", "") for b in o.get("beats") or [])):
+            used = _digits(json.dumps(o.get("beats") or [], ensure_ascii=False))
+            if any(_measured(f["claim"]) and needs_year(f["claim"]) and used & _digits(f["claim"]) for f in facts) and not re.search(
+                    r"\b(1[5-9]|20)\d\d\b", " ".join(b.get("say", "") for b in o.get("beats") or [])):
                 errs.append("say the year of the figures in the narration")
         if key in DATED and not DATE_RE.search(" ".join(b.get("say", "") for b in o.get("beats") or [])):
             errs.append("say when it began (the year or century from the checked facts) in a middle beat")
