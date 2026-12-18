@@ -1,9 +1,9 @@
 name: comments
-# Fast comment check every 10 minutes (pipeline/comment_poll.py): IG/FB every run (free Graph calls),
-# YouTube at most every 30 min per channel through the quota ledger, model only when a comment is new.
+# Fast comment check every 3 minutes (pipeline/comment_poll.py), started by the scheduler on AWS: YouTube comment
+# counts and Facebook every run, Instagram every 2 h, model only when a comment is new.
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "*/3 * * * *"
   workflow_dispatch: {}
 concurrency:
   group: comments

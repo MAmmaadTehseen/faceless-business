@@ -602,6 +602,8 @@ def fb_comments(video_id: str) -> list[dict]:
     """Top-level comments and their replies. Reply ids are `<top id>.<reply id>` (thread root first)."""
     fields = "id,message,from,created_time,comments{id,message,from,created_time}"
     r = requests.get(f"{G}/{video_id}/comments", params={"fields": fields, "limit": 50, "access_token": _tok()}, timeout=30).json()
+    if r.get("error"):
+        raise RuntimeError(f"facebook comments failed: {r['error'].get('message', r['error'])}")
     page = str(_current.env("META_PAGE_ID") or "")
     own = lambda c: bool(page) and str((c.get("from") or {}).get("id")) == page
     out = []

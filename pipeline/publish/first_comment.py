@@ -2,7 +2,7 @@
 
 - Child Shorts already get the "full video" link comment (short_links.py); `link_question()` adds a question there.
 - Standalone Shorts (daily/lab Shorts, no parent) get a question comment from `ask_questions()`, run on the
-  comment poll's YouTube turn (every 30 min): only once a Short is public (publish time passed, last 3 days),
+  comment poll (every 30 min per channel): only once a Short is public (publish time passed, last 3 days),
   remembered in setting `yt_question_comment_<video id>` before the call so it never posts twice, 50 units each
   under the quota ledger and skipped while fewer than KEEP_UNITS remain. Setting `question_comments_enabled`
   (JSON boolean, default true) turns it off. No model calls: questions are fixed per channel and picked by

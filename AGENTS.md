@@ -491,17 +491,20 @@ are absent. Review database ACLs/policies as well. The anon check does not test 
 - Failed sends retry from the saved draft with no model call, max 3 attempts (setting `reply_attempts`). IG/FB reply
   errors now raise (they used to be marked sent). Facebook comments are liked (`auto_like`); YouTube hearts/pins and
   IG likes have no API.
-- Fast check: `pipeline/comment_poll.py` (comments.yml, every 10 min, active channels only; futurework/tradewinds/
-  filmreview stay on the 6-hourly sync). IG: one media comments_count call, reads only media whose count grew (setting
-  `ig_comment_counts_<key>`); FB: one `/{page}/video_reels` call (`fb_comment_counts_<key>`); YouTube at most every
-  30 min per channel: one 1-unit `commentThreads.list(allThreadsRelatedToChannelId)` + 1 unit per thread we replied to
-  in the last 7 days (max 5), booked in the quota ledger and skipped while < 3000 units remain (~340 units/day).
-  Triggered by the homelab scheduler as a LIGHT job (opslib.LIGHT_JOBS: dispatch only, no slot/retry/alert; GitHub
-  cron */10 is the fallback but rarely fires on its own).
+- Fast check: `pipeline/comment_poll.py` (comments.yml, every 3 min since 2026-12-18, owner; futurework/tradewinds/
+  filmreview stay on the 6-hourly sync). YouTube: one shared `videos.list` for all channels' videos of the last 7 days
+  every run and the last 90 days every 30 min (1 unit per 50 videos); only videos whose comment count grew (setting
+  `yt_comment_counts`) get their threads read, replies included. Safety net: each channel's newest threads + threads we
+  replied to, every 2 h. About 2,500 units/day, booked in the quota ledger, skipped while < 3000 units remain.
+  FB: one `/{page}/video_reels` call per Page per run (`fb_comment_counts_<key>`). IG: every 2 h (kept slow: lock risk;
+  `ig_comment_counts_<key>`). Known 2026-12-18: Meta counts Instagram comments but its API returns an empty list, so
+  none are stored; a warning is logged and the media is tried again (likely cause: the Meta app is not published).
+  Triggered by the AWS scheduler as a LIGHT job (opslib.LIGHT_JOBS: dispatch only, no slot/retry/alert; the GitHub
+  cron is the fallback but rarely fires on its own).
   Engage runs only for channels with new comments or approved replies. engage.yml shares concurrency group
   `comments` so the two never reply twice. A new channel key needs its secrets in comments.yml too.
 - Question first-comments (owner 2026-12-04): `pipeline/publish/first_comment.py`. Child Shorts' link comment starts
-  with a short question; standalone/lab Shorts get a question comment once public (comment poll YouTube turn, max 3
+  with a short question; standalone/lab Shorts get a question comment once public (comment poll, every 30 min, max 3
   per run, 50 units each, skipped under 3000 units left, setting `yt_question_comment_<video id>` marks it). Fixed
   per-channel QUESTIONS (no model); channel.json `first_comment_questions` overrides; setting
   `question_comments_enabled` (default true) turns it off. Roughly 15 Shorts/day -> ~750 units/day when quota allows.

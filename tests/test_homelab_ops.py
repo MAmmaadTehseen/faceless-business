@@ -60,7 +60,8 @@ def test_guard_should_skip():
     assert opslib.guard_should_skip(me, [failed], lambda rid: [])[0] is False
 
 
-def test_scheduler_failed_dispatch_sets_one_hour_retry(tmp_path):
+def test_scheduler_failed_dispatch_sets_one_hour_retry(tmp_path, monkeypatch):
+    monkeypatch.setattr(opslib, "LIGHT_JOBS", ())  # they fire in the same minute and would take the failure
     slot_at = datetime(2026, 11, 24, 6, 15, tzinfo=UTC)  # a sync slot (fires */6 hours at :15)
     now = [slot_at + timedelta(seconds=5)]
     gh = scheduler.FakeGitHub(fail_dispatches=1)
@@ -104,12 +105,12 @@ def test_jarvis_pushes_only_alerts_that_need_the_owner_and_heartbeats():
 def test_light_jobs_match_workflow_cron_and_fire_without_slots(tmp_path):
     for job in opslib.LIGHT_JOBS:
         assert job.cron in (ROOT / ".github" / "workflows" / job.workflow).read_text()
-    now = [datetime(2026, 12, 4, 14, 20, 3, tzinfo=UTC)]
+    now = [datetime(2026, 12, 4, 14, 18, 3, tzinfo=UTC)]
     gh = scheduler.FakeGitHub(fail_dispatches=1)
     s = scheduler.Scheduler(gh, scheduler.Jarvis(None, None, "r"), tmp_path / "state.json", clock=lambda: now[0])
     s.state["last_watch"] = scheduler.iso(now[0] + timedelta(days=1))
     s.state["last_keepalive"] = scheduler.iso(now[0])
-    s.tick()  # 14:20 fire: dispatch fails -> only logged, no slot, no retry
+    s.tick()  # 14:18 fire: dispatch fails -> only logged, no slot, no retry
     assert ("dispatch", "comments.yml", {}) in gh.calls
     assert not any(r["job"] == "comments" for r in s.state["slots"].values())
     now[0] += timedelta(minutes=10)
