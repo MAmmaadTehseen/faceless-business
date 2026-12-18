@@ -236,6 +236,13 @@ for _k in ({"type": "quote", "text": "That's one small step", "ref": "Neil Armst
     assert DY.plain_quote(dict(_k), "He said 12 words.", "probe") == _k
 print("encyclopedia quotes ok")
 
+# 2b4. 'any/every/always' needs a source that says so (bombardier beetle, 2026-12-18)
+assert DY.over_claims("Any predator that gets hit backs away fast.", "In some cases this is enough to kill a predator.") == "Any"
+for _s, _o in (("Every snowflake has six sides.", "All snow crystals have six sides."), ("Would you never eat it?", ""),
+               ("You might guess it never stops.", ""), ("They aim it almost any direction.", ""), ("It weighs 340 kg.", "")):
+    assert DY.over_claims(_s, _o) is None, _s
+print("absolute claims ok")
+
 # 2c. normalisation: hook first, badge, compare.year from the fact, narration trimmed into range
 o = {"icons": {"moon": {"what": "the Moon"}},
      "beats": [{"say": "Why is the Moon drifting away?", "visual": {"type": "icon", "icon": "moon"}},

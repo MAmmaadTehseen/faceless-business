@@ -1987,6 +1987,20 @@ SUPPORT_SCHEMA = {"type": "object", "required": ["items"], "properties": {"items
         "n": {"type": "integer"}, "supported": {"type": "boolean"}, "source": {"type": "string"}, "why": {"type": "string"}}}}}}
 
 
+ABSOLUTE = re.compile(r"\b(any|every|all|always|never|nobody|no one|everyone|everything|nothing|instantly)\b", re.I)
+
+
+def over_claims(say: str, source: str) -> str | None:
+    """The absolute word of a statement that its source words do not share: 'Any predator that gets hit backs away fast'
+    passed with no source (bombardier beetle, 2026-12-18). Questions and lines to the viewer are free."""
+    for s in re.split(r"(?<=[.!?])\s+", say):
+        m = ABSOLUTE.search(s)
+        if m and not s.rstrip().endswith("?") and not re.search(r"\byou(r|'\w+)?\b|\bnot at all\b|\ball (?:the way|because)\b|\b(?:almost|nearly) (?:any|every|all)\b", s, re.I) \
+                and not ABSOLUTE.search(source):
+            return m.group(1)
+    return None
+
+
 def unsupported(cli, beats: dict, facts: list[dict]) -> str | None:
     """One free call before any drawing: every line against its source passages. Round 11 told an Egyptian tunnel's size
     about Iran, and turned '70 to 80%' into 'about 80'; the picture judge cannot see either."""
@@ -2008,6 +2022,8 @@ def unsupported(cli, beats: dict, facts: list[dict]) -> str | None:
             "c) a factual claim, cause or step that no source text below states or plainly implies, or that contradicts it.\n"
             "d) two DIFFERENT places or things are ranked by a figure that changes over time (people, money, output) with "
             "years more than 5 apart (Delhi 2011 against Tokyo 2023).\n"
+            "e) a line that claims more than the source: 'any', 'every', 'all', 'always', 'never', 'instantly' where the source "
+            "says 'some', 'in some cases' or nothing of the kind.\n"
             "supported=true for questions, teasing lines ('You might guess ...'), calls to the viewer, simple arithmetic or "
             "comparison of sourced figures, rounding, and plain paraphrase. source: the source words that support the line, "
             "copied, or ''. why: one sentence, only when false, with the correct wording.\n\nSCRIPT\n" + "\n".join(lines)
@@ -2017,6 +2033,9 @@ def unsupported(cli, beats: dict, facts: list[dict]) -> str | None:
         return None
     bad = [f"beat {x['n']} ({beats['beats'][x['n'] - 1]['say'][:60]!r}): {x['why'].strip()[:220]}" for x in items
            if not x["supported"] and x["why"].strip() and 1 <= x["n"] <= len(beats["beats"])]
+    for x in items:
+        if x["supported"] and 1 <= x["n"] <= len(beats["beats"]) and (w := over_claims(beats["beats"][x["n"] - 1]["say"], x.get("source") or "")):
+            bad.append(f"beat {x['n']} ({beats['beats'][x['n'] - 1]['say'][:60]!r}): no source says {w!r}; say only what the facts say, without {w!r}")
     return "; ".join(bad) or None
 
 
