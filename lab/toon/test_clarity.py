@@ -238,7 +238,8 @@ def test_jar_pops_from_head_to_head():
     c = engine.compile_episode(ep, S)
     p = c.get("props", c)
     P, ids = p["P"]["cookie_jar"], [x["id"] for x in p["cast"]]
-    jumps = [abs(P["x"][f] - P["x"][f - 1]) + abs(P["y"][f] - P["y"][f - 1]) for f in range(1, p["frames"])]
+    turned = lambda f: P["own"][f] >= 0 and p["A"][ids[P["own"][f]]]["fc"][f] != p["A"][ids[P["own"][f]]]["fc"][f - 1]   # the head turns, the jar with it
+    jumps = [abs(P["x"][f] - P["x"][f - 1]) + abs(P["y"][f] - P["y"][f - 1]) for f in range(1, p["frames"]) if not turned(f)]
     assert max(jumps) < 160, max(jumps)   # it flies, it never appears on the next head
     on = [f for f in range(p["frames"]) if P["front"][f] == 2]
     assert on and all(P["front"][f] == 2 for f in range(on[0], p["frames"]))   # never a small jar in the mouth again
