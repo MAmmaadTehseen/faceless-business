@@ -620,6 +620,8 @@ main checkout). All guards live in `pipeline/publish/meta.py`; every Instagram G
 - INCIDENT 2026-12-19 01:00 PKT: all 10 Instagram accounts got a security checkpoint and all Facebook Page tokens were
   invalidated (190/460) within minutes, as on 2026-12-09. The day before had 18 Reels (usually 5-7), the first automatic
   replies (7) and 3-minute comment reads. Cause not proven.
+  Recovery: owner runs `.venv/bin/python scripts/reconnect_meta.py` (Facebook once, then each Instagram account; updates .env,
+  `ig_token_<key>`, Actions secrets and removes the locks; `--check` only shows which logins work). Owner 2026-12-19: no slow mode.
 - OWNER DECISION 2026-12-18: setting `ig_reply_min_age_days` = 0 (new accounts auto-reply at once) and Instagram comments are
   checked every 3 min. The 10-replies-a-day cap and the lock breaker still apply. Back to safe mode: delete the setting.
 - Comments: Instagram auto-replies only once the account is `ig_reply_min_age_days` (default 30) old, counted from
