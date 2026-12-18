@@ -11,6 +11,7 @@ Actions secrets, and its lock is removed. Logins that already work are skipped.
 from __future__ import annotations
 
 import getpass
+import logging
 import subprocess
 import sys
 import webbrowser
@@ -86,6 +87,12 @@ def facebook(db) -> None:
         db.set_setting(f"fb_login_refused_at_{k}", "")
     if ok:
         set_secrets(ok)
+    if len(ok) == len(dead):
+        try:
+            from pipeline.publish import jarvis
+            jarvis.todo("fb-tokens-2026-12-19", action="done")
+        except Exception:
+            pass
     print("Facebook connected:", ", ".join(ok) or "none", "| still logged out:", ", ".join(k for k in dead if k not in ok) or "none")
 
 
@@ -128,6 +135,7 @@ def instagram(db) -> None:
 def main() -> int:
     load_dotenv(ROOT / ".env")
     from pipeline.db import DB
+    logging.disable(logging.INFO)  # no request lines between the questions
     db = DB()
     if "--check" not in sys.argv:
         facebook(db)
