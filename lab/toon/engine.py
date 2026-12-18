@@ -1446,6 +1446,12 @@ class Sim:
                 qx = px + anc[2]
                 self.anchors[q].append((t0 + 0.45, ("fly", t0 + 0.45, t0 + 0.85, None, (qx, py), 40)))
                 self.anchors[q].append((t0 + 0.85, ("at", qx, py)))
+        if self.props[p]["holder"]:   # broken in the paws: the pieces stay where they fall (cal7: shards followed the cat)
+            h = self.actors[self.props[p]["holder"]]
+            self.anchors[p].append((t0 + 0.45, ("fly", t0 + 0.45, t0 + 0.65, None, (px, h["y"]), 10)))
+            self.anchors[p].append((t0 + 0.65, ("at", px, h["y"])))
+            h["held"] = None
+            self.props[p]["holder"] = None
         big = self.S["props"][p]["size"] == "big" or p in ("lid", "mug", "alarm_clock", "lamp")
         self.cue(t0 + 0.45, "crash" if big else "smash")
         self.add_fx("debris", t0 + 0.45, t0 + 1.2, px, py - self.S["props"][p]["h"] * 0.5)

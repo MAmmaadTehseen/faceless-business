@@ -1,0 +1,194 @@
+{
+ "title": "Don't Move. There's A Bee On You 🐝",
+ "set": "yard",
+ "weather": "sun",
+ "start": {
+  "leo": "tree",
+  "rex": "swing",
+  "ice_cream": "swing",
+  "cupcake": "tree",
+  "mia": "porch"
+ },
+ "twists": [
+  "there is no bee",
+  "Rex uses it back"
+ ],
+ "hook": "Leo shouts at Rex not to move.",
+ "gags": [
+  "freeze",
+  "free ice cream",
+  "huge bee",
+  "freeze back"
+ ],
+ "description": "Rex has an ice cream. Leo has a very good idea.",
+ "hashtags": [
+  "cartoon",
+  "siblings",
+  "funny"
+ ],
+ "beats": [
+  {
+   "what": "Don't move",
+   "actions": [
+    {
+     "verb": "grab",
+     "actor": "rex",
+     "prop": "ice_cream",
+     "expr": "happy",
+     "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "leo",
+     "expr": "shocked",
+     "line": "Rex! DON'T MOVE!",
+     "dir": "two",
+     "pose": "point"
+    },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "scared",
+     "line": "What?! Why?!",
+     "dir": "close crash"
+    }
+   ]
+  },
+  {
+   "what": "The bee",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "leo",
+     "expr": "determined",
+     "line": "Bee. On your head.",
+     "dir": "two"
+    },
+    {
+     "verb": "grab",
+     "actor": "leo",
+     "prop": "ice_cream",
+     "expr": "happy",
+     "dir": "two",
+     "word": "YOINK!"
+    }
+   ]
+  },
+  {
+   "what": "Is it gone",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "scared",
+     "line": "Is it gone?",
+     "dir": "close"
+    },
+    {
+     "verb": "eat",
+     "actor": "leo",
+     "prop": "ice_cream",
+     "expr": "happy",
+     "word": "CHOMP!",
+     "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "leo",
+     "expr": "smug",
+     "line": "Nope. HUGE bee.",
+     "dir": "two"
+    }
+   ]
+  },
+  {
+   "what": "Mia looks",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "mia",
+     "to": "left",
+     "expr": "neutral",
+     "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "mia",
+     "expr": "neutral",
+     "line": "What bee?",
+     "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "angry",
+     "dir": "close crash",
+     "dur": 1.2
+    }
+   ]
+  },
+  {
+   "what": "Leo's cupcake",
+   "actions": [
+    {
+     "verb": "grab",
+     "actor": "leo",
+     "prop": "cupcake",
+     "expr": "happy",
+     "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "smug",
+     "line": "Leo. Don't move.",
+     "dir": "two",
+     "pose": "point"
+    },
+    {
+     "verb": "react",
+     "actor": "leo",
+     "expr": "scared",
+     "dir": "close crash",
+     "dur": 1.0
+    }
+   ]
+  },
+  {
+   "what": "Rex does it back",
+   "actions": [
+    {
+     "verb": "grab",
+     "actor": "rex",
+     "prop": "cupcake",
+     "expr": "smug",
+     "dir": "two",
+     "word": "YOINK!"
+    },
+    {
+     "verb": "eat",
+     "actor": "rex",
+     "prop": "cupcake",
+     "expr": "smug",
+     "word": "CHOMP!",
+     "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "leo",
+     "expr": "scared",
+     "line": "Is it gone?",
+     "dir": "close"
+    },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "smug",
+     "line": "HUGE bee.",
+     "dir": "two push",
+     "dur": 1.8
+    }
+   ]
+  }
+ ]
+}

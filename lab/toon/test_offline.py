@@ -213,6 +213,16 @@ def test_peaky_mix_still_reaches_minus_14():
     assert abs(st["lufs"] + 14) <= 0.5 and st["true_peak"] <= -1.0, st
 
 
+def test_a_prop_broken_in_the_paws_stays_where_it_fell():
+    S = engine.load_series("pets")
+    ep = json.loads((HERE / "fixtures" / "pets_houserules.json").read_text())
+    ep["beats"][0]["actions"].insert(1, {"verb": "grab", "actor": "pepper", "prop": "vase", "expr": "smug", "dir": "two"})
+    pr = engine.compile_episode(ep, S)["props"]
+    v = pr["P"]["vase"]
+    f = next(i for i, s in enumerate(v["st"]) if s == 1) + 15
+    assert max(abs(x - v["x"][f]) for x in v["x"][f:]) < 5 and abs(pr["A"]["pepper"]["x"][-1] - v["x"][f]) > 300
+
+
 if __name__ == "__main__":
     n = 0
     for name, fn in list(globals().items()):

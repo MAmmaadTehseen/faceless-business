@@ -158,7 +158,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { series: leomia, episode: ballhog, fixture: leomia_nothingbox }
+          - { series: leomia, episode: ballhog, fixture: leomia_bee }
           - { series: pets, episode: hideseek, fixture: pets_houserules }
     env:
       PYTHON_DOTENV_DISABLED: "1"

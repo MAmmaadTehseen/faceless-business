@@ -1,27 +1,27 @@
 {
- "title": "Biscuit Made One House Rule 📋",
+ "title": "Biscuit Is In Charge Of The House Rules 📋",
  "set": "living",
  "weather": "sun",
  "start": {
   "biscuit": "rug",
-  "pepper": "left",
+  "pepper": "mirror",
   "vase": "left",
-  "vacuum": "right",
-  "vase_2": "tv",
+  "vase_2": "rug",
+  "cookie_jar": "right",
   "sal": "off_right"
  },
  "twists": [
-  "he loves breaking things",
-  "his own rule gets him"
+  "the jar is full of biscuits",
+  "he breaks the last one himself"
  ],
- "hook": "Pepper smashes the vase in the first second.",
+ "hook": "Pepper runs at the vase and smashes it.",
  "gags": [
   "vase",
-  "the vacuum he hates",
-  "he smashes one himself",
-  "rule one"
+  "jar of biscuits",
+  "new rule",
+  "he is in charge"
  ],
- "description": "One dog. One rule. It lasts ten seconds.",
+ "description": "One dog. One rule. One jar of biscuits.",
  "hashtags": [
   "cartoon",
   "cat",
@@ -32,11 +32,12 @@
    "what": "Pepper breaks the vase",
    "actions": [
     {
-     "verb": "grab",
+     "verb": "walk_to",
      "actor": "pepper",
-     "prop": "vase",
+     "to": "left",
      "expr": "smug",
-     "dir": "two"
+     "dir": "two",
+     "gait": "run"
     },
     {
      "verb": "prop_break",
@@ -56,7 +57,7 @@
    ]
   },
   {
-   "what": "She walks to the vacuum",
+   "what": "She walks to the jar",
    "actions": [
     {
      "verb": "walk_to",
@@ -69,21 +70,28 @@
     {
      "verb": "react",
      "actor": "biscuit",
-     "expr": "angry",
-     "line": "Pepper. Rule. One.",
+     "expr": "determined",
+     "line": "Not the jar, Pepper.",
      "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "smug",
+     "dir": "close",
+     "dur": 0.9
     }
    ]
   },
   {
-   "what": "The vacuum goes",
+   "what": "The jar goes",
    "actions": [
     {
      "verb": "prop_break",
-     "prop": "vacuum",
+     "prop": "cookie_jar",
      "by": "pepper",
      "expr": "smug",
-     "word": "SMASH!",
+     "word": "KABOOM!",
      "dir": "two"
     },
     {
@@ -91,47 +99,19 @@
      "actor": "biscuit",
      "expr": "shocked",
      "dir": "close crash",
-     "dur": 1.0
-    },
-    {
-     "verb": "react",
-     "actor": "biscuit",
-     "expr": "happy",
-     "line": "I HATED that thing!",
-     "dir": "close"
+     "dur": 0.9
     }
    ]
   },
   {
-   "what": "New rule",
+   "what": "Biscuits everywhere",
    "actions": [
     {
      "verb": "react",
      "actor": "biscuit",
      "expr": "happy",
-     "line": "New rule: break EVERYTHING!",
-     "dir": "two"
-    }
-   ]
-  },
-  {
-   "what": "Biscuit breaks the second vase as Grandpa walks in",
-   "actions": [
-    {
-     "verb": "walk_to",
-     "actor": "biscuit",
-     "to": "tv",
-     "expr": "happy",
-     "dir": "follow speed",
-     "gait": "run"
-    },
-    {
-     "verb": "prop_break",
-     "prop": "vase_2",
-     "by": "biscuit",
-     "expr": "happy",
-     "word": "KABOOM!",
-     "dir": "two"
+     "line": "Biscuits?! New rule: break EVERYTHING!",
+     "dir": "close push"
     }
    ]
   },
@@ -142,34 +122,45 @@
      "verb": "walk_to",
      "actor": "sal",
      "to": "door",
-     "expr": "shocked",
-     "dir": "two"
+     "expr": "angry",
+     "dir": "two",
+     "gait": "run"
     },
     {
      "verb": "react",
      "actor": "sal",
      "expr": "angry",
      "line": "WHO did this?!",
-     "dir": "two"
+     "dir": "close"
     }
    ]
   },
   {
-   "what": "Rule one",
+   "what": "He is in charge",
    "actions": [
     {
      "verb": "react",
      "actor": "pepper",
      "expr": "smug",
-     "line": "Rule one, Biscuit.",
+     "line": "Ask him. He's in charge.",
+     "dir": "two",
+     "pose": "point"
+    },
+    {
+     "verb": "prop_break",
+     "prop": "vase_2",
+     "by": "biscuit",
+     "expr": "shocked",
+     "word": "CRASH!",
      "dir": "two"
     },
     {
-     "verb": "slip",
+     "verb": "react",
      "actor": "biscuit",
-     "expr": "dizzy",
-     "word": "THUD!",
-     "dir": "two"
+     "expr": "scared",
+     "line": "...Rule one?",
+     "dir": "close push",
+     "dur": 1.8
     }
    ]
   }
