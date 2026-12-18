@@ -22,6 +22,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 VOICES = HERE.parent / "assets/voices"
 ENV = Path(os.environ.get("RU_VOICE_ENV", "/tmp/ruvoice"))
+TORCH = ["torch==2.15.0", "torchaudio==2.11.0"]   # pinned: torch 2.16 removed parts these libraries use
 TAKES = 6
 MAX_CER = 0.2
 DESIGN = {"ru_f": "Native Russian woman, about 30, friendly clear teacher, standard Moscow accent, speaks slowly and distinctly.",
@@ -59,9 +60,9 @@ def ensure_env() -> Path:
     if (ENV / "ready").exists():
         return py
     pip, cpu = [str(ENV / "bin/pip"), "install", "-q"], ["--index-url", "https://download.pytorch.org/whl/cpu"]
-    for cmd in ([sys.executable, "-m", "venv", "--clear", str(ENV)], pip + ["torch", "torchaudio"] + cpu,
-                pip + ["qwen-tts", "faster-whisper", "soundfile", "numpy"],
-                pip + ["--force-reinstall", "--no-deps", "torch", "torchaudio"] + cpu):
+    for cmd in ([sys.executable, "-m", "venv", "--clear", str(ENV)], pip + TORCH + cpu,
+                pip + ["qwen-tts==0.1.1", "faster-whisper==1.2.1", "soundfile", "numpy"],
+                pip + ["--force-reinstall", "--no-deps"] + TORCH + cpu):
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=1200)
         if r.returncode:
             raise RuntimeError(f"Russian voice env: {' '.join(cmd[:4])} failed: {(r.stderr or r.stdout)[-600:]}")

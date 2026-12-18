@@ -3,7 +3,7 @@ name: ru-voice-check
 on:
   push:
     branches: [claude/ru-voice]
-    paths: ["lab/ru_voice/**", "lab/kit/voice_ru.py", ".github/workflows/ru-voice-check.yml"]
+    paths: ["lab/ru_voice/**", "!lab/ru_voice/README.md"]
 permissions:
   contents: read
 jobs:
