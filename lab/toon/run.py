@@ -100,11 +100,12 @@ CALIBRATION = (
     "- 63/100, funny 6: the dog wins hide and seek using a sausage as bait; the plan is only implied, the rule is fuzzy, the "
     "'never lost' name card is never paid off.\n"
     "75 means a real laugh with a surprising, earned punchline and no slack; clean drawing alone is worth about 60.\n"
+    "These describe EARLIER episodes. If this one shares a premise, judge only what you actually see; never copy their faults.\n"
     "Also answer each question below with true or false, honestly:\n" + "\n".join(f"- {k}: {v}" for k, v in RUBRIC.items()))
 FREE_SCHEMA = {**JUDGE_SCHEMA, "required": JUDGE_SCHEMA["required"] + list(RUBRIC),
                "properties": {**JUDGE_SCHEMA["properties"], **{k: {"type": "boolean"} for k in RUBRIC}}}
 RUBRIC_COST = 1     # points per "no"; fitted 2026-12-18 on run 50243288580: the anchors alone pull the free score to Claude's level, 5/no overshot by ~20
-RUBRIC_BASE = 2     # strictest-of-three after this lands within 3 of Claude on all four anchors
+RUBRIC_BASE = 5     # runs 50243288580 + 50245294289: mean error -2.7 at +2 over 7 anchor verdicts, so +5 centres it
 
 
 def restates(cues: list[dict]) -> bool:
