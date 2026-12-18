@@ -486,6 +486,19 @@ def test_round12_every_line_against_its_source():
     print("every line against its source ok")
 
 
+def test_one_bad_line_is_cut():
+    o = {"beats": [{"say": str(n)} for n in range(1, 8)]}
+    ok = lambda d: []
+    says = lambda d: "".join(b["say"] for b in d["beats"])
+    assert says(DY.cut_lines(o, "line 6 (unrelated): Replace it; use velours", ok)) == "123457" and len(o["beats"]) == 7
+    assert says(DY.cut_lines(o, "beat 4 ('a'): no; beat 5 ('b'): no", ok)) == "12367"
+    for c in ("line 7 (repeat): x", "line 2 (unclear): x", "the question 'a' has the answer 'b'; line 4 (repeat): x", "", None,
+              "line 3 (repeat): x; line 4 (repeat): x; line 5 (repeat): x"):
+        assert DY.cut_lines(o, c, ok) is None, c
+    assert DY.cut_lines(o, "line 6 (unrelated): x", lambda d: ["too short"]) is None
+    print("one bad middle line is cut ok")
+
+
 def test_round13_first_time_viewer():
     b = {"hook_title": "Chasing an asteroid", "title": "How long did this probe chase its asteroid?", "beats": [
         {"say": "How long did this probe chase its asteroid?", "visual": {"type": "hook", "icon": "probe"}},

@@ -2097,7 +2097,8 @@ def write_beats(cli, key, cfg, text, topic, facts, q, strict, res: dict | None =
     beats = normalise_beats(beats_retry(cli, p, beats_check(key, cfg, facts, q)), key, facts, q)
     # free pre-render check: the on-screen question must be answered by the narration (the judge blocked a Hubble Short
     # whose headline asked 'why' and never said); one rewrite with the reason when it is not
-    for attempt in range(1, 7):
+    check = beats_check(key, cfg, facts, q)
+    for attempt in range(1, 9):
         why, wrong = broken_promise(cli, beats), unsupported(cli, beats, facts)
         unclear = None if why or wrong else review(cli, beats, facts)   # only a script whose facts hold is read as a viewer
         if not why and not wrong and not unclear:
@@ -2108,7 +2109,13 @@ def write_beats(cli, key, cfg, text, topic, facts, q, strict, res: dict | None =
             res.setdefault("promise", []).append(why)
         if res is not None and wrong:
             res.setdefault("support", []).append(wrong)
-        if attempt == 6:
+        # one bad middle line is cut rather than the whole script rewritten again (Velcro lost six drafts to its 1955 patent
+        # line, 2026-12-18); the shorter script goes through every check from the top
+        cut = cut_lines(beats, wrong or unclear, check) if attempt >= 2 and not why else None
+        if cut:
+            beats = cut
+            continue
+        if attempt >= 6:
             break
         note = "\n\nA reviewer rejected your previous draft:"
         if why:
@@ -2128,6 +2135,21 @@ def write_beats(cli, key, cfg, text, topic, facts, q, strict, res: dict | None =
     if wrong:
         raise StepFailed(f"the narration says more than its sources: {wrong[:300]}")
     raise StepFailed(f"a first-time viewer cannot follow it: {unclear[:300]}")
+
+
+def cut_lines(o: dict, complaint: str | None, check) -> dict | None:
+    """A copy of the script without the one or two middle lines the complaint names, when it still holds every rule. Never the
+    hook, the tease after it or the last line; None when the complaint is about the whole script."""
+    beats, bad = o.get("beats") or [], set()
+    for part in re.split(r"; (?=line \d+ \(|beat \d+ \(|the question )", complaint or ""):
+        m = re.match(r"(?:line|beat) (\d+) \(", part)
+        if not m:
+            return None
+        bad.add(int(m.group(1)) - 1)
+    if not bad or len(bad) > 2 or min(bad) < 2 or max(bad) >= len(beats) - 1 or len(beats) - len(bad) < 5:
+        return None
+    new = json.loads(json.dumps({**o, "beats": [b for i, b in enumerate(beats) if i not in bad]}))
+    return None if check(new) else new
 
 
 PROMISE_SCHEMA = {"type": "object", "required": ["asks_for", "answer_said", "same_thing", "why"], "properties": {
