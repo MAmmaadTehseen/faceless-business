@@ -104,7 +104,7 @@ def _human_batch(lines: list[tuple[str, str]], series: dict) -> dict:
     wd = Path(tempfile.mkdtemp(prefix="toonvoice-"))
     items = [{"text": text, "ref": str(VOICES / h["ref"]), "exaggeration": h.get("exaggeration", 0.6),
               "cfg_weight": h.get("cfg_weight", 0.4), "seed": h.get("seed", 7)} for actor, text, h in todo]
-    (wd / "job.json").write_text(json.dumps({"items": items, "whisper": None}))
+    (wd / "job.json").write_text(json.dumps({"items": items, "whisper": "small.en"}))
     py = voice_human.ensure_env()
     r = subprocess.run([py, str(kit / "voice_say.py"), "--job", str(wd / "job.json"), "--out", str(wd)],
                        capture_output=True, text=True, timeout=2400, env=voice_human.worker_env())
