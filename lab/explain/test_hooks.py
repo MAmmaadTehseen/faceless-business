@@ -500,6 +500,15 @@ def test_one_bad_line_is_cut():
     print("one bad middle line is cut ok")
 
 
+def test_no_made_up_start():
+    o = {"beats": [{"say": "x", "visual": {"type": "timeline", "points": [{"year": "1941", "label": "De Mestral's idea"}, {"year": "1969", "label": "Apollo missions begin"}]}}]}
+    f = [{"claim": "In 1969-1972, the fasteners were used on the suits during all Apollo missions.", "quote": ""}]
+    DY.no_made_up_start(o, [{"claim": "Work began in 1969."}])
+    assert o["beats"][0]["visual"]["points"][1]["label"] == "Apollo missions begin"
+    DY.no_made_up_start(o, f)
+    assert [p["label"] for p in o["beats"][0]["visual"]["points"]] == ["De Mestral's idea", "Apollo missions"]
+
+
 def test_round13_first_time_viewer():
     b = {"hook_title": "Chasing an asteroid", "title": "How long did this probe chase its asteroid?", "beats": [
         {"say": "How long did this probe chase its asteroid?", "visual": {"type": "hook", "icon": "probe"}},

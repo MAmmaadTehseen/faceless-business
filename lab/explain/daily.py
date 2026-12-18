@@ -1782,6 +1782,22 @@ def one_map(o: dict) -> None:
 ENDS = re.compile(r"(?:(?:low|high|lower|upper|top|bottom)(?:est)?(?: (?:end|estimate|bound|limit|range))?|min(?:imum)?|max(?:imum)?)", re.I)
 
 
+BEGINS = re.compile(r"\s*\b(?:begins?|began|starts?|started|launch(?:es)? begins?|ends?|ended)\s*$", re.I)
+
+
+def no_made_up_start(o: dict, facts: list[dict]) -> None:
+    """'1969: Apollo missions begin' on a timeline, from a fact about 1969-1972 that tells no beginning (Velcro 2026-12-18):
+    a beginning or an end no source states leaves the label."""
+    ft = " ".join(f"{f.get('claim', '')} {f.get('quote') or ''}" for f in facts)
+    if re.search(r"\b(beg[iau]n\w*|start\w*|first|end(?:s|ed)?|last|final\w*|launch\w*|found\w*|open\w*)\b", ft, re.I):
+        return
+    for b in o.get("beats") or []:
+        v = b.get("visual") or {}
+        for x in [v, *(p for p in v.get("points") or [] if isinstance(p, dict))]:
+            if isinstance(x.get("label"), str) and (cut := BEGINS.sub("", x["label"])).strip():
+                x["label"] = cut
+
+
 def honest_lines(o: dict, key: str) -> None:
     """In place, never a reason to lose the topic (round 6, 2026-12-18): 'Most people guess a stadium's worth' is a claim no
     source backs -> 'You might guess ...'; white-line people standing for two chemicals -> the Short's own picture; 'height
@@ -1836,6 +1852,7 @@ def normalise_beats(o: dict, key: str, facts: list[dict], q: dict | None = None)
     if _strict(key):
         drop_non_quran_quotes(o)
     honest_lines(o, key)
+    no_made_up_start(o, facts)
     whole_title(o)
     one_map(o)
     if key == "howitworksdrawn":
@@ -2206,7 +2223,7 @@ def unsupported(cli, beats: dict, facts: list[dict]) -> str | None:
             "g) words the script adds to explain a term or a figure that are wrong by what you know ('one sunrise-to-sunset solar "
             "day: 116.75 days' on Venus: a solar day runs from one sunrise to the NEXT sunrise, sunset is half of it).\n"
             "h) ON SCREEN words that say something else than the source, a direction or a from/to turned round above all ('6.1 km "
-            "route east FROM the river' when the source puts the river's intake 6.1 km east of the palace).\n"
+            "route east FROM the river' when the source puts the river's intake 6.1 km east of the palace); a dated label that gives an event another year than it had ('1969: Apollo missions begin').\n"
             "supported=true for questions, a common mistake named as one ('Myth: ...') that the next line corrects, a guess that really is wrong, calls to the viewer, simple arithmetic or "
             "comparison of sourced figures, rounding, and plain paraphrase. source: the source words that support the line, "
             "copied, or ''. why: one sentence, only when false, with the correct wording.\n\nSCRIPT\n" + "\n".join(lines)
