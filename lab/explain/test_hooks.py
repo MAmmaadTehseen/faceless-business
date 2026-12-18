@@ -209,7 +209,7 @@ def test_round6_honest_lines():
 
 
 def test_round6_undrawable_subject_gives_way():
-    """the first topic's subject cannot be drawn -> the next topic is used; with no other topic it still makes a Short"""
+    """the first topic's subject cannot be drawn -> the next topic is used; with no other topic it gets a second round of tries, then stops: no Short opens on text alone"""
     import tempfile
     from types import SimpleNamespace as NS
     names = ("Client", "brief", "pick_topics", "facts_for", "write_beats", "checked_icon", "LAB", "publisher")
@@ -235,7 +235,9 @@ def test_round6_undrawable_subject_gives_way():
             try:
                 DY.run(NS(channel="hiddenpowers", id="t", topic=None, max_usd=1))
             except Stop:
-                pass
+                assert want == "owl"
+            except DY.StepFailed as e:
+                assert want == "beetle" and "open on text" in str(e) and len(seen) == 2, (e, seen)
             assert seen[-1] == want, (picks, seen)
         finally:
             for n, v in saved.items():
