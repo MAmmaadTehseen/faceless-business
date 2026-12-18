@@ -87,10 +87,12 @@ def test_best_hook():
     scores = {"scores": [{"n": 1, "surprise": 4, "clarity": 5, "truth": 5, "why": "a"},
                          {"n": 2, "surprise": 5, "clarity": 4, "truth": 3, "why": "implies a river does it alone"}]}
     res = {}
-    cli = FakeCli([cands, scores])
+    fit = {"items": [{"n": n, "answer": "The current turns the wheel.", "complete": True, "central": True, "missing": ""} for n in (1, 2)]}
+    cli = FakeCli([cands, fit, scores])
     h = DY.best_hook(cli, "islamheritage", {"topic": "noria"}, facts, res)
+    assert h["answer"] == "The current turns the wheel."
     assert h["question"].startswith("How did this noria"), h
-    assert cli.steps == ["hooks", "hookpick"]
+    assert cli.steps == ["hooks", "hookfit", "hookpick"]
     assert res["hook_candidates"][2]["errors"], "the year hook is filtered by code before scoring"
     # a failing model leaves the beats step to write its own hook
     class Boom(FakeCli):
@@ -103,7 +105,7 @@ def test_best_hook():
     res = {"hook_pick": {"question": "How did this hilltop palace get its water?"}}
     one = {"hooks": [{"question": "How far did this desert railway run?", "hook_title": "How far did this railway run?",
                       "fact": 1300, "badge": "1,300 km"}]}
-    h = DY.best_hook(FakeCli([one]), "islamheritage", {"topic": "Hejaz Railway"}, rail, res)
+    h = DY.best_hook(FakeCli([one, {"items": [{**fit["items"][0], "answer": "About 1,300 km."}]}]), "islamheritage", {"topic": "Hejaz Railway"}, rail, res)
     assert h and h["fact"] == 1 and res["hook_pick"]["question"] == "How far did this desert railway run?", (h, res)
     res = {"hook_pick": {"question": "old"}}
     DY.best_hook(Boom([]), "islamheritage", {"topic": "x"}, rail, res)
@@ -403,6 +405,30 @@ def test_round13_first_time_viewer():
     print("first-time viewer ok")
 
 
+def test_round14_questions_the_facts_answer():
+    h = DY.tidy_hook({"question": "How does this gecko stick without any glue?", "hook_title": "How does this gecko stick without any glue?", "badge": "60%"})
+    assert h["hook_title"] == "How does gecko stick without glue?" and h["badge"] == "60%", h
+    h = DY.tidy_hook({"question": "How does light stay inside this glass cable?", "hook_title": "How does light stay inside?", "badge": "lower index"})
+    assert h["badge"] == "" and h["hook_title"] == "How does light stay inside?", h
+    f = [{"claim": "The gauge was ordered in AD 861.", "source_name": "W", "source_url": "u"}]
+    hooks = {"hooks": [{"question": "How did Cairo measure the Nile flood?", "hook_title": "How did Cairo measure the Nile?", "fact": 1, "badge": ""}]}
+    no = {"items": [{"n": 1, "answer": "Ordered in 861.", "complete": False, "central": True, "missing": "how the gauge works"}]}
+    res, cli = {}, FakeCli([hooks, no, hooks, no])
+    try:
+        DY.best_hook(cli, "islamheritage", {"topic": "Nilometer"}, f, res)
+        raise AssertionError("a question without an answer must drop the topic")
+    except DY.StepFailed as e:
+        assert "how the gauge works" in str(e)
+    assert cli.steps == ["hooks", "hookfit"] * 2 and len(res["hook_unanswered"]) == 2
+    d = {"channel": "islamheritage", "id": "t", "icons": {}, "hook_title": "x?", "beats": [{"say": "x?", "visual": {"type": "hook", "icon": "c"}}, {"say": "A first one.", "visual": {
+        "type": "compare", "unit": "nilometer on Roda Island", "a": {"label": "First", "value": 715, "display": "715"},
+        "b": {"label": "This", "value": 861, "display": "861"}}}]}
+    assert any("look like years" in e for e in EB.layout_errors(d))
+    d["beats"][1]["visual"]["unit"] = "steps"
+    assert not any("look like years" in e for e in EB.layout_errors(d))
+    print("questions the facts answer ok")
+
+
 def test_round13_only_changing_figures_need_a_year():
     for t in ("Venus takes 243 Earth days to turn once.", "The temple grounds cover 162.6 hectares.",
               "It holds about 2.3 million stone blocks.", "The trench is 10,935 m deep."):
@@ -438,6 +464,7 @@ if __name__ == "__main__":
     test_round12_every_line_against_its_source()
     test_round13_first_time_viewer()
     test_round13_only_changing_figures_need_a_year()
+    test_round14_questions_the_facts_answer()
     test_round9_overclaims()
     test_round9_answers_dates_and_manners()
     test_round8_holds_and_scenes()

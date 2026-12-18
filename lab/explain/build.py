@@ -228,6 +228,10 @@ def data_errors(d: dict, strict: bool = False) -> list[str]:
             disp = [str((v.get(k) or {}).get("display", "")).strip() for k in "ab"]
             if all(x is not None and 1000 <= x <= 2100 for x in vals) and all(re.fullmatch(r"(1[0-9]|20)\d\d", y) for y in disp):
                 e.append(f"beat {n}: {t} bars would show years as heights (meaningless); use a timeline for dates")
+            elif (all(x is not None and 500 <= x <= 2100 for x in vals) and all(re.fullmatch(r"\d{3,4}", y) for y in disp)
+                  and not re.search(r"(s|\bm|km|cm|mm|kg|ft|°\s*[CF]?|%|[$€£])\s*$", str(v.get("unit") or "").strip())):
+                # round 14 nilometer: bars 715 and 861 under 'nilometer on Roda Island' were two dates
+                e.append(f"beat {n}: {t} values look like years (unit {v.get('unit')!r} measures nothing); use a timeline for dates")
             if t == "scale" and all(_num((v.get(k) or {}).get("value")) for k in "ab"):
                 a, b2 = _num(v["a"]["value"]), _num(v["b"]["value"])
                 lim = 0.15 if any((v.get(k) or {}).get("icon") for k in "ab") else 0.04

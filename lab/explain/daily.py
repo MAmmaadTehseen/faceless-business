@@ -179,7 +179,55 @@ PICK_SCHEMA = {"type": "object", "required": ["scores"], "properties": {"scores"
         "truth": {"type": "integer"}, "why": {"type": "string"}}}}}}
 
 
-def best_hook(cli, key: str, topic: dict, facts: list[dict], res: dict | None = None) -> dict | None:
+FIT_SCHEMA = {"type": "object", "required": ["items"], "properties": {"items": {"type": "array", "items": {
+    "type": "object", "required": ["n", "answer", "complete", "central", "missing"], "properties": {
+        "n": {"type": "integer"}, "answer": {"type": "string"}, "complete": {"type": "boolean"},
+        "central": {"type": "boolean"}, "missing": {"type": "string"}}}}}}
+FILLER = re.compile(r"\b(this|these|any|really|ever|actually|just|the)\s+", re.I)
+
+
+class NoQuestion(StepFailed):
+    """The checked facts answer no good question: the topic is dropped before anything is written or drawn."""
+
+
+def tidy_hook(h: dict) -> dict:
+    """Round 14: 'How does this gecko stick without any glue?' was thrown away over a 39-character headline and 'How does light
+    stay inside this glass cable?' because its sticker had no number; weaker questions survived. Code fixes the form."""
+    h = dict(h)
+    if not re.search(r"\d", str(h.get("badge") or "")):
+        h["badge"] = ""   # a how/why question needs no number on frame 0
+    q, ht = h["question"].strip(), str(h.get("hook_title") or "").strip()
+    short = FILLER.sub("", q)
+    stub = {"hook_title": ht, "beats": [{"say": q}]}
+    if len(ht) > 34 or not ht.endswith("?") or hook_errors(stub, badge=False):
+        h["hook_title"] = q if len(q) <= 34 else short[:1].upper() + short[1:] if len(short) <= 34 else ht
+    return h
+
+
+def hook_fit(cli, topic: dict, fl: str, cands: list[dict]) -> tuple[list[dict], list[str]]:
+    """A second free model answers each question from the checked facts alone. Kept: questions whose answer is complete (a
+    'how' needs the mechanism, not a date or a name) and which are about the point of the topic."""
+    o = cli.json_step("hookfit", (
+        f"Topic: {topic['topic']}\n\nCHECKED FACTS (the only truth you may use)\n{fl}\n\nQUESTIONS\n"
+        + "\n".join(f"{i + 1}. {c['question']}" for i, c in enumerate(cands)) +
+        "\n\nFor each question: answer = the full answer in one plain sentence of at most 22 words, using ONLY the facts. "
+        "complete = true only when that sentence really answers what is asked, so that a curious viewer is satisfied: 'how "
+        "does/did X do Y' needs the way it works, not who built it or when; 'why' needs the cause; 'how long/much/many/hot' "
+        "needs exactly that quantity (a melting point is not how hot a pan may get). central = true when the question is "
+        "about the main point of the topic, not a side detail. missing = what the facts lack, or ''."),
+        FIT_SCHEMA, max_tokens=8000)
+    kept, why = [], []
+    for x in o["items"]:
+        if 1 <= x["n"] <= len(cands):
+            c = cands[x["n"] - 1]
+            if x["complete"] and x["central"] and x["answer"].strip():
+                kept.append({**c, "answer": x["answer"].strip()[:220]})
+            else:
+                why.append(f"{c['question']!r}: " + (x["missing"].strip()[:140] or "a side detail of the topic"))
+    return kept, why
+
+
+def best_hook(cli, key: str, topic: dict, facts: list[dict], res: dict | None = None, retry: str = "") -> dict | None:
     """Three candidate hooks from the free model, filtered by the code rules, then scored by the free model on surprise,
     clarity and truth (truth is a gate: < 4 is dropped). None when the steps fail: the beats step then writes its own."""
     fl = "\n".join(f"{i + 1}. {f['claim']}" for i, f in enumerate(facts))
@@ -192,24 +240,24 @@ def best_hook(cli, key: str, topic: dict, facts: list[dict], res: dict | None = 
     try:
         o = cli.json_step("hooks", (
             f"Topic of a 20-second explainer Short: {topic['topic']}.\nChecked facts (the ONLY truth available):\n{fl}\n\n"
-            "Write 3 DIFFERENT opening hooks. Each is ONE spoken curiosity question of at most 8 words that a viewer "
+            "Write 5 DIFFERENT opening hooks about the main point of the topic. Each is ONE spoken curiosity question of at most 8 words that a viewer "
             "hears in the first 1.5 seconds while the picture already shows the subject. Best pattern on our channels: "
             "'this' + the concrete thing on screen + the surprising part, e.g. 'How did this noria lift water with no "
             "engine?', 'What happens when a toad swallows this beetle?'. Also good: 'How many Earths fit inside Jupiter?'. "
             "Rules: the fact must give the SAME thing the question asks (a question about energy needs an energy fact, one about "
             "age needs an age; never a neighbouring figure); name the real subject (or 'this <subject>'); no number or year in the question; no 'Nobody tells "
             "you', no 'you won't believe', no clickbait; a checked fact must answer it plainly (fact = the list index 1, 2, 3 ... of "
-            "that fact, not its value). hook_title: the same question for the screen, <= 34 characters. badge: the fact's most "
-            "surprising quantity WITH its unit, <= 12 characters, copied from the fact (e.g. '1,250 km', '3 hearts', "
-            "'90%'), never a bare year." + tone), HOOK_SCHEMA, max_tokens=1500)
+            "that fact, not its value). hook_title: the same question for the screen, <= 34 characters. badge: the quantity "
+            "that answers the question WITH its unit, <= 12 characters, copied from the fact (e.g. '1,250 km', '3 hearts', "
+            "'90%'), never a bare year; '' when the answer is not a number (how and why questions: choose the best question, "
+            "never a duller one just to have a number)." + retry + tone), HOOK_SCHEMA, max_tokens=1500)
         cands = []
-        for h in (o.get("hooks") or [])[:3]:
+        for h in (o.get("hooks") or [])[:5]:
+            h = tidy_hook(h)
             stub = {"hook_title": h["hook_title"], "beats": [{"say": h["question"], "visual": {"type": "hook", "badge": h["badge"]}}]}
             errs = hook_errors(stub)
             if not h["question"].strip().endswith("?") or len(h["hook_title"]) > 34:
                 errs.append("not a short question")
-            if not re.search(r"\d", str(h.get("badge") or "")):   # run 50065995467: badge 'to Madinah'
-                errs.append("badge has no number")
             n = h.get("fact", 0)
             if not (1 <= n <= len(facts)) or not (_digits(h["badge"]) <= _digits(facts[n - 1]["claim"])):
                 # the free model often puts the badge's value here instead of the list index: match by the digits
@@ -224,6 +272,20 @@ def best_hook(cli, key: str, topic: dict, facts: list[dict], res: dict | None = 
             res["hook_candidates"] = cands
         if not ok:
             return None
+        try:
+            fit, why = hook_fit(cli, topic, fl, ok)
+        except StepFailed as e:   # the second model is down: the picked hook is still checked after the script is written
+            fit, why = ok, []
+            if res is not None:
+                res["hook_fit_failed"] = str(e)[:200]
+        if why and res is not None:
+            res.setdefault("hook_unanswered", []).extend(why)
+        if not fit:
+            if retry:
+                raise NoQuestion(f"the checked facts fully answer no question about the topic: {'; '.join(why)[:400]}")
+            return best_hook(cli, key, topic, facts, res, " These questions were rejected because the facts do not fully answer "
+                             f"them: {'; '.join(why)[:700]}. Ask only what the facts answer completely.")
+        ok = fit
         if len(ok) == 1:
             if res is not None:
                 res["hook_pick"] = {"question": ok[0]["question"], "score": None}
@@ -240,11 +302,13 @@ def best_hook(cli, key: str, topic: dict, facts: list[dict], res: dict | None = 
             if 1 <= s_.get("n", 0) <= len(ok) and s_["truth"] >= 4:
                 scored.append((s_["surprise"] + s_["clarity"] + s_["truth"], s_["surprise"], -s_["n"], ok[s_["n"] - 1], s_))
         if not scored:
-            return None
+            raise NoQuestion("no opening question is fully true to the checked facts")
         best = max(scored, key=lambda x: x[:3])
         if res is not None:
             res["hook_pick"] = {"question": best[3]["question"], "score": best[4]}
         return best[3]
+    except NoQuestion:
+        raise
     except (StepFailed, KeyError, TypeError, IndexError) as e:
         if res is not None:
             res["hook_pick_failed"] = str(e)[:200]
@@ -1828,9 +1892,13 @@ def write_beats(cli, key, cfg, text, topic, facts, q, strict, res: dict | None =
     plain = p   # a rejected draft is rewritten without the picked hook: the hook may be what the facts cannot answer
     hk = best_hook(cli, key, topic, facts, res)
     if hk:   # the picked hook (3 free candidates, scored on surprise + clarity + truth) opens the Short word for word
-        p += (f"\nUse this opening, already checked: beat 1 starts with exactly {hk['question']!r} (visual hook with badge "
-              f"{hk['badge']!r}); hook_title {hk['hook_title']!r}; the title is that question + one emoji + the tag. The "
-              f"answer comes from fact: {facts[hk['fact'] - 1]['claim']}")
+        p += (f"\nUse this opening, already checked: beat 1 starts with exactly {hk['question']!r} (visual hook with "
+              + (f"badge {hk['badge']!r}" if hk["badge"] else "badge null: the answer is not a number")
+              + f"); hook_title {hk['hook_title']!r}; the title is that question + one emoji + the tag. "
+              + (f"THE ANSWER, which the second half must say plainly: {hk['answer']} Every other line leads to it or proves it."
+                 if hk.get("answer") else f"The answer comes from fact: {facts[hk['fact'] - 1]['claim']}"))
+        if hk.get("answer"):
+            plain = p   # a second model already answered this question from the facts: rewrites keep it
     beats = normalise_beats(beats_retry(cli, p, beats_check(key, cfg, facts, q)), key, facts, q)
     # free pre-render check: the on-screen question must be answered by the narration (the judge blocked a Hubble Short
     # whose headline asked 'why' and never said); one rewrite with the reason when it is not
@@ -1922,7 +1990,9 @@ def review(cli, beats: dict, facts: list[dict]) -> str | None:
     lines = []
     for i, b in enumerate(beats["beats"]):
         v = b.get("visual") or {}
-        shown = "; ".join(t for _, t in _visual_texts(v))
+        shown = "; ".join(t for k, t in _visual_texts(v) if k not in ("motion", "badge", "left", "right", "place.country"))
+        if v.get("badge") and re.search(r"\d", str(v["badge"])):
+            shown += "; a teaser sticker with the number hidden as '??'"
         pic = {"icon": f"drawing of {v.get('icon')}", "hook": f"drawing of {v.get('icon')}", "people": "two stick people",
                "map": f"map of {', '.join(v.get('countries') or [])}"}.get(v.get("type"), v.get("type"))
         lines.append(f"{i + 1}. SAYS: {b['say']} | PICTURE: {pic} | TEXT ON IT: {shown}")
@@ -1941,6 +2011,8 @@ def review(cli, beats: dict, facts: list[dict]) -> str | None:
             "air, a height label while the voice talks about blood);\n"
             "- 'contradiction': two lines or two numbers contradict each other;\n"
             "- 'repeat': a line says again what an earlier line said (the last line may sum up).\n"
+            "- 'jargon': a technical word or a part ('setae', 'cladding', 'each hair') a 12-year-old does not know and no line "
+            "explains.\nLine 1 shows the subject and the question on purpose; never ask to change line 1's picture or sticker.\n"
             "A plain but correct script has no problems: return an empty list. Taste, style and missing detail are never "
             "blocking. fix = one concrete sentence: what to say or show instead."), REVIEW_SCHEMA, max_tokens=8000)
     except StepFailed:
@@ -2011,9 +2083,13 @@ def beats_check(key, cfg, facts, q, icon_names=None):
         if o.get("accent2") and not re.fullmatch(r"#[0-9A-Fa-f]{6}", o["accent2"]):
             errs.append("accent2 must be #RRGGBB")
         errs += metric_errors(o, facts) + overclaim_errors(o, facts)
-        if key == "islamheritage":   # round 13: stick people stood in for cold air (judge 58); people belong to manners Shorts
-            errs += [f"beat {i + 1}: no people visual on a heritage topic; use an icon, map, timeline, compare or bignum"
-                     for i, b in enumerate(o.get("beats") or []) if (b.get("visual") or {}).get("type") == "people"]
+        # rounds 13/14: two stick people stood in for cold air, for uranium pipes and for a gecko's hairs. They fit only a line
+        # about two people doing something to each other (manners Shorts build their scenes elsewhere)
+        errs += [f"beat {i + 1}: two stick people do not show {b.get('say', '')[:60]!r}; use an icon of the thing said, a bignum, "
+                 "compare, map or timeline" for i, b in enumerate(o.get("beats") or [])
+                 if (b.get("visual") or {}).get("type") == "people" and not (key != "islamheritage" and re.search(
+                     r"\b(shak\w*|handshakes?|greet\w*|wav(?:e[sd]?|ing)|hug\w*|kiss\w*|bow(?:s|ed|ing)?|guests?|strangers?|friends?|"
+                     r"neighbou?rs?|gifts?|couples?|talk\w*|whisper\w*)\b", b.get("say", ""), re.I))]
         errs += tag_errors(o, facts) + compare_errors(o, facts) + visual_errors(key, o, facts)
         if key == "worldinnumbers":
             for i, b in enumerate(o.get("beats") or []):
@@ -2190,7 +2266,7 @@ def judge(cli, out, d, facts, rules) -> dict:
 
 
 _LAST_RES: list[dict] = []
-KEEP_ON_ERROR = ("topic", "promise", "support", "review", "rejected", "fact_gate", "fact_checks", "distances", "ground_errors", "prerender", "first_try",
+KEEP_ON_ERROR = ("topic", "hook_candidates", "hook_unanswered", "hook_fit_failed", "promise", "support", "review", "rejected", "fact_gate", "fact_checks", "distances", "ground_errors", "prerender", "first_try",
                  "judge", "checks_failed", "repair_failed", "icons_replaced_by_namecard", "icon_errors", "places")
 
 
@@ -2313,11 +2389,15 @@ def run(a) -> dict:
                     raise StepFailed(f"pre-render checks still fail after 2 free rewrites: {str(e)[:400]}")
                 fixed = rewrite_beats(cli, key, cfg, text, d, facts, q, e.problems)
                 wrong = unsupported(cli, fixed, facts)   # a shortened line must still say what its source says
-                if wrong:
-                    res.setdefault("support", []).append(wrong)
-                    fixed = rewrite_beats(cli, key, cfg, text, d, facts, q, e.problems + [f"not what the sources say: {wrong}"])
+                lost = None if wrong else review(cli, {**d, **fixed}, facts)   # round 14 gecko: the rewrite put two stick people on the hairs
+                if wrong or lost:
+                    res.setdefault("support" if wrong else "review", []).append(wrong or lost)
+                    fixed = rewrite_beats(cli, key, cfg, text, d, facts, q, e.problems + [
+                        f"not what the sources say: {wrong}" if wrong else f"a first-time viewer stumbled: {lost}"])
                     if unsupported(cli, fixed, facts):
-                        raise StepFailed(f"the narration says more than its sources after a rewrite: {wrong[:300]}")
+                        raise StepFailed(f"the narration says more than its sources after a rewrite: {(wrong or lost)[:300]}")
+                    if review(cli, {**d, **fixed}, facts):
+                        raise StepFailed(f"a first-time viewer cannot follow the rewrite: {(lost or wrong)[:300]}")
                 nd, errs = apply(fixed, d)
                 if errs:
                     raise StepFailed(f"layout after pre-render rewrite: {errs[:4]}")

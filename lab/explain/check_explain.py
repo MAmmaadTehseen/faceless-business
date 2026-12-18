@@ -100,7 +100,10 @@ def run(sp, out: Path) -> dict:
     z = fr[:, sy0:sy1, sx0:sx1]
     ink = ((np.abs(np.diff(z, axis=2))[:, :-1, :] + np.abs(np.diff(z, axis=1))[:, :, :-1]) > 40).mean(axis=(1, 2)) * 100
     worst = int(np.argmin(ink))
-    ok("picture_zone_never_empty_>=1%", float(ink.min()) >= 1.0,
+    # round 14: the single frame of the hook's zoom cut (33) measured 0.5-1 % on three good films; a picture that is really
+    # missing is gone for longer, so the zone counts as empty after 3 thin frames in a row (0.1 s)
+    thin = ink < 1.0
+    ok("picture_zone_never_empty_>=1%", not (len(thin) > 2 and (thin[:-2] & thin[1:-1] & thin[2:]).any()),
        {"min_pct": round(float(ink.min()), 2), "at_frame": worst, "at_s": round(worst / 30, 2)})
     # hook sprint 2026-12-17: share of stage pixels that differ between frame 0 and 1.5 s. Shorts that kept >= 0.5 of
     # plays (golive toad, Jupiter, noria) changed 30-39 %; the automatic engine's static hook 1.5-4.3 %.

@@ -23,6 +23,7 @@
   "icon_fb": "anthropic:claude-sonnet-5-5",
   "topic_fb": "anthropic:claude-sonnet-5-5",
   "hooks": "lunaroute:glm-5.3",
+  "hookfit": "lunaroute:muse-spark-open",
   "hookpick": "lunaroute:glm-5.3"
  },
  "thinking_disabled": [
@@ -38,6 +39,7 @@
   "beats",
   "icon",
   "hooks",
+  "hookfit",
   "hookpick"
  ],
  "prices": {
