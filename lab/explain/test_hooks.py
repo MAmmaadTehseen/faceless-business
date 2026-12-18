@@ -167,7 +167,28 @@ def test_small_slips_never_lose_a_topic():
     print("small slips ok")
 
 
+def test_badge_clear_of_the_animal_and_teasing():
+    """HP run 50251074577: '18 min' covered the mole-rat's face and answered the question; a loose outline floated round it"""
+    assert EB.teased_badge("18 min", [{"say": "How long can this mole-rat survive?"}, {"say": "x", "visual": {"value": "18 min"}}]) == "?? min"
+    assert EB.teased_badge("~90%", [{"say": "How much of it is water?"}, {"say": "About 90% is."}]) == "??%"
+    assert EB.teased_badge("3 hearts", [{"say": "Why does it have blue blood?"}, {"say": "It has 3 hearts."}]) == "3 hearts"
+    assert EB.teased_badge("30 years", [{"say": "How long can it survive?"}, {"say": "It lasts 18 min."}]) == "30 years"
+    body = {"t": "ellipse", "fill": "#F490A8", "cx": 100, "cy": 130, "rx": 70, "ry": 40}
+    loose = {"t": "path", "fill": "none", "stroke": "#B5466F", "sw": 5, "d": "M28 128 C28 80 180 80 178 126 C182 180 30 180 28 128 Z"}
+    ring = {"t": "ellipse", "fill": "none", "stroke": "#FFFFFF", "sw": 4, "cx": 100, "cy": 130, "rx": 95, "ry": 30}   # a planet's ring stays
+    assert EB.drop_loose_outline([body, loose, ring]) == [body, ring]
+    d = {"id": "t", "channel": "hiddenpowers", "hook_title": "How long without oxygen?", "icons": {"m": {"shapes": [body, loose]}},
+         "beats": [{"say": "How long can this mole-rat survive?", "visual": {"type": "hook", "icon": "m", "badge": "18 min"}},
+                   {"say": "It survived 18 minutes in the lab test.", "visual": {"type": "icon", "icon": "m", "label": "18 min"}}]}
+    L, parts, _ = EB.build_layout(d, EB.channel_cfg("hiddenpowers"), [(0, 50), (50, 140)], 140)
+    h = parts[0]
+    assert h["box"]["y"] + 170 * h["box"]["w"] / 200 <= h["badge"]["y"], h
+    assert d["beats"][0]["visual"]["badge"] == "18 min"      # the fact check still reads the real number
+    print("badge clear and teasing ok")
+
+
 if __name__ == "__main__":
+    test_badge_clear_of_the_animal_and_teasing()
     test_small_slips_never_lose_a_topic()
     test_metres_and_km()
     test_badges()

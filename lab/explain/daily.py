@@ -1782,7 +1782,8 @@ def judge(cli, out, d, facts, rules) -> dict:
         "\nThe named sources are shown on screen under the picture ('Source: ...') and listed in the description. Every "
         "fact above was copied word for word from its source page by code and passed two fact checks: an encyclopaedia "
         "such as Wikipedia quoted this way IS an acceptable reliable source on every channel; never block or mark down "
-        "'Source: Wikipedia' for that reason." +
+        "'Source: Wikipedia' for that reason. A '??' on the opening sticker ('?? min') is a deliberate teaser that the Short "
+        "answers later, not a missing value." +
         f"\n{rules}\nScore 0-100 for professional quality and clarity for a scrolling viewer; 75 is good enough to publish. "
         "blocking = defects that must stop release: overlapping, cropped or unreadable text; a picture or chart that shows "
         "something different from what is said or misleads (wrong country highlighted, bars in the wrong order of size); "

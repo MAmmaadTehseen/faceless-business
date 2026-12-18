@@ -522,9 +522,10 @@ export const Explain: React.FC<ExplainProps> = (p) => {
           const hp = p.hookPop ?? -1;
           // a name-card hook skips the cut: its words are stage texts that would not zoom with the plate
           const isHook = part.from === 0 && part.type === "hook" && hp >= 0 && !part.namecard;
-          const kick = isHook ? 0.3 * easeOutCubic(prog(f, hp, 4)) : 0;
+          const kick = isHook ? (part.badge ? 0.2 : 0.3) * easeOutCubic(prog(f, hp, 4)) : 0;
           const ox = isHook && part.badge ? part.badge.x + part.badge.w / 2 : p.stage.x + p.stage.w / 2 - 52;
-          const oy = isHook && part.badge ? part.badge.y + part.badge.h / 2 : p.stage.y + 330;
+          // between the drawing and the badge under it: both stay whole between the headline and the captions
+          const oy = isHook && part.badge ? p.stage.y + 424 : p.stage.y + 330;
           const g = (
             <g key={`${part.from}-${i}`} opacity={part.from > 0 ? 0.6 + 0.4 * a : 1}
               transform={`translate(0 ${dy}) translate(${ox} ${oy}) scale(${push + punch + kick}) translate(${-ox} ${-oy})`}>

@@ -515,6 +515,63 @@ def tidy_visual_texts(d: dict) -> None:
                 v["text"] = first
 
 
+def _shape_box(s: dict) -> tuple[float, float, float, float] | None:
+    """x0, y0, x1, y1 of an icon shape in its 200 x 200 box (control points count for a path); None when unknown."""
+    try:
+        t = s.get("t")
+        if t in ("circle", "ellipse"):
+            rx, ry = (s["r"], s["r"]) if t == "circle" else (s["rx"], s["ry"])
+            return s["cx"] - rx, s["cy"] - ry, s["cx"] + rx, s["cy"] + ry
+        if t == "rect":
+            return s["x"], s["y"], s["x"] + s["w"], s["y"] + s["h"]
+        txt = s.get("points") if t == "polygon" else s.get("d")
+        if not txt or (t == "path" and re.search(r"[a-yAHV]", txt)):   # relative, arc, H and V commands: not pairs of points
+            return None
+        n = [float(x) for x in re.findall(r"-?\d*\.?\d+", txt)]
+        return min(n[::2]), min(n[1::2]), max(n[::2]), max(n[1::2])
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
+def art_box(shapes: list[dict]) -> tuple[float, float, float, float] | None:
+    """The box of an icon's solid drawing (faint shadows and hollow lines left out)."""
+    bs = [b for s in shapes or [] if s.get("fill") not in (None, "none") and (s.get("opacity") or 1) >= 0.5 for b in [_shape_box(s)] if b]
+    return (min(b[0] for b in bs), min(b[1] for b in bs), max(b[2] for b in bs), max(b[3] for b in bs)) if bs else None
+
+
+def drop_loose_outline(shapes: list[dict]) -> list[dict]:
+    """The drawing model sometimes adds a hollow silhouette around a finished solid drawing; it never fits and floats
+    beside the body (naked mole-rat, run 50251074577). The theme draws its own outline, so that shape goes."""
+    art = art_box(shapes)
+    if not art:
+        return shapes
+    w, h = art[2] - art[0], art[3] - art[1]
+    out = []
+    for s in shapes:
+        b = _shape_box(s) if s.get("t") in ("path", "polygon") and s.get("fill") == "none" else None
+        closed = s.get("t") == "polygon" or str(s.get("d", "")).strip()[-1:] in "Zz"
+        if b and closed and b[2] - b[0] >= 0.85 * w and b[3] - b[1] >= 0.7 * h:
+            continue
+        out.append(s)
+    return out
+
+
+ASKS_AMOUNT = re.compile(r"^\W*How (long|many|much|far|fast|tall|high|big|large|deep|old|heavy|hot|cold|loud|wide|small|strong|often|close)\b", re.I)
+
+
+def teased_badge(badge: str, beats: list[dict]) -> str:
+    """'18 min' under "How long can it survive?" answers the question at 0.3 s; '?? min' holds the viewer for it. Only
+    when the hook asks for an amount and a later beat shows that same number; any other badge stays as it is."""
+    if not beats or not ASKS_AMOUNT.match(beats[0].get("say", "")):
+        return badge
+    dig = lambda t: {x.replace(",", "") for x in re.findall(r"\d[\d,]*(?:\.\d+)?", t)}   # noqa: E731
+    later = dig(" ".join(b.get("say", "") + " " + json.dumps(b.get("visual") or {}, ensure_ascii=False) for b in beats[1:]))
+    if not dig(badge) & later:
+        return badge
+    unit = re.sub(r"^[^\d]*\d[\d,.]*\+?(\s*(to|-|–)\s*\d[\d,.]*)?", "", badge).strip()
+    return f"??{unit}" if unit[:1] in "%°×" and unit else f"?? {unit}".strip()
+
+
 def cap_icon_reuse(d: dict) -> None:
     """In place: an icon shown in more than 2 beats (held halves count once) turns its later uses into name cards."""
     seen: dict = {}
@@ -615,19 +672,25 @@ def part_geometry(L: Layout, i: int, v: dict, d: dict, show: tuple[int, int], ta
                          show=show, what=what + " name card")
             g["box"] = {"x": cx - 380, "y": top + size * 0.32 - 60, "w": 760, "h": round(nb - (top + size * 0.32) + 120, 1)}
         if t == "hook" and v.get("badge"):   # frame 0 shows the most surprising number as a sticker on the picture
+            badge = teased_badge(v["badge"], d.get("beats") or [])
             if big:   # round 3: the number is the second focal point, ~2x, low on the picture, clear of the captions
-                bs = fit(v["badge"], 600, 1, range(156, 83, -6)) or (84, [v["badge"]])   # 600: still on frame at the zoom cut
-                bw = tw(v["badge"], bs[0]) + 70
+                bs = fit(badge, 600, 1, range(156, 83, -6)) or (84, [badge])   # 600: still on frame at the zoom cut
+                bw = tw(badge, bs[0]) + 70
                 bh = bs[0] * 1.25
                 g["badge"] = {"x": round(max(S["x"] + 14, min(TEXT_X1 - 14 - bw, HOOK_CX + 40 - bw / 2)), 1),
                               "y": round(S["y"] + S["h"] - 14 - bh, 1), "w": round(bw, 1), "h": round(bh, 1)}
+                art = None if g.get("namecard") else art_box((d.get("icons") or {}).get(v.get("icon"), {}).get("shapes") or [])
+                if art:   # the drawing moves up, so the badge sits under it and not on its face (mole-rat 2026-12-18)
+                    low = g["box"]["y"] + art[3] * size / 200 - (g["badge"]["y"] - 20)          # how far it reaches into the badge
+                    room = g["box"]["y"] + art[1] * size / 200 - (S["y"] + 30)                  # free height above it
+                    g["box"]["y"] = round(g["box"]["y"] - max(0, min(low, room)), 1)
             else:
-                bs = fit(v["badge"], 360, 1, range(84, 47, -4)) or (48, [v["badge"]])
-                bw = tw(v["badge"], bs[0]) + 56
+                bs = fit(badge, 360, 1, range(84, 47, -4)) or (48, [badge])
+                bw = tw(badge, bs[0]) + 56
                 g["badge"] = {"x": round(min(TEXT_X1 - 20 - bw, cx + size * 0.12), 1),
                               "y": round(top + size - (150 if v.get("label") else 70), 1), "w": round(bw, 1),   # clear of a label below
                               "h": round(bs[0] * 1.25, 1)}
-            L.text(f"b{i}badge", v["badge"], g["badge"]["x"] + bw / 2, g["badge"]["y"] + bs[0] * 0.95, bs[0], "ink", "middle", show=show)
+            L.text(f"b{i}badge", badge, g["badge"]["x"] + bw / 2, g["badge"]["y"] + bs[0] * 0.95, bs[0], "ink", "middle", show=show)
             L.texts[-1]["own"] = True   # drawn on the tilted sticker by Explain.tsx
         if v.get("label"):
             L.block(f"b{i}lab", v.__setitem__("label", shorten(v["label"], 800, 2, range(64, 39, -4))) or v["label"], cx, top + size + 30, 800, 2, range(64, 39, -4), show=show, what=what + " label")
@@ -864,6 +927,9 @@ def layout_errors(d: dict, cfg: dict | None = None) -> list[str]:
     split_long_beats(d)   # deterministic fixes first (in place), so a repair call is never spent on them
     tidy_visual_texts(d)
     cap_icon_reuse(d)
+    for ic in (d.get("icons") or {}).values():
+        if isinstance(ic, dict) and ic.get("shapes"):
+            ic["shapes"] = drop_loose_outline(ic["shapes"])
     e = data_errors(d, bool(cfg.get("strict_sources")))
     if e:
         return e
