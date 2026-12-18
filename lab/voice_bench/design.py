@@ -10,8 +10,6 @@ import argparse
 import json
 from pathlib import Path
 
-import numpy as np
-
 HERE = Path(__file__).resolve().parent
 CFG = json.loads((HERE / "designs.json").read_text())
 CHANNELS = json.loads((HERE.parent / "assets/voices/channels.json").read_text())["channels"]
@@ -26,7 +24,8 @@ def spec(key: str) -> tuple[str, list[int], dict]:
     return v["design"], CFG["seeds"], v
 
 
-def _trim(a: np.ndarray, sr: int, thr: float = 0.02) -> np.ndarray:
+def _trim(a, sr: int, thr: float = 0.02):
+    import numpy as np
     win = int(0.01 * sr)
     n = max(1, len(a) // win)
     rms = np.sqrt((a[: n * win].reshape(n, win) ** 2).mean(axis=1))
@@ -37,6 +36,7 @@ def _trim(a: np.ndarray, sr: int, thr: float = 0.02) -> np.ndarray:
 
 
 def design(key: str, out: Path) -> None:
+    import numpy as np
     import soundfile as sf
     import torch
     from qwen_tts import Qwen3TTSModel

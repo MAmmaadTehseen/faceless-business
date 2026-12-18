@@ -737,6 +737,8 @@ def make_spec(did: str) -> types.SimpleNamespace:
     sp.ID = f"explain-{did}"
     sp.COMPOSITION = "Explain"
     sp.VOICE = cfg["voice"]["kokoro"]
+    if cfg["voice"].get("engine") == "human":   # opt-in human-sounding narration (lab/kit/voice_human.py)
+        sp.VOICE = f"human:{d['channel']}:{sp.VOICE}"
     sp.SEED = did
     sp.FPS = FPS
     sp.SUBS = {}
