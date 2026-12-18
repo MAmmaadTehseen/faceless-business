@@ -23,7 +23,17 @@ def main(name: str) -> None:
     out.mkdir(parents=True, exist_ok=True)
     voice, timings, caps = np.zeros(audio.TTS_RATE, np.float32), [], []
     if spec["say"]:
-        voice, timings = audio.build_voice(spec["say"], spec["voice"])
+        parts, t0 = [], 0.0
+        for line in spec["say"]:   # one voice per line, so characters can speak for themselves
+            lead = line.get("lead", 0) if parts else 0
+            a, tm = audio.build_voice([line], line.get("voice", spec["voice"]))
+            t0 += lead
+            for x in [tm[0], *tm[0]["words"]]:
+                x["start"], x["end"] = round(x["start"] + t0, 3), round(x["end"] + t0, 3)
+            parts += [np.zeros(int(lead * audio.TTS_RATE), np.float32), a]
+            t0 += len(a) / audio.TTS_RATE
+            timings += tm
+        voice = np.concatenate(parts)
         caps = audio.caption_events(timings, spec.get("subs"))
     font = base64.b64encode((ROOT / "assets/fonts/ofl/Anton-Regular.ttf").read_bytes()).decode()
     tl = {p["id"]: {"start": p["start"], "end": p["end"]} for p in timings}

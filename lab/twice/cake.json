@@ -1,0 +1,58 @@
+{
+ "channel": "leomia",
+ "voice": "am_michael",
+ "title": "Who ate the birthday cake? 🎂",
+ "answer": "Dad: blue hands in the first second, and he knew the icing was blue",
+ "say": [
+  {
+   "id": "hook",
+   "text": "Freeze! Somebody ate the birthday cake.",
+   "speed": 1.15
+  },
+  {
+   "id": "four",
+   "text": "Four suspects. One liar.",
+   "speed": 1.12,
+   "lead": 0.05
+  },
+  {
+   "id": "leo",
+   "text": "I was asleep. I only came down for the noise.",
+   "voice": "am_puck",
+   "speed": 1.12,
+   "lead": 0.15
+  },
+  {
+   "id": "mia",
+   "text": "I was brushing my teeth. Smell!",
+   "voice": "af_bella",
+   "speed": 1.15,
+   "lead": 0.15
+  },
+  {
+   "id": "dad",
+   "text": "Me? I don't even like blue icing.",
+   "voice": "am_fenrir",
+   "speed": 1.08,
+   "lead": 0.15
+  },
+  {
+   "id": "fish",
+   "text": "The goldfish refused to comment.",
+   "speed": 1.12,
+   "lead": 0.15
+  },
+  {
+   "id": "two",
+   "text": "One of them just slipped up. And you saw the proof in the very first second.",
+   "speed": 1.12,
+   "lead": 0.2
+  },
+  {
+   "id": "q",
+   "text": "So, who ate the cake?",
+   "speed": 1.1,
+   "lead": 0.15
+  }
+ ]
+}

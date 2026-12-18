@@ -1,0 +1,71 @@
+{
+ "channel": "islamheritage",
+ "voice": "bm_george",
+ "title": "You're winning. The order is: don't move. Would you stay?",
+ "source": "Sahih al-Bukhari 3039; Quran 3:152 (Sahih International)",
+ "subs": {
+  "fifty": "50",
+  "seventy": "70"
+ },
+ "say": [
+  {
+   "id": "hook",
+   "text": "You're winning the battle. Your order is, don't move. Would you stay?",
+   "speed": 1.1
+  },
+  {
+   "id": "hill",
+   "text": "Uhud. Fifty archers, on one small hill.",
+   "speed": 1.08,
+   "lead": 0.1
+  },
+  {
+   "id": "order",
+   "text": "The Prophet, peace be upon him, told them: don't leave it, even if you see birds snatching us, till I send for you.",
+   "speed": 1.1,
+   "lead": 0.1
+  },
+  {
+   "id": "win",
+   "text": "Then the enemy ran. It looked like victory.",
+   "speed": 1.1,
+   "lead": 0.15
+  },
+  {
+   "id": "booty",
+   "text": "Archers called out: the booty! What are you waiting for?",
+   "speed": 1.12,
+   "lead": 0.1
+  },
+  {
+   "id": "choose",
+   "text": "Stay, or go? Choose now.",
+   "speed": 1.1,
+   "lead": 0.15
+  },
+  {
+   "id": "went",
+   "text": "Many went down.",
+   "speed": 1.05,
+   "lead": 1.6
+  },
+  {
+   "id": "turn",
+   "text": "And the battle turned. Seventy of the Muslims were killed.",
+   "speed": 1.05,
+   "lead": 0.1
+  },
+  {
+   "id": "forgive",
+   "text": "The Quran says God has already forgiven them.",
+   "speed": 1.05,
+   "lead": 0.2
+  },
+  {
+   "id": "q",
+   "text": "So be honest. What did you choose?",
+   "speed": 1.08,
+   "lead": 0.15
+  }
+ ]
+}
