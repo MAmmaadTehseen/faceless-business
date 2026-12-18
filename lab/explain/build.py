@@ -421,9 +421,9 @@ def _region(plon: float, plat: float) -> list[tuple]:
     return [(plon - dx, plat - dy), (plon + dx, plat + dy)]
 
 
-def map_geometry(names: list[str], box: dict, place: dict | None = None) -> dict:
+def map_geometry(names: list[str], box: dict, place: dict | None = None, route: bool = False) -> dict:
     """Equirectangular view framed on the named countries (largest polygon each), paths in screen px."""
-    if place:   # a pinned place: only the country that holds it is filled (b/wiab: Italy filled
+    if place and not route:   # a pinned place: only the country that holds it is filled (b/wiab: Italy filled
         # beside Croatia for 'The Republic of Ragusa', judge 42); no holder = the pin alone is the highlight
         names = [n for n in names if place_in_country(float(place["lon"]), float(place["lat"]), n)] or names[:0]
         if not names:
@@ -695,6 +695,8 @@ def teased_badge(badge: str, beats: list[dict]) -> str | None:
             return None
     if re.search(r"\btimes\b|×|\dx\b", badge) and not re.match(r"^\W*How (many times|much)\b", beats[0].get("say", ""), re.I):
         return None   # '?? times' under "How far does it rise?" is no answer to the question
+    if re.match(r"^\W*how much of\b", beats[0].get("say", ""), re.I) and not re.search(r"%|/|per ?cent", badge):
+        return None   # '?? main' (27 main stations) under "How much of this route ...?" (Darb Zubaydah, 2026-12-18)
     unit = re.sub(r"^[^\d]*\d[\d,.]*\+?(\s*(to|-|–)\s*\d[\d,.]*)?", "", badge).strip()
     return f"??{unit}" if unit[:1] in "%°×" and unit else f"?? {unit}".strip()
 
@@ -868,7 +870,9 @@ def part_geometry(L: Layout, i: int, v: dict, d: dict, show: tuple[int, int], ta
                 L.errors.append(f"{what}: internal layout (bar too tall)")
     elif t == "map":
         box = {"x": S["x"] + 10, "y": S["y"] + 20, "w": S["w"] - 20, "h": 600}
-        g.update(map_geometry(v["countries"], box, v.get("place")))
+        # a route ('Kufa to Makkah pilgrim road') runs through both countries: one filled country told half of it
+        route = len(v["countries"]) > 1 and re.search(r"\b(to|from|between|across|through)\b", str(v.get("label") or ""), re.I)
+        g.update(map_geometry(v["countries"], box, v.get("place"), bool(route)))
         for x, y in g["anchors"]:
             if not (box["x"] + 20 <= x <= box["x"] + box["w"] - 20 and box["y"] + 20 <= y <= box["y"] + box["h"] - 20):
                 L.errors.append(f"{what}: the place marker falls outside the map view")

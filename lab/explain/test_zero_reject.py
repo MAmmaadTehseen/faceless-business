@@ -243,6 +243,15 @@ for _s, _o in (("Every snowflake has six sides.", "All snow crystals have six si
     assert DY.over_claims(_s, _o) is None, _s
 print("absolute claims ok")
 
+# 2b5. Darb Zubaydah (2026-12-18): no '?? main' sticker, and a route fills both its countries
+assert DY._badge_from({"claim": "It is connected to 27 main stations."}) == "27"
+_bt = [{"say": "How much of this route lies in Saudi Arabia?"}, {"say": "It passes 27 main stations and 4/5th is there."}]
+assert EB.teased_badge("27 main", _bt) is None and EB.teased_badge("4/5th", _bt)
+_kufa = {"name": "Kufa, Iraq", "lat": 32.03, "lon": 44.4, "country": "Iraq"}
+assert len(EB.map_geometry(["Iraq", "Saudi Arabia"], _box, _kufa, True)["high"]) == 2
+assert len(EB.map_geometry(["Iraq", "Saudi Arabia"], _box, _kufa)["high"]) == 1
+print("route map ok")
+
 # 2c. normalisation: hook first, badge, compare.year from the fact, narration trimmed into range
 o = {"icons": {"moon": {"what": "the Moon"}},
      "beats": [{"say": "Why is the Moon drifting away?", "visual": {"type": "icon", "icon": "moon"}},

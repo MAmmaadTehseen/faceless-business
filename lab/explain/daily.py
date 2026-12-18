@@ -297,12 +297,14 @@ def best_hook(cli, key: str, topic: dict, facts: list[dict], res: dict | None = 
             if res is not None:
                 res["hook_pick"] = {"question": ok[0]["question"], "score": None}
             return ok[0]
-        lst = "\n".join(f"{i + 1}. {c['question']} (answered by fact {c['fact']}; badge {c['badge']})" for i, c in enumerate(ok))
+        lst = "\n".join(f"{i + 1}. {c['question']} (headline on screen: {c['hook_title']!r}; answered by fact {c['fact']}; badge {c['badge']})"
+                        for i, c in enumerate(ok))
         sc = cli.json_step("hookpick", (
             f"Checked facts:\n{fl}\n\nCandidate opening questions for a Short (heard in the first 1.5 s over a picture "
             f"of the subject):\n{lst}\n\nScore each 1-5: surprise (would a scrolling viewer stop? a twist, a strange "
             "contrast, 'this' pointing at something odd), clarity (understood instantly with the sound off and at a "
-            "glance: concrete words, real subject named), truth (the checked facts answer it exactly, nothing implied "
+            "glance: concrete words, real subject named; at most 2 when the headline alone does not say what it is about, like "
+            "'How much is in Saudi?'), truth (the checked facts answer it exactly, nothing implied "
             "that the facts do not say; 5 = fully true). Give a one-line why." + tone), PICK_SCHEMA, max_tokens=1200)
         scored = []
         for s_ in sc.get("scores") or []:
@@ -1230,7 +1232,8 @@ def _badge_from(f: dict) -> str | None:
     for m in re.finditer(r"(\d[\d,]*(?:\.\d+)?)\s*(%|[A-Za-z°/²³]+(?:/[a-z]+)?)?", f["claim"]):
         num, unit = m.group(1).rstrip(","), (m.group(2) or "")
         if unit.lower() in ("in", "and", "of", "the", "to", "a", "by", "from", "on", "at", "or", "bc", "bce", "ad", "ce",
-                            "is", "was", "were", "are", "people", "it", "he", "she", "they", "that", "which", "when"):
+                            "is", "was", "were", "are", "people", "it", "main", "major", "large", "small", "different",
+                            "new", "old", "other", "great", "more", "known", "separate", "individual", "he", "she", "they", "that", "which", "when"):
             unit = ""
         if re.fullmatch(r"(1[5-9]|20)\d\d", num.replace(",", "")) and not unit:
             continue   # a bare year is a weak hook number
