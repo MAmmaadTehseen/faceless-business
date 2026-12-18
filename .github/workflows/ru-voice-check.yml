@@ -1,0 +1,39 @@
+name: ru-voice-check
+# Samples only: nothing posted, no database, no paid model.
+on:
+  push:
+    branches: [claude/ru-voice]
+    paths: ["lab/ru_voice/**", ".github/workflows/ru-voice-check.yml"]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [piper, qwen]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg sox >/dev/null
+      - name: Say the words
+        run: |
+          python -m venv /tmp/t && . /tmp/t/bin/activate
+          if [ "${{ matrix.engine }}" = piper ]; then pip install -q piper-tts soundfile numpy; else
+            pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+            pip install -q qwen-tts soundfile numpy
+            pip install -q --force-reinstall --no-deps torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          fi
+          python lab/ru_voice/check.py synth --engine ${{ matrix.engine }}
+      - name: Listen
+        run: |
+          python -m venv /tmp/j && . /tmp/j/bin/activate
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q faster-whisper transformers librosa soundfile
+          python lab/ru_voice/check.py judge
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "ru-${{ matrix.engine }}", path: out/ru, retention-days: 14 }
