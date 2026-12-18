@@ -266,6 +266,8 @@ def props(d, ev, frames, bl, mouth) -> dict:
 
 # ---------------------------------------------------------------- render + checks
 def render(d, out: Path) -> None:
+    if "voice_ru" in sys.modules:
+        sys.modules["voice_ru"].close()   # its models hold about 8 GB
     npx, mo = CB.node_path(), CB.MOTION
     sh([npx, "remotion", "render", "src/Root.tsx", "Duo", out / "silent.mp4", f"--props={out / 'props.json'}", "--concurrency=100%",
         "--codec=h264", "--crf=17", "--pixel-format=yuv420p", "--log=error", "--overwrite"], cwd=mo)

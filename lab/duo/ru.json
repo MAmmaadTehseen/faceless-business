@@ -8,18 +8,18 @@
  "seatB": "#C0392B",
  "voiceB": {
   "spec": {
-   "backend": "piper",
-   "voice": "ru_RU-denis-medium"
+   "backend": "qwen-ru",
+   "voice": "ru_m"
   },
-  "semitones": -4.5,
+  "semitones": 0,
   "base": 110
  },
  "voiceA_sing": {
   "spec": {
-   "backend": "piper",
-   "voice": "ru_RU-denis-medium"
+   "backend": "qwen-ru",
+   "voice": "ru_f"
   },
-  "semitones": 4,
+  "semitones": 0,
   "base": 220
  },
  "lookB": {

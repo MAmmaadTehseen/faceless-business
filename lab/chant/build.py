@@ -54,7 +54,8 @@ VOICES = {  # brief: es ef_dora, fr ff_siwis, it if_sara, hi hf_alpha, ja jf_alp
     "zh": {"backend": "kokoro", "lang": "z", "voice": "zf_xiaoxiao"},
     "pt": {"backend": "kokoro", "lang": "p", "voice": "pf_dora"},
     "de": {"backend": "piper", "voice": "de_DE-thorsten-medium"},
-    "ru": {"backend": "piper", "voice": "ru_RU-denis-medium"},
+    # Piper ru_RU-denis mispronounced common words (viewer reports, confirmed 2026-12-18): lab/kit/voice_ru.py
+    "ru": {"backend": "qwen-ru", "voice": "ru_f"},
     # Arabic (owner decision 2026-12-04): ClArTTS, CC BY 4.0 -> credit line in every description (LANG_LICENCES.md)
     "ar": {"backend": "piper", "voice": "ar_JO-clartts-medium"},
 }
@@ -66,6 +67,7 @@ VOICES_B = {**VOICES,
             "hi": {"backend": "kokoro", "lang": "h", "voice": "hm_omega"},
             "ja": {"backend": "kokoro", "lang": "j", "voice": "jm_kumo"},
             "zh": {"backend": "kokoro", "lang": "z", "voice": "zm_yunxi"},
+            "ru": {"backend": "qwen-ru", "voice": "ru_m"},
             "pt": {"backend": "kokoro", "lang": "p", "voice": "pm_alex"}}   # Piper languages have one voice: shared
 NATIVE_BOX = (128, 356)  # native word must stay inside these y offsets of the card (chip above, guide pill below)
 POP_MAX = 1.1            # echo pop scale
@@ -225,6 +227,16 @@ def fit_native(s: str, maxw: float, start: int, script: str) -> tuple[int, int]:
 def synth(text: str, spec: dict, cache: Path) -> np.ndarray:
     key = hashlib.sha256(json.dumps([text, spec, "v1"], ensure_ascii=False).encode()).hexdigest()[:16]
     wav = cache / f"{key}.wav"
+    if not wav.exists() and spec.get("backend") == "qwen-ru":
+        sys.path.insert(0, str(LAB / "kit"))
+        import voice_ru
+        raw = cache / f"{key}.raw.wav"
+        try:
+            voice_ru.say(text, {"ref": spec["voice"]}, raw)
+        except voice_ru.MisheardWord as e:
+            raise SystemExit(str(e)) from None   # daily.py drops this word and tries the next one
+        sh(["ffmpeg", "-y", "-v", "error", "-i", raw, "-ac", "1", "-ar", SR, wav])
+        raw.unlink()
     if not wav.exists():
         from pipeline.words_tts import synth_one  # reuse the channel's multilingual TTS
         mp3 = cache / f"{key}.mp3"
@@ -691,6 +703,8 @@ def stills(out: Path, frames: list[int], scale=0.5) -> list[Path]:
 
 
 def video(data: dict, out: Path, conc: int = min(6, os.cpu_count() or 2)) -> dict:
+    if "voice_ru" in sys.modules:
+        sys.modules["voice_ru"].close()   # its models hold about 8 GB
     npx = node_path()
     props = json.loads((out / "props.json").read_text())
     n = props["frames"]

@@ -1,8 +1,13 @@
 # Chant language pool: voices and licences (checked 2026-12-04)
 
-Pool (10): es fr it hi ja zh pt (Kokoro-82M, Apache-2.0 weights) + de ru (Piper `de_DE-thorsten-medium`,
-`ru_RU-denis-medium`; licences in the main repo docs/language-channel.md) + ar (Piper `ar_JO-clartts-medium`, below).
+Pool (10): es fr it hi ja zh pt (Kokoro-82M, Apache-2.0 weights) + de (Piper `de_DE-thorsten-medium`;
+licence in the main repo docs/language-channel.md) + ru (Qwen3-TTS, below) + ar (Piper `ar_JO-clartts-medium`, below).
 Each Short chants 5 of them; lang_counts.json rotates them.
+
+## Russian (2026-12-18, replaces Piper `ru_RU-denis-medium`, which mispronounced common words)
+- Voice: Qwen3-TTS 1.7B (https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base and -VoiceDesign), Apache-2.0.
+  `lab/assets/voices/ru_f` and `ru_m` are synthetic: made by VoiceDesign from a text description, no real person.
+- Listener that rejects misheard takes: faster-whisper (MIT) with Whisper large-v3-turbo (MIT). Code: `lab/kit/voice_ru.py`.
 
 ## Arabic, 10th slot (owner decision 2026-12-04: no Korean)
 - Voice: Piper `ar_JO-clartts-medium`, https://huggingface.co/rhasspy/piper-voices/blob/main/ar/ar_JO/clartts/medium/MODEL_CARD

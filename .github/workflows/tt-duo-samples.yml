@@ -2,7 +2,7 @@ name: tt-duo-samples
 # Ten Tongues "Two Places" samples (branch claude/tt-duo). Makes videos and uploads them as artifacts; never posts.
 on:
   push:
-    branches: [claude/tt-duo]
+    branches: [claude/tt-duo, claude/tt-duo-ru]
     paths-ignore: [lab/duo/post.json, .github/workflows/tt-duo-post.yml, lab/duo/daily.py, lab/duo/test_daily.py,
                    lab/duo/pictures.json, "lab/duo/used_*.json", .github/workflows/tt-duo-daily-test.yml]
 permissions:
@@ -39,7 +39,7 @@ jobs:
       - name: Python packages
         run: |
           pip install -q -r requirements.txt
-          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
           pip install -q kokoro soundfile fonttools "setuptools<81" pyworld faster-whisper "misaki[zh]" piper-tts fugashi jaconv mojimoji unidic-lite pyopenjtalk-plus
       - uses: actions/cache@v4
         with:
