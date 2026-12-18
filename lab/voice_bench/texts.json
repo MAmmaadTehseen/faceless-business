@@ -19,9 +19,9 @@
   "duration": 20,
   "cover_src": "chant_crab.wav",
   "variants": {
-   "crabg_clear": {
+   "crab5": {
     "vocal_language": "en",
-    "lyrics": "[Verse]\nCangreho, Cangreho, they say it in Spain\nKrabbe, Krabbe, they say it in Germany\nKrab, Krab, they say it in Russia\n\n[Chorus]\nCan you guess the word? It's crab!\n",
+    "lyrics": "[Verse]\nCangrejo, Cangrejo, they say it in Spain\nKrabbe, Krabbe, they say it in Germany\nKrab, Krab, they say it in Russia\n\n[Chorus]\nCan you guess the word? It's crab!\n",
     "words": [
      {
       "code": "es",
@@ -46,36 +46,9 @@
     ],
     "caption": "simple nursery rhyme, solo female singer, loud clear lead vocal up front, very clear diction, one soft ukulele, no drums, slow and happy"
    },
-   "crabg_pop": {
+   "water5": {
     "vocal_language": "en",
-    "lyrics": "[Verse]\nCangreho, Cangreho, they say it in Spain\nKrabbe, Krabbe, they say it in Germany\nKrab, Krab, they say it in Russia\n\n[Chorus]\nCan you guess the word? It's crab!\n",
-    "words": [
-     {
-      "code": "es",
-      "native": "cangrejo",
-      "roman": "cangreho"
-     },
-     {
-      "code": "de",
-      "native": "Krabbe",
-      "roman": "krabbe"
-     },
-     {
-      "code": "ru",
-      "native": "краб",
-      "roman": "krab"
-     },
-     {
-      "code": "en",
-      "native": "crab",
-      "roman": "crab"
-     }
-    ],
-    "caption": "catchy upbeat children's pop song, one bright friendly female singer, very clear diction, ukulele, hand claps, very light drums, loud lead vocal up front, happy sing-along, educational"
-   },
-   "waterg_clear": {
-    "vocal_language": "en",
-    "lyrics": "[Verse]\nAgua, Agua, they say it in Spain\nAcqua, Acqua, they say it in Italy\nMizu, Mizu, they say it in Japan\n\n[Chorus]\nCan you guess the word? It's water!\n",
+    "lyrics": "[Verse]\nAgua, Agua, they say it in Spain\nAcqua, Acqua, they say it in Italy\nMeezoo, Meezoo, they say it in Japan\n\n[Chorus]\nCan you guess the word? It's water!\n",
     "words": [
      {
       "code": "es",
@@ -100,36 +73,9 @@
     ],
     "caption": "simple nursery rhyme, solo female singer, loud clear lead vocal up front, very clear diction, one soft ukulele, no drums, slow and happy"
    },
-   "waterg_pop": {
+   "book5": {
     "vocal_language": "en",
-    "lyrics": "[Verse]\nAgua, Agua, they say it in Spain\nAcqua, Acqua, they say it in Italy\nMizu, Mizu, they say it in Japan\n\n[Chorus]\nCan you guess the word? It's water!\n",
-    "words": [
-     {
-      "code": "es",
-      "native": "agua",
-      "roman": "agua"
-     },
-     {
-      "code": "it",
-      "native": "acqua",
-      "roman": "acqua"
-     },
-     {
-      "code": "ja",
-      "native": "みず",
-      "roman": "mizu"
-     },
-     {
-      "code": "en",
-      "native": "water",
-      "roman": "water"
-     }
-    ],
-    "caption": "catchy upbeat children's pop song, one bright friendly female singer, very clear diction, ukulele, hand claps, very light drums, loud lead vocal up front, happy sing-along, educational"
-   },
-   "bookg_clear": {
-    "vocal_language": "en",
-    "lyrics": "[Verse]\nLibro, Libro, they say it in Spain\nBuch, Buch, they say it in Germany\nKitap, Kitap, they say it in Turkey\n\n[Chorus]\nCan you guess the word? It's book!\n",
+    "lyrics": "[Verse]\nLibro, Libro, they say it in Spain\nDas Buch, Das Buch, they say it in Germany\nKitap, Kitap, they say it in Turkey\n\n[Chorus]\nCan you guess the word? It's book!\n",
     "words": [
      {
       "code": "es",
@@ -154,32 +100,59 @@
     ],
     "caption": "simple nursery rhyme, solo female singer, loud clear lead vocal up front, very clear diction, one soft ukulele, no drums, slow and happy"
    },
-   "bookg_pop": {
+   "sun5": {
     "vocal_language": "en",
-    "lyrics": "[Verse]\nLibro, Libro, they say it in Spain\nBuch, Buch, they say it in Germany\nKitap, Kitap, they say it in Turkey\n\n[Chorus]\nCan you guess the word? It's book!\n",
+    "lyrics": "[Verse]\nLe soleil, Le soleil, they say it in France\nSonne, Sonne, they say it in Germany\nGüneş, Güneş, they say it in Turkey\n\n[Chorus]\nCan you guess the word? It's sun!\n",
     "words": [
      {
-      "code": "es",
-      "native": "libro",
-      "roman": "libro"
+      "code": "fr",
+      "native": "soleil",
+      "roman": "soleil"
      },
      {
       "code": "de",
-      "native": "Buch",
-      "roman": "buch"
+      "native": "Sonne",
+      "roman": "sonne"
      },
      {
       "code": "tr",
-      "native": "kitap",
-      "roman": "kitap"
+      "native": "güneş",
+      "roman": "gunesh"
      },
      {
       "code": "en",
-      "native": "book",
-      "roman": "book"
+      "native": "sun",
+      "roman": "sun"
      }
     ],
-    "caption": "catchy upbeat children's pop song, one bright friendly female singer, very clear diction, ukulele, hand claps, very light drums, loud lead vocal up front, happy sing-along, educational"
+    "caption": "simple nursery rhyme, solo female singer, loud clear lead vocal up front, very clear diction, one soft ukulele, no drums, slow and happy"
+   },
+   "cat5": {
+    "vocal_language": "en",
+    "lyrics": "[Verse]\nGato, Gato, they say it in Spain\nKatze, Katze, they say it in Germany\nNeko, Neko, they say it in Japan\n\n[Chorus]\nCan you guess the word? It's cat!\n",
+    "words": [
+     {
+      "code": "es",
+      "native": "gato",
+      "roman": "gato"
+     },
+     {
+      "code": "de",
+      "native": "Katze",
+      "roman": "katze"
+     },
+     {
+      "code": "ja",
+      "native": "ねこ",
+      "roman": "neko"
+     },
+     {
+      "code": "en",
+      "native": "cat",
+      "roman": "cat"
+     }
+    ],
+    "caption": "simple nursery rhyme, solo female singer, loud clear lead vocal up front, very clear diction, one soft ukulele, no drums, slow and happy"
    }
   },
   "modes": [
