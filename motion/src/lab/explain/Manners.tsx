@@ -258,7 +258,8 @@ export const Manners: React.FC<MannersProps> = (pr) => {
       const shake = good && u > 0.72 && !sit && kind === "smile";
       const wave = good && u > (kind === "greet" ? 0.35 : 0.1) && !shake;
       // the other person: greets first in the bad phase (and gets no answer), answers in the good ones
-      const othGreets = bad ? u > 0.15 : good && u > 0.5;
+      // (bench variant: the walker should greet first, so the one sitting only looks up and waits)
+      const othGreets = bad ? u > 0.15 && !sit : good && u > 0.5;
       // greet, bad: Sami walks past; the greeter stands a step further back so the two never read as one figure
       const passBy = bad && kind === "greet";
       const othMood = bad ? (u > 0.6 ? -0.3 : 0.8) : good && u > 0.45 ? 1 : 0.3;
