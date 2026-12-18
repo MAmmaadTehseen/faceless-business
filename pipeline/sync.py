@@ -333,7 +333,12 @@ def sync_recent(db, keys, *, days=STATS_RECENT_DAYS, now=None):
 def store_comments(db, pub, platform, comments):
     """Store viewer comments. Replies (`<root>.<reply>` ids) are kept only inside threads the channel
     is part of: the root is our own comment (e.g. the Short link comment) or we already replied there.
-    Our own comments are never stored."""
+    Our own comments are never stored. A new comment the owner already answered by hand in the app is stored
+    as `skipped`, so it is never answered twice."""
+    ours = [c for c in comments if c.get("is_own") and "." in c["platform_comment_id"]]
+    if ours:  # the pipeline's own replies do not count: a viewer may have written again before we sent one
+        sent = {(r.get("reply_text") or "").strip() for r in db.select("comments", {"publication_id": pub["id"], "reply_status": "sent"})}
+        ours = [c for c in ours if (c.get("text") or "").strip() not in sent]
     own_roots = {c["platform_comment_id"].split(".", 1)[0] for c in comments if c.get("is_own")}
     for c in comments:
         if c.pop("is_own", False):
@@ -343,7 +348,9 @@ def store_comments(db, pub, platform, comments):
             root = pcid.split(".", 1)[0]
             if root not in own_roots and not _we_replied(db, root):
                 continue
-        _store_comment(db, pub, platform, c)
+        answered = any(o["platform_comment_id"].split(".", 1)[0] == pcid.split(".", 1)[0]
+                       and str(o.get("posted_at") or "") > str(c.get("posted_at") or "") for o in ours)
+        _store_comment(db, pub, platform, c, "skipped" if answered else "new")
 
 
 def _we_replied(db, root):
@@ -351,13 +358,13 @@ def _we_replied(db, root):
     return bool(row and row.get("reply_status") == "sent")
 
 
-def _store_comment(db, pub, platform, c):
+def _store_comment(db, pub, platform, c, status="new"):
     if db.one("comments", {"platform_comment_id": c["platform_comment_id"]}):
         return
     reason = flag_reason(c["text"])
     db.insert("comments", {"publication_id": pub["id"], "platform": platform, "platform_comment_id": c["platform_comment_id"],
                            "author": c.get("author"), "text": c["text"], "posted_at": c.get("posted_at"),
-                           "flagged": bool(reason), "flag_reason": reason, "reply_status": "new"})
+                           "flagged": bool(reason), "flag_reason": reason, "reply_status": status})
 
 
 if __name__ == "__main__":

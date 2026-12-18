@@ -1,6 +1,6 @@
 name: comments
 # Fast comment check every 3 minutes (pipeline/comment_poll.py), started by the scheduler on AWS: YouTube comment
-# counts and Facebook every run, Instagram every 2 h, model only when a comment is new.
+# counts, Facebook and Instagram every run, model only when a comment is new.
 on:
   schedule:
     - cron: "*/3 * * * *"

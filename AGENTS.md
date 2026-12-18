@@ -496,9 +496,10 @@ are absent. Review database ACLs/policies as well. The anon check does not test 
   every run and the last 90 days every 30 min (1 unit per 50 videos); only videos whose comment count grew (setting
   `yt_comment_counts`) get their threads read, replies included. Safety net: each channel's newest threads + threads we
   replied to, every 2 h. About 2,500 units/day, booked in the quota ledger, skipped while < 3000 units remain.
-  FB: one `/{page}/video_reels` call per Page per run (`fb_comment_counts_<key>`). IG: every 2 h (kept slow: lock risk;
-  `ig_comment_counts_<key>`). Known 2026-12-18: Meta counts Instagram comments but its API returns an empty list, so
-  none are stored; a warning is logged and the media is tried again (likely cause: the Meta app is not published).
+  FB: one `/{page}/video_reels` call per Page per run (`fb_comment_counts_<key>`). IG: same, every run
+  (`ig_comment_counts_<key>`, max 3 media read per run). Instagram comments arrive only since the owner published the
+  Meta app on 2026-12-18 (before that the API returned empty lists). A comment the owner already answered in the app is
+  stored as `skipped` (`sync.store_comments`).
   Triggered by the AWS scheduler as a LIGHT job (opslib.LIGHT_JOBS: dispatch only, no slot/retry/alert; the GitHub
   cron is the fallback but rarely fires on its own).
   Engage runs only for channels with new comments or approved replies. engage.yml shares concurrency group
@@ -615,10 +616,11 @@ main checkout). All guards live in `pipeline/publish/meta.py`; every Instagram G
 - Retries (`pipeline/retry.py`, `scripts/publish_lab_short.py`): never while paused/locked or after a lock error;
   before posting, `meta.find_recent_reel` checks the account's recent media for a caption match and records that Reel
   instead of posting twice (unreadable media list = no post).
+- OWNER DECISION 2026-12-18: setting `ig_reply_min_age_days` = 0 (new accounts auto-reply at once) and Instagram comments are
+  checked every 3 min. The 10-replies-a-day cap and the lock breaker still apply. Back to safe mode: delete the setting.
 - Comments: Instagram auto-replies only once the account is `ig_reply_min_age_days` (default 30) old, counted from
   `ig_account_started_<key>` (set to now on first sight), then at most `ig_max_replies_per_day` (default 10) per account;
-  never a roast on Instagram. Drafts are still written; owner-approved replies are not capped. Instagram comment
-  polling at most every 2 h per account (`comment_poll_ig_at_<key>`).
+  never a roast on Instagram. Drafts are still written; owner-approved replies are not capped.
 
 ## Three new channels: AI Shift Today, The Leo & Mia Show, Biscuit & Pepper (live 2026-12-14)
 - Keys `aishift`, `leomia`, `pets` (YouTube only so far; handles and ids in docs/setup). One Short a day each:

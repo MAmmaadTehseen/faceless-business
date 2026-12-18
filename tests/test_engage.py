@@ -417,3 +417,17 @@ def test_translations_keep_newest(env, monkeypatch):
     engage.save_translations(db, {3: {"comment_en": "c", "reply_en": ""}})
     assert db.setting(engage.TRANSLATIONS_KEY) == {"2": {"comment_en": "b", "reply_en": None},
                                                     "3": {"comment_en": "c", "reply_en": None}}
+
+
+def test_ig_reply_listed_twice_is_returned_once_as_ours(monkeypatch):
+    monkeypatch.setattr(meta, "_current", Channel("escapevelocity"))
+    monkeypatch.setenv("META_IG_USER_ID_ESCAPEVELOCITY", "999")
+    monkeypatch.setattr(meta, "_ig_tok", lambda: "t")
+
+    class R:
+        def json(self):
+            return {"data": [{"id": "2", "text": "ours", "timestamp": "t2", "from": {"id": "999", "username": "me"}, "parent_id": "1"},
+                             {"id": "1", "text": "hi", "timestamp": "t1", "from": {"id": "7", "username": "v"},
+                              "replies": {"data": [{"id": "2", "text": "ours", "timestamp": "t2"}]}}]}
+    monkeypatch.setattr(meta.requests, "get", lambda *a, **k: R())
+    assert [(c["platform_comment_id"], c["author"], c["is_own"]) for c in meta.ig_comments("m")] == [("1", "v", False), ("1.2", "me", True)]

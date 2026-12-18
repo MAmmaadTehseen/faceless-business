@@ -8,8 +8,8 @@
   Everything is booked in the quota ledger and skipped while fewer than YT_KEEP_UNITS remain: uploads always win.
 - Facebook, every run: one `/{page}/video_reels?fields=comments.summary` call per Page; comments are read only for
   Reels whose count grew (counts cached in `fb_comment_counts_<key>`). Free.
-- Instagram, at most every INSTAGRAM_EVERY_MIN = 2 h per account (setting `comment_poll_ig_at_<key>`; skipped
-  while paused or locked): same idea with one `/media?fields=comments_count` call (`ig_comment_counts_<key>`).
+- Instagram, every run (skipped while paused or locked): same idea with one `/media?fields=comments_count` call
+  (`ig_comment_counts_<key>`), at most INSTAGRAM_READS media read per run.
 Then `engage.engage_channel` drafts/sends, which only calls the model when there is something new.
 Database reads stay small (Supabase egress): only ids returned by the APIs are looked up.
 The 6-hourly sync keeps its full per-video pass as the last safety net.
@@ -30,7 +30,6 @@ from .sync import store_comments
 
 YOUTUBE_EVERY_MIN = 120     # full thread read per channel; the counts below catch new comments within minutes
 QUESTIONS_EVERY_MIN = 30    # our own question comments on new Shorts (publish/first_comment.py)
-INSTAGRAM_EVERY_MIN = 120
 INSTAGRAM_READS = 3         # media read per poll
 COUNT_DAYS = 7
 COUNT_OLD_DAYS = 90
@@ -100,29 +99,29 @@ def _graph_data(r):
     return r.get("data", [])
 
 
-def poll_instagram(db, channel, now=None):
-    """At most every INSTAGRAM_EVERY_MIN per account (2026-12-11: steady automated reads from brand-new
-    accounts were part of the lock pattern); never while the account is paused or locked."""
-    now = now or datetime.now(timezone.utc)
-    due = f"comment_poll_ig_at_{channel.key}"
-    if not meta.ig_configured() or not _due(db, due, INSTAGRAM_EVERY_MIN, now):
+def poll_instagram(db, channel):
+    """Every run since 2026-12-18 (owner decision; it was every 2 h after the account locks). Never while the
+    account is paused or locked: `meta._ig_call` refuses."""
+    if not meta.ig_configured():
         return 0
-    db.set_setting(due, now.isoformat())
     uid, key = channel.env("META_IG_USER_ID"), f"ig_comment_counts_{channel.key}"
     data = _graph_data(meta._ig_call("get", f"{meta.IG}/{uid}/media", params={"fields": "id,comments_count", "limit": 100,
                                                                               "access_token": meta._ig_tok()}).json())
     counts = {m["id"]: int(m.get("comments_count") or 0) for m in data}
     old = db.setting(key, {}) or {}
-    groups, waiting = [], _grown(old, counts)
+    tries, groups, waiting = dict(old.get("_tries") or {}), [], _grown(old, counts)
     unread = set(waiting)
     for m in waiting[:INSTAGRAM_READS]:
         rows = meta.ig_comments(m)
+        tries[m] = int(tries.get(m, 0)) + 1
         if rows:
-            groups.append((m, rows)); unread.discard(m)
-        else:  # seen 2026-12-18: Meta counts comments but hands over an empty list
+            groups.append((m, rows))
+        else:
             log.warning("comment poll[%s]: Instagram counts %d comments on %s but returned none", channel.key, counts[m], m)
+        if rows or tries[m] >= COUNT_TRIES:
+            unread.discard(m); tries.pop(m)
     found = _store(db, "instagram", groups)
-    _save_counts(db, key, old, {m: n for m, n in counts.items() if m not in unread})
+    _save_counts(db, key, old, {"_tries": tries, **{m: n for m, n in counts.items() if m not in unread}})
     return found
 
 
@@ -271,7 +270,7 @@ def poll_channel(db, channel, now=None, growth=None):
     youtube.use_channel(channel); meta.use_channel(channel)
     found = 0
     for name, fn in (("youtube", lambda: poll_youtube(db, channel, now, growth)),
-                     ("instagram", lambda: poll_instagram(db, channel, now)),
+                     ("instagram", lambda: poll_instagram(db, channel)),
                      ("facebook", lambda: poll_facebook(db, channel))):
         try:
             found += fn()

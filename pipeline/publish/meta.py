@@ -585,17 +585,28 @@ def _is_own_ig(c: dict) -> bool:
 
 
 def ig_comments(media_id: str) -> list[dict]:
-    """Top-level comments and their replies. Reply ids are `<top id>.<reply id>` (thread root first)."""
-    fields = "id,text,username,timestamp,from,replies{id,text,username,timestamp,from}"
-    r = _ig_call("get", f"{IG}/{media_id}/comments", params={"fields": fields, "limit": 50, "access_token": _ig_tok()}).json()
-    out = []
+    """Top-level comments and their replies. Reply ids are `<top id>.<reply id>` (thread root first).
+
+    The API lists a reply twice: flat with `parent_id` and its author, and again inside the parent's `replies`
+    without an author. Each comment is returned once and the copy that names the author wins; otherwise our
+    own replies would look like viewer comments."""
+    fields = "id,text,username,timestamp,from,parent_id"
+    r = _ig_call("get", f"{IG}/{media_id}/comments", params={"fields": f"{fields},replies{{{fields}}}", "limit": 50,
+                                                             "access_token": _ig_tok()}).json()
+    if r.get("error"):
+        raise RuntimeError(f"instagram comments failed: {r['error'].get('message', r['error'])}")
+    flat = {}
     for c in r.get("data", []):
-        out.append({"platform_comment_id": c["id"], "author": c.get("username"), "text": c.get("text", ""),
+        for x in [c] + [{**x, "parent_id": c["id"]} for x in (c.get("replies") or {}).get("data", [])]:
+            old = flat.get(x["id"], {})
+            flat[x["id"]] = {**old, **{k: v for k, v in x.items() if v}}
+    out = []
+    for c in flat.values():
+        root = c.get("parent_id")
+        out.append({"platform_comment_id": f"{root}.{c['id']}" if root else c["id"],
+                    "author": c.get("username") or (c.get("from") or {}).get("username"), "text": c.get("text", ""),
                     "posted_at": c.get("timestamp"), "is_own": _is_own_ig(c)})
-        for x in (c.get("replies") or {}).get("data", []):
-            out.append({"platform_comment_id": f"{c['id']}.{x['id']}", "author": x.get("username"), "text": x.get("text", ""),
-                        "posted_at": x.get("timestamp"), "is_own": _is_own_ig(x)})
-    return out
+    return sorted(out, key=lambda c: "." in c["platform_comment_id"])
 
 
 def fb_comments(video_id: str) -> list[dict]:
