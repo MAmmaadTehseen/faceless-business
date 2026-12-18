@@ -2802,6 +2802,14 @@ def stand_ins(beats: list[dict], icons: dict) -> bool:
             pic = next((n for n in icons if n.split("_")[-1] == kind), None)
             if sum((c.get("visual") or {}).get("icon") == pic for c in beats) > 2:   # shown often enough already
                 pic = None
+            # a name card beside a big number, or under a long line, fails the still-picture rule whatever the writer does (zipper
+            # 2026-12-18: 'The clasp-locker' before '1893'): show the Short's own subject up close, without the other thing's label
+            main = (beats[0].get("visual") or {}).get("icon")
+            near = [c.get("visual") or {} for c in beats[max(0, i - 1):i] + beats[i + 1:i + 2]]
+            if pic is None and main in icons and sum((c.get("visual") or {}).get("icon") == main for c in beats) < 3 and \
+                    (any(EB.text_only(c) for c in near) or spoken_seconds(b.get("say", "")) > EB.STATIC_MAX_S - 0.3):
+                pic = main
+                v.pop("label", None)
         if pic:
             v["icon"] = pic
             v.pop("namecard")

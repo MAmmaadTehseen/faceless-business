@@ -31,6 +31,18 @@ def test_no_exam_questions():
     assert not bad("How did this library lose its books?") and not bad("Which animal sleeps longest?") and not bad("What was inside this library?")
 
 
+def test_undrawn_thing_next_to_a_number():
+    mk = lambda t: [{"say": "Who named it?", "visual": {"type": "hook", "icon": "zipper"}},  # noqa: E731
+                    {"say": "Nobody did for years.", "visual": {"type": "icon", "icon": "clasp_locker", "label": "Clasp-locker", "namecard": "Clasp-locker"}},
+                    {"say": "It came in 1893.", "visual": {"type": t, "value": "1893", "label": "Patent", "icon": "zipper_teeth"}}]
+    b = mk("bignum")
+    assert DY.stand_ins(b, {"zipper": {}, "zipper_teeth": {}})
+    assert b[1]["visual"] == {"type": "icon", "icon": "zipper", "closeup": True} and not EB.hold_errors(b, [2, 2.5, 2.5])
+    b = mk("icon")
+    DY.stand_ins(b, {"zipper": {}, "zipper_teeth": {}})
+    assert b[1]["visual"]["namecard"] == "Clasp-locker"      # alone between pictures the name card is fine
+
+
 def test_label_names_the_picture():
     o = {"icons": {"probe": {"what": "probe"}, "heat_shield": {"what": "shield"}, "sun": {"what": "the Sun"}},
          "beats": [{"say": "How close?", "visual": {"type": "hook", "icon": "probe"}},
