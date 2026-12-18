@@ -103,8 +103,8 @@ CALIBRATION = (
     "Also answer each question below with true or false, honestly:\n" + "\n".join(f"- {k}: {v}" for k, v in RUBRIC.items()))
 FREE_SCHEMA = {**JUDGE_SCHEMA, "required": JUDGE_SCHEMA["required"] + list(RUBRIC),
                "properties": {**JUDGE_SCHEMA["properties"], **{k: {"type": "boolean"} for k in RUBRIC}}}
-RUBRIC_COST = 5     # points per "no", fitted on the four Claude verdicts of 2026-12-18 (see calibrate)
-RUBRIC_BASE = 4     # a free score with every answer "yes" is still a little kind
+RUBRIC_COST = 1     # points per "no"; fitted 2026-12-18 on run 50243288580: the anchors alone pull the free score to Claude's level, 5/no overshot by ~20
+RUBRIC_BASE = 2     # strictest-of-three after this lands within 3 of Claude on all four anchors
 
 
 def restates(cues: list[dict]) -> bool:
@@ -127,7 +127,7 @@ def calibrate(j: dict, cues: list[dict], seconds: float | None) -> dict:
         r["tight_middle"] = False
     fails = [k for k, v in r.items() if not v]
     score = max(0, min(100, round(j["score"] + RUBRIC_BASE - RUBRIC_COST * len(fails))))
-    funny = max(1, j["funny"] - (1 if len(fails) >= 3 else 0))
+    funny = max(1, j["funny"] - (1 if len(fails) >= 5 else 0))
     return {**j, "raw_score": j["score"], "raw_funny": j["funny"], "rubric_fails": fails, "score": score, "funny": funny}
 
 

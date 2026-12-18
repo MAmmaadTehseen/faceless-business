@@ -162,10 +162,10 @@ jobs:
           - { series: pets, episode: splashback, fixture: pets_splashback }
           - { series: pets, episode: fetchtrick, fixture: pets_fetchtrick }
           - { series: pets, episode: hideseek, fixture: pets_hideseek }
-          - { series: leomia, episode: ballhog2, fixture: leomia_ballhog2 }
-          - { series: pets, episode: splashback2, fixture: pets_splashback2 }
-          - { series: pets, episode: fetchtrick2, fixture: pets_fetchtrick2 }
-          - { series: pets, episode: hideseek2, fixture: pets_hideseek2 }
+          - { series: leomia, episode: ballhog, fixture: leomia_ballhog2 }
+          - { series: pets, episode: splashback, fixture: pets_splashback2 }
+          - { series: pets, episode: fetchtrick, fixture: pets_fetchtrick2 }
+          - { series: pets, episode: hideseek, fixture: pets_hideseek2 }
     env:
       PYTHON_DOTENV_DISABLED: "1"
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -231,7 +231,7 @@ jobs:
       - name: Make the sample (nothing is posted)
         run: |
           set +e
-          RID="tg-${{ matrix.series }}-${{ matrix.episode }}-${{ github.run_id }}"
+          RID="tg-${{ matrix.fixture }}-${{ github.run_id }}"
           python lab/toon/run.py --series ${{ matrix.series }} --episode ${{ matrix.episode }} --id "$RID" --max-usd 0.40 --fixture "${{ matrix.fixture }}"
           echo "run exit $? (1 = did not pass; still a sample)"
           python lab/toon/report.py "toon-$RID" || true
@@ -239,7 +239,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: toon-${{ matrix.series }}-${{ matrix.episode }}-${{ github.run_id }}
+          name: toon-${{ matrix.fixture }}-${{ github.run_id }}
           path: |
             lab/out/toon-tg-*/final.mp4
             lab/out/toon-tg-*/short.mp4
