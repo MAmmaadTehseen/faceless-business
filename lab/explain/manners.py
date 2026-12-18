@@ -173,15 +173,21 @@ def line_errors(o: dict) -> list[str]:
     return e
 
 
+def named(line: str) -> str:
+    """The curated scene lines say A and B; the model gets the two names, so it cannot mix the people up."""
+    return re.sub(r"\bB\b", B_NAME, re.sub(r"\bA\b", A_NAME, line))
+
+
 def prompt(text: str, entry: dict, ref: dict) -> str:
     return (f"{text}\n\nToday's Short is a MANNERS SCENE (acted by two plain white-line people) about: {entry['topic']}.\n"
-            f"The scene the animation shows (fixed, do not change it):\n- {B_NAME} does it wrong: {entry['bad']}\n"
-            f"- {A_NAME} does it well: {entry['good']}\n- after {A_NAME} kindly tells him why, {B_NAME} does it right: {entry['fixed']}\n"
+            f"The scene the animation shows (fixed, do not change it):\n- {B_NAME} does it wrong: {named(entry['bad'])}\n"
+            f"- {A_NAME} does it well: {named(entry['good'])}\n- after {A_NAME} kindly tells him why, {B_NAME} does it right: {named(entry['fixed'])}\n"
             f"The reference shown and read after the teach line (code adds it, word for word): {ref['reference']}: "
             f"\"{ref['text']}\"\n\nWrite the narrator's lines, plain spoken English, warm and calm, present tense:\n"
             f"- hook_question: ONE curiosity question (<= 9 words) about the everyday situation that a viewer can picture "
             f"(e.g. 'What if nobody answers your knock?'). Said over {B_NAME} doing it wrong, so it should make viewers "
-            "want to know the right way.\n"
+            f"want to know the right way. If it names {B_NAME}, it must match that picture (never swap who walks, sits, "
+            "speaks or waits).\n"
             f"- good: {A_NAME} does it well (6-18 words), say exactly what he does, step by step.\n"
             f"- bad: {B_NAME} does the opposite (4-14 words), plainly, without mocking him.\n"
             f"- fixed: {B_NAME} now does it right (5-16 words), e.g. 'Next time, {B_NAME} ...'.\n"
