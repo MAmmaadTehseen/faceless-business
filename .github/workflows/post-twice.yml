@@ -1,0 +1,83 @@
+name: post-twice
+# One-off: posts the four hand-made Shorts the owner approved in chat on 2026-12-18 (exact files, checked by sha256), through the
+# normal publisher, so lab_paused, spacing and the Instagram guards apply. A Short with a YouTube row is never posted again.
+on:
+  push:
+    branches: [claude/post-twice]
+concurrency: { group: post-twice, cancel-in-progress: false }
+permissions: { contents: write, actions: read }
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: cups, ch: pets, key: PETS }
+          - { name: neptune, ch: escapevelocity, key: ESCAPEVELOCITY }
+          - { name: uhud, ch: islamheritage, key: ISLAMHERITAGE }
+          - { name: cake, ch: leomia, key: LEOMIA }
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+      LUNAROUTE_API_KEY: ${{ secrets.LUNAROUTE_API_KEY }}
+      YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+      YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+      META_APP_ID: ${{ secrets.META_APP_ID }}
+      META_APP_SECRET: ${{ secrets.META_APP_SECRET }}
+      IG_APP_ID: ${{ secrets.IG_APP_ID }}
+      GH_TOKEN: ${{ github.token }}
+      STOCKPILE_BACKEND: ${{ vars.STOCKPILE_BACKEND || 'drive' }}
+      PYTHON_DOTENV_DISABLED: "1"
+      N: ${{ matrix.name }}
+      CH: ${{ matrix.ch }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/checkout@v4
+        with: { path: tw }
+      - name: Channel tokens
+        env:
+          YT: ${{ secrets[format('YT_REFRESH_TOKEN_{0}', matrix.key)] }}
+          MT: ${{ secrets[format('META_ACCESS_TOKEN_{0}', matrix.key)] }}
+          PG: ${{ secrets[format('META_PAGE_ID_{0}', matrix.key)] }}
+          IU: ${{ secrets[format('META_IG_USER_ID_{0}', matrix.key)] }}
+          IT: ${{ secrets[format('IG_ACCESS_TOKEN_{0}', matrix.key)] }}
+        run: |
+          [ -n "$YT" ] || { echo "::error::YouTube token missing"; exit 1; }
+          { echo "YT_REFRESH_TOKEN_${{ matrix.key }}=$YT"; echo "META_ACCESS_TOKEN_${{ matrix.key }}=$MT"; echo "META_PAGE_ID_${{ matrix.key }}=$PG"
+            echo "META_IG_USER_ID_${{ matrix.key }}=$IU"; echo "IG_ACCESS_TOKEN_${{ matrix.key }}=$IT"; } >> "$GITHUB_ENV"
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - name: The approved file, byte for byte
+        run: |
+          gh run download 50312792889 -n "twice-$N" -D got
+          cp "$(find got -name final.mp4)" final.mp4
+          echo "$(python -c "import json;print(json.load(open('tw/lab/twice/post/$N.json'))['sha256'])")  final.mp4" | sha256sum -c
+          echo '{"pass": true, "judge": {"by": "owner, approved by hand 2026-12-18"}, "usd": 0}' > result.json
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: pip install -q -r requirements.txt
+      - name: Join the tailnet (media store)
+        if: vars.STOCKPILE_BACKEND == 'homelab'
+        continue-on-error: true
+        uses: tailscale/github-action@v3
+        with: { oauth-client-id: "${{ secrets.TS_OAUTH_CLIENT_ID }}", oauth-secret: "${{ secrets.TS_OAUTH_SECRET }}", tags: tag:ci }
+      - name: Media store SSH key
+        if: vars.STOCKPILE_BACKEND == 'homelab'
+        env: { HOMELAB_SSH_KEY: "${{ secrets.HOMELAB_SSH_KEY }}" }
+        run: |
+          mkdir -p ~/.ssh && printf '%s\n' "$HOMELAB_SSH_KEY" > ~/.ssh/homelab_ci && chmod 600 ~/.ssh/homelab_ci
+          echo "HOMELAB_SSH_KEY_FILE=$HOME/.ssh/homelab_ci" >> "$GITHUB_ENV"
+          timeout 40 bash -c 'until nc -z -w 5 100.90.201.126 22; do sleep 3; done' || echo "HOMELAB_OFFLINE=1" >> "$GITHUB_ENV"
+      - name: Never twice (any day)
+        run: |
+          PYTHONPATH=. python - <<'P'
+          import json, os, sys
+          from pipeline.db import DB
+          t = json.load(open(f"tw/lab/twice/post/{os.environ['N']}.json"))["title"]
+          rows = DB().select("content", {"channel": os.environ["CH"], "title": t})
+          sys.exit(f"already in the database: {[r['id'] for r in rows]}" if rows else 0)
+          P
+      - name: Post
+        run: PYTHONPATH=. python scripts/publish_lab_short.py --channel "$CH" --video final.mp4 --data "tw/lab/twice/post/$N.json" --result result.json
