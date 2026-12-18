@@ -1638,9 +1638,9 @@ def write_beats(cli, key, cfg, text, topic, facts, q, strict, res: dict | None =
             res.setdefault("promise", []).append(why)
         if attempt == 3:
             break
-        again = step_fb(cli, "beats", plain + f"\n\nA reviewer rejected your previous draft: {why} Either ask a question the "
-                        "checked facts answer exactly, or answer the question plainly with the right fact.", BEATS_SCHEMA,
-                        max_tokens=7000, check=beats_check(key, cfg, facts, q))
+        again = beats_retry(cli, plain + f"\n\nA reviewer rejected your previous draft: {why} Either ask a question the "
+                        "checked facts answer exactly, or answer the question plainly with the right fact.",
+                            beats_check(key, cfg, facts, q))
         beats = normalise_beats(again, key, facts, q)
     # round 8 honey: 'how much energy is in honey?' was answered with a glycemic index; the judge let it through
     raise StepFailed(f"the narration never answers its own question: {why[:200]}")
@@ -1882,7 +1882,7 @@ def judge(cli, out, d, facts, rules) -> dict:
 
 
 _LAST_RES: list[dict] = []
-KEEP_ON_ERROR = ("topic", "rejected", "fact_gate", "fact_checks", "distances", "ground_errors", "prerender", "first_try",
+KEEP_ON_ERROR = ("topic", "promise", "rejected", "fact_gate", "fact_checks", "distances", "ground_errors", "prerender", "first_try",
                  "judge", "checks_failed", "repair_failed", "icons_replaced_by_namecard", "icon_errors", "places")
 
 

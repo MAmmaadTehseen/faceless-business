@@ -289,17 +289,16 @@ def test_round9_answers_dates_and_manners():
     saved = {n: getattr(DY, n) for n in ("best_hook", "beats_retry", "step_fb", "normalise_beats", "beats_check", "lessons_for")}
     try:
         DY.best_hook = lambda *a: {"question": "PICKED?", "badge": "78 GI", "hook_title": "PICKED", "fact": 1}
-        DY.beats_retry = lambda *a, **k: b
+        seen = []
+        DY.beats_retry = lambda cli, p, check, **k: seen.append(p) or b
         DY.normalise_beats = lambda o, *a: o
         DY.beats_check = lambda *a: None
         DY.lessons_for = lambda key: ""
-        seen = []
-        DY.step_fb = lambda cli, step, p, *a, **k: seen.append(p) or b
         cfg = {"style": {"accent": [1, 2, 3]}}
         args = ("hiddenpowers", cfg, "t", {"topic": "honey", "format": "x"}, [{"claim": "c", "source_name": "s"}], None, False)
         res = {}
         assert DY.write_beats(ScriptCli(promise=[bad, good]), *args, res) is b
-        assert len(seen) == 1 and "PICKED" not in seen[0] and "index is not energy" in seen[0] and len(res["promise"]) == 1
+        assert len(seen) == 2 and "PICKED" in seen[0] and "PICKED" not in seen[1] and "index is not energy" in seen[1] and len(res["promise"]) == 1
         try:
             DY.write_beats(ScriptCli(promise=[bad, bad, bad]), *args, {})
             raise AssertionError("a script that never answers its question must give way to the next topic")
