@@ -1,26 +1,29 @@
 {
- "title": "Rex, Don't Move! 🐝",
+ "title": "Mia, Don't Move! 🐝",
  "set": "yard",
  "weather": "sun",
  "start": {
-  "leo": "tree",
-  "rex": "swing",
+  "mia": "swing",
+  "rex": "tree",
+  "leo": "porch",
   "ice_cream": "swing",
-  "cupcake": "tree",
-  "mia": "porch"
+  "cupcake": "porch",
+  "waffles": "off_right",
+  "beanie": "on:mia"
  },
  "twists": [
   "there is no bee",
-  "Leo falls for his own bee"
+  "it is not a bee, it is a huge dog"
  ],
- "hook": "Leo shouts at Rex not to move.",
+ "hook": "Rex shouts at Mia not to move.",
  "gags": [
   "freeze",
-  "free ice cream",
+  "stolen ice cream",
   "huge bee",
-  "freeze back"
+  "second victim",
+  "huge dog"
  ],
- "description": "Rex has an ice cream. Leo has a very good idea.",
+ "description": "Rex invented a bee. Mia has something bigger.",
  "hashtags": [
   "cartoon",
   "siblings",
@@ -32,22 +35,22 @@
    "actions": [
     {
      "verb": "grab",
-     "actor": "rex",
+     "actor": "mia",
      "prop": "ice_cream",
      "expr": "happy",
      "dir": "two"
     },
     {
      "verb": "react",
-     "actor": "leo",
+     "actor": "rex",
      "expr": "shocked",
-     "line": "Rex! DON'T MOVE!",
+     "line": "Mia! DON'T MOVE!",
      "dir": "two",
      "pose": "point"
     },
     {
      "verb": "react",
-     "actor": "rex",
+     "actor": "mia",
      "expr": "scared",
      "line": "What?! Why?!",
      "dir": "close crash"
@@ -59,16 +62,16 @@
    "actions": [
     {
      "verb": "react",
-     "actor": "leo",
+     "actor": "rex",
      "expr": "determined",
-     "line": "Bee. On your head.",
+     "line": "Bee. On your hat.",
      "dir": "two"
     },
     {
      "verb": "grab",
-     "actor": "leo",
+     "actor": "rex",
      "prop": "ice_cream",
-     "expr": "happy",
+     "expr": "smug",
      "dir": "two",
      "word": "YOINK!"
     }
@@ -79,22 +82,22 @@
    "actions": [
     {
      "verb": "react",
-     "actor": "rex",
+     "actor": "mia",
      "expr": "scared",
      "line": "Is it gone?",
      "dir": "close"
     },
     {
      "verb": "eat",
-     "actor": "leo",
+     "actor": "rex",
      "prop": "ice_cream",
-     "expr": "happy",
+     "expr": "smug",
      "word": "CHOMP!",
      "dir": "two"
     },
     {
      "verb": "react",
-     "actor": "leo",
+     "actor": "rex",
      "expr": "smug",
      "line": "Nope. HUGE bee.",
      "dir": "two"
@@ -102,33 +105,7 @@
    ]
   },
   {
-   "what": "Mia looks",
-   "actions": [
-    {
-     "verb": "walk_to",
-     "actor": "mia",
-     "to": "left",
-     "expr": "neutral",
-     "dir": "two"
-    },
-    {
-     "verb": "react",
-     "actor": "mia",
-     "expr": "neutral",
-     "line": "What bee?",
-     "dir": "two"
-    },
-    {
-     "verb": "react",
-     "actor": "rex",
-     "expr": "angry",
-     "dir": "close crash",
-     "dur": 0.9
-    }
-   ]
-  },
-  {
-   "what": "Leo's cupcake",
+   "what": "Leo is next",
    "actions": [
     {
      "verb": "grab",
@@ -141,22 +118,10 @@
      "verb": "react",
      "actor": "rex",
      "expr": "smug",
-     "line": "Leo. Don't move.",
+     "line": "Leo! Don't move!",
      "dir": "two",
      "pose": "point"
     },
-    {
-     "verb": "react",
-     "actor": "leo",
-     "expr": "scared",
-     "dir": "two",
-     "dur": 0.9
-    }
-   ]
-  },
-  {
-   "what": "Rex does it back",
-   "actions": [
     {
      "verb": "grab",
      "actor": "rex",
@@ -164,42 +129,75 @@
      "expr": "smug",
      "dir": "two",
      "word": "YOINK!"
-    },
+    }
+   ]
+  },
+  {
+   "what": "Mia's turn",
+   "actions": [
     {
      "verb": "react",
-     "actor": "leo",
-     "expr": "scared",
-     "line": "Is it gone?",
-     "dir": "two"
+     "actor": "mia",
+     "expr": "smug",
+     "line": "Rex. Don't move.",
+     "dir": "close"
     },
     {
      "verb": "react",
      "actor": "rex",
      "expr": "smug",
-     "line": "Nope. TWO bees.",
-     "dir": "two"
-    },
-    {
-     "verb": "eat",
-     "actor": "rex",
-     "prop": "cupcake",
-     "expr": "smug",
-     "word": "CHOMP!",
+     "line": "Ha! I INVENTED the bee!",
      "dir": "two"
     },
     {
      "verb": "react",
      "actor": "mia",
      "expr": "smug",
-     "line": "Leo. You INVENTED the bee.",
+     "line": "It's not a bee.",
+     "dir": "close push"
+    }
+   ]
+  },
+  {
+   "what": "Huge dog",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "waffles",
+     "to": "tree",
+     "expr": "happy",
+     "dir": "two",
+     "gait": "run"
+    },
+    {
+     "verb": "grab",
+     "actor": "waffles",
+     "prop": "cupcake",
+     "expr": "happy",
+     "dir": "two",
+     "word": "YOINK!"
+    },
+    {
+     "verb": "eat",
+     "actor": "waffles",
+     "prop": "cupcake",
+     "expr": "happy",
+     "word": "CHOMP!",
+     "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "scared",
+     "line": "Is it gone?",
      "dir": "close"
     },
     {
      "verb": "react",
-     "actor": "leo",
-     "expr": "shocked",
-     "line": "...Oh.",
-     "dir": "close push",
+     "actor": "mia",
+     "expr": "smug",
+     "line": "Nope. HUGE dog.",
+     "dir": "two",
      "dur": 1.8
     }
    ]
