@@ -7,7 +7,8 @@
   "You can now move existing Claude chats into your private projects",
   "Shop ChatGPT Images designs as custom gifts and merch",
   "ChatGPT Plus dots can now get email: forward a thread and it does the task",
-  "Claude Code: you can now talk to Claude by voice on web and desktop"
+  "Claude Code: you can now talk to Claude by voice on web and desktop",
+  "Nano Banana 3: create and edit images right inside Google Search"
  ],
  "keywords": [
   "WATCH",
@@ -17,7 +18,8 @@
   "PROJECTS",
   "SHOP",
   "DOT",
-  "VOICE"
+  "VOICE",
+  "IMAGES"
  ],
  "slugs": [
   "claude-apple-watch",
@@ -27,7 +29,8 @@
   "claude-move-chats-into-projects",
   "chatgpt-image-shop",
   "chatgpt-dot-email",
-  "claude-code-voice"
+  "claude-code-voice",
+  "nano-banana-3-search"
  ],
  "items": [
   "20684910d5c0077a",
@@ -37,6 +40,7 @@
   "77b4c83c9334e04c",
   "5d043e86d3ddbb0d",
   "43563a57ebb5ba4a",
-  "a1386048942b91a6"
+  "a1386048942b91a6",
+  "5356b7cf09b61cde"
  ]
 }
