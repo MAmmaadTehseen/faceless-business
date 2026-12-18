@@ -1,0 +1,130 @@
+name: post-twice
+# One-off (Facebook for all four + the missing Uhud Reel, owner 2026-12-18 19:30 PKT): posts the four hand-made Shorts the owner approved in chat on 2026-12-18 (exact files, checked by sha256), through the
+# normal publisher, so lab_paused, spacing and the Instagram guards apply. A Short with a YouTube row is never posted again.
+on:
+  push:
+    branches: [claude/post-twice]
+concurrency: { group: post-twice, cancel-in-progress: false }
+permissions: { contents: write, actions: read }
+jobs:
+  limits:
+    runs-on: ubuntu-latest
+    env: { SUPABASE_URL: "${{ secrets.SUPABASE_URL }}", SUPABASE_SERVICE_KEY: "${{ secrets.SUPABASE_SERVICE_KEY }}", PYTHON_DOTENV_DISABLED: "1" }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -q -r requirements.txt
+      - name: Instagram daily limit and gap off for every channel (owner decision)
+        run: |
+          PYTHONPATH=. python - <<'P'
+          from pipeline.db import DB
+          db = DB()
+          for k, v in (("ig_max_posts_per_day", 100), ("ig_min_gap_hours", 0)):
+              print("LIMIT", k, "was", db.setting(k, None)); db.set_setting(k, v); print("LIMIT", k, "now", db.setting(k, None))
+          print("LIMIT paused", db.setting("instagram_paused", None))
+          P
+  post:
+    needs: limits
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: cups, ch: pets, key: PETS }
+          - { name: neptune, ch: escapevelocity, key: ESCAPEVELOCITY }
+          - { name: uhud, ch: islamheritage, key: ISLAMHERITAGE }
+          - { name: cake, ch: leomia, key: LEOMIA }
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+      LUNAROUTE_API_KEY: ${{ secrets.LUNAROUTE_API_KEY }}
+      YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+      YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+      META_APP_ID: ${{ secrets.META_APP_ID }}
+      META_APP_SECRET: ${{ secrets.META_APP_SECRET }}
+      IG_APP_ID: ${{ secrets.IG_APP_ID }}
+      GH_TOKEN: ${{ github.token }}
+      STOCKPILE_BACKEND: ${{ vars.STOCKPILE_BACKEND || 'drive' }}
+      PYTHON_DOTENV_DISABLED: "1"
+      N: ${{ matrix.name }}
+      CH: ${{ matrix.ch }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/checkout@v4
+        with: { path: tw }
+      - name: Channel tokens
+        env:
+          YT: ${{ secrets[format('YT_REFRESH_TOKEN_{0}', matrix.key)] }}
+          MT: ${{ secrets[format('META_ACCESS_TOKEN_{0}', matrix.key)] }}
+          PG: ${{ secrets[format('META_PAGE_ID_{0}', matrix.key)] }}
+          IU: ${{ secrets[format('META_IG_USER_ID_{0}', matrix.key)] }}
+          IT: ${{ secrets[format('IG_ACCESS_TOKEN_{0}', matrix.key)] }}
+        run: |
+          [ -n "$YT" ] || { echo "::error::YouTube token missing"; exit 1; }
+          { echo "YT_REFRESH_TOKEN_${{ matrix.key }}=$YT"; echo "META_ACCESS_TOKEN_${{ matrix.key }}=$MT"; echo "META_PAGE_ID_${{ matrix.key }}=$PG"
+            echo "META_IG_USER_ID_${{ matrix.key }}=$IU"; echo "IG_ACCESS_TOKEN_${{ matrix.key }}=$IT"; } >> "$GITHUB_ENV"
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - name: The approved file, byte for byte
+        run: |
+          gh run download 50312792889 -n "twice-$N" -D got
+          cp "$(find got -name final.mp4)" final.mp4
+          echo "$(python -c "import json;print(json.load(open('tw/lab/twice/post/$N.json'))['sha256'])")  final.mp4" | sha256sum -c
+          echo '{"pass": true, "judge": {"by": "owner, approved by hand 2026-12-18"}, "usd": 0}' > result.json
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: pip install -q -r requirements.txt
+      - name: Join the tailnet (media store)
+        if: vars.STOCKPILE_BACKEND == 'homelab'
+        continue-on-error: true
+        uses: tailscale/github-action@v3
+        with: { oauth-client-id: "${{ secrets.TS_OAUTH_CLIENT_ID }}", oauth-secret: "${{ secrets.TS_OAUTH_SECRET }}", tags: tag:ci }
+      - name: Media store SSH key
+        if: vars.STOCKPILE_BACKEND == 'homelab'
+        env: { HOMELAB_SSH_KEY: "${{ secrets.HOMELAB_SSH_KEY }}" }
+        run: |
+          mkdir -p ~/.ssh && printf '%s\n' "$HOMELAB_SSH_KEY" > ~/.ssh/homelab_ci && chmod 600 ~/.ssh/homelab_ci
+          echo "HOMELAB_SSH_KEY_FILE=$HOME/.ssh/homelab_ci" >> "$GITHUB_ENV"
+          timeout 40 bash -c 'until nc -z -w 5 100.90.201.126 22; do sleep 3; done' || echo "HOMELAB_OFFLINE=1" >> "$GITHUB_ENV"
+      - name: Facebook now, and Instagram where it is missing
+        run: |
+          PYTHONPATH=.:scripts python - <<'P'
+          import json, os, sys
+          from pathlib import Path
+          from pipeline.common import Channel, now_iso
+          from pipeline.db import DB
+          from pipeline.publish import meta, publish_short, record
+          import publish_lab_short as P
+          db, ch = DB(), Channel(os.environ["CH"])
+          d = json.load(open(f"tw/lab/twice/post/{os.environ['N']}.json"))
+          rows = db.select("content", {"channel": ch.key, "title": d["title"]})
+          assert len(rows) == 1, rows
+          row = {**rows[0], "file_path": str(Path("final.mp4").resolve())}
+          cid = row["id"]
+          meta.use_channel(ch)
+          bad = []
+          ig = db.one("publications", {"content_id": cid, "platform": "instagram"})
+          if not (ig and ig.get("platform_id")):
+              if db.one("publications", {"content_id": cid, "platform": "youtube"}):   # already up: this call only adds the Reel
+                  publish_short(db, row, ch, "public", facebook=False)
+              ig = db.one("publications", {"content_id": cid, "platform": "instagram"})
+              if not (ig and ig.get("platform_id")):
+                  bad.append("instagram")
+          print("RESULT instagram", (ig or {}).get("url"))
+          fb = db.one("publications", {"content_id": cid, "platform": "facebook"})
+          if fb and fb.get("platform_id"):
+              print("RESULT facebook already", fb.get("url"))
+          elif not meta.fb_configured():
+              print("RESULT facebook: no Page connected for", ch.key); bad.append("facebook not connected")
+          else:
+              cap = P.facebook_caption(d, "explain").replace(P.FB_QUESTION["explain"], d["fb_question"])
+              print(cap)
+              r = meta.publish_facebook_reel(Path("final.mp4"), cap)
+              record(db, {"content_id": cid, "platform": "facebook", "platform_id": r["id"], "url": r.get("url"), "privacy": "public",
+                          "status": "live", "published_at": now_iso()}, on="content_id,platform")
+              print("RESULT facebook", r["url"])
+          sys.exit(f"missing: {bad}" if bad else 0)
+          P
