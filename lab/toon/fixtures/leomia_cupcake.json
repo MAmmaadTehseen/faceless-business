@@ -1,0 +1,182 @@
+{
+ "title": "Rex Wants Leo's Birthday Cupcake 🧁",
+ "set": "yard",
+ "weather": "sun",
+ "start": {
+  "leo": "porch",
+  "cupcake": "porch",
+  "rex": "left",
+  "waffles": "tree",
+  "box": "gate"
+ },
+ "twists": [
+  "dog gets Rex"
+ ],
+ "hook": "Rex wants Leo's cupcake.",
+ "gags": [
+  "snatch",
+  "lick it",
+  "dog wants it",
+  "dog gets Rex"
+ ],
+ "description": "Rex steals Leo's birthday cupcake. Waffles saw everything.",
+ "hashtags": [
+  "cartoon",
+  "birthday",
+  "dog"
+ ],
+ "beats": [
+  {
+   "what": "Birthday tax",
+   "actions": [
+    {
+     "verb": "grab",
+     "actor": "leo",
+     "prop": "cupcake",
+     "expr": "happy",
+     "dir": "medium"
+    },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "smug",
+     "line": "Birthday tax.",
+     "pose": "point",
+     "dir": "close push"
+    },
+    {
+     "verb": "grab",
+     "actor": "rex",
+     "prop": "cupcake",
+     "expr": "smug",
+     "word": "YOINK!",
+     "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "leo",
+     "expr": "sad",
+     "line": "It has my CANDLE in it!",
+     "dir": "close"
+    }
+   ]
+  },
+  {
+   "what": "Waffles wants it",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "waffles",
+     "to": "left",
+     "gait": "run",
+     "expr": "happy",
+     "dir": "follow speed"
+    },
+    {
+     "verb": "jump",
+     "actor": "waffles",
+     "expr": "happy",
+     "word": "WOOF!",
+     "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "angry",
+     "line": "Back off, dog.",
+     "dir": "close",
+     "dur": 1.0
+    }
+   ]
+  },
+  {
+   "what": "Rex runs, Waffles follows",
+   "actions": [
+    {
+     "verb": "chase",
+     "actor": "waffles",
+     "target": "rex",
+     "to": "gate",
+     "dir": "follow speed"
+    }
+   ]
+  },
+  {
+   "what": "Rex hides",
+   "actions": [
+    {
+     "verb": "hide",
+     "actor": "rex",
+     "behind": "box",
+     "expr": "smug",
+     "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "waffles",
+     "expr": "neutral",
+     "dir": "two",
+     "dur": 1.0
+    }
+   ]
+  },
+  {
+   "what": "Waffles is not fooled",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "leo",
+     "expr": "smug",
+     "line": "Waffles. Speak.",
+     "dir": "close"
+    }
+   ]
+  },
+  {
+   "what": "Rex pops up, cupcake gone",
+   "actions": [
+    {
+     "verb": "pause",
+     "dur": 0.8
+    },
+    {
+     "verb": "jump",
+     "actor": "waffles",
+     "expr": "happy",
+     "word": "WOOF!",
+     "dir": "two"
+    },
+    {
+     "verb": "jump",
+     "actor": "rex",
+     "expr": "shocked",
+     "dir": "two"
+    },
+    {
+     "verb": "grab",
+     "actor": "waffles",
+     "prop": "cupcake",
+     "expr": "happy",
+     "word": "YOINK!",
+     "dir": "two"
+    },
+    {
+     "verb": "eat",
+     "actor": "waffles",
+     "prop": "cupcake",
+     "word": "CHOMP!",
+     "expr": "happy",
+     "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "shocked",
+     "line": "My tax!",
+     "dir": "close crash",
+     "dur": 2.6
+    }
+   ]
+  }
+ ]
+}

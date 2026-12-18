@@ -1,0 +1,168 @@
+{
+ "title": "Pepper Blamed The Dog. Big Mistake 🏺",
+ "set": "living",
+ "weather": "sun",
+ "start": {
+  "pepper": "sofa_right",
+  "fish": "sofa_right",
+  "vase": "sofa_right",
+  "biscuit": "rug",
+  "zoe": "right"
+ },
+ "twists": [
+  "with the cat's own fish"
+ ],
+ "hook": "Pepper breaks the vase and blames Biscuit.",
+ "gags": [
+  "frame-up",
+  "louder frame-up",
+  "Zoe rewards the dog",
+  "with the cat's own fish"
+ ],
+ "description": "Pepper breaks the vase and blames Biscuit. Zoe never looks up.",
+ "hashtags": [
+  "cartoon",
+  "cat",
+  "dog"
+ ],
+ "beats": [
+  {
+   "what": "Pepper breaks the vase",
+   "actions": [
+    {
+     "verb": "grab",
+     "actor": "pepper",
+     "prop": "fish",
+     "expr": "smug",
+     "dir": "two"
+    },
+    {
+     "verb": "prop_break",
+     "prop": "vase",
+     "by": "pepper",
+     "word": "CRASH!",
+     "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "smug",
+     "line": "ZOE! Biscuit did it!",
+     "pose": "point",
+     "dir": "close push"
+    }
+   ]
+  },
+  {
+   "what": "Zoe does not look up",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "zoe",
+     "expr": "neutral",
+     "line": "Mm-hm.",
+     "dir": "medium",
+     "dur": 1.0
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "happy",
+     "dir": "two",
+     "dur": 1.0
+    }
+   ]
+  },
+  {
+   "what": "Louder",
+   "actions": [
+    {
+     "verb": "pause",
+     "dur": 0.6
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "angry",
+     "line": "He BROKE it! Punish him!",
+     "pose": "point",
+     "dir": "close crash"
+    }
+   ]
+  },
+  {
+   "what": "Zoe takes a treat",
+   "actions": [
+    {
+     "verb": "grab",
+     "actor": "zoe",
+     "prop": "fish",
+     "expr": "neutral",
+     "word": "YOINK!",
+     "dir": "two"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "zoe",
+     "to": "rug",
+     "expr": "neutral",
+     "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "zoe",
+     "expr": "neutral",
+     "line": "Biscuit? Good boy.",
+     "dir": "two"
+    },
+    {
+     "verb": "place",
+     "actor": "zoe",
+     "prop": "fish",
+     "to": "rug",
+     "dir": "two"
+    }
+   ]
+  },
+  {
+   "what": "Pepper's own fish",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "shocked",
+     "line": "That's MY fish!",
+     "dir": "close crash",
+     "dur": 1.4
+    },
+    {
+     "verb": "eat",
+     "actor": "biscuit",
+     "prop": "fish",
+     "word": "CHOMP!",
+     "expr": "happy",
+     "dir": "two"
+    },
+    {
+     "verb": "jump",
+     "actor": "biscuit",
+     "expr": "happy",
+     "dir": "two"
+    }
+   ]
+  },
+  {
+   "what": "Biscuit's request",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "happy",
+     "line": "Break the TV next.",
+     "dir": "close push",
+     "dur": 2.8
+    }
+   ]
+  }
+ ]
+}

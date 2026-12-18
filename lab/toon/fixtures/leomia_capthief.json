@@ -1,0 +1,206 @@
+{
+ "title": "Rex Has One Rule About His Cap 🧢",
+ "set": "yard",
+ "weather": "sun",
+ "start": {
+  "rex": "porch",
+  "cap": "porch",
+  "waffles": "tree",
+  "leo": "swing",
+  "bald_cap": "left"
+ },
+ "twists": [
+  "dog wins the cap"
+ ],
+ "hook": "Rex puts on his cap and makes a rule.",
+ "gags": [
+  "the rule",
+  "the dog breaks it",
+  "bald swap",
+  "dog wins the cap"
+ ],
+ "description": "Rex has one rule about his cap. Waffles has never heard of rules.",
+ "hashtags": [
+  "cartoon",
+  "dog",
+  "funny"
+ ],
+ "beats": [
+  {
+   "what": "Rex and his rule",
+   "actions": [
+    {
+     "verb": "grab",
+     "actor": "rex",
+     "prop": "cap",
+     "expr": "smug",
+     "dir": "medium"
+    },
+    {
+     "verb": "wear",
+     "actor": "rex",
+     "prop": "cap",
+     "expr": "smug",
+     "dir": "medium"
+    },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "smug",
+     "pose": "point",
+     "line": "Nobody touches the cap.",
+     "dir": "close push"
+    }
+   ]
+  },
+  {
+   "what": "Steal one: Waffles snatches it",
+   "actions": [
+    {
+     "verb": "grab",
+     "actor": "waffles",
+     "prop": "cap",
+     "expr": "happy",
+     "word": "YOINK!",
+     "dir": "two"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "waffles",
+     "to": "gate",
+     "gait": "run",
+     "expr": "happy",
+     "dir": "follow speed"
+    }
+   ]
+  },
+  {
+   "what": "Rex takes Leo's cap instead",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "angry",
+     "line": "Fine. I'll take Leo's.",
+     "dir": "close"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "rex",
+     "to": "left",
+     "expr": "angry",
+     "dir": "two"
+    },
+    {
+     "verb": "grab",
+     "actor": "rex",
+     "prop": "bald_cap",
+     "expr": "smug",
+     "word": "YOINK!",
+     "dir": "two"
+    },
+    {
+     "verb": "wear",
+     "actor": "rex",
+     "prop": "bald_cap",
+     "expr": "smug",
+     "dir": "medium"
+    }
+   ]
+  },
+  {
+   "what": "He looks bald",
+   "actions": [
+    {
+     "verb": "pause",
+     "dur": 0.6
+    },
+    {
+     "verb": "react",
+     "actor": "leo",
+     "expr": "happy",
+     "pose": "point",
+     "line": "Nice head, Rex.",
+     "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "shocked",
+     "dir": "close crash"
+    }
+   ]
+  },
+  {
+   "what": "Steal two: Waffles comes back for more",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "waffles",
+     "to": "left",
+     "gait": "run",
+     "expr": "happy",
+     "dir": "follow speed"
+    },
+    {
+     "verb": "grab",
+     "actor": "waffles",
+     "prop": "bald_cap",
+     "expr": "happy",
+     "word": "YOINK!",
+     "dir": "two"
+    }
+   ]
+  },
+  {
+   "what": "Waffles gives Leo the real cap",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "shocked",
+     "line": "Not THAT one too!",
+     "dir": "close"
+    },
+    {
+     "verb": "grab",
+     "actor": "waffles",
+     "prop": "cap",
+     "expr": "happy",
+     "dir": "two"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "waffles",
+     "to": "tree",
+     "gait": "run",
+     "expr": "happy",
+     "dir": "follow speed"
+    },
+    {
+     "verb": "grab",
+     "actor": "leo",
+     "prop": "cap",
+     "expr": "happy",
+     "dir": "two"
+    },
+    {
+     "verb": "wear",
+     "actor": "leo",
+     "prop": "cap",
+     "expr": "happy",
+     "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "leo",
+     "expr": "smug",
+     "pose": "celebrate",
+     "line": "Rule's changed.",
+     "dir": "close push",
+     "dur": 2.6
+    }
+   ]
+  }
+ ]
+}

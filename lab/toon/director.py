@@ -331,7 +331,7 @@ def direct(res: dict, S: dict) -> dict:
         if bg and any(who in hiding[f] for f in range(max(0, f0), min(N, f1))):
             bg = None            # a solo backdrop would wipe out the hiding place
         if kind and real and f1 - f0 >= 12:
-            near = None
+            near, also = None, []   # a 'two' on a prop (prop_break) has no 'also': it crashed with UnboundLocalError
             if kind == "two" and who in A:
                 others = sorted((abs(A[b]["x"][f0] - A[who]["x"][f0]), b) for b in A if b != who and 0 <= A[b]["x"][f0] <= W)
                 near = others[0][1] if others and others[0][0] < 620 else None
@@ -340,7 +340,6 @@ def direct(res: dict, S: dict) -> dict:
                 lis = p.get("listener")
                 if lis in A and lis != who and 0 <= A[lis]["x"][f0] <= W and abs(A[lis]["x"][f0] - A[who]["x"][f0]) < 620:
                     near = lis
-                also = []
                 if p.get("about") in P:
                     if near in A and near != who:
                         also = [near]          # "Waffles. Cupcake.": the cupcake AND the dog it is said to

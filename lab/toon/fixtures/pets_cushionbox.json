@@ -1,0 +1,177 @@
+{
+ "title": "Biscuit Wants Pepper's Cushion 🛋️",
+ "set": "living",
+ "weather": "sun",
+ "start": {
+  "pepper": "rug",
+  "cushion": "rug",
+  "biscuit": "left",
+  "sausage": "left",
+  "box": "right"
+ },
+ "twists": [
+  "the cat leaves on her own"
+ ],
+ "hook": "Biscuit wants the cushion Pepper sits on.",
+ "gags": [
+  "please",
+  "a whole sausage",
+  "one word",
+  "the cat leaves on her own"
+ ],
+ "description": "Biscuit offers everything for Pepper's cushion. The answer was a box.",
+ "hashtags": [
+  "cartoon",
+  "cat",
+  "dog"
+ ],
+ "beats": [
+  {
+   "what": "Offer one: a whole sausage",
+   "actions": [
+    {
+     "verb": "grab",
+     "actor": "biscuit",
+     "prop": "sausage",
+     "expr": "happy",
+     "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "happy",
+     "line": "Sausage for the cushion?",
+     "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "neutral",
+     "line": "No.",
+     "dir": "close"
+    }
+   ]
+  },
+  {
+   "what": "She takes it anyway",
+   "actions": [
+    {
+     "verb": "grab",
+     "actor": "pepper",
+     "prop": "sausage",
+     "expr": "smug",
+     "word": "YOINK!",
+     "dir": "two"
+    },
+    {
+     "verb": "eat",
+     "actor": "pepper",
+     "prop": "sausage",
+     "word": "CHOMP!",
+     "expr": "smug",
+     "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "smug",
+     "line": "Still no.",
+     "dir": "close"
+    }
+   ]
+  },
+  {
+   "what": "Offer two: begging",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "sad",
+     "pose": "lie",
+     "line": "Pleeeease?",
+     "dir": "two",
+     "dur": 2.2
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "neutral",
+     "dir": "close",
+     "dur": 1.0
+    }
+   ]
+  },
+  {
+   "what": "Offer three: one word",
+   "actions": [
+    {
+     "verb": "pause",
+     "dur": 0.8
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "smug",
+     "pose": "point",
+     "line": "Box.",
+     "dir": "close push",
+     "dur": 1.2
+    }
+   ]
+  },
+  {
+   "what": "Pepper leaves the throne",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "shocked",
+     "dir": "close crash"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "pepper",
+     "to": "right",
+     "gait": "run",
+     "expr": "happy",
+     "dir": "follow speed"
+    },
+    {
+     "verb": "hide",
+     "actor": "pepper",
+     "behind": "box",
+     "expr": "happy",
+     "dir": "two"
+    }
+   ]
+  },
+  {
+   "what": "Biscuit wins the cushion",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "biscuit",
+     "to": "rug",
+     "expr": "happy",
+     "dir": "two"
+    },
+    {
+     "verb": "grab",
+     "actor": "biscuit",
+     "prop": "cushion",
+     "expr": "happy",
+     "word": "YOINK!",
+     "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "happy",
+     "pose": "celebrate",
+     "dir": "close push",
+     "dur": 2.6
+    }
+   ]
+  }
+ ]
+}

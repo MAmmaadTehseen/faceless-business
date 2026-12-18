@@ -162,10 +162,12 @@ jobs:
           - { series: pets, episode: splashback, fixture: pets_splashback }
           - { series: pets, episode: fetchtrick, fixture: pets_fetchtrick }
           - { series: pets, episode: hideseek, fixture: pets_hideseek }
-          - { series: leomia, episode: ballhog, fixture: leomia_ballhog2 }
-          - { series: pets, episode: splashback, fixture: pets_splashback2 }
-          - { series: pets, episode: fetchtrick, fixture: pets_fetchtrick2 }
-          - { series: pets, episode: hideseek, fixture: pets_hideseek2 }
+          - { series: leomia, episode: ballhog, fixture: leomia_capthief }
+          - { series: leomia, episode: ballhog, fixture: leomia_cupcake }
+          - { series: leomia, episode: ballhog, fixture: leomia_mumsoak }
+          - { series: pets, episode: hideseek, fixture: pets_cushionbox }
+          - { series: pets, episode: fetchtrick, fixture: pets_fishzoe }
+          - { series: pets, episode: splashback, fixture: pets_vaseblame }
     env:
       PYTHON_DOTENV_DISABLED: "1"
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}

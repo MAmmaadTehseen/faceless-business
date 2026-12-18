@@ -1,0 +1,174 @@
+{
+ "title": "Rex Brought A Hose To Leo's Party 💦",
+ "set": "yard",
+ "weather": "sun",
+ "start": {
+  "rex": "left",
+  "hose": "left",
+  "leo": "tree",
+  "box": "swing",
+  "waffles": "right",
+  "mum": "off_left"
+ },
+ "twists": [
+  "Mum gets it"
+ ],
+ "hook": "Rex sneaks up on Leo with the hose.",
+ "gags": [
+  "soak Leo",
+  "Leo hides",
+  "the dog loves it",
+  "Mum gets it"
+ ],
+ "description": "Rex wants to soak Leo. The hose has other ideas.",
+ "hashtags": [
+  "cartoon",
+  "prank",
+  "funny"
+ ],
+ "beats": [
+  {
+   "what": "Rex aims at Leo",
+   "actions": [
+    {
+     "verb": "grab",
+     "actor": "rex",
+     "prop": "hose",
+     "expr": "smug",
+     "dir": "medium"
+    },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "smug",
+     "line": "Leo! Say cheese!",
+     "pose": "point",
+     "dir": "close push"
+    }
+   ]
+  },
+  {
+   "what": "Leo ducks, the dog gets it",
+   "actions": [
+    {
+     "verb": "hide",
+     "actor": "leo",
+     "behind": "box",
+     "expr": "shocked",
+     "dir": "two"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "waffles",
+     "to": "tree",
+     "gait": "run",
+     "expr": "happy",
+     "dir": "follow speed"
+    },
+    {
+     "verb": "toggle",
+     "actor": "rex",
+     "prop": "hose",
+     "word": "SPLASH!",
+     "dir": "two"
+    },
+    {
+     "verb": "jump",
+     "actor": "waffles",
+     "expr": "happy",
+     "dir": "two"
+    }
+   ]
+  },
+  {
+   "what": "Rex goes bigger",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "angry",
+     "line": "Out of the way, dog!",
+     "dir": "close"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "waffles",
+     "to": "gate",
+     "gait": "run",
+     "expr": "happy",
+     "dir": "two"
+    }
+   ]
+  },
+  {
+   "what": "Mum steps out",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "mum",
+     "to": "porch",
+     "expr": "happy",
+     "dir": "two"
+    },
+    {
+     "verb": "toggle",
+     "actor": "rex",
+     "prop": "hose",
+     "word": "SPLOOSH!",
+     "dir": "two"
+    }
+   ]
+  },
+  {
+   "what": "Mum is soaked",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "mum",
+     "expr": "angry",
+     "dir": "close crash",
+     "dur": 1.4
+    },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "shocked",
+     "pose": "point",
+     "line": "The dog did it.",
+     "dir": "two"
+    }
+   ]
+  },
+  {
+   "what": "Mum takes the hose",
+   "actions": [
+    {
+     "verb": "pause",
+     "dur": 0.6
+    },
+    {
+     "verb": "grab",
+     "actor": "mum",
+     "prop": "hose",
+     "expr": "angry",
+     "word": "YOINK!",
+     "dir": "two"
+    },
+    {
+     "verb": "toggle",
+     "actor": "mum",
+     "prop": "hose",
+     "word": "SPLOOSH!",
+     "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "shocked",
+     "dir": "close crash",
+     "dur": 2.4
+    }
+   ]
+  }
+ ]
+}

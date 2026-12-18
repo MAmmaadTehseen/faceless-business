@@ -1,0 +1,163 @@
+{
+ "title": "Pepper Has A Plan For That Fish 🐟",
+ "set": "living",
+ "weather": "sun",
+ "start": {
+  "biscuit": "left",
+  "fish": "left",
+  "pepper": "rug",
+  "yarn": "rug",
+  "zoe": "off_left"
+ },
+ "twists": [
+  "Zoe eats it"
+ ],
+ "hook": "Biscuit guards the fish; Pepper wants it.",
+ "gags": [
+  "yarn",
+  "squirrel",
+  "guard holds",
+  "Zoe eats it"
+ ],
+ "description": "Biscuit guards the fish. Pepper tries every trick. Nobody planned for Zoe.",
+ "hashtags": [
+  "cartoon",
+  "cat",
+  "dog"
+ ],
+ "beats": [
+  {
+   "what": "Trick one: the yarn",
+   "actions": [
+    {
+     "verb": "grab",
+     "actor": "pepper",
+     "prop": "yarn",
+     "expr": "smug",
+     "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "determined",
+     "line": "Nobody gets the fish.",
+     "dir": "two"
+    },
+    {
+     "verb": "throw",
+     "actor": "pepper",
+     "prop": "yarn",
+     "at": "tv",
+     "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "smug",
+     "line": "Nice try.",
+     "dir": "two"
+    }
+   ]
+  },
+  {
+   "what": "Trick two: squirrel",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "shocked",
+     "pose": "point",
+     "line": "SQUIRREL!",
+     "dir": "close crash"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "smug",
+     "line": "Not looking.",
+     "dir": "close",
+     "dur": 1.0
+    }
+   ]
+  },
+  {
+   "what": "Trick three: play dead",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "sad",
+     "pose": "lie",
+     "dir": "two",
+     "dur": 1.2
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "smug",
+     "line": "Still not looking.",
+     "dir": "close"
+    }
+   ]
+  },
+  {
+   "what": "Zoe wanders in",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "zoe",
+     "to": "left",
+     "expr": "neutral",
+     "dir": "two"
+    }
+   ]
+  },
+  {
+   "what": "Zoe takes the fish",
+   "actions": [
+    {
+     "verb": "grab",
+     "actor": "zoe",
+     "prop": "fish",
+     "expr": "neutral",
+     "word": "YOINK!",
+     "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "zoe",
+     "expr": "neutral",
+     "line": "Ooh. Fish.",
+     "dir": "medium"
+    },
+    {
+     "verb": "eat",
+     "actor": "zoe",
+     "prop": "fish",
+     "expr": "neutral",
+     "word": "CHOMP!",
+     "dir": "two"
+    }
+   ]
+  },
+  {
+   "what": "Both stare",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "shocked",
+     "dir": "close crash"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "shocked",
+     "line": "...Truce?",
+     "dir": "two",
+     "dur": 2.8
+    }
+   ]
+  }
+ ]
+}
