@@ -357,6 +357,14 @@ def test_round12_every_line_against_its_source():
     cli = ScriptCli(support=[{"items": wrong}, {"items": wrong[1:2]}])
     got = DY.unsupported(cli, b, f)
     assert "Egypt" in got and "beat 9" not in got and "Kharga" in cli.prompts[0][1] and "in Iran" in cli.prompts[0][1], got
+    sun = {"topic": "The Sun loses 4 million tonnes of mass every second (NASA)"}
+    left = [{"claim": "In 2018, NASA launched the Parker Solar Probe to study the Sun up close."},
+            {"claim": "In 2012, the IAU redefined the astronomical unit, exactly 149597870700 m."}]
+    assert DY.lost_point(sun, left)
+    assert not DY.lost_point(sun, left + [{"claim": "The Sun converts 4.26 million tonnes of matter into energy each second."}])
+    assert DY.lost_point({"topic": "ISS crew sees 16 sunrises every day (NASA, as of 2024)"}, [{"claim": "As of 2010, the cost of the ISS was US$150 billion."}])
+    assert not DY.lost_point({"topic": "Mars Odyssey: 24 years of mapping Mars"}, [{"claim": "2001 Mars Odyssey has been mapping Mars."}])
+    assert not DY.lost_point({"topic": "The telephone, 1876"}, left)
     fs = [{"claim": "Philae bounced.", "quote": "It bounced when its anchoring harpoons failed to deploy.", "subject": "Philae"}]
     card = lambda t: {"beats": [{"say": "Philae.", "visual": {"type": "quote", "text": t, "ref": "Wikipedia"}}]}   # noqa: E731
     assert any("copied exactly" in e for e in DY.overclaim_errors(card("Harpoons failed to deploy; the lander bounced twice."), fs))

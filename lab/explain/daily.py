@@ -715,6 +715,8 @@ def facts_for(cli, key, text, topic, strict, result) -> tuple[list[dict], dict |
                          "every compared figure; quote sentences that state the year)")
         if key in DATED and facts and not _dated(facts):
             short.append("no quoted fact says when it began (quote a sentence that states a year or century)")
+        if facts and lost_point(topic, facts):
+            short.append(f"no quoted fact states the point of the topic itself ({topic['topic'][:120]!r}); quote the sentence that does")
         if short:
             if attempt < 3:
                 objections = [{"fact": d["fact"], "note": d["why"]} for d in dropped] + [{"fact": "-", "note": s} for s in short]
@@ -735,6 +737,8 @@ def facts_for(cli, key, text, topic, strict, result) -> tuple[list[dict], dict |
                 facts, doubts = rest, []
             else:
                 doubts = more
+        if not doubts and lost_point(topic, facts):
+            doubts = [{"by": "code", "fact": topic["topic"], "note": "no checked fact is left that states the topic's own point"}]
         if not doubts:
             q = None
             if strict and (got.get("quran_ref") or "").strip():
@@ -789,6 +793,23 @@ def core_facts(topic: dict, facts: list[dict]) -> list[dict]:
         if best not in core:
             core.append(best)
     return core
+
+
+def lost_point(topic: dict, facts: list[dict]) -> bool:
+    """True when the topic promises a figure and no surviving fact is about it. Round 12: 'The Sun loses 4 million tonnes
+    every second' lost that fact at the gate and became a Short made of leftovers (the metre, a probe, a sunspot cycle)."""
+    line = re.sub(r"\([^)]*\)", " ", topic.get("topic", ""))
+    want = {float(x) for x in _digits(line) if re.fullmatch(r"\d+(\.\d+)?", x) and not re.fullmatch(r"1[0-9]{3}|20\d\d", x)}
+    want |= {float(x) for x in _word_numbers(line)}
+    if not want:
+        return False
+    words = {w for w in FG.content(line) if not re.search(r"\d", w)}
+    for f in facts:
+        have = {float(x) for x in _digits(f["claim"]) | set(_word_numbers(f["claim"])) if re.fullmatch(r"\d+(\.\d+)?", x)}
+        shared = sum(FG._has(w, set(FG.content(f["claim"] + " " + (f.get("subject") or "")))) for w in words)
+        if any(abs(a - b) <= 0.1 * a for a in want for b in have) or (words and shared >= max(2, 0.6 * len(words))):
+            return False
+    return True
 
 
 def drop_doubted(key: str, topic: dict, facts: list[dict], doubts: list[dict]) -> list[dict] | None:
