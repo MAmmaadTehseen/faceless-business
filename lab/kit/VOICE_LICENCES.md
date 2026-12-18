@@ -11,7 +11,8 @@ Every model below is free and allows commercial use (monetised YouTube/Instagram
 | Qwen3-TTS 1.7B VoiceDesign (Alibaba Qwen) | makes each reference voice from a text description only (no real person is copied) | Apache 2.0 | https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign · https://github.com/QwenLM/Qwen3-TTS |
 | faster-whisper (SYSTRAN) + Whisper small/small.en weights (OpenAI) | word timings for captions and lip sync; pronunciation check of sung words | MIT (both) | https://github.com/SYSTRAN/faster-whisper · https://github.com/openai/whisper |
 | num2words | numbers and years spelled as words before speaking | LGPL 2.1 (used as an unmodified library) | https://github.com/savoirfairelinux/num2words |
-| ACE-Step 1.5 (ACE Studio + StepFun) | Ten Tongues sung songs (vocals + instruments from lyrics) | MIT (code and weights; model card `license: mit`) | https://github.com/ACE-Step/ACE-Step-1.5 · https://huggingface.co/ACE-Step/Ace-Step1.5 |
+| ACE-Step 1.5 (ACE Studio + StepFun) | Ten Tongues sung songs (vocals + instruments from lyrics) | MIT (code and weights; model card `license: mit`); the `acestep-v15-sft` checkpoint is the one used | https://github.com/ACE-Step/ACE-Step-1.5 · https://huggingface.co/ACE-Step/Ace-Step1.5 |
+| Demucs htdemucs (Meta) | separates the singer only to check the words; never in the published audio | MIT | https://github.com/facebookresearch/demucs |
 | anyascii | romanises non-Latin words (Hindi, Russian, Japanese...) for the sung-word pronunciation check | ISC | https://github.com/anyascii/anyascii |
 
 Notes
