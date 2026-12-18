@@ -1775,6 +1775,16 @@ def checked_icon(cli, name, what, out: Path, res: dict, key: str = "", looks: st
 
 
 def judge(cli, out, d, facts, rules) -> dict:
+    extra = ""
+    if d.get("format") == "manners":
+        r = d["ref"]
+        extra = ("\nThis is a MANNERS SCENE: two plain white-line people act one everyday manner (Sami does it wrong, Rayan "
+                 "does it well, Rayan kindly says the Prophet ﷺ taught it, a reference card, Sami does it right). The "
+                 f"reference card must show exactly this text, fetched from the source by code: \"{r['text']}\" with the "
+                 f"reference '{r['reference']}'" + (" and the Arabic of the verse" if r.get("arabic") else "") + ". Block if "
+                 "the card shows a different text or reference, if any figure could be read as the Prophet, a companion or "
+                 "his family, if Sami is mocked, if the actions on screen do not match what is said, or if anything states a "
+                 "ruling. Judge the scene as a simple, friendly line-figure animation.")
     return cli.json_step("judge", (
         "You judge a 9:16 YouTube Short from its one-frame-per-second contact sheet (first image, timestamps top-left) and "
         f"its frame 0 (second image). Channel: {d['channel_name']}. Title: {d['title']}. Narration: "
@@ -1784,7 +1794,7 @@ def judge(cli, out, d, facts, rules) -> dict:
         "such as Wikipedia quoted this way IS an acceptable reliable source on every channel; never block or mark down "
         "'Source: Wikipedia' for that reason. A '??' on the opening sticker ('?? min') is a deliberate teaser that the Short "
         "answers later, not a missing value." +
-        f"\n{rules}\nScore 0-100 for professional quality and clarity for a scrolling viewer; 75 is good enough to publish. "
+        extra + f"\n{rules}\nScore 0-100 for professional quality and clarity for a scrolling viewer; 75 is good enough to publish. "
         "blocking = defects that must stop release: overlapping, cropped or unreadable text; a picture or chart that shows "
         "something different from what is said or misleads (wrong country highlighted, bars in the wrong order of size); "
         "numbers that contradict each other or the facts; broken or empty frames; anything breaking the channel rules above. "
@@ -1808,6 +1818,11 @@ def run(a) -> dict:
     _LAST_RES.append(res)   # main() keeps the fact-gate / pre-render diagnosis when the run raises
     uf = HERE / f"used_{key}.json"
     used = [x.lower() for x in (json.loads(uf.read_text()) if uf.exists() else [])]
+    if key == "islamheritage":
+        import manners
+        mann, forced = manners.wanted(a.topic, cfg)
+        if mann:
+            return run_manners(a, cli, cfg, text, out, res, used, forced)
     import suggest   # lab/kit/suggest.py: viewer ideas from comments (skipped quietly without Supabase env)
     sug = [] if a.topic else suggest.new_topics(key)
     res["suggestions_offered"] = len(sug)
@@ -1927,6 +1942,87 @@ def run(a) -> dict:
             res.update({k: res["first_try"][k] for k in ("judge", "checks_pass", "checks_failed")})
             res["pass"] = False
             (HERE / f"{did}.json").write_text(json.dumps(d, indent=1, ensure_ascii=False))
+    return res
+
+
+def run_manners(a, cli, cfg, text, out, res, used, forced) -> dict:
+    """The manners scene Short (lab/explain/manners.py): curated topic -> reference fetched and matched (free, before
+    any model call) -> the model writes the scene lines (free) -> code builds the beats -> render, checks, judge."""
+    import manners
+    import manners_src as MS
+    key, did = a.channel, a.id
+    res["format"] = "manners"
+    d = entry = None
+    for k, entry in enumerate(manners.candidates(used, forced)[:3]):
+        ref = MS.verified(entry)
+        if not ref:
+            res["rejected"].append({"topic": f"manners:{entry['key']}", "why": "reference fetch failed or text did not match"})
+            print("manners: reference not verified, topic dropped:", entry["key"], flush=True)
+            continue
+        p = manners.prompt(text, entry, ref)
+        sources = [{"name": ref["reference"], "url": ref["url"], "publisher": ref["reference"]}]
+
+        def assemble(o):
+            dd = manners.build(entry, ref, o, k)
+            dd.update({"id": did, "channel": key, "channel_name": cfg["name"], "topic": f"manners:{entry['key']}",
+                       "format": "manners", "sources": sources, "icons": {}, "facts": [], "quran": None,
+                       "accent2": "#FFD9A0", "_fetched_text": ref["text"]})
+            ref_say = next(b["say"] for b in dd["beats"] if b["visual"]["type"] == "ref")
+            humanize.clean_data(dd)
+            for b in dd["beats"]:   # the reference is read exactly as fetched (no style fixes on it)
+                if b["visual"]["type"] == "ref":
+                    b["say"] = ref_say
+            dd["description"] = humanize.fix(dd["description"]) + "\n\nReference:\n- " + ref["reference"] + ": " + ref["url"]
+            return dd
+
+        def check(o):
+            errs = manners.line_errors(o)
+            if errs:
+                return errs
+            dd = assemble(o)
+            return manners.built_errors(dd) + EB.layout_errors(dd, cfg) + packaging_errors(key, dd)
+
+        try:
+            o = cli.json_step("beats", p, manners.SCHEMA, max_tokens=3000, check=check)
+        except StepFailed as e:
+            res["rejected"].append({"topic": f"manners:{entry['key']}", "why": str(e)[:400]})
+            continue
+        d = assemble(o)
+        break
+    if d is None:
+        raise StepFailed(f"no manners topic passed: {res['rejected']}")
+    (HERE / f"{did}.json").write_text(json.dumps(d, indent=1, ensure_ascii=False))
+    res.update({"topic": d["topic"], "data_file": f"lab/explain/{did}.json", "reference": d["ref"]["reference"],
+                "reference_url": d["ref"]["url"], "reference_text": d["ref"]["text"]})
+    rules = "Channel rules:\n" + (HERE / "channels" / key / "beliefs.md").read_text()
+    facts = [{"claim": f"{d['ref']['reference']}: {d['ref']['text']}", "source_name": d["ref"]["reference"],
+              "source_url": d["ref"]["url"]}]
+    for rnd in range(3):   # pre-render failures (timings) and one judge repair: the lines are rewritten for free
+        try:
+            build_and_judge(cli, out, d, facts, rules, res)
+        except PreRender as e:
+            res.setdefault("prerender", []).append(str(e)[:700])
+            if rnd == 2:
+                raise StepFailed(f"pre-render checks still fail: {str(e)[:400]}")
+            probs = e.problems
+        else:
+            if res["pass"] or res.get("repaired"):
+                return res
+            res["first_try"] = {k: res[k] for k in ("judge", "checks_pass", "checks_failed")}
+            res["repaired"] = True
+            probs = list(res["judge"].get("blocking") or []) + [f"judge notes: {res['judge'].get('notes', '')[:600]}"] + \
+                [f"automatic check failed: {k} = {v}" for k, v in (res.get("checks_failed") or {}).items()]
+        p2 = manners.prompt(text, entry, ref) + "\n\nA reviewer rejected the previous version. Fix every problem below " \
+            "by changing your lines (shorter, clearer, matching what the people do); the scene and reference stay:\n- " + \
+            "\n- ".join(probs) + "\nPrevious lines: " + json.dumps({k: o[k] for k in manners.SCHEMA["required"]}, ensure_ascii=False)
+        try:
+            o = cli.json_step("beats", p2, manners.SCHEMA, max_tokens=3000, check=check)
+        except StepFailed as e2:
+            res["repair_failed"] = str(e2)[:400]
+            if "judge" in res and not res.get("pass"):
+                return res
+            raise
+        d = assemble(o)
     return res
 
 

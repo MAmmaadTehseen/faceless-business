@@ -9,6 +9,7 @@ import { Grain, Vignette } from "./kit/world";
 import { Drift } from "./vendor/remocn/drift";
 import { EndCard, EndCardProps } from "./kit/endcard";
 import { People, Pose } from "./explain/People";
+import { Manners } from "./explain/Manners";
 import { OrbitRing, Planet, SpaceSky } from "./kit/space";
 import { StarField, makeStars } from "./kit/world";
 
@@ -253,6 +254,26 @@ const PartView: React.FC<{ part: Part; p: ExplainProps; f: number }> = ({ part, 
     }
     case "people":
       return <People left={part.left as Pose} right={part.right as Pose} xl={part.xl} xr={part.xr} ground={part.ground} h={part.h} lf={lf} accent={p.accent} />;
+    case "scene":
+      return <Manners kind={part.kind} phase={part.phase} variant={part.variant} watch={part.watch} hook={part.hook} xl={part.xl} xr={part.xr}
+        ground={part.ground} h={part.h} lf={lf} dur={part.to - part.from} accent={p.accent} />;
+    case "ref": {
+      const b = part.plate;
+      const dur = Math.max(1, part.to - part.from);
+      const u = clamp01(lf / dur);
+      const g = 0.45 + 0.25 * (0.5 + 0.5 * Math.sin(lf / 12));
+      return (
+        <g>
+          <rect x={b.x - 8} y={b.y - 8} width={b.w + 16} height={b.h + 16} rx={34} fill="none" stroke={rgba(p.accent, g)} strokeWidth={5} />
+          <Plate b={b} rim={rgba(p.accent, 0.8)} o={0.85} t={th(p)} />
+          {/* reading progress along the card's lower edge: the card is read aloud, the bar fills with it */}
+          <rect x={b.x + 30} y={b.y + b.h - 22} width={b.w - 60} height={8} rx={4} fill={rgba("#F5F7FA", 0.15)} />
+          <rect x={b.x + 30} y={b.y + b.h - 22} width={(b.w - 60) * u} height={8} rx={4} fill={p.accent} />
+          {part.mini ? <Manners kind="" phase="teach" xl={part.mini.xl} xr={part.mini.xr} ground={part.mini.ground} h={part.mini.h} lf={lf}
+            dur={dur} accent={p.accent} small /> : null}
+        </g>
+      );
+    }
     case "quote":
       return (
         <g>
@@ -278,6 +299,8 @@ const PartView: React.FC<{ part: Part; p: ExplainProps; f: number }> = ({ part, 
       const b = part.plate;
       return (
         <g>
+          {part.mini ? <Manners kind="" phase="end" xl={part.mini.xl} xr={part.mini.xr} ground={part.mini.ground} h={part.mini.h} lf={lf}
+            dur={Math.max(1, part.to - part.from)} accent={p.accent} small /> : null}
           <rect x={b.x - 8} y={b.y - 8} width={b.w + 16} height={b.h + 16} rx={34} fill="none" stroke={rgba(p.accent, g)} strokeWidth={6} />
           <Plate b={b} rim={p.accent} o={0.8} t={th(p)} />
         </g>
@@ -512,7 +535,7 @@ export const Explain: React.FC<ExplainProps> = (p) => {
           // slow push-in on pictures (their labels sit clear of a 4 % grow), so long beats never look frozen
           const pu = prog(f, part.from, Math.max(1, part.to - part.from));
           // a held picture (variant: second half of a split beat) slowly pulls back instead, so it never looks frozen
-          const push = ["hook", "icon", "map", "people"].includes(part.type) ? (part.variant ? 1.04 - 0.04 * pu : 1 + 0.04 * pu) : 1;
+          const push = ["hook", "icon", "map", "people", "scene"].includes(part.type) ? (part.variant ? 1.04 - 0.04 * pu : 1 + 0.04 * pu) : 1;
           // growth round 2026-12-17: frame 0 is already complete and already moving: the hook picture settles from
           // 1.04x over the first 0.6 s (inside the 4 % the labels keep clear) (a camera punch-in, nothing appears or fades in)
           const punch = part.from === 0 && part.type === "hook" ? 0.04 * (1 - easeOutCubic(prog(f, 0, 18))) : 0;
