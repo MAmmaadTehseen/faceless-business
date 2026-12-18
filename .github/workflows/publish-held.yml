@@ -17,6 +17,10 @@ on:
         description: "Optional ISO time (UTC): upload now as private, YouTube makes it public then (YouTube only, no Reels)"
         required: false
         default: ""
+      from_dry_run:
+        description: "The run was a dry run (artifact daily-<channel>-<run>) that the owner/manager checked by hand"
+        type: boolean
+        default: false
 concurrency:
   group: publish-held
   cancel-in-progress: false
@@ -59,6 +63,14 @@ jobs:
             echo "META_IG_USER_ID_$KEY=$IU"; echo "IG_ACCESS_TOKEN_$KEY=$IT"; } >> "$GITHUB_ENV"
       - uses: actions/setup-python@v5
         with: { python-version: "3.12", cache: pip }
+      - name: Bundle a hand-checked dry-run Short (only if never held or posted before)
+        if: inputs.from_dry_run
+        run: |
+          pip install -q supabase
+          S=$(python scripts/lab_hold.py status --run "$RUN" --channel "$CH")
+          if [ "$S" != missing ]; then echo "::error::run $RUN $CH is already '$S' in lab_held: not posting"; exit 1; fi
+          gh run download "$RUN" -n "daily-$CH-$RUN" -D lab-src/lab
+          python scripts/lab_hold.py bundle --channel "$CH" --style explain --rid "$CH-$RUN" --run "$RUN" --out held
       - name: Still held? (never post one twice)
         run: |
           pip install -q supabase
@@ -66,6 +78,7 @@ jobs:
           echo "lab_held status: $S"
           if [ "$S" != held ]; then echo "::error::run $RUN $CH is '$S' in lab_held, not 'held': not posting"; exit 1; fi
       - name: Download the held Short
+        if: ${{ !inputs.from_dry_run }}
         run: gh run download "$RUN" -n "held-$CH-$RUN" -D held
       - name: Join the tailnet (home-server media store)
         if: vars.STOCKPILE_BACKEND == 'homelab'
