@@ -1881,7 +1881,9 @@ def badge_is_told(o: dict) -> None:
     if len(beats) > 1 and v0.get("badge"):
         rest = " ".join([b.get("say") or "" for b in beats] + [str(t) for b in beats[1:] for _, t in _visual_texts(b.get("visual") or {})])
         rest += " ".join(str((b.get("visual") or {}).get("value") or "") for b in beats[1:])
-        if _digits(str(v0["badge"])) and not _digits(str(v0["badge"])) & _digits(rest):
+        if re.search(r"\b(?:its?|the|an?|and|or|of|in|by|on|at|to|was|is|were|are|this|that|with|for|from)\W*$", str(v0["badge"]), re.I):
+            v0.pop("badge")   # '2020 its' (Betelgeuse 2026-12-18): half a phrase is no quantity
+        elif _digits(str(v0["badge"])) and not _digits(str(v0["badge"])) & _digits(rest):
             v0.pop("badge")
 
 
@@ -3048,8 +3050,39 @@ class PreRender(Exception):
         self.problems = problems
 
 
+def no_tiny_beats(beats: list[dict]) -> None:
+    """A late cut can leave a line under 5 words, which build.py refuses after everything else passed (r40 snowblower:
+    the last beat was only "Which one works harder?"). A short closing question gets a spoken lead-in; any other short
+    line joins its neighbour and gives up its own picture. No new claim is added."""
+    i = 1
+    while i < len(beats):
+        say = beats[i].get("say", "").strip()
+        n = len(say.split())
+        if not say or n >= 5:
+            i += 1
+            continue
+        if i == len(beats) - 1:
+            if say.endswith("?"):
+                lead = "Now you tell me:"
+                beats[i]["say"] = f"{lead} {say[0].lower() + say[1:] if say.split()[0].lower() in ASK_WORDS else say}"
+            i += 1
+            continue
+        for j in ((i - 1, i + 1) if i > 1 else (i + 1,)):
+            if j < len(beats) and len(beats[j].get("say", "").split()) + n <= 20 and len(beats) > 5:
+                a, b = beats[min(i, j)], beats[max(i, j)]
+                beats[j]["say"] = f"{a['say'].strip()} {b['say'].strip()}"
+                del beats[i]
+                break
+        else:
+            i += 1
+
+
+ASK_WORDS = set("which what who where when why how would could should do does did is are can will have has".split())
+
+
 def build_and_judge(cli, out, d, facts, rules, res) -> None:
     verify_places(d, res)
+    no_tiny_beats(d["beats"])
     (HERE / f"{d['id']}.json").write_text(json.dumps(d, indent=1, ensure_ascii=False))
     t0 = time.time()
     p = subprocess.run([sys.executable, str(HERE / "build.py"), d["id"], "all"], capture_output=True, text=True)
