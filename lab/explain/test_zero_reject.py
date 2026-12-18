@@ -709,6 +709,13 @@ sd = {"title": "How thin are Saturn's rings?", "hook_title": "", "beats": [
     {"say": "Eight million times wider than they are thick.", "visual": {"type": "takeaway", "text": "Thin"}}]}
 assert any("ratio" in e for e in DY.number_errors(sd, SAT, None)), DY.number_errors(sd, SAT, None)
 print("spoken multipliers ok")
+from daily import stand_ins
+bb = [{"visual": {"type": "hook", "icon": "ptfe_lump", "namecard": "PTFE"}}, {"visual": {"type": "icon", "icon": "gas_cylinder"}},
+      {"visual": {"type": "icon", "icon": "cut_cylinder", "namecard": "Cut"}}, {"visual": {"type": "icon", "icon": "pan", "namecard": "Pan"}}]
+assert stand_ins(bb, {"gas_cylinder": {}}) and [b["visual"]["icon"] for b in bb[:3]] == ["gas_cylinder"] * 3 and bb[2]["visual"]["closeup"]
+assert "namecard" not in bb[0]["visual"] and bb[3]["visual"]["namecard"] == "Pan"
+assert not stand_ins([{"visual": {"type": "hook", "icon": "x", "namecard": "X"}}], {})
+print("opening always has a picture ok")
 from daily import keep_sure
 a, b, c = ({"claim": x, "quote": x + " q"} for x in "abc")
 assert keep_sure([a], [a, b]) == [a, b] and keep_sure([{"claim": "z", "quote": "b q"}], [b]) == [{"claim": "z", "quote": "b q"}]

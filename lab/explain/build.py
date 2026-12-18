@@ -816,7 +816,7 @@ def part_geometry(L: Layout, i: int, v: dict, d: dict, show: tuple[int, int], ta
             g["box"] = {"x": cx - 380, "y": top + size * 0.32 - 60, "w": 760, "h": round(nb - (top + size * 0.32) + 120, 1)}
         badge = None
         if t == "hook" and v.get("badge"):
-            badge = v["badge"] if v.get("namecard") else teased_badge(v["badge"], d.get("beats") or [])
+            badge = teased_badge(v["badge"], d.get("beats") or [])
         if badge:   # frame 0 shows the most surprising number as a sticker on the picture
             if big:   # round 3: the number is the second focal point, ~2x, low on the picture, clear of the captions
                 bs = fit(badge, 600, 1, range(156, 83, -6)) or (84, [badge])   # 600: still on frame at the zoom cut

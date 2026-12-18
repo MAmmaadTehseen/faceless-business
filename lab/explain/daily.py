@@ -344,7 +344,7 @@ PART_DOC = """Visual PART types (one per beat; every text short):
 - quote: {"type":"quote","text":"<= 14 words copied exactly from a source sentence","ref":"who said or wrote it, <= 40 chars"} (only real words of a person or a historical document; never an encyclopedia sentence: a figure goes on a bignum)
 - verdict: {"type":"verdict","stamp":"MYTH" or "FACT","claim":"<= 60 chars: a popular belief stated plainly; MYTH = the belief is false, FACT = it is true"}
 - takeaway: {"type":"takeaway","text":"<= 60 chars"} (last beat only; stays on screen)
-Icons: every NAME used must appear in "icons" as {"NAME": {"what": "the object to draw", "looks": "its REAL appearance in one line, from the facts (e.g. Sputnik 1: a 58 cm polished metal sphere with four long antennas; the Kaaba: a black cube draped in black cloth with a gold band; Pluto: a beige-grey dwarf planet with a pale heart-shaped plain)", "label": "its short name, <= 18 chars"}}; 2 to 4 icons: each icon beat shows the very thing its own line talks about, so a line about another object or moment gets its own icon instead of a repeated one (the gas bottle, then the saw-cut bottle with white wax inside). A specific named object/place/body must be drawn as it really looks, never a generic stand-in."""
+Icons: every NAME used must appear in "icons" as {"NAME": {"what": "the object to draw", "looks": "its REAL appearance in one line, from the facts (e.g. Sputnik 1: a 58 cm polished metal sphere with four long antennas; the Kaaba: a black cube draped in black cloth with a gold band; Pluto: a beige-grey dwarf planet with a pale heart-shaped plain)", "label": "its short name, <= 18 chars"}}; 2 to 4 icons: each icon beat shows the very thing its own line talks about, so a line about another object or moment gets its own icon instead of a repeated one (the gas bottle, then the saw-cut bottle with white wax inside). A specific named object/place/body must be drawn as it really looks, never a generic stand-in. A material, a chemical, a gas or an idea has no shape anyone recognises: draw the everyday thing it is in (Teflon: a black frying pan with a fried egg sliding off; salt: a salt shaker; steel: a beam)."""
 
 FACTS_SCHEMA = {"type": "object", "required": ["facts"], "properties": {
     "facts": {"type": "array", "items": {"type": "object", "required": ["claim", "source_name", "source_url"], "properties": {
@@ -2461,6 +2461,8 @@ def run(a) -> dict:
             v = b.get("visual") or {}
             if v.get("icon") == name:
                 v["namecard"] = EB.namecard_text([label, name.replace("_", " "), what])
+    if not stand_ins(beats["beats"], icons):
+        raise StepFailed("no drawing came out right, so the video would open on text")
     sources = []
     for f in sorted(facts, key=lambda f: "wikipedia" in f["source_url"]):   # named institutions first
         f = {**f, "publisher": publisher(f["source_url"])}
@@ -2763,6 +2765,31 @@ def near_holds(problems: list[str], within: float = 0.6) -> bool:
             if not m or float(m.group(1)) - float(m.group(2)) > within + 1e-9:
                 return False
     return True
+
+
+def stand_ins(beats: list[dict], icons: dict) -> bool:
+    """In place: a beat whose own drawing failed shows a drawing that did come out when it fits: the opening always takes
+    the next drawn picture (Teflon 2026-12-18 opened on the word PTFE), another beat takes a close-up of the same kind of
+    thing (cut_cylinder -> gas_cylinder). False = the opening is left without any picture."""
+    ok = True
+    for i, b in enumerate(beats):
+        v = b.get("visual") or {}
+        if v.get("type") not in ("hook", "icon") or not v.get("namecard") or not v.get("icon") or v["icon"] in icons:
+            continue
+        if v["type"] == "hook":
+            pic = next((w["icon"] for c in beats[1:] for w in [c.get("visual") or {}] if w.get("icon") in icons), next(iter(icons), None))
+            ok = pic is not None
+        else:
+            kind = v["icon"].split("_")[-1]
+            pic = next((n for n in icons if n.split("_")[-1] == kind), None)
+            if sum((c.get("visual") or {}).get("icon") == pic for c in beats) > 2:   # shown often enough already
+                pic = None
+        if pic:
+            v["icon"] = pic
+            v.pop("namecard")
+            if v["type"] == "icon":
+                v["closeup"] = True
+    return ok
 
 
 def namecards_of(d: dict) -> dict:
