@@ -655,15 +655,16 @@ def drop_loose_outline(shapes: list[dict]) -> list[dict]:
 ASKS_AMOUNT = re.compile(r"^\W*How (long|many|much|far|fast|tall|high|big|large|deep|old|heavy|hot|cold|loud|wide|small|strong|often|close)\b", re.I)
 
 
-def teased_badge(badge: str, beats: list[dict]) -> str:
-    """'18 min' under "How long can it survive?" answers the question at 0.3 s; '?? min' holds the viewer for it. Only
-    when the hook asks for an amount and a later beat shows that same number; any other badge stays as it is."""
+def teased_badge(badge: str, beats: list[dict]) -> str | None:
+    """The opening sticker as drawn. '18 min' under "How long can it survive?" answers the question at 0.3 s; '?? min'
+    holds the viewer for it. A number that does not answer the question gets no sticker (None): '30 years' over "Was
+    eggnog really medicine?" read as a mistake (judge 58, run 50251085683)."""
     if not beats or not ASKS_AMOUNT.match(beats[0].get("say", "")):
-        return badge
+        return None
     dig = lambda t: {x.replace(",", "") for x in re.findall(r"\d[\d,]*(?:\.\d+)?", t)}   # noqa: E731
     later = dig(" ".join(b.get("say", "") + " " + json.dumps(b.get("visual") or {}, ensure_ascii=False) for b in beats[1:]))
     if not dig(badge) & later:
-        return badge
+        return None
     unit = re.sub(r"^[^\d]*\d[\d,.]*\+?(\s*(to|-|–)\s*\d[\d,.]*)?", "", badge).strip()
     return f"??{unit}" if unit[:1] in "%°×" and unit else f"?? {unit}".strip()
 
@@ -769,8 +770,10 @@ def part_geometry(L: Layout, i: int, v: dict, d: dict, show: tuple[int, int], ta
                          range(150 if big else 120, 59, -6), fill="accent",
                          show=show, what=what + " name card")
             g["box"] = {"x": cx - 380, "y": top + size * 0.32 - 60, "w": 760, "h": round(nb - (top + size * 0.32) + 120, 1)}
-        if t == "hook" and v.get("badge"):   # frame 0 shows the most surprising number as a sticker on the picture
-            badge = teased_badge(v["badge"], d.get("beats") or [])
+        badge = None
+        if t == "hook" and v.get("badge"):
+            badge = v["badge"] if v.get("namecard") else teased_badge(v["badge"], d.get("beats") or [])
+        if badge:   # frame 0 shows the most surprising number as a sticker on the picture
             if big:   # round 3: the number is the second focal point, ~2x, low on the picture, clear of the captions
                 bs = fit(badge, 600, 1, range(156, 83, -6)) or (84, [badge])   # 600: still on frame at the zoom cut
                 bw = tw(badge, bs[0]) + 70

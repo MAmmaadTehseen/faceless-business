@@ -114,7 +114,7 @@ def test_best_hook():
 def test_round3_geometry():
     """Round 3: the hook picture fills the frame, the badge is big and low, the motion fits the channel."""
     beats = [{"say": "How far did this desert railway run?", "visual": {"type": "hook", "icon": "t", "badge": "~1,300 km", "motion": "spin"}},
-             {"say": "It ran from Damascus to Medina, across the open desert.", "visual": {"type": "icon", "icon": "t", "label": "Damascus to Medina"}}]
+             {"say": "It ran from Damascus to Medina, across the open desert.", "visual": {"type": "icon", "icon": "t", "label": "1,300 km to Medina"}}]
     icons = {"t": {"shapes": [{"t": "circle", "cx": 100, "cy": 100, "r": 80, "fill": "#FFFFFF"}]}}
     for ch, motion in (("islamheritage", "pulse"), ("escapevelocity", "spin")):
         d = {"id": "t", "channel": ch, "hook_title": "How far did this railway run?", "beats": json.loads(json.dumps(beats)), "icons": icons}
@@ -171,8 +171,8 @@ def test_badge_clear_of_the_animal_and_teasing():
     """HP run 50251074577: '18 min' covered the mole-rat's face and answered the question; a loose outline floated round it"""
     assert EB.teased_badge("18 min", [{"say": "How long can this mole-rat survive?"}, {"say": "x", "visual": {"value": "18 min"}}]) == "?? min"
     assert EB.teased_badge("~90%", [{"say": "How much of it is water?"}, {"say": "About 90% is."}]) == "??%"
-    assert EB.teased_badge("3 hearts", [{"say": "Why does it have blue blood?"}, {"say": "It has 3 hearts."}]) == "3 hearts"
-    assert EB.teased_badge("30 years", [{"say": "How long can it survive?"}, {"say": "It lasts 18 min."}]) == "30 years"
+    assert EB.teased_badge("3 hearts", [{"say": "Why does it have blue blood?"}, {"say": "It has 3 hearts."}]) is None
+    assert EB.teased_badge("30 years", [{"say": "How long can it survive?"}, {"say": "It lasts 18 min."}]) is None
     body = {"t": "ellipse", "fill": "#F490A8", "cx": 100, "cy": 130, "rx": 70, "ry": 40}
     loose = {"t": "path", "fill": "none", "stroke": "#B5466F", "sw": 5, "d": "M28 128 C28 80 180 80 178 126 C182 180 30 180 28 128 Z"}
     ring = {"t": "ellipse", "fill": "none", "stroke": "#FFFFFF", "sw": 4, "cx": 100, "cy": 130, "rx": 95, "ry": 30}   # a planet's ring stays
