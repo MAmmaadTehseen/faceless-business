@@ -217,7 +217,9 @@ def build(data: dict, out: Path, B) -> dict | None:
         py, repo = ensure_env(c)
         if not (work / "done.json").exists():
             (work / "job.json").write_text(json.dumps({**job, "repo": repo, "out": str(work)}, ensure_ascii=False))
-            subprocess.run([py, str(WORKER), str(work / "job.json")], check=True, timeout=c["timeout_s"])
+            subprocess.run([py, str(WORKER), str(work / "job.json")], check=True, timeout=c["timeout_s"],
+                           env={k: v for k, v in os.environ.items()   # the job is offline once Kokoro is cached
+                                if k not in ("HF_HUB_OFFLINE", "TRANSFORMERS_OFFLINE", "PYTHONPATH")})
     except Exception as e:  # noqa: BLE001
         report["error"] = repr(e)[:800]
         (out / "song_report.json").write_text(json.dumps(report, indent=1, ensure_ascii=False))

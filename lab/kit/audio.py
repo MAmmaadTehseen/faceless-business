@@ -191,7 +191,7 @@ def build_voice(paragraphs: list[dict], voice: str, gap: float = 0.12):
             print(f"human voice failed, Kokoro fallback: {e!r}"[:1500], flush=True)
             a, timings = build_voice(paragraphs, kvoice, gap)
             for t in timings:
-                t["engine"] = f"kokoro:{kvoice} (human voice failed: {type(e).__name__})"
+                t["engine"] = f"kokoro:{kvoice} (human voice failed: {str(e)[-400:]})"
             return a, timings
     pieces, timings, t0 = [], [], 0.0
     for p in paragraphs:

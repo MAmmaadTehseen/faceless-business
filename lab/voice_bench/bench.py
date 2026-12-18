@@ -154,7 +154,8 @@ def acestep(out: Path, repo: Path) -> None:
     rows.append({"engine": "acestep", "stage": "dit_load", "load_s": round(time.time() - t, 1), "status": str(status)[:200]})
     _record(out / "acestep", rows)
     none = LLMHandler()
-    for mode in song["modes"]:
+    import os
+    for mode in (os.environ.get("SONG_MODES", "").split() or song["modes"]):
         lm = None
         if mode.startswith("lm"):
             name = {"lm06": "acestep-5Hz-lm-0.6B", "lm17": "acestep-5Hz-lm-1.7B"}[mode]

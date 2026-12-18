@@ -46,6 +46,11 @@ def python() -> str:
     return os.environ.get("VOICE_PYTHON") or str(ENV / "bin/python")
 
 
+def worker_env() -> dict:
+    """The lab job sets HF_HUB_OFFLINE=1 once Kokoro is cached; our models still have to download in their own venv."""
+    return {k: v for k, v in os.environ.items() if k not in ("HF_HUB_OFFLINE", "TRANSFORMERS_OFFLINE", "PYTHONPATH")}
+
+
 def ensure_env() -> str:
     """Build the Chatterbox venv once (CPU torch first, so pip never pulls CUDA wheels)."""
     py = python()
@@ -86,7 +91,7 @@ def build_voice(paragraphs: list[dict], channel: str, gap: float = 0.12):
     (wd / "job.json").write_text(json.dumps({"ref": str(ref), "items": items, "whisper": cfg["whisper"]}))
     py = ensure_env()
     r = subprocess.run([py, str(HERE / "voice_say.py"), "--job", str(wd / "job.json"), "--out", str(wd)],
-                       capture_output=True, text=True, timeout=2400)
+                       capture_output=True, text=True, timeout=2400, env=worker_env())
     print((r.stdout or "")[-1500:], flush=True)
     if r.returncode or not (wd / "done.json").exists():
         raise RuntimeError(f"voice_say failed: {(r.stderr or r.stdout)[-1500:]}")

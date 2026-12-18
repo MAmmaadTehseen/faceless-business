@@ -40,13 +40,33 @@ def _n2w(num: str, nxt: str = "") -> str:
         return num
 
 
+CURRENCY = {"$": "dollars", "£": "pounds", "€": "euros"}
+
+
+def _ordinal(n: str) -> str:
+    from num2words import num2words
+    return num2words(int(n), to="ordinal")
+
+
+def _decade(cent: str, ten: str) -> str:
+    """1990s -> nineteen nineties; 1900s -> nineteen hundreds."""
+    from num2words import num2words
+    tens = ["hundreds", "tens", "twenties", "thirties", "forties", "fifties", "sixties", "seventies", "eighties", "nineties"]
+    return f"{num2words(int(cent))} {tens[int(ten)]}"
+
+
 def spoken(text: str) -> str:
     """'1,611 hours in 2023, about 30°C' -> words read the same way every time (no model guessing at digits)."""
     def unit(m):
         u = m.group(2) or ""
         return _n2w(m.group(1), u).replace(",", "") + UNITS.get(u, "")
+    def money(m):
+        big = m.group(3) or ""
+        return f"{m.group(2)}{big} {CURRENCY[m.group(1)]}"
+    text = re.sub(r"([$£€])(\d[\d,]*(?:\.\d+)?)(\s(?:thousand|million|billion|trillion))?", money, text)
+    text = re.sub(r"\b(\d+)(?:st|nd|rd|th)\b", lambda m: _ordinal(m.group(1)), text)
+    text = re.sub(r"\b(1[1-9]|20)(\d)0s\b", lambda m: _decade(m.group(1), m.group(2)), text)
     t = re.sub(r"((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)(?:\s?(°C|°F|%|km/h|mph|km|kg|cm|mm|bn|m)(?![A-Za-z]))?", unit, text)
-    t = re.sub(r"(\d+)(st|nd|rd|th)\b", lambda m: m.group(1), t)
     t = t.replace("—", ", ").replace("–", ", ").replace("-", " ")
     return re.sub(r"\s+", " ", t).strip()
 
