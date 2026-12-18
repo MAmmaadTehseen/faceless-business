@@ -216,6 +216,9 @@ assert abs(g_ny["anchors"][0][0] - 500) < 5 and abs(g_ny["anchors"][0][1] - 600)
 assert g_ny["high"] == [] and len(g_ny["land"]) >= 2 and g_us["high"]   # r16: no country fill for a city (judge 62)
 g_pr = EB.map_geometry(["Czechia"], _box, {"name": "Prague", "lat": 50.08, "lon": 14.44, "country": "Czechia"})
 assert 50 < g_pr["anchors"][0][0] < 950
+# an inland place widens until coasts or borders show (Utah pin in an empty grey box, 2026-12-18); New York stays close
+_w = lambda la, lo: (lambda q: q[1][1] - q[0][1])(EB._region(lo, la))   # noqa: E731
+assert _w(39.3, -112.1) > 20 and _w(39.7, -105.0) > 20 and abs(_w(40.71, -74.01) - 14) < 0.01
 print("coastal places ok")
 
 # 2c. normalisation: hook first, badge, compare.year from the fact, narration trimmed into range

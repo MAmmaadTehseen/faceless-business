@@ -233,7 +233,14 @@ const PartView: React.FC<{ part: Part; p: ExplainProps; f: number }> = ({ part, 
               })}
               {part.anchors.map((a: number[], i: number) => {
                 const u = prog(lf, 10 + i * 14, 10);
-                return <circle key={`a${i}`} cx={a[0]} cy={a[1]} r={(10 + 4 * Math.sin(lf / 5)) * u} fill="#F5F7FA" stroke={C.ink} strokeWidth={3} />;
+                const w = (lf % 40) / 40;   // a map pin with a ripple: a small dot was lost on a wide map
+                return (
+                  <g key={`a${i}`} transform={`translate(${a[0]} ${a[1]}) scale(${u})`}>
+                    <circle r={14 + 60 * w} fill="none" stroke={p.accent} strokeWidth={6} opacity={1 - w} />
+                    <path d="M0 0 C-10 -24 -34 -38 -34 -64 A34 34 0 1 1 34 -64 C34 -38 10 -24 0 0 Z" fill={p.accent} stroke="#F5F7FA" strokeWidth={5} />
+                    <circle cy={-64} r={12} fill="#F5F7FA" />
+                  </g>
+                );
               })}
             </g>
           </g>

@@ -408,6 +408,18 @@ def place_in_country(lon: float, lat: float, name: str, tol_km: float = 60) -> b
     return not any(g is not f and any(_in_ring(lon, lat, r) for r in _rings(g)) for g in {id(x): x for x in _geo().values()}.values())
 
 
+def _region(plon: float, plat: float) -> list[tuple]:
+    """The view around a pinned place: 22 x 14 degrees, wider when it holds almost no coast or border (the Bennu
+    Short's Utah pin sat in an empty grey box, 2026-12-18)."""
+    kk = math.cos(math.radians(max(-60, min(60, plat))))
+    for m in (1, 1.5, 2, 2.6):
+        dx, dy = 11 * m / kk, 7 * m
+        if sum(abs(x - plon) < dx and abs(y - plat) < dy
+               for f in {id(g): g for g in _geo().values()}.values() for r in _rings(f) for x, y in r) >= 60:
+            break
+    return [(plon - dx, plat - dy), (plon + dx, plat + dy)]
+
+
 def map_geometry(names: list[str], box: dict, place: dict | None = None) -> dict:
     """Equirectangular view framed on the named countries (largest polygon each), paths in screen px."""
     if place:   # a pinned place: only the country that holds it is filled (b/wiab: Italy filled
@@ -430,11 +442,10 @@ def map_geometry(names: list[str], box: dict, place: dict | None = None) -> dict
             # a city in a big country (New York in the US, judge 58: 'map highlights the entire USA for a New York
             # event'): frame the place's own region, the country's fill runs off the edges of the view
             plon, plat = float(place["lon"]), float(place["lat"])
-            pts, zoom = [(plon - 11 / kk, plat - 7), (plon + 11 / kk, plat + 7)], True
+            pts, zoom = _region(plon, plat), True
     if not feats and not pts and place:   # nothing to fill: frame the pin's region
         plon, plat = float(place["lon"]), float(place["lat"])
-        kk = math.cos(math.radians(max(-60, min(60, plat))))
-        pts, zoom = [(plon - 11 / kk, plat - 7), (plon + 11 / kk, plat + 7)], True
+        pts, zoom = _region(plon, plat), True
     for f in (feats if not pts else []):
         rings = sorted(_rings(f), key=len, reverse=True)
         main = rings[0]
