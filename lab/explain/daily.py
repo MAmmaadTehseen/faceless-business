@@ -20,6 +20,7 @@ import sys
 import time
 import traceback
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -343,7 +344,7 @@ PART_DOC = """Visual PART types (one per beat; every text short):
 - quote: {"type":"quote","text":"<= 14 words copied exactly from a source sentence","ref":"who said or wrote it, <= 40 chars"} (only real words of a person or a historical document; never an encyclopedia sentence: a figure goes on a bignum)
 - verdict: {"type":"verdict","stamp":"MYTH" or "FACT","claim":"<= 60 chars: a popular belief stated plainly; MYTH = the belief is false, FACT = it is true"}
 - takeaway: {"type":"takeaway","text":"<= 60 chars"} (last beat only; stays on screen)
-Icons: every NAME used must appear in "icons" as {"NAME": {"what": "the object to draw", "looks": "its REAL appearance in one line, from the facts (e.g. Sputnik 1: a 58 cm polished metal sphere with four long antennas; the Kaaba: a black cube draped in black cloth with a gold band; Pluto: a beige-grey dwarf planet with a pale heart-shaped plain)", "label": "its short name, <= 18 chars"}}; at most 2 icons. A specific named object/place/body must be drawn as it really looks, never a generic stand-in."""
+Icons: every NAME used must appear in "icons" as {"NAME": {"what": "the object to draw", "looks": "its REAL appearance in one line, from the facts (e.g. Sputnik 1: a 58 cm polished metal sphere with four long antennas; the Kaaba: a black cube draped in black cloth with a gold band; Pluto: a beige-grey dwarf planet with a pale heart-shaped plain)", "label": "its short name, <= 18 chars"}}; 2 to 4 icons: each icon beat shows the very thing its own line talks about, so a line about another object or moment gets its own icon instead of a repeated one (the gas bottle, then the saw-cut bottle with white wax inside). A specific named object/place/body must be drawn as it really looks, never a generic stand-in."""
 
 FACTS_SCHEMA = {"type": "object", "required": ["facts"], "properties": {
     "facts": {"type": "array", "items": {"type": "object", "required": ["claim", "source_name", "source_url"], "properties": {
@@ -1906,7 +1907,7 @@ BEAT_RULES = ("PRE-RENDER RULES (code checks these before anything is drawn; a d
               "hemispheres, polar regions or the equator. Name a source (aloud, on a quote card) only if a checked fact "
               "comes from it; a quote card quotes a checked fact. Icons never contain letters, words or logos. Never say "
               "'first time', 'only in', 'not until', 'took N years' or 'N years later' unless a checked fact says exactly that.")
-DIAGRAM_RULE = {"howitworksdrawn": " This channel shows HOW things work: one of the 2 icons is a cutaway diagram of the "
+DIAGRAM_RULE = {"howitworksdrawn": " This channel shows HOW things work: one of the icons is a cutaway diagram of the "
                                    "mechanism (its 'what' starts with 'cutaway diagram of' and names its 3-5 working parts) "
                                    "and an icon beat shows it while the narration explains the mechanism."}
 
@@ -1962,7 +1963,7 @@ def write_beats(cli, key, cfg, text, topic, facts, q, strict, res: dict | None =
     beats = normalise_beats(beats_retry(cli, p, beats_check(key, cfg, facts, q)), key, facts, q)
     # free pre-render check: the on-screen question must be answered by the narration (the judge blocked a Hubble Short
     # whose headline asked 'why' and never said); one rewrite with the reason when it is not
-    for attempt in (1, 2, 3, 4):
+    for attempt in range(1, 7):
         why, wrong = broken_promise(cli, beats), unsupported(cli, beats, facts)
         unclear = None if why or wrong else review(cli, beats, facts)   # only a script whose facts hold is read as a viewer
         if not why and not wrong and not unclear:
@@ -1973,7 +1974,7 @@ def write_beats(cli, key, cfg, text, topic, facts, q, strict, res: dict | None =
             res.setdefault("promise", []).append(why)
         if res is not None and wrong:
             res.setdefault("support", []).append(wrong)
-        if attempt == 4:
+        if attempt == 6:
             break
         note = "\n\nA reviewer rejected your previous draft:"
         if why:
@@ -2066,13 +2067,14 @@ REVIEW_SCHEMA = {"type": "object", "required": ["question", "true_answer", "scri
 def review(cli, beats: dict, facts: list[dict]) -> str | None:
     """One free call by a second model (not the writer), reading the whole script as a first-time viewer. Round 13: a probe
     'chased its asteroid for six years' (it arrived after 3.5), a price list nobody introduced, stick people as cold air."""
-    lines = []
+    lines, what = [], {n: (s.get("what") if isinstance(s, dict) else str(s)) or n for n, s in (beats.get("icons") or {}).items()}
     for i, b in enumerate(beats["beats"]):
         v = b.get("visual") or {}
+        drawn = f"simple drawing of {str(what.get(v.get('icon'), v.get('icon')))[:110]}"
         shown = "; ".join(t for k, t in _visual_texts(v) if k not in ("motion", "badge", "left", "right", "place.country"))
         if v.get("badge") and re.search(r"\d", str(v["badge"])):
             shown += "; a teaser sticker with the number hidden as '??'"
-        pic = {"icon": f"drawing of {v.get('icon')}", "hook": f"drawing of {v.get('icon')}", "people": "two stick people",
+        pic = {"icon": drawn, "hook": drawn, "people": "two stick people",
                "map": f"map of {', '.join(v.get('countries') or [])}"}.get(v.get("type"), v.get("type"))
         lines.append(f"{i + 1}. SAYS: {b['say']} | PICTURE: {pic} | TEXT ON IT: {shown}")
     try:
@@ -2087,7 +2089,8 @@ def review(cli, beats: dict, facts: list[dict]) -> str | None:
             "- 'unclear': a line uses a thing, name or number that was never introduced, so a newcomer is lost;\n"
             "- 'unrelated': a line has nothing to do with the headline question (a leftover fact);\n"
             "- 'picture': the picture or the text on it shows something else than the words being said (people standing in for "
-            "air, a height label while the voice talks about blood);\n"
+            "air, a height label while the voice talks about blood). A still drawing cannot show an action or a named person: a "
+            "picture of the object the line is about is right; text on it that names a different thing is not;\n"
             "- 'contradiction': two lines or two numbers contradict each other;\n"
             "- 'repeat': a line says again what an earlier line said (the last line may sum up).\n"
             "- 'source': a line says where a figure is written ('the mission log lists', 'records show', 'a study found') and no "
@@ -2152,8 +2155,8 @@ def beats_check(key, cfg, facts, q, icon_names=None):
         d["icons"] = {k: {"shapes": [{"t": "circle", "cx": 100, "cy": 100, "r": 80, "fill": "#FFFFFF"}]} for k in (o.get("icons") or {})}
         errs = EB.layout_errors(d, cfg)
         errs += number_errors(d, facts, q)
-        if len(o.get("icons") or {}) > 2:
-            errs.append("at most 2 icons")
+        if len(o.get("icons") or {}) > MAX_ICONS:
+            errs.append(f"at most {MAX_ICONS} icons")
         if len(o.get("title", "")) > 90:
             errs.append("title over 90 characters")
         # the badge is fixed in normalise_beats when any fact gives a quantity with a unit; when none does (run
@@ -2197,6 +2200,9 @@ def beats_check(key, cfg, facts, q, icon_names=None):
             errs += [f"icon {n!r} does not exist; use only {sorted(icon_names)}" for n in (o.get("icons") or {}) if n not in icon_names]
         return errs
     return check
+
+
+MAX_ICONS = 4   # two (until 2026-12-18) forced a saw to stand for a gas bottle, a lab assistant and a waxy coating
 
 
 def draw_icon(cli, name, what) -> dict:
@@ -2404,11 +2410,18 @@ def run(a) -> dict:
         if spare is None:
             raise StepFailed(f"no topic passed the fact checks: {res['rejected']}")
         topic, facts, q, beats = spare
-    icons = {}
-    for name, spec in list((beats.get("icons") or {}).items())[:2]:
+    icons, specs = {}, list((beats.get("icons") or {}).items())[:MAX_ICONS]
+
+    def drawing(item):
+        name, spec = item
+        s = spec if isinstance(spec, dict) else {"what": str(spec)}
+        return checked_icon(cli, name, s.get("what") or name, out, res, key, s.get("looks", ""))
+    todo = [x for x in specs if x[0] not in drawn]
+    with ThreadPoolExecutor(2) as ex:
+        drawn.update(zip([n for n, _ in todo], ex.map(drawing, todo)))
+    for name, spec in specs:
         what = spec.get("what") if isinstance(spec, dict) else str(spec)
-        looks = spec.get("looks", "") if isinstance(spec, dict) else ""
-        pic = drawn[name] if name in drawn else checked_icon(cli, name, what or name, out, res, key, looks)
+        pic = drawn[name]
         if pic is not None:
             icons[name] = pic
             continue

@@ -302,7 +302,7 @@ def test_round9_answers_dates_and_manners():
         assert DY.write_beats(ScriptCli(promise=[bad, good]), *args, res) is b
         assert len(seen) == 2 and "PICKED" in seen[0] and "PICKED" not in seen[1] and "index is not energy" in seen[1] and len(res["promise"]) == 1
         try:
-            DY.write_beats(ScriptCli(promise=[bad] * 4), *args, {})
+            DY.write_beats(ScriptCli(promise=[bad] * 6), *args, {})
             raise AssertionError("a script that never answers its question must give way to the next topic")
         except DY.StepFailed as e:
             assert "never answers" in str(e)

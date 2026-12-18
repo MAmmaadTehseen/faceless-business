@@ -263,6 +263,17 @@ for _w in range(300, 900, 40):
     assert not any(x.endswith(" 2") for x in EB.wrap("Under five hours of daylight, 2 Dec-10 Jan", 40, _w))
 print("word numbers ok")
 
+# 2b7. Teflon (2026-12-18): the reviewer sees what a drawing shows, and up to four drawings are allowed
+class _RevCli:
+    def json_step(self, step, prompt, *a, **k):
+        self.p = prompt
+        return {"question": "q", "true_answer": "a", "script_answer": "a", "answers_it": True, "problems": []}
+_rc = _RevCli()
+assert DY.review(_rc, {"hook_title": "h", "title": "t", "icons": {"bottle": {"what": "a steel gas bottle"}},
+                       "beats": [{"say": "x", "visual": {"type": "icon", "icon": "bottle", "label": "Gas bottle"}}]}, [{"claim": "c"}]) is None
+assert "simple drawing of a steel gas bottle" in _rc.p and DY.MAX_ICONS == 4
+print("four drawings ok")
+
 # 2c. normalisation: hook first, badge, compare.year from the fact, narration trimmed into range
 o = {"icons": {"moon": {"what": "the Moon"}},
      "beats": [{"say": "Why is the Moon drifting away?", "visual": {"type": "icon", "icon": "moon"}},
