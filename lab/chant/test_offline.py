@@ -204,3 +204,20 @@ os.environ["LAB_BACKOFF_S"] = "30,90"
 assert llm.env_backoff() == [30.0, 90.0]
 os.environ.pop("LAB_BACKOFF_S")
 print("panel tests ok")
+
+# song mode: one song session per job; a later try builds the chant at once instead of spending another ~30 minutes
+import types  # noqa: E402
+import song  # noqa: E402
+_runs, _keep = [], (song.ensure_env, song.lyrics, song.sung, song.subprocess)
+song.ensure_env = lambda c: ("py", "repo")
+song.lyrics = lambda data, *a, **k: (data["word"], [])
+song.sung = lambda lg, c, s: lg["native"]
+song.subprocess = types.SimpleNamespace(run=lambda *a, **k: _runs.append(a))
+_B = types.SimpleNamespace(structure=lambda d: {"variant": "guess3"}, plan=lambda d: [], script_of=None, OFFSET=0.0)
+_lg = [{"code": "es", "native": "agua", "tts_text": "agua", "guide": "AH-gwah"}]
+with tempfile.TemporaryDirectory() as d:
+    assert song.build({"word": "water", "languages": _lg}, Path(d), _B) is None and len(_runs) == 1
+    assert song.build({"word": "bread", "languages": _lg}, Path(d), _B) is None and len(_runs) == 1, "a second song was computed in one job"
+song._SUNG.clear()
+song.ensure_env, song.lyrics, song.sung, song.subprocess = _keep
+print("song limit test ok")

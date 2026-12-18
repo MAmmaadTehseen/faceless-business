@@ -32,6 +32,7 @@ HERE = Path(__file__).resolve().parent
 CFG_PATH = HERE / "song.json"
 RUDE = {"crap", "fuck", "fucking", "fucked", "shit", "bitch", "cunt", "cock", "dick", "pussy", "slut", "whore"}
 WORKER = HERE.parent / "kit" / "voice_song.py"
+_SUNG = []   # songs computed in this process: one per job (~30 min each), later tries build the chant so a post never hits the job limit
 
 
 def cfg() -> dict:
@@ -242,9 +243,13 @@ def build(data: dict, out: Path, B) -> dict | None:
     work.mkdir(parents=True, exist_ok=True)
     (work / "lyrics.txt").write_text(text)
     report = {"lyrics": text, "seeds": []}
+    if _SUNG and not (work / "done.json").exists():
+        print("song mode: this job already made its song, chant built", flush=True)
+        return None
     try:
         py, repo = ensure_env(c)
         if not (work / "done.json").exists():
+            _SUNG.append(key)
             (work / "job.json").write_text(json.dumps({**job, "repo": repo, "out": str(work)}, ensure_ascii=False))
             subprocess.run([py, str(WORKER), str(work / "job.json")], check=True, timeout=c["timeout_s"],
                            env={k: v for k, v in os.environ.items()   # the job is offline once Kokoro is cached
