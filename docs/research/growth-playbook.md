@@ -7,6 +7,14 @@ Evidence: `research-hooks.md` (38 sources, S-numbers below), `research-trends.md
 
 ## This week (updated daily by the research refresh)
 
+_2026-12-18_
+- Our numbers [scoreboard 06:20 UTC, IG paused]: median YT views TT 936 (n=87), WiN 470, HIWD 413, WIAB 243, HP 198, AI Shift 189, IH 184, EV 120. Since 12-17: WiN 428->470, EV 104->120, AI Shift 180->189; TT 966->936 and HIWD 453->413 (new posts still young).
+- Best of last 24 h: TT gorilla 1,168; TT winter 853; WiN "world population 2.5 billion" 850; EV "how many Earths fit inside" 804 (about 7x the EV median); TT family 569 in 5 h; IH al-Sufi star book 259; HIWD heat pump 210.
+- Size questions win again: EV's best post in a week is a "how many fit inside" question, same family as WiN largest country (976) and Jupiter (1,424).
+- Dead posts again: TT lightning 4, nose 48, paper 0 (03:03, 03:13, 03:25 UTC, four TT posts in 35 min); gift 124 came 14 min after family 569. IH "bright stars" got 5 views, posted 7 min after IH al-Sufi (259). The close-gap rule from 12-17 is not live yet, and it hits explain channels too.
+- Pegs: Quadrantids peak night of 3-4 Jan, thin moon so good viewing; crescent Moon near Venus 30-31 Dec; Venus greatest western elongation ~3 Jan (verify year) [planetary.org/articles/calendar-of-space-events-2026, nationalgeographic.com/science/article/night-sky-events-to-see-in-2027, checked 2026-12-18]. ESA PLATO was planned for Dec 2026 on Ariane 6; no firm date found, verify before use [esa.int/About_Us/Corporate_news/ESA_s_highlights_for_2026, checked 2026-12-18]. TT: "Happy New Year" phrase searches peak 25 Dec-1 Jan; use "year", "new", "party" or "firework" if the engine has no phrases [blog.duolingo.com/happy-new-year-translations, checked 2026-12-18]. WiN: "2026 in numbers" recap; the World Cup was a trending topic in every market YouTube covered [blog.youtube/culture-and-trends/youtube-2026-top-creators-songs-podcasts-trends, checked 2026-12-18].
+- Engine: (1) Make the minimum gap per channel (>= 60 min, better 2 h) a hard gate in the posting step for ALL channels, not just TT. Today it cost 3 TT posts and 1 IH post. (2) EV: feed it "how many X fit inside Y" / "how big is X" questions, with a web check on every number.
+
 _2026-12-17_
 - Our numbers [scoreboard 06:24 UTC, IG paused]: median YT views TT 966 (n=77), HIWD 453, WiN 428, WIAB 243, HP 202, IH 184, AI Shift 180 (n=3), EV 104. Since 12-16: WiN 344->428, AI Shift 69->180, TT 916->966; the rest flat.
 - Best of last 24 h: TT crocodile 1,985 (still the top single word); WiN "largest country in the world" 676 in ~3 h; TT zebra 311 and shirt 309 in ~3 h; AI Shift "ChatGPT Plus dots" 224 (its best so far).
