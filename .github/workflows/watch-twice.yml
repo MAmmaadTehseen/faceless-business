@@ -22,7 +22,7 @@ jobs:
         with: { python-version: "3.12" }
       - run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg espeak-ng
-          pip install -q uv && uv pip install --system -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q uv && uv pip install --system -q torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
           uv pip install --system -q kokoro soundfile numpy playwright
           playwright install --with-deps chromium
       - run: python lab/twice/build.py ${{ matrix.name }}

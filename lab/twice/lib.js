@@ -21,4 +21,4 @@ function text(s, x, y, size, fill = '#fff', o = {}) {
   const w = g.measureText(s).width, max = o.max || 960; if (w > max) { g.translate(x, y); g.scale(max / w, max / w); x = y = 0; }
   if (o.line !== 0) { g.strokeStyle = o.ink || INK; g.lineWidth = o.line || size * .2; g.strokeText(s, x, y); }
   g.fillStyle = fill; g.fillText(s, x, y); g.restore(); }
-function pop(t, t0, f, x, y) { if (t < t0) return; at(x, y, f, Math.max(.01, back(seg(t, t0, t0 + .28)))); }
+function pop(t, t0, f, x, y) { if (t < t0) return; at(x, y, f, lerp(.6, 1, back(seg(t, t0, t0 + .22)))); }

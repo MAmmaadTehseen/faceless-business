@@ -45,8 +45,8 @@ function cat(lx, ly, b, m) {
   ell(0, 68, 74, 50, '#f3f5f9', INK, 7); poly([[-16, 36], [16, 36], [0, 54]], '#e58a9c', INK, 5); g.beginPath(); g.moveTo(-42, 72); g.quadraticCurveTo(-18, 94, 0, 76); g.quadraticCurveTo(18, 94, 42, 72); paint(null, INK, 7);
   eyes.lid = '#8e9aab'; eyes(0, -40, 48, '#d8f070', lx, ly, b, lerp(.12, .42, m)); box(-112, 136, 224, 32, 16, '#d23f5b'); ell(0, 178, 20, 20, '#ffd23f', INK, 6); at(0, -108, hat, 1, .05); }
 function room(t) {
-  const w = ch(t, 'wall'); g.fillStyle = mix('#7a4fd0', '#1f8f8a', w); g.fillRect(0, 0, W, H);
-  g.globalAlpha = .12; g.fillStyle = '#fff'; for (let i = 0; i < 9; i++) g.fillRect(i * 135, 0, 66, 1150); g.globalAlpha = 1;
+  const w = ch(t, 'wall'); g.fillStyle = mix('#7a4fd0', '#1f8f8a', w); g.fillRect(0, -120, W, H);
+  g.globalAlpha = .12; g.fillStyle = '#fff'; for (let i = 0; i < 9; i++) g.fillRect(i * 135, -120, 66, 1270); g.globalAlpha = 1;
   // window
   const n = ch(t, 'window'); box(50, 560, 250, 300, 18, mix('#8fd8ff', '#16204f', n)); g.save(); g.beginPath(); g.roundRect(54, 564, 242, 292, 14); g.clip();
   ell(175 , lerp(650, 950, n), 48, 48, '#ffe066', null); ell(190, lerp(430, 655, n), 42, 42, '#f5f2dc', null); ell(208, lerp(420, 645, n), 36, 36, mix('#8fd8ff', '#16204f', n), null);
@@ -56,7 +56,7 @@ function room(t) {
   at(905, 660, () => { ell(-12, 0, 56, 34, '#ff8a3d', INK, 6); poly([[38, 0], [78, -30], [78, 30]], '#ff8a3d', INK, 6); ell(-40, -8, 6, 6, INK, null); }, 1, 0, 1 - p);
   at(905, 660, () => { ell(0, 18, 34, 28, '#4b5a86', INK, 6); for (const a of [-42, -15, 15, 42]) ell(a, -22 - (Math.abs(a) < 20 ? 14 : 0), 12, 16, '#4b5a86', INK, 6); }, 1, 0, p);
   // lamp
-  const l = ch(t, 'lamp'), lc = mix('#ff5a5a', '#4aa8ff', l); poly([[540, 0], [540, 330]], null, INK, 10, false); const gr = g.createRadialGradient(540, 420, 20, 540, 420, 520); gr.addColorStop(0, 'rgba(255,240,190,.5)'); gr.addColorStop(1, 'rgba(255,240,190,0)'); g.fillStyle = gr; g.fillRect(0, 0, W, 1100); ell(540, 452, 34, 30, '#fff6c8', INK, 6); poly([[470, 330], [610, 330], [690, 446], [390, 446]], lc);
+  const l = ch(t, 'lamp'), lc = mix('#ff5a5a', '#4aa8ff', l); poly([[540, -120], [540, 330]], null, INK, 10, false); const gr = g.createRadialGradient(540, 420, 20, 540, 420, 520); gr.addColorStop(0, 'rgba(255,240,190,.5)'); gr.addColorStop(1, 'rgba(255,240,190,0)'); g.fillStyle = gr; g.fillRect(0, 0, W, 1100); ell(540, 452, 34, 30, '#fff6c8', INK, 6); poly([[470, 330], [610, 330], [690, 446], [390, 446]], lc);
 }
 function plant(t) { const p = ch(t, 'plant'); const sway = Math.sin(t * 1.7) * .03;
   at(958, 1080, () => { at(0, 0, () => { for (const a of [-.8, -.35, 0, .35, .8]) at(0, -90, () => ell(0, -78, 26, 92, '#4fbf5b'), 1, a + sway); }, Math.max(.001, 1 - p)); at(0, 0, () => { box(-40, -240, 80, 170, 40, '#2f9e62'); box(-88, -190, 34, 80, 17, '#2f9e62'); box(54, -215, 34, 90, 17, '#2f9e62'); poly([[-70, -118], [-30, -118]], null, '#2f9e62', 26, false); poly([[30, -135], [70, -135]], null, '#2f9e62', 26, false); for (let i = 0; i < 4; i++) poly([[-10, -215 + i * 34], [10, -205 + i * 34]], null, '#d9ffd9', 5, false); }, Math.max(.001, p));
@@ -65,11 +65,11 @@ function draw(t) {
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1;
   // 16.0: snap up to the dealer, the punchline
   const z = ease(seg(t, 15.95, 16.35)) - ease(seg(t, 17.6, 17.95)), sh = t > 16.35 && t < 16.6 ? Math.sin(t * 90) * 12 : 0;
-  g.translate(W / 2 + sh, lerp(0, 960, z)); g.scale(1 + .75 * z, 1 + .75 * z); g.translate(-W / 2, lerp(0, -850, z));
+  g.translate(W / 2 + sh, lerp(0, 960, z)); g.scale(1 + .75 * z, 1 + .75 * z); g.translate(-W / 2, lerp(95, -850, z));
   room(t); const P = slots(t), bx = P.pos[BONE].x;
   // dealer ducks under the table and comes back as someone else
   const d = seg(t, ...CH.dealer), down = d <= 0 || d >= 1 ? 0 : Math.sin(Math.PI * d), isCat = d >= .5, lx = clamp((bx - 540) / 22, -17, 17);
-  const look = t > 15.6 ? [0, 0] : [lx, 17], bl = (t % 2.9) > 2.78 ? 1 : 0, bob = Math.sin(t * 5) * 6;
+  const look = t > 15.6 ? [0, 0] : [lx, 17], bl = t < 15.9 && (t % 2.9) > 2.78 ? 1 : 0, bob = Math.sin(t * 5) * 6;
   at(540, 800 + ease(down) * 520 + bob, () => isCat ? cat(...look, bl, seg(t, 16, 16.4)) : dog(...look, bl, t < 1.6 ? .7 : .2));
   plant(t);
   // table
@@ -80,12 +80,12 @@ function draw(t) {
   for (const c of order) { const q = P.pos[c], s = 1 + q.z * .13, y = CY + q.z * 74; const up = c === BONE ? Math.max(lift0, lift1) : 0;
     if (c === BONE && up > 0) at(q.x, y - 34, () => bone(1 + .06 * Math.sin(t * 9)), s);
     at(q.x, y - up * 175, () => cup(c === BONE && up > 0), s, up * .12);
-    if (t > 13.2 && t < 15.9) pop(t, 13.2 + P.slot(c) * .06, () => { ell(0, 0, 44, 44, c === BONE && lift1 > 0 ? '#ffd23f' : '#fff'); text(String(P.slot(c) + 1), 0, 4, 54, INK, { line: 0 }); }, q.x, 1500); }
+    if (t > 13.2 && t < 15.9) pop(t, 13.2 + P.slot(c) * .06, () => { ell(0, 0, 44, 44, c === BONE && lift1 > 0 ? '#ffd23f' : '#fff', INK, 7); text(String(P.slot(c) + 1), 0, 4, 54, INK, { line: 0 }); }, q.x, y - 92 - up * 175); }
   g.setTransform(1, 0, 0, 1, 0, 0);
   // words
-  if (t < 13.15) { text('KEEP YOUR EYES', 540, 215, 112); text('ON THE BONE', 540, 330, 112, '#ffd23f'); }
-  else if (t < 14.85) { pop(t, 13.15, () => text('WHICH CUP?', 0, 0, 150, '#ffd23f'), 540, 265); }
-  else if (t < 15.95) pop(t, 14.85, () => text(`CUP ${FINAL + 1}. EASY, RIGHT?`, 0, 0, 124), 540, 265);
-  if (t > 16.4 && t < 17.7) { pop(t, 16.4, () => text('THE DEALER', 0, 0, 130), 540, 230); pop(t, 16.7, () => text('WAS A DOG.', 0, 0, 150, '#ffd23f'), 540, 370); }
-  if (t > 17.95) { pop(t, 17.95, () => text('6 THINGS CHANGED.', 0, 0, 124), 540, 215); pop(t, 18.5, () => text('FIND THE OTHER 5', 0, 0, 128, '#ffd23f'), 540, 335); }
+  if (t < 13.15) { text('KEEP YOUR EYES', 540, 180, 112); text('ON THE BONE', 540, 300, 112, '#ffd23f'); }
+  else if (t < 14.85) { pop(t, 13.15, () => text('WHICH CUP?', 0, 0, 150, '#ffd23f'), 540, 235); }
+  else if (t < 15.95) pop(t, 14.85, () => text(`CUP ${FINAL + 1}. EASY, RIGHT?`, 0, 0, 124), 540, 235);
+  if (t > 16.4 && t < 17.7) { pop(t, 16.4, () => text('THE DEALER', 0, 0, 130), 540, 190); pop(t, 16.7, () => text('WAS A DOG.', 0, 0, 150, '#ffd23f'), 540, 335); }
+  if (t > 17.95) { pop(t, 17.95, () => text('6 THINGS CHANGED.', 0, 0, 124), 540, 180); pop(t, 18.5, () => text('FIND THE OTHER 5', 0, 0, 128, '#ffd23f'), 540, 305); }
 }
