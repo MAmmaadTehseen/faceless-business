@@ -1,0 +1,15 @@
+{
+ "channel": "aishift",
+ "topic": "who you were working for in captcha tests",
+ "title": "Prove you're not a robot. 3 seconds. 🤖 #shorts",
+ "hook": "Prove you're not a robot. You have 3 seconds.",
+ "description": "Those wobbly words in reCAPTCHA tests helped digitize books and the New York Times archive. Later came photos from Google Street View.\n\nNow look again: one of those traffic lights was a robot. Which square?\n\nSource: https://en.wikipedia.org/wiki/ReCAPTCHA",
+ "hashtags": [
+  "#captcha",
+  "#ai",
+  "#robot"
+ ],
+ "fb_question": "Which square was the robot?",
+ "id": "twice-robot",
+ "sha256": "fbe6bd4fe8f741287e1d53f954dd1439a79abd0171527fa893d63220aff2d7fa"
+}

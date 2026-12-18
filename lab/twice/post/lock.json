@@ -1,0 +1,15 @@
+{
+ "channel": "howitworksdrawn",
+ "topic": "which key opens the pin tumbler lock",
+ "title": "Only one key opens this lock. Which one? 🔑 #shorts",
+ "hook": "Only one of these keys opens this lock. Can you see which?",
+ "description": "Inside a pin tumbler lock, every pin is cut in two. The lock turns only when all the cuts sit on one line. So which key is it: A, B or C?\n\nComment your answer before you check the pins again!\n\nSource: https://en.wikipedia.org/wiki/Pin_tumbler_lock",
+ "hashtags": [
+  "#howitworks",
+  "#puzzle",
+  "#lock"
+ ],
+ "fb_question": "Is it A, B or C? Comment your answer.",
+ "id": "twice-lock",
+ "sha256": "06db639e844931465405749881b533b17d15d8111e9a6a04e4bdf465e6fe60d8"
+}
