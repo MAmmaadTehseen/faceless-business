@@ -2044,7 +2044,9 @@ def over_claims(say: str, source: str) -> str | None:
     passed with no source (bombardier beetle, 2026-12-18). Questions and lines to the viewer are free."""
     for s in re.split(r"(?<=[.!?])\s+", say):
         m = ABSOLUTE.search(s)
-        if m and not s.rstrip().endswith("?") and not re.search(r"\byou(r|'\w+)?\b|\bnot at all\b|\ball (?:the way|because)\b|\b(?:almost|nearly) (?:any|every|all)\b", s, re.I) \
+        if re.match(r"\W*(myth|wrong|false|many (people )?(think|believe)|people (think|believe)|the myth)\b", s, re.I):
+            continue   # the mistake itself, said to be corrected ('Myth: any key that fits will open it.', lock 2026-12-18)
+        if m and not s.rstrip().endswith("?") and not re.search(r"\byou(r|'\w+)?\b|\bnot at all\b|\ball (?:the|its|their|of the|because)\b|\b(?:almost|nearly) (?:any|every|all)\b", s, re.I) \
                 and not ABSOLUTE.search(source):
             return m.group(1)
     return None
@@ -2073,7 +2075,7 @@ def unsupported(cli, beats: dict, facts: list[dict]) -> str | None:
             "years more than 5 apart (Delhi 2011 against Tokyo 2023).\n"
             "e) a line that claims more than the source: 'any', 'every', 'all', 'always', 'never', 'instantly' where the source "
             "says 'some', 'in some cases' or nothing of the kind.\n"
-            "supported=true for questions, teasing lines ('You might guess ...'), calls to the viewer, simple arithmetic or "
+            "supported=true for questions, a common mistake named as one ('Myth: ...') that the next line corrects, teasing lines ('You might guess ...'), calls to the viewer, simple arithmetic or "
             "comparison of sourced figures, rounding, and plain paraphrase. source: the source words that support the line, "
             "copied, or ''. why: one sentence, only when false, with the correct wording.\n\nSCRIPT\n" + "\n".join(lines)
             + "\n\nCHECKED FACTS\n" + src + ("\n\nMORE TEXT FROM THE SAME PAGES\n" + extra if extra else "")),

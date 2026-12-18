@@ -716,6 +716,8 @@ assert stand_ins(bb, {"gas_cylinder": {}}) and [b["visual"]["icon"] for b in bb[
 assert "namecard" not in bb[0]["visual"] and bb[3]["visual"]["namecard"] == "Pan"
 assert not stand_ins([{"visual": {"type": "hook", "icon": "x", "namecard": "X"}}], {})
 print("opening always has a picture ok")
+assert DY.over_claims("Myth: any key that fits will open it.", "") is None and DY.over_claims("A cut key lifts all the pins.", "") is None
+assert DY.over_claims("Any predator that gets hit backs away.", "") == "Any"
 from daily import keep_sure
 a, b, c = ({"claim": x, "quote": x + " q"} for x in "abc")
 assert keep_sure([a], [a, b]) == [a, b] and keep_sure([{"claim": "z", "quote": "b q"}], [b]) == [{"claim": "z", "quote": "b q"}]
