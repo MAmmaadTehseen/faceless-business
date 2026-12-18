@@ -187,7 +187,62 @@ def test_badge_clear_of_the_animal_and_teasing():
     print("badge clear and teasing ok")
 
 
+def test_round6_honest_lines():
+    o = {"beats": [{"say": "How does this beetle fire?", "visual": {"type": "hook", "icon": "beetle"}},
+                   {"say": "Most people guess a stadium's worth.", "visual": {"type": "people", "left": "talk", "right": "listen", "label": "x"}},
+                   {"say": "Two stored chemicals meet and react.", "visual": {"type": "people", "left": "handshake", "right": "handshake", "label": "Two chemicals meet"}},
+                   {"say": "It is 2.5 times Everest.", "visual": {"type": "compare", "label": "height above sea level",
+                    "a": {"label": "Everest"}, "b": {"label": "Olympus Mons"}}},
+                   {"say": "It is tall.", "visual": {"type": "compare", "label": "height above sea level",
+                    "a": {"label": "Everest"}, "b": {"label": "K2"}}}]}
+    DY.honest_lines(o, "hiddenpowers")
+    b = o["beats"]
+    assert b[1]["say"] == "You might guess a stadium's worth." and b[1]["visual"]["type"] == "people", b[1]
+    assert b[2]["visual"] == {"type": "icon", "icon": "beetle", "label": "Two chemicals meet"}, b[2]
+    assert b[3]["visual"]["label"] == "height" and b[4]["visual"]["label"] == "height above sea level", b[3:]
+    B = sys.modules[DY.EB.__name__] if DY.EB.__name__ in sys.modules else DY.EB
+    later = [{"say": "x", "visual": {"type": "bignum", "value": "2.5 times"}}]
+    assert B.teased_badge("2.5 times", [{"say": "How far does it rise?"}] + later) is None
+    assert B.teased_badge("18 min", [{"say": "How long can it survive?"}, {"say": "18 min."}]) == "?? min"
+
+
+def test_round6_undrawable_subject_gives_way():
+    """the first topic's subject cannot be drawn -> the next topic is used; with no other topic it still makes a Short"""
+    import tempfile
+    from types import SimpleNamespace as NS
+    names = ("Client", "brief", "pick_topics", "facts_for", "write_beats", "checked_icon", "LAB", "publisher")
+    saved = {n: getattr(DY, n) for n in names}
+
+    class Stop(Exception):
+        pass
+    for picks, want in ((["beetle", "owl"], "owl"), (["beetle"], "beetle")):
+        try:
+            seen = []
+            DY.LAB = Path(tempfile.mkdtemp())
+            DY.Client = lambda *a, **k: None
+            DY.brief = lambda key: ({}, "")
+            DY.pick_topics = lambda *a: [{"topic": x, "format": "any"} for x in picks]
+            DY.facts_for = lambda cli, key, text, topic, *a: ([{"claim": topic["topic"], "source_url": "u", "source_name": "s"}], None)
+            DY.write_beats = lambda cli, key, cfg, text, topic, *a: {"icons": {topic["topic"]: {"what": "w"}}, "beats": [
+                {"say": "q?", "visual": {"type": "hook", "icon": topic["topic"]}}]}
+            DY.checked_icon = lambda cli, name, *a, **k: seen.append(name) or (None if name == "beetle" else {"shapes": []})
+
+            def stop(u):
+                raise Stop
+            DY.publisher = stop
+            try:
+                DY.run(NS(channel="hiddenpowers", id="t", topic=None, max_usd=1))
+            except Stop:
+                pass
+            assert seen[-1] == want, (picks, seen)
+        finally:
+            for n, v in saved.items():
+                setattr(DY, n, v)
+
+
 if __name__ == "__main__":
+    test_round6_honest_lines()
+    test_round6_undrawable_subject_gives_way()
     test_badge_clear_of_the_animal_and_teasing()
     test_small_slips_never_lose_a_topic()
     test_metres_and_km()

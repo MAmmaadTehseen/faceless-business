@@ -665,6 +665,8 @@ def teased_badge(badge: str, beats: list[dict]) -> str | None:
     later = dig(" ".join(b.get("say", "") + " " + json.dumps(b.get("visual") or {}, ensure_ascii=False) for b in beats[1:]))
     if not dig(badge) & later:
         return None
+    if re.search(r"\btimes\b|×|\dx\b", badge) and not re.match(r"^\W*How (many times|much)\b", beats[0].get("say", ""), re.I):
+        return None   # '?? times' under "How far does it rise?" is no answer to the question
     unit = re.sub(r"^[^\d]*\d[\d,.]*\+?(\s*(to|-|–)\s*\d[\d,.]*)?", "", badge).strip()
     return f"??{unit}" if unit[:1] in "%°×" and unit else f"?? {unit}".strip()
 
