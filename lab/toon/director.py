@@ -580,6 +580,9 @@ def direct(res: dict, S: dict) -> dict:
             o["f1"] = -1
     for o in words:                # the next line clears the word (bee 2026-12-18: YOINK! over Mia's caption; SHLOP! over the wearer's own line)
         o["f1"] = min([o["f1"]] + [max(f0, o["f0"] + 12) for f0, f1, w in says if o["f0"] < f0 < o["f1"]])
+    for o in words:                # ... and while a caption is still up with it, the word sits at the bottom (SHLOP! over "Best hat")
+        if any(f0 < o["f1"] + 1 and o["f0"] < f1 for f0, f1, w in says):
+            o["low"] = True
     ov[:] = [o for o in ov if o["f1"] > o["f0"]]
     for o in ov:                   # a comic word belongs to its shot
         if o["k"] == "word":

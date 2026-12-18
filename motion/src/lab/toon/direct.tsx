@@ -8,7 +8,7 @@ import { Cutaway, CutProp, Star } from "./cutaway";
 import { tone } from "./rigs_family";
 
 export type Bg = { f0: number; f1: number; k: string; c: string; who: string; bare?: boolean };
-export type Ov = { k: string; f0: number; f1: number; text?: string; tag?: string; who?: string; mate?: string; c?: string; star?: Star; prop?: CutProp };
+export type Ov = { low?: boolean; k: string; f0: number; f1: number; text?: string; tag?: string; who?: string; mate?: string; c?: string; star?: Star; prop?: CutProp };
 export type Pt = (id: string) => { x: number; y: number; r: number } | null;
 type VP = { VW: number; VH: number; f: number; ink: string; pt: Pt };
 
@@ -133,7 +133,7 @@ export const Overlay: React.FC<VP & { ov: Ov; heads?: { x: number; y: number; r:
       // cat is upside down under the burst"): the whole figure around its head, up and down, stays clear
       const hits = (yy: number) => (heads ?? []).some((q) => Math.abs(q.x - x) < w + q.r * 0.8 && Math.abs(q.y - yy) < hh + q.r * 0.8)
         || (!!h && Math.abs(h.x - x) < w + h.r * 2.6 && Math.abs(h.y - yy) < hh + h.r * 3.2);
-      const y = [y0, VH * (tall ? 0.3 : 0.2), VH * (tall ? 0.14 : 0.12), VH * (tall ? 0.82 : 0.85), VH * 0.5].find((yy) => !hits(yy)) ?? y0;
+      const y = [...(ov.low ? [VH * (tall ? 0.78 : 0.85)] : [y0]), VH * (tall ? 0.3 : 0.2), VH * (tall ? 0.14 : 0.12), VH * (tall ? 0.82 : 0.85), VH * 0.5].find((yy) => !hits(yy)) ?? (ov.low ? VH * (tall ? 0.82 : 0.85) : y0);   // low: a line is spoken over it, its caption is up there
       return (
         <g transform={`translate(${x} ${y}) rotate(${-9 + (t < 10 ? Math.sin(t * 2.2) * 4 : 0)}) scale(${Math.max(0.01, s)})`} opacity={fade}>
           <path d={spiky(8, 12, w, hh, 13, 0.7, text.length)} fill={ink} />
