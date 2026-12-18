@@ -173,7 +173,7 @@ def acestep(out: Path, repo: Path) -> None:
                 _record(out / "acestep", rows)
                 continue
         variants = {k: v for k, v in song["variants"].items() if k in (os.environ.get("SONG_VARIANTS", "").split() or song["variants"])}
-        seeds = song["seeds"] if mode == "dit" else song["seeds"][:1]
+        seeds = [int(x) for x in os.environ.get("SONG_SEEDS", "").split()] or song["seeds"]
         for vname, v in variants.items():
             for seed in seeds:
                 tag = f"{mode}_{vname}_s{seed}"
