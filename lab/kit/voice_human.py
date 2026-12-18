@@ -39,7 +39,7 @@ DEFAULTS = {"hook_exaggeration": 0.6, "exaggeration": 0.5, "end_exaggeration": 0
 
 def channel_voice(channel: str) -> dict:
     p = LAB / "explain/channels" / channel / "channel.json"
-    return json.loads(p.read_text()).get("voice", {}) if p.exists() else {}
+    return (json.loads(p.read_text()).get("voice", {}).get("human") or {}) if p.exists() else {}
 
 
 def python() -> str:
@@ -69,9 +69,11 @@ def build_voice(paragraphs: list[dict], channel: str, gap: float = 0.12):
     import soundfile as sf
     import audio  # same trim as Kokoro (lab/kit is on sys.path, as in kit/build.py)
     cfg = {**DEFAULTS, **channel_voice(channel)}
-    ref = VOICES / cfg.get("ref", f"{channel}.wav")
+    ref = VOICES / cfg.get("ref", f"human/{channel}.wav")
     if not ref.exists():
         raise FileNotFoundError(f"no designed voice for {channel}: {ref}")
+    if sf.info(str(ref)).duration <= 5.2:   # Chatterbox refuses prompts of 5 s or less
+        raise ValueError(f"designed voice {ref.name} is {sf.info(str(ref)).duration:.1f} s; needs more than 5 s")
     for p in paragraphs:
         if ARABIC.search(p["text"]):
             raise ValueError("Arabic script in narration: never spoken by an AI voice")
