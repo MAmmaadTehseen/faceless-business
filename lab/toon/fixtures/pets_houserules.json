@@ -11,16 +11,16 @@
   "sal": "off_right"
  },
  "twists": [
-  "the jar is full of biscuits",
-  "he shuts his own eyes so nobody can see him"
+  "the jar is full of dog biscuits",
+  "the dog who made the rule breaks it, blames the cat, then slips on his own biscuits"
  ],
  "hook": "Pepper runs at the vase and smashes it.",
  "gags": [
   "vase",
   "jar of biscuits",
   "new rule",
-  "he is in charge",
-  "eyes shut"
+  "Biscuit smashes the other vase",
+  "slips on the biscuits"
  ],
  "description": "One dog. One rule. One jar of biscuits.",
  "hashtags": [
@@ -53,53 +53,27 @@
      "actor": "biscuit",
      "expr": "angry",
      "line": "HEY! Rule one: break NOTHING!",
-     "dir": "two"
+     "dir": "two",
+     "pose": "point"
     }
    ]
   },
   {
-   "what": "She breaks the other one",
-   "actions": [
-    {
-     "verb": "walk_to",
-     "actor": "pepper",
-     "to": "right",
-     "expr": "smug",
-     "dir": "follow speed",
-     "gait": "run"
-    },
-    {
-     "verb": "prop_break",
-     "prop": "vase_2",
-     "by": "pepper",
-     "expr": "smug",
-     "word": "CRASH!",
-     "dir": "two"
-    },
-    {
-     "verb": "react",
-     "actor": "biscuit",
-     "expr": "neutral",
-     "line": "Okay. That one was ugly.",
-     "dir": "two"
-    }
-   ]
-  },
-  {
-   "what": "The jar goes",
+   "what": "The jar is next",
    "actions": [
     {
      "verb": "walk_to",
      "actor": "pepper",
      "to": "tv",
      "expr": "smug",
-     "dir": "two"
+     "dir": "follow speed",
+     "gait": "run"
     },
     {
      "verb": "react",
      "actor": "biscuit",
      "expr": "scared",
-     "line": "NOT the jar!",
+     "line": "NOT the biscuit jar!",
      "dir": "two"
     },
     {
@@ -118,72 +92,106 @@
     {
      "verb": "react",
      "actor": "biscuit",
-     "expr": "happy",
-     "line": "BISCUITS! New rule: break EVERYTHING!",
+     "expr": "shocked",
+     "line": "Biscuits?",
      "dir": "close push"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "happy",
+     "line": "New rule: break EVERYTHING!",
+     "dir": "close crash"
     }
    ]
   },
   {
-   "what": "Grandpa",
+   "what": "Biscuit breaks the other vase",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "biscuit",
+     "to": "right",
+     "expr": "happy",
+     "dir": "follow speed",
+     "gait": "run"
+    },
+    {
+     "verb": "prop_break",
+     "prop": "vase_2",
+     "by": "biscuit",
+     "expr": "happy",
+     "word": "SMASH!",
+     "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "smug",
+     "line": "I like this rule.",
+     "dir": "two"
+    }
+   ]
+  },
+  {
+   "what": "Grandpa wakes up",
    "actions": [
     {
      "verb": "walk_to",
      "actor": "sal",
      "to": "door",
-     "expr": "angry",
-     "dir": "two",
-     "gait": "run"
-    },
-    {
-     "verb": "react",
-     "actor": "sal",
-     "expr": "angry",
-     "line": "WHO did this?!",
-     "dir": "close"
-    }
-   ]
-  },
-  {
-   "what": "He is in charge",
-   "actions": [
-    {
-     "verb": "react",
-     "actor": "pepper",
-     "expr": "smug",
-     "line": "Ask him. He's in charge.",
-     "dir": "two",
-     "pose": "point"
-    },
-    {
-     "verb": "react",
-     "actor": "biscuit",
-     "expr": "scared",
-     "line": "New rule: HIDE!",
-     "dir": "close crash"
-    },
-    {
-     "verb": "hide",
-     "actor": "biscuit",
-     "behind": "vase",
-     "expr": "scared",
+     "expr": "sleepy",
      "dir": "two"
     },
     {
      "verb": "react",
      "actor": "sal",
-     "expr": "angry",
-     "line": "I can SEE you.",
+     "expr": "sleepy",
+     "line": "What was that noise?",
      "dir": "close"
-    },
+    }
+   ]
+  },
+  {
+   "what": "Back to rule one",
+   "actions": [
     {
      "verb": "react",
      "actor": "biscuit",
-     "expr": "scared",
-     "eyes": "shut",
-     "line": "Now you can't.",
-     "dir": "close push",
-     "dur": 2.2
+     "expr": "angry",
+     "line": "HEY! Rule one: break NOTHING!",
+     "dir": "two",
+     "pose": "point"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "shocked",
+     "line": "...Wow.",
+     "dir": "close"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "biscuit",
+     "to": "tv",
+     "expr": "smug",
+     "dir": "follow",
+     "gait": "run"
+    },
+    {
+     "verb": "slip",
+     "actor": "biscuit",
+     "expr": "shocked",
+     "word": "BONK!",
+     "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "smug",
+     "line": "Rule two: look DOWN.",
+     "dir": "two",
+     "dur": 2.0
     }
    ]
   }

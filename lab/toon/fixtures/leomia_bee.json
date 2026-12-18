@@ -53,8 +53,8 @@
      "verb": "react",
      "actor": "mia",
      "expr": "scared",
-     "line": "What?! Why?!",
-     "dir": "close crash"
+     "dir": "close crash",
+     "dur": 0.8
     }
    ]
   },
@@ -64,7 +64,7 @@
     {
      "verb": "react",
      "actor": "rex",
-     "expr": "determined",
+     "expr": "smug",
      "line": "Bee. On your hat.",
      "dir": "two"
     },
@@ -75,6 +75,13 @@
      "expr": "smug",
      "dir": "two",
      "word": "YOINK!"
+    },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "smug",
+     "line": "Works EVERY time.",
+     "dir": "close"
     }
    ]
   },
@@ -86,7 +93,8 @@
      "actor": "mia",
      "expr": "scared",
      "line": "Is it gone?",
-     "dir": "close"
+     "dir": "close",
+     "eyes": "shut"
     },
     {
      "verb": "eat",
@@ -95,13 +103,6 @@
      "expr": "smug",
      "word": "CHOMP!",
      "dir": "two"
-    },
-    {
-     "verb": "react",
-     "actor": "waffles",
-     "expr": "sad",
-     "dir": "close",
-     "dur": 0.9
     },
     {
      "verb": "react",
@@ -198,7 +199,8 @@
      "actor": "rex",
      "expr": "scared",
      "line": "Is it gone?",
-     "dir": "close"
+     "dir": "close",
+     "eyes": "shut"
     },
     {
      "verb": "react",
@@ -209,7 +211,7 @@
     },
     {
      "verb": "react",
-     "actor": "mia",
+     "actor": "leo",
      "expr": "happy",
      "line": "Good bee.",
      "dir": "two",

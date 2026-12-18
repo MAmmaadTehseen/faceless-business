@@ -350,8 +350,8 @@
   },
   "cookie_jar": {
    "size": "small",
-   "h": 110,
-   "w": 90,
+   "h": 160,
+   "w": 130,
    "breakable": true,
    "what": "a cookie jar full of dog biscuits"
   },

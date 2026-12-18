@@ -195,16 +195,25 @@ const Vase: React.FC<PP> = ({ st, ink }) =>
     </g>
   );
 
+const Bone: React.FC<{ x: number; y: number; r: number; k: number; ink: string }> = ({ x, y, r, k, ink }) => (
+  <g transform={`translate(${x} ${y}) rotate(${r}) scale(${k})`}>
+    <path d="M -16 -5 C -18 -14 -30 -12 -28 -4 C -34 -2 -34 4 -28 5 C -30 13 -18 14 -16 5 L 16 5 C 18 14 30 12 28 4 C 34 2 34 -4 28 -5 C 30 -13 18 -14 16 -5 Z" fill="#D79A5B" {...S(ink, 4)} />
+  </g>
+);
+
 const CookieJar: React.FC<PP> = ({ st, ink }) =>
   st === 1 ? (
     <g>
       <path d="M -46 0 L -30 -30 L -10 0 Z M 6 0 L 22 -26 L 40 0 Z" fill="#DCEBF2" {...S(ink, 5)} />
-      {[-26, 0, 24].map((x) => <circle key={x} cx={x} cy={-8} r={9} fill="#C98F5E" {...S(ink, 4)} />)}
+      {/* the biscuits spill out: bone shapes, so "BISCUITS!" is something the viewer sees (judge 2026-12-18) */}
+      {[[-84, -6, 14], [-52, -10, -30], [-18, -8, 20], [14, -22, -12], [40, -8, 34], [76, -7, -18], [104, -5, 8]].map(([x, y, r], i) => <Bone key={i} x={x} y={y} r={r} k={0.62} ink={ink} />)}
     </g>
   ) : (
     <g>
       <path d="M -38 -86 L 38 -86 C 48 -60 48 -14 38 0 L -38 0 C -48 -14 -48 -60 -38 -86 Z" fill="#DCEBF2" fillOpacity={0.9} {...S(ink)} />
-      {[[-18, -20], [12, -24], [-4, -44], [20, -54], [-22, -60]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r={11} fill="#C98F5E" {...S(ink, 4)} />)}
+      {[[-18, -70, 20], [16, -74, -25], [-2, -62, 5]].map(([x, y, r], i) => <Bone key={i} x={x} y={y} r={r} k={0.5} ink={ink} />)}
+      <rect x={-43} y={-52} width={86} height={38} rx={5} fill="#FFF6E3" {...S(ink, 5)} />
+      <Bone x={0} y={-33} r={0} k={1.05} ink={ink} />
       <rect x={-42} y={-102} width={84} height={18} rx={8} fill="#E5533D" {...S(ink)} />
       <circle cx={0} cy={-108} r={9} fill="#E5533D" {...S(ink, 5)} />
       {shine("M -28 -74 L -30 -20")}

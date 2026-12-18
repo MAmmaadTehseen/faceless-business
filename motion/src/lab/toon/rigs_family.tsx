@@ -361,9 +361,9 @@ const quad = (cat: boolean) => {
         {legs.filter((l) => !l.far).map((l, i) => legEl(l, i + 2))}
         {/* neck joins head and body */}
         <path d={`M ${bl * 0.45} ${by - bh * 0.4} Q ${hx - R * 0.3} ${hy + R * 0.2} ${hx} ${hy + R * 0.6} L ${bl * 0.8} ${by + bh * 0.4} Z`} fill={body} stroke={ink} strokeWidth={OL} strokeLinejoin="round" />
-        {col.collar && <path d={`M ${hx - R * 0.55} ${hy + R * 0.55} Q ${hx - R * 0.05} ${hy + R * 0.95} ${hx + R * 0.4} ${hy + R * 0.75}`} fill="none" stroke={ink} strokeWidth={lw * 0.55 + OL * 2} strokeLinecap="round" />}
-        {col.collar && <path d={`M ${hx - R * 0.55} ${hy + R * 0.55} Q ${hx - R * 0.05} ${hy + R * 0.95} ${hx + R * 0.4} ${hy + R * 0.75}`} fill="none" stroke={col.collar} strokeWidth={lw * 0.55} strokeLinecap="round" />}
-        {col.collar && <circle cx={hx - R * 0.02} cy={hy + R * 1.02} r={lw * 0.32} fill="#F5C542" stroke={ink} strokeWidth={OL * 0.7} />}
+        {col.collar && <path d={`M ${hx - R * 0.98} ${hy + R * 0.62} Q ${hx - R * 0.5} ${hy + R * 1.38} ${hx + R * 0.36} ${hy + R * 1.12}`} fill="none" stroke={ink} strokeWidth={lw * 0.55 + OL * 2} strokeLinecap="round" />}
+        {col.collar && <path d={`M ${hx - R * 0.98} ${hy + R * 0.62} Q ${hx - R * 0.5} ${hy + R * 1.38} ${hx + R * 0.36} ${hy + R * 1.12}`} fill="none" stroke={col.collar} strokeWidth={lw * 0.55} strokeLinecap="round" />}
+        {col.collar && <circle cx={hx - R * 0.12} cy={hy + R * 1.34} r={lw * 0.36} fill="#F5C542" stroke={ink} strokeWidth={OL * 0.7} />}
         {earL}
         <circle cx={hx} cy={hy} r={R} fill={body} stroke={ink} strokeWidth={OL} />
         <path d={`M ${hx - R * 0.95} ${hy + R * 0.1} A ${R} ${R} 0 0 0 ${hx + R * 0.2} ${hy + R * 0.98} Q ${hx - R * 0.55} ${hy + R * 0.55} ${hx - R * 0.95} ${hy + R * 0.1} Z`} fill={tone(body, 0.85)} />
