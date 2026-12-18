@@ -5,7 +5,7 @@ name: voice-bench
 on:
   push:
     branches: ["claude/voice"]
-    paths: ["lab/voice_bench/**", ".github/workflows/voice-bench.yml"]
+    paths: ["lab/voice_bench/bench.py", "lab/voice_bench/texts.json", ".github/workflows/voice-bench.yml"]
 permissions:
   contents: read
 env:
