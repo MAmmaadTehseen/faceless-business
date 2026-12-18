@@ -25,6 +25,10 @@ class Job:
     inputs: dict = field(default_factory=dict)
 
 
+# Seven channels, three at a time, each job up to 90 min (120 hold/stock): at 60 min the watchdog cancelled live Ten
+# Tongues runs while the sung version was being made (12-18). Jobs have their own timeouts; this is only the backstop.
+DAILY_SHORTS_LIMIT = 300
+
 # Must match the `schedule:` entries in .github/workflows (tests check this).
 JOBS = (
     Job("produce-futurework", "produce.yml", "0 6 * * 1,3,5", 195, {"channel": "futurework"}),
@@ -37,17 +41,17 @@ JOBS = (
     Job("optimize", "optimize.yml", "30 9 * * *", 35),
     Job("review", "review.yml", "0 10 * * 0", 35),
     Job("recap", "recap.yml", "20 */6 * * *", 365),
-    Job("daily-shorts-am", "daily-shorts.yml", "30 7 * * *", 60),
-    Job("daily-shorts-pm", "daily-shorts.yml", "30 15 * * *", 60),
-    Job("daily-shorts-eve", "daily-shorts.yml", "30 21 * * *", 60),
-    Job("daily-shorts-tt1", "daily-shorts.yml", "30 3 * * *", 60),
-    Job("daily-shorts-tt2", "daily-shorts.yml", "30 11 * * *", 60),
+    Job("daily-shorts-am", "daily-shorts.yml", "30 7 * * *", DAILY_SHORTS_LIMIT),
+    Job("daily-shorts-pm", "daily-shorts.yml", "30 15 * * *", DAILY_SHORTS_LIMIT),
+    Job("daily-shorts-eve", "daily-shorts.yml", "30 21 * * *", DAILY_SHORTS_LIMIT),
+    Job("daily-shorts-tt1", "daily-shorts.yml", "30 3 * * *", DAILY_SHORTS_LIMIT),
+    Job("daily-shorts-tt2", "daily-shorts.yml", "30 11 * * *", DAILY_SHORTS_LIMIT),
     # Growth sprint 1 (2026-12-06): more Ten Tongues-only slots (cheapest Short, best views per dollar).
-    Job("daily-shorts-tt3", "daily-shorts.yml", "30 1 * * *", 60),
-    Job("daily-shorts-tt4", "daily-shorts.yml", "30 5 * * *", 60),
-    Job("daily-shorts-tt5", "daily-shorts.yml", "30 9 * * *", 60),
-    Job("daily-shorts-tt6", "daily-shorts.yml", "30 13 * * *", 60),
-    Job("daily-shorts-tt7", "daily-shorts.yml", "30 19 * * *", 60),
+    Job("daily-shorts-tt3", "daily-shorts.yml", "30 1 * * *", DAILY_SHORTS_LIMIT),
+    Job("daily-shorts-tt4", "daily-shorts.yml", "30 5 * * *", DAILY_SHORTS_LIMIT),
+    Job("daily-shorts-tt5", "daily-shorts.yml", "30 9 * * *", DAILY_SHORTS_LIMIT),
+    Job("daily-shorts-tt6", "daily-shorts.yml", "30 13 * * *", DAILY_SHORTS_LIMIT),
+    Job("daily-shorts-tt7", "daily-shorts.yml", "30 19 * * *", DAILY_SHORTS_LIMIT),
 )
 # Fire-and-forget: dispatched on each fire with no slot id, retries or alerts (a missed one is
 # simply the next one). The workflow keeps its own GitHub cron as the fallback.

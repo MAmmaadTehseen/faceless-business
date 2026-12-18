@@ -6,7 +6,9 @@ name: daily-shorts
 # listed in setting lab_held. The owner posts an approved one with publish-held.yml.
 # STOCK (input stock, dispatched by stock-fill.yml, scripts/lab_stock.py): free writing + the Claude fact check and judge
 # (same routes and thresholds as a free retry); a passing Short is banked to Google Drive stock, never posted here.
-run-name: daily shorts ${{ github.run_id }}
+# The homelab scheduler and the guard find a slot's runs by "slot <id>" in this name; without it every slot was sent again
+# up to four times (12-19).
+run-name: daily shorts ${{ inputs.slot && format('slot {0}', inputs.slot) || github.run_id }}
 on:
   schedule:
     - cron: "30 7 * * *"
@@ -64,6 +66,10 @@ concurrency:
   # other's pending runs (12-17: a TT test dispatch cancelled another engineer's pending dry run)
   group: daily-shorts${{ inputs.retry_id && '-retry' || (inputs.hold && '-extra' || (inputs.stock && '-stock' || '')) }}${{ inputs.dry_run && format('-test-{0}-{1}', inputs.channel, inputs.lab_ref) || '' }}
   cancel-in-progress: false
+env:
+  # give up on a stalled GitHub download after 60 s; checkout then tries again (12-19: a hung fetch cost the 21:30 slot)
+  GIT_HTTP_LOW_SPEED_LIMIT: "1000"
+  GIT_HTTP_LOW_SPEED_TIME: "60"
 permissions:
   contents: write
   actions: read

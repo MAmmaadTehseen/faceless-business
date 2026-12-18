@@ -119,3 +119,21 @@ def test_light_jobs_match_workflow_cron_and_fire_without_slots(tmp_path):
     now[0] += timedelta(hours=3)  # server was offline: old fires are not replayed
     s.tick()
     assert sum(1 for c in gh.calls if c[1] == "comments.yml") == 3
+
+
+def test_slot_jobs_put_the_slot_in_the_run_name():
+    """12-19: daily-shorts had no slot in its run name, so the scheduler saw no run and sent every slot again."""
+    for workflow in {j.workflow for j in opslib.JOBS}:
+        text = (ROOT / ".github/workflows" / workflow).read_text(encoding="utf-8")
+        name = next(line for line in text.splitlines() if line.startswith("run-name:"))
+        assert "format(" in name and "inputs.slot)" in name and "slot {0}" in name, workflow
+    sid = "daily-shorts-eve@20261218T2130Z"
+    run = {"id": 1, "event": "workflow_dispatch", "display_title": f"daily shorts slot {sid}"}
+    assert opslib.run_slot(run, "daily-shorts.yml") == sid
+
+
+def test_watchdog_never_cancels_daily_shorts_inside_their_own_job_time():
+    text = (ROOT / ".github/workflows/daily-shorts.yml").read_text(encoding="utf-8")
+    assert "&& 120 || 90 }}" in text and "&& 2 || 3 }}" in text
+    # seven channels, three at a time = three waves of at most 90 min
+    assert opslib.watch_limits()["daily-shorts.yml"] >= 3 * 90
