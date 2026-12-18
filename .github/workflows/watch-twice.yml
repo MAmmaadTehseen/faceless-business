@@ -23,9 +23,10 @@ jobs:
       - run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg espeak-ng
           pip install -q uv && uv pip install --system -q torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
-          uv pip install --system -q kokoro soundfile numpy playwright
+          uv pip install --system -q kokoro soundfile numpy playwright faster-whisper
           playwright install --with-deps chromium
       - run: python lab/twice/build.py ${{ matrix.name }}
+      - run: python lab/twice/listen.py ${{ matrix.name }}
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "twice-${{ matrix.name }}", path: "lab/out/twice-*/*.[mj]p*", retention-days: 14 }

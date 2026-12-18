@@ -49,6 +49,8 @@ def main(name: str) -> None:
             timings += tm
         voice = np.concatenate(parts)
         caps = audio.caption_events(timings, spec.get("subs"))
+    (out / "lines.json").write_text(json.dumps([{"start": t["start"], "end": t["end"], "text": t["text"], "lang": {"e": "es", "f": "fr", "p": "pt", "h": "hi", "i": "it"}.get(v[0], "en")}
+                                                for t, v in zip(timings, [x.get("voice", spec["voice"]) for x in spec["say"]])], ensure_ascii=False))
     font = base64.b64encode((ROOT / "assets/fonts/ofl/Anton-Regular.ttf").read_bytes()).decode()
     tl = {p["id"]: {"start": p["start"], "end": p["end"]} for p in timings}
     html = (f"<style>@font-face{{font-family:Head;src:url(data:font/ttf;base64,{font})}}body{{margin:0}}</style><canvas id=c></canvas>"

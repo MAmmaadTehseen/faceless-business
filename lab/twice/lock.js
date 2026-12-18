@@ -1,5 +1,5 @@
 // Pin tumbler lock you can solve: key pin length + key height must equal 6 units, the shear line. Only key C does that on all five pins.
-const T = window.TL, s_ = k => T[k].start, e_ = k => T[k].end, U = 30, L = [3, 1, 4, 2, 3], KEYS = { A: [3, 5, 3, 4, 2], B: [3, 4, 2, 5, 3], C: [3, 5, 2, 4, 3] }, BADKEY = [4, 5, 2, 5, 3];
+const T = window.TL, s_ = k => T[k].start, e_ = k => T[k].end, U = 30, L = [3, 1, 4, 2, 3], KEYS = { A: [5, 3, 4, 2, 3], B: [3, 5, 4, 2, 3], C: [3, 5, 2, 4, 3] }, BADKEY = [4, 5, 2, 5, 3];
 const BASE = 985, SH = BASE - 6 * U, PX = i => 330 + i * 122, tr = s_('try'), tl = s_('long'), tq = s_('q');
 window.DUR = T.q.end + 2.6;
 window.CUES = [{ t: .02, kind: 'hit', level: -10 }, ...[0, .12, .24].map(d => ({ t: .5 + d, kind: 'blip', pitch: 420 + d * 900, level: -16 })), { t: s_('line') + .9, kind: 'blip', pitch: 700, level: -14 }, { t: tr, kind: 'sweep', dur: .9, level: -14 }, ...[0, 1, 2, 3, 4].map(i => ({ t: tr + .25 + i * .14, kind: 'tick', level: -13 })), { t: tr + 1.35, kind: 'hit', level: -9 }, { t: tr + 1.7, kind: 'hit', level: -12 }, { t: e_('try') + .1, kind: 'whoosh', dur: .4, level: -14 }, ...[0, .6, 1.2, 1.8].map(d => ({ t: e_('q') + .1 + d, kind: 'tick', level: -13 }))];
@@ -19,12 +19,12 @@ function draw(t) {
   const ln = t > s_('line') + .7 ? ease(seg(t, s_('line') + .7, s_('line') + 1.2)) : 0; if (ln > 0) { g.setLineDash([34, 18]); poly([[170, SH], [lerp(170, 990, ln), SH]], null, '#fff', 11 + 3 * Math.sin(t * 10), false); g.setLineDash([]); }
   g.restore();
   // the three keys to choose from
-  ['A', 'B', 'C'].forEach((k, i) => { const n = seg(t, .45 + i * .12, .75 + i * .12), big = t > tq ? 1 + .05 * Math.sin(t * 9 + i * 2) : 1; if (n > 0) at(540, 1205 + i * 108, () => { at(20, 25, () => key(KEYS[k], ['#b9f27c', '#ffb3d1', '#c9b6ff'][i]), .42); ell(-315, 0, 45, 45, '#fff', INK, 8); text(k, -315, 3, 62, INK, { line: 0 }); }, lerp(.5, 1.06, back(n)) * big); });
+  ['A', 'B', 'C'].forEach((k, i) => { const n = seg(t, .45 + i * .12, .75 + i * .12), big = t > tq ? 1 + .05 * Math.sin(t * 9 + i * 2) : 1; if (n > 0) at(540, 1192 + i * 130, () => { at(40, 25, () => key(KEYS[k], ['#b9f27c', '#ffb3d1', '#c9b6ff'][i]), .54); ell(-350, 0, 45, 45, '#fff', INK, 8); text(k, -350, 3, 62, INK, { line: 0 }); }, lerp(.5, 1.06, back(n)) * big); });
   if (t < s_('pins')) { ttl(t, -.15, 'WHICH KEY', 180, 180); ttl(t, .25, 'OPENS IT?', 365, 180, '#ffd23f'); }
   else if (t < s_('line')) ttl(t, s_('pins'), '5 PINS, CUT IN TWO', 260, 130, '#ffd23f');
-  else if (t < tr) ttl(t, s_('line'), 'ALL CUTS ON THE LINE', 260, 124, '#ffd23f');
+  else if (t < tr + .9) ttl(t, s_('line'), 'ALL CUTS ON THE LINE', 260, 124, '#ffd23f');
   else if (t < tl) ttl(t, tr + .9, '2 TOO HIGH. STUCK!', 260, 135, '#ff8a78');
   else if (t < tq) ttl(t, tl, 'LONG PIN = DEEP CUT', 260, 128, '#ffd23f');
   else { ttl(t, tq, 'A, B OR C?', 215, 190, '#ffd23f'); const n = 1 - seg(t, tq + .8, window.DUR - .1); box(190, 365, 700, 32, 16, '#3b2418', INK, 6); box(190, 365, Math.max(32, 700 * n), 32, 16, '#ffd23f', null); }
-  caption(t);
+  g.translate(0, 45); caption(t); g.translate(0, -45);
 }
