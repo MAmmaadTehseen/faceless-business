@@ -39,11 +39,16 @@ DEFAULTS = {"hook_exaggeration": 0.6, "exaggeration": 0.5, "end_exaggeration": 0
 
 def channel_voice(channel: str) -> dict:
     p = LAB / "explain/channels" / channel / "channel.json"
-    return json.loads(p.read_text()).get("voice", {}) if p.exists() else {}
+    return (json.loads(p.read_text()).get("voice", {}).get("human") or {}) if p.exists() else {}
 
 
 def python() -> str:
     return os.environ.get("VOICE_PYTHON") or str(ENV / "bin/python")
+
+
+def worker_env() -> dict:
+    """The lab job sets HF_HUB_OFFLINE=1 once Kokoro is cached; our models still have to download in their own venv."""
+    return {k: v for k, v in os.environ.items() if k not in ("HF_HUB_OFFLINE", "TRANSFORMERS_OFFLINE", "PYTHONPATH")}
 
 
 def ensure_env() -> str:
@@ -69,9 +74,11 @@ def build_voice(paragraphs: list[dict], channel: str, gap: float = 0.12):
     import soundfile as sf
     import audio  # same trim as Kokoro (lab/kit is on sys.path, as in kit/build.py)
     cfg = {**DEFAULTS, **channel_voice(channel)}
-    ref = VOICES / cfg.get("ref", f"{channel}.wav")
+    ref = VOICES / cfg.get("ref", f"human/{channel}.wav")
     if not ref.exists():
         raise FileNotFoundError(f"no designed voice for {channel}: {ref}")
+    if sf.info(str(ref)).duration <= 5.2:   # Chatterbox refuses prompts of 5 s or less
+        raise ValueError(f"designed voice {ref.name} is {sf.info(str(ref)).duration:.1f} s; needs more than 5 s")
     for p in paragraphs:
         if ARABIC.search(p["text"]):
             raise ValueError("Arabic script in narration: never spoken by an AI voice")
@@ -84,7 +91,7 @@ def build_voice(paragraphs: list[dict], channel: str, gap: float = 0.12):
     (wd / "job.json").write_text(json.dumps({"ref": str(ref), "items": items, "whisper": cfg["whisper"]}))
     py = ensure_env()
     r = subprocess.run([py, str(HERE / "voice_say.py"), "--job", str(wd / "job.json"), "--out", str(wd)],
-                       capture_output=True, text=True, timeout=2400)
+                       capture_output=True, text=True, timeout=2400, env=worker_env())
     print((r.stdout or "")[-1500:], flush=True)
     if r.returncode or not (wd / "done.json").exists():
         raise RuntimeError(f"voice_say failed: {(r.stderr or r.stdout)[-1500:]}")

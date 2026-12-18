@@ -79,7 +79,7 @@ def _human_batch(lines: list[tuple[str, str]], series: dict) -> dict:
     (wd / "job.json").write_text(json.dumps({"items": items, "whisper": None}))
     py = voice_human.ensure_env()
     r = subprocess.run([py, str(kit / "voice_say.py"), "--job", str(wd / "job.json"), "--out", str(wd)],
-                       capture_output=True, text=True, timeout=2400)
+                       capture_output=True, text=True, timeout=2400, env=voice_human.worker_env())
     print((r.stdout or "")[-1200:], flush=True)
     if r.returncode or not (wd / "done.json").exists():
         raise RuntimeError(f"voice_say failed: {(r.stderr or r.stdout)[-1200:]}")
