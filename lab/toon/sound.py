@@ -805,14 +805,22 @@ def normalise(flat: Path, out_wav: Path) -> dict:
     js = loudnorm(flat, out_wav)
     st = loudness(out_wav)
     if abs(st["lufs"] + 14) > 1.0:
-        lift = out_wav.with_suffix(".lift.wav")
-        try:
-            st2 = lift_to(flat, lift, -14.0)
-            if st2["true_peak"] <= -1.0 and abs(st2["lufs"] + 14) < abs(st["lufs"] + 14):
-                lift.replace(out_wav)
-        except Exception as e:   # noqa: BLE001 - keep the loudnorm result (the build gate reports it)
-            print("lift failed:", e)
+        lift, first = out_wav.with_suffix(".lift.wav"), out_wav.with_suffix(".norm.wav")
+        first.write_bytes(out_wav.read_bytes())
+        # House Rules 2026-12-18 stayed at -15.5: the lifted raw mix peaked too high and was thrown away. The loudnorm
+        # output (peaks already tamed) and a lower ceiling are tried too, until one is on target
+        for src, ceiling in ((flat, -2.2), (first, -2.2), (flat, -3.2), (first, -3.2)):
+            if abs(st["lufs"] + 14) <= 0.5:
+                break
+            try:
+                st2 = lift_to(src, lift, -14.0, ceiling)
+                if st2["true_peak"] <= -1.0 and abs(st2["lufs"] + 14) < abs(st["lufs"] + 14):
+                    lift.replace(out_wav)
+                    st = st2
+            except Exception as e:   # noqa: BLE001 - keep the loudnorm result (the build gate reports it)
+                print("lift failed:", e)
         lift.unlink(missing_ok=True)
+        first.unlink(missing_ok=True)
     return js
 
 
