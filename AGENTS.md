@@ -600,6 +600,8 @@ main checkout). All guards live in `pipeline/publish/meta.py`; every Instagram G
   invalidated" / "changed their password" / action-blocked text -> setting `ig_locked_<key>` = {at, reason}, Jarvis
   to-do `ig-locked-<key>`, and NO Instagram call for that channel (post, retry, poll, insights, replies, token refresh)
   until the owner deletes the setting (or sets it false) after clearing the check in the app.
+- OWNER DECISION 2026-12-18: settings `ig_max_posts_per_day` = 100 and `ig_min_gap_hours` = 0 (no daily limit, all channels). The
+  half-of-Meta's-quota check (~25 a day) and the lock breaker still apply. Back to safe mode: delete both settings.
 - Post limits, checked inside `publish_instagram_reel` before anything is sent: `ig_max_posts_per_day` (default 1)
   and `ig_min_gap_hours` (default 4), counted from the channel's live instagram publications (published_at, else
   status_changed_at), then Graph `content_publishing_limit` (skip when usage reaches the daily cap or half of Meta's
