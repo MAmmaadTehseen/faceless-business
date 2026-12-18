@@ -328,6 +328,22 @@ def test_round9_overclaims():
     assert DY.overclaim_errors(o("It always hits at 60."), [{"claim": "Each piece hit at 60 km/s."}]) == []
 
 
+def test_round11_word_numbers_and_the_asked_count():
+    facts = [{"claim": "As of 2010 the ISS cost US$150 billion.", "quote": "", "subject": "ISS"}]
+    beats = [{"say": "How many sunrises does the ISS see each day?", "visual": {"type": "hook", "icon": "x"}},
+             {"say": "Sixteen sunrises every day.", "visual": {"type": "bignum", "value": "Sixteen", "label": "sunrises"}},
+             {"say": "Cost: 150 billion dollars.", "visual": {"type": "bignum", "value": "$150 bn"}}]
+    assert any("Sixteen" in e for e in DY.word_number_errors({"beats": beats}, facts))
+    ok = facts + [{"claim": "The crew sees 16 sunrises a day.", "quote": "", "subject": "ISS"}]
+    assert not DY.word_number_errors({"beats": beats}, ok)
+    assert DY._word_numbers("twenty-five and one or two") == {"25": "twenty-five"}
+    assert DY._word_numbers("six hundred trees, seventy million people, ten times bigger") == {"600": "six", "70": "seventy"}
+    assert DY.EB.teased_badge("$150 bn", beats) is None
+    digits = beats[:1] + [{"say": "It sees 16 sunrises.", "visual": {"value": "16"}}]
+    assert DY.EB.teased_badge("16 sunrises", digits) == "?? sunrises"
+    print("word numbers and asked count ok")
+
+
 def test_round10_names_quotes_and_page_facts():
     f = [{"claim": "The Milky Way contains between 100 and 400 billion stars.", "quote": "", "subject": "Milky Way"}]
     b = {"beats": [{"say": "How many planets does this galaxy hold?", "visual": {"type": "hook"}}]}
@@ -343,6 +359,7 @@ def test_round10_names_quotes_and_page_facts():
 
 if __name__ == "__main__":
     test_round10_names_quotes_and_page_facts()
+    test_round11_word_numbers_and_the_asked_count()
     test_round9_overclaims()
     test_round9_answers_dates_and_manners()
     test_round8_holds_and_scenes()

@@ -868,6 +868,38 @@ def overclaim_errors(o: dict, facts: list[dict]) -> list[str]:
     return errs
 
 
+_ONES = dict(zip("six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(), range(6, 20)))
+_TENS = dict(zip("twenty thirty forty fifty sixty seventy eighty ninety".split(), range(20, 100, 10)))
+_UNIT = dict(zip("one two three four five six seven eight nine".split(), range(1, 10)))
+WORD_NUM = re.compile(r"\b(?:(" + "|".join(_TENS) + r")(?:[- ](" + "|".join(_UNIT) + r"))?|(" + "|".join(_ONES) + r"))\b", re.I)
+
+
+def _word_numbers(text: str) -> dict[str, str]:
+    """{'16': 'Sixteen'}: counts from six up that are written as words (smaller ones are ordinary speech)."""
+    out = {}
+    for m in WORD_NUM.finditer(text or ""):
+        tens, unit, one = (x.lower() if x else None for x in m.groups())
+        after = text[m.end():m.end() + 24]
+        if re.match(r"\s+times\s+(as|the|\w+er|more|less)\b", after, re.I):
+            continue   # 'ten times bigger': the ratio check reads those
+        scale = re.match(r"\s+(hundred|thousand|million|billion|trillion)\b", after, re.I)
+        n = _ONES[one] if one else _TENS[tens] + _UNIT.get(unit, 0)
+        if scale and scale.group(1).lower() in ("hundred", "thousand"):   # 'six hundred' is 600; '150 million' stays 150
+            n *= 100 if scale.group(1).lower() == "hundred" else 1000
+        out[str(n)] = m.group(0)
+    return out
+
+
+def word_number_errors(d: dict, facts: list[dict]) -> list[str]:
+    """Round 9 ISS: 'Sixteen sunrises every single day' was in no checked fact, and the digit check cannot see words."""
+    ft = " ".join(f["claim"] + " " + (f.get("quote") or "") for f in facts)
+    known = _digits(ft) | set(_word_numbers(ft))
+    return [f"beat {i + 1}: {w!r} is not in the checked facts; use only numbers the facts give"
+            for i, b in enumerate(d.get("beats") or [])
+            for n, w in _word_numbers(" . ".join([b.get("say") or ""] + [t for _, t in _visual_texts(b.get("visual"))])).items()
+            if n not in known]
+
+
 def number_errors(d: dict, facts: list[dict], q: dict | None) -> list[str]:
     """Every number shown or said must come from the checked facts (or the verse reference). A small count (1-5, 10) is
     allowed only as a bare count, never with a unit or on a bar/badge (the octopus Short's '5 mm rice grain' and
@@ -925,6 +957,8 @@ def number_errors(d: dict, facts: list[dict], q: dict | None) -> list[str]:
         texts = [b["say"]] + [t for _, t in _visual_texts(b["visual"])]
         for t in texts:
             bad += [f"beat {i + 1}: {e}" for e in FG.multiplier_problems(times_digits(t), fnums, " ".join(f["claim"] for f in facts))]
+    if not q:
+        bad += word_number_errors(d, facts)
     return sorted(set(bad), key=bad.index)
 
 

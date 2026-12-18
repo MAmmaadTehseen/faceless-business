@@ -665,6 +665,14 @@ def teased_badge(badge: str, beats: list[dict]) -> str | None:
     later = dig(" ".join(b.get("say", "") + " " + json.dumps(b.get("visual") or {}, ensure_ascii=False) for b in beats[1:]))
     if not dig(badge) & later:
         return None
+    many = re.match(r"^\W*how many\s+(.+?)(?:\s+(?:do|does|did|can|could|are|is|were|was|will|would|have|has|had|in|on|at|per)\b|\?|$)",
+                    beats[0].get("say", ""), re.I)
+    if many:   # round 9 ISS: '?? bn' (its cost) under "How many sunrises ...?"; the number must count the thing asked about
+        stems = [w[:5] for w in re.findall(r"[a-z]{3,}", many.group(1).lower())]
+        near = [badge] + [t for b in beats[1:] for t in [b.get("say", "") + " " + json.dumps(b.get("visual") or {}, ensure_ascii=False)]
+                          if dig(badge) & dig(t)]
+        if stems and not any(st in t.lower() for st in stems for t in near):
+            return None
     if re.search(r"\btimes\b|×|\dx\b", badge) and not re.match(r"^\W*How (many times|much)\b", beats[0].get("say", ""), re.I):
         return None   # '?? times' under "How far does it rise?" is no answer to the question
     unit = re.sub(r"^[^\d]*\d[\d,.]*\+?(\s*(to|-|–)\s*\d[\d,.]*)?", "", badge).strip()
