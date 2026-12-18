@@ -213,7 +213,8 @@ def hook_fit(cli, topic: dict, fl: str, cands: list[dict]) -> tuple[list[dict], 
         "\n\nFor each question: answer = the full answer in one plain sentence of at most 22 words, using ONLY the facts. "
         "complete = true only when that sentence really answers what is asked, so that a curious viewer is satisfied: 'how "
         "does/did X do Y' needs the way it works, not who built it or when; 'why' needs the cause; 'how long/much/many/hot' "
-        "needs exactly that quantity (a melting point is not how hot a pan may get). central = true when the question is "
+        "needs exactly that quantity (a melting point is not how hot a pan may get); subtract two dates yourself and say the "
+        "result ('about 14 years, from March 1959 to October 1973'). central = true when the question is "
         "about the main point of the topic, not a side detail. missing = what the facts lack, or ''."),
         FIT_SCHEMA, max_tokens=8000)
     kept, why = [], []
@@ -588,8 +589,8 @@ FIXED_IF = (re.compile(r"\d\s*-?\s*(?:\w+\s+){0,2}(?:seconds?|minutes?|hours?|da
 
 
 def needs_year(text: str) -> bool:
-    """A figure that changes over time, or one code cannot tell is fixed, must carry its year."""
-    fixed = FIXED.search(text) or any(unit.search(text) and word.search(text) for unit, word in FIXED_IF)
+    """A latitude ('23°26′ N') never changes. A figure that changes over time, or one code cannot tell is fixed, must carry its year."""
+    fixed = FIXED.search(text) or re.search(r"\d\s*°\s*\d", text) or any(unit.search(text) and word.search(text) for unit, word in FIXED_IF)
     return bool(CHANGING.search(text) or not fixed)
 
 

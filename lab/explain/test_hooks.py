@@ -431,7 +431,7 @@ def test_round14_questions_the_facts_answer():
 
 def test_round13_only_changing_figures_need_a_year():
     for t in ("Venus takes 243 Earth days to turn once.", "The temple grounds cover 162.6 hectares.",
-              "It holds about 2.3 million stone blocks.", "The trench is 10,935 m deep."):
+              "It holds about 2.3 million stone blocks.", "The trench is 10,935 m deep.", "The Arctic Circle lies at 66°33′ N."):
         assert not DY.needs_year(t), t
     for t in ("Delhi has 33 million people.", "A loaf costs $2.", "Norway gets 88% of its power from water.", "It is the tallest, at 828 m.",
               "France produces 6 tonnes a year.", "There are 25 thousand of them.",
