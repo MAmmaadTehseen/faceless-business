@@ -678,7 +678,7 @@ def drop_loose_outline(shapes: list[dict]) -> list[dict]:
     return out
 
 
-ASKS_AMOUNT = re.compile(r"^\W*How (long|many|much|far|fast|tall|high|big|large|deep|old|heavy|hot|cold|loud|wide|small|strong|often|close)\b", re.I)
+ASKS_AMOUNT = re.compile(r"^\W*How (long|many|much|far|fast|tall|high|big|large|deep|old|heavy|hot|cold|loud|wide|small|strong|often|close|short|little|low|few|thin|young|quickly|soon)\b", re.I)
 
 
 def teased_badge(badge: str, beats: list[dict]) -> str | None:

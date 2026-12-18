@@ -663,7 +663,8 @@ def get_facts(cli, key, text, topic, strict, objections=None, prev=None, on_page
              "topic's theme, give quran_ref as 'surah:ayah' (a short verse, under 25 words in English); otherwise ''. "
              "Never claim a verse predicted science.") if strict else "\nquran_ref: ''."
     p = (f"{text}\n\nTopic: {topic['topic']} ({topic['format']}).\nGive 3-5 facts for a 35-second Short. Each fact: one short "
-         "plain sentence with a concrete number, size or date; source_name = a reliable named source (encyclopaedia, "
+         "plain sentence with a concrete number, size or date; at least two facts state the topic's own main point (a punch: how hard, "
+         "how fast, how it is thrown), not side details of the same animal, place or thing; source_name = a reliable named source (encyclopaedia, "
          "museum, university, official statistics, UNESCO, NASA); source_url = the exact page on that source that states "
          "it (prefer an English Wikipedia article URL that really exists: its text is read by code; UNESCO World Heritage "
          "pages (whc.unesco.org) also load; never use britannica.com, iranicaonline.org, metmuseum.org or news sites: they "
@@ -711,7 +712,8 @@ def check_facts(cli, topic, facts, rules, result, steps=("verify2", "verify")) -
             f"You are a strict fact checker for a short educational video about: {topic['topic']}.\n{rules}\n"
             "For each numbered fact answer agree=true only if it is correct as stated, settled (no serious dispute) and "
             "fairly attributed to that kind of source (Wikipedia, Britannica and official statistics count as reliable); numbers must "
-            "match the established figure (rounding is fine); a claim that mixes two definitions (land vs total area) is wrong. "
+            "match the established figure (rounding is fine); a measured figure that names the species, place or study it was measured "
+            "on is not wrong because others were measured differently; a claim that mixes two definitions (land vs total area) is wrong. "
             "Each fact shows the sentence code copied from its source page: agree=false when the claim says more than that "
             "sentence (a detail, a 'first', a cause, a popular legend the sentence does not state), or when the sentence itself "
             "is outdated or a known myth. The passage shows WHICH place, thing or person the sentence describes: agree=false "
@@ -820,6 +822,8 @@ def facts_for(cli, key, text, topic, strict, result, need: str = "", had: list[d
                         f"that answer it (keep the best of the others): {need}"}], [f["claim"] for f in had or []], page_facts(asked, pages, 20, plain=True))
     else:
         got = get_facts(cli, key, text, topic, strict)
+    sure: list[dict] = []   # quoted on their page and not doubted: kept when another fact sends the set back
+    # (mantis shrimp punch, 2026-12-18: its good force facts were dropped with a doubted one, the next sets were about its eyes)
     for attempt in (1, 2, 3):   # a third look costs one free call; a lost topic costs the slot (round 6: hiwd lost 3 of 3)
         facts, unnamed = [], []
         for f in got["facts"]:
@@ -836,6 +840,7 @@ def facts_for(cli, key, text, topic, strict, result, need: str = "", had: list[d
             facts.append({**f, "_page": page})
         facts, dropped = ground_facts(cli, topic, facts, result)
         dropped = unnamed + dropped
+        facts = keep_sure(facts, sure)
         if unnamed:
             result.setdefault("unnamed_sources", []).extend(unnamed)
         short = []
@@ -889,10 +894,18 @@ def facts_for(cli, key, text, topic, strict, result, need: str = "", had: list[d
                     result["quran_skipped"] = got["quran_ref"]
                     q = None
             return [{k: v for k, v in f.items() if k != "_page"} for f in facts], q
+        bad = {d["fact"] for d in doubts}
+        sure = [f for f in facts if f["claim"] not in bad]
         if attempt < 3:
             got = get_facts(cli, key, text, topic, strict, doubts + [{"fact": d["fact"], "note": d["why"]} for d in dropped],
                             [f["claim"] for f in facts])
     raise StepFailed(f"fact doubts remain: {doubts[:3]}")
+
+
+def keep_sure(facts: list[dict], sure: list[dict], most: int = 6) -> list[dict]:
+    """The new facts plus the earlier undoubted ones they do not repeat (same quoted sentence or same claim); they are checked again."""
+    seen = {x for f in facts for x in (f["claim"], f.get("quote")) if x}
+    return facts + [f for f in sure if f["claim"] not in seen and f.get("quote") not in seen][:max(0, most - len(facts))]
 
 
 def as_claim(quote: str, limit: int = 220) -> str:

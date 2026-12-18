@@ -709,4 +709,9 @@ sd = {"title": "How thin are Saturn's rings?", "hook_title": "", "beats": [
     {"say": "Eight million times wider than they are thick.", "visual": {"type": "takeaway", "text": "Thin"}}]}
 assert any("ratio" in e for e in DY.number_errors(sd, SAT, None)), DY.number_errors(sd, SAT, None)
 print("spoken multipliers ok")
+from daily import keep_sure
+a, b, c = ({"claim": x, "quote": x + " q"} for x in "abc")
+assert keep_sure([a], [a, b]) == [a, b] and keep_sure([{"claim": "z", "quote": "b q"}], [b]) == [{"claim": "z", "quote": "b q"}]
+assert len(keep_sure([a] * 5, [b, c])) == 6
+print("undoubted facts kept ok")
 print("zero-reject tests ok")
