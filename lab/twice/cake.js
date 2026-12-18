@@ -16,7 +16,7 @@ function draw(t) {
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1;
   // camera: wide, then onto whoever speaks, then wide again
   let cx = 540, cy = 960, z = 1; for (const k of ['leo', 'mia', 'dad', 'fish']) { const a = ease(seg(t, s_(k) - .15, s_(k) + .12)), nx = { leo: 'mia', mia: 'dad', dad: 'fish', fish: 'two' }[k], b = ease(seg(t, s_(nx) - .15, s_(nx) + .12)); const w = a * (1 - b); if (w > 0) { cx = lerp(cx, X[k], w); cy = lerp(cy, k === 'fish' ? 1130 : k === 'dad' ? 960 : 1030, w); z = lerp(z, 1.9 + .14 * seg(t, s_(k), s_(nx)), w); } }
-  if (t > t2) z *= 1 + .07 * ease(seg(t, t2, tq)) * (1 - ease(seg(t, tq - .1, tq + .2)));
+  if (t > t2) z *= 1 + .025 * ease(seg(t, t2, tq)) * (1 - ease(seg(t, tq - .1, tq + .2)));
   const sh = t < .25 ? Math.sin(t * 95) * 12 * (1 - t / .25) : 0; g.save(); g.translate(540 + sh, 900); g.scale(z, z); g.translate(-cx, -cy + (z > 1 ? 0 : 60) * (2 - z > 0 ? 2 - z : 0));
   g.fillStyle = '#ffd98a'; g.fillRect(-600, -700, 2300, 2100); for (let i = -6; i < 20; i++) for (let j = -6; j < 12; j++) if ((i + j) % 2 === 0) ell(i * 100, j * 110, 11, 11, '#ffc862', null);
   box(70, 440, 250, 270, 14, '#1c2a5e', '#fff', 18); ell(230, 520, 34, 34, '#fff6cf', null); poly([[195, 440], [195, 710]], null, '#fff', 12, false);
