@@ -320,13 +320,14 @@ export const Manners: React.FC<MannersProps> = (pr) => {
       // the elder (a parent): stooped, with a cane and two bags; never a religious figure
       const ex = xr + 0.05 * W;
       const run = good ? ease(u, 0, 0.35) : 0;
-      const ax = good ? xl - 0.2 * W + run * (ex - 0.56 * h - (xl - 0.2 * W)) : xl;   // stops beside her: figures and name tags never overlap
+      const ahead = bad && pr.variant === "father";   // "Sami walks far ahead": he must walk away, not stand there
+      const ax = ahead ? xl + (0.1 - 0.16 * ease(u, 0, 1)) * W : good ? xl - 0.2 * W + run * (ex - 0.56 * h - (xl - 0.2 * W)) : xl;   // stops beside her: figures and name tags never overlap
       const take = good && u > 0.38;
       const together = good ? ease(u, 0.5, 1) * 0.12 * W : 0;
       const wob = !take ? 0.06 * Math.sin(t * 5) : 0;
       const elder = stick({ x: ex + together, dir: -1, color: ELDER_COL, bent: 0.6, mouth: take ? 1 : -0.4, lean: wob,
         armF: [0.2, 0.1], armB: [-0.1, 0], walk: good && u > 0.5 ? t * 3 : null }, ground, h * 0.9, t + 2);
-      const act = stick({ x: ax + together, dir: 1, color: actCol, walk: (good && (u < 0.35 || u > 0.5)) ? t * 6.5 : null, mouth: good ? 1 : 0,
+      const act = stick({ x: ax + together, dir: ahead ? -1 : 1, color: actCol, walk: ahead ? t * 5 : (good && (u < 0.35 || u > 0.5)) ? t * 6.5 : null, mouth: good ? 1 : 0,
         armF: bad ? [2.6, 2.75] : take ? [0.05, 0.05] : undefined, armB: take ? [-0.05, 0] : undefined, look: bad ? 1 : undefined }, ground, h, t);
       const bagAt = (hp: P, k: number) => <rect key={`bag${k}`} x={hp[0] - 30} y={hp[1] - 6} width={60} height={70} rx={10} fill={rgba(accent, 0.25)} stroke={accent} strokeWidth={6} />;
       out.push(elder.g, act.g);

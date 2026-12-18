@@ -810,6 +810,36 @@ def _visual_texts(v) -> list[tuple[str, str]]:
     return out
 
 
+HEDGE = r"(?:about|approximately|approx\.?|around|roughly|nearly|almost|over|more than|up to|at least|some|estimated|between|less than|under)"
+
+
+def overclaim_errors(o: dict, facts: list[dict]) -> list[str]:
+    """Round 9 comet: 'approximately 60 km/s' became 'every fragment hit at 60 km/s'. 'every / always / never' only when a
+    fact says so, and a number every fact hedges is hedged at least once in the Short."""
+    ft = " ".join(f["claim"] + " " + (f.get("quote") or "") for f in facts)
+    errs, spoken = [], ""
+    for i, b in enumerate(o.get("beats") or []):
+        v = b.get("visual") or {}
+        texts = re.split(r"(?<=[.?!])\s+", b.get("say") or "") + [str(v.get(k) or "") for k in ("text", "label")]
+        spoken += " " + " ".join(texts)
+        for t in texts:
+            m = re.search(r"\b(every|always|never)\b", t, re.I)
+            if m and not t.strip().endswith("?") and not re.search(r"\b(every|each|all|always|never|none|no)\b", ft, re.I):
+                errs.append(f"beat {i + 1}: no fact says {m.group(1).lower()!r}; say only what the facts say")
+                break
+    for i, b in enumerate(o.get("beats") or []):
+        v = b.get("visual") or {}
+        n = str(v.get("value") or "").strip() if v.get("type") == "bignum" else ""
+        num = re.match(r"\d[\d,]*(?:\.\d+)?", n)
+        if not num:
+            continue
+        at = [m.start() for m in re.finditer(rf"(?<![\d.,]){re.escape(num.group(0))}(?![\d]|[.,]\d)", ft)]
+        hedged = at and all(re.search(HEDGE + r"\W+(?:\w+\W+)?$", ft[max(0, a - 30):a], re.I) for a in at)
+        if hedged and not re.search(r"\b" + HEDGE + r"\b", spoken, re.I):
+            errs.append(f"beat {i + 1}: the facts give {num.group(0)} as approximate; say 'about' (or the source's own word)")
+    return errs
+
+
 def number_errors(d: dict, facts: list[dict], q: dict | None) -> list[str]:
     """Every number shown or said must come from the checked facts (or the verse reference). A small count (1-5, 10) is
     allowed only as a bare count, never with a unit or on a bar/badge (the octopus Short's '5 mm rice grain' and
@@ -1708,7 +1738,7 @@ def beats_check(key, cfg, facts, q, icon_names=None):
             errs.append("hashtags must start with #shorts")
         if o.get("accent2") and not re.fullmatch(r"#[0-9A-Fa-f]{6}", o["accent2"]):
             errs.append("accent2 must be #RRGGBB")
-        errs += metric_errors(o, facts)
+        errs += metric_errors(o, facts) + overclaim_errors(o, facts)
         errs += tag_errors(o, facts) + compare_errors(o, facts) + visual_errors(key, o, facts)
         if key == "worldinnumbers":
             for i, b in enumerate(o.get("beats") or []):

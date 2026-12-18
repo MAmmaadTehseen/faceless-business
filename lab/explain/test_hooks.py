@@ -318,7 +318,18 @@ def test_round9_answers_dates_and_manners():
     assert {t["variant"] for t in MN.topics() if t["scene"] == "parent"} == {"mother", "father"}
 
 
+def test_round9_overclaims():
+    f = [{"claim": "The fragments hit at a speed of approximately 60 km/s.", "quote": ""}, {"claim": "It was found on March 24, 1993.", "quote": ""}]
+    o = lambda say, text="60 km/s": {"beats": [{"say": say, "visual": {"type": "bignum", "value": "60 km/s", "label": "Impact speed"}}]}   # noqa: E731
+    assert len(DY.overclaim_errors(o("Every fragment hit at 60 kilometres per second."), f)) == 2
+    assert DY.overclaim_errors(o("They hit at about 60 kilometres per second."), f) == []
+    assert DY.overclaim_errors(o("About 60. Would you watch every one?"), f) == []
+    assert DY.overclaim_errors(o("They hit at 60."), [{"claim": "Each piece hit at 60 km/s."}]) == []
+    assert DY.overclaim_errors(o("It always hits at 60."), [{"claim": "Each piece hit at 60 km/s."}]) == []
+
+
 if __name__ == "__main__":
+    test_round9_overclaims()
     test_round9_answers_dates_and_manners()
     test_round8_holds_and_scenes()
     test_round6_honest_lines()
