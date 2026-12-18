@@ -521,9 +521,13 @@ class Layout:
         """Wrapped, centred text block starting at `top`; returns its bottom y. The size is the largest that fits the
         width AND keeps the block above the bottom of the stage (a 2-line label at the largest size ran off the stage)."""
         bottom = STAGE["y"] + STAGE["h"] - 10
-        r = None
+        r, base_lead = None, lead
         for sz in sizes:
             ls = wrap(text, sz, width)
+            # accents under a comma's tail (Reykjavík, 2026-12-18) need more room than 1.18: open the lines up in code
+            lead = next((ld for ld in (base_lead, 1.26, 1.34, 1.42, 1.5) if ld >= base_lead and not any(
+                _hit(text_box(p, cx, 0, sz, "middle"), text_box(q, cx, sz * ld, sz, "middle"), 4)
+                for p, q in zip(ls, ls[1:]))), base_lead)
             if len(ls) <= max_lines and all(tw(x, sz) <= width for x in ls) and \
                     top + sz * 0.92 + (len(ls) - 1) * sz * lead + sz * 0.3 <= bottom:
                 r = (sz, ls)

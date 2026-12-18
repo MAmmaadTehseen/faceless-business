@@ -221,6 +221,13 @@ _w = lambda la, lo: (lambda q: q[1][1] - q[0][1])(EB._region(lo, la))   # noqa: 
 assert _w(39.3, -112.1) > 20 and _w(39.7, -105.0) > 20 and abs(_w(40.71, -74.01) - 14) < 0.01
 print("coastal places ok")
 
+# 2b2. accents under a comma's tail: the lines of one quote never touch (World in Numbers Reykjavík, 2026-12-18)
+for _q in ("“From 20 May to 24 July, daylight in Reykjavík is essentially permanent”", "“Égypte, jusqu'à Évry, où l'Île Ångström, gÿ, Ísafjörður, Ólafsvík”"):
+    _L = EB.Layout()
+    _L.block("q", _q, 500, 500, 800, 5, range(54, 31, -2))
+    assert not _L.errors and not [e for e in EB.fit_errors(_L.texts) if "overlap" in e], EB.fit_errors(_L.texts)
+print("quote lines ok")
+
 # 2c. normalisation: hook first, badge, compare.year from the fact, narration trimmed into range
 o = {"icons": {"moon": {"what": "the Moon"}},
      "beats": [{"say": "Why is the Moon drifting away?", "visual": {"type": "icon", "icon": "moon"}},
