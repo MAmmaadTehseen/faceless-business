@@ -830,7 +830,10 @@ def ground_facts(cli, topic, facts: list[dict], result: dict, geo=None) -> tuple
 
 def facts_for(cli, key, text, topic, strict, result, need: str = "", had: list[dict] | None = None) -> tuple[list[dict], dict | None]:
     """need: what the first set of facts (had) did not say ('how the gauge measured the flood'); looked up on their pages."""
-    rules = ("Channel rules (any fact that breaks them: agree=false):\n" + (HERE / "channels" / key / "beliefs.md").read_text())
+    # lines marked [script] tell the writer how to tell it; the checkers took 'no inventor line' as a reason to doubt a true fact about
+    # the Yale lock and the topic was lost (2026-12-18)
+    told = (HERE / "channels" / key / "beliefs.md").read_text()
+    rules = ("Channel rules (any fact that breaks them: agree=false):\n" + "\n".join(x for x in told.splitlines() if "[script]" not in x))
     pages: dict[str, str] = {}
     if need:   # round 15 nilometer: five facts on who and when, none on how it measured, though its page says it
         pages = {u: t for u in {f["source_url"] for f in had or []} if (t := fetch_text(u))}

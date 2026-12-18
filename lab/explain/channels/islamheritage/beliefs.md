@@ -7,4 +7,4 @@
 - No AI voice recites the Quran. Verses appear as text; the narrator explains in English.
 - Say 'peace be upon him' (ﷺ in text) after the Prophet's name.
 - Respectful titles only: no clickbait, no 'shocking', no fear.
-- Dates are spoken in CE ("in 786"); an AH year only in brackets on screen. Never "between 132 and 656 AH" in the narration.
+- [script] Dates are spoken in CE ("in 786"); an AH year only in brackets on screen. Never "between 132 and 656 AH" in the narration.
