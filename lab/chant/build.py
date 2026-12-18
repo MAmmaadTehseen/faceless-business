@@ -365,6 +365,9 @@ def plan_guess(data: dict) -> list[dict]:
 
 
 def build_audio(data: dict, out: Path) -> dict:
+    import song   # opt-in sung version (lab/chant/song.py, off by default); None = build the chant exactly as before
+    if song.wanted(data) and (sung := song.build(data, out, sys.modules[__name__])) is not None:
+        return sung
     bpm = float(data["bpm"])
     bl = 60.0 / bpm
     S = structure(data)

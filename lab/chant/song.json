@@ -1,0 +1,23 @@
+{
+ "enabled": false,
+ "_note": "Ten Tongues song mode (lab/chant/song.py). enabled=true: one AI singer (ACE-Step 1.5, MIT) sings the Short; every language's word must pass a Whisper check in that language (cer_max) or the chant is built as before.",
+ "repo_url": "https://github.com/ACE-Step/ACE-Step-1.5",
+ "repo_commit": "2e59c9d00d62c86ddb3d3b779203a20663f001f7",
+ "caption": "catchy upbeat children's pop song, one bright friendly female singer, very clear diction, ukulele, hand claps, light drums, happy sing-along, educational",
+ "vocal_language": "en",
+ "script": "roman",
+ "duration_s": 13,
+ "seeds": [
+  11,
+  23,
+  37,
+  53,
+  71,
+  97
+ ],
+ "cer_max": 0.35,
+ "min_matched": 0.75,
+ "tail_s": 0.8,
+ "whisper": "small",
+ "timeout_s": 2400
+}
