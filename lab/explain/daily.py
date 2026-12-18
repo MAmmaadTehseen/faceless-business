@@ -729,7 +729,8 @@ def check_facts(cli, topic, facts, rules, result, steps=("verify2", "verify")) -
 
 # facts that must carry a measured quantity (not only a year). Where It All Began tells dated origins (map + timeline):
 # one measured number is enough there (the facts rule failed 7 attempts, WIAB topics mostly rest on dates)
-MIN_MEASURED = {"islamheritage": 0, "whereitallbegan": 1, "hiddenpowers": 1, "howitworksdrawn": 1}   # Brain Glitch effects rarely have numbers
+# how things work, animal powers and origins need none: "How a pin tumbler lock works" was lost for having no number (2026-12-18)
+MIN_MEASURED = {"islamheritage": 0, "whereitallbegan": 0, "hiddenpowers": 0, "howitworksdrawn": 0, "escapevelocity": 1}
 
 
 def _measured(claim: str) -> bool:
