@@ -1779,6 +1779,8 @@ def unsupported(cli, beats: dict, facts: list[dict]) -> str | None:
             "a) a figure or detail that the source gives for a DIFFERENT place, thing, person or time than the script does;\n"
             "b) a range given as one end ('70 to 80%' told as 'about 80%'), or an estimate told as exact;\n"
             "c) a factual claim, cause or step that no source text below states or plainly implies, or that contradicts it.\n"
+            "d) two DIFFERENT places or things are ranked by a figure that changes over time (people, money, output) with "
+            "years more than 5 apart (Delhi 2011 against Tokyo 2023).\n"
             "supported=true for questions, teasing lines ('You might guess ...'), calls to the viewer, simple arithmetic or "
             "comparison of sourced figures, rounding, and plain paraphrase. source: the source words that support the line, "
             "copied, or ''. why: one sentence, only when false, with the correct wording.\n\nSCRIPT\n" + "\n".join(lines)
