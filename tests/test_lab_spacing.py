@@ -142,3 +142,13 @@ def test_main_unspaced_short_unchanged(monkeypatch, tmp_path):
     calls = _run_main(monkeypatch, tmp_path, None)
     assert [c[0] for c in calls] == ["publish", "facebook", "now"]
     assert calls[0][1] == "public"
+
+
+def test_a_short_scheduled_for_tomorrow_does_not_push_todays_behind_it(monkeypatch):
+    # 2026-12-18: the Panama Canal Short waited 34 h behind a Short scheduled for the next day
+    pls = load_pls(monkeypatch)
+    tomorrow = pub("worldinnumbers-2026-12-15-lab-jupiter", -33 * 60)
+    db = FakeDB({"yt_min_gap_minutes": 60}, [pub("worldinnumbers-2026-12-17-lab-x", 300), tomorrow])
+    assert pls.spacing_slot(db, "worldinnumbers", NOW) is None
+    db = FakeDB({"yt_min_gap_minutes": 60}, [pub("worldinnumbers-2026-12-17-lab-x", 10), tomorrow])
+    assert pls.spacing_slot(db, "worldinnumbers", NOW) == NOW + timedelta(minutes=61)

@@ -170,30 +170,36 @@ def _ts(s) -> datetime | None:
         return None
 
 
-def last_youtube_slot(db, channel_key: str, now: datetime) -> datetime | None:
-    """When the channel's latest daily Short went (or is scheduled to go) public on YouTube: the newest publish_at
-    of its live/uploading/queued YouTube rows from the last day (mark_published_now sets publish_at for public posts)."""
+def youtube_slots(db, channel_key: str, now: datetime) -> list[datetime]:
+    """When the channel's daily Shorts went, or are scheduled to go, public on YouTube (publish_at of live/uploading/
+    queued YouTube rows from the last day on; mark_published_now sets publish_at for public posts), oldest first."""
     rows = db.select("publications", {"platform": "youtube"}, like={"content_id": f"{channel_key}-%-lab-%"},
                      gte={"publish_at": (now - timedelta(days=1)).isoformat()}, cols="content_id,status,publish_at")
-    times = [t for r in rows if r.get("status") in ("live", "uploading", "queued") and (t := _ts(r.get("publish_at")))]
-    return max(times) if times else None
+    return sorted(t for r in rows if r.get("status") in ("live", "uploading", "queued") and (t := _ts(r.get("publish_at"))))
 
 
 def spacing_slot(db, channel_key: str, now: datetime | None = None) -> datetime | None:
     """Growth round 2026-12-17: Ten Tongues Shorts posted < 45 min after the previous one passed YouTube's first test
     batch (>= 800 views) 41% of the time, vs 70% with >= 45 min between them (71 Shorts, same pattern inside each
     hour band). Setting `yt_min_gap_minutes` (number or {"<key>": n, "default": n}; 0/absent = off) keeps that gap:
-    a Short that is ready too soon goes up private with publishAt at least the gap after the previous one.
+    a Short that is ready too soon goes up private with publishAt at the first free time that keeps the gap on both sides.
     Returns that publishAt, or None to post now. The slot is never under 61 minutes ahead, because
     _youtube_publish re-slots anything closer than one hour onto the channel calendar."""
     gap = _per_channel(db.setting("yt_min_gap_minutes", 0), channel_key, 0.0)
     if gap <= 0:
         return None
     now = now or datetime.now(timezone.utc)
-    last = last_youtube_slot(db, channel_key, now)
-    if not last or last + timedelta(minutes=gap) <= now:
+    gap_td = timedelta(minutes=gap)
+    slots = youtube_slots(db, channel_key, now)
+    # Only neighbours inside the gap matter: a Short scheduled for tomorrow must not push today's behind it
+    # (2026-12-18: World in Numbers waited 34 h behind one).
+    if not any(abs(s - now) < gap_td for s in slots):
         return None
-    return max(last + timedelta(minutes=gap), now + timedelta(minutes=61))
+    slot = now + timedelta(minutes=61)
+    for s in slots:
+        if abs(s - slot) < gap_td:
+            slot = s + gap_td
+    return slot
 
 
 def pin_slot(db, channel_key: str, content_id: str) -> None:
