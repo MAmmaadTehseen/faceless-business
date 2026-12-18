@@ -259,6 +259,7 @@ assert DY.number_errors({"beats": [{"say": "x", "visual": {"type": "bignum", "va
 assert DY.number_errors({"beats": [{"say": "x", "visual": {"type": "bignum", "value": "4 hours", "label": "of daylight"}}]},
                         [{"claim": "Day length drops to less than five hours."}], None)
 assert any("opinion" in e for e in DY.hook_errors({"hook_title": "Extreme day length here?", "beats": [{"say": "How extreme is day length in this capital?"}]}))
+assert DY.VAGUE_ASK.match("How many nilometer types did Egypt use?") and not DY.VAGUE_ASK.match("How many Earths fit inside Jupiter?")
 for _w in range(300, 900, 40):
     assert not any(x.endswith(" 2") for x in EB.wrap("Under five hours of daylight, 2 Dec-10 Jan", 40, _w))
 print("word numbers ok")

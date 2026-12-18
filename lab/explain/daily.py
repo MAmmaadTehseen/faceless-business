@@ -148,7 +148,7 @@ def badge_errors(badge) -> list[str]:
 
 
 VAGUE_ASK = re.compile(r"^\W*how (extreme|special|unusual|amazing|impressive|strange|incredible|unique|interesting|remarkable|"
-                       r"different|important|significant|notable)\b", re.I)
+                       r"different|important|significant|notable)\b|^\W*how many\b.*\b(types|kinds|sorts|forms|versions|names)\b", re.I)
 
 
 def hook_errors(o: dict, badge: bool = True) -> list[str]:
@@ -165,7 +165,7 @@ def hook_errors(o: dict, badge: bool = True) -> list[str]:
         errs.append("beat 1's hook question contains a number or year; ask the question in words (the number is the "
                     "payoff, and frame 0 already shows it on the hook badge)")
     if VAGUE_ASK.match(first):
-        errs.append(f"beat 1's hook question {first!r} asks for an opinion; ask for the surprising thing itself (how little, how "
+        errs.append(f"beat 1's hook question {first!r} asks for an opinion or a dull list; ask for the surprising thing itself (how little, how "
                     "long, why, what happens)")
     ht = _qwords(o.get("hook_title", ""))
     if ht and first and len(ht & _qwords(first)) < max(1, (len(ht) + 1) // 2):

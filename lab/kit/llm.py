@@ -19,6 +19,7 @@
 from __future__ import annotations
 
 import base64
+import http.client
 import json
 import os
 import random
@@ -254,6 +255,8 @@ class Client:
             if e.code in TRANSIENT_HTTP:
                 raise Transient(f"{prov} HTTP {e.code} on step {step!r}: {detail}", _retry_after(e.headers)) from None
             raise StepFailed(f"{prov} HTTP {e.code} on step {step!r}: {detail}") from None
+        except (http.client.HTTPException, json.JSONDecodeError) as e:   # a reply cut off half-way killed a whole run (2026-12-18)
+            raise Transient(f"{prov} {type(e).__name__} on step {step!r}: {str(e)[:200]}") from None
         except (ConnectionResetError, ConnectionRefusedError) as e:
             raise Transient(f"{prov} {type(e).__name__} on step {step!r}: {str(e)[:200]}") from None
         except urllib.error.URLError as e:
