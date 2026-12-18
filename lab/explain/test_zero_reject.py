@@ -275,6 +275,16 @@ assert DY.review(_rc, {"hook_title": "h", "title": "t", "icons": {"bottle": {"wh
 assert "simple drawing of a steel gas bottle" in _rc.p and DY.MAX_ICONS == 4
 print("four drawings ok")
 
+# 2b8. Thermos (2026-12-18): a long icon line becomes the icon and its close-up
+_sb = [{"say": "How does it stay hot?", "visual": {"type": "hook", "icon": "flask"}},
+       {"say": "The flask has two thin walls of glass, and the air between those walls has been pumped out completely.", "visual": {"type": "icon", "icon": "flask", "label": "Two walls"}}]
+DY.split_static(_sb)
+assert len(_sb) == 3 and _sb[2]["visual"]["closeup"] and not _sb[1]["visual"].get("closeup"), _sb
+DY.split_static(_sb)
+assert len(_sb) == 3
+assert not [e for e in EB.hold_errors(_sb, [DY.spoken_seconds(b["say"]) for b in _sb], 0.4)]
+print("split static ok")
+
 # 2c. normalisation: hook first, badge, compare.year from the fact, narration trimmed into range
 o = {"icons": {"moon": {"what": "the Moon"}},
      "beats": [{"say": "Why is the Moon drifting away?", "visual": {"type": "icon", "icon": "moon"}},

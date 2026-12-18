@@ -1831,6 +1831,7 @@ def normalise_beats(o: dict, key: str, facts: list[dict], q: dict | None = None)
             yrs = sorted(yrs)
             if yrs:
                 v["year"] = yrs[-1] if len(yrs) == 1 else f"{yrs[0]}-{yrs[-1]}"
+    split_static(beats)
     trim_words(beats)
     ease_takeaway(beats)
     return o
@@ -1861,6 +1862,22 @@ FILLERS = [r"\bactually,?\s+", r"\breally\s+", r"\bjust\s+", r"\bvery\s+", r"\bi
 
 def _words(beats) -> int:
     return sum(len(b.get("say", "").split()) for b in beats)
+
+
+def split_static(beats: list[dict]) -> None:
+    """An icon held too long for its line becomes two beats, the second a tilted close-up of the same drawing. The thermos
+    topic (2026-12-18) was lost over a 5.8 s icon after twelve drafts: the writer cannot count seconds, code can."""
+    i = 0
+    while i < len(beats) and len(beats) < 8:
+        b = beats[i]
+        v = b.get("visual") or {}
+        if i and v.get("type") == "icon" and not (v.get("closeup") or v.get("namecard") or v.get("variant")) and \
+                spoken_seconds(b.get("say", "")) > EB.PUNCH_MAX_S.get("icon", EB.STATIC_MAX_S) + 0.3:
+            two = EB._split_say(b["say"])
+            if two and min(len(x.split()) for x in two) >= 5:
+                beats[i:i + 1] = [{**b, "say": two[0]}, {**b, "say": two[1], "visual": {**v, "closeup": True}}]
+                i += 1
+        i += 1
 
 
 def trim_words(beats: list[dict], hi: int = 75, lo: int = 55) -> None:
