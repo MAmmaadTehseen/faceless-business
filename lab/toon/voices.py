@@ -72,7 +72,7 @@ def _human_batch(lines: list[tuple[str, str]], series: dict) -> dict:
         if h:
             todo.append((actor, text, h))
     if not todo:
-        return {}
+        raise RuntimeError("voice_engine human, but no character has a designed voice file")
     wd = Path(tempfile.mkdtemp(prefix="toonvoice-"))
     items = [{"text": text, "ref": str(VOICES / h["ref"]), "exaggeration": h.get("exaggeration", 0.6),
               "cfg_weight": h.get("cfg_weight", 0.4), "seed": h.get("seed", 7)} for actor, text, h in todo]
