@@ -38,6 +38,19 @@ def test_wrong_pin_and_range_bars():
     assert got[3]["type"] == "bignum" and got[3]["value"] == "120 to 138 m" and got[4]["type"] == "compare", got
 
 
+def test_whole_title_and_one_map():
+    m = {"type": "map", "countries": ["Spain"], "place": {"name": "Granada"}, "label": "Darro"}
+    o = {"hook_title": "How did palace get water uphill?", "icons": {"water_wheel": {}, "jug": {}}, "beats": [
+        {"say": "How did this palace get water uphill?", "visual": {"type": "hook", "icon": "jug"}}, {"say": "x", "visual": dict(m)},
+        {"say": "An animal-powered water-wheel lifted it.", "visual": {**m, "label": "The Generalife"}}]}
+    DY.whole_title(o), DY.one_map(o)
+    assert o["hook_title"] == "How did this palace get water uphill?"
+    assert o["beats"][1]["visual"]["type"] == "map" and o["beats"][2]["visual"] == {"type": "icon", "icon": "water_wheel", "label": "The Generalife"}
+    o["hook_title"] = "Uphill water?"
+    DY.whole_title(o)
+    assert o["hook_title"] == "Uphill water?"
+
+
 def test_long_closing_card_keeps_only_the_question():
     errs = EB.hold_errors([{"say": "x", "visual": {"type": "takeaway", "text": "y"}}], [5.6])
     d = {"beats": [{"say": "A.", "visual": {}}, {"say": "A near-vacuum traps heat. What would you insulate?",

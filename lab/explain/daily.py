@@ -1737,6 +1737,34 @@ def plain_quote(v: dict, say: str, icon: str | None) -> dict:
     return v
 
 
+def whole_title(o: dict) -> None:
+    """'How did palace get water uphill?' (Alhambra 2026-12-18): a headline shortened by dropping 'this' or 'the' is broken
+    English; the spoken question goes on the screen whole when it still fits the two lines."""
+    say = ((o.get("beats") or [{}])[0].get("say") or "").strip()
+    ht = (o.get("hook_title") or "").strip()
+    a, b = say.lower().split(), ht.lower().split()
+    if ht and a != b and len(say) <= 40 and [w for w in a if w not in ("this", "the", "a", "an")] == [w for w in b if w not in ("this", "the", "a", "an")] \
+            and EB.fit(say.upper(), EB.HEAD["w"] - 80, 2, range(96, 55, -4)):
+        o["hook_title"] = say
+
+
+def one_map(o: dict) -> None:
+    """The same map with the same pin twice in a row stood still for 8 seconds (Alhambra 2026-12-18): the second becomes the
+    least shown drawing, under its own label."""
+    beats = o.get("beats") or []
+    for p, b in zip(beats, beats[1:]):
+        v, w = p.get("visual") or {}, b.get("visual") or {}
+        if v.get("type") == w.get("type") == "map" and v.get("countries") == w.get("countries") and \
+                (v.get("place") or {}).get("name") == (w.get("place") or {}).get("name"):
+            shown = [(x.get("visual") or {}).get("icon") for x in beats]
+            pics = list(dict.fromkeys([*(o.get("icons") or {}), *(n for n in shown if n)]))
+            if not pics:
+                continue
+            text = " ".join(FG.content(f"{b.get('say', '')} {w.get('label', '')}"))
+            pic = min(pics, key=lambda n: (-sum(t[:5] in text for t in str(n).split("_")), shown.count(n)))
+            b["visual"] = {"type": "icon", "icon": pic, "label": w.get("label") or ""}
+
+
 ENDS = re.compile(r"(?:(?:low|high|lower|upper|top|bottom)(?:est)?(?: (?:end|estimate|bound|limit|range))?|min(?:imum)?|max(?:imum)?)", re.I)
 
 
@@ -1794,6 +1822,8 @@ def normalise_beats(o: dict, key: str, facts: list[dict], q: dict | None = None)
     if _strict(key):
         drop_non_quran_quotes(o)
     honest_lines(o, key)
+    whole_title(o)
+    one_map(o)
     known = set().union(*(_digits(f["claim"]) for f in facts)) if facts else set()
     for b in o.get("beats") or []:
         b["say"], b["visual"] = _round_km(b.get("say", ""), known), _round_km(b.get("visual") or {}, known)
