@@ -7,7 +7,8 @@
   "fish": "left",
   "pepper": "rug",
   "yarn": "rug",
-  "zoe": "off_left"
+  "zoe": "off_left",
+  "vacuum": "right"
  },
  "twists": [
   "Zoe eats it"
@@ -16,7 +17,7 @@
  "gags": [
   "yarn",
   "squirrel",
-  "guard holds",
+  "the vacuum",
   "Zoe eats it"
  ],
  "description": "Biscuit guards the fish. Pepper tries every trick. Nobody planned for Zoe.",
@@ -81,22 +82,29 @@
    ]
   },
   {
-   "what": "Trick three: play dead",
+   "what": "Trick three: the vacuum",
    "actions": [
     {
-     "verb": "react",
+     "verb": "walk_to",
      "actor": "pepper",
-     "expr": "sad",
-     "pose": "lie",
-     "dir": "two",
-     "dur": 1.2
+     "to": "right",
+     "gait": "run",
+     "expr": "smug",
+     "dir": "follow speed"
+    },
+    {
+     "verb": "toggle",
+     "actor": "pepper",
+     "prop": "vacuum",
+     "word": "VROOOM!",
+     "dir": "two"
     },
     {
      "verb": "react",
      "actor": "biscuit",
-     "expr": "smug",
-     "line": "Still not looking.",
-     "dir": "close"
+     "expr": "scared",
+     "line": "Still... guarding!",
+     "dir": "close crash"
     }
    ]
   },

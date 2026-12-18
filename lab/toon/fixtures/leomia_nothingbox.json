@@ -1,0 +1,199 @@
+{
+ "title": "Leo Won't Say What's In The Box 📦",
+ "set": "yard",
+ "weather": "sun",
+ "start": {
+  "leo": "tree",
+  "box": "tree",
+  "rex": "swing",
+  "cap": "swing",
+  "ice_cream": "swing",
+  "mum": "off_left"
+ },
+ "twists": [
+  "she told the truth",
+  "Rex runs the same trick"
+ ],
+ "hook": "Rex must know what is in Leo's box.",
+ "gags": [
+  "the cap",
+  "the ice cream",
+  "empty box",
+  "Rex tries it on Mum"
+ ],
+ "description": "Leo has a box. Rex has questions. And soon, no cap.",
+ "hashtags": [
+  "cartoon",
+  "siblings",
+  "funny"
+ ],
+ "beats": [
+  {
+   "what": "The box",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "shocked",
+     "line": "What's in the box?",
+     "dir": "two",
+     "pose": "point"
+    },
+    {
+     "verb": "react",
+     "actor": "leo",
+     "expr": "smug",
+     "line": "Nothing.",
+     "dir": "close"
+    }
+   ]
+  },
+  {
+   "what": "First price",
+   "actions": [
+    {
+     "verb": "grab",
+     "actor": "rex",
+     "prop": "cap",
+     "expr": "determined",
+     "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "angry",
+     "line": "I'll give you my cap!",
+     "dir": "two"
+    },
+    {
+     "verb": "grab",
+     "actor": "leo",
+     "prop": "cap",
+     "expr": "happy",
+     "dir": "two",
+     "word": "DEAL!"
+    },
+    {
+     "verb": "wear",
+     "actor": "leo",
+     "prop": "cap",
+     "expr": "smug",
+     "dir": "two"
+    }
+   ]
+  },
+  {
+   "what": "Bigger price",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "leo",
+     "expr": "smug",
+     "line": "Still nothing.",
+     "dir": "close"
+    },
+    {
+     "verb": "grab",
+     "actor": "rex",
+     "prop": "ice_cream",
+     "expr": "sad",
+     "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "sad",
+     "line": "Take my ice cream! Please!",
+     "dir": "two"
+    },
+    {
+     "verb": "grab",
+     "actor": "leo",
+     "prop": "ice_cream",
+     "expr": "happy",
+     "dir": "two",
+     "word": "YOINK!"
+    }
+   ]
+  },
+  {
+   "what": "The trade",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "leo",
+     "to": "left",
+     "expr": "smug",
+     "dir": "two"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "rex",
+     "to": "tree",
+     "gait": "run",
+     "expr": "happy",
+     "dir": "two"
+    }
+   ]
+  },
+  {
+   "what": "Empty",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "shocked",
+     "line": "It's EMPTY!",
+     "dir": "close crash"
+    },
+    {
+     "verb": "react",
+     "actor": "leo",
+     "expr": "happy",
+     "line": "I told you. Twice.",
+     "dir": "two"
+    }
+   ]
+  },
+  {
+   "what": "Mum arrives",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "leo",
+     "to": "porch",
+     "expr": "happy",
+     "dir": "two"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "mum",
+     "to": "left",
+     "expr": "neutral",
+     "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "mum",
+     "expr": "shocked",
+     "line": "Ooh! What's in the box?",
+     "dir": "two",
+     "pose": "point"
+    }
+   ]
+  },
+  {
+   "what": "Rex learns",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "smug",
+     "line": "Nothing. Got ten dollars?",
+     "dir": "two",
+     "dur": 2.4
+    }
+   ]
+  }
+ ]
+}
