@@ -1,0 +1,452 @@
+{
+ "id": "worldinnumbers-50252441277",
+ "channel": "worldinnumbers",
+ "channel_name": "World in Numbers",
+ "topic": "The Panama Canal lifts ships 26 m with lake water alone (as of 2024)",
+ "format": "any",
+ "title": "How do ships climb over Panama? 🚢 #worldfacts",
+ "description": "The Panama Canal formally opened in 1914, and the expanded canal began commercial operation in 2016. The lowest toll ever paid was 36 cents, by swimmer Richard Halliburton in 1928.\n\nSources:\n- Wikipedia: https://en.wikipedia.org/wiki/Panama_Canal",
+ "hashtags": [
+  "#shorts",
+  "#panamacanal",
+  "#engineering",
+  "#geography",
+  "#worldfacts"
+ ],
+ "sources": [
+  {
+   "name": "Wikipedia",
+   "url": "https://en.wikipedia.org/wiki/Panama_Canal",
+   "publisher": "Wikipedia"
+  }
+ ],
+ "hook_title": "How do ships climb over Panama?",
+ "beats": [
+  {
+   "say": "How do ships climb over Panama?",
+   "visual": {
+    "type": "hook",
+    "icon": "panama_lock",
+    "badge": "36¢"
+   }
+  },
+  {
+   "say": "Most people guess giant pumps push the ships up. Not even close.",
+   "visual": {
+    "type": "people",
+    "left": "talk",
+    "right": "listen",
+    "label": "Pumps? Not even close"
+   }
+  },
+  {
+   "say": "Ships climb through canal locks, lifted step by step.",
+   "visual": {
+    "type": "map",
+    "countries": [
+     "Panama"
+    ],
+    "label": "Ships climb through locks",
+    "place": {
+     "name": "Panama Canal",
+     "lat": 9.08,
+     "lon": -79.68,
+     "country": "Panama"
+    }
+   }
+  },
+  {
+   "say": "The canal formally opened in 1914; the expanded canal began in 2016.",
+   "visual": {
+    "type": "timeline",
+    "points": [
+     {
+      "year": "1914",
+      "label": "Canal formally opens"
+     },
+     {
+      "year": "1928",
+      "label": "Halliburton swims it"
+     },
+     {
+      "year": "2016",
+      "label": "Expanded canal opens"
+     }
+    ]
+   }
+  },
+  {
+   "say": "In 1928, Richard Halliburton swam the whole canal. His toll: thirty-six cents.",
+   "visual": {
+    "type": "people",
+    "left": "stand",
+    "right": "walk",
+    "label": "Halliburton swims, 1928, 36¢"
+   }
+  },
+  {
+   "say": "The lowest toll ever: thirty-six cents. Would you swim it?",
+   "visual": {
+    "type": "takeaway",
+    "text": "Lowest toll ever: 36 cents, 1928"
+   }
+  }
+ ],
+ "icons": {
+  "ship": {
+   "shapes": [
+    {
+     "t": "rect",
+     "x": 10,
+     "y": 148,
+     "w": 180,
+     "h": 34,
+     "fill": "#2F9BFF"
+    },
+    {
+     "t": "ellipse",
+     "cx": 100,
+     "cy": 168,
+     "rx": 75,
+     "ry": 9,
+     "fill": "#0A4E9E",
+     "opacity": 0.4
+    },
+    {
+     "t": "path",
+     "d": "M28 148 L172 148 L158 170 L42 170 Z",
+     "fill": "#E8402A"
+    },
+    {
+     "t": "polygon",
+     "points": "100,148 172,148 158,170 100,170",
+     "fill": "#C22A1C"
+    },
+    {
+     "t": "rect",
+     "x": 30,
+     "y": 152,
+     "w": 140,
+     "h": 6,
+     "fill": "#FFFFFF"
+    },
+    {
+     "t": "rect",
+     "x": 40,
+     "y": 122,
+     "w": 120,
+     "h": 28,
+     "fill": "#F5F5F5"
+    },
+    {
+     "t": "rect",
+     "x": 142,
+     "y": 122,
+     "w": 18,
+     "h": 28,
+     "fill": "#D8D8D8"
+    },
+    {
+     "t": "rect",
+     "x": 55,
+     "y": 106,
+     "w": 90,
+     "h": 16,
+     "fill": "#FFFFFF"
+    },
+    {
+     "t": "rect",
+     "x": 63,
+     "y": 68,
+     "w": 18,
+     "h": 40,
+     "fill": "#E8402A"
+    },
+    {
+     "t": "rect",
+     "x": 63,
+     "y": 68,
+     "w": 18,
+     "h": 10,
+     "fill": "#1A1A1A"
+    },
+    {
+     "t": "rect",
+     "x": 119,
+     "y": 68,
+     "w": 18,
+     "h": 40,
+     "fill": "#E8402A"
+    },
+    {
+     "t": "rect",
+     "x": 119,
+     "y": 68,
+     "w": 18,
+     "h": 10,
+     "fill": "#1A1A1A"
+    },
+    {
+     "t": "circle",
+     "cx": 52,
+     "cy": 136,
+     "r": 3,
+     "fill": "#1A5FB0"
+    },
+    {
+     "t": "circle",
+     "cx": 72,
+     "cy": 136,
+     "r": 3,
+     "fill": "#1A5FB0"
+    },
+    {
+     "t": "circle",
+     "cx": 92,
+     "cy": 136,
+     "r": 3,
+     "fill": "#1A5FB0"
+    },
+    {
+     "t": "circle",
+     "cx": 112,
+     "cy": 136,
+     "r": 3,
+     "fill": "#1A5FB0"
+    },
+    {
+     "t": "circle",
+     "cx": 132,
+     "cy": 136,
+     "r": 3,
+     "fill": "#1A5FB0"
+    },
+    {
+     "t": "circle",
+     "cx": 74,
+     "cy": 54,
+     "r": 7,
+     "fill": "#DDDDDD",
+     "opacity": 0.7,
+     "anim": "bob"
+    },
+    {
+     "t": "circle",
+     "cx": 126,
+     "cy": 48,
+     "r": 9,
+     "fill": "#E6E6E6",
+     "opacity": 0.6,
+     "anim": "bob"
+    },
+    {
+     "t": "path",
+     "d": "M28 148 L172 148 L158 170 L42 170 Z",
+     "fill": "none",
+     "stroke": "#141414",
+     "sw": 5
+    },
+    {
+     "t": "path",
+     "d": "M40 150 L40 122 L55 122 L55 106 L63 106 L63 68 L81 68 L81 106 L119 106 L119 68 L137 68 L137 106 L145 106 L145 122 L160 122 L160 150",
+     "fill": "none",
+     "stroke": "#141414",
+     "sw": 5
+    }
+   ]
+  },
+  "panama_lock": {
+   "shapes": [
+    {
+     "t": "ellipse",
+     "fill": "#000000",
+     "opacity": 0.35,
+     "cx": 100,
+     "cy": 188,
+     "rx": 78,
+     "ry": 8
+    },
+    {
+     "t": "path",
+     "fill": "#B8BCC4",
+     "d": "M36 58 L164 58 L164 180 L36 180 Z"
+    },
+    {
+     "t": "path",
+     "fill": "#8E93A0",
+     "d": "M36 58 L58 58 L58 180 L36 180 Z"
+    },
+    {
+     "t": "rect",
+     "fill": "#3D9BD8",
+     "x": 52,
+     "y": 122,
+     "w": 100,
+     "h": 52
+    },
+    {
+     "t": "rect",
+     "fill": "#5FBFF0",
+     "x": 52,
+     "y": 122,
+     "w": 100,
+     "h": 10
+    },
+    {
+     "t": "rect",
+     "fill": "#2C7CC0",
+     "x": 52,
+     "y": 88,
+     "w": 40,
+     "h": 76
+    },
+    {
+     "t": "rect",
+     "fill": "#4FA8E8",
+     "x": 52,
+     "y": 88,
+     "w": 40,
+     "h": 8
+    },
+    {
+     "t": "rect",
+     "fill": "#6E737E",
+     "x": 30,
+     "y": 46,
+     "w": 12,
+     "h": 142
+    },
+    {
+     "t": "rect",
+     "fill": "#6E737E",
+     "x": 158,
+     "y": 46,
+     "w": 12,
+     "h": 142
+    },
+    {
+     "t": "rect",
+     "fill": "#5A5F6A",
+     "x": 30,
+     "y": 46,
+     "w": 12,
+     "h": 60
+    },
+    {
+     "t": "rect",
+     "fill": "#5A5F6A",
+     "x": 158,
+     "y": 46,
+     "w": 12,
+     "h": 60
+    },
+    {
+     "t": "rect",
+     "fill": "#8890A0",
+     "x": 92,
+     "y": 64,
+     "w": 16,
+     "h": 108
+    },
+    {
+     "t": "rect",
+     "fill": "#8890A0",
+     "x": 88,
+     "y": 60,
+     "w": 24,
+     "h": 10
+    },
+    {
+     "t": "rect",
+     "fill": "#6B7386",
+     "x": 104,
+     "y": 64,
+     "w": 4,
+     "h": 108
+    },
+    {
+     "t": "rect",
+     "fill": "#B9C2D6",
+     "x": 92,
+     "y": 64,
+     "w": 4,
+     "h": 108
+    },
+    {
+     "t": "rect",
+     "fill": "#9AA2B4",
+     "x": 89,
+     "y": 62,
+     "w": 2,
+     "h": 6,
+     "anim": "bob"
+    },
+    {
+     "t": "path",
+     "fill": "none",
+     "stroke": "#20242E",
+     "sw": 5,
+     "d": "M36 58 L164 58 L164 180 L36 180 Z"
+    },
+    {
+     "t": "rect",
+     "fill": "none",
+     "stroke": "#20242E",
+     "sw": 5,
+     "x": 92,
+     "y": 64,
+     "w": 16,
+     "h": 108
+    },
+    {
+     "t": "rect",
+     "fill": "none",
+     "stroke": "#20242E",
+     "sw": 4,
+     "x": 30,
+     "y": 46,
+     "w": 12,
+     "h": 142
+    },
+    {
+     "t": "rect",
+     "fill": "none",
+     "stroke": "#20242E",
+     "sw": 4,
+     "x": 158,
+     "y": 46,
+     "w": 12,
+     "h": 142
+    }
+   ]
+  }
+ },
+ "facts": [
+  {
+   "claim": "The Panama Canal was formally opened on August 15, 1914.",
+   "source_name": "Wikipedia",
+   "source_url": "https://en.wikipedia.org/wiki/Panama_Canal",
+   "subject": "Panama Canal opening",
+   "quote": "The canal was formally opened on 15 August 1914, with the passage of the cargo ship SS Ancon."
+  },
+  {
+   "claim": "The expanded canal began commercial operation on June 26, 2016.",
+   "source_name": "Wikipedia",
+   "source_url": "https://en.wikipedia.org/wiki/Panama_Canal",
+   "subject": "Panama Canal expansion",
+   "quote": "The expanded waterway began commercial operation on 26 June 2016."
+  },
+  {
+   "claim": "The lowest toll ever paid was 36 cents by American Richard Halliburton, who swam the Panama Canal in 1928.",
+   "source_name": "Wikipedia",
+   "source_url": "https://en.wikipedia.org/wiki/Panama_Canal",
+   "subject": "lowest canal toll",
+   "quote": "The lowest toll ever paid was 36 cents, equivalent to $6.75 in 2025, by American Richard Halliburton who swam the Panama Canal in 1928.",
+   "grounded_from": "The lowest toll paid for crossing the canal was 36 cents, by Richard Halliburton, who swam the canal in 1928."
+  }
+ ],
+ "quran": null,
+ "accent2": "#38bdf8",
+ "end_question": "Would you swim it?",
+ "hold_margin": 0.6
+}
