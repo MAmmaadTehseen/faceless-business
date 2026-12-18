@@ -8,7 +8,7 @@ import { Cutaway, CutProp, Star } from "./cutaway";
 import { tone } from "./rigs_family";
 
 export type Bg = { f0: number; f1: number; k: string; c: string; who: string; bare?: boolean };
-export type Ov = { k: string; f0: number; f1: number; text?: string; tag?: string; who?: string; c?: string; star?: Star; prop?: CutProp };
+export type Ov = { k: string; f0: number; f1: number; text?: string; tag?: string; who?: string; mate?: string; c?: string; star?: Star; prop?: CutProp };
 export type Pt = (id: string) => { x: number; y: number; r: number } | null;
 type VP = { VW: number; VH: number; f: number; ink: string; pt: Pt };
 
@@ -195,7 +195,9 @@ export const Overlay: React.FC<VP & { ov: Ov; heads?: { x: number; y: number; r:
       return <g fill="#0E0C12"><rect width={VW} height={b} /><rect y={VH - b} width={VW} height={b} /></g>;
     }
     case "iris": {   // closes on the last joke, waits, shuts
-      const p = h ?? { x: VW / 2, y: VH / 2, r: 150 }, far = Math.hypot(VW, VH), hold = p.r * 2.2;
+      const m = h && ov.mate ? pt(ov.mate) : null;   // the last joke is between two: the circle closes on both
+      const p = h && m ? { x: (h.x + m.x) / 2, y: (h.y + m.y) / 2, r: Math.max(h.r, m.r, (Math.hypot(h.x - m.x, h.y - m.y) / 2 + Math.max(h.r, m.r) * 1.3) / 2.2) }
+        : h ?? { x: VW / 2, y: VH / 2, r: 150 }, far = Math.hypot(VW, VH), hold = p.r * 2.2;
       const r = t < 14 ? hold + (far - hold) * Math.pow(1 - t / 14, 2) : t < 30 ? hold * (1 + 0.03 * Math.sin(t * 0.8)) : hold * c01(1 - (t - 30) / 6);
       return <path fillRule="evenodd" fill="#0E0C12" d={`M 0 0 H ${VW} V ${VH} H 0 Z M ${p.x - r} ${p.y} a ${r} ${r} 0 1 0 ${r * 2} 0 a ${r} ${r} 0 1 0 ${-r * 2} 0 Z`} />;
     }

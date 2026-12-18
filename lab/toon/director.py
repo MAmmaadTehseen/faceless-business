@@ -438,7 +438,12 @@ def direct(res: dict, S: dict) -> dict:
         cue((N - 40) / FPS, "rimshot")
         end = max([s["f1"] for s in shots] + [0])
         if last["who"] in A and N - end > 20:     # the closing shot stays on whoever has the last joke
-            shots.append({"f0": max(end, N - 70), "f1": N, "type": "medium", "who": last["who"], "near": None, "k": set(), "solo": False})
+            # ... and keeps the one it is about (houserules 2026-12-18: "Nice hat." and the cat wearing the jar left the picture)
+            fin = max(shots, key=lambda s: s["f1"], default=None)
+            mate = fin["near"] if fin and fin["type"] == "two" and fin["who"] == last["who"] and fin["near"] in A else None
+            shots.append({"f0": max(end, N - 70), "f1": N, "type": "two" if mate else "medium", "who": last["who"], "near": mate, "k": set(), "solo": False})
+            if mate:
+                ov[-1]["mate"] = mate
     # the eye must see the key action (judge 2026-12-14: "Leo is never shown eating the cone")
     for p in plan:
         a, who = p["a"], p["who"]
@@ -794,7 +799,10 @@ def direct(res: dict, S: dict) -> dict:
                 for sxh in cands_x:
                     for syh in cands_y:
                         bad = sum(1 for (ox, oy, r) in others if 0.15 < inside(ox - sxh, oy - syh, r) < 0.9)
-                        cost = bad * VW + 0.3 * (abs(sxh) + abs(syh)) + abs(sxh - px) + abs(syh - py) + pull
+                        # a bystander is dodged sideways or by zooming, never by dropping the camera to the floor: heads at
+                        # the top edge, half the phone empty boards (houserules 2026-12-18)
+                        floor = max(0.0, abs(syh - max(ly, min(hy, 0.0))) - VH * 0.06)
+                        cost = bad * VW + 0.3 * (abs(sxh) + abs(syh)) + abs(sxh - px) + abs(syh - py) + pull + 4 * floor
                         if best is None or cost < best[0]:
                             best = (cost, sxh, syh, z)
                 if best and best[0] < VW and z == max(zmin, z0):   # nobody cut at the planned zoom: keep it
