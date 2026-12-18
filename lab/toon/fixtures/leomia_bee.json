@@ -166,14 +166,6 @@
      "word": "YOINK!"
     },
     {
-     "verb": "eat",
-     "actor": "rex",
-     "prop": "cupcake",
-     "expr": "smug",
-     "word": "CHOMP!",
-     "dir": "two"
-    },
-    {
      "verb": "react",
      "actor": "leo",
      "expr": "scared",
@@ -188,12 +180,27 @@
      "dir": "two"
     },
     {
+     "verb": "eat",
+     "actor": "rex",
+     "prop": "cupcake",
+     "expr": "smug",
+     "word": "CHOMP!",
+     "dir": "two"
+    },
+    {
      "verb": "react",
      "actor": "mia",
      "expr": "smug",
      "line": "Leo. You INVENTED the bee.",
-     "dir": "close",
-     "dur": 2.0
+     "dir": "close"
+    },
+    {
+     "verb": "react",
+     "actor": "leo",
+     "expr": "shocked",
+     "line": "...Oh.",
+     "dir": "close push",
+     "dur": 1.8
     }
    ]
   }

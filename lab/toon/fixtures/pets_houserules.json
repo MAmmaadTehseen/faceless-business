@@ -6,13 +6,13 @@
   "biscuit": "rug",
   "pepper": "mirror",
   "vase": "left",
-  "vase_2": "rug",
-  "cookie_jar": "right",
+  "vase_2": "right",
+  "cookie_jar": "tv",
   "sal": "off_right"
  },
  "twists": [
   "the jar is full of biscuits",
-  "he breaks the last one himself"
+  "he hides behind the tiny pieces"
  ],
  "hook": "Pepper runs at the vase and smashes it.",
  "gags": [
@@ -20,7 +20,7 @@
   "jar of biscuits",
   "new rule",
   "he is in charge",
-  "run"
+  "hide"
  ],
  "description": "One dog. One rule. One jar of biscuits.",
  "hashtags": [
@@ -58,7 +58,7 @@
    ]
   },
   {
-   "what": "She walks to the jar",
+   "what": "She breaks the other one",
    "actions": [
     {
      "verb": "walk_to",
@@ -69,18 +69,19 @@
      "gait": "run"
     },
     {
-     "verb": "react",
-     "actor": "biscuit",
-     "expr": "determined",
-     "line": "Not the jar, Pepper.",
+     "verb": "prop_break",
+     "prop": "vase_2",
+     "by": "pepper",
+     "expr": "smug",
+     "word": "CRASH!",
      "dir": "two"
     },
     {
      "verb": "react",
-     "actor": "pepper",
-     "expr": "smug",
-     "dir": "close",
-     "dur": 0.9
+     "actor": "biscuit",
+     "expr": "neutral",
+     "line": "Okay. That one was ugly.",
+     "dir": "two"
     }
    ]
   },
@@ -88,19 +89,26 @@
    "what": "The jar goes",
    "actions": [
     {
+     "verb": "walk_to",
+     "actor": "pepper",
+     "to": "tv",
+     "expr": "smug",
+     "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "scared",
+     "line": "NOT the jar!",
+     "dir": "two"
+    },
+    {
      "verb": "prop_break",
      "prop": "cookie_jar",
      "by": "pepper",
      "expr": "smug",
      "word": "KABOOM!",
      "dir": "two"
-    },
-    {
-     "verb": "react",
-     "actor": "biscuit",
-     "expr": "shocked",
-     "dir": "close crash",
-     "dur": 0.9
     }
    ]
   },
@@ -111,21 +119,8 @@
      "verb": "react",
      "actor": "biscuit",
      "expr": "happy",
-     "line": "Ooh! It was full of BISCUITS!",
-     "dir": "two"
-    },
-    {
-     "verb": "react",
-     "actor": "biscuit",
-     "expr": "happy",
-     "line": "New rule: break EVERYTHING!",
+     "line": "BISCUITS! New rule: break EVERYTHING!",
      "dir": "close push"
-    },
-    {
-     "verb": "jump",
-     "actor": "biscuit",
-     "expr": "happy",
-     "dir": "two"
     }
    ]
   },
@@ -146,13 +141,6 @@
      "expr": "angry",
      "line": "WHO did this?!",
      "dir": "close"
-    },
-    {
-     "verb": "react",
-     "actor": "biscuit",
-     "expr": "scared",
-     "dir": "close crash",
-     "dur": 1.0
     }
    ]
   },
@@ -168,35 +156,26 @@
      "pose": "point"
     },
     {
-     "verb": "prop_break",
-     "prop": "vase_2",
-     "by": "biscuit",
-     "expr": "shocked",
-     "word": "CRASH!",
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "scared",
+     "line": "New rule: HIDE!",
+     "dir": "close crash"
+    },
+    {
+     "verb": "hide",
+     "actor": "biscuit",
+     "behind": "vase_2",
+     "expr": "scared",
      "dir": "two"
     },
     {
      "verb": "react",
      "actor": "sal",
      "expr": "angry",
-     "line": "BISCUIT!",
-     "dir": "close"
-    },
-    {
-     "verb": "react",
-     "actor": "biscuit",
-     "expr": "scared",
-     "line": "New rule: RUN!",
-     "dir": "close",
-     "dur": 1.2
-    },
-    {
-     "verb": "walk_to",
-     "actor": "biscuit",
-     "to": "off_left",
-     "expr": "scared",
-     "dir": "follow speed",
-     "gait": "run"
+     "line": "I can SEE you.",
+     "dir": "two",
+     "dur": 1.8
     }
    ]
   }
