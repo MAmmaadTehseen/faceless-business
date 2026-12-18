@@ -519,6 +519,29 @@ def test_not_perfect():
     assert o == mk()
 
 
+def test_lock_card_and_badge():
+    f = [{"claim": "If the wrong key is used, the pins remain misaligned, preventing the plug from turning."}]
+    mk = lambda c, s="MYTH": {"beats": [{"say": "q?", "visual": {"type": "hook", "badge": "~22 million"}}, {"say": "x", "visual": {"type": "verdict", "stamp": s, "claim": c}},  # noqa: E731
+                              {"say": "Which is yours?", "visual": {"type": "takeaway", "text": "Wrong key, plug stuck. That is the whole secret."}}]}
+    o = mk("Wrong key: pins misaligned so plug cannot turn")
+    DY.true_is_no_myth(o, f)
+    assert o["beats"][1]["visual"]["stamp"] == "FACT"
+    o = mk("The Great Wall is visible from space")
+    DY.true_is_no_myth(o, [{"claim": "The Great Wall is not visible from space with the naked eye."}])
+    assert o["beats"][1]["visual"]["stamp"] == "MYTH"
+    DY.badge_is_told(o)
+    assert "badge" not in o["beats"][0]["visual"]
+    o["beats"][0]["visual"]["badge"] = "243 days"
+    o["beats"][1]["say"] = "One rotation takes 243."
+    DY.badge_is_told(o)
+    assert o["beats"][0]["visual"]["badge"] == "243 days"
+    DY.clean_takeaway(o)
+    assert o["beats"][-1]["visual"]["text"] == "Wrong key, plug stuck."
+    o["beats"][-1]["visual"]["text"] = "Gut walls may shape bricks. Could you?"
+    DY.clean_takeaway(o)
+    assert o["beats"][-1]["visual"]["text"] == "Gut walls may shape bricks."
+
+
 def test_no_figure_twice():
     two = "Salt water is 97.5 percent, fresh water just 2.5. Of 1.39 billion cubic kilometres, fresh water holds just 2.5 percent."
     one = "Salt water is 97.5 percent, fresh water just 2.5."

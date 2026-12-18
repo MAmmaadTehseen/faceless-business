@@ -1812,6 +1812,47 @@ def not_perfect(o: dict, facts: list[dict]) -> None:
                 v[k] = cut(v[k])
 
 
+DENIED = re.compile(r"\b(myths?|misconceptions?|false|not|no|never|contrary|incorrect\w*|wrongly|mistaken\w*|popular(?:ly)?|legends?|although|however|debunk\w*)\b|n't\b", re.I)
+
+
+def true_is_no_myth(o: dict, facts: list[dict]) -> None:
+    """MYTH stood over 'Wrong key: pins misaligned so plug cannot turn', which is exactly what the source says (lock
+    2026-12-18): a claim one fact states, with no denial in that fact, is stamped FACT."""
+    for b in o.get("beats") or []:
+        v = b.get("visual") or {}
+        if v.get("type") != "verdict" or str(v.get("stamp", "")).upper() != "MYTH":
+            continue
+        want = set(FG.content(str(v.get("claim") or "")))
+        for f in facts:
+            t = f"{f.get('claim', '')} {f.get('quote') or ''}"
+            if want and not DENIED.search(t) and len(want & set(FG.content(t))) >= max(3, 0.6 * len(want)):
+                v["stamp"] = "FACT"
+                break
+
+
+def badge_is_told(o: dict) -> None:
+    """'?? million' hung on 'Why can't this lock turn with the wrong key?' and the number never came (lock 2026-12-18): a
+    badge whose number the Short neither says nor shows later comes off."""
+    beats = o.get("beats") or []
+    v0 = (beats[0].get("visual") or {}) if beats else {}
+    if len(beats) > 1 and v0.get("badge"):
+        rest = " ".join([b.get("say") or "" for b in beats] + [str(t) for b in beats[1:] for _, t in _visual_texts(b.get("visual") or {})])
+        rest += " ".join(str((b.get("visual") or {}).get("value") or "") for b in beats[1:])
+        if _digits(str(v0["badge"])) and not _digits(str(v0["badge"])) & _digits(rest):
+            v0.pop("badge")
+
+
+def clean_takeaway(o: dict) -> None:
+    """'Wrong key, misaligned pins, plug stuck. That is the whole secret.' / '... stacking bricks. Could you?': the closing card
+    holds the point only."""
+    v = ((o.get("beats") or [{}])[-1].get("visual") or {})
+    if v.get("type") == "takeaway" and isinstance(v.get("text"), str):
+        parts = re.split(r"(?<=[.!?])\s+", v["text"].strip())
+        while len(parts) > 1 and (parts[-1].endswith("?") or re.match(r"(?:that|this|it)(?:'s| is| was)\s+(?:the|all|it|how|why)\b", parts[-1], re.I)):
+            parts.pop()
+        v["text"] = " ".join(parts)
+
+
 def no_made_up_start(o: dict, facts: list[dict]) -> None:
     """'1969: Apollo missions begin' on a timeline, from a fact about 1969-1972 that tells no beginning (Velcro 2026-12-18):
     a beginning or an end no source states leaves the label."""
@@ -1896,6 +1937,8 @@ def normalise_beats(o: dict, key: str, facts: list[dict], q: dict | None = None)
     honest_lines(o, key)
     no_made_up_start(o, facts)
     not_perfect(o, facts)
+    true_is_no_myth(o, facts)
+    clean_takeaway(o)
     no_figure_twice(o)
     whole_title(o)
     one_map(o)
@@ -1969,6 +2012,8 @@ def normalise_beats(o: dict, key: str, facts: list[dict], q: dict | None = None)
     if v0.get("type") == "hook" and "badge" in v0 and not (isinstance(v0["badge"], str) and 1 <= len(v0["badge"]) <= 12
                                                           and re.search(r"\d", v0["badge"])):
         v0.pop("badge")   # wordy or empty with no better number in the facts: never a reason to lose the topic
+    if len(beats) >= 5 and not v0.get("namecard"):   # the whole Short, not a stub
+        badge_is_told(o)
     ranges = [m.groups() for f in facts for m in re.finditer(r"(?<![\d.,])(\d+(?:\.\d+)?)\s*%?\s*(?:-|–|to)\s*(\d+(?:\.\d+)?)\s*(?:%|percent)",
                                                              f["claim"] + " " + (f.get("quote") or ""))]
     for b in beats:   # round 12/13: a bar labelled '80' or '12%' where the source gives 70 to 80% or 12-14%
