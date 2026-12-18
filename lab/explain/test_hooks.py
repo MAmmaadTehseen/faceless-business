@@ -20,6 +20,20 @@ def stub(say, title, badge):
     return {"hook_title": title, "beats": [{"say": say, "visual": {"type": "hook", "icon": "x", "badge": badge}}]}
 
 
+def test_closing_card_a_little_long_is_near():
+    errs = EB.hold_errors([{"say": "x", "visual": {"type": "takeaway", "text": "y"}}], [5.2])
+    assert errs and DY.near_holds(errs, 0.3) and DY.near_holds(["; ".join(errs * 2)], 0.3) and not DY.near_holds(errs, 0.1)
+
+
+def test_label_names_the_picture():
+    o = {"icons": {"probe": {"what": "probe"}, "heat_shield": {"what": "shield"}, "sun": {"what": "the Sun"}},
+         "beats": [{"say": "How close?", "visual": {"type": "hook", "icon": "probe"}},
+                   {"say": "The shield kept it safe.", "visual": {"type": "icon", "icon": "sun", "label": "Heat shield facing the Sun"}},
+                   {"say": "The Sun is hot.", "visual": {"type": "icon", "icon": "sun", "label": "Our nearest star"}}]}
+    DY.honest_lines(o, "escapevelocity")
+    assert [b["visual"]["icon"] for b in o["beats"]] == ["probe", "heat_shield", "sun"]
+
+
 def test_badges():
     # the three badges seen on 2026-12-17 production frames say nothing at a glance
     for bad in ("3", "670", "1 bn, 1804", "1361", "670 AD"):
@@ -464,24 +478,7 @@ def test_round10_names_quotes_and_page_facts():
 
 
 if __name__ == "__main__":
-    test_round10_names_quotes_and_page_facts()
-    test_round11_word_numbers_and_the_asked_count()
-    test_round12_every_line_against_its_source()
-    test_round13_first_time_viewer()
-    test_round13_only_changing_figures_need_a_year()
-    test_round14_questions_the_facts_answer()
-    test_round9_overclaims()
-    test_round9_answers_dates_and_manners()
-    test_round8_holds_and_scenes()
-    test_round6_honest_lines()
-    test_round6_undrawable_subject_gives_way()
-    test_badge_clear_of_the_animal_and_teasing()
-    test_small_slips_never_lose_a_topic()
-    test_metres_and_km()
-    test_badges()
-    test_hook_rules()
-    test_badge_normalised()
-    test_best_hook()
-    test_round3_geometry()
-    test_layout_and_timing()
+    for _n, _t in list(globals().items()):
+        if _n.startswith("test_"):
+            _t()
     print("hook sprint tests ok")

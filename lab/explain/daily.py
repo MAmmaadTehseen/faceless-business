@@ -1736,6 +1736,12 @@ def honest_lines(o: dict, key: str) -> None:
             pic = min(pics, key=lambda n: (shown.count(n), n == hook["icon"]))   # the least shown drawing
             shown.append(pic)
             b["visual"] = {"type": "icon", "icon": pic, "label": v.get("label") or ""}
+        if v.get("type") == "icon":   # 'Heat shield facing the Sun' under a drawing of the Sun: show the thing the label names first
+            lab = " " + " ".join(re.findall(r"[a-z0-9]+", str(v.get("label") or "").lower())) + " "
+            at = {n: lab.find(" " + str(n).lower().replace("_", " ") + " ") for n in o.get("icons") or {}}
+            first = min((n for n in at if at[n] >= 0), key=lambda n: (at[n], -len(n)), default=None)
+            if first and first != v.get("icon"):
+                v["icon"] = first
         if v.get("type") == "bignum" and re.match(r"0,\d{3}", str(v.get("value", ""))):
             v["value"] = re.sub(r"^0,0*", "", str(v["value"]))   # a patent's padded '0,768,495' reads as a broken number
         if v.get("type") in ("compare", "scale") and OFF_EARTH.search(json.dumps(v, ensure_ascii=False)):
@@ -2765,7 +2771,7 @@ def near_holds(problems: list[str], within: float = 0.6) -> bool:
     if not problems:
         return False
     for p in problems:
-        for part in [x for x in p.split("; ") if x.strip()]:
+        for part in [x for x in re.split(r"; (?=beats? \d)", p) if x.strip()]:
             m = re.search(r"holds ~([\d.]+) s \(max ([\d.]+) s\)", part)
             if not m or float(m.group(1)) - float(m.group(2)) > within + 1e-9:
                 return False
