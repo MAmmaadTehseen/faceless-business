@@ -144,6 +144,13 @@
      "dir": "close"
     },
     {
+     "verb": "walk_to",
+     "actor": "biscuit",
+     "to": "right",
+     "expr": "happy",
+     "dir": "two"
+    },
+    {
      "verb": "react",
      "actor": "pepper",
      "expr": "smug",
@@ -156,13 +163,6 @@
   {
    "what": "The jar changes heads",
    "actions": [
-    {
-     "verb": "walk_to",
-     "actor": "biscuit",
-     "to": "right",
-     "expr": "smug",
-     "dir": "two"
-    },
     {
      "verb": "wear",
      "actor": "biscuit",
