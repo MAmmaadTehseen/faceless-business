@@ -171,9 +171,9 @@ export const Manners: React.FC<MannersProps> = (pr) => {
       out.push(<path key="hills" d={`M ${x0} ${g0} Q ${x0 + 0.18 * (x1 - x0)} ${ground - 0.46 * h} ${x0 + 0.42 * (x1 - x0)} ${ground - 0.2 * h}`
         + ` Q ${x0 + 0.62 * (x1 - x0)} ${ground - 0.05 * h} ${x0 + 0.8 * (x1 - x0)} ${ground - 0.34 * h} Q ${x0 + 0.92 * (x1 - x0)} ${ground - 0.44 * h} ${x1} ${ground - 0.24 * h} L ${x1} ${g0} Z`}
         fill={fillA} stroke={lineA} strokeWidth={4} />);
-      out.push(<circle key="sun" cx={cx} cy={ground - 1.32 * h} r={0.13 * h} fill={rgba(accent, 0.22)} stroke={lineA} strokeWidth={4} />);
+      out.push(<circle key="sun" cx={cx} cy={ground - 1.22 * h} r={0.1 * h} fill={rgba(accent, 0.22)} stroke={lineA} strokeWidth={4} />);
     } else {
-      const ww = 0.42 * h, wh = 0.34 * h, wy = ground - 1.4 * h;
+      const ww = 0.4 * h, wh = 0.32 * h, wy = ground - 1.36 * h;   // above the heads, below the stage top
       out.push(<rect key="wall" x={x0} y={ground - 0.3 * h} width={x1 - x0} height={0.33 * h} fill={rgba(accent, 0.14)} />);
       out.push(<g key="win">
         <rect x={cx - ww / 2} y={wy} width={ww} height={wh} rx={10} fill={fillA} stroke={lineA} strokeWidth={6} />
@@ -208,7 +208,7 @@ export const Manners: React.FC<MannersProps> = (pr) => {
 
   switch (kind) {
     case "door": {
-      const dx = xr + 0.08 * W, dw = 0.36 * h, dh = 0.66 * h, dy = ground - dh;
+      const dx = xr + 0.02 * W, dw = 0.36 * h, dh = 0.66 * h, dy = ground - dh;
       const barge = bad && pr.variant === "barge";
       const open = barge ? ease(u, 0.35, 0.55) : 0;
       const bang = bad && !barge;

@@ -58,6 +58,8 @@ PARTS = ("hook", "icon", "bignum", "compare", "map", "timeline", "scale", "peopl
 SCENES = ("door", "greet", "smile", "road", "parent", "voice", "food", "animal", "yawn", "tap")   # motion/src/lab/explain/Manners.tsx
 SCENE_PHASES = ("bad", "good", "teach", "fixed", "end")
 MANNERS_WORDS = (70, 115)   # manners scene Shorts: 25-38 s (the reference is read in full)
+# manners scene: figures fill the stage (h 520 of 780; was 420), feet low, name tags just above the source line
+SCENE_H, SCENE_GROUND, SCENE_DX = 520, 712, 222
 POSES = ("stand", "wave", "handshake", "talk", "listen", "give", "sit", "walk")
 
 
@@ -777,7 +779,7 @@ def part_geometry(L: Layout, i: int, v: dict, d: dict, show: tuple[int, int], ta
     elif t == "scene":
         g.update({"kind": v["scene"], "phase": v["phase"], "variant": v.get("variant"), "watch": bool(v.get("watch")),
                   "hook": i == 0,
-                  "ground": S["y"] + 640, "h": 420, "xl": SCX - 230, "xr": SCX + 230})
+                  "ground": S["y"] + SCENE_GROUND, "h": SCENE_H, "xl": SCX - SCENE_DX, "xr": SCX + SCENE_DX})
     elif t == "ref":
         r = d.get("ref") or {}
         plan = ref_plan(r)
@@ -800,8 +802,8 @@ def part_geometry(L: Layout, i: int, v: dict, d: dict, show: tuple[int, int], ta
         g["plate"] = {"x": S["x"] + 10, "y": S["y"] + 10, "w": TEXT_X1 - S["x"] - 10, "h": round(bottom - S["y"] - 10, 1)}
         room = S["y"] + S["h"] - 4 - bottom
         if room >= 190:   # the two people stay on screen under the card (A explaining, B listening)
-            mh = min(260, room - 30)
-            g["mini"] = {"ground": S["y"] + S["h"] - 14, "h": mh, "xl": SCX - 170, "xr": SCX + 170}
+            mh = min(330, room - 30)
+            g["mini"] = {"ground": S["y"] + S["h"] - 14, "h": mh, "xl": SCX - 190, "xr": SCX + 190}
     elif t == "quote":
         y = S["y"] + 70
         q = d.get("quran") if v.get("quran") else None
@@ -834,9 +836,11 @@ def part_geometry(L: Layout, i: int, v: dict, d: dict, show: tuple[int, int], ta
         top = S["y"] + 360 - th / 2
         if v.get("scene"):   # manners: the two friends together under the card
             top = S["y"] + 90
-            g["mini"] = {"ground": S["y"] + S["h"] - 14, "h": 260, "xl": SCX - 150, "xr": SCX + 150}
         bot = L.block(f"b{i}tk", v["text"], cx, top, 760, 3, range(84, 47, -4), fill="text", show=(show[0], tail_to),
                       what=what + " text")
+        if v.get("scene"):   # as big as the room under the card allows (plate bottom = bot + 60)
+            mh = max(220, min(360, S["y"] + S["h"] - 14 - (bot + 60) - 150))
+            g["mini"] = {"ground": S["y"] + S["h"] - 14, "h": mh, "xl": SCX - 190, "xr": SCX + 190}
         g["plate"] = {"x": S["x"] + 20, "y": round(top - 70, 1), "w": TEXT_X1 - S["x"] - 20, "h": round(bot - top + 130, 1)}
     return g
 
