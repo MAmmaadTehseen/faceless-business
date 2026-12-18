@@ -165,7 +165,7 @@
     {
      "verb": "hide",
      "actor": "biscuit",
-     "behind": "vase_2",
+     "behind": "vase",
      "expr": "scared",
      "dir": "two"
     },
@@ -174,8 +174,14 @@
      "actor": "sal",
      "expr": "angry",
      "line": "I can SEE you.",
-     "dir": "two",
-     "dur": 1.8
+     "dir": "close"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "scared",
+     "dir": "close push",
+     "dur": 1.6
     }
    ]
   }
