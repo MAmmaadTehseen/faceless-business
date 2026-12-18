@@ -357,6 +357,8 @@ def test_round12_every_line_against_its_source():
     cli = ScriptCli(support=[{"items": wrong}, {"items": wrong[1:2]}])
     got = DY.unsupported(cli, b, f)
     assert "Egypt" in got and "beat 9" not in got and "Kharga" in cli.prompts[0][1] and "in Iran" in cli.prompts[0][1], got
+    q = [{"say": "x", "visual": {"type": "quote", "text": "a b", "ref": "r"}}]
+    assert not DY.EB.hold_errors(q, [4.1]) and DY.EB.hold_errors(q, [4.9])
     assert DY.unsupported(cli, b, f) is None and DY.unsupported(ScriptCli(), b, f) is None
     print("every line against its source ok")
 

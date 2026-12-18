@@ -1191,6 +1191,7 @@ STATIC_MAX_S, HOOK_MAX_S, TAKEAWAY_MAX_S = 3.0, 3.5, 5.0
 # Explain.tsx), so no framing of it is on screen longer than about 2.6 s; 4 of 6 topics were lost on 3.2-5.1 s holds
 PUNCH_MAX_S = {"icon": 5.2, "bignum": 4.2}
 PUNCH_FROM_S = 2.9
+QUOTE_MAX_S = 4.4   # a 14-word quote takes about 4 s to read, and a light runs along its rim (round 11 'amen' was lost at 4.1 s)
 
 
 def punch_frames(beats: list[dict], beat_frames: list[tuple[int, int]]) -> dict[int, int]:
@@ -1233,7 +1234,8 @@ def hold_errors(beats: list[dict], seconds: list[float], margin: float = 0.0) ->
                 errs.append(f"beat {i + 1}: the closing takeaway card holds ~{total:.1f} s (max {TAKEAWAY_MAX_S:.0f} s): land the "
                             "payoff in the beat before it; the last beat says one short payoff line + the question")
         elif (t in STATIC or v.get("namecard")) and not v.get("quran") and t != "ref":
-            lim = HOOK_MAX_S if t == "hook" else STATIC_MAX_S if v.get("namecard") else PUNCH_MAX_S.get(t, STATIC_MAX_S)
+            lim = HOOK_MAX_S if t == "hook" else STATIC_MAX_S if v.get("namecard") else \
+                QUOTE_MAX_S if t == "quote" else PUNCH_MAX_S.get(t, STATIC_MAX_S)
             if total > lim + 0.05 + margin:
                 what = "name card" if v.get("namecard") else ("hook picture" if t == "hook" else t)
                 errs.append(f"beat {i + 1}: one static {what} holds ~{total:.1f} s (max {lim:g} s): cut its narration to <= 8 "

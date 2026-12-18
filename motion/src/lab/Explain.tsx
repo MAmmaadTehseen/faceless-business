@@ -288,6 +288,8 @@ const PartView: React.FC<{ part: Part; p: ExplainProps; f: number }> = ({ part, 
         <g>
           <Plate b={part.plate} rim={rgba(p.accent, 0.7)} t={th(p)} />
           <text x={part.plate.x + 40} y={part.plate.y + 120} fontFamily={FONT} fontWeight={800} fontSize={150} fill={rgba(p.accent, 0.22)}>“</text>
+          {/* a light runs along the lower rim while the viewer reads: the card is never a still picture */}
+          <rect x={part.plate.x + 30 + (part.plate.w - 220) * (0.5 - 0.5 * Math.cos(lf / 16))} y={part.plate.y + part.plate.h - 12} width={160} height={10} rx={5} fill={p.accent} />
         </g>
       );
     case "verdict": {
