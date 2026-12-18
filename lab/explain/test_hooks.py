@@ -25,6 +25,15 @@ def test_closing_card_a_little_long_is_near():
     assert errs and DY.near_holds(errs, 0.3) and DY.near_holds(["; ".join(errs * 2)], 0.3) and not DY.near_holds(errs, 0.1)
 
 
+def test_long_closing_card_keeps_only_the_question():
+    errs = EB.hold_errors([{"say": "x", "visual": {"type": "takeaway", "text": "y"}}], [5.6])
+    d = {"beats": [{"say": "A.", "visual": {}}, {"say": "A near-vacuum traps heat. What would you insulate?",
+                                                 "visual": {"type": "takeaway", "text": "No air, no conduction"}}]}
+    got = DY.ask_only(d, errs)
+    assert got["beats"][-1]["say"] == "What would you insulate?" and d["beats"][-1]["say"].startswith("A near")
+    assert DY.ask_only(got, errs) is None and DY.ask_only(d, ["beat 2: one static icon holds ~3.4 s (max 3 s)"]) is None
+
+
 def test_no_exam_questions():
     bad = lambda q: any("exam question" in e for e in DY.hook_errors({"hook_title": q, "beats": [{"say": q, "visual": {"type": "hook"}}]}))  # noqa: E731
     assert bad("Which caliph reigned when this library flourished?") and bad("Who ruled this city?") and bad("What year did it open?")

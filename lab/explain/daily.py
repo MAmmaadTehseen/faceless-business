@@ -1896,6 +1896,21 @@ def ease_takeaway(beats: list[dict], target: float = 4.6) -> None:
         last["say"] = " ".join(sents)
 
 
+def ask_only(d: dict, problems: list[str]) -> dict | None:
+    """The draft with only the closing question spoken over the takeaway card, when the real voice runs past the card's
+    limit: the card's own text already shows the payoff. The writer cannot hear seconds, and this one rule lost the
+    mantis shrimp, the thermos (twice) and Venus on 2026-12-18. None = the closing card is not the problem."""
+    beats = d.get("beats") or []
+    if not beats or not any("closing takeaway card holds" in p for p in problems):
+        return None
+    last = beats[-1]
+    v = last.get("visual") or {}
+    sents = [x for x in re.split(r"(?<=[.!?])\s+", (last.get("say") or "").strip()) if x]
+    if v.get("type") != "takeaway" or not str(v.get("text") or "").strip() or len(sents) < 2 or not sents[-1].endswith("?"):
+        return None
+    return {**d, "beats": [*beats[:-1], {**last, "say": sents[-1]}]}
+
+
 FILLERS = [r"\bactually,?\s+", r"\breally\s+", r"\bjust\s+", r"\bvery\s+", r"\bin fact,?\s+", r"\bbasically,?\s+",
            r"\bsimply\s+", r"\bliterally\s+", r"\bof course,?\s+", r"\btruly\s+", r"\bindeed,?\s+"]
 
@@ -2574,6 +2589,16 @@ def run(a) -> dict:
                     except PreRender as e2:
                         res["prerender"].append(str(e2)[:700])
                         e = e2
+                short = ask_only(d, e.problems)
+                if short:
+                    d = with_margin(short) if rnd == 2 else short
+                    res["closing_question_only"] = True
+                    try:
+                        build_and_judge(cli, out, d, facts, rules, res)
+                        return d
+                    except PreRender as e3:
+                        res["prerender"].append(str(e3)[:700])
+                        e = e3
                 if rnd == 2:
                     raise StepFailed(f"pre-render checks still fail after 2 free rewrites: {str(e)[:400]}")
                 try:
