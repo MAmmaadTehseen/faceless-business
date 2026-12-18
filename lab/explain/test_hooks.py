@@ -47,7 +47,7 @@ def test_hook_rules():
 
 def test_badge_normalised():
     facts = [{"claim": "The Great Mosque of Kairouan was founded in 670.", "source_name": "W", "source_url": "u"},
-             {"claim": "Its prayer hall rests on 414 columns of marble and granite.", "source_name": "W", "source_url": "u"}]
+             {"claim": "The mosque's prayer hall rests on 414 columns of marble and granite.", "source_name": "W", "source_url": "u"}]
     o = {"title": "How old is this mosque? 🕌 #islamicheritage", "hook_title": "How old is this mosque?",
          "icons": {"mosque": {"what": "the Great Mosque of Kairouan"}},
          "beats": [{"say": "How old is this mosque?", "visual": {"type": "hook", "icon": "mosque", "badge": "670"}},
@@ -55,6 +55,11 @@ def test_badge_normalised():
     DY.normalise_beats(o, "worldinnumbers", facts)
     b = o["beats"][0]["visual"]["badge"]
     assert not DY.badge_errors(b) and b == "414 columns", b
+    # a quantity about another subject is never moved onto the picture (tag_errors would reject the topic)
+    facts[1] = {"claim": "Tunisia's coastline is 1,148 km long.", "subject": "Tunisia coastline", "source_name": "W", "source_url": "u"}
+    o["beats"][0]["visual"]["badge"] = "670"
+    DY.normalise_beats(o, "worldinnumbers", facts)
+    assert o["beats"][0]["visual"]["badge"] == "670", o["beats"][0]["visual"]
     print("badge normalised ok:", b)
 
 

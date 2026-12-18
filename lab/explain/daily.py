@@ -1373,6 +1373,11 @@ def normalise_beats(o: dict, key: str, facts: list[dict], q: dict | None = None)
         # hook sprint: a bare number or year on frame 0 gets its unit from the fact that gives it, else another quantity
         nums = _digits(str(v0.get("badge")))
         pool = [f for f in facts if nums and nums <= _digits(f["claim"])] + sorted(facts, key=lambda f: not _measured(f["claim"]))
+        if spec0 is not None and not v0.get("namecard"):
+            # only a number about the drawn subject (tag_errors): run 50242940409 swapped a date for the Hejaz line's
+            # '810 km' main-line fact and the topic was rejected; a weak badge is better than a rejected Short
+            words = _icon_words(v0["icon"], spec0)
+            pool = [f for f in pool if _subject_fits(f, words)]
         for f in pool:
             nb = _badge_from(f)
             if nb and not badge_errors(nb):
