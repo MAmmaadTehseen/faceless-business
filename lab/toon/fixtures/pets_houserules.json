@@ -10,8 +10,8 @@
   "sal": "off_right"
  },
  "twists": [
-  "Pepper traps Biscuit's head in the jar to blame him",
-  "Biscuit moves the jar onto Pepper"
+  "Pepper gets Biscuit's head into the jar to blame him",
+  "Biscuit kindly puts his hat, the jar, on Pepper just as Grandpa looks for the one in the jar"
  ],
  "hook": "Pepper runs at Grandpa's vase and smashes it.",
  "gags": [
@@ -81,13 +81,6 @@
      "expr": "smug",
      "line": "Want a biscuit?",
      "dir": "two"
-    },
-    {
-     "verb": "react",
-     "actor": "biscuit",
-     "expr": "happy",
-     "dir": "close",
-     "dur": 0.7
     }
    ]
   },
@@ -115,13 +108,6 @@
      "expr": "smug",
      "line": "It suits you.",
      "dir": "close"
-    },
-    {
-     "verb": "walk_to",
-     "actor": "biscuit",
-     "to": "rug",
-     "expr": "happy",
-     "dir": "two"
     }
    ]
   },
@@ -161,14 +147,21 @@
    ]
   },
   {
-   "what": "The jar changes heads",
+   "what": "Biscuit shares his hat",
    "actions": [
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "happy",
+     "line": "Try my hat!",
+     "dir": "two"
+    },
     {
      "verb": "wear",
      "actor": "biscuit",
      "prop": "cookie_jar",
      "on": "pepper",
-     "expr": "smug",
+     "expr": "happy",
      "dir": "two",
      "word": "PLOP!"
     },
@@ -194,7 +187,7 @@
     {
      "verb": "react",
      "actor": "biscuit",
-     "expr": "smug",
+     "expr": "happy",
      "line": "It suits you.",
      "dir": "two",
      "dur": 1.8
