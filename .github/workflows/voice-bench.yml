@@ -15,7 +15,7 @@ jobs:
       fail-fast: false
       max-parallel: 9
       matrix:
-        variant: [crabg_clear, crabg_pop, waterg_clear, waterg_pop, bookg_clear, bookg_pop]
+        variant: [crab5, water5, book5, sun5, cat5]
         seed: [11, 23, 37]
     env:
       SONG_MODES: sft

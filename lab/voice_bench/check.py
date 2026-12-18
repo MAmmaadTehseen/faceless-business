@@ -78,6 +78,10 @@ def hear(a, asr, words: list[dict]) -> dict:
         sg, _ = asr.transcribe(a[s0:s1], language=ex["code"], beam_size=5, condition_on_previous_text=False)
         heard = " ".join(x.text.strip() for x in sg)
         c = min(min(bench._cer(ex["native"], x), bench._cer(ex["roman"], x)) for x in [heard, *heard.split()])
+        # the language recogniser often returns nothing for a 1 s clip: a near-exact sound match in the full pass counts too
+        near = min(bench._cer(ex["native"], best.word), bench._cer(ex["roman"], best.word))
+        if near <= 0.15:
+            c = min(c, near)
         found.append({"code": ex["code"], "at": round(best.start, 2), "first_pass": best.word.strip(), "heard": heard,
                       "cer": c, "pass": c <= 0.35})
     return {"lang": info.language, "text": " ".join(w.word.strip() for w in hw),
