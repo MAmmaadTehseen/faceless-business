@@ -14,9 +14,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [dit, cover, lm06]
+        mode: [dit, sft]
+        variant: [crab_pop, crab_clear, water_pop, water_clear, crabguess_pop, crabguess_clear]
     env:
       SONG_MODES: ${{ matrix.mode }}
+      SONG_VARIANTS: ${{ matrix.variant }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -56,8 +58,10 @@ jobs:
         if: always()
         run: |
           python -m venv /tmp/chk
+          /tmp/chk/bin/pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
           /tmp/chk/bin/pip install -q faster-whisper soundfile numpy scipy anyascii
+          /tmp/chk/bin/pip install -q demucs
           /tmp/chk/bin/python lab/voice_bench/check.py --out out/vb
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: "song-${{ matrix.mode }}", path: out/vb, retention-days: 14 }
+        with: { name: "song-${{ matrix.mode }}-${{ matrix.variant }}", path: out/vb, retention-days: 14 }

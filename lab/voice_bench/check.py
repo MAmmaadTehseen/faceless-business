@@ -48,31 +48,60 @@ def main() -> None:
                 (d.parent / "songcheck.json").write_text(json.dumps(songs(d, asr), indent=1, ensure_ascii=False))
 
 
+def vocals_only(path: Path, model):
+    """Singer without the band (Demucs htdemucs, MIT; used only to judge the words, never in the output)."""
+    import soundfile as sf
+    import torch
+    from demucs.apply import apply_model
+    from scipy.signal import resample_poly
+    a, sr = sf.read(path, dtype="float32", always_2d=True)
+    a = a[:, :2] if a.shape[1] > 1 else a.repeat(2, axis=1)
+    a = resample_poly(a, model.samplerate, sr, axis=0).astype("float32")
+    x = torch.from_numpy(a.T.copy())
+    m, s = x.mean(), x.std() + 1e-8
+    with torch.no_grad():
+        y = apply_model(model, ((x - m) / s)[None], device="cpu")[0] * s + m
+    v = y[model.sources.index("vocals")].mean(0).numpy()
+    return resample_poly(v, 16000, model.samplerate).astype("float32")
+
+
+def hear(a, asr, words: list[dict]) -> dict:
+    segs, info = asr.transcribe(a, word_timestamps=True, beam_size=5, condition_on_previous_text=False)
+    hw = [w for s in segs for w in (s.words or [])]
+    found = []
+    for ex in words:
+        best = min(hw, key=lambda w: min(bench._cer(ex["native"], w.word), bench._cer(ex["roman"], w.word)), default=None)
+        if best is None:
+            found.append({"code": ex["code"], "pass": False, "heard": "", "cer": 1.0})
+            continue
+        s0, s1 = max(0, int((best.start - 0.3) * 16000)), int((best.end + 0.3) * 16000)
+        sg, _ = asr.transcribe(a[s0:s1], language=ex["code"], beam_size=5, condition_on_previous_text=False)
+        heard = " ".join(x.text.strip() for x in sg)
+        c = min(min(bench._cer(ex["native"], x), bench._cer(ex["roman"], x)) for x in [heard, *heard.split()])
+        found.append({"code": ex["code"], "at": round(best.start, 2), "first_pass": best.word.strip(), "heard": heard,
+                      "cer": c, "pass": c <= 0.35})
+    return {"lang": info.language, "text": " ".join(w.word.strip() for w in hw),
+            "first_word_s": round(hw[0].start, 2) if hw else None, "words": found,
+            "all_pass": all(f["pass"] for f in found)}
+
+
 def songs(d: Path, asr) -> dict:
-    words = bench.CFG["song"]["words"]
     rep = {}
+    try:
+        from demucs.pretrained import get_model
+        sep = get_model("htdemucs").eval()
+    except Exception as e:  # noqa: BLE001
+        print("no separator:", repr(e)[:300])
+        sep = None
     for wav in sorted(d.glob("*.wav")):
-        a = load16(wav)
-        segs, info = asr.transcribe(a, word_timestamps=True, beam_size=5, condition_on_previous_text=False)
-        hw = [w for s in segs for w in (s.words or [])]
-        found = []
-        for ex in words:
-            best = min(hw, key=lambda w: min(bench._cer(ex["native"], w.word), bench._cer(ex["roman"], w.word)), default=None)
-            if best is None:
-                found.append({"code": ex["code"], "pass": False, "why": "nothing heard"})
-                continue
-            s0, s1 = max(0, int((best.start - 0.3) * 16000)), int((best.end + 0.3) * 16000)
-            sg, _ = asr.transcribe(a[s0:s1], language=ex["code"], beam_size=5, condition_on_previous_text=False)
-            heard = " ".join(x.text.strip() for x in sg)
-            c = min([bench._cer(ex["native"], heard), bench._cer(ex["roman"], heard)] +
-                    [min(bench._cer(ex["native"], t), bench._cer(ex["roman"], t)) for t in heard.split()])
-            found.append({"code": ex["code"], "at": round(best.start, 2), "first_pass": best.word.strip(), "heard": heard,
-                          "cer": c, "pass": c <= 0.35})
-        rep[wav.name] = {"lang": info.language, "text": " ".join(w.word.strip() for w in hw),
-                         "first_word_s": round(hw[0].start, 2) if hw else None, "words": found,
-                         "all_pass": all(f["pass"] for f in found)}
-        print(wav.name, "PASS" if rep[wav.name]["all_pass"] else "fail", rep[wav.name]["text"][:160], "|",
-              [(f["code"], f.get("heard"), f.get("cer")) for f in found], flush=True)
+        vname = wav.stem.split("_", 1)[1].rsplit("_s", 1)[0]
+        words = bench.CFG["song"]["variants"][vname]["words"]
+        rep[wav.name] = {"mix": hear(load16(wav), asr, words)}
+        if sep is not None:
+            rep[wav.name]["vocals"] = hear(vocals_only(wav, sep), asr, words)
+        for k, r in rep[wav.name].items():
+            print(wav.name, k, "PASS" if r["all_pass"] else "fail", "|", r["text"],
+                  [(f["code"], f["heard"], f["cer"]) for f in r["words"]], flush=True)
     return rep
 
 
