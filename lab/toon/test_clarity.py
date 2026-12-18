@@ -246,6 +246,8 @@ def test_jar_pops_from_head_to_head():
     assert ids[P["own"][on[-1]]] == "pepper"
     b = {"beats": [{"actions": [{"verb": "grab", "actor": "biscuit", "prop": "cookie_jar"}, {"verb": "wear", "actor": "biscuit", "prop": "cookie_jar"}]}], "start": ep["start"]}
     assert [a["verb"] for a in writer.tidy(b, S)["beats"][0]["actions"]] == ["wear"]
+    z = p["cam"]["z"]
+    assert z[p["frames"] - 60] > 1.9, z[p["frames"] - 60]   # the last joke is framed on the dog and the cat in the jar, not on the whole room
     print("jar pops from head to head ok")
 
 

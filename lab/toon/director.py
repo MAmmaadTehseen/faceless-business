@@ -197,6 +197,11 @@ def direct(res: dict, S: dict) -> dict:
                 p["listener"] = named[0]
             elif q and not q["a"].get("line") and q["who"] in cast and q["who"] != p["who"] and q["a"].get("verb") in clarity.GAG_VERBS:
                 p["listener"] = q["who"]
+            # "It suits you." is said to the one the speaker just put the hat on, not to whoever spoke last (houserules
+            # 2026-12-19: the last joke was framed with Grandpa, too far away to read the faces)
+            hatted = next((r["a"].get("on") for r in plan[max(0, i - 4):i][::-1] if r["a"].get("verb") == "wear" and r["who"] == p["who"]), None)
+            if not named and " you " in low and hatted in cast and hatted != p["who"]:
+                p["listener"] = hatted
 
     # ---------------------------------------------------------------- time
     ins: dict[int, list] = {}      # story frame -> [(frames, kind, payload)] held before it
