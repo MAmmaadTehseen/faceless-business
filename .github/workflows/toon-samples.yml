@@ -162,6 +162,10 @@ jobs:
           - { series: pets, episode: splashback, fixture: pets_splashback }
           - { series: pets, episode: fetchtrick, fixture: pets_fetchtrick }
           - { series: pets, episode: hideseek, fixture: pets_hideseek }
+          - { series: leomia, episode: ballhog2, fixture: leomia_ballhog2 }
+          - { series: pets, episode: splashback2, fixture: pets_splashback2 }
+          - { series: pets, episode: fetchtrick2, fixture: pets_fetchtrick2 }
+          - { series: pets, episode: hideseek2, fixture: pets_hideseek2 }
     env:
       PYTHON_DOTENV_DISABLED: "1"
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}

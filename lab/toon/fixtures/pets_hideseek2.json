@@ -1,0 +1,180 @@
+{
+ "title": "The Dog Played Hide And Seek Against The Cat 🐶🌭",
+ "set": "living",
+ "weather": "sun",
+ "start": {
+  "biscuit": "rug",
+  "sausage": "rug",
+  "pepper": "right",
+  "box": "tv"
+ },
+ "twists": [
+  "Pepper never loses hide and seek; Biscuit drops his sausage as bait and Pepper walks right out to it."
+ ],
+ "hook": "Hide and seek. The prize is a sausage.",
+ "gags": [
+  "never lost",
+  "the bait",
+  "learned from the best"
+ ],
+ "description": "Pepper has never lost hide and seek. Biscuit has a sausage and, for once, a plan.",
+ "hashtags": [
+  "catvsdog",
+  "hideandseek",
+  "dog"
+ ],
+ "beats": [
+  {
+   "what": "The prize",
+   "actions": [
+    {
+     "verb": "grab",
+     "actor": "biscuit",
+     "prop": "sausage",
+     "expr": "happy",
+     "dir": "medium"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "happy",
+     "pose": "hold",
+     "line": "Hide and seek! Winner gets the sausage!",
+     "dir": "medium"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "smug",
+     "line": "Deal.",
+     "dir": "close push",
+     "freeze": "PEPPER|Never lost. Ever."
+    }
+   ]
+  },
+  {
+   "what": "Pepper hides behind the box; Biscuit counts",
+   "actions": [
+    {
+     "verb": "hide",
+     "actor": "pepper",
+     "behind": "box",
+     "expr": "smug",
+     "dir": "medium"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "determined",
+     "pose": "sit",
+     "line": "One... two... TEN!",
+     "dir": "close tilt"
+    }
+   ]
+  },
+  {
+   "what": "The bait: Biscuit drops the sausage on purpose and walks away",
+   "actions": [
+    {
+     "verb": "place",
+     "actor": "biscuit",
+     "prop": "sausage",
+     "to": "rug",
+     "expr": "smug",
+     "dir": "medium"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "smug",
+     "line": "Oops. Dropped my sausage.",
+     "dir": "close"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "biscuit",
+     "to": "mirror",
+     "gait": "sneak",
+     "expr": "smug",
+     "dir": "follow"
+    }
+   ]
+  },
+  {
+   "what": "Pepper comes out for it; Biscuit pounces",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "pepper",
+     "to": "rug",
+     "gait": "sneak",
+     "expr": "smug",
+     "dir": "follow"
+    },
+    {
+     "verb": "grab",
+     "actor": "pepper",
+     "prop": "sausage",
+     "expr": "happy",
+     "dir": "medium"
+    }
+   ]
+  },
+  {
+   "what": "Pepper comes out for it; Biscuit pounces (cont.)",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "biscuit",
+     "to": "rug",
+     "gait": "run",
+     "expr": "happy",
+     "dir": "follow speed"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "happy",
+     "pose": "point",
+     "line": "FOUND you!",
+     "dir": "two crash"
+    },
+    {
+     "verb": "grab",
+     "actor": "biscuit",
+     "prop": "sausage",
+     "expr": "happy",
+     "word": "YOINK!",
+     "dir": "two"
+    }
+   ]
+  },
+  {
+   "what": "The cat has lost, to the dog",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "shocked",
+     "line": "A trick? On ME?",
+     "dir": "close crash"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "smug",
+     "line": "Learned from the best.",
+     "dir": "two"
+    },
+    {
+     "verb": "eat",
+     "actor": "biscuit",
+     "prop": "sausage",
+     "expr": "happy",
+     "word": "CHOMP!",
+     "dir": "two push"
+    }
+   ]
+  }
+ ]
+}

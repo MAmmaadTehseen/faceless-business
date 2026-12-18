@@ -1,0 +1,215 @@
+{
+ "title": "Rex Stole The Ball. Waffles Had Other Plans 🐶⚽",
+ "set": "yard",
+ "weather": "sun",
+ "start": {
+  "leo": "porch",
+  "ball": "porch",
+  "rex": "left",
+  "waffles": "tree"
+ },
+ "twists": [
+  "Rex steals the ball and throws it away from the dog; every return is bigger, until the dog wants Rex more than the ball."
+ ],
+ "hook": "Rex snatches Leo's ball.",
+ "gags": [
+  "finders keepers",
+  "fetch backfires",
+  "you have a dog now"
+ ],
+ "description": "Rex steals Leo's ball and throws it as far as he can. Waffles has a new favourite person.",
+ "hashtags": [
+  "cartoon",
+  "dog",
+  "fetch"
+ ],
+ "beats": [
+  {
+   "what": "Rex snatches the ball",
+   "actions": [
+    {
+     "verb": "grab",
+     "actor": "leo",
+     "prop": "ball",
+     "expr": "happy",
+     "dir": "medium"
+    },
+    {
+     "verb": "grab",
+     "actor": "rex",
+     "prop": "ball",
+     "expr": "smug",
+     "word": "YOINK!",
+     "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "smug",
+     "line": "Mine now.",
+     "dir": "close push",
+     "freeze": "REX|Never shares."
+    },
+    {
+     "verb": "react",
+     "actor": "leo",
+     "expr": "angry",
+     "line": "Waffles! Get him!",
+     "pose": "point",
+     "dir": "two"
+    }
+   ]
+  },
+  {
+   "what": "Throw one: Waffles brings it back to Rex",
+   "actions": [
+    {
+     "verb": "throw",
+     "actor": "rex",
+     "prop": "ball",
+     "at": "swing",
+     "dir": "two"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "waffles",
+     "to": "swing",
+     "gait": "run",
+     "expr": "happy",
+     "dir": "follow speed"
+    }
+   ]
+  },
+  {
+   "what": "Throw one: Waffles brings it back to Rex (cont.)",
+   "actions": [
+    {
+     "verb": "grab",
+     "actor": "waffles",
+     "prop": "ball",
+     "expr": "happy",
+     "word": "SNAP!",
+     "dir": "medium"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "waffles",
+     "to": "left",
+     "gait": "run",
+     "expr": "happy",
+     "dir": "follow speed"
+    },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "shocked",
+     "line": "Not to ME!",
+     "dir": "close crash"
+    }
+   ]
+  },
+  {
+   "what": "Throw two, farther: Waffles comes back and jumps on him",
+   "actions": [
+    {
+     "verb": "grab",
+     "actor": "rex",
+     "prop": "ball",
+     "expr": "angry",
+     "dir": "two"
+    },
+    {
+     "verb": "throw",
+     "actor": "rex",
+     "prop": "ball",
+     "at": "gate",
+     "dir": "two"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "waffles",
+     "to": "gate",
+     "gait": "run",
+     "expr": "happy",
+     "dir": "follow speed"
+    },
+    {
+     "verb": "grab",
+     "actor": "waffles",
+     "prop": "ball",
+     "expr": "happy",
+     "dir": "medium"
+    }
+   ]
+  },
+  {
+   "what": "Throw two, farther: Waffles comes back and jumps on him (cont.)",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "waffles",
+     "to": "left",
+     "gait": "run",
+     "expr": "happy",
+     "dir": "follow speed"
+    },
+    {
+     "verb": "place",
+     "actor": "waffles",
+     "prop": "ball",
+     "to": "left",
+     "dir": "two"
+    },
+    {
+     "verb": "jump",
+     "actor": "waffles",
+     "expr": "happy",
+     "word": "LICK!",
+     "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "rex",
+     "expr": "angry",
+     "line": "Stop LIKING me!",
+     "dir": "close crash"
+    }
+   ]
+  },
+  {
+   "what": "Leo takes his ball back; the dog now wants Rex",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "leo",
+     "to": "left",
+     "gait": "walk",
+     "expr": "smug",
+     "dir": "follow"
+    },
+    {
+     "verb": "grab",
+     "actor": "leo",
+     "prop": "ball",
+     "expr": "smug",
+     "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "leo",
+     "expr": "smug",
+     "line": "Congrats, Rex. You have a dog.",
+     "dir": "two"
+    },
+    {
+     "verb": "chase",
+     "actor": "waffles",
+     "target": "rex",
+     "to": "swing",
+     "expr": "happy",
+     "dir": "two"
+    }
+   ]
+  }
+ ]
+}

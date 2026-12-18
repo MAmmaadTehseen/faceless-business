@@ -77,6 +77,60 @@ JUDGE_SCHEMA = {
     },
 }
 
+# The free judge, calibrated to the Claude final judge (live round 50239643056, 2026-12-18: Claude 60-63 on four ready
+# episodes the free judge had scored 70-75; no visual blockers, all four lost on comedy craft). It answers the questions
+# Claude's notes turned on, and code takes points off for each "no" (calibrate()).
+RUBRIC = {
+    "builds": "each repeat of the gag is bigger or more absurd than the one before (not the same beat again)",
+    "punch_new": "the final punchline is a SURPRISE: it does not restate an earlier line, the title or the premise",
+    "clear_end": "it ends on one clear final image that settles who won and who lost",
+    "title_keeps_twist": "the title does not give the twist away",
+    "tight_middle": "no dead or repeated stretch in the middle; every beat moves the story",
+    "setup_paid": "every setup (a boast, a rule, a name card claim) is paid off on screen",
+    "on_screen": "every story beat (a throw, a take, a hit) happens on screen, close enough to read on a phone",
+}
+CALIBRATION = (
+    "\n\nCALIBRATION (the final editor you are standing in for scored these earlier episodes of this show; match his scale):\n"
+    "- 62/100, funny 5: a fetch reversal where the dog keeps bringing the ball back; the middle repeats itself without escalating and "
+    "the ending is ambiguous (is the bully punished or charmed?).\n"
+    "- 62/100, funny 5: the dog copies the cat's trick and falls for it himself; predictable, and the last line 'Every. Time.' only "
+    "restates the earlier 'Works every time'; the key throw is too wide.\n"
+    "- 60/100, funny 5: a cat soaks the dog with a hose and he loves it; the title gives the twist away, the middle repeats, the "
+    "ending is predictable. Clean, readable staging did not save it.\n"
+    "- 63/100, funny 6: the dog wins hide and seek using a sausage as bait; the plan is only implied, the rule is fuzzy, the "
+    "'never lost' name card is never paid off.\n"
+    "75 means a real laugh with a surprising, earned punchline and no slack; clean drawing alone is worth about 60.\n"
+    "Also answer each question below with true or false, honestly:\n" + "\n".join(f"- {k}: {v}" for k, v in RUBRIC.items()))
+FREE_SCHEMA = {**JUDGE_SCHEMA, "required": JUDGE_SCHEMA["required"] + list(RUBRIC),
+               "properties": {**JUDGE_SCHEMA["properties"], **{k: {"type": "boolean"} for k in RUBRIC}}}
+RUBRIC_COST = 5     # points per "no", fitted on the four Claude verdicts of 2026-12-18 (see calibrate)
+RUBRIC_BASE = 4     # a free score with every answer "yes" is still a little kind
+
+
+def restates(cues: list[dict]) -> bool:
+    """the last spoken line repeats two or more content words of an earlier line ('Every. Time.' after 'Works every time')"""
+    import re as _re
+    words = lambda t: {w for w in _re.findall(r"[a-z']+", t.lower()) if len(w) > 2 and w not in {"the", "and", "you", "not", "that", "this", "your"}}   # noqa: E731
+    lines = [c["line"] for c in cues if c.get("kind") == "say" and c.get("line")]
+    if len(lines) < 2:
+        return False
+    last = words(lines[-1])
+    return any(len(last & words(x)) >= min(2, len(last)) and last for x in lines[:-1])
+
+
+def calibrate(j: dict, cues: list[dict], seconds: float | None) -> dict:
+    """free verdict -> Claude's scale: points off for every rubric "no"; code answers what it can measure"""
+    r = {k: bool(j.get(k, True)) for k in RUBRIC}
+    if restates(cues):
+        r["punch_new"] = False
+    if seconds and seconds > 27:
+        r["tight_middle"] = False
+    fails = [k for k, v in r.items() if not v]
+    score = max(0, min(100, round(j["score"] + RUBRIC_BASE - RUBRIC_COST * len(fails))))
+    funny = max(1, j["funny"] - (1 if len(fails) >= 3 else 0))
+    return {**j, "raw_score": j["score"], "raw_funny": j["funny"], "rubric_fails": fails, "score": score, "funny": funny}
+
+
 DUR_HINT = ("Typical durations: walk_to 1-2.5 s (distance/speed + 0.3), run about half, fly_to 1-2 s, jump 1 s, slip 1.8 s, "
             "grab 0.65 s, throw 0.95 s, place 0.75 s, eat 1.5 s, chase 1.5-3 s, hide 1-2 s, react 0.8-1.8 s (dur 0.6-3.5), "
             "prop_break 0.95 s, toggle 0.55 s, sfx 0.35 s, camera_zoom 0.3 s, pause 0.8 s (dur 0.3-2.5). "
@@ -290,8 +344,8 @@ def judge(cli: Client, S: dict, ep: dict, out: Path) -> dict:
     if S.get("directed"):
         cues = json.loads((out / "cues.json").read_text())
         free = os.environ.get("LAB_STEP_TOON_JUDGE", "").startswith("lunaroute")
-        extra = moments_text(ep, out) if free else ""     # Claude's prompt stays as it is
-        ask = lambda: cli.json_step("toon_judge", writer.judge_prompt(S, ep, cues, PASS_SCORE) + extra, JUDGE_SCHEMA,   # noqa: E731
+        extra = (moments_text(ep, out) + CALIBRATION) if free else ""     # Claude's prompt stays as it is
+        ask = lambda: cli.json_step("toon_judge", writer.judge_prompt(S, ep, cues, PASS_SCORE) + extra, FREE_SCHEMA if free else JUDGE_SCHEMA,   # noqa: E731
                                     images=[out / "sheet_judge.jpg", out / "first_second_judge.jpg"], max_tokens=3000)
         if not free:
             return ask()
@@ -308,8 +362,10 @@ def judge(cli: Client, S: dict, ep: dict, out: Path) -> dict:
             js = [min(js, key=lambda j: j["score"])] * 3   # fewer than three verdicts: the strictest one counts
         # the free judge wavers by 5-6 points and is far kinder than the Claude final judge (2026-12-17: free 75-80, Claude 40-48 on
         # the same episodes): the STRICTEST verdict counts, and every blocking item any of the three saw
-        js.sort(key=lambda j: j["score"])
-        return {**js[0], "scores": [j["score"] for j in js], "blocking": [b for j in js for b in j["blocking"]][:4]}
+        secs = max((c["t"] + float(c.get("dur") or 0) for c in cues), default=0) + 1.0
+        js = sorted((calibrate(j, cues, secs) for j in js), key=lambda j: j["score"])
+        return {**js[0], "scores": [j["score"] for j in js], "raw_scores": [j["raw_score"] for j in js],
+                "blocking": [b for j in js for b in j["blocking"]][:4]}
     cast = "; ".join(f"{k}: {c['personality']}" for k, c in S["cast"].items() if k in ep["start"])
     return cli.json_step("toon_judge", (
         "You are a strict comedy editor judging a WORDLESS cartoon Short (no dialogue, no on-screen text; music, sound "

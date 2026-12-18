@@ -1,0 +1,208 @@
+{
+ "title": "The Dog Tried The Cat's Trick 🐶🌭",
+ "set": "living",
+ "weather": "sun",
+ "start": {
+  "biscuit": "rug",
+  "sausage": "rug",
+  "pepper": "right",
+  "ball": "right"
+ },
+ "twists": [
+  "Pepper steals Biscuit's sausage with a ball throw; Biscuit copies the trick and falls for his own throw."
+ ],
+ "hook": "Biscuit guards his sausage; Pepper has a ball.",
+ "gags": [
+  "must fetch",
+  "I am a cat",
+  "proud of you"
+ ],
+ "description": "Pepper's ball trick works on Biscuit every time. Even when Biscuit throws it.",
+ "hashtags": [
+  "catvsdog",
+  "dog",
+  "cat"
+ ],
+ "beats": [
+  {
+   "what": "Biscuit guards his sausage; Pepper grabs the ball",
+   "actions": [
+    {
+     "verb": "grab",
+     "actor": "biscuit",
+     "prop": "sausage",
+     "expr": "happy",
+     "dir": "medium"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "happy",
+     "pose": "hold",
+     "line": "My sausage. Nobody touch it.",
+     "dir": "two push"
+    },
+    {
+     "verb": "grab",
+     "actor": "pepper",
+     "prop": "ball",
+     "expr": "smug",
+     "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "smug",
+     "line": "Biscuit. Ball.",
+     "dir": "two"
+    }
+   ]
+  },
+  {
+   "what": "Pepper throws; Biscuit drops the sausage and runs",
+   "actions": [
+    {
+     "verb": "throw",
+     "actor": "pepper",
+     "prop": "ball",
+     "at": "mirror",
+     "dir": "follow"
+    },
+    {
+     "verb": "place",
+     "actor": "biscuit",
+     "prop": "sausage",
+     "to": "rug",
+     "dir": "medium"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "biscuit",
+     "to": "mirror",
+     "gait": "run",
+     "expr": "happy",
+     "dir": "follow speed"
+    },
+    {
+     "verb": "grab",
+     "actor": "biscuit",
+     "prop": "ball",
+     "expr": "happy",
+     "dir": "medium"
+    }
+   ]
+  },
+  {
+   "what": "Pepper takes the sausage",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "pepper",
+     "to": "rug",
+     "gait": "walk",
+     "expr": "smug",
+     "dir": "follow"
+    },
+    {
+     "verb": "grab",
+     "actor": "pepper",
+     "prop": "sausage",
+     "expr": "smug",
+     "word": "YOINK!",
+     "dir": "medium"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "smug",
+     "line": "Works every time.",
+     "freeze": "PEPPER|Professional thief.",
+     "dir": "close push"
+    }
+   ]
+  },
+  {
+   "what": "Biscuit copies the trick",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "biscuit",
+     "to": "rug",
+     "gait": "run",
+     "expr": "determined",
+     "dir": "follow"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "determined",
+     "line": "My turn. Pepper, FETCH!",
+     "dir": "close crash"
+    },
+    {
+     "verb": "throw",
+     "actor": "biscuit",
+     "prop": "ball",
+     "at": "right",
+     "dir": "follow"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "neutral",
+     "line": "I am a cat.",
+     "dir": "two"
+    }
+   ]
+  },
+  {
+   "what": "Biscuit fetches his own throw; Pepper eats",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "biscuit",
+     "to": "right",
+     "gait": "run",
+     "expr": "happy",
+     "dir": "follow speed"
+    },
+    {
+     "verb": "grab",
+     "actor": "biscuit",
+     "prop": "ball",
+     "expr": "happy",
+     "word": "YAY!",
+     "dir": "medium"
+    }
+   ]
+  },
+  {
+   "what": "Biscuit fetches his own throw; Pepper eats (cont.)",
+   "actions": [
+    {
+     "verb": "eat",
+     "actor": "pepper",
+     "prop": "sausage",
+     "expr": "happy",
+     "word": "CHOMP!",
+     "dir": "close"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "happy",
+     "pose": "celebrate",
+     "line": "Got it! I win!",
+     "dir": "close"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "smug",
+     "line": "So proud of you.",
+     "dir": "close push"
+    }
+   ]
+  }
+ ]
+}

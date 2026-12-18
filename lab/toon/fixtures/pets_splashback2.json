@@ -1,0 +1,186 @@
+{
+ "title": "Pepper Planned A Bath For The Dog 🐱💦",
+ "set": "yard",
+ "weather": "sun",
+ "start": {
+  "pepper": "porch",
+  "hose": "porch",
+  "biscuit": "tree",
+  "zoe": "door",
+  "box": "left"
+ },
+ "twists": [
+  "Pepper's surprise bath is the best thing that ever happened to Biscuit; when he returns the favour, Pepper ducks and Zoe gets it."
+ ],
+ "hook": "Pepper has the hose and a plan.",
+ "gags": [
+  "treat lure",
+  "the bath is a treat",
+  "Zoe notices nothing"
+ ],
+ "description": "Pepper lures Biscuit to the hose for a surprise bath. It does not go to plan.",
+ "hashtags": [
+  "catvsdog",
+  "bathtime",
+  "hose"
+ ],
+ "beats": [
+  {
+   "what": "Pepper has the hose and a plan",
+   "actions": [
+    {
+     "verb": "grab",
+     "actor": "pepper",
+     "prop": "hose",
+     "expr": "smug",
+     "dir": "medium"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "smug",
+     "line": "Biscuit! Treat!",
+     "pose": "point",
+     "dir": "close push"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "biscuit",
+     "to": "left",
+     "gait": "run",
+     "expr": "happy",
+     "dir": "follow speed"
+    }
+   ]
+  },
+  {
+   "what": "Splash one: he loves it",
+   "actions": [
+    {
+     "verb": "toggle",
+     "actor": "pepper",
+     "prop": "hose",
+     "word": "SPLASH!",
+     "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "happy",
+     "pose": "celebrate",
+     "line": "AGAIN!",
+     "dir": "two push"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "determined",
+     "line": "Then the BIG one.",
+     "dir": "close crash"
+    }
+   ]
+  },
+  {
+   "what": "Splash two: he loves it more",
+   "actions": [
+    {
+     "verb": "toggle",
+     "actor": "pepper",
+     "prop": "hose",
+     "word": "SPLASH!",
+     "dir": "two"
+    },
+    {
+     "verb": "jump",
+     "actor": "biscuit",
+     "expr": "happy",
+     "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "happy",
+     "line": "BEST. DAY. EVER!",
+     "dir": "two push"
+    }
+   ]
+  },
+  {
+   "what": "Pepper quits; Biscuit takes the hose",
+   "actions": [
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "angry",
+     "line": "Ugh. Keep it.",
+     "dir": "close"
+    },
+    {
+     "verb": "throw",
+     "actor": "pepper",
+     "prop": "hose",
+     "at": "left",
+     "dir": "two"
+    }
+   ]
+  },
+  {
+   "what": "Pepper quits; Biscuit takes the hose (cont.)",
+   "actions": [
+    {
+     "verb": "grab",
+     "actor": "biscuit",
+     "prop": "hose",
+     "expr": "happy",
+     "dir": "two"
+    },
+    {
+     "verb": "walk_to",
+     "actor": "zoe",
+     "to": "porch",
+     "expr": "neutral",
+     "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "happy",
+     "line": "Your turn, Pepper!",
+     "dir": "two"
+    }
+   ]
+  },
+  {
+   "what": "Pepper ducks; Zoe gets it",
+   "actions": [
+    {
+     "verb": "hide",
+     "actor": "pepper",
+     "behind": "box",
+     "expr": "shocked",
+     "dir": "two"
+    },
+    {
+     "verb": "toggle",
+     "actor": "biscuit",
+     "prop": "hose",
+     "word": "SPLOOSH!",
+     "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "zoe",
+     "expr": "neutral",
+     "line": "Huh. Rain.",
+     "dir": "two"
+    },
+    {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "smug",
+     "dir": "two"
+    }
+   ]
+  }
+ ]
+}

@@ -163,7 +163,7 @@ def main() -> int:
                     if R.passes(j, True) or k == 2 or spent() + FINAL_WORST_USD > a.max_usd:   # a saved episode is repaired too
                         break
                     cli = R.Client(src, max_usd=0.01)
-                    seed = {"id": r["episode"], "seed": r["seed"], "set": ep["set"], "weather": ep["weather"]}
+                    seed = {"id": r["episode"], "seed": r["seed"], "set": ep.get("set"), "weather": ep.get("weather") or (S.get("weathers") or [None])[0]}
                     ep = R.repair_story(cli, S, seed, used_before, ep, j, {}, r)
                     j = None
                     if not R.TB.build(S["key"], ep, src)["checks"]["_all_ok"]:
