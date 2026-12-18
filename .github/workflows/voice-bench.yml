@@ -13,10 +13,15 @@ jobs:
     timeout-minutes: 90
     strategy:
       fail-fast: false
+      max-parallel: 9
       matrix:
-        mode: [dit, cover, lm06]
+        variant: [crabg_clear, crabg_pop, waterg_clear, waterg_pop, bookg_clear, bookg_pop]
+        seed: [11, 23, 37]
     env:
-      SONG_MODES: ${{ matrix.mode }}
+      SONG_MODES: sft
+      SONG_VARIANTS: ${{ matrix.variant }}
+      SONG_SEEDS: ${{ matrix.seed }}
+      ACESTEP_GENERATION_TIMEOUT: "1500"   # its default 600 s killed a slow runner's song in round 3
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -56,8 +61,10 @@ jobs:
         if: always()
         run: |
           python -m venv /tmp/chk
+          /tmp/chk/bin/pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
           /tmp/chk/bin/pip install -q faster-whisper soundfile numpy scipy anyascii
+          /tmp/chk/bin/pip install -q demucs
           /tmp/chk/bin/python lab/voice_bench/check.py --out out/vb
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: "song-${{ matrix.mode }}", path: out/vb, retention-days: 14 }
+        with: { name: "song-${{ matrix.variant }}-s${{ matrix.seed }}", path: out/vb, retention-days: 14 }

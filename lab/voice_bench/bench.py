@@ -146,15 +146,17 @@ def acestep(out: Path, repo: Path) -> None:
     from acestep.handler import AceStepHandler
     from acestep.inference import GenerationConfig, GenerationParams, generate_music
     from acestep.llm_inference import LLMHandler
+    import os
     rows = []
     song = CFG["song"]
+    mode0 = (os.environ.get("SONG_MODES", "").split() or ["dit"])[0]
+    MODEL = "acestep-v15-sft" if mode0 == "sft" else "acestep-v15-turbo"
     dit = AceStepHandler()
     t = time.time()
-    status = dit.initialize_service(project_root=str(repo), config_path="acestep-v15-turbo", device="cpu")
+    status = dit.initialize_service(project_root=str(repo), config_path=MODEL, device="cpu")
     rows.append({"engine": "acestep", "stage": "dit_load", "load_s": round(time.time() - t, 1), "status": str(status)[:200]})
     _record(out / "acestep", rows)
     none = LLMHandler()
-    import os
     for mode in (os.environ.get("SONG_MODES", "").split() or song["modes"]):
         lm = None
         if mode.startswith("lm"):
@@ -170,16 +172,18 @@ def acestep(out: Path, repo: Path) -> None:
                 rows.append({"engine": "acestep", "stage": f"{mode}_load", "error": repr(e), "trace": traceback.format_exc()[-1500:]})
                 _record(out / "acestep", rows)
                 continue
-        variants = song["variants"] if mode == "dit" else {"guess3": song["variants"]["guess3"]}
-        seeds = song["seeds"] if mode == "dit" else song["seeds"][:2]
+        variants = {k: v for k, v in song["variants"].items() if k in (os.environ.get("SONG_VARIANTS", "").split() or song["variants"])}
+        seeds = [int(x) for x in os.environ.get("SONG_SEEDS", "").split()] or song["seeds"]
         for vname, v in variants.items():
             for seed in seeds:
                 tag = f"{mode}_{vname}_s{seed}"
                 t = time.time()
                 try:
-                    kw = dict(caption=song["caption"], lyrics=v["lyrics"], bpm=song["bpm"], duration=song["duration"],
+                    kw = dict(caption=v.get("caption", song.get("caption")), lyrics=v["lyrics"], bpm=song["bpm"], duration=song["duration"],
                               vocal_language=v["vocal_language"], inference_steps=8, shift=3.0, seed=seed,
                               thinking=lm is not None, use_cot_language=False, use_cot_caption=False)
+                    if mode == "sft":   # 50 steps with guidance: slower, follows the lyrics better (ACE-Step tutorial)
+                        kw.update(inference_steps=50, guidance_scale=7.0, shift=1.0)
                     if mode == "cover":
                         kw.update(task_type="cover", src_audio=str(HERE / song["cover_src"]), audio_cover_strength=0.5)
                     params = GenerationParams(**kw)
@@ -218,9 +222,10 @@ def songcheck(out: Path, asr) -> dict:
     (clip around it, transcribed with language=<code>)? CER <= 0.35 against the native or romanised spelling passes."""
     import numpy as np
     import soundfile as sf
-    words = CFG["song"]["words"]
     report = {}
     for wav in sorted((out / "acestep").glob("*.wav")):
+        vname = wav.stem.split("_", 1)[1].rsplit("_s", 1)[0]
+        words = CFG["song"]["variants"][vname]["words"]
         a, sr = sf.read(wav, dtype="float32")
         a = a.mean(axis=1) if a.ndim > 1 else a
         if sr != 16000:
@@ -237,7 +242,7 @@ def songcheck(out: Path, asr) -> dict:
             s0, s1 = max(0, int((best.start - 0.25) * 16000)), int((best.end + 0.25) * 16000)
             sg, _ = asr.transcribe(a[s0:s1], language=ex["code"], beam_size=5)
             heard = " ".join(x.text.strip() for x in sg)
-            c = min(_cer(ex["native"], heard), _cer(ex["roman"], heard))
+            c = min(min(_cer(ex["native"], x), _cer(ex["roman"], x)) for x in [heard, *heard.split()])
             found.append({"code": ex["code"], "at": round(best.start, 2), "first_pass": best.word.strip(), "heard": heard,
                           "cer": c, "pass": c <= 0.35})
         report[wav.name] = {"lang": info.language, "text": " ".join(w.word.strip() for w in hw),

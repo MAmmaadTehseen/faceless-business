@@ -10,7 +10,11 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [vt-leomia_beanie, vt-leomia_freecone, vt-pets_vacuum, vt-pets_whodunit]
     env: { GH_TOKEN: "${{ github.token }}" }
     steps:
       - uses: actions/checkout@v4
@@ -20,12 +24,12 @@ jobs:
       - name: Artifacts
         run: |
           mkdir -p out/vc
-          for r in $(grep -v '^#' lab/voice_bench/check_runs.txt); do gh run download "$r" -R "$GITHUB_REPOSITORY" -D "out/vc/$r" || echo "::warning::run $r: no artifacts"; done
+          for r in $(grep -v '^#' lab/voice_bench/check_runs.txt); do gh run download "$r" -R "$GITHUB_REPOSITORY" -n "${{ matrix.part }}" -D "out/vc/$r" || echo "::warning::run $r: no artifacts"; done
           find out/vc -name '*.wav' | wc -l
       - run: python lab/voice_bench/check.py --out out/vc
       - uses: actions/upload-artifact@v4
         with:
-          name: vc-report
+          name: vc-${{ matrix.part }}
           path: |
             out/vc/**/transcripts.json
             out/vc/**/songcheck.json

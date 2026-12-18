@@ -34,7 +34,7 @@ TTS_RATE = 24000
 ENV = Path(os.environ.get("VOICE_ENV", "/tmp/voicenv"))
 ARABIC = re.compile(r"[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]")
 DEFAULTS = {"hook_exaggeration": 0.6, "exaggeration": 0.5, "end_exaggeration": 0.4, "cfg_weight": 0.5, "seed": 7,
-            "whisper": "small.en"}
+            "whisper": "small.en", "wpm": 160, "max_pause": 0.3, "max_tempo": 1.25}
 
 
 def channel_voice(channel: str) -> dict:
@@ -69,6 +69,54 @@ def ensure_env() -> str:
     return py
 
 
+def _tighten(a: np.ndarray, words: list[dict], max_pause: float) -> tuple[np.ndarray, list[dict]]:
+    """Pauses inside a paragraph longer than max_pause lose their middle; word times move with the cut."""
+    h = TTS_RATE // 100
+    n = len(a) // h
+    if n < 10:
+        return a, words
+    r = np.sqrt((a[:n * h].reshape(n, h) ** 2).mean(1))
+    quiet = r < 0.05 * np.percentile(r, 95)
+    keep, run, lim = np.ones(n, bool), 0, int(max_pause * 100)
+    for i in range(n + 1):
+        if i < n and quiet[i]:
+            run += 1
+            continue
+        if run > lim:
+            s = i - run + lim // 2
+            keep[s:s + run - lim] = False
+        run = 0
+    at = np.concatenate([[0.0], np.cumsum(keep) * h / TTS_RATE])   # new time of every old 10 ms frame edge
+    edge = np.arange(n + 1) * h / TTS_RATE
+    out = np.concatenate([a[:n * h].reshape(n, h)[keep].reshape(-1), a[n * h:]])
+    return out, [{**w, "start": float(np.interp(w["start"], edge, at)), "end": float(np.interp(w["end"], edge, at))}
+                 for w in words]
+
+
+def _faster(a: np.ndarray, words: list[dict], tempo: float) -> tuple[np.ndarray, list[dict]]:
+    """ffmpeg atempo: quicker speech at the same pitch."""
+    if tempo < 1.01:
+        return a, words
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-f", "f32le", "-ar", str(TTS_RATE), "-ac", "1", "-i", "-", "-af",
+                          f"atempo={tempo:.4f}", "-f", "f32le", "-"], input=a.astype(np.float32).tobytes(),
+                         capture_output=True, check=True).stdout
+    b = np.frombuffer(raw, np.float32).copy()
+    k = len(b) / len(a)
+    return b, [{**w, "start": w["start"] * k, "end": w["end"] * k} for w in words]
+
+
+def pace(paras: list[tuple[np.ndarray, list[dict]]], cfg: dict, gap: float, leads: float = 0.0):
+    """Chatterbox speaks at ~130 words a minute, the Shorts are built for 150-200: shorten long pauses, then one tempo
+    for the whole Short (never slower, at most max_tempo) so the voice stays even."""
+    paras = [_tighten(a, w, cfg["max_pause"]) for a, w in paras]
+    n = sum(len(w) for _, w in paras)
+    speech = sum(len(a) for a, _ in paras) / TTS_RATE
+    fixed = gap * (len(paras) - 1) + leads
+    want = n * 60 / cfg["wpm"] - fixed
+    tempo = min(cfg["max_tempo"], max(1.0, speech / want)) if want > 0 else 1.0
+    return [_faster(a, w, tempo) for a, w in paras], tempo
+
+
 def build_voice(paragraphs: list[dict], channel: str, gap: float = 0.12):
     """Same contract as audio.build_voice: (24 kHz float32 audio, [{id, text, start, end, words}])."""
     import soundfile as sf
@@ -95,11 +143,15 @@ def build_voice(paragraphs: list[dict], channel: str, gap: float = 0.12):
     print((r.stdout or "")[-1500:], flush=True)
     if r.returncode or not (wd / "done.json").exists():
         raise RuntimeError(f"voice_say failed: {(r.stderr or r.stdout)[-1500:]}")
-    pieces, timings, t0 = [], [], 0.0
+    spoken = []
     for i, p in enumerate(paragraphs):
         a, sr = sf.read(wd / f"s{i}.wav", dtype="float32")
         words = json.loads((wd / f"s{i}.json").read_text())
-        a, words = audio._trim(np.asarray(a, np.float32), words)
+        spoken.append(audio._trim(np.asarray(a, np.float32), words))
+    spoken, tempo = pace(spoken, cfg, gap, sum(float(p.get("lead", 0.0)) for p in paragraphs[1:]))
+    print(f"human voice tempo x{tempo:.2f}", flush=True)
+    pieces, timings, t0 = [], [], 0.0
+    for p, (a, words) in zip(paragraphs, spoken):
         lead = float(p.get("lead", 0.0)) if timings else 0.0
         if lead:
             pieces.append(np.zeros(int(lead * TTS_RATE), np.float32))

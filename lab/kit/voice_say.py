@@ -107,6 +107,12 @@ def align(words: list[str], hw: list, total: float) -> list[tuple[float, float]]
     return times
 
 
+def likeness(text: str, heard: str) -> float:
+    """0-1: how much of the line a listener gets back (letters only, numbers as words; 'mum'/'mom' still scores high)."""
+    a, b = ("".join(_norm(w) for w in spoken(s).split()) for s in (text, heard))
+    return difflib.SequenceMatcher(None, a, b, autojunk=False).ratio() if a and b else 0.0
+
+
 def onset(a: np.ndarray, rel: float = 0.05) -> float:
     """First 10 ms window above `rel` of the peak: where speech really starts (whisper can be ~50 ms late)."""
     win = int(0.01 * RATE)
@@ -122,6 +128,7 @@ def main() -> None:
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args()
     job = json.loads(a.job.read_text())
+    import scipy.signal as ss
     import soundfile as sf
     import torch
     from chatterbox.tts import ChatterboxTTS
@@ -133,23 +140,33 @@ def main() -> None:
     stats = []
     for i, it in enumerate(job["items"]):
         t = time.time()
-        torch.manual_seed(int(it.get("seed", 7)))
-        wav = m.generate(spoken(it["text"]), audio_prompt_path=it.get("ref") or job.get("ref"),
-                         exaggeration=float(it.get("exaggeration", 0.5)), cfg_weight=float(it.get("cfg_weight", 0.5)))
-        x = wav.detach().cpu().numpy().reshape(-1).astype(np.float32)
-        if m.sr != RATE:
-            import scipy.signal as ss
-            x = ss.resample_poly(x, RATE, m.sr).astype(np.float32)
+        best = None
+        # a misheard take (short shouts are the usual case) is said again with another seed; the best take is kept
+        for k in range(int(job.get("tries", 3)) if asr is not None else 1):
+            torch.manual_seed(int(it.get("seed", 7)) + 100 * k)
+            wav = m.generate(spoken(it["text"]), audio_prompt_path=it.get("ref") or job.get("ref"),
+                             exaggeration=float(it.get("exaggeration", 0.5)), cfg_weight=float(it.get("cfg_weight", 0.5)))
+            x = wav.detach().cpu().numpy().reshape(-1).astype(np.float32)
+            if m.sr != RATE:
+                x = ss.resample_poly(x, RATE, m.sr).astype(np.float32)
+            if asr is None:
+                best = (1.0, x, [], k)
+                break
+            segs, _ = asr.transcribe(ss.resample_poly(x, 2, 3).astype(np.float32), word_timestamps=True, beam_size=5,
+                                     language="en")
+            hw = [w for s in segs for w in (s.words or [])]
+            like = likeness(it["text"], " ".join(w.word for w in hw))
+            if best is None or like > best[0]:
+                best = (like, x, hw, k)
+            if like >= 0.88:
+                break
+        like, x, hw, k = best
         sf.write(a.out / f"s{i}.wav", x, RATE)
         if asr is None:
             (a.out / f"s{i}.json").write_text("[]")
             stats.append({"i": i, "seconds": round(len(x) / RATE, 2), "compute_s": round(time.time() - t, 1)})
             print(json.dumps(stats[-1]), flush=True)
             continue
-        import scipy.signal as ss
-        segs, _ = asr.transcribe(ss.resample_poly(x, 2, 3).astype(np.float32), word_timestamps=True, beam_size=5,
-                                 language="en")
-        hw = [w for s in segs for w in (s.words or [])]
         words = it["text"].split()
         tm = align(words, hw, len(x) / RATE)
         if tm:
@@ -159,7 +176,8 @@ def main() -> None:
         (a.out / f"s{i}.json").write_text(json.dumps(
             [{"text": w, "start": round(s, 3), "end": round(max(e, s + 0.05), 3)} for w, (s, e) in zip(words, tm)]))
         heard = " ".join(w.word.strip() for w in hw)
-        stats.append({"i": i, "seconds": round(len(x) / RATE, 2), "compute_s": round(time.time() - t, 1), "heard": heard})
+        stats.append({"i": i, "seconds": round(len(x) / RATE, 2), "compute_s": round(time.time() - t, 1), "heard": heard,
+                      "take": k, "like": round(like, 2)})
         print(json.dumps(stats[-1]), flush=True)
     (a.out / "done.json").write_text(json.dumps({"total_s": round(time.time() - t0, 1), "items": stats}))
 
