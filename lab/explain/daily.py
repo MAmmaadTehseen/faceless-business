@@ -574,7 +574,8 @@ def check_facts(cli, topic, facts, rules, result, steps=("verify2", "verify")) -
     lines = []
     for i, f in enumerate(facts):
         seen = f' [the source page says: "{f["quote"]}"]' if f.get("quote") else ""
-        lines.append(f"{i + 1}. {f['claim']} (source: {f['source_name']}){seen}")
+        where = f' [it stands in the passage: "{f["context"]}"]' if f.get("context") else ""
+        lines.append(f"{i + 1}. {f['claim']} (source: {f['source_name']}){seen}{where}")
     doubts = []
     for step in steps:
         items = cli.json_step(step, (
@@ -584,7 +585,9 @@ def check_facts(cli, topic, facts, rules, result, steps=("verify2", "verify")) -
             "match the established figure (rounding is fine); a claim that mixes two definitions (land vs total area) is wrong. "
             "Each fact shows the sentence code copied from its source page: agree=false when the claim says more than that "
             "sentence (a detail, a 'first', a cause, a popular legend the sentence does not state), or when the sentence itself "
-            "is outdated or a known myth. If unsure, agree=false. Short note.\n" + "\n".join(lines)), VSCHEMA, max_tokens=5000 if step == "verify2" else 3000)["items"]
+            "is outdated or a known myth. The passage shows WHICH place, thing or person the sentence describes: agree=false "
+            "when the claim does not name it or moves it to another one (a figure from the section on Egypt told about "
+            "Iran). If unsure, agree=false. Short note.\n" + "\n".join(lines)), VSCHEMA, max_tokens=5000 if step == "verify2" else 3000)["items"]
         if sorted(x["n"] for x in items) != list(range(1, len(facts) + 1)):
             raise StepFailed(f"{step} did not check every fact")
         doubts += [{"by": step, "fact": facts[x["n"] - 1]["claim"], "note": x["note"]} for x in items if not x["agree"]]
@@ -669,7 +672,7 @@ def ground_facts(cli, topic, facts: list[dict], result: dict, geo=None) -> tuple
         if why:
             dropped.append({"fact": f["claim"], "why": why[0]})
         else:
-            final.append(f)
+            final.append({**f, "context": FG.context(f.get("quote") or "", f["_page"])})
     result.setdefault("fact_gate", []).append({"topic": topic["topic"], "kept": [f["claim"] for f in final],
                                                "dropped": dropped})
     return final, dropped
@@ -1677,7 +1680,8 @@ DIAGRAM_RULE = {"howitworksdrawn": " This channel shows HOW things work: one of 
 
 
 def write_beats(cli, key, cfg, text, topic, facts, q, strict, res: dict | None = None) -> dict:
-    fl = "\n".join(f"- {f['claim']} [{f['source_name']}]" for f in facts)
+    fl = "\n".join(f"- {f['claim']} [{f['source_name']}]" + (f" (about: {f['context'][:260]})" if f.get("context") and
+                   re.match(r"(The|It|Its|This|These|They|Their)\b", f["claim"]) else "") for f in facts)
     qtxt = (f"\nA checked Quran verse is available: {q['ref']}: \"{q['english']}\". You may use it in ONE quote beat as "
             '{"type":"quote","quran":true,"text":"","ref":""} and say in English what it means (never recite Arabic).') if q else ""
     p = (f"{text}\n\nWrite today's Short about: {topic['topic']} ({topic['format']}).\nChecked facts (use ONLY these facts "
@@ -1722,24 +1726,69 @@ def write_beats(cli, key, cfg, text, topic, facts, q, strict, res: dict | None =
     beats = normalise_beats(beats_retry(cli, p, beats_check(key, cfg, facts, q)), key, facts, q)
     # free pre-render check: the on-screen question must be answered by the narration (the judge blocked a Hubble Short
     # whose headline asked 'why' and never said); one rewrite with the reason when it is not
-    for attempt in (1, 2, 3):
-        why = broken_promise(cli, beats)
-        if not why:
+    for attempt in (1, 2, 3, 4):
+        why, wrong = broken_promise(cli, beats), unsupported(cli, beats, facts)
+        if not why and not wrong:
             return beats
-        if res is not None:
+        if res is not None and why:
             res.setdefault("promise", []).append(why)
-        if attempt == 3:
+        if res is not None and wrong:
+            res.setdefault("support", []).append(wrong)
+        if attempt == 4:
             break
-        again = beats_retry(cli, plain + f"\n\nA reviewer rejected your previous draft: {why} Either ask a question the "
-                        "checked facts answer exactly, or answer the question plainly with the right fact.",
-                            beats_check(key, cfg, facts, q))
+        note = "\n\nA reviewer rejected your previous draft:"
+        if why:
+            note += (f" {why} Either ask a question the checked facts answer exactly, or answer the question plainly with the "
+                     "right fact.")
+        if wrong:
+            note += (f" These lines are not what the sources say: {wrong}. Correct or remove them; keep every line that was "
+                     "right. Previous lines: " + " / ".join(b["say"] for b in beats["beats"]))
+        again = beats_retry(cli, plain + note, beats_check(key, cfg, facts, q))
         beats = normalise_beats(again, key, facts, q)
     # round 8 honey: 'how much energy is in honey?' was answered with a glycemic index; the judge let it through
-    raise StepFailed(f"the narration never answers its own question: {why[:200]}")
+    if why:
+        raise StepFailed(f"the narration never answers its own question: {why[:200]}")
+    raise StepFailed(f"the narration says more than its sources: {wrong[:300]}")
 
 
 PROMISE_SCHEMA = {"type": "object", "required": ["asks_for", "answer_said", "same_thing", "why"], "properties": {
     "asks_for": {"type": "string"}, "answer_said": {"type": "string"}, "same_thing": {"type": "boolean"}, "why": {"type": "string"}}}
+
+
+SUPPORT_SCHEMA = {"type": "object", "required": ["items"], "properties": {"items": {"type": "array", "items": {
+    "type": "object", "required": ["n", "supported", "source", "why"], "properties": {
+        "n": {"type": "integer"}, "supported": {"type": "boolean"}, "source": {"type": "string"}, "why": {"type": "string"}}}}}}
+
+
+def unsupported(cli, beats: dict, facts: list[dict]) -> str | None:
+    """One free call before any drawing: every line against its source passages. Round 11 told an Egyptian tunnel's size
+    about Iran, and turned '70 to 80%' into 'about 80'; the picture judge cannot see either."""
+    src = "\n".join(f"- {f['claim']}" + (f' | source sentence: "{f["quote"]}"' if f.get("quote") else "")
+                    + (f' | just before it: "{f["context"]}"' if f.get("context") else "") for f in facts)
+    lines, more = [], []
+    for i, b in enumerate(beats["beats"]):
+        shown = "; ".join(t for _, t in _visual_texts(b.get("visual")))
+        lines.append(f"{i + 1}. SAYS: {b['say']} | ON SCREEN: {shown}")
+        for url in dict.fromkeys(f.get("source_url") for f in facts):
+            if _PAGES.get(url):
+                more.append(FG.passages(b["say"], _PAGES[url], 700))
+    extra = "\n".join(dict.fromkeys(m for m in more if m))[:7000]
+    try:
+        items = cli.json_step("support", (
+            "You check a short video script against its sources, line by line. supported=false ONLY for a real error:\n"
+            "a) a figure or detail that the source gives for a DIFFERENT place, thing, person or time than the script does;\n"
+            "b) a range given as one end ('70 to 80%' told as 'about 80%'), or an estimate told as exact;\n"
+            "c) a factual claim, cause or step that no source text below states or plainly implies, or that contradicts it.\n"
+            "supported=true for questions, teasing lines ('You might guess ...'), calls to the viewer, simple arithmetic or "
+            "comparison of sourced figures, rounding, and plain paraphrase. source: the source words that support the line, "
+            "copied, or ''. why: one sentence, only when false, with the correct wording.\n\nSCRIPT\n" + "\n".join(lines)
+            + "\n\nCHECKED FACTS\n" + src + ("\n\nMORE TEXT FROM THE SAME PAGES\n" + extra if extra else "")),
+            SUPPORT_SCHEMA, max_tokens=3000)["items"]
+    except StepFailed:
+        return None
+    bad = [f"beat {x['n']} ({beats['beats'][x['n'] - 1]['say'][:60]!r}): {x['why'].strip()[:220]}" for x in items
+           if not x["supported"] and x["why"].strip() and 1 <= x["n"] <= len(beats["beats"])]
+    return "; ".join(bad) or None
 
 
 def broken_promise(cli, beats: dict) -> str | None:
@@ -1974,7 +2023,7 @@ def judge(cli, out, d, facts, rules) -> dict:
 
 
 _LAST_RES: list[dict] = []
-KEEP_ON_ERROR = ("topic", "promise", "rejected", "fact_gate", "fact_checks", "distances", "ground_errors", "prerender", "first_try",
+KEEP_ON_ERROR = ("topic", "promise", "support", "rejected", "fact_gate", "fact_checks", "distances", "ground_errors", "prerender", "first_try",
                  "judge", "checks_failed", "repair_failed", "icons_replaced_by_namecard", "icon_errors", "places")
 
 
@@ -2096,6 +2145,12 @@ def run(a) -> dict:
                             e = e2
                     raise StepFailed(f"pre-render checks still fail after 2 free rewrites: {str(e)[:400]}")
                 fixed = rewrite_beats(cli, key, cfg, text, d, facts, q, e.problems)
+                wrong = unsupported(cli, fixed, facts)   # a shortened line must still say what its source says
+                if wrong:
+                    res.setdefault("support", []).append(wrong)
+                    fixed = rewrite_beats(cli, key, cfg, text, d, facts, q, e.problems + [f"not what the sources say: {wrong}"])
+                    if unsupported(cli, fixed, facts):
+                        raise StepFailed(f"the narration says more than its sources after a rewrite: {wrong[:300]}")
                 nd, errs = apply(fixed, d)
                 if errs:
                     raise StepFailed(f"layout after pre-render rewrite: {errs[:4]}")
@@ -2110,6 +2165,9 @@ def run(a) -> dict:
         res["first_try"] = {k: res[k] for k in ("judge", "checks_pass", "checks_failed")}
         try:
             fixed = repair(cli, key, cfg, text, d, facts, q, res)
+            wrong = unsupported(cli, fixed, facts)
+            if wrong:
+                raise StepFailed(f"the repair says more than its sources: {wrong[:300]}")
         except StepFailed as e:
             res["repair_failed"] = str(e)[:400]
             (HERE / f"{did}.json").write_text(json.dumps(d, indent=1, ensure_ascii=False))

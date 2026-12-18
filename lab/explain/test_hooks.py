@@ -300,7 +300,7 @@ def test_round9_answers_dates_and_manners():
         assert DY.write_beats(ScriptCli(promise=[bad, good]), *args, res) is b
         assert len(seen) == 2 and "PICKED" in seen[0] and "PICKED" not in seen[1] and "index is not energy" in seen[1] and len(res["promise"]) == 1
         try:
-            DY.write_beats(ScriptCli(promise=[bad, bad, bad]), *args, {})
+            DY.write_beats(ScriptCli(promise=[bad] * 4), *args, {})
             raise AssertionError("a script that never answers its question must give way to the next topic")
         except DY.StepFailed as e:
             assert "never answers" in str(e)
@@ -344,6 +344,23 @@ def test_round11_word_numbers_and_the_asked_count():
     print("word numbers and asked count ok")
 
 
+def test_round12_every_line_against_its_source():
+    page = ("Intro line about tunnels in general.\n==== Iran ====\nThe tunnel of Gonabad is 2,700 years old.\n==== Egypt ====\n"
+            "The Kharga Oasis has been extensively studied. The width is approximately 60 cm, but the height ranges from 5 to 9 m.")
+    c = DY.FG.context("The width is approximately 60 cm, but the height ranges from 5 to 9 m.", page)
+    assert c.startswith("Egypt:") and "Kharga" in c and "Gonabad" not in c, c
+    assert DY.FG.context("short", page) == ""
+    b = {"beats": [{"say": "It is 60 cm wide.", "visual": {"type": "icon", "icon": "t", "label": "in Iran"}}, {"say": "Why?", "visual": {}}]}
+    f = [{"claim": "The width is 60 cm.", "quote": "The width is approximately 60 cm.", "context": c, "source_url": "u", "source_name": "s"}]
+    wrong = [{"n": 1, "supported": False, "source": "", "why": "The source says Egypt, not Iran."},
+             {"n": 2, "supported": True, "source": "", "why": ""}, {"n": 9, "supported": False, "source": "", "why": "x"}]
+    cli = ScriptCli(support=[{"items": wrong}, {"items": wrong[1:2]}])
+    got = DY.unsupported(cli, b, f)
+    assert "Egypt" in got and "beat 9" not in got and "Kharga" in cli.prompts[0][1] and "in Iran" in cli.prompts[0][1], got
+    assert DY.unsupported(cli, b, f) is None and DY.unsupported(ScriptCli(), b, f) is None
+    print("every line against its source ok")
+
+
 def test_round10_names_quotes_and_page_facts():
     f = [{"claim": "The Milky Way contains between 100 and 400 billion stars.", "quote": "", "subject": "Milky Way"}]
     b = {"beats": [{"say": "How many planets does this galaxy hold?", "visual": {"type": "hook"}}]}
@@ -360,6 +377,7 @@ def test_round10_names_quotes_and_page_facts():
 if __name__ == "__main__":
     test_round10_names_quotes_and_page_facts()
     test_round11_word_numbers_and_the_asked_count()
+    test_round12_every_line_against_its_source()
     test_round9_overclaims()
     test_round9_answers_dates_and_manners()
     test_round8_holds_and_scenes()

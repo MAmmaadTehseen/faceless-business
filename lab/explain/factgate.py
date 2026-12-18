@@ -407,6 +407,22 @@ def snap_quote(quote: str | None, page: str | None, min_cov: float = 0.85) -> st
     return best
 
 
+def context(quote: str, page: str | None, before: int = 3) -> str:
+    """'Egypt: <three sentences before the quote>': the section and the lines that say WHAT the quoted sentence is about
+    (round 11 qanat: 'The width is approximately 60 cm' stood in the Egypt section and was told about a tunnel in Iran)."""
+    want, head, ss = norm(clean_page(quote) or "").strip(" .\"'")[:60], "", []
+    for line in (page or "").split("\n") if len(want) >= 20 else []:
+        line = line.strip()
+        if re.fullmatch(r"=+[^=].*=+", line):
+            head, ss = line.strip("= ").strip(), []
+            continue
+        for t in sentences(line):
+            if want[:40] in norm(t):
+                return ((head + ": ") if head else "") + " ".join(ss[-before:])[-600:]
+            ss.append(t)
+    return ""
+
+
 def passages(claim: str, page: str | None, limit: int = 2400) -> str:
     """Sentences of the page most related to the claim (its numbers and words), with a neighbour each side."""
     if not page:
