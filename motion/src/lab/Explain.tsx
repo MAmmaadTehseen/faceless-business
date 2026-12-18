@@ -158,7 +158,7 @@ const PartView: React.FC<{ part: Part; p: ExplainProps; f: number }> = ({ part, 
             const bd = part.badge, a = bf === 0 ? 1 : easeOutBack(prog(f, bf, 10)), t = p.texts.find((x) => x.id.endsWith("badge") && x.from === part.from);
             const bcx = bd.x + bd.w / 2, bcy = bd.y + bd.h / 2;
             const hp = part.from === 0 ? (p.hookPop ?? -1) : -1;
-            const pop = hp >= 0 ? 0.12 * Math.sin(Math.PI * clamp01((f - hp) / 8)) : 0;   // the badge pops with the zoom cut
+            const pop = hp >= 0 ? 0.08 * Math.sin(Math.PI * clamp01((f - hp) / 8)) : 0;   // the badge pops with the zoom cut
             return (
               <g transform={`translate(${bcx} ${bcy}) rotate(${-6 + 1.5 * Math.sin(f / 9)}) scale(${(bf > 0 ? 0.2 + 0.8 * a : 0.6 + 0.4 * a) + pop}) translate(${-bcx} ${-bcy})`} opacity={bf > 0 ? clamp01(prog(f, bf, 3)) : clamp01(0.6 + a)}>
                 <rect x={bd.x} y={bd.y} width={bd.w} height={bd.h} rx={bd.h / 2} fill={p.accent} stroke={C.ink} strokeWidth={6} />
@@ -516,8 +516,9 @@ export const Explain: React.FC<ExplainProps> = (p) => {
           // the frame has visibly changed by 1.5 s (winners changed 30-39 % of the stage by then, our hooks 2-4 %)
           // round 3: at hookPop (1.1 s) a hard 4-frame zoom cut (+35 %) onto the badge and the detail behind it
           const hp = p.hookPop ?? -1;
-          const isHook = part.from === 0 && part.type === "hook" && hp >= 0;
-          const kick = isHook ? 0.35 * easeOutCubic(prog(f, hp, 4)) : 0;
+          // a name-card hook skips the cut: its words are stage texts that would not zoom with the plate
+          const isHook = part.from === 0 && part.type === "hook" && hp >= 0 && !part.namecard;
+          const kick = isHook ? 0.3 * easeOutCubic(prog(f, hp, 4)) : 0;
           const ox = isHook && part.badge ? part.badge.x + part.badge.w / 2 : p.stage.x + p.stage.w / 2 - 52;
           const oy = isHook && part.badge ? part.badge.y + part.badge.h / 2 : p.stage.y + 330;
           const g = (

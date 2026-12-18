@@ -610,12 +610,13 @@ def part_geometry(L: Layout, i: int, v: dict, d: dict, show: tuple[int, int], ta
             g["motion"] = v.get("motion") if v.get("motion") in ok else "pulse"
         if v.get("namecard"):   # no picture that could be wrong: the name itself, big, on a plate
             g["namecard"] = True
-            nb = L.block(f"b{i}nc", v["namecard"].upper(), cx, top + size * 0.32, 720, 2, range(120, 59, -6), fill="accent",
+            nb = L.block(f"b{i}nc", v["namecard"].upper(), cx, top + size * 0.32, 800 if big else 720, 2,
+                         range(150 if big else 120, 59, -6), fill="accent",
                          show=show, what=what + " name card")
             g["box"] = {"x": cx - 380, "y": top + size * 0.32 - 60, "w": 760, "h": round(nb - (top + size * 0.32) + 120, 1)}
         if t == "hook" and v.get("badge"):   # frame 0 shows the most surprising number as a sticker on the picture
             if big:   # round 3: the number is the second focal point, ~2x, low on the picture, clear of the captions
-                bs = fit(v["badge"], 720, 1, range(156, 83, -6)) or (84, [v["badge"]])
+                bs = fit(v["badge"], 600, 1, range(156, 83, -6)) or (84, [v["badge"]])   # 600: still on frame at the zoom cut
                 bw = tw(v["badge"], bs[0]) + 70
                 bh = bs[0] * 1.25
                 g["badge"] = {"x": round(max(S["x"] + 14, min(TEXT_X1 - 14 - bw, HOOK_CX + 40 - bw / 2)), 1),

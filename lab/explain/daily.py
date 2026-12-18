@@ -123,6 +123,9 @@ def packaging_errors(key: str, o: dict) -> list[str]:
 # nothing, '1,250 km' does.
 HOOK_MAX_WORDS = 9          # hard limit in code; the prompt asks for <= 8
 _YEARISH = re.compile(r"(^|,\s*)\d{3,4}\s*(AD|CE|BC|BCE)?\s*$", re.I)
+# run 50071963139: '1 September' on the Hejaz hook is a date, not a quantity
+_DATEISH = re.compile(r"\b(jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sep(t(ember)?)?|oct(ober)?|"
+                      r"nov(ember)?|dec(ember)?)\b", re.I)
 
 
 def hook_sentence(o: dict) -> str:
@@ -135,7 +138,7 @@ def badge_errors(badge) -> list[str]:
     b = str(badge or "").strip()
     if not b:
         return []
-    if _YEARISH.search(b):
+    if _YEARISH.search(b) or _DATEISH.search(b):
         return [f"hook badge {b!r} is (or ends in) a bare year; frame 0 needs the Short's most surprising QUANTITY with "
                 "its unit from the facts (e.g. '1,250 km', '3 hearts', '90%'), never a date"]
     if not re.search(r"[A-Za-z%°×²³]", b):
