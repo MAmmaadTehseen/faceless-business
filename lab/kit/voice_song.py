@@ -103,7 +103,7 @@ def hear(asr, a, words: list[dict], limit: float) -> tuple[list[dict], list[dict
            "p": round(w.probability, 2)} for s in segs for w in (s.words or [])]
     checks = []
     for ex, (lo, hi) in zip(words, spans(hw, words, len(a) / 16000)):
-        miss = lambda t: min(cer(f, t) for f in (ex["native"], ex["roman"], ex.get("kana") or ex["native"]))  # noqa: E731
+        miss = lambda t: min(cer(f, t) for f in (ex["native"], ex["roman"], *(ex.get("also") or [])))  # noqa: E731
         inside = [w for w in hw if w["s"] >= lo - 0.05 and w["e"] <= hi + 0.05]
         best = min((w for w in inside if w["r"] not in FRAME), key=lambda w: miss(w["w"]), default=None)
         clips = []
@@ -166,14 +166,14 @@ def main() -> None:
         sep = None
     none = LLMHandler()
     done, began, longest = [], time.time(), 0.0
-    for seed in job["seeds"]:
+    for n, seed in enumerate(job["seeds"]):
         if done and time.time() - began + longest > job.get("time_budget_s", 3000):
             print("time budget reached, no further seeds", flush=True)
             break
         t = time.time()
         wav = out / f"s{seed}.wav"
         if not wav.exists():
-            params = GenerationParams(caption=job["caption"], lyrics=job["lyrics"], bpm=job["bpm"],
+            params = GenerationParams(caption=job["caption"], lyrics=(job.get("lyrics_alt") if n % 2 else None) or job["lyrics"], bpm=job["bpm"],
                                       duration=job["duration"], vocal_language=job["vocal_language"],
                                       inference_steps=job.get("steps", 50), shift=job.get("shift", 1.0),
                                       guidance_scale=job.get("guidance", 7.0), seed=seed, thinking=False,

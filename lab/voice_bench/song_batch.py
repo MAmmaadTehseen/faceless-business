@@ -15,14 +15,14 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent / "kit"), str(HERE.parent / "chant")]
 CFG = json.loads((HERE.parent / "chant" / "song.json").read_text())
 LANDS = {**CFG["countries"], "tr": "Turkey"}
-# word -> (code, native, kana/tts text, what the singer reads)
+# word -> (code, native, kana or guide, what the singer reads); crab and bread test the guide spelling
 WORDS = {
     "dad": [("hi", "पापा", "पापा", "Pahpah"), ("ja", "お父さん", "おとうさん", "Ohtohsahn"), ("de", "Papa", "Papa", "Papa")],
     "chocolate": [("ja", "チョコレート", "チョコレート", "Chohkohrehtoh"), ("ru", "шоколад", "шоколад", "Shahkahlaht"),
                   ("ar", "شوكولاتة", "شوكولاتة", "Shokolata")],
     "moon": [("es", "luna", "luna", "luna"), ("de", "Mond", "Mond", "Mond"), ("fr", "lune", "lune", "lune")],
-    "crab": [("es", "cangrejo", "cangrejo", "cangrejo"), ("de", "Krabbe", "Krabbe", "Krabbe"), ("ru", "краб", "краб", "Krahb")],
-    "bread": [("it", "pane", "pane", "pane"), ("de", "Brot", "Brot", "Brot"), ("ja", "パン", "パン", "Pahn")],
+    "crab": [("es", "cangrejo", "kahn-GREH-hoh", "Kahngrehhoh"), ("de", "Krabbe", "KRAH-buh", "Krahbuh"), ("ru", "краб", "краб", "Krahb")],
+    "bread": [("it", "pane", "PAH-neh", "Pahneh"), ("de", "Brot", "BROHT", "Broht"), ("ja", "パン", "パン", "Pahn")],
     "milk": [("es", "leche", "leche", "leche"), ("de", "Milch", "Milch", "Milch"), ("ru", "молоко", "молоко", "Mahlahkoh")],
 }
 
@@ -32,7 +32,7 @@ def spec(word: str) -> tuple[str, list[dict]]:
     rows = WORDS[word]
     text = ["[Verse]"] + [f"{up(r[3])}, {up(r[3])}, they say it in {LANDS[r[0]]}" for r in rows]
     text += ["", "[Chorus]", f"Can you guess the word? It's {word}!"]
-    words = [{"code": c, "native": n, "kana": k, "roman": s, "land": LANDS[c]} for c, n, k, s in rows]
+    words = [{"code": c, "native": n, "also": [k], "roman": s, "land": LANDS[c]} for c, n, k, s in rows]
     return "\n".join(text) + "\n", words + [{"code": "en", "native": word, "roman": word}]
 
 

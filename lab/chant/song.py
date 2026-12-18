@@ -30,7 +30,7 @@ import soundfile as sf
 
 HERE = Path(__file__).resolve().parent
 CFG_PATH = HERE / "song.json"
-RUDE = {"fuck", "fucking", "fucked", "shit", "bitch", "cunt", "cock", "dick", "pussy", "slut", "whore"}
+RUDE = {"crap", "fuck", "fucking", "fucked", "shit", "bitch", "cunt", "cock", "dick", "pussy", "slut", "whore"}
 WORKER = HERE.parent / "kit" / "voice_song.py"
 
 
@@ -88,7 +88,12 @@ def sung(lg: dict, c: dict, script_of) -> str:
     return lg["guide"].replace("-", "").replace(" ", "").capitalize()
 
 
-def lyrics(data: dict, events: list[dict], c: dict, script_of) -> tuple[str, list[dict]]:
+def respelled(lg: dict, c: dict, script_of) -> str:
+    """Every other seed sings the guide spelling: some native spellings are read as English (pane -> pain)."""
+    return lg["guide"].replace("-", "").replace(" ", "").capitalize()
+
+
+def lyrics(data: dict, events: list[dict], c: dict, script_of, sung=sung) -> tuple[str, list[dict]]:
     langs = data["languages"]
     up = lambda s: s[0].upper() + s[1:]  # noqa: E731
     toks = []
@@ -208,13 +213,15 @@ def build(data: dict, out: Path, B) -> dict | None:
         return None
     events = B.plan(data)
     text, toks = lyrics(data, events, c, B.script_of)
+    alt, _ = lyrics(data, events, c, B.script_of, sung=respelled)
     words = []
     for i, lg in enumerate(data["languages"]):
         words.append({"code": lg["code"], "native": lg["native"], "roman": sung(lg, c, B.script_of),
-                      "kana": lg["tts_text"],   # kanji romanises to its Chinese reading, the kana spelling does not
+                      # kana for kanji (it romanises to its Chinese reading) and the guide shown on screen (SES-tah = cesta)
+                      "also": [lg["tts_text"], lg["guide"]],
                       "land": c["countries"][lg["code"]]})
     words.append({"code": "en", "native": data["word"], "roman": data["word"]})
-    job = {"caption": c["caption"], "lyrics": text, "bpm": c["bpm"], "duration": c["duration_s"],
+    job = {"caption": c["caption"], "lyrics": text, "lyrics_alt": alt, "bpm": c["bpm"], "duration": c["duration_s"],
            "vocal_language": c["vocal_language"], "seeds": c["seeds"], "words": words, "cer_max": c["cer_max"],
            "whisper": c["whisper"], "stop_on_pass": True, "model": c["model"],
            "steps": c["steps"], "guidance": c["guidance"], "shift": c["shift"], "time_budget_s": c["time_budget_s"], "forms": [t["forms"] + [t["sing"]] for t in toks]}
