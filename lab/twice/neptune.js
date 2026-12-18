@@ -58,8 +58,8 @@ function draw(t) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; const z 
   const [y, era] = lab(year(t));
   const q = t >= tq - .05;
   g.font = '170px Head'; text(`${y} ${era}`, 540, 205, 170, t >= tn && t < ta ? '#ff6b5e' : '#ffd23f');
-  const km = Math.min(29.07 * AU, Math.max(0, (year(t) - START) * KMY)) / 1e6; box(330, 1440, 420, 78, 22, '#0b0e22', INK, 8); text(`${Math.round(km).toLocaleString('en-US')} MILLION KM`, 540, 1482, 42, '#8ff0c0', { line: 0, max: 380 });
-  if (t < S('go', 5)) { pop(t, 0, () => text('ARE WE THERE YET?', 0, 0, 118), 540, 765); }
+  const km = Math.min(29.07 * AU, Math.max(0, (year(t) - START) * KMY)) / 1e6; box(330, 1440, 420, 78, 22, '#0b0e22', INK, 8); text(km < 5 ? `${Math.round(km * 1e6).toLocaleString('en-US')} KM` : `${Math.round(km).toLocaleString('en-US')} MILLION KM`, 540, 1482, 42, '#8ff0c0', { line: 0, max: 380 });
+  if (t < S('go', 5)) { const h = E_('hook', 3.5) * .68; if (t < h) pop(t, -.15, () => text('DRIVING TO NEPTUNE', 0, 0, 118), 540, 765); else pop(t, h, () => text('THERE YET?', 0, 0, 150, '#ffd23f'), 540, 765); }
   for (const p of P) if (t > p.t && t < p.t + 1.3) pop(t, p.t, () => text({ moon: 'THE MOON', jup: 'JUPITER', sat: 'SATURN', ura: 'URANUS' }[p.k], 0, 0, 130), 540, 770);
   if (t > tv + 1 && t < tn - .1) pop(t, tv + 1, () => text('VOYAGER 2', 0, 0, 120), 540, 770);
   if (t > tq) pop(t, tq, () => text('WHAT’S ON THE RADIO?', 0, 0, 112, '#ffd23f'), 540, 770);
