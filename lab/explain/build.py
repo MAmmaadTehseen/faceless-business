@@ -123,7 +123,12 @@ def text_box(t: str, x: float, y: float, size: int, anchor: str = "start") -> di
 
 def wrap(text: str, size: int, width: float) -> list[str]:
     out, cur = [], ""
-    for w in text.split():
+    words = text.split()
+    for i in range(len(words) - 1, 0, -1):   # a number stays with its unit or month: '... daylight, 2 / Dec-10 Jan' (2026-12-18)
+        if re.fullmatch(r"[~<>$€£]?\d[\d.,]*\d|\d", words[i - 1]) and words[i][:1].isalpha() and \
+                tw(words[i - 1] + " " + words[i], size) <= width:
+            words[i - 1:i + 1] = [words[i - 1] + " " + words[i]]
+    for w in words:
         nxt = (cur + " " + w).strip()
         if tw(nxt, size) <= width or not cur:
             cur = nxt

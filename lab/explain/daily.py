@@ -146,6 +146,10 @@ def badge_errors(badge) -> list[str]:
     return []
 
 
+VAGUE_ASK = re.compile(r"^\W*how (extreme|special|unusual|amazing|impressive|strange|incredible|unique|interesting|remarkable|"
+                       r"different|important|significant|notable)\b", re.I)
+
+
 def hook_errors(o: dict, badge: bool = True) -> list[str]:
     """Code rules for the first 1.5 s: a short spoken hook with no number or year in it (the number is on the badge),
     the on-screen headline asks the same thing, and the badge is a quantity with its unit."""
@@ -159,6 +163,9 @@ def hook_errors(o: dict, badge: bool = True) -> list[str]:
     if re.search(r"\d", rest) or re.search(r"\b(1[0-9]|20)\d\d\b", first):
         errs.append("beat 1's hook question contains a number or year; ask the question in words (the number is the "
                     "payoff, and frame 0 already shows it on the hook badge)")
+    if VAGUE_ASK.match(first):
+        errs.append(f"beat 1's hook question {first!r} asks for an opinion; ask for the surprising thing itself (how little, how "
+                    "long, why, what happens)")
     ht = _qwords(o.get("hook_title", ""))
     if ht and first and len(ht & _qwords(first)) < max(1, (len(ht) + 1) // 2):
         errs.append(f"hook_title {o.get('hook_title')!r} must ask the same question beat 1 speaks ({first!r}): the "
@@ -263,9 +270,9 @@ def best_hook(cli, key: str, topic: dict, facts: list[dict], res: dict | None = 
             if not h["question"].strip().endswith("?") or len(h["hook_title"]) > 34:
                 errs.append("not a short question")
             n = h.get("fact", 0)
-            if not (1 <= n <= len(facts)) or not (_digits(h["badge"]) <= _digits(facts[n - 1]["claim"])):
+            if not (1 <= n <= len(facts)) or not (_digits(h["badge"]) <= fact_numbers(facts[n - 1]["claim"])):
                 # the free model often puts the badge's value here instead of the list index: match by the digits
-                n = next((i + 1 for i, f in enumerate(facts) if _digits(h["badge"]) <= _digits(f["claim"])), 0)
+                n = next((i + 1 for i, f in enumerate(facts) if _digits(h["badge"]) <= fact_numbers(f["claim"])), 0)
                 if n:
                     h = {**h, "fact": n}
                 else:
@@ -1059,6 +1066,13 @@ def _word_numbers(text: str) -> dict[str, str]:
     return out
 
 
+def fact_numbers(text: str) -> set[str]:
+    """Digits of a fact plus its numbers written as words, two to five included: 'less than five hours' gives 5. Round 17
+    Reykjavik threw away its four best questions ('How little daylight does this capital get?', sticker '5 hours') for this."""
+    small = {"two": "2", "three": "3", "four": "4", "five": "5"}
+    return _digits(text) | set(_word_numbers(text)) | {small[w.lower()] for w in re.findall(r"\b(two|three|four|five)\b", text or "", re.I)}
+
+
 def word_number_errors(d: dict, facts: list[dict]) -> list[str]:
     """Round 9 ISS: 'Sixteen sunrises every single day' was in no checked fact, and the digit check cannot see words."""
     ft = " ".join(f["claim"] + " " + (f.get("quote") or "") for f in facts)
@@ -1097,7 +1111,7 @@ def number_errors(d: dict, facts: list[dict], q: dict | None) -> list[str]:
     ('3.5 times', '93 more', '23 years later')."""
     allowed = set()
     for f in facts:
-        allowed |= _digits(f["claim"])
+        allowed |= fact_numbers(f["claim"])
     if q:
         allowed |= _digits(q["ref"])
     base = [float(x) for x in allowed if re.fullmatch(r"\d+(\.\d+)?", x) and float(x) > 0]
@@ -1773,7 +1787,7 @@ def normalise_beats(o: dict, key: str, facts: list[dict], q: dict | None = None)
     if v0.get("type") == "hook" and badge_errors(v0.get("badge")):
         # hook sprint: a bare number or year on frame 0 gets its unit from the fact that gives it, else another quantity
         nums = _digits(str(v0.get("badge")))
-        pool = [f for f in facts if nums and nums <= _digits(f["claim"])] + sorted(facts, key=lambda f: not _measured(f["claim"]))
+        pool = [f for f in facts if nums and nums <= fact_numbers(f["claim"])] + sorted(facts, key=lambda f: not _measured(f["claim"]))
         if spec0 is not None and not v0.get("namecard"):
             # only a number about the drawn subject (tag_errors): run 50242940409 swapped a date for the Hejaz line's
             # '810 km' main-line fact and the topic was rejected; a weak badge is better than a rejected Short
