@@ -21,6 +21,8 @@ WORDS = {
     "chocolate": [("ja", "チョコレート", "チョコレート", "Chohkohrehtoh"), ("ru", "шоколад", "шоколад", "Shahkahlaht"),
                   ("ar", "شوكولاتة", "شوكولاتة", "Shokolata")],
     "moon": [("es", "luna", "luna", "luna"), ("de", "Mond", "Mond", "Mond"), ("fr", "lune", "lune", "lune")],
+    "crab": [("es", "cangrejo", "cangrejo", "cangrejo"), ("de", "Krabbe", "Krabbe", "Krabbe"), ("ru", "краб", "краб", "Krahb")],
+    "bread": [("it", "pane", "pane", "pane"), ("de", "Brot", "Brot", "Brot"), ("ja", "パン", "パン", "Pahn")],
     "milk": [("es", "leche", "leche", "leche"), ("de", "Milch", "Milch", "Milch"), ("ru", "молоко", "молоко", "Mahlahkoh")],
 }
 

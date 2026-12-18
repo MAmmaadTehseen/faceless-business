@@ -27,8 +27,17 @@ def roman(s: str) -> str:
     return re.sub(r"[^a-z]", "", anyascii(s).lower())
 
 
+def sound(r: str) -> str:
+    """Guide spellings (Mahlahkoh) and the recogniser's (malako) meet: only the silent-h vowels of OUR guide."""
+    return re.sub(r"(ah|oh|eh)(?![aeiou])", lambda m: m.group(1)[0], r).replace("ee", "i").replace("oo", "u")
+
+
 def cer(want: str, heard: str) -> float:
     a, b = roman(want), roman(heard)
+    return min(_cer(a, b), _cer(sound(a), b))
+
+
+def _cer(a: str, b: str) -> float:
     if not a or not b:
         return 1.0
     best = 1.0
@@ -120,7 +129,7 @@ def hear(asr, a, words: list[dict], limit: float) -> tuple[list[dict], list[dict
         c = min(c, near) if near <= 0.15 else c
         checks.append({"code": ex["code"], "native": ex["native"], "at": best["s"] if best else round(lo, 3),
                        "first_pass": best["w"] if best else "", "span": [round(lo, 2), round(hi, 2)],
-                       "heard": heard, "cer": c, "pass": c <= (min(limit, 0.15) if ex["code"] == "en" else limit)})   # crabby is not crab
+                       "heard": heard, "cer": c, "pass": c <= (min(limit, 0.08) if ex["code"] == "en" else limit)})   # crabby, crabe: not crab
     return hw, checks, info.language
 
 
