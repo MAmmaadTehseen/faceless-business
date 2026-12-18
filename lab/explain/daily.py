@@ -615,7 +615,7 @@ _MONTH = r"(?:January|February|March|April|May|June|July|August|September|Octobe
 CALENDAR = re.compile(rf"\b\d{{1,2}}(?:\s*(?:or|and|to|[-–])\s*\d{{1,2}})?\s+{_MONTH}\b|\b{_MONTH}\s+\d{{1,2}}(?:\s*(?:or|and|to|[-–])\s*\d{{1,2}})?\b(?!,?\s*\d)")
 
 
-SPAN = re.compile(r"\byears?\s+(?:since|after|before)\b|\btimes\s+\w+\s+than\s+(?:the\s+)?(?:previous|earlier|older)\b", re.I)
+SPAN = re.compile(r"\byears?\s+(?:since|after|before)\b|\b(?:million|billion)\s+years\s+ago\b|\btimes\s+\w+\s+than\s+(?:the\s+)?(?:previous|earlier|older)\b", re.I)
 
 
 def needs_year(text: str) -> bool:

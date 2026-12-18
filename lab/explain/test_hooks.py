@@ -45,6 +45,7 @@ def test_undrawn_thing_next_to_a_number():
 
 def test_spans_say_their_own_when():
     assert not DY.needs_year("In the 12,000 years since the start of human agriculture, the number of trees worldwide has decreased by 46%.")
+    assert not DY.needs_year("The earliest trees evolved around 400 million years ago.")
     assert not DY.needs_year("The estimate is about eight times higher than previous estimates.")
     assert DY.needs_year("The world produces 900 million tonnes of rice each year.")
 
