@@ -133,7 +133,8 @@ export const Overlay: React.FC<VP & { ov: Ov; heads?: { x: number; y: number; r:
       // cat is upside down under the burst"): the whole figure around its head, up and down, stays clear
       const hits = (yy: number) => (heads ?? []).some((q) => Math.abs(q.x - x) < w + q.r * 0.8 && Math.abs(q.y - yy) < hh + q.r * 0.8)
         || (!!h && Math.abs(h.x - x) < w + h.r * 2.6 && Math.abs(h.y - yy) < hh + h.r * 3.2);
-      const y = [...(ov.low ? [VH * (tall ? 0.78 : 0.85)] : [y0]), VH * (tall ? 0.3 : 0.2), VH * (tall ? 0.14 : 0.12), VH * (tall ? 0.82 : 0.85), VH * 0.5].find((yy) => !hits(yy)) ?? (ov.low ? VH * (tall ? 0.82 : 0.85) : y0);   // low: a line is spoken over it, its caption is up there
+      // low: a line is spoken while it is up and its caption is at the top; one fixed place, it must not jump as heads move
+      const y = ov.low ? VH * (tall ? 0.82 : 0.85) : [y0, VH * (tall ? 0.3 : 0.2), VH * (tall ? 0.14 : 0.12), VH * (tall ? 0.82 : 0.85), VH * 0.5].find((yy) => !hits(yy)) ?? y0;
       return (
         <g transform={`translate(${x} ${y}) rotate(${-9 + (t < 10 ? Math.sin(t * 2.2) * 4 : 0)}) scale(${Math.max(0.01, s)})`} opacity={fade}>
           <path d={spiky(8, 12, w, hh, 13, 0.7, text.length)} fill={ink} />
