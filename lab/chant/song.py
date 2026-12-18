@@ -85,7 +85,19 @@ def sung(lg: dict, c: dict, script_of) -> str:
     cangreho), else the respelling from the pronunciation guide (mee-zoo -> Meezoo)."""
     if script_of(lg["native"]) == "latin":
         return lg["native"]
+    if lg["code"] == "zh" and pinyin(lg["native"]):
+        return pinyin(lg["native"]).capitalize()
     return lg["guide"].replace("-", "").replace(" ", "").capitalize()
+
+
+def pinyin(native: str) -> str:
+    """宝宝 -> 'baobao': the model's own guide said 'ba-BAO', both singers sang it and the Chinese check failed (2026-12-18)."""
+    try:
+        from pypinyin import lazy_pinyin   # comes with Kokoro's Mandarin voice
+    except ImportError:
+        return ""
+    got = "".join(lazy_pinyin(native))
+    return got if got.isascii() and got.isalpha() else ""
 
 
 def respelled(lg: dict, c: dict, script_of) -> str:
