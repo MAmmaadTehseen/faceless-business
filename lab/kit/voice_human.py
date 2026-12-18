@@ -105,6 +105,33 @@ def _faster(a: np.ndarray, words: list[dict], tempo: float) -> tuple[np.ndarray,
     return b, [{**w, "start": w["start"] * k, "end": w["end"] * k} for w in words]
 
 
+def _real_gaps(a: np.ndarray, words: list[dict], over: float = 0.25) -> list[dict]:
+    """Whisper's word edges are up to 0.3 s off, so the pause check saw 0.62 s where the sound is silent far shorter
+    (r41 lock, 2026-12-18: a good Short thrown away). Between two words far apart, the pause is the longest quiet run."""
+    h = TTS_RATE // 100
+    n = len(a) // h
+    if n < 10:
+        return words
+    r = np.sqrt((a[:n * h].reshape(n, h) ** 2).mean(1))
+    quiet = r < 0.05 * np.percentile(r, 95)
+    out = [dict(w) for w in words]
+    for p, w in zip(out, out[1:]):
+        f0, f1 = int(p["end"] * 100), min(n, int(w["start"] * 100))
+        if w["start"] - p["end"] <= over or f1 <= f0:
+            continue
+        best, run = (0, f0), 0
+        for f in range(f0, f1 + 1):
+            if f < f1 and quiet[f]:
+                run += 1
+                continue
+            best, run = max(best, (run, f - run)), 0
+        if best[0]:
+            p["end"], w["start"] = max(p["end"], best[1] / 100), min(w["start"], (best[1] + best[0]) / 100)
+        else:
+            p["end"] = w["start"]      # sound all the way: no pause at all
+    return out
+
+
 def pace(paras: list[tuple[np.ndarray, list[dict]]], cfg: dict, gap: float, leads: float = 0.0):
     """Chatterbox speaks at ~130 words a minute, the Shorts are built for 150-200: shorten long pauses, then one tempo
     for the whole Short (never slower, at most max_tempo) so the voice stays even."""
@@ -114,7 +141,7 @@ def pace(paras: list[tuple[np.ndarray, list[dict]]], cfg: dict, gap: float, lead
     fixed = gap * (len(paras) - 1) + leads
     want = n * 60 / cfg["wpm"] - fixed
     tempo = min(cfg["max_tempo"], max(1.0, speech / want)) if want > 0 else 1.0
-    return [_faster(a, w, tempo) for a, w in paras], tempo
+    return [(b, _real_gaps(b, v)) for b, v in (_faster(a, w, tempo) for a, w in paras)], tempo
 
 
 def build_voice(paragraphs: list[dict], channel: str, gap: float = 0.12):

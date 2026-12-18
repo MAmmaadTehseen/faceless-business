@@ -649,6 +649,19 @@ def test_no_tiny_beats():
     assert [x["say"] for x in c] == before
 
 
+def test_human_voice_pause_is_real_silence():
+    import numpy as np
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "kit"))
+    import voice_human as vh
+    tone = lambda x: (np.sin(np.arange(int(x * vh.TTS_RATE)) * .05) * .3).astype("float32")
+    hush = lambda x: np.zeros(int(x * vh.TTS_RATE), "float32")
+    gap = lambda a, e, s, n: (lambda w: w[1]["start"] - w[0]["end"])(
+        vh._real_gaps(a, [{"text": "a", "start": 0, "end": e}, {"text": "b", "start": s, "end": n}]))
+    assert abs(gap(np.concatenate([tone(1), hush(.3), tone(1)]), .75, 1.4, 2.3) - .3) < .03   # edges 0.65 s apart, 0.3 s silent
+    assert gap(np.concatenate([tone(1), hush(.9), tone(1)]), .9, 1.9, 2.9) > .85              # a long pause still fails
+    assert gap(tone(2), .8, 1.3, 2) == 0
+
+
 if __name__ == "__main__":
     for _n, _t in list(globals().items()):
         if _n.startswith("test_"):
