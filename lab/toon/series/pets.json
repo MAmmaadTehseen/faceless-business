@@ -341,6 +341,13 @@
    "breakable": true,
    "what": "Grandpa's favourite blue vase (it will break)"
   },
+  "vase_2": {
+   "size": "small",
+   "h": 130,
+   "w": 70,
+   "breakable": true,
+   "what": "the other half of Grandpa's pair of blue vases (only together with the first vase)"
+  },
   "cookie_jar": {
    "size": "small",
    "h": 110,

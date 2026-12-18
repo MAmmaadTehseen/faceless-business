@@ -160,7 +160,6 @@ jobs:
         include:
           - { series: leomia, episode: ballhog, fixture: leomia_nothingbox }
           - { series: pets, episode: hideseek, fixture: pets_houserules }
-          - { series: pets, episode: fetchtrick, fixture: pets_fishzoe }
     env:
       PYTHON_DOTENV_DISABLED: "1"
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}

@@ -1,5 +1,5 @@
 {
- "title": "Biscuit Is In Charge Of The House Rules 📋",
+ "title": "Biscuit Made One House Rule 📋",
  "set": "living",
  "weather": "sun",
  "start": {
@@ -7,21 +7,21 @@
   "pepper": "left",
   "vase": "left",
   "vacuum": "right",
-  "cookie_jar": "tv",
+  "vase_2": "tv",
   "sal": "off_right"
  },
  "twists": [
-  "the jar is full of biscuits",
-  "he makes the rules"
+  "he loves breaking things",
+  "his own rule gets him"
  ],
- "hook": "Pepper stares at Biscuit, paw on the vase.",
+ "hook": "Pepper smashes the vase in the first second.",
  "gags": [
   "vase",
-  "vacuum he hates",
-  "jar of biscuits",
-  "blame lands on the rule maker"
+  "the vacuum he hates",
+  "he smashes one himself",
+  "rule one"
  ],
- "description": "One dog. One rule. One cat who does not do rules.",
+ "description": "One dog. One rule. It lasts ten seconds.",
  "hashtags": [
   "cartoon",
   "cat",
@@ -29,20 +29,15 @@
  ],
  "beats": [
   {
-   "what": "The rule",
+   "what": "Pepper breaks the vase",
    "actions": [
     {
-     "verb": "react",
-     "actor": "biscuit",
-     "expr": "determined",
-     "line": "Rule one: nobody breaks anything.",
+     "verb": "grab",
+     "actor": "pepper",
+     "prop": "vase",
+     "expr": "smug",
      "dir": "two"
-    }
-   ]
-  },
-  {
-   "what": "The vase goes",
-   "actions": [
+    },
     {
      "verb": "prop_break",
      "prop": "vase",
@@ -54,23 +49,35 @@
     {
      "verb": "react",
      "actor": "biscuit",
-     "expr": "shocked",
-     "line": "HEY! Rule one!",
-     "dir": "close crash"
+     "expr": "angry",
+     "line": "HEY! Rule one: break NOTHING!",
+     "dir": "two"
+    }
+   ]
+  },
+  {
+   "what": "She walks to the vacuum",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "pepper",
+     "to": "right",
+     "expr": "smug",
+     "dir": "follow speed",
+     "gait": "run"
+    },
+    {
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "angry",
+     "line": "Pepper. Rule. One.",
+     "dir": "two"
     }
    ]
   },
   {
    "what": "The vacuum goes",
    "actions": [
-    {
-     "verb": "walk_to",
-     "actor": "pepper",
-     "to": "right",
-     "gait": "run",
-     "expr": "smug",
-     "dir": "follow speed"
-    },
     {
      "verb": "prop_break",
      "prop": "vacuum",
@@ -82,53 +89,54 @@
     {
      "verb": "react",
      "actor": "biscuit",
-     "expr": "happy",
-     "line": "Okay. That one was evil.",
-     "dir": "two"
-    }
-   ]
-  },
-  {
-   "what": "The cookie jar goes",
-   "actions": [
-    {
-     "verb": "walk_to",
-     "actor": "pepper",
-     "to": "tv",
-     "expr": "smug",
-     "dir": "two"
+     "expr": "shocked",
+     "dir": "close crash",
+     "dur": 1.0
     },
     {
-     "verb": "prop_break",
-     "prop": "cookie_jar",
-     "by": "pepper",
-     "expr": "smug",
-     "word": "KABOOM!",
-     "dir": "two"
+     "verb": "react",
+     "actor": "biscuit",
+     "expr": "happy",
+     "line": "I HATED that thing!",
+     "dir": "close"
     }
    ]
   },
   {
-   "what": "Biscuits everywhere",
+   "what": "New rule",
    "actions": [
     {
      "verb": "react",
      "actor": "biscuit",
      "expr": "happy",
      "line": "New rule: break EVERYTHING!",
-     "dir": "close crash"
-    },
-    {
-     "verb": "react",
-     "actor": "pepper",
-     "expr": "smug",
-     "dir": "close",
-     "dur": 1.2
+     "dir": "two"
     }
    ]
   },
   {
-   "what": "Grandpa walks in",
+   "what": "Biscuit breaks the second vase as Grandpa walks in",
+   "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "biscuit",
+     "to": "tv",
+     "expr": "happy",
+     "dir": "follow speed",
+     "gait": "run"
+    },
+    {
+     "verb": "prop_break",
+     "prop": "vase_2",
+     "by": "biscuit",
+     "expr": "happy",
+     "word": "KABOOM!",
+     "dir": "two"
+    }
+   ]
+  },
+  {
+   "what": "Grandpa",
    "actions": [
     {
      "verb": "walk_to",
@@ -141,35 +149,27 @@
      "verb": "react",
      "actor": "sal",
      "expr": "angry",
-     "line": "Who did this?!",
-     "dir": "close"
-    },
-    {
-     "verb": "react",
-     "actor": "biscuit",
-     "expr": "scared",
-     "dir": "close",
-     "dur": 1.0
+     "line": "WHO did this?!",
+     "dir": "two"
     }
    ]
   },
   {
-   "what": "Pepper tells the truth",
+   "what": "Rule one",
    "actions": [
     {
      "verb": "react",
      "actor": "pepper",
      "expr": "smug",
-     "line": "Ask him. He's in charge.",
-     "dir": "two",
-     "pose": "point"
+     "line": "Rule one, Biscuit.",
+     "dir": "two"
     },
     {
-     "verb": "react",
+     "verb": "slip",
      "actor": "biscuit",
-     "expr": "shocked",
-     "dir": "close crash",
-     "dur": 1.6
+     "expr": "dizzy",
+     "word": "THUD!",
+     "dir": "two"
     }
    ]
   }

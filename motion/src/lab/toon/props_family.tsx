@@ -238,6 +238,6 @@ const Cushion: React.FC<PP> = ({ ink }) => (
 export const PROPS_FAMILY: Record<string, React.FC<PP>> = {
   beanie: Beanie, cap: Cap, bald_cap: BaldCap, bald_cap_2: BaldCap, bald_cap_3: BaldCap, ball: Ball, ice_cream: IceCream,
   cupcake: Cupcake, hose: Hose, bucket: Bucket, frisbee: Frisbee, flower: Flower, sign: Sign, box: Box, sausage: Sausage,
-  fish: Fish, yarn: Yarn, vacuum: Vacuum, vase: Vase, cookie_jar: CookieJar, newspaper: Newspaper, cushion: Cushion,
+  fish: Fish, yarn: Yarn, vacuum: Vacuum, vase: Vase, vase_2: Vase, cookie_jar: CookieJar, newspaper: Newspaper, cushion: Cushion,
 };
 export { tone };

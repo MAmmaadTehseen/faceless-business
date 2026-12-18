@@ -5,7 +5,7 @@
  "start": {
   "leo": "tree",
   "box": "tree",
-  "rex": "swing",
+  "rex": "right",
   "cap": "swing",
   "ice_cream": "swing"
  },
@@ -31,6 +31,14 @@
   {
    "what": "The box",
    "actions": [
+    {
+     "verb": "walk_to",
+     "actor": "rex",
+     "to": "swing",
+     "expr": "shocked",
+     "dir": "two",
+     "gait": "run"
+    },
     {
      "verb": "react",
      "actor": "rex",
@@ -162,18 +170,17 @@
    "what": "Empty",
    "actions": [
     {
+     "verb": "jump",
+     "actor": "rex",
+     "expr": "happy",
+     "dir": "two"
+    },
+    {
      "verb": "react",
      "actor": "rex",
      "expr": "shocked",
      "line": "It's EMPTY!",
      "dir": "close crash"
-    },
-    {
-     "verb": "react",
-     "actor": "leo",
-     "expr": "happy",
-     "line": "I told you. Twice.",
-     "dir": "two"
     }
    ]
   },
