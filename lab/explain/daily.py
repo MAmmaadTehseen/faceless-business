@@ -2441,6 +2441,28 @@ def run(a) -> dict:
         nd["end_question"] = spoken_question({**fixed, "beats": nd["beats"]}) or nd.get("end_question")
         return nd, EB.layout_errors(nd, cfg)
 
+    def with_margin(d: dict) -> dict:
+        res["hold_margin"] = 0.6
+        return {**d, "hold_margin": 0.6}
+
+    def rewritten(d: dict, problems: list[str]) -> dict:
+        """The draft rewritten for the pre-render problems and checked again; StepFailed when no rewrite holds up."""
+        fixed = rewrite_beats(cli, key, cfg, text, d, facts, q, problems)
+        wrong = unsupported(cli, fixed, facts)   # a shortened line must still say what its source says
+        lost = None if wrong else review(cli, {**d, **fixed}, facts)   # round 14 gecko: the rewrite put two stick people on the hairs
+        if wrong or lost:
+            res.setdefault("support" if wrong else "review", []).append(wrong or lost)
+            fixed = rewrite_beats(cli, key, cfg, text, d, facts, q, problems + [
+                f"not what the sources say: {wrong}" if wrong else f"a first-time viewer stumbled: {lost}"])
+            if unsupported(cli, fixed, facts):
+                raise StepFailed(f"the narration says more than its sources after a rewrite: {(wrong or lost)[:300]}")
+            if review(cli, {**d, **fixed}, facts):
+                raise StepFailed(f"a first-time viewer cannot follow the rewrite: {(lost or wrong)[:300]}")
+        nd, errs = apply(fixed, d)
+        if errs:
+            raise StepFailed(f"layout after pre-render rewrite: {errs[:4]}")
+        return nd
+
     def built(d: dict) -> dict:
         """Build + judge; a pre-render failure (timings, static pictures, empty parts) is rewritten by the free beats
         step up to twice, before any render or paid call. Returns the version that was rendered."""
@@ -2450,33 +2472,24 @@ def run(a) -> dict:
                 return d
             except PreRender as e:
                 res.setdefault("prerender", []).append(str(e)[:700])
+                if not d.get("hold_margin") and near_holds(e.problems, 0.6 if rnd == 2 else 0.3):
+                    # c/ih checkmate (3.1 s bignum), b/ev Venus (3.4 s icon): a hold a few tenths over its limit is
+                    # rendered and judged; a rewrite for 0.2 s lost the whole Parker Solar Probe topic (2026-12-18)
+                    nd = with_margin(d)
+                    try:
+                        build_and_judge(cli, out, nd, facts, rules, res)
+                        return nd
+                    except PreRender as e2:
+                        res["prerender"].append(str(e2)[:700])
+                        e = e2
                 if rnd == 2:
-                    if not d.get("hold_margin") and near_holds(e.problems):
-                        # c/ih checkmate (3.1 s bignum), b/ev Venus (3.4 s icon): a hold a few tenths over its limit
-                        # after two rewrites is rendered and judged rather than losing a fact-checked topic
-                        d = {**d, "hold_margin": 0.6}
-                        res["hold_margin"] = 0.6
-                        try:
-                            build_and_judge(cli, out, d, facts, rules, res)
-                            return d
-                        except PreRender as e2:
-                            e = e2
                     raise StepFailed(f"pre-render checks still fail after 2 free rewrites: {str(e)[:400]}")
-                fixed = rewrite_beats(cli, key, cfg, text, d, facts, q, e.problems)
-                wrong = unsupported(cli, fixed, facts)   # a shortened line must still say what its source says
-                lost = None if wrong else review(cli, {**d, **fixed}, facts)   # round 14 gecko: the rewrite put two stick people on the hairs
-                if wrong or lost:
-                    res.setdefault("support" if wrong else "review", []).append(wrong or lost)
-                    fixed = rewrite_beats(cli, key, cfg, text, d, facts, q, e.problems + [
-                        f"not what the sources say: {wrong}" if wrong else f"a first-time viewer stumbled: {lost}"])
-                    if unsupported(cli, fixed, facts):
-                        raise StepFailed(f"the narration says more than its sources after a rewrite: {(wrong or lost)[:300]}")
-                    if review(cli, {**d, **fixed}, facts):
-                        raise StepFailed(f"a first-time viewer cannot follow the rewrite: {(lost or wrong)[:300]}")
-                nd, errs = apply(fixed, d)
-                if errs:
-                    raise StepFailed(f"layout after pre-render rewrite: {errs[:4]}")
-                d = nd
+                try:
+                    d = rewritten(d, e.problems)
+                except StepFailed as bad:   # a failed rewrite does not cost the topic: the draft is still whole
+                    res.setdefault("rewrite_failed", []).append(str(bad)[:400])
+                    if near_holds(e.problems) and not d.get("hold_margin"):
+                        d = with_margin(d)
         return d
 
     d = built(d)
