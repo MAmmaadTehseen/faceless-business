@@ -697,7 +697,7 @@ _ft, _gf = DY.fetch_text, DY.ground_facts
 DY.fetch_text = lambda url: "page"
 DY.ground_facts = lambda cli, topic, facts, result, geo=None: (facts, [])
 try:
-    got, _ = DY.facts_for(WinCli(), "worldinnumbers", "brief", tp, False, {})
+    got, _ = DY.facts_for(WinCli(), "worldinnumbers", "brief", {**tp, "topic": "How tall the Burj Khalifa and Shanghai Tower are"}, False, {})
 finally:
     DY.fetch_text, DY.ground_facts = _ft, _gf
 assert [f["claim"] for f in got][:2] == [WINF[0]["quote"], WINF[1]["quote"]], got

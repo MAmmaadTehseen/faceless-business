@@ -1047,7 +1047,16 @@ def lost_point(topic: dict, facts: list[dict]) -> bool:
         # r43: 'Hours of daylight in London on the winter solstice' lost its 7 h 50 min at the gate and never said a number
         m = re.match(r"\W*(hour|minute|second)s of\b", line, re.I)
         names = {w.lower() for w in re.findall(r"\b[A-Z][a-z]{2,}", line[m.end():])} if m else set()
-        return bool(m) and not any(
+        if not m:
+            # r45: 'Sahara dust fertilizes the Amazon' lost its one dust fact to a dead link and became a Short about rising
+            # air. Measured on 11 saved Shorts: that one shared 1 of 4 topic words, every good one at least half
+            words = {w for w in FG.content(line) if not re.search(r"\d", w)}
+            texts = [set(FG.content(f["claim"] + " " + (f.get("subject") or ""))) for f in facts]
+            # and a name in the topic (Amazon) that no fact mentions: 'Days of the week named after gods' has facts about Thor
+            gone = [n for n in re.findall(r"(?<=\w )[A-Z][a-z]{2,}", line) if not any(n.lower() in f["claim"].lower() for f in facts)]
+            return bool(gone) and len(words) >= 3 and not topic_word(topic) and all(sum(FG._has(w, t) for w in words) < 2 for t in texts) \
+                and sum(any(FG._has(w, t) for t in texts) for w in words) < 0.4 * len(words)
+        return not any(
             (re.search(rf"\d[\d.,]*[\s-]*(?:\w+\s+)?{m.group(1)}s?\b", f["claim"], re.I) or
              any(re.search(rf"\b{w}\s+{m.group(1)}s?\b", f["claim"], re.I) for w in list(_UNITS_W) + list(_TENS_W)))
             and (not names or any(n in f["claim"].lower() for n in names)) for f in facts)
@@ -2542,6 +2551,7 @@ def beats_check(key, cfg, facts, q, icon_names=None):
         if o.get("accent2") and not re.fullmatch(r"#[0-9A-Fa-f]{6}", o["accent2"]):
             errs.append("accent2 must be #RRGGBB")
         errs += metric_errors(o, facts) + overclaim_errors(o, facts) + broken_errors(o.get("beats") or [])
+        errs += theory_errors(o.get("beats") or [], facts)
         # rounds 13/14: two stick people stood in for cold air, for uranium pipes and for a gecko's hairs. They fit only a line
         # about two people doing something to each other (manners Shorts build their scenes elsewhere)
         errs += [f"beat {i + 1}: two stick people do not show {b.get('say', '')[:60]!r}; use an icon of the thing said, a bignum, "
@@ -3115,6 +3125,26 @@ def broken_errors(beats: list[dict]) -> list[str]:
         if m := re.search(r"\bhow (?:many|much)\s+(?:will|would|do|does|did|can|could|has|have|is|are)\s+(?:it|they|he|she|this|that|these|those)\b[^?]*\?", b.get("say", ""), re.I):
             if not re.search(r"\b(?:weigh|cost|earn|eat|drink|know|hold|carry|lift|sleep|grow|pay|charge|change)\b", m.group(0), re.I):
                 out.append(f"beat {i + 1}: {m.group(0)[:60]!r} does not say how many of WHAT; name the thing (e.g. 'How many galaxies will it see?')")
+    return out
+
+
+IN_THEORY = re.compile(r"\b(would(?!\s+(?:later|become|go on))|considering only|assuming|in theory|theoretical(?:ly)?|hypothetical(?:ly)?)\b", re.I)
+
+
+def theory_errors(beats: list[dict], facts: list[dict]) -> list[str]:
+    """r45: 'considering only angular momentum, air WOULD reach 134 m/s' became 'it reaches 134 m/s'; real air never does.
+    A figure that only a what-if fact gives must be said as a what-if."""
+    sure = set().union(*[fact_numbers(f["claim"]) for f in facts if not IN_THEORY.search(f["claim"])] or [set()])
+    out = []
+    for f in facts:
+        if not IN_THEORY.search(f["claim"]):
+            continue
+        nums = {n for n in fact_numbers(f["claim"]) if n not in sure and n not in SMALL_COUNTS}
+        for i, b in enumerate(beats):
+            say = b.get("say", "")
+            if (hit := nums & fact_numbers(say)) and not re.search(r"\b(would|could|if|imagine|in theory|on paper|suppose)\b", say, re.I):
+                out.append(f"beat {i + 1}: {sorted(hit)[0]} is only what WOULD happen ({f['claim'][:110]!r}); say 'would' or "
+                           "'in theory' in this line, or use another checked fact")
     return out
 
 

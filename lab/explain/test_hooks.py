@@ -480,6 +480,15 @@ def test_round12_every_line_against_its_source():
     assert not DY.lost_point(clue, [{"claim": "The word clue comes from clew, a ball of thread."}])
     assert DY.topic_word({"topic": "The word ‘amen’ in three faiths"}) == "amen" and not DY.topic_word({"topic": "Newton's word and deed"})
     assert DY.says_word("clue", "So 'clue' meant thread.") and not DY.says_word("clue", "clueless")
+    dust = {"topic": "Sahara dust fertilizes the Amazon every year"}
+    air = {"claim": "Considering only the conservation of angular momentum, a parcel of air at rest along the equator would accelerate to 134 m/s (480 km/h) by the time it reached 30° latitude."}
+    assert DY.lost_point(dust, [{"claim": "The Sahara covers an area of 9,200,000 square kilometres."}, air])
+    assert not DY.lost_point(dust, [{"claim": "About 27.7 million tons of Saharan dust land on the Amazon each year."}, air])
+    assert not DY.lost_point({"topic": "How a snowblower throws snow so far"}, [{"claim": "A snowblower's impeller throws snow out of a chute."}])
+    assert DY.theory_errors([{"say": "By 30 degrees latitude it reaches 134 m/s."}], [air])
+    assert DY.theory_errors([{"say": "That is 480 km/h."}], [air])
+    assert not DY.theory_errors([{"say": "In theory it would hit 134 m/s."}, {"say": "It rises 15 kilometres."}], [air])
+    assert not DY.theory_errors([{"say": "The jet blows at 134 m/s."}], [air, {"claim": "The jet stream was measured at 134 m/s."}])
     assert not DY.lost_point({"topic": "Days of the week named after gods"}, [{"claim": "Thursday is named after Thor."}])
 
     fs = [{"claim": "Philae bounced.", "quote": "It bounced when its anchoring harpoons failed to deploy.", "subject": "Philae"}]
