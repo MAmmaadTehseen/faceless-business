@@ -568,6 +568,11 @@ def direct(res: dict, S: dict) -> dict:
     words = sorted((o for o in ov if o["k"] == "word"), key=lambda o: o["f0"])
     for o, nxt in zip(words, words[1:]):   # never two comic words on screen at once
         o["f1"] = max(o["f0"] + 6, min(o["f1"], nxt["f0"]))
+        if nxt["f0"] - o["f0"] < 10:       # 'YOINK!' for a fifth of a second before 'CHOMP!' is a flicker: the second says it
+            o["f1"] = -1
+    for o in words:                # the next character's line clears the word (bee, 2026-12-18: YOINK! stood over Mia's caption)
+        o["f1"] = min([o["f1"]] + [max(f0, o["f0"] + 12) for f0, f1, w in says if w != o["who"] and o["f0"] < f0 < o["f1"]])
+    ov[:] = [o for o in ov if o["f1"] > o["f0"]]
     for o in ov:                   # a comic word belongs to its shot
         if o["k"] == "word":
             o["f1"] = min([o["f1"]] + [s["f0"] for s in shots if o["f0"] + 5 < s["f0"] < o["f1"]] + [x["f0"] for x in ov if x["k"] in ("cut", "card", "name") and o["f0"] + 5 < x["f0"]])
