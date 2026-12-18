@@ -1,0 +1,84 @@
+name: voice-toon-test
+# Before/after of the cartoon voices (2026-12-18). Renders ready-made fixture episodes twice: today's Kokoro + pitch-up
+# voices, then the designed human-sounding voices (Chatterbox). No model call, no judge, nothing posted.
+on:
+  push:
+    branches: [claude/voice-toon]
+    paths: [".github/workflows/voice-toon-test.yml", "lab/toon/voices.py", "lab/kit/voice_say.py", "lab/kit/voice_human.py"]
+permissions:
+  contents: read
+jobs:
+  ep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { series: leomia, ep: leomia_beanie }
+          - { series: leomia, ep: leomia_freecone }
+          - { series: pets, ep: pets_vacuum }
+          - { series: pets, ep: pets_whodunit }
+    env:
+      TTS_BACKEND: kokoro
+      PYTHON_DOTENV_DISABLED: "1"
+      HF_HOME: ${{ github.workspace }}/.hf
+      TOON_3D: "0"
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Packages
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core espeak-ng libfribidi0 libraqm0 fonts-noto-core >/dev/null
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - name: Python packages
+        run: |
+          pip install -q -r requirements.txt
+          pip install -q torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install -q kokoro soundfile scipy fonttools faster-whisper num2words
+      - name: Remotion
+        working-directory: motion
+        run: |
+          mkdir -p public/fonts && cp ../assets/fonts/ofl/Poppins-ExtraBold.ttf public/fonts/
+          npm ci
+          npm install --no-save three@0.187.0 @react-three/fiber@9.8.2 @remotion/three@4.0.547
+          npx remotion browser ensure
+      - name: Sound kit
+        run: |
+          mkdir -p lab/out/kit
+          (gh release download lab-kits -R "$GITHUB_REPOSITORY" -p toon-kits.tar.gz -D /tmp && tar xzf /tmp/toon-kits.tar.gz -C lab/out/kit) || echo "::warning::sound kit missing"
+          echo "TOON_KIT=$PWD/lab/out/kit" >> "$GITHUB_ENV"
+          python lab/toon/sampler.py --fetch || true
+      - name: Before (Kokoro + pitch-up)
+        run: |
+          TOON_VOICE_ENGINE=kokoro python lab/toon/build.py ${{ matrix.series }} lab/toon/fixtures/${{ matrix.ep }}.json out/vt/${{ matrix.ep }}/before all
+      - name: After (designed voices, Chatterbox)
+        run: |
+          mkdir -p out/vt/${{ matrix.ep }}
+          TOON_VOICE_ENGINE=human python lab/toon/build.py ${{ matrix.series }} lab/toon/fixtures/${{ matrix.ep }}.json out/vt/${{ matrix.ep }}/after all 2>&1 | tee out/vt/${{ matrix.ep }}/after.log
+          grep -q "Kokoro fallback" out/vt/${{ matrix.ep }}/after.log && { echo "::error::human voices fell back to Kokoro"; exit 1; } || true
+      - name: Measure
+        if: always()
+        run: |
+          python - <<'PY'
+          import glob, json, subprocess
+          for d in sorted(glob.glob("out/vt/*/*/")):
+              f = d + ("short.mp4" if glob.glob(d + "short.mp4") else "final.mp4")
+              p = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", f, "-filter_complex", "ebur128=peak=true", "-f", "null", "-"], capture_output=True, text=True)
+              print(d, f, p.stderr[p.stderr.rfind("I:"):][:60].replace("\n", " "))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: vt-${{ matrix.ep }}
+          path: |
+            out/vt/**/final.mp4
+            out/vt/**/short.mp4
+            out/vt/**/voices/*.wav
+            out/vt/**/checks.json
+            out/vt/**/after.log
+          retention-days: 14
