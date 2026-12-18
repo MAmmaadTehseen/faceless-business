@@ -188,3 +188,17 @@ def test_instagram_gives_up_on_a_list_that_stays_empty(db, monkeypatch):
     for _ in range(6):
         cp.poll_instagram(db, ch)
     assert len(reads) == cp.COUNT_TRIES
+
+
+def test_facebook_waits_after_a_refused_login(db, monkeypatch):
+    ch, now = Channel("escapevelocity"), datetime(2026, 12, 19, 8, 0, tzinfo=timezone.utc)
+    monkeypatch.setattr(meta, "fb_configured", lambda: True)
+    monkeypatch.setattr(meta, "_tok", lambda: "t")
+    monkeypatch.setenv("META_PAGE_ID_ESCAPEVELOCITY", "p")
+    calls = []
+    monkeypatch.setattr(cp.requests, "get", lambda *a, **k: calls.append(1) or R({"error": {"message": "logged out", "code": 190}}))
+    with pytest.raises(RuntimeError):
+        cp.poll_facebook(db, ch, now)
+    assert cp.poll_facebook(db, ch, now + timedelta(minutes=3)) == 0 and len(calls) == 1
+    with pytest.raises(RuntimeError):
+        cp.poll_facebook(db, ch, now + timedelta(minutes=120))

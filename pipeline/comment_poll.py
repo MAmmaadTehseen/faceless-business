@@ -34,6 +34,7 @@ INSTAGRAM_READS = 3         # media read per poll
 COUNT_DAYS = 7
 COUNT_OLD_DAYS = 90
 COUNT_OLD_EVERY_MIN = 30
+FB_RETRY_MIN = 120         # after Facebook refused a Page's login: wait this long before asking again
 COUNT_TRIES = 3             # a count can rise before the comment is readable, and our own replies raise it too
 YT_KEEP_UNITS = 3000
 FOLLOW_DAYS = 7
@@ -125,12 +126,17 @@ def poll_instagram(db, channel):
     return found
 
 
-def poll_facebook(db, channel):
+def poll_facebook(db, channel, now=None):
     if not meta.fb_configured():
         return 0
-    page, key = channel.env("META_PAGE_ID"), f"fb_comment_counts_{channel.key}"
-    data = _graph_data(requests.get(f"{meta.G}/{page}/video_reels", params={
-        "fields": "id,comments.summary(true).limit(0)", "limit": 100, "access_token": meta._tok()}, timeout=30).json())
+    page, key, dead = channel.env("META_PAGE_ID"), f"fb_comment_counts_{channel.key}", f"fb_login_refused_at_{channel.key}"
+    if not _due(db, dead, FB_RETRY_MIN, now or datetime.now(timezone.utc)):
+        return 0
+    body = requests.get(f"{meta.G}/{page}/video_reels", params={
+        "fields": "id,comments.summary(true).limit(0)", "limit": 100, "access_token": meta._tok()}, timeout=30).json()
+    if (body.get("error") or {}).get("code") == 190:  # logged out (2026-12-19): do not hammer Meta with a dead token
+        db.set_setting(dead, (now or datetime.now(timezone.utc)).isoformat())
+    data = _graph_data(body)
     counts = {v["id"]: int(((v.get("comments") or {}).get("summary") or {}).get("total_count") or 0) for v in data}
     old = db.setting(key, {}) or {}
     found = _store(db, "facebook", [(v, meta.fb_comments(v)) for v in _grown(old, counts)])
@@ -271,7 +277,7 @@ def poll_channel(db, channel, now=None, growth=None):
     found = 0
     for name, fn in (("youtube", lambda: poll_youtube(db, channel, now, growth)),
                      ("instagram", lambda: poll_instagram(db, channel)),
-                     ("facebook", lambda: poll_facebook(db, channel))):
+                     ("facebook", lambda: poll_facebook(db, channel, now))):
         try:
             found += fn()
         except Exception as e:
