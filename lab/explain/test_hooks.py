@@ -559,12 +559,16 @@ def test_round14_questions_the_facts_answer():
 def test_round13_only_changing_figures_need_a_year():
     for t in ("Venus takes 243 Earth days to turn once.", "The temple grounds cover 162.6 hectares.",
               "It holds about 2.3 million stone blocks.", "In the north the winter solstice falls on December 21 or 22.",
-              "Day length there drops to less than five hours between 2 December and 10 January.", "The trench is 10,935 m deep.", "The Arctic Circle lies at 66°33′ N."):
+              "Day length there drops to less than five hours between 2 December and 10 January.", "The trench is 10,935 m deep.", "The Arctic Circle lies at 66°33′ N.",
+              "The oceans cover roughly 70.8% of the area of Earth.", "The ratio of salt water to fresh water on Earth is around 50:1.",
+              "The total volume of water in rivers is estimated at 2,120 km3.", "About 68.7 percent of Earth's fresh water is held in glaciers and ice caps.",
+              "The vast bulk of the water on Earth is salt water, with an average salinity of 35‰."):
         assert not DY.needs_year(t), t
     for t in ("Delhi has 33 million people.", "A loaf costs $2.", "Norway gets 88% of its power from water.", "It is the tallest, at 828 m.",
               "France produces 6 tonnes a year.", "There are 25 thousand of them.",
               "On December 21 the city had 30,000 visitors.",
-              "Japan 1,611 and UK 1,524 hours.", "China made 900 million tonnes of steel."):
+              "Japan 1,611 and UK 1,524 hours.", "China made 900 million tonnes of steel.",
+              "Farming uses 70% of the fresh water on Earth.", "Earth's glaciers lose 267 billion tonnes of ice a year.", "About 26% of people on Earth lack safe drinking water."):
         assert DY.needs_year(t), t
     f = [{"claim": "Venus turns once in 243 Earth days."}, {"claim": "Earth turns once in 24 hours."}, {"claim": "Delhi has 33 million people."}]
     assert DY.undated(f) == [f[2]["claim"]]

@@ -48,7 +48,7 @@ PICTURE = json.loads((LAB / "chant" / "schema.json").read_text())["properties"][
 UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
 
 FORMATS = {
-    "worldinnumbers": "Every figure that changes over time (people, money, prices, output, shares, rankings) carries its year (say the year and show it: compare.year); fixed sizes (a planet's day, a building's height, a lake's depth) need none. Map Battles (country vs country, use map + compare), Then vs Now (a price or thing across time, use timeline + compare), Size Matters (scale comparisons, use scale + bignum)",
+    "worldinnumbers": "Every figure that changes over time (people, money, prices, output, shares, rankings) carries its year (say the year and show it: compare.year); fixed sizes (a planet's day, a building's height, a lake's depth, how much of Earth's water is fresh) need none. Map Battles (country vs country, use map + compare), Then vs Now (a price or thing across time, use timeline + compare), Size Matters (scale comparisons, use scale + bignum)",
     "howitworksdrawn": "At least 60% of the narration explains HOW it works (the mechanism, step by step); no inventor, year or history line unless the question asks who or when. Kitchen Physics (the science of one everyday food or cooking moment) and How Stuff Works (one machine or object); use icon, bignum, compare, verdict for myths",
     "hiddenpowers": "Animal Superpowers (one ability with a measured number and a human comparison: bignum, compare, scale) and Brain Glitch (one well-established perception effect the viewer can try: icon, people, verdict)",
     "whereitallbegan": "One Minute History (one real moment: map + timeline), Word Roots (one English word's documented journey: timeline + map), Myth or Fact (one popular belief: verdict)",
@@ -589,7 +589,7 @@ def pick_topics(cli, key, text, used, suggestions=()) -> list[dict]:
 
 
 YEAR_NOTE = {"worldinnumbers": " A figure that changes over time (people, money, prices, output, shares, rankings) needs its year, so for those pick figures whose page sentence itself "
-                                "states the year ('As of 2023, ...', 'In the 2021 census, ...'); a year you add yourself is "
+                                "states the year ('As of 2023, ...', 'In the 2021 census, ...'); a year you add yourself ('As of 2023' when the page does not say it) is "
                                 "not on the page and the fact is dropped. Figures from tables or infoboxes cannot be quoted."}
 YEAR_RE = re.compile(r"\b(1[5-9]|20)\d\d\b")
 # Round 13: 'A day on Venus', the Great Pyramid's blocks and Angkor Wat's area were all refused for having no year, and the
@@ -618,12 +618,23 @@ CALENDAR = re.compile(rf"\b\d{{1,2}}(?:\s*(?:or|and|to|[-–])\s*\d{{1,2}})?\s+{
 SPAN = re.compile(r"\byears?\s+(?:since|after|before)\b|\b(?:million|billion)\s+years\s+ago\b|\btimes\s+\w+\s+than\s+(?:the\s+)?(?:previous|earlier|older)\b", re.I)
 
 
+# What the planet itself is made of ('fresh water is 2.5% of all water on Earth', 'oceans cover 70.8% of Earth') is a size, not
+# a statistic: with a year demanded the writer made one up and every fact was dropped (water, 2026-12-18).
+PLANET = re.compile(r"\b(?:(?:sea|salt|fresh|ground)?\s?water|ocean\w*|lakes?|rivers?|glaciers?|ice\s(?:caps?|sheets?)|seawater|salinity|atmosphere|crust|mantle|core)\b", re.I)
+PLANET_OF = re.compile(r"\b(?:on|of|in|the)?\s?(?:Earth|planet)(?:'s|’s)?\b|\b(?:total|average)\s+(?:volume|salinity|depth)\b|\bkm\s?[3³](?!\w)|\bseawater\b", re.I)
+HUMAN = re.compile(r"\b(people|population|inhabitants|residents|use[ds]?|users?|using|price[sd]?|costs?|sold|sales|produc\w*|consum\w*|farm\w*|crops?|"
+                   r"irrigat\w*|drink\w*|plastic\w*|emissions?|warm\w*|melt\w*|loses?|lost|ris(?:e[sn]?|ing)|per year|a year|each year|every year|annual\w*|"
+                   r"countr(?:y|ies)|currently|today|now|carbon|co2|acid\w*|forests?|fish\w*|temperatures?)\b|[$€£]", re.I)
+
+
 def needs_year(text: str) -> bool:
     """A latitude ('23°26′ N') never changes. A figure that changes over time, or one code cannot tell is fixed, must carry its year."""
     text = CALENDAR.sub("that day", text)   # 'the winter solstice falls on December 21 or 22' is the same every year
     if SPAN.search(text):      # 'in the 12,000 years since farming began', 'eight times higher than previous estimates': says its own when
         return False
     if not re.search(r"\d", text) and re.search(r"\b(solstice|equinox)\b", text, re.I):
+        return False
+    if PLANET.search(text) and PLANET_OF.search(text) and not HUMAN.search(text):
         return False
     fixed = FIXED.search(text) or re.search(r"\d\s*°\s*\d", text) or any(unit.search(text) and word.search(text) for unit, word in FIXED_IF)
     return bool(CHANGING.search(text) or not fixed)
