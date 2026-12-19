@@ -19,8 +19,19 @@ jobs:
     outputs:
       proceed: ${{ steps.guard.outputs.proceed }}
     steps:
-      - uses: actions/checkout@v4
-        with: { sparse-checkout: ops/homelab }
+      - name: Get the guard code
+        # three small files through the API, each try capped at 40 s: actions/checkout's fetch hung for the whole 5 minutes
+        # twice on 2026-12-18 (runs 50392489981, 50397181694) and the slot was lost
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          mkdir -p ops/homelab
+          for f in slot_guard.py github.py opslib.py; do
+            for i in 1 2 3 4; do
+              timeout 40 curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" \
+                "https://api.github.com/repos/$GITHUB_REPOSITORY/contents/ops/homelab/$f?ref=$GITHUB_SHA" -o "ops/homelab/$f" && break
+              [ "$i" = 4 ] && exit 1; sleep 5
+            done
+          done
       - id: guard
         env:
           GH_TOKEN: ${{ github.token }}
