@@ -9,7 +9,8 @@
   "ChatGPT Plus dots can now get email: forward a thread and it does the task",
   "Claude Code: you can now talk to Claude by voice on web and desktop",
   "Nano Banana 3: create and edit images right inside Google Search",
-  "ChatGPT Skydive: control your Mac by voice in the desktop app"
+  "ChatGPT Skydive: control your Mac by voice in the desktop app",
+  "Claude now translates your conversation out loud on one phone"
  ],
  "keywords": [
   "WATCH",
@@ -21,7 +22,8 @@
   "DOT",
   "VOICE",
   "IMAGES",
-  "SKYDIVE"
+  "SKYDIVE",
+  "TRANSLATE"
  ],
  "slugs": [
   "claude-apple-watch",
@@ -33,7 +35,8 @@
   "chatgpt-dot-email",
   "claude-code-voice",
   "nano-banana-3-search",
-  "chatgpt-skydive-mac"
+  "chatgpt-skydive-mac",
+  "claude-live-translation"
  ],
  "items": [
   "20684910d5c0077a",
@@ -45,6 +48,7 @@
   "43563a57ebb5ba4a",
   "a1386048942b91a6",
   "5356b7cf09b61cde",
-  "c972a2fd8f0ccb37"
+  "c972a2fd8f0ccb37",
+  "933d091584e99544"
  ]
 }
