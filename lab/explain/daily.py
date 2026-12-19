@@ -463,14 +463,20 @@ def more_pages(topic: dict, dropped: list[dict], have: dict[str, str], most: int
     urls = []
     if w := topic_word(topic):
         urls.append("https://en.wiktionary.org/wiki/" + w.replace(" ", "_"))
-    for q in [d["fact"] for d in dropped if "did not load" in d.get("why", "")][:2] + [" ".join(sorted(want)), topic.get("topic", "")]:
-        urls += [u for u in wiki_search(q) if u not in urls]
+    # the topic's nouns alone find the page named after them (Sahara dust 12-19: the full sentence found 'Trade winds', a page
+    # with no figure; 'Saharan dust' and 'Bodele Depression' state the tonnes)
+    nouns = [x for x in re.findall(r"[A-Za-z][A-Za-z'-]+", re.sub(r"\([^)]*\)", " ", topic.get("topic", "")))
+             if len(x) >= 3 and x.lower() not in FG.STOP][:3]   # the words as written: Wikipedia's search misses stems ('fertiliz')
+    for q in [" ".join(nouns), topic.get("topic", "")] + [d["fact"] for d in dropped if "did not load" in d.get("why", "")][:2] + [" ".join(sorted(want))]:
+        urls += [u for u in wiki_search(q, 4) if u not in urls]
     scored = []
-    for u in [u for u in urls if u not in have][:8]:
+    for u in [u for u in urls if u not in have][:10]:
         if page := fetch_text(u):
-            best = max((sum(FG._has(x, set(FG.content(t))) for x in want) for t in FG.sentences(page)), default=0)
+            hits = [(sum(FG._has(x, set(FG.content(t))) for x in want), bool(_measured(t))) for t in FG.sentences(page)]
+            best = max((h for h, _ in hits), default=0)
+            figures = min(3, sum(m for h, m in hits if h >= 2))   # sentences on the topic that carry a figure
             if best >= 2 or "wiktionary" in u:
-                scored.append((("wiktionary" in u) * 100 + best, u, page))
+                scored.append((("wiktionary" in u) * 100 + best + 2 * figures, u, page))
     return {u: page for _, u, page in sorted(scored, key=lambda x: -x[0])[:most]}
 
 
