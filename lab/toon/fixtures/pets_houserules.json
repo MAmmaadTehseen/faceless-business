@@ -92,7 +92,7 @@
      "actor": "biscuit",
      "prop": "cookie_jar",
      "expr": "happy",
-     "dir": "two",
+     "dir": "two hit slow",
      "word": "SHLOP!"
     },
     {
@@ -148,6 +148,13 @@
      "verb": "react",
      "actor": "sal",
      "expr": "suspicious",
+     "dir": "two slow",
+     "dur": 0.9
+    },
+    {
+     "verb": "react",
+     "actor": "sal",
+     "expr": "suspicious",
      "line": "The jar, eh?",
      "dir": "two"
     }
@@ -164,19 +171,26 @@
      "dir": "two"
     },
     {
+     "verb": "react",
+     "actor": "pepper",
+     "expr": "shocked",
+     "dir": "close",
+     "dur": 0.6
+    },
+    {
      "verb": "wear",
      "actor": "biscuit",
      "prop": "cookie_jar",
      "on": "pepper",
      "expr": "happy",
-     "dir": "two hit",
+     "dir": "two hit slow",
      "word": "THUNK!"
     },
     {
      "verb": "react",
      "actor": "pepper",
      "expr": "neutral",
-     "line": "Hm.",
+     "line": "Oh, come ON.",
      "dir": "close",
      "dur": 1.0
     },
