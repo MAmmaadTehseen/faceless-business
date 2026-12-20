@@ -10,7 +10,8 @@
   "Claude Code: you can now talk to Claude by voice on web and desktop",
   "Nano Banana 3: create and edit images right inside Google Search",
   "ChatGPT Skydive: control your Mac by voice in the desktop app",
-  "Claude now translates your conversation out loud on one phone"
+  "Claude now translates your conversation out loud on one phone",
+  "ChatGPT merges Chat and Work into one conversation"
  ],
  "keywords": [
   "WATCH",
@@ -23,7 +24,8 @@
   "VOICE",
   "IMAGES",
   "SKYDIVE",
-  "TRANSLATE"
+  "TRANSLATE",
+  "TABS"
  ],
  "slugs": [
   "claude-apple-watch",
@@ -36,7 +38,8 @@
   "claude-code-voice",
   "nano-banana-3-search",
   "chatgpt-skydive-mac",
-  "claude-live-translation"
+  "claude-live-translation",
+  "chatgpt-chat-work-merged"
  ],
  "items": [
   "20684910d5c0077a",
@@ -49,6 +52,7 @@
   "a1386048942b91a6",
   "5356b7cf09b61cde",
   "c972a2fd8f0ccb37",
-  "933d091584e99544"
+  "933d091584e99544",
+  "77dfcfad39fc19e3"
  ]
 }
