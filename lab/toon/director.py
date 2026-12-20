@@ -446,7 +446,8 @@ def direct(res: dict, S: dict) -> dict:
             # ... and keeps the one it is about (houserules 2026-12-18: "Nice hat." and the cat wearing the jar left the picture)
             fin = max(shots, key=lambda s: s["f1"], default=None)
             mate = fin["near"] if fin and fin["type"] == "two" and fin["who"] == last["who"] and fin["near"] in A else None
-            shots.append({"f0": max(end, N - 70), "f1": N, "type": "two" if mate else "medium", "who": last["who"], "near": mate, "k": set(), "solo": False})
+            # a slow push in: the last look ends tight on both faces, not on a wide frame (houserules 2026-12-19, judge 68)
+            shots.append({"f0": max(end, N - 70), "f1": N, "type": "two" if mate else "medium", "who": last["who"], "near": mate, "k": {"push"} if mate else set(), "solo": False})
             if mate:
                 ov[-1]["mate"] = mate
     # the eye must see the key action (judge 2026-12-14: "Leo is never shown eating the cone")
