@@ -7,6 +7,15 @@ Evidence: `research-hooks.md` (38 sources, S-numbers below), `research-trends.md
 
 ## This week (updated daily by the research refresh)
 
+_2026-12-20_
+- Our numbers [scoreboard 22:34 PKT, IG paused]: median YT views TT 1,036 (n=97), WiN 573, HIWD 429, IH 268, WIAB 267, AI Shift 241, HP 213, EV 141. New: Biscuit & Pepper 2,752 and Leo & Mia 1,514 (one Short each, too early to judge). Since 12-18 every channel went up: TT 936->1,036, WiN 470->573, IH 184->268, AI Shift 189->241, EV 120->141.
+- Best of last 24 h: TT man 884, seal 852, carrot 827, finger 823 in ~4 h, mom 806 (plus 2,133 in the second column). AI Shift "ChatGPT merges chat and work" 187 in ~10 h. Last 2 days: IH "manners: ask permission three times" (hadith) 884, its best non-wall post; WIAB knocker-up 1,051; TT pigeon 1,533.
+- What worked: no dead TT posts since 12-19. All 9 TT posts sat 1-4 h apart and all reached 800-1,500. The gap rule looks live and it works.
+- Still weak: EV Roman first light 57, Europa 117 (news/"what is" topics); HP "why cats purr, healing frequency" 8 YT; IH yakhchal 90 vs IH hadith manners 884.
+- Pegs: Quadrantids peak 4 Jan around 08:30-10:45 PKT, thin crescent, up to ~120/h (EV) [earthsky.org/astronomy-essentials/everything-you-need-to-know-quadrantid-meteor-shower, starwalk.space Quadrantids 2027, checked 2026-12-20]. Robert Boyle born 25 Jan 1627, 400 years (HIWD: Boyle's law, pressure cooker; WIAB) [legacy.maryevans.com anniversaries list, checked 2026-12-20, verify]. 1 Jan 1927: BBC becomes a public corporation; Turkey switches to the Gregorian calendar (WIAB, 100 years) [en.wikipedia.org/wiki/January_1927, checked 2026-12-20, verify]. No firm launch dates in the next 14 days (Starliner-1 slipped to Q1 2027, Griffin-1 NET Jan 2027) [en.wikipedia.org/wiki/2027_in_spaceflight, checked 2026-12-20]: skip launch pegs for EV.
+- Trend search found only SEO blogs this week, nothing solid; our own data stays the best guide.
+- Engine: (1) EV: stop news/"first light" topics; feed size questions ("how many X fit in Y") which gave EV its best post (804). (2) IH: queue more short Bukhari manners hadith; they beat object-history topics about 10x this week.
+
 _2026-12-18_
 - Our numbers [scoreboard 06:20 UTC, IG paused]: median YT views TT 936 (n=87), WiN 470, HIWD 413, WIAB 243, HP 198, AI Shift 189, IH 184, EV 120. Since 12-17: WiN 428->470, EV 104->120, AI Shift 180->189; TT 966->936 and HIWD 453->413 (new posts still young).
 - Best of last 24 h: TT gorilla 1,168; TT winter 853; WiN "world population 2.5 billion" 850; EV "how many Earths fit inside" 804 (about 7x the EV median); TT family 569 in 5 h; IH al-Sufi star book 259; HIWD heat pump 210.
