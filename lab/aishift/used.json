@@ -11,7 +11,8 @@
   "Nano Banana 3: create and edit images right inside Google Search",
   "ChatGPT Skydive: control your Mac by voice in the desktop app",
   "Claude now translates your conversation out loud on one phone",
-  "ChatGPT merges Chat and Work into one conversation"
+  "ChatGPT merges Chat and Work into one conversation",
+  "ChatGPT comes to Apple Watch: chat, dictate and call your dot"
  ],
  "keywords": [
   "WATCH",
@@ -25,7 +26,8 @@
   "IMAGES",
   "SKYDIVE",
   "TRANSLATE",
-  "TABS"
+  "TABS",
+  "WRIST"
  ],
  "slugs": [
   "claude-apple-watch",
@@ -39,7 +41,8 @@
   "nano-banana-3-search",
   "chatgpt-skydive-mac",
   "claude-live-translation",
-  "chatgpt-chat-work-merged"
+  "chatgpt-chat-work-merged",
+  "chatgpt-apple-watch"
  ],
  "items": [
   "20684910d5c0077a",
@@ -53,6 +56,7 @@
   "5356b7cf09b61cde",
   "c972a2fd8f0ccb37",
   "933d091584e99544",
-  "77dfcfad39fc19e3"
+  "77dfcfad39fc19e3",
+  "4874d4615e86f549"
  ]
 }
