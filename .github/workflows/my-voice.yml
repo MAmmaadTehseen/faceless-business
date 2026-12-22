@@ -63,8 +63,9 @@ jobs:
         if: matrix.source == 'kokoro'
         run: |
           python -m venv /tmp/src-env && . /tmp/src-env/bin/activate
-          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu   # 2.16 dropped torch.jit.script
           pip install -q kokoro misaki soundfile numpy
+          pip install -q --force-reinstall --no-deps torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
           python lab/myvoice/clone.py source ${{ matrix.id }}
       - name: Stock voice that acts the lines (Veena through llama.cpp + SNAC)
         if: matrix.source == 'veena'

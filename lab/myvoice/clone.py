@@ -64,7 +64,8 @@ def cpu_torch():
     real = torch.load
 
     def load(*a, **k):
-        k.setdefault("map_location", "cpu")
+        if k.get("map_location") is None:
+            k["map_location"] = "cpu"
         return real(*a, **k)
     torch.load = load
     torch.set_num_threads(4)
@@ -96,7 +97,7 @@ def cb(v, ref):
 def mtl(v, ref):
     torch = cpu_torch()
     from chatterbox.mtl_tts import ChatterboxMultilingualTTS
-    m = ChatterboxMultilingualTTS.from_pretrained(torch.device("cpu"))
+    m = ChatterboxMultilingualTTS.from_pretrained("cpu")
     for i, ln in enumerate(lines(v["lang"])):
         torch.manual_seed(7 + i)
         w = m.generate(ln["text"], language_id=v["lang"], audio_prompt_path=ref if i == 0 else None,

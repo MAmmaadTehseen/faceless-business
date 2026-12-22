@@ -1,4 +1,4 @@
-{"only": [],
+{"only": ["en6-multi", "en8-acted", "en9-acted-b", "hi6-multi", "hi7-multi-less-accent"],
  "ref_cuts": {"A": [5, 20], "B": [62, 77], "C": [150, 165]},
  "variants": [
   {"id": "en1-natural",   "lang": "en", "engine": "cb",   "ref": "A", "exag": 0.5,  "cfg": 0.5},
