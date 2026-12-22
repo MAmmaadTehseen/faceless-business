@@ -98,7 +98,7 @@ def _tighten(a: np.ndarray, words: list[dict], max_pause: float) -> tuple[np.nda
 
 def _faster(a: np.ndarray, words: list[dict], tempo: float) -> tuple[np.ndarray, list[dict]]:
     """ffmpeg atempo: quicker speech at the same pitch."""
-    if tempo < 1.01:
+    if abs(tempo - 1.0) < 0.01:
         return a, words
     raw = subprocess.run(["ffmpeg", "-v", "error", "-f", "f32le", "-ar", str(TTS_RATE), "-ac", "1", "-i", "-", "-af",
                           f"atempo={tempo:.4f}", "-f", "f32le", "-"], input=a.astype(np.float32).tobytes(),
@@ -144,6 +144,10 @@ def pace(paras: list[tuple[np.ndarray, list[dict]]], cfg: dict, gap: float, lead
     fixed = gap * (len(paras) - 1) + leads
     want = n * 60 / cfg["wpm"] - fixed
     tempo = min(cfg["max_tempo"], max(1.0, speech / want)) if want > 0 else 1.0
+    rate = n * 60 / max(speech + fixed, 0.1)
+    if rate > 192:   # a fast reference voice (owner's World in Numbers recording spoke 223 wpm): slow to ~185, at most 15%
+        target = n * 60 / 185 - fixed   # seconds of speech that make ~185 wpm; atempo t gives speech / t seconds
+        tempo = min(1.0, max(0.85, speech / target)) if target > 0 else 1.0
     return [(b, _real_gaps(b, v)) for b, v in (_faster(a, w, tempo) for a, w in paras)], tempo
 
 
