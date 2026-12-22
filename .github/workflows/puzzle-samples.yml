@@ -18,12 +18,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { channel: pets, fmt: cups }
-          - { channel: pets, fmt: odd }
-          - { channel: leomia, fmt: cups }
-          - { channel: leomia, fmt: odd }
-          - { channel: pets, fmt: daily }
+        channel: [pets, leomia]
+        fmt: [spot, lines, shadow, count, daily]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

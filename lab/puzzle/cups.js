@@ -23,28 +23,11 @@ window.CUES = [...SW.map((s, i) => ({ t: (s.t0 + s.t1) / 2, kind: 'whoosh', seed
   { t: TA, kind: 'blip', pitch: 660 }, { t: TA + 1, kind: 'blip', pitch: 660 }, { t: TR, kind: 'chime', level: -15 }, { t: TZ, kind: 'sweep', dur: .5 }, { t: TZ + .35, kind: 'hit', level: -9 },
   { t: TE, kind: 'blip', pitch: 990 }, { t: TE + .5, kind: 'rewind', dur: 1.2, level: -16 }];
 const ch = (t, k) => P.changes[k] ? ease(seg(t, ...P.changes[k])) : 0;
-const ITEMS = {
-  bone() { g.beginPath(); g.roundRect(-46, -14, 92, 28, 12); for (const [x, y] of [[-48, -16], [-48, 16], [48, -16], [48, 16]]) { g.moveTo(x + 21, y); g.arc(x, y, 21, 0, 7); }
-    g.strokeStyle = INK; g.lineWidth = 14; g.stroke(); g.shadowBlur = 0; g.fillStyle = '#ffd23f'; g.fill(); },
-  fish() { poly([[40, 0], [80, -32], [80, 32]], '#ff8a3d', INK, 7); g.shadowBlur = 0; ell(-8, 0, 56, 34, '#ff8a3d', INK, 8); ell(-34, -8, 8, 8, INK, null); },
-  star() { const p = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 26 : 58; p.push([Math.cos(a) * r, Math.sin(a) * r]); } poly(p, '#ffd23f', INK, 8); },
-  ball() { ell(0, 0, 46, 46, '#ff5a5a', INK, 8); g.shadowBlur = 0; g.save(); g.beginPath(); g.ellipse(0, 0, 46, 46, 0, 0, 7); g.clip(); g.fillStyle = '#fff'; g.fillRect(-50, 4, 100, 50); g.restore(); ell(0, 0, 46, 46, null, INK, 8); poly([[-46, 4], [46, 4]], null, INK, 7, false); ell(0, 4, 13, 13, '#fff', INK, 6); },
-  cookie() { ell(0, 0, 50, 46, '#d99a52', INK, 8); g.shadowBlur = 0; for (const [x, y] of [[-18, -12], [14, -18], [20, 12], [-10, 16], [-26, 6]]) ell(x, y, 8, 7, '#5a3418', null); },
-};
-const NAMES = { bone: 'BONE', fish: 'FISH', star: 'STAR', ball: 'BALL', cookie: 'COOKIE' };
 function item(s = 1) { at(0, 0, () => { g.shadowColor = '#ffcf33'; g.shadowBlur = 50; ITEMS[P.item](); g.shadowBlur = 0; }, s); }
 function cup(hot) { ell(0, 4, 88, 22, 'rgba(0,0,0,.28)', null);
   poly([[-58, -178], [58, -178], [82, -4], [-82, -4]], hot ? '#ff5a4e' : '#e8443a'); g.save(); g.beginPath(); g.moveTo(-58, -178); g.lineTo(58, -178); g.lineTo(82, -4); g.lineTo(-82, -4); g.clip();
   g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(-52, -180, 26, 190); g.fillStyle = 'rgba(60,0,20,.22)'; g.fillRect(34, -180, 60, 190); g.fillStyle = '#fff3dc'; g.fillRect(-90, -78, 180, 26); g.restore();
   poly([[-58, -178], [58, -178], [82, -4], [-82, -4]], null); ell(0, -178, 58, 14, '#ff8a78'); box(-90, -18, 180, 20, 10, '#ff6b5e'); }
-const PAINT = {
-  fish() { ell(-12, 0, 56, 34, '#ff8a3d', INK, 6); poly([[38, 0], [78, -30], [78, 30]], '#ff8a3d', INK, 6); ell(-40, -8, 6, 6, INK, null); },
-  paw() { ell(0, 18, 34, 28, '#4b5a86', INK, 6); for (const a of [-42, -15, 15, 42]) ell(a, -22 - (Math.abs(a) < 20 ? 14 : 0), 12, 16, '#4b5a86', INK, 6); },
-  sun() { for (let i = 0; i < 8; i++) at(0, 0, () => poly([[0, -46], [0, -68]], null, '#ff9a1f', 9, false), 1, i * Math.PI / 4); ell(0, 0, 36, 36, '#ffc531', INK, 6); },
-  heart() { g.beginPath(); g.moveTo(0, 40); g.bezierCurveTo(-70, -6, -36, -60, 0, -26); g.bezierCurveTo(36, -60, 70, -6, 0, 40); paint('#e8445a', INK, 6); },
-  boat() { poly([[-62, 4], [62, 4], [40, 34], [-40, 34]], '#3f7fe0', INK, 6); poly([[0, 4], [0, -54]], null, INK, 6, false); poly([[4, -50], [46, -2], [4, -2]], '#fff', INK, 5); },
-  tree() { box(-10, 0, 20, 40, 4, '#8a5a2b', INK, 5); ell(0, -22, 44, 36, '#4fbf5b', INK, 6); },
-};
 function room(t) {
   const w = ch(t, 'wall'); g.fillStyle = mix(P.wall[0], P.wall[1], w); g.fillRect(0, -120, W, H);
   g.globalAlpha = .12; g.fillStyle = '#fff'; for (let i = 0; i < 9; i++) g.fillRect(i * 135, -120, 66, 1270); g.globalAlpha = 1;

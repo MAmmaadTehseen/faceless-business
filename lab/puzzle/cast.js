@@ -26,11 +26,12 @@ function eyes(x, y, r, iris, lx, ly, blink, lid = 0, only = 0) {
 function dogHead(c, o) {
   const d = o.diff || '';
   for (const s of [-1, 1]) {   // floppy ears; diff 'ear': the right one flips up
-    if (d === 'ear' && s === 1) { poly([[s * 70, -125], [s * 205, -235], [s * 150, -60]], c.dark); continue; }
+    if ((d === 'ear' && s === 1) || (d === 'earL' && s === -1)) { poly([[s * 70, -125], [s * 205, -235], [s * 150, -60]], c.dark); continue; }
     g.beginPath(); g.moveTo(s * 120, -120); g.bezierCurveTo(s * 245, -130, s * 235, 90, s * 178, 128); g.bezierCurveTo(s * 130, 110, s * 120, 20, s * 112, -40); paint(c.dark);
   }
   ell(0, 0, 165, 160, c.body);
   if (d === 'spot') ell(-48, -46, 78, 72, c.dark, null);
+  if (d === 'tuft') poly([[-46, -148], [-26, -222], [-4, -156], [20, -230], [44, -150]], c.dark);   // a tuft of hair on top
   ell(0, 72, 92, 66, c.belly, INK, 7); ell(0, 34, 32, 22, d === 'nose' ? '#ef7f9a' : INK, null); ell(-9, 27, 9, 6, '#fff', null);
   const m = o.mouth || 0; g.beginPath(); g.moveTo(-46, 84); g.quadraticCurveTo(0, 112 + m * 30, 46, 84); paint(m > .2 ? '#6b1d27' : null, INK, 8);
   if (d === 'tongue') { box(-18, 92, 36, 48, 18, '#f0708a', INK, 6); poly([[0, 100], [0, 128]], null, INK, 4, false); }
@@ -39,7 +40,8 @@ function dogHead(c, o) {
 function catHead(c, o) {
   const d = o.diff || '';
   for (const s of [-1, 1]) {
-    if (d === 'ear' && s === 1) { poly([[s * 60, -118], [s * 190, -150], [s * 160, -40]], c.body); continue; }   // one ear folded sideways
+    if ((d === 'ear' && s === 1) || (d === 'earL' && s === -1)) { poly([[s * 60, -118], [s * 190, -150], [s * 160, -40]], c.body); continue; }
+    if (d === 'bigears') { poly([[s * 60, -118], [s * 178, -275], [s * 160, -40]], c.body); poly([[s * 92, -112], [s * 158, -215], [s * 142, -72]], c.nose, null, 0); continue; }   // one ear folded sideways
     poly([[s * 60, -118], [s * 168, -218], [s * 160, -40]], c.body); poly([[s * 92, -112], [s * 148, -172], [s * 142, -72]], c.nose, null, 0);
   }
   ell(0, 0, 165, 150, c.body);
@@ -52,9 +54,11 @@ function catHead(c, o) {
   eyes.lid = c.dark; eyes(0, -40, 48, d === 'eyes' ? '#6cc4ff' : c.eye, o.lx || 0, o.ly || 0, o.blink || 0, .2, d === 'wink' ? 1 : 0);
 }
 function personHead(c, o) {
-  const d = o.diff || '', r = 140, hair = d === 'hair' ? '#d8452f' : c.hair;
-  if (c.style === 'pony' && hair) ell(r * .98, -r * .1, r * .32, r * .62, hair, INK, 8, .35);
-  if (c.style === 'bun' && hair) ell(0, -r * 1.02, r * .38, r * .32, hair);
+  const d = o.diff || '', r = 140, hair = d === 'bald' ? null : d === 'hair' ? '#d8452f' : c.hair;
+  const style = d === 'flat' && c.style === 'spiky' ? 'short' : d === 'nopony' && c.style === 'pony' ? 'short' : d === 'nobun' && c.style === 'bun' ? 'short' : c.style;
+  if (d === 'ears') for (const s of [-1, 1]) ell(s * r * .98, r * .06, r * .2, r * .26, c.skin);
+  if (style === 'pony' && hair) ell(r * .98, -r * .1, r * .32, r * .62, hair, INK, 8, .35);
+  if (style === 'bun' && hair) ell(0, -r * 1.02, r * .38, r * .32, hair);
   ell(0, 0, r, r * .96, c.skin);
   for (const s of [-1, 1]) ell(s * r * .6, r * .32, r * .17, r * .1, 'rgba(240,110,110,.35)', null);
   if (d === 'freckles') for (const s of [-1, 1]) for (let i = 0; i < 4; i++) ell(s * (r * .5 + (i % 2) * 16), r * .2 + Math.floor(i / 2) * 14, 4, 4, '#9a5a3a', null);
@@ -71,13 +75,14 @@ function personHead(c, o) {
   const m = o.mouth || 0;
   if (m > .04) ell(0, r * .62, r * .2, r * (.05 + .2 * m), '#6b1d27', INK, 7);
   else { g.beginPath(); g.moveTo(-r * .2, r * .62); g.quadraticCurveTo(0, r * (.62 + (o.smile ?? .12)), r * .2, r * .62); paint(null, INK, 7); }
-  if (c.style === 'spiky' && hair) poly([[-r * 1.07, r * .05], [-r * 1.12, -r * .78], [-r * .8, -r * .6], [-r * .55, -r * 1.33], [-r * .23, -r * .88], [r * .11, -r * 1.48], [r * .44, -r * .9], [r * .82, -r * 1.27], [r * .91, -r * .63], [r * 1.12, -r * .74], [r * 1.07, r * .05], [r * .67, -r * .5], [-r * .67, -r * .5]], hair);
-  if ((c.style === 'short' || c.style === 'bun' || c.style === 'pony') && hair) { g.beginPath(); g.moveTo(-r * 1.02, -r * .08); g.bezierCurveTo(-r * 1.08, -r * 1.17, r * 1.08, -r * 1.17, r * 1.02, -r * .08); g.quadraticCurveTo(r * .67, -r * .68, 0, -r * .67); g.quadraticCurveTo(-r * .67, -r * .68, -r * 1.02, -r * .08); paint(hair); }
+  if (style === 'spiky' && hair) poly([[-r * 1.07, r * .05], [-r * 1.12, -r * .78], [-r * .8, -r * .6], [-r * .55, -r * 1.33], [-r * .23, -r * .88], [r * .11, -r * 1.48], [r * .44, -r * .9], [r * .82, -r * 1.27], [r * .91, -r * .63], [r * 1.12, -r * .74], [r * 1.07, r * .05], [r * .67, -r * .5], [-r * .67, -r * .5]], hair);
+  if ((style === 'short' || style === 'bun' || style === 'pony') && hair) { g.beginPath(); g.moveTo(-r * 1.02, -r * .08); g.bezierCurveTo(-r * 1.08, -r * 1.17, r * 1.08, -r * 1.17, r * 1.02, -r * .08); g.quadraticCurveTo(r * .67, -r * .68, 0, -r * .67); g.quadraticCurveTo(-r * .67, -r * .68, -r * 1.02, -r * .08); paint(hair); }
   if (c.style === 'beanie') {
     const b = d === 'beanie' ? '#5fcf6b' : c.beanie; g.beginPath(); g.arc(0, -r * .36, r * 1.06, Math.PI, 0); g.closePath(); paint(b); box(-r * 1.2, -r * .6, r * 2.4, r * .42, r * .2, mix(b, '#000000', .12));
     if (d !== 'pompom') ell(0, -r * 1.52, r * .32, r * .32, '#fff0c4');
   }
   if (d === 'earring') ell(r * .98, r * .3, 12, 12, '#ffd23f', INK, 5);
+  if (d === 'hat') { const top = c.style === 'beanie' ? -r * 1.78 : c.style === 'spiky' ? -r * 1.42 : -r * .98; poly([[-r * .42, top + r * .1], [r * .42, top + r * .1], [0, top - r * .9]], '#e8445a'); ell(0, top - r * .92, r * .13, r * .13, '#ffd23f'); }
 }
 function head(key, o = {}) { const c = CAST[key]; ({ dog: dogHead, cat: catHead, person: personHead })[c.kind](c, o); }
 // shoulders below the head; the head sits at 0,0

@@ -23,9 +23,19 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 LAB = HERE.parent
 TOON = LAB / "toon"
-sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(LAB / "kit"))
-import make  # noqa: E402
+sys.path.insert(0, str(HERE))   # lab/kit has its own build.py: this folder must come first
+
+
+def _mod(name: str):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(f"puzzle_{name}", HERE / f"{name}.py")
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+make = _mod("make")
 
 JUDGE_STEP = "puzzle_judge"
 JUDGE_MODEL = "anthropic:claude-opus-5-5"
@@ -42,9 +52,10 @@ def load(p: Path, default):
 
 
 def formats_today(channel: str, day: dt.date) -> list[str]:
-    """the two channels never show the same format on the same day; tomorrow they swap"""
-    k = (day.toordinal() + (1 if channel == "leomia" else 0)) % 2
-    return [make.FORMATS[k], make.FORMATS[1 - k]]
+    """six formats in turn (owner 2026-12-22: not always the cup one); the two channels are three days apart, so they never
+    show the same format on the same day. Later tries take the next formats in the list."""
+    k = (day.toordinal() + (3 if channel == "leomia" else 0)) % len(make.FORMATS)
+    return list(make.FORMATS[k:] + make.FORMATS[:k])
 
 
 def pick(channel: str, fmt: str, day: dt.date, n: int, used: set[str]) -> dict:
@@ -80,31 +91,66 @@ def checks(sp: dict, info: dict, out: Path) -> list[str]:
             errs.append(f"scene says cup {ans.get('cup')}, the key says {sp['answer']['cup']}")
         if ans.get("changes") != len(sp["answer"]["changes"]):
             errs.append("number of changes differs between scene and key")
-    else:
+        return errs
+    lv, key = ans.get("levels"), sp["answer"]["levels"]
+    if sp["scene"] == "odd":
         if ans.get("odd") != [r["odd"] for r in sp["P"]["rounds"]]:
             errs.append("odd ones differ between scene and key")
-        # each level's voice cue must come after the level before it is over
-        ends = ans.get("ends") or []
-        starts = {i: s for i, s, _ in info["lines"]}
-        for lid, k in (("l2", 0), ("l3", 1), ("end", 2)):
-            if lid in starts and k < len(ends) and starts[lid] < ends[k] - 0.05:
-                errs.append(f"line {lid} starts at {starts[lid]:.2f} s, before level {k + 1} ends at {ends[k]:.2f} s")
+    elif not isinstance(lv, list) or len(lv) != len(key):
+        errs.append("scene and key have a different number of levels")
+    elif sp["scene"] == "lines" and [make.NAME[x["who"]] for x in lv] != [k["who"] for k in key]:
+        errs.append(f"lines: scene answers {[x['who'] for x in lv]}, key {[k['who'] for k in key]}")
+    elif sp["scene"] == "shadow" and [x["answer"] for x in lv] != [k["answer"] for k in key]:
+        errs.append(f"shadow: scene answers {[x['answer'] for x in lv]}, key {[k['answer'] for k in key]}")
+    elif sp["scene"] == "count" and [x["count"] for x in lv] != [k["count"] for k in key]:
+        errs.append(f"count: scene counts {[x['count'] for x in lv]}, key {[k['count'] for k in key]}")
+    elif sp["scene"] == "spot" and [len(x["diffs"]) for x in lv] != [len(k["changes"]) for k in key]:
+        errs.append("spot: number of changes differs between scene and key")
+    # each level's voice cue must come after the level before it is over; an answer line must come after its timer
+    ends = ans.get("ends") or []
+    starts = {i: s for i, s, _ in info["lines"]}
+    nxt = ["l2", "l3", "end"] if sp["scene"] == "odd" else ["l2", "end"]
+    for k, lid in enumerate(nxt):
+        if lid in starts and k < len(ends) and starts[lid] < ends[k] - 0.05:
+            errs.append(f"line {lid} starts at {starts[lid]:.2f} s, before level {k + 1} ends at {ends[k]:.2f} s")
+    secs = [r["secs"] for r in sp["P"].get("rounds", [])]
+    for k, lid in enumerate(["a1", "a2"]):
+        if lid in starts and k < len(ends) and k < len(secs) and starts[lid] < ends[k] - (ends[k] - (ends[k - 1] if k else 0)) + secs[k]:
+            errs.append(f"answer line {lid} at {starts[lid]:.2f} s comes before the timer ends")
     return errs
+
+
+def describe(sp: dict) -> str:
+    a = sp["answer"]
+    if sp["scene"] == "cups":
+        return (f"A cup-shuffle puzzle. The {sp['P']['item']} starts under a cup, the cups swap {len(sp['P']['swaps'])} times, "
+                f"then the viewer is asked which cup. Answer: cup {a['cup']}. Then the video reveals that while you watched "
+                f"the cups, these things changed in the room: {'; '.join(a['changes'])}. The viewer is invited to find them "
+                "on a second watch (change blindness, it is meant to be missed on the first watch but plainly visible when you look).")
+    if sp["scene"] == "odd":
+        return ("A find-the-odd-one-out puzzle in three levels, each a grid of the same character with one different copy, a timer, "
+                "then the odd one is circled. Key: " + "; ".join(f"level {x['level']}: {x['who']} at row {x['row']}, column {x['column']}, "
+                                                                f"has {x['difference']}" for x in a["levels"]))
+    if sp["scene"] == "spot":
+        return ("Spot the difference in two levels: two copies of a room with a cast member, the lower picture changed. A timer, then "
+                "each change is circled on both pictures. Key: " + "; ".join(f"level {x['level']} ({x['who']}): " + ", ".join(x["changes"]) for x in a["levels"]))
+    if sp["scene"] == "lines":
+        return ("Tangled lines in two levels: cast heads at the top, items at the bottom, one line from each head winding down to one item. "
+                "The question is who gets the highlighted item; after the timer the line from that item is traced in yellow up to the answer. Key: "
+                + "; ".join(f"level {x['level']}: the {x['ask']} goes to {x['who']}" for x in a["levels"]))
+    if sp["scene"] == "shadow":
+        return ("Find the real shadow in two levels: the character in colour at the top, four black shadows A-D below; only one matches, "
+                "the others each have one outline change. After the timer the wrong ones are crossed out. Key: "
+                + "; ".join(f"level {x['level']} ({x['who']}): {x['answer']} is right; " + ", ".join(f"{k}: {v}" for k, v in x["others"].items()) for x in a["levels"]))
+    return ("A counting puzzle in two levels: things float gently around the screen; the viewer counts the asked ones before the timer ends, "
+            "then each one gets a number badge. Key: " + "; ".join(f"level {x['level']}: {x['count']} {x['ask'].lower()}" for x in a["levels"]))
 
 
 def judge_prompt(sp: dict, info: dict, channel: str) -> str:
     show = {"pets": "Biscuit & Pepper (a golden dog, a grey cat, Grandpa Sal, Zoe)",
             "leomia": "The Leo & Mia Show (Leo, Mia, Dad, Mum, Waffles the dog)"}[channel]
     lines = "\n".join(f"  {s:.1f}-{e:.1f} s: \"{next(x['text'] for x in sp['say'] if x['id'] == i)}\"" for i, s, e in info["lines"])
-    if sp["scene"] == "cups":
-        what = (f"A cup-shuffle puzzle. The {sp['P']['item']} starts under a cup, the cups swap {len(sp['P']['swaps'])} times, "
-                f"then the viewer is asked which cup. Answer: cup {sp['answer']['cup']}. Then the video reveals that while you watched "
-                f"the cups, these things changed in the room: {'; '.join(sp['answer']['changes'])}. The viewer is invited to find them "
-                "on a second watch (change blindness, it is meant to be missed on the first watch but plainly visible when you look).")
-    else:
-        what = ("A find-the-odd-one-out puzzle in three levels, each a grid of the same character with one different copy, a timer, "
-                "then the odd one is circled. Key: " + "; ".join(f"level {a['level']}: {a['who']} at row {a['row']}, column {a['column']}, "
-                                                                f"has {a['difference']}" for a in sp["answer"]["levels"]))
+    what = describe(sp)
     return f"""You are the final quality judge for a YouTube Short (vertical, 1080x1920) on the cartoon channel {show}.
 It is posted only if you pass it. Viewers decide in the first 1.5 seconds whether to stay.
 
@@ -120,8 +166,9 @@ names it, the moment (for example "paint before" / "paint after", "level 2 answe
 Judge it as a viewer on a phone:
 - first_second_clear: does frame one show at once what the game is (the text and the thing to watch are readable)?
 - readable: is every text big, inside the frame, not overlapping anything, spelled right?
-- fair: does what is drawn match the key (the item really ends under cup {sp['answer'].get('cup', '-')}; each change differs
-  between its before/after panels; each odd one really differs and the circle is on it; the difference is findable at phone size)?
+- fair: does what is drawn match the key (each answer shown on screen is the one in the key; each change, odd one, wrong
+  shadow or counted thing really differs or is really there, and can be found at phone size; circles and badges sit on
+  the right things)?
 - Anything broken: characters cut off where they should not be, drawing glitches, empty or black frames, text clashing,
   a face that looks wrong or creepy, a change that cannot be seen at all, the end card missing.
 Put a problem in "blocking" only if it would embarrass the channel or make the puzzle wrong or impossible.
@@ -144,10 +191,18 @@ def passes(j: dict | None) -> bool:
 
 
 def answer_text(sp: dict) -> str:
+    a = sp["answer"]
     if sp["scene"] == "cups":
-        return (f"ANSWER: the {sp['P']['item']} is under cup {sp['answer']['cup']}. What changed: "
-                + "; ".join(sp["answer"]["changes"]) + ".")
-    return "ANSWER: " + "; ".join(f"level {a['level']}: row {a['row']}, column {a['column']} ({a['difference']})" for a in sp["answer"]["levels"]) + "."
+        return f"ANSWER: the {sp['P']['item']} is under cup {a['cup']}. What changed: " + "; ".join(a["changes"]) + "."
+    if sp["scene"] == "odd":
+        return "ANSWER: " + "; ".join(f"level {x['level']}: row {x['row']}, column {x['column']} ({x['difference']})" for x in a["levels"]) + "."
+    if sp["scene"] == "spot":
+        return "ANSWER: " + " | ".join(f"level {x['level']}: " + ", ".join(x["changes"]) for x in a["levels"]) + "."
+    if sp["scene"] == "lines":
+        return "ANSWER: " + "; ".join(f"level {x['level']}: the {x['ask']} goes to {x['who']}" for x in a["levels"]) + "."
+    if sp["scene"] == "shadow":
+        return "ANSWER: " + "; ".join(f"level {x['level']}: {x['answer']} is {x['who']}" for x in a["levels"]) + "."
+    return "ANSWER: " + "; ".join(f"level {x['level']}: {x['count']} {x['ask'].lower()}" for x in a["levels"]) + "."
 
 
 def main() -> int:
@@ -159,7 +214,7 @@ def main() -> int:
     ap.add_argument("--minutes", type=float, default=100, help="start no new try after this long")
     ap.add_argument("--no-judge", action="store_true", help="render and check only (samples without a model key)")
     a = ap.parse_args()
-    import build
+    build = _mod("build")
     build.ensure_browser()
     used_f = TOON / f"used_{a.channel}.json"
     used = {u.get("episode") for u in load(used_f, [])}
@@ -177,7 +232,7 @@ def main() -> int:
         if not a.no_judge and spent() + WORST_USD > a.max_usd:
             rejected.append({"error": f"budget: {spent():.2f} of {a.max_usd:.2f} USD used"})
             break
-        fmt = fmts[(n - 1) % 2]
+        fmt = fmts[(n - 1) % len(fmts)]
         sp = pick(a.channel, fmt, day, n, used)
         src = LAB / "out" / f"toon-{a.id}-t{n}"
         print(f"== try {n}: {fmt} {sp['signature']}", flush=True)

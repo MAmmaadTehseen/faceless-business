@@ -100,7 +100,7 @@ def build(spec: dict, out: Path) -> dict:
     audio_end = max([t["end"] for t in timings], default=0.0)
     (out / "lines.json").write_text(json.dumps([{"id": t["id"], "start": t["start"], "end": t["end"], "text": t["text"]} for t in timings]))
     font = base64.b64encode((ROOT / "assets/fonts/ofl/Anton-Regular.ttf").read_bytes()).decode()
-    js = "".join((HERE / f).read_text() for f in ("lib.js", "cast.js", f"{spec['scene']}.js"))
+    js = "".join((HERE / f).read_text() for f in ("lib.js", "cast.js", "ui.js", f"{spec['scene']}.js"))
     tl = {t["id"]: {"start": t["start"], "end": t["end"]} for t in timings}
     html = (f"<style>@font-face{{font-family:Head;src:url(data:font/ttf;base64,{font})}}body{{margin:0}}</style><canvas id=c></canvas>"
             f"<script>window.P={json.dumps(spec['P'])};window.TL={json.dumps(tl)};window.AUDIO_END={audio_end};</script><script>{js}</script>")

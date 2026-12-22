@@ -2,7 +2,10 @@
 construction, so a puzzle cannot carry a wrong fact.
 
   spec(channel, fmt, seed) -> {"scene", "P", "voice", "say", "title", "description", "hashtags", "answer", "signature"}
-  fmt: "cups" (follow the item + things change in the room) | "odd" (find the odd one out, three levels)
+  fmt: "cups" (follow the item + things change in the room) | "odd" (find the odd one out, three levels) |
+       "spot" (spot the difference, two levels) | "lines" (tangled lines: who gets the bone) |
+       "shadow" (find the real shadow) | "count" (how many bones, how many dogs)
+Timings here mirror the scene files (REVEAL, rounds); daily.py checks the voice cues against the times the scene reports.
 """
 from __future__ import annotations
 
@@ -11,7 +14,8 @@ import random
 import sys
 from pathlib import Path
 
-FORMATS = ("cups", "odd")
+# owner 2026-12-22: "we need variations not always the cup one": six formats, rotated so none repeats within six days
+FORMATS = ("cups", "spot", "lines", "odd", "shadow", "count")
 SHOW = {
     "pets": {"dealers": [("biscuit", "pepper"), ("pepper", "biscuit"), ("sal", "biscuit"), ("biscuit", "sal"), ("pepper", "sal")],
              "items": ["bone", "fish", "ball", "cookie"], "odd": ["biscuit", "pepper", "sal", "zoe"], "voice": "am_puck"},
@@ -126,16 +130,191 @@ def odd(channel: str, rng: random.Random) -> dict:
            {"id": "l2", "text": "Level two.", "at": t2 + 0.15},
            {"id": "l3", "text": "Level three. The hard one.", "at": 2 * t2 + 0.15, "speed": 1.1},
            {"id": "end", "text": "How many did you get?", "at": 2 * t2 + 7.0 + 1.35 + 0.15, "speed": 1.08}]
-    title = rng.choice([f"Find the odd {NAME[whos[0]]} 🔍", "Find the odd one out in 6 seconds 🔍", f"Only one {NAME[whos[0]]} is different 🔍"])
+    title = rng.choice(["Find the odd one out 🔍", f"Only one {NAME[whos[0]]} is different 🔍", "Spot the odd one out 🔍"])
     return {"scene": "odd", "P": P, "voice": sh["voice"], "say": say, "title": title,
             "description": "Three levels, one odd one out in each. How many did you find before the timer ran out?",
             "hashtags": ["#puzzle", "#spotthedifference", "#cartoon"], "answer": {"levels": ans},
             "signature": "odd:" + ",".join(f"{r['who']}/{r['diff']}" for r in rounds)}
 
 
+ALL_ITEMS = ["bone", "fish", "ball", "cookie", "star"]
+PLURAL = {"bone": "BONES", "fish": "FISH", "ball": "BALLS", "cookie": "COOKIES", "star": "STARS"}
+NUM = {2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight", 9: "nine", 10: "ten", 11: "eleven", 12: "twelve"}
+FACE = {"dog": ["spot", "tongue", "ear", "eyes", "wink"], "cat": ["eyes", "ear", "stripes", "wink"],
+        "person": ["hair", "glasses", "beanie", "tache", "wink"]}
+OUTLINE = {"dog": ["ear", "earL", "tuft"], "cat": ["ear", "earL", "bigears"]}
+STYLE_DIFF = {"leo": "flat", "zoe": "nopony", "mum": "nobun", "sal": "bald", "dad": "bald", "mia": "pompom"}
+SAY_SHADOW = {"ear": "the right ear sticks up", "earL": "the left ear sticks up", "tuft": "a tuft of hair on top", "bigears": "the ears are too tall",
+              "ears": "ears sticking out", "hat": "a party hat", "flat": "flat hair instead of spikes", "nopony": "no ponytail",
+              "nobun": "no hair bun", "bald": "no hair", "pompom": "no pompom"}
+COLLARS = ["#e8445a", "#2f9e62", "#ffd23f", "#8f4fd0", "#ff8a3d"]
+SPOT_WALLS = ["#f2c14e", "#9fd3c7", "#f4a9a8", "#b8c4f2", "#c8e6a0"]
+
+
+def cast_of(channel: str) -> list[str]:
+    return SHOW[channel]["odd"]
+
+
+def face_diff(who: str, rng: random.Random) -> str:
+    return rng.choice([d for d in FACE[KIND[who]] if fits(who, d)])
+
+
+def spot(channel: str, rng: random.Random) -> dict:
+    whos = rng.sample(cast_of(channel), 2)
+    rounds, ans = [], []
+    for who, n, secs in zip(whos, (3, 5), (9.0, 13.0)):
+        keys = ["moon", "clock", "lamp", "paint", "plant", "item", "mug", "books", "collar"]
+        diffs = rng.sample(keys, n - 1) + ["face"] if n >= 5 else rng.sample(keys, n)
+        rng.shuffle(diffs)
+        it = rng.sample(ALL_ITEMS, 2)
+        c0 = {"biscuit": "#3F7FE0", "waffles": "#E0453A"}.get(who)
+        look = {"wall": rng.choice(SPOT_WALLS), "lamp": list(rng.choice(LAMPS)), "paint": list(rng.choice(PAINTS)), "item": it,
+                "collar": rng.choice([c for c in COLLARS if c != c0])}
+        face = face_diff(who, rng)
+        rounds.append({"who": who, "diffs": diffs, "face": face, "secs": secs, "look": look})
+        say = {"moon": "the window turns from day to night", "clock": "the clock time", "lamp": "the lamp colour", "paint": "the painting",
+               "plant": "the plant is gone", "item": f"the {it[0]} on the table became a {it[1]}", "mug": "the mug is gone",
+               "books": "one book is gone", "face": f"{NAME[who]}: {SAY_DIFF[face] if face != 'glasses' else ('no glasses' if 'glasses' in HAS.get(who, set()) else 'glasses on')}",
+               "collar": (f"{NAME[who]}'s shirt colour" if KIND[who] == "person" else ("a collar appears" if who == "pepper" else f"{NAME[who]}'s collar colour"))}
+        ans.append({"level": len(ans) + 1, "who": NAME[who], "changes": [say[d] for d in diffs]})
+    t2a = 9.0 + 2.4
+    tend = t2a + 13.0 + 2.4
+    say = [{"id": "hook", "text": "Can you spot three differences?", "at": 0.1, "speed": 1.12},
+           {"id": "l2", "text": "Now five. Go!", "at": t2a + 0.15, "speed": 1.08},
+           {"id": "hurry", "text": "Five seconds!", "at": t2a + 13.0 - 5.2, "speed": 1.1},
+           {"id": "end", "text": "How many did you find?", "at": tend + 0.15, "speed": 1.08}]
+    title = rng.choice(["Spot the difference 👀", "Can you spot all 8 differences? 👀", f"Spot the difference with {NAME[whos[0]]} 👀"])
+    return {"scene": "spot", "P": {"rounds": rounds, "bg": rng.choice(BGS)}, "voice": SHOW[channel]["voice"], "say": say, "title": title,
+            "description": "Two pictures, a few changes. Three to find in level one, five in level two. How many did you get before the timer ran out?",
+            "hashtags": ["#spotthedifference", "#puzzle", "#cartoon"], "answer": {"levels": ans},
+            "signature": "spot:" + ",".join(f"{r['who']}/{'+'.join(sorted(r['diffs']))}" for r in rounds)}
+
+
+def lines(channel: str, rng: random.Random) -> dict:
+    cast = cast_of(channel)
+    rounds, ans = [], []
+    for n, rows, secs in ((3, 5, 7.0), (4, 6, 9.0)):
+        who = rng.sample(cast, n)
+        items = rng.sample(ALL_ITEMS, n)
+        while True:
+            ends = rng.sample(range(n), n)
+            ask = rng.randrange(n)
+            if ends.index(ask) != ask:   # the answer is never the one straight above
+                break
+        gap = 262 if n > 3 else 340
+        x = lambda i: 540 + (i - (n - 1) / 2) * gap   # noqa: E731
+        slots = [130 + k * (820 / max(1, n - 1)) for k in range(n)]
+        mids = []
+        for k in range(1, rows):
+            perm = rng.sample(range(n), n)
+            mids.append([slots[perm[i]] + rng.uniform(-45, 45) for i in range(n)])
+        pts = []
+        for i in range(n):
+            p = [[round(x(i)), 590]]
+            for k in range(1, rows):
+                p.append([round(mids[k - 1][i]), round(590 + (1415 - 590) * k / rows)])
+            p.append([round(x(ends[i])), 1415])
+            pts.append(p)
+        rounds.append({"who": who, "items": items, "ends": ends, "ask": ask, "pts": pts, "secs": secs})
+        ans.append({"level": len(ans) + 1, "ask": items[ask], "who": NAME[who[ends.index(ask)]]})
+    REV, TR = 2.6, 1.5
+    t2a = 7.0 + REV
+    t1b = t2a + 9.0
+    tend = t1b + REV
+    say = [{"id": "hook", "text": f"Who gets the {ans[0]['ask']}?", "at": 0.1, "speed": 1.12},
+           {"id": "a1", "text": f"{ans[0]['who']}!", "at": 7.0 + TR + 0.1, "speed": 1.1},
+           {"id": "l2", "text": f"Now, who gets the {ans[1]['ask']}?", "at": t2a + 0.15, "speed": 1.1},
+           {"id": "a2", "text": f"{ans[1]['who']}!", "at": t1b + TR + 0.1, "speed": 1.1},
+           {"id": "end", "text": "Did you get both?", "at": tend + 0.15, "speed": 1.08}]
+    title = rng.choice([f"Who gets the {ans[0]['ask']}? 🤔", "Follow the lines 🤔", f"Who gets the {ans[0]['ask']}? Follow the line 🤔"])
+    return {"scene": "lines", "P": {"rounds": rounds, "bg": rng.choice(BGS)}, "voice": SHOW[channel]["voice"], "say": say, "title": title,
+            "description": "Follow the tangled lines with your eyes before the timer runs out. Two levels: three lines, then four.",
+            "hashtags": ["#puzzle", "#brainteaser", "#cartoon"], "answer": {"levels": ans},
+            "signature": "lines:" + ",".join(f"{a['ask']}>{a['who']}" for a in ans)}
+
+
+def shadow(channel: str, rng: random.Random) -> dict:
+    whos = rng.sample(cast_of(channel), 2)
+    rounds, ans = [], []
+    for who in whos:
+        kind = KIND[who]
+        diffs = OUTLINE[kind] if kind != "person" else ["ears", "hat", STYLE_DIFF[who]]
+        opts = rng.sample(diffs, 3) + [""]
+        rng.shuffle(opts)
+        rounds.append({"who": who, "opts": opts, "secs": 7.0})
+        ans.append({"level": len(ans) + 1, "who": NAME[who], "answer": "ABCD"[opts.index("")],
+                    "others": {"ABCD"[i]: SAY_SHADOW[d] for i, d in enumerate(opts) if d}})
+    REV = 2.3
+    t2a = 7.0 + REV
+    tend = t2a + 7.0 + REV
+    say = [{"id": "hook", "text": "Find the real shadow!", "at": 0.1, "speed": 1.12},
+           {"id": "a1", "text": f"It's {ans[0]['answer']}!", "at": 7.0 + 0.75, "speed": 1.1},
+           {"id": "l2", "text": f"Now {ans[1]['who']}.", "at": t2a + 0.15, "speed": 1.1},
+           {"id": "a2", "text": f"It's {ans[1]['answer']}!", "at": t2a + 7.0 + 0.75, "speed": 1.1},
+           {"id": "end", "text": "Did you get both?", "at": tend + 0.15, "speed": 1.08}]
+    title = rng.choice(["Find the real shadow 🔍", f"Which shadow is {NAME[whos[0]]}? 🔍", "Only one shadow is right 🔍"])
+    return {"scene": "shadow", "P": {"rounds": rounds, "bg": rng.choice(BGS)}, "voice": SHOW[channel]["voice"], "say": say, "title": title,
+            "description": "Four shadows, only one matches. Look closely: an ear, a hat, the hair. Two levels.",
+            "hashtags": ["#puzzle", "#brainteaser", "#cartoon"], "answer": {"levels": ans},
+            "signature": "shadow:" + ",".join(f"{r['who']}/{'+'.join(r['opts'])}" for r in rounds)}
+
+
+def place(rng: random.Random, n: int) -> list[tuple[int, int]]:
+    for _ in range(200):
+        pts: list[tuple[int, int]] = []
+        tries = 0
+        while len(pts) < n and tries < 4000:
+            tries += 1
+            q = (rng.randint(100, 980), rng.randint(480, 1510))
+            if all((q[0] - a) ** 2 + (q[1] - b) ** 2 >= 152 ** 2 for a, b in pts):
+                pts.append(q)
+        if len(pts) == n:
+            return pts
+    raise RuntimeError("could not place the things")
+
+
+def count(channel: str, rng: random.Random) -> dict:
+    cast = cast_of(channel)
+    pets = [c for c in cast if KIND[c] in ("dog", "cat")]
+    item = rng.choice(ALL_ITEMS)
+    host = rng.choice(pets)
+    rounds, ans = [], []
+    # level 1: an item among other items
+    n1 = rng.randint(6, 9)
+    things = [{"kind": "item", "key": item} for _ in range(n1)] + [{"kind": "item", "key": rng.choice([i for i in ALL_ITEMS if i != item])} for _ in range(rng.randint(9, 11))]
+    rounds.append({"ask": {"kind": "item", "key": item, "label": PLURAL[item]}, "things": things, "secs": 8.0})
+    # level 2: the dogs (or cats) among the others
+    who = rng.choice(pets)
+    label = "DOGS" if KIND[who] == "dog" else "CATS"
+    n2 = rng.randint(5, 8)
+    others = [c for c in cast if KIND[c] != KIND[who]]
+    things2 = [{"kind": "cast", "key": who} for _ in range(n2)] + [{"kind": "cast", "key": rng.choice(others)} for _ in range(rng.randint(7, 9))] + \
+              [{"kind": "item", "key": rng.choice(ALL_ITEMS)} for _ in range(rng.randint(3, 4))]
+    rounds.append({"ask": {"kind": "cast", "key": who, "label": label}, "things": things2, "secs": 9.0})
+    for r in rounds:
+        rng.shuffle(r["things"])
+        for o, (x, y) in zip(r["things"], place(rng, len(r["things"]))):
+            o.update(x=x, y=y, r=round(rng.uniform(-.5, .5), 2), ph=round(rng.uniform(0, 6.28), 2))
+    ans = [{"level": 1, "ask": PLURAL[item], "count": n1}, {"level": 2, "ask": label, "count": n2}]
+    REV, STEP = 2.9, .13
+    t2a = 8.0 + REV
+    t1b = t2a + 9.0
+    tend = t1b + REV
+    say = [{"id": "hook", "text": f"How many {PLURAL[item].lower()}?", "at": 0.1, "speed": 1.12},
+           {"id": "a1", "text": f"{NUM[n1].capitalize()}!", "at": 8.0 + .35 + n1 * STEP, "speed": 1.1},
+           {"id": "l2", "text": f"Now count the {label.lower()}!", "at": t2a + 0.15, "speed": 1.1},
+           {"id": "a2", "text": f"{NUM[n2].capitalize()}!", "at": t1b + .35 + n2 * STEP, "speed": 1.1},
+           {"id": "end", "text": "Did you get both?", "at": tend + 0.15, "speed": 1.08}]
+    title = rng.choice([f"How many {PLURAL[item].lower()}? 🔢", "Count them before the timer ends 🔢", f"Can you count the {PLURAL[item].lower()}? 🔢"])
+    return {"scene": "count", "P": {"rounds": rounds, "bg": rng.choice(BGS), "host": host}, "voice": SHOW[channel]["voice"], "say": say, "title": title,
+            "description": "Count them before the timer runs out. Two levels. What were your numbers?",
+            "hashtags": ["#puzzle", "#brainteaser", "#cartoon"], "answer": {"levels": ans},
+            "signature": f"count:{item}{n1}:{label}{n2}:{who}"}
+
+
 def spec(channel: str, fmt: str, seed: str) -> dict:
     rng = random.Random(f"{channel}:{fmt}:{seed}")
-    return {"cups": cups, "odd": odd}[fmt](channel, rng)
+    return {"cups": cups, "odd": odd, "spot": spot, "lines": lines, "shadow": shadow, "count": count}[fmt](channel, rng)
 
 
 if __name__ == "__main__":
