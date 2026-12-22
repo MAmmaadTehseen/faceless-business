@@ -208,7 +208,7 @@ def answer_text(sp: dict) -> str:
     if sp["scene"] == "lines":
         return "ANSWER: " + "; ".join(f"level {x['level']}: the {x['ask']} goes to {x['who']}" for x in a["levels"]) + "."
     if sp["scene"] == "shadow":
-        return "ANSWER: " + "; ".join(f"level {x['level']}: {x['answer']} is {x['who']}" for x in a["levels"]) + "."
+        return "ANSWER: " + "; ".join(f"level {x['level']}: shadow {x['answer']}" for x in a["levels"]) + "."
     return "ANSWER: " + "; ".join(f"level {x['level']}: {x['count']} {x['ask'].lower()}" for x in a["levels"]) + "."
 
 
