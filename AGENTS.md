@@ -732,3 +732,12 @@ main checkout). All guards live in `pipeline/publish/meta.py`; every Instagram G
   a permission refusal is saved in `comment_dm_error_<key>`. Goes through `meta._ig_call` (pause/lock breaker apply).
 - The Instagram caption of those channels ends with the channel's `comment_dm.cta` instead of "link in bio".
 - AI Shift now has blog articles (its `articles: false` was removed) and is listed on the hub.
+
+## Alternating formats (2026-12-23, owner: one format per day, alternating; race type changes monthly)
+- Cartoons (toon-live `lab/puzzle/race.py`, `daily.py`; ready.json "puzzle+race"): leomia and pets alternate puzzle
+  and race days (leomia one day offset). Race type by month: life (Dec), out, duel, stack. Up to 4 recent commenters'
+  usernames become fan name tags ("your comment adds a player"); race scripts start with "RACE:" (no next-day answer)
+  and their first comment asks viewers to comment their name (`first_comment.RACE_QUESTIONS`).
+- AI Shift (aishift-live `lab/aishift/live.py`): news and an English two-character how-to explainer alternate by date
+  (topics in `lab/aishift/howto.json`, one official help page each, same fact checks; explainer days fall back to news
+  on the last try).

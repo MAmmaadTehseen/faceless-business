@@ -1,7 +1,6 @@
 import "server-only";
 import { cache } from "react";
 import { revalidateTag, unstable_cache } from "next/cache";
-import { after } from "next/server";
 import { gunzipSync, gzipSync } from "node:zlib";
 
 /** Sync refreshes metrics every 6 h; cached reads live that long unless a sync or a write revalidates them. */
@@ -27,11 +26,10 @@ export function cached<A extends unknown[], R>(name: string, fn: (...args: A) =>
   });
 }
 
-/** Clears cached reads after a write, then re-renders the main pages in the background (/api/warm). */
+/**
+ * Clears cached reads after a write. Nothing is rendered here: the next visit loads fresh data.
+ * (The old /api/warm re-rendered 23 pages per call and used up Vercel's CPU allowance, 2026-12-12.)
+ */
 export function refreshData() {
   revalidateTag(DATA_TAG);
-  const host = process.env.VERCEL_PROJECT_PRODUCTION_URL;
-  if (!host) return;
-  try { after(() => fetch(`https://${host}/api/warm`, { cache: "no-store" }).then(() => undefined, () => undefined)); }
-  catch { /* Outside a request (no after() scope): the next visit loads fresh instead. */ }
 }
