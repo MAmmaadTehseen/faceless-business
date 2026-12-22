@@ -1,0 +1,105 @@
+name: hindi-voice
+# Listening test for a natural Hindi narrator (2026-12-22). The same script in every candidate voice, then a Hindi
+# recogniser checks each take. Free models only, CPU. No secrets, no database, nothing is posted.
+run-name: hindi-voice ${{ github.event.head_commit.message }}
+on:
+  push:
+    branches: [claude/hindi-3d]
+    paths: ["lab/hindi/bench.py", "lab/hindi/script.json", "lab/hindi/check.py", ".github/workflows/hindi-voice.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: hindi-voice
+  cancel-in-progress: true
+env:
+  HF_HUB_DISABLE_TELEMETRY: "1"
+jobs:
+  take:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { engine: kokoro, voice: hf_alpha }
+          - { engine: kokoro, voice: hm_omega }
+          - { engine: veena, voice: kavya }
+          - { engine: veena, voice: agastya }
+          - { engine: veena, voice: maitri }
+          - { engine: veena, voice: vinaya }
+          - { engine: chatter, voice: builtin }
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: lab/hindi }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg espeak-ng >/dev/null
+      - name: Kokoro
+        if: matrix.engine == 'kokoro'
+        run: |
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q kokoro misaki soundfile numpy
+      - name: Veena (llama.cpp + SNAC)
+        if: matrix.engine == 'veena'
+        run: |
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q snac tokenizers huggingface_hub soundfile numpy
+          pip install -q llama-cpp-python --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
+      - name: Chatterbox Hindi (the demo Space's own loader)
+        if: matrix.engine == 'chatter'
+        run: |
+          git clone -q --depth 1 https://huggingface.co/spaces/ResembleAI/Chatterbox-Multilingual-TTS-hi /tmp/cbhi
+          pip install -q torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install -q "setuptools<81" numpy==1.26.0 resampy==0.4.3 librosa==0.10.0 s3tokenizer transformers==4.46.3 diffusers==0.29.0 omegaconf==2.3.0 resemble-perth==1.0.1 silero-vad==5.1.2 conformer==0.3.2 safetensors soundfile huggingface_hub
+          pip install -q --force-reinstall --no-deps torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python lab/hindi/bench.py ${{ matrix.engine }} ${{ matrix.voice }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "take-${{ matrix.engine }}-${{ matrix.voice }}", path: out/hv, retention-days: 14 }
+
+  copy:   # Chatterbox Hindi speaking in a Veena voice: a synthetic person as the reference, never a real one
+    needs: take
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        ref: [kavya, agastya, maitri, vinaya]
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: lab/hindi }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - uses: actions/download-artifact@v4
+        with: { name: "take-veena-${{ matrix.ref }}", path: /tmp/ref }
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          git clone -q --depth 1 https://huggingface.co/spaces/ResembleAI/Chatterbox-Multilingual-TTS-hi /tmp/cbhi
+          pip install -q torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install -q "setuptools<81" numpy==1.26.0 resampy==0.4.3 librosa==0.10.0 s3tokenizer transformers==4.46.3 diffusers==0.29.0 omegaconf==2.3.0 resemble-perth==1.0.1 silero-vad==5.1.2 conformer==0.3.2 safetensors soundfile huggingface_hub
+          pip install -q --force-reinstall --no-deps torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python lab/hindi/bench.py chatter as-${{ matrix.ref }} --ref /tmp/ref/veena-${{ matrix.ref }}.wav
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "take-chatter-as-${{ matrix.ref }}", path: out/hv, retention-days: 14 }
+
+  listen:
+    needs: [take, copy]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: lab/hindi }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "take-*", path: out/hv, merge-multiple: true }
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          pip install -q faster-whisper soundfile numpy
+          python lab/hindi/check.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: hindi-voices, path: "out/hv/*.mp3\nout/hv/*.json", retention-days: 14 }
