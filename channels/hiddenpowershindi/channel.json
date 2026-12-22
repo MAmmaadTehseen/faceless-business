@@ -1,0 +1,60 @@
+{
+  "key": "hiddenpowershindi",
+  "name": "Hidden Powers Hindi",
+  "handle": "hiddenpowershindi",
+  "format": "lab_shorts",
+  "language": "hi",
+  "twin_of": "hiddenpowers",
+  "tagline": "Animal superpowers and the tricks your own brain plays on you.",
+  "niche_keywords": [
+    "animal facts",
+    "animal superpowers",
+    "optical illusion",
+    "brain tricks",
+    "psychology facts",
+    "nature facts"
+  ],
+  "voice": {
+    "engine": "owner_clone",
+    "lang": "hi"
+  },
+  "style": {
+    "accent": [
+      232,
+      121,
+      249
+    ],
+    "bg": [
+      24,
+      10,
+      30
+    ],
+    "fonts": {
+      "caption": "Poppins-ExtraBold.ttf",
+      "headline": "Poppins-ExtraBold.ttf"
+    }
+  },
+  "footage": {
+    "providers": []
+  },
+  "schedule": {
+    "days": [
+      "Mon",
+      "Tue",
+      "Wed",
+      "Thu",
+      "Fri",
+      "Sat",
+      "Sun"
+    ],
+    "utc_hour": 13
+  },
+  "daily_short_hour_utc": 13,
+  "max_youtube_per_day": 3,
+  "shorts_per_long": 0,
+  "synthetic_media": true,
+  "articles": false,
+  "category_id": "27",
+  "youtube_url": "https://www.youtube.com/@hiddenpowershindi",
+  "description_footer": "हर दिन एक नया Short. आवाज़ AI से बनी है (cloned voice); स्रोत description में हैं. Subscribe करें."
+}

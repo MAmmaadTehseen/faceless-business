@@ -791,3 +791,15 @@ then ran on AWS until the move back (steps and rollback: `docs/vercel-return.md`
   daily-shorts step "Owner's own voice" copies his recording (en/amr, en/amt, en/s, voice_ref.wav) from the private store
   `voice-clone/ref/` and replaces the channel's designed Chatterbox reference on the runner only. Recordings never go
   into git or artifacts (public repo). These channels set `synthetic_media: true`. Off: repo variable `OWNER_VOICE=false`.
+
+## Hindi twin channels (2026-12-23, owner)
+- Keys `hiddenpowershindi`, `howitworksdrawnhindi`, `worldinnumbershindi`, `escapevelocityhindi` (YouTube only; created
+  2026-12-23 under the business Google account, OAuth tokens in `.env` as `YT_REFRESH_TOKEN_<KEY>`). Owner copies them to
+  Actions secrets with `bash scripts/set_channel_secrets.sh <the four keys>`; until then the twin job skips with a warning.
+- `.github/workflows/hindi-twin.yml` runs after every daily-shorts run: an English explain Short of the four channels that
+  passed AND was posted (DB check) is translated (free LunaRoute, back-translation fact check, no digits or Latin words),
+  voiced in Hindi by Chatterbox multilingual from one of the owner's own recordings (`lab/hindi/voices.json`, fetched from
+  the private store, never committed or uploaded), rendered with the same pictures and Hindi captions, checked with the
+  same automatic checks (no Kokoro fallback), then posted with `publish_lab_short.py`. `synthetic_media: true`.
+  Code: `lab/hindi/twin.py` (shorts-test). Off: repo variable `HINDI_TWIN=false`. Renders kept on the store under
+  `voice-clone/twins/`. Test: `gh workflow run hindi-twin.yml -f source_run=<daily run id> -f channel=<en key> -f dry_run=true`.

@@ -1,0 +1,65 @@
+{
+  "key": "escapevelocityhindi",
+  "name": "Escape Velocity Hindi",
+  "handle": "escapevelocityhindi",
+  "format": "lab_shorts",
+  "language": "hi",
+  "twin_of": "escapevelocity",
+  "tagline": "Launches, missions and the science that gets us off this rock.",
+  "niche_keywords": [
+    "NASA",
+    "SpaceX launch",
+    "Starship",
+    "Artemis",
+    "Mars mission",
+    "James Webb telescope",
+    "asteroid",
+    "fusion energy",
+    "ESA",
+    "satellite"
+  ],
+  "voice": {
+    "engine": "owner_clone",
+    "lang": "hi"
+  },
+  "style": {
+    "accent": [
+      34,
+      211,
+      238
+    ],
+    "bg": [
+      4,
+      7,
+      14
+    ],
+    "caption_colour": "&H00FFFFFF",
+    "caption_outline": "&HA0000000",
+    "font_size_long": 20,
+    "font_size_short": 26,
+    "fonts": {
+      "caption": "BebasNeue-Regular.ttf",
+      "headline": "Exo2-Black.ttf"
+    },
+    "motion": false
+  },
+  "footage": {
+    "providers": []
+  },
+  "schedule": {
+    "days": [
+      "Mon",
+      "Thu",
+      "Sun"
+    ],
+    "utc_hour": 16
+  },
+  "daily_short_hour_utc": 13,
+  "max_youtube_per_day": 3,
+  "shorts_per_long": 0,
+  "synthetic_media": true,
+  "articles": false,
+  "category_id": "27",
+  "youtube_url": "https://www.youtube.com/@escapevelocityhindi",
+  "description_footer": "हर दिन एक नया Short. आवाज़ AI से बनी है (cloned voice); स्रोत description में हैं. Subscribe करें."
+}

@@ -1,0 +1,226 @@
+name: hindi-twin
+# Hindi twin channels (owner 2026-12-23): after every daily-shorts run, each English explain Short that passed its checks
+# and judge on Hidden Powers, How It Works Drawn, World in Numbers or Escape Velocity is remade in Hindi: same pictures,
+# the narration translated (free LunaRoute, back-translation fact check) and spoken in the owner's own cloned voice,
+# Hindi captions, the usual automatic checks; then posted to <channel>hindi on YouTube. Code: lab/hindi/twin.py
+# (branch shorts-test). The owner's recordings stay on the private store; renders go to the store, never to artifacts.
+# Off: repo variable HINDI_TWIN=false. Hold mode (LAB_HOLD_MODE) also stops it.
+run-name: hindi twin ${{ github.event.workflow_run.id || inputs.source_run }}
+on:
+  workflow_run:
+    workflows: [daily-shorts]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      source_run:
+        description: "daily-shorts run id whose English Shorts get a Hindi twin"
+        required: true
+      channel:
+        description: "English channel (all = every twin channel)"
+        type: choice
+        options: [all, hiddenpowers, howitworksdrawn, worldinnumbers, escapevelocity]
+        default: all
+      dry_run:
+        description: "Make and check, but do not post"
+        type: boolean
+        default: false
+      lab_ref:
+        description: "Lab code branch (tests)"
+        required: false
+        default: ""
+concurrency:
+  group: hindi-twin-${{ github.event.workflow_run.id || inputs.source_run }}
+  cancel-in-progress: false
+permissions:
+  contents: read
+  actions: read
+jobs:
+  twin:
+    if: vars.HINDI_TWIN != 'false' && vars.LAB_HOLD_MODE != 'true' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion != 'cancelled')
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - { channel: hiddenpowers, twin: hiddenpowershindi, key: HIDDENPOWERSHINDI, src: en/amt.mp3, at: 1 }
+          - { channel: howitworksdrawn, twin: howitworksdrawnhindi, key: HOWITWORKSDRAWNHINDI, src: ur/ami.mp3, at: 1 }
+          - { channel: worldinnumbers, twin: worldinnumbershindi, key: WORLDINNUMBERSHINDI, src: ur/gov.mp3, at: 1 }
+          - { channel: escapevelocity, twin: escapevelocityhindi, key: ESCAPEVELOCITYHINDI, src: en/amr.mp3, at: 1 }
+    env:
+      SRC_RUN: ${{ github.event.workflow_run.id || inputs.source_run }}
+      LUNAROUTE_API_KEY: ${{ secrets.LUNAROUTE_API_KEY }}
+      LUNAROUTE_BASE_URL: ${{ vars.LUNAROUTE_BASE_URL || 'https://gw.lunaroute.com' }}
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+      YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+      YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+      JARVIS_WEBHOOK_URL: ${{ secrets.JARVIS_WEBHOOK_URL }}
+      JARVIS_WEBHOOK_SECRET: ${{ secrets.JARVIS_WEBHOOK_SECRET }}
+      STOCKPILE_BACKEND: ${{ vars.STOCKPILE_BACKEND || 'drive' }}
+      TTS_BACKEND: kokoro
+      PYTHON_DOTENV_DISABLED: "1"
+      HF_HOME: ${{ github.workspace }}/.hf
+      STORE: ammaad@100.90.201.126
+    steps:
+      - if: github.event_name == 'workflow_dispatch' && inputs.channel != 'all' && inputs.channel != matrix.channel
+        run: echo "SKIP=1" >> "$GITHUB_ENV"
+      - name: The English Short of this run
+        if: env.SKIP != '1'
+        id: src
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: daily-${{ matrix.channel }}-${{ env.SRC_RUN }}
+          path: src
+          run-id: ${{ env.SRC_RUN }}
+          github-token: ${{ github.token }}
+      - name: Did it pass?
+        if: env.SKIP != '1'
+        env:
+          RID: ${{ matrix.channel }}-${{ env.SRC_RUN }}
+        run: |
+          R="src/out/explain-$RID/result.json"
+          if [ ! -f "$R" ] || [ ! -f "src/explain/$RID.json" ]; then echo "::notice::no English Short for ${{ matrix.channel }} in run $SRC_RUN"; echo "SKIP=1" >> "$GITHUB_ENV"; exit 0; fi
+          python3 -c "import json,sys;sys.exit(0 if json.load(open(sys.argv[1])).get('pass') is True else 1)" "$R" \
+            || { echo "::notice::the English Short did not pass: no twin"; echo "SKIP=1" >> "$GITHUB_ENV"; }
+      - name: Was it posted? (stock, hold and dry runs also pass; only a live English Short gets a twin)
+        if: env.SKIP != '1' && !inputs.dry_run
+        env:
+          RID: ${{ matrix.channel }}-${{ env.SRC_RUN }}
+        run: |
+          python3 - <<'PY' || { echo "::notice::the English Short was not posted: no twin"; echo "SKIP=1" >> "$GITHUB_ENV"; }
+          import json, os, sys, urllib.parse, urllib.request
+          d = json.load(open(f"src/explain/{os.environ['RID']}.json"))
+          base, key = os.environ["SUPABASE_URL"].rstrip("/"), os.environ["SUPABASE_SERVICE_KEY"]
+          def get(path):
+              r = urllib.request.Request(f"{base}/rest/v1/{path}", headers={"apikey": key, "Authorization": f"Bearer {key}"})
+              return json.load(urllib.request.urlopen(r, timeout=30))
+          q = urllib.parse.urlencode({"channel": f"eq.{os.environ['RID'].rsplit('-', 1)[0]}", "title": f"eq.{d['title'][:100]}",
+                                      "select": "id"})
+          for row in get(f"content?{q}"):
+              pubs = get(f"publications?content_id=eq.{urllib.parse.quote(row['id'])}&platform=eq.youtube&select=status")
+              if any(p["status"] in ("live", "queued") for p in pubs):
+                  print("posted as", row["id"]); sys.exit(0)
+          sys.exit(1)
+          PY
+      - name: Twin channel token
+        if: env.SKIP != '1'
+        env:
+          YT: ${{ secrets[format('YT_REFRESH_TOKEN_{0}', matrix.key)] }}
+        run: |
+          if [ -z "$YT" ] && [ "${{ inputs.dry_run }}" != true ]; then echo "::warning::YT_REFRESH_TOKEN_${{ matrix.key }} not set yet: twin skipped"; echo "SKIP=1" >> "$GITHUB_ENV"; exit 0; fi
+          echo "YT_REFRESH_TOKEN_${{ matrix.key }}=$YT" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v4
+        if: env.SKIP != '1'
+      - name: Lab code
+        if: env.SKIP != '1'
+        uses: actions/checkout@v4
+        with: { ref: "${{ inputs.lab_ref || 'shorts-test' }}", path: lab-src }
+      - name: Join the tailnet (private store)
+        if: env.SKIP != '1'
+        uses: tailscale/github-action@v3
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+      - name: Store SSH key
+        if: env.SKIP != '1'
+        env:
+          HOMELAB_SSH_KEY: ${{ secrets.HOMELAB_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh && printf '%s\n' "$HOMELAB_SSH_KEY" > ~/.ssh/homelab_ci && chmod 600 ~/.ssh/homelab_ci
+          echo "HOMELAB_SSH_KEY_FILE=$HOME/.ssh/homelab_ci" >> "$GITHUB_ENV"
+      - uses: actions/setup-python@v5
+        if: env.SKIP != '1'
+        with: { python-version: "3.12", cache: pip }
+      - uses: actions/setup-node@v4
+        if: env.SKIP != '1'
+        with: { node-version: "22", cache: npm, cache-dependency-path: lab-src/motion/package-lock.json }
+      - name: System packages
+        if: env.SKIP != '1'
+        timeout-minutes: 25
+        run: |
+          for i in 1 2 3 4; do
+            sudo timeout 300 apt-get update -qq && sudo timeout 600 apt-get install -y -qq --fix-missing ffmpeg fonts-dejavu-core espeak-ng libfribidi0 libraqm0 \
+              fonts-noto-core fonts-noto-extra && break
+            echo "apt retry $i"; sleep 30
+          done
+          fc-list | grep -i -m1 devanagari
+      - name: The owner's voice (private store, runner only)
+        if: env.SKIP != '1'
+        run: |
+          T=$(mktemp -d)
+          scp -q -i "$HOMELAB_SSH_KEY_FILE" -o StrictHostKeyChecking=no -o ConnectTimeout=20 "$STORE:/mnt/data/stockpile/voice-clone/ref/${{ matrix.src }}" "$T/src"
+          ffmpeg -v error -y -ss "${{ matrix.at }}" -t 15 -i "$T/src" -af "highpass=f=70,loudnorm=I=-18:TP=-2" -ar 24000 -ac 1 \
+            "lab-src/lab/assets/voices/human/${{ matrix.twin }}.wav"
+          rm -rf "$T"
+      - name: Python packages
+        if: env.SKIP != '1'
+        run: |
+          pip install -r requirements.txt -r lab-src/requirements.txt
+          pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install kokoro soundfile "misaki[zh]" fonttools
+      - uses: actions/cache@v4
+        if: env.SKIP != '1'
+        with:
+          path: .hf
+          key: tts-lab-explain-v3-snap
+      - name: Kokoro files (the render kit imports them)
+        if: env.SKIP != '1'
+        run: |
+          python - <<'PY'
+          import time
+          from huggingface_hub import snapshot_download
+          for wait in [0, 30, 90, 180]:
+              time.sleep(wait)
+              try:
+                  snapshot_download("hexgrad/Kokoro-82M"); break
+              except Exception as e:
+                  print(type(e).__name__, str(e)[:200])
+          PY
+      - name: Remotion
+        if: env.SKIP != '1'
+        working-directory: lab-src/motion
+        run: |
+          mkdir -p public/fonts && cp ../assets/fonts/ofl/Poppins-ExtraBold.ttf public/fonts/
+          npm ci
+          npx remotion browser ensure
+      - name: Make the Hindi twin
+        if: env.SKIP != '1'
+        id: make
+        working-directory: lab-src
+        env:
+          RID: ${{ matrix.channel }}-${{ env.SRC_RUN }}
+        run: |
+          cp "../src/explain/$RID.json" "lab/explain/$RID.json"
+          python lab/hindi/twin.py --data "lab/explain/$RID.json" --twin "${{ matrix.twin }}"
+          T="lab/out/explain-$RID-hi/twin.json"
+          python -c "import json,sys;sys.exit(0 if json.load(open(sys.argv[1]))['ok'] else 1)" "$T" && echo "passed=1" >> "$GITHUB_OUTPUT" \
+            || echo "::notice::Hindi twin did not pass: $(python -c "import json,sys;print(json.load(open(sys.argv[1]))['why'])" "$T")"
+      - name: Post to the Hindi channel
+        if: env.SKIP != '1' && steps.make.outputs.passed == '1' && !inputs.dry_run
+        env:
+          RID: ${{ matrix.channel }}-${{ env.SRC_RUN }}
+        run: |
+          D=lab-src/lab/out/explain-$RID-hi
+          PYTHONPATH=. python scripts/publish_lab_short.py --channel "${{ matrix.twin }}" --video "$D/final.mp4" \
+            --data "lab-src/lab/explain/$RID-hi.json" --result "src/out/explain-$RID/result.json"
+      - name: Keep the render on the private store
+        if: always() && env.SKIP != '1' && steps.make.outcome != 'skipped'
+        env:
+          RID: ${{ matrix.channel }}-${{ env.SRC_RUN }}
+        run: |
+          D=lab-src/lab/out/explain-$RID-hi
+          ssh -i "$HOMELAB_SSH_KEY_FILE" -o StrictHostKeyChecking=no "$STORE" "mkdir -p /mnt/data/stockpile/voice-clone/twins/$RID && chmod -R go-rwx /mnt/data/stockpile/voice-clone/twins"
+          scp -q -i "$HOMELAB_SSH_KEY_FILE" -o StrictHostKeyChecking=no $(ls $D/final.mp4 $D/sheet.jpg $D/*.json 2>/dev/null) "$STORE:/mnt/data/stockpile/voice-clone/twins/$RID/" || true
+          rm -f lab-src/lab/assets/voices/human/${{ matrix.twin }}.wav
+      - name: Twin report (text only)
+        if: always() && env.SKIP != '1' && steps.make.outcome != 'skipped'
+        uses: actions/upload-artifact@v4
+        with:
+          name: twin-${{ matrix.twin }}-${{ github.run_id }}
+          path: lab-src/lab/out/explain-${{ matrix.channel }}-${{ env.SRC_RUN }}-hi/twin.json
+          retention-days: 7
+          if-no-files-found: ignore
