@@ -18,6 +18,7 @@ import { Broll, BrollProps } from "./lab/Broll";
 import { People3D, People3DProps } from "./lab/People3D";
 import { Launch3D, Launch3DProps } from "./lab/Launch3D";
 import { Explain3D, Explain3DProps } from "./lab/Explain3D";
+import { Hindi3D, Hindi3DProps } from "./lab/Hindi3D";
 import { Story2D, Story2DProps } from "./lab/Story2D";
 import { Brand, FPS } from "./lib";
 
@@ -204,6 +205,16 @@ export const RemotionRoot: React.FC = () => {
         height={1920}
         durationInFrames={30}
         defaultProps={{ frames: 30 } as unknown as Explain3DProps}
+        calculateMetadata={({ props }) => ({ durationInFrames: Math.max(1, props.frames ?? 30) })}
+      />
+      <Composition
+        id="Hindi3D"
+        component={Hindi3D}
+        fps={FPS}
+        width={1080}
+        height={1920}
+        durationInFrames={30}
+        defaultProps={{ frames: 30 } as unknown as Hindi3DProps}
         calculateMetadata={({ props }) => ({ durationInFrames: Math.max(1, props.frames ?? 30) })}
       />
       <Composition

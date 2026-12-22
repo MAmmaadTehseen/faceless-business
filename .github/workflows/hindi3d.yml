@@ -1,0 +1,155 @@
+name: hindi3d
+# The hand-written Hindi 3D Short (lab/hindi/make3d.py, motion/src/lab/Hindi3D.tsx). Samples only: nothing is posted,
+# no database, no model calls. lab/hindi/run3d.json says which narration take to use and whether to make stills or the film.
+run-name: hindi3d ${{ github.event.head_commit.message }}
+on:
+  push:
+    branches: [claude/hindi-3d]
+    paths: ["lab/hindi/run3d.json"]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: hindi3d
+  cancel-in-progress: true
+env:
+  PYTHON_DOTENV_DISABLED: "1"
+  REMOTION_GL: swangle
+  EXPLAIN_VOICE: none
+jobs:
+  cfg:
+    runs-on: ubuntu-latest
+    outputs:
+      mode: ${{ steps.c.outputs.mode }}
+      voice: ${{ steps.c.outputs.voice }}
+      voice_run: ${{ steps.c.outputs.voice_run }}
+      chunks: ${{ steps.c.outputs.chunks }}
+      nchunks: ${{ steps.c.outputs.nchunks }}
+      fps: ${{ steps.c.outputs.fps }}
+      only: ${{ steps.c.outputs.only }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: lab/hindi }
+      - id: c
+        run: |
+          python3 - <<'EOF' >> "$GITHUB_OUTPUT"
+          import json
+          r = json.load(open("lab/hindi/run3d.json"))
+          n = int(r.get("chunks", 6))
+          for k in ("mode", "voice", "voice_run"):
+              print(f"{k}={r[k]}")
+          print("chunks=" + json.dumps(list(range(n))))
+          print(f"nchunks={n}")
+          print(f"fps={r.get('fps', 2)}")
+          print(f"only={r.get('only', '')}")
+          EOF
+          cat "$GITHUB_OUTPUT"
+
+  prep:
+    needs: cfg
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null && pip install -q numpy soundfile scipy pillow
+      - uses: actions/download-artifact@v4
+        with:
+          name: "take-${{ needs.cfg.outputs.voice }}"
+          path: /tmp/voice
+          run-id: ${{ needs.cfg.outputs.voice_run }}
+          github-token: ${{ github.token }}
+      - run: python lab/hindi/make3d.py prep --voice /tmp/voice/${{ needs.cfg.outputs.voice }}.wav --times /tmp/voice/${{ needs.cfg.outputs.voice }}.json --out out/h3
+      - uses: actions/upload-artifact@v4
+        with: { name: h3-prep, path: out/h3, retention-days: 14 }
+
+  stills:
+    needs: [cfg, prep]
+    if: needs.cfg.outputs.mode == 'stills'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm, cache-dependency-path: motion/package-lock.json }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null && pip install -q numpy soundfile scipy pillow
+      - name: Remotion
+        working-directory: motion
+        run: npm ci && npx remotion browser ensure
+      - name: Type check (our files)
+        working-directory: motion
+        run: npx tsc --noEmit -p . 2>&1 | grep -E "hindi3d|Hindi3D" | head -60 || true
+      - uses: actions/download-artifact@v4
+        with: { name: h3-prep, path: out/h3 }
+      - name: Assets (Poly Haven CC0)
+        run: python lab/explain3d/fetch.py --only wall_beige,lab,night
+      - name: Stills
+        run: python lab/hindi/make3d.py stills --out out/h3 --fps ${{ needs.cfg.outputs.fps }} --only "${{ needs.cfg.outputs.only }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: h3-stills
+          retention-days: 14
+          path: |
+            out/h3/stills_sheet.jpg
+            out/h3/stills/
+            out/h3/report.json
+
+  render:
+    needs: [cfg, prep]
+    if: needs.cfg.outputs.mode == 'full'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        chunk: ${{ fromJson(needs.cfg.outputs.chunks) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm, cache-dependency-path: motion/package-lock.json }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null && pip install -q numpy soundfile scipy pillow
+      - name: Remotion
+        working-directory: motion
+        run: npm ci && npx remotion browser ensure
+      - uses: actions/download-artifact@v4
+        with: { name: h3-prep, path: out/h3 }
+      - name: Assets (Poly Haven CC0)
+        run: python lab/explain3d/fetch.py --only wall_beige,lab,night
+      - run: python lab/hindi/make3d.py render --out out/h3 --chunk ${{ matrix.chunk }} --chunks ${{ needs.cfg.outputs.nchunks }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: h3-chunk-${{ matrix.chunk }}
+          retention-days: 7
+          path: |
+            out/h3/chunk_${{ matrix.chunk }}.mp4
+            out/h3/chunk_${{ matrix.chunk }}.json
+
+  join:
+    needs: [cfg, prep, render]
+    if: needs.cfg.outputs.mode == 'full'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null && pip install -q numpy soundfile scipy pillow
+      - uses: actions/download-artifact@v4
+        with: { name: h3-prep, path: out/h3 }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "h3-chunk-*", path: out/h3, merge-multiple: true }
+      - run: python lab/hindi/make3d.py join --out out/h3 --parts $(for k in $(seq 0 $(( ${{ needs.cfg.outputs.nchunks }} - 1 ))); do echo out/h3/chunk_$k.mp4; done)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: h3-final
+          retention-days: 14
+          path: |
+            out/h3/final.mp4
+            out/h3/sheet.jpg
+            out/h3/report.json

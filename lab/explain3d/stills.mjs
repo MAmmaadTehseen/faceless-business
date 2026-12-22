@@ -12,7 +12,7 @@ const frames = JSON.parse(fs.readFileSync(framesFile, "utf8"));
 const chromiumOptions = { gl: process.env.REMOTION_GL || "swangle" };
 const browser = await openBrowser("chrome", { chromiumOptions });
 const common = { serveUrl: bundle, inputProps, puppeteerInstance: browser, chromiumOptions, timeoutInMilliseconds: 300000 };
-const composition = await selectComposition({ ...common, id: "Explain3D" });
+const composition = await selectComposition({ ...common, id: process.env.COMP || "Explain3D" });
 const times = {};
 let bad = 0;
 for (const f of frames) {
