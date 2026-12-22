@@ -67,7 +67,7 @@ function draw(t) {
   if (t < TA) { text('KEEP YOUR EYES', 540, 180, 112); text(`ON THE ${nm}`, 540, 300, 112, '#ffd23f'); }
   else if (t < TR - .15) pop(t, TA, () => text('WHICH CUP?', 0, 0, 150, '#ffd23f'), 540, 235);
   else if (t < TZ - .05) pop(t, TR - .15, () => text(`CUP ${FINAL + 1}. EASY, RIGHT?`, 0, 0, 124), 540, 235);
-  if (t > TZ + .4 && t < TE - .3) { pop(t, TZ + .4, () => text('THE DEALER', 0, 0, 130), 540, 190); pop(t, TZ + .7, () => text(`WAS ${dn}.`, 0, 0, 150, '#ffd23f'), 540, 335); }
+  if (t > TZ + .4 && t < TE - .05) { pop(t, TZ + .4, () => text('THE DEALER', 0, 0, 130), 540, 190); pop(t, TZ + .7, () => text(`WAS ${dn}.`, 0, 0, 150, '#ffd23f'), 540, 335); }
   const nch = Object.keys(P.changes).length;
   if (t > TE - .05) { pop(t, TE - .05, () => text(`${nch} THINGS CHANGED.`, 0, 0, 124), 540, 180); pop(t, TE + .5, () => text(`FIND THE OTHER ${nch - 1}`, 0, 0, 128, '#ffd23f'), 540, 305); }
 }

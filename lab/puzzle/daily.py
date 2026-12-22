@@ -39,6 +39,7 @@ make = _mod("make")
 
 JUDGE_STEP = "puzzle_judge"
 JUDGE_MODEL = "anthropic:claude-opus-5-5"
+SHADOW_MIN_DIFF = 0.025
 WORST_USD = 0.10   # do not start a judge call that could pass the cap
 PASS = 75
 SCHEMA = {"type": "object", "required": ["score", "first_second_clear", "fair", "readable", "blocking", "fixes", "notes"],
@@ -102,6 +103,12 @@ def checks(sp: dict, info: dict, out: Path) -> list[str]:
         errs.append(f"lines: scene answers {[x['who'] for x in lv]}, key {[k['who'] for k in key]}")
     elif sp["scene"] == "shadow" and [x["answer"] for x in lv] != [k["answer"] for k in key]:
         errs.append(f"shadow: scene answers {[x['answer'] for x in lv]}, key {[k['answer'] for k in key]}")
+    elif sp["scene"] == "shadow":
+        # every wrong shadow must really be a different shape (share of the right outline's pixels that differ)
+        for i, row in enumerate(ans.get("diff") or [[0, 0, 0, 0]] * len(key)):
+            weak = [("ABCD"[j], v) for j, v in enumerate(row) if "ABCD"[j] != key[i]["answer"] and v < SHADOW_MIN_DIFF]
+            if weak:
+                errs.append(f"shadow level {i + 1}: {weak} look almost the same as the real one")
     elif sp["scene"] == "count" and [x["count"] for x in lv] != [k["count"] for k in key]:
         errs.append(f"count: scene counts {[x['count'] for x in lv]}, key {[k['count'] for k in key]}")
     elif sp["scene"] == "spot" and [len(x["diffs"]) for x in lv] != [len(k["changes"]) for k in key]:

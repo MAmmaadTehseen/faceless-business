@@ -11,8 +11,8 @@ window.CUES = [{ t: .05, kind: 'chime' }, ...R.flatMap((r, i) => [...ticks(r.t0,
   ...r.diffs.map((_, k) => ({ t: r.t1 + .25 + k * .3, kind: 'blip', pitch: 660 + k * 110 })), { t: r.t2 - .15, kind: 'whoosh', seed: i, dur: .3, level: -14 }]),
   { t: TEND + .1, kind: 'blip', pitch: 880 }];
 // where each change sits in the picture (panel coordinates, 1080 x 596) and how big its circle is
-const SPOT = { moon: [160, 165, 118], clock: [395, 118, 78], lamp: [540, 100, 100], paint: [910, 155, 122], face: [540, 300, 128],
-  collar: [540, 452, 92], plant: [968, 420, 108], item: [165, 498, 82], mug: [758, 500, 72], books: [318, 492, 92] };
+const SPOT = { moon: [160, 165, 118], clock: [395, 118, 74], lamp: [540, 92, 80], paint: [910, 155, 122], face: [540, 322, 110],
+  collar: [540, 440, 82], plant: [968, 420, 108], item: [165, 498, 82], mug: [758, 500, 72], books: [318, 492, 92] };
 function room(r, ch) {   // ch: set of changed things (empty for the top picture)
   const L = r.look, on = k => ch.has(k);
   g.fillStyle = L.wall; g.fillRect(0, 0, 1080, PH); g.globalAlpha = .12; g.fillStyle = '#fff'; for (let i = 0; i < 9; i++) g.fillRect(i * 135, 0, 66, PH); g.globalAlpha = 1;

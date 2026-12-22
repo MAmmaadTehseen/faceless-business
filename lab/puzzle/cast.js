@@ -40,7 +40,7 @@ function dogHead(c, o) {
 function catHead(c, o) {
   const d = o.diff || '';
   for (const s of [-1, 1]) {
-    if ((d === 'ear' && s === 1) || (d === 'earL' && s === -1)) { poly([[s * 60, -118], [s * 190, -150], [s * 160, -40]], c.body); continue; }
+    if ((d === 'ear' && s === 1) || (d === 'earL' && s === -1)) { poly([[s * 60, -118], [s * 222, -96], [s * 160, -40]], c.body); continue; }   // the ear folds out sideways
     if (d === 'bigears') { poly([[s * 60, -118], [s * 178, -275], [s * 160, -40]], c.body); poly([[s * 92, -112], [s * 158, -215], [s * 142, -72]], c.nose, null, 0); continue; }   // one ear folded sideways
     poly([[s * 60, -118], [s * 168, -218], [s * 160, -40]], c.body); poly([[s * 92, -112], [s * 148, -172], [s * 142, -72]], c.nose, null, 0);
   }
@@ -55,7 +55,7 @@ function catHead(c, o) {
 }
 function personHead(c, o) {
   const d = o.diff || '', r = 140, hair = d === 'bald' ? null : d === 'hair' ? '#d8452f' : c.hair;
-  const style = d === 'flat' && c.style === 'spiky' ? 'short' : d === 'nopony' && c.style === 'pony' ? 'short' : d === 'nobun' && c.style === 'bun' ? 'short' : c.style;
+  const style = d === 'spiky' && c.style === 'short' ? 'spiky' : d === 'flat' && c.style === 'spiky' ? 'short' : d === 'nopony' && c.style === 'pony' ? 'short' : d === 'nobun' && c.style === 'bun' ? 'short' : c.style;
   if (d === 'ears') for (const s of [-1, 1]) ell(s * r * .98, r * .06, r * .2, r * .26, c.skin);
   if (style === 'pony' && hair) ell(r * .98, -r * .1, r * .32, r * .62, hair, INK, 8, .35);
   if (style === 'bun' && hair) ell(0, -r * 1.02, r * .38, r * .32, hair);

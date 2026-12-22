@@ -143,10 +143,10 @@ NUM = {2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eig
 FACE = {"dog": ["spot", "tongue", "ear", "eyes", "wink"], "cat": ["eyes", "ear", "stripes", "wink"],
         "person": ["hair", "glasses", "beanie", "tache", "wink"]}
 OUTLINE = {"dog": ["ear", "earL", "tuft"], "cat": ["ear", "earL", "bigears"]}
-STYLE_DIFF = {"leo": "flat", "zoe": "nopony", "mum": "nobun", "sal": "bald", "dad": "bald", "mia": "pompom"}
+STYLE_DIFF = {"leo": "flat", "zoe": "nopony", "mum": "nobun", "sal": "spiky", "dad": "spiky", "mia": "pompom"}   # outline changes only: short hair sits inside the head shape
 SAY_SHADOW = {"ear": "the right ear sticks up", "earL": "the left ear sticks up", "tuft": "a tuft of hair on top", "bigears": "the ears are too tall",
               "ears": "ears sticking out", "hat": "a party hat", "flat": "flat hair instead of spikes", "nopony": "no ponytail",
-              "nobun": "no hair bun", "bald": "no hair", "pompom": "no pompom"}
+              "nobun": "no hair bun", "bald": "no hair", "spiky": "spiky hair", "pompom": "no pompom"}
 COLLARS = ["#e8445a", "#2f9e62", "#ffd23f", "#8f4fd0", "#ff8a3d"]
 SPOT_WALLS = ["#f2c14e", "#9fd3c7", "#f4a9a8", "#b8c4f2", "#c8e6a0"]
 
@@ -164,7 +164,8 @@ def spot(channel: str, rng: random.Random) -> dict:
     rounds, ans = [], []
     for who, n, secs in zip(whos, (3, 5), (9.0, 13.0)):
         keys = ["moon", "clock", "lamp", "paint", "plant", "item", "mug", "books", "collar"]
-        diffs = rng.sample(keys, n - 1) + ["face"] if n >= 5 else rng.sample(keys, n)
+        # the face and collar circles would overlap on the character: never both in one level
+        diffs = rng.sample([k for k in keys if k != "collar"], n - 1) + ["face"] if n >= 5 else rng.sample(keys, n)
         rng.shuffle(diffs)
         it = rng.sample(ALL_ITEMS, 2)
         c0 = {"biscuit": "#3F7FE0", "waffles": "#E0453A"}.get(who)
@@ -196,24 +197,25 @@ def lines(channel: str, rng: random.Random) -> dict:
     for n, rows, secs in ((3, 5, 7.0), (4, 6, 9.0)):
         who = rng.sample(cast, n)
         items = rng.sample(ALL_ITEMS, n)
-        while True:
-            ends = rng.sample(range(n), n)
-            ask = rng.randrange(n)
-            if ends.index(ask) != ask:   # the answer is never the one straight above
-                break
         gap = 262 if n > 3 else 340
         x = lambda i: 540 + (i - (n - 1) / 2) * gap   # noqa: E731
-        slots = [130 + k * (820 / max(1, n - 1)) for k in range(n)]
-        mids = []
-        for k in range(1, rows):
-            perm = rng.sample(range(n), n)
-            mids.append([slots[perm[i]] + rng.uniform(-45, 45) for i in range(n)])
+        while True:
+            order, rowsx = list(range(n)), []   # order[slot] = line in that slot
+            for k in range(1, rows):
+                for _ in range(1 if n == 3 else rng.choice([1, 2])):
+                    j = rng.randrange(n - 1)
+                    order[j], order[j + 1] = order[j + 1], order[j]
+                rowsx.append({ln: x(sl) + rng.uniform(-40, 40) for sl, ln in enumerate(order)})
+            ends = [order.index(i) for i in range(n)]
+            ask = rng.randrange(n)
+            if ends.index(ask) != ask and len(set(ends)) == n:   # the answer is never the one straight above
+                break
         pts = []
         for i in range(n):
-            p = [[round(x(i)), 590]]
+            p = [[round(x(i)), 600]]
             for k in range(1, rows):
-                p.append([round(mids[k - 1][i]), round(590 + (1415 - 590) * k / rows)])
-            p.append([round(x(ends[i])), 1415])
+                p.append([round(rowsx[k - 1][i]), round(600 + (1405 - 600) * k / rows)])
+            p.append([round(x(ends[i])), 1405])
             pts.append(p)
         rounds.append({"who": who, "items": items, "ends": ends, "ask": ask, "pts": pts, "secs": secs})
         ans.append({"level": len(ans) + 1, "ask": items[ask], "who": NAME[who[ends.index(ask)]]})
@@ -265,8 +267,8 @@ def place(rng: random.Random, n: int) -> list[tuple[int, int]]:
         tries = 0
         while len(pts) < n and tries < 4000:
             tries += 1
-            q = (rng.randint(100, 980), rng.randint(480, 1510))
-            if all((q[0] - a) ** 2 + (q[1] - b) ** 2 >= 152 ** 2 for a, b in pts):
+            q = (rng.randint(95, 985), rng.randint(470, 1530))
+            if all((q[0] - a) ** 2 + (q[1] - b) ** 2 >= 168 ** 2 for a, b in pts):
                 pts.append(q)
         if len(pts) == n:
             return pts
@@ -280,13 +282,13 @@ def count(channel: str, rng: random.Random) -> dict:
     host = rng.choice(pets)
     rounds, ans = [], []
     # level 1: an item among other items
-    n1 = rng.randint(6, 9)
-    things = [{"kind": "item", "key": item} for _ in range(n1)] + [{"kind": "item", "key": rng.choice([i for i in ALL_ITEMS if i != item])} for _ in range(rng.randint(9, 11))]
+    n1 = rng.randint(7, 10)
+    things = [{"kind": "item", "key": item} for _ in range(n1)] + [{"kind": "item", "key": rng.choice([i for i in ALL_ITEMS if i != item])} for _ in range(rng.randint(10, 12))]
     rounds.append({"ask": {"kind": "item", "key": item, "label": PLURAL[item]}, "things": things, "secs": 8.0})
     # level 2: the dogs (or cats) among the others
     who = rng.choice(pets)
     label = "DOGS" if KIND[who] == "dog" else "CATS"
-    n2 = rng.randint(5, 8)
+    n2 = rng.randint(6, 9)
     others = [c for c in cast if KIND[c] != KIND[who]]
     things2 = [{"kind": "cast", "key": who} for _ in range(n2)] + [{"kind": "cast", "key": rng.choice(others)} for _ in range(rng.randint(7, 9))] + \
               [{"kind": "item", "key": rng.choice(ALL_ITEMS)} for _ in range(rng.randint(3, 4))]

@@ -11,14 +11,14 @@ window.KEY = [[.5, 'first second'], ...R.flatMap((r, i) => [[r.t0 + 2.5, `level 
 window.CUES = [{ t: .05, kind: 'chime' }, ...R.flatMap((r, i) => [...ticks(r.t0, r.secs), { t: r.t1, kind: 'hit', level: -10 },
   ...r.hits.map((_, k) => ({ t: r.t1 + .25 + k * STEP, kind: 'blip', pitch: 520 + k * 60 })), { t: r.t1 + .3 + r.hits.length * STEP, kind: 'chime', level: -13 },
   { t: r.t2 - .15, kind: 'whoosh', seed: i, dur: .3, level: -14 }]), { t: TEND + .1, kind: 'blip', pitch: 880 }];
-const pos = (o, t) => [o.x + Math.sin(t * .9 + o.ph) * 16, o.y + Math.cos(t * .75 + o.ph * 1.3) * 12];
+const pos = (o, t) => [o.x + Math.sin(t * .9 + o.ph) * 22, o.y + Math.cos(t * .75 + o.ph * 1.3) * 16];
 function board(t, r) {
   const rev = t > r.t1 ? t - r.t1 : 0, hit = new Set(r.hits);
   r.things.forEach((o, i) => { const [x, y] = pos(o, t), dim = rev > .2 && !hit.has(i) ? .3 : 1;
-    if (o.kind === 'item') at(x, y, () => ITEMS[o.key](), .74, o.r + Math.sin(t * .8 + o.ph) * .12, dim);
-    else at(x, y, () => head(o.key, { ly: 3, smile: .14 }), .3, 0, dim); });
+    if (o.kind === 'item') at(x, y, () => ITEMS[o.key](), 1.0, o.r + Math.sin(t * .8 + o.ph) * .12, dim);
+    else at(x, y, () => head(o.key, { ly: 3, smile: .14 }), .4, 0, dim); });
   r.hits.forEach((i, k) => { const t0 = r.t1 + .25 + k * STEP; if (t < t0) return; const [x, y] = pos(r.things[i], t);
-    pop(t, t0, () => { ell(0, 0, 40, 40, '#ffd23f', INK, 7); text(String(k + 1), 0, 4, 52, INK, { line: 0 }); }, x + 46, y - 46); });
+    pop(t, t0, () => { ell(0, 0, 40, 40, '#ffd23f', INK, 7); text(String(k + 1), 0, 4, 52, INK, { line: 0 }); }, x + 56, y - 56); });
 }
 function draw(t) {
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1;

@@ -24,11 +24,11 @@ function board(t, r) {
   for (const p of r.all) stroke(p, INK, 12);
   if (rev > 0) { stroke(r.path, INK, 34, ease(rev)); stroke(r.path, '#ffd23f', 20, ease(rev)); const e = r.path[Math.max(0, Math.round((r.path.length - 1) * ease(rev)))]; if (!done) ell(e[0], e[1], 22, 22, '#ffd23f', INK, 7); }
   r.who.forEach((w, i) => { const win = done && i === r.ans, dim = done && !win ? .35 : 1;
-    at(hx(r, i), HY - 20, () => head(w, { ly: 6, mouth: win ? talking(t) : 0, smile: win ? .3 : .12 }), (r.who.length > 3 ? .5 : .58) * (win ? 1 + .15 * back(seg(t, r.t1 + TRACE, r.t1 + TRACE + .3)) : 1), 0, dim);
+    at(hx(r, i), HY - 20, () => head(w, { ly: 6, mouth: win ? talking(t) : 0, smile: win ? .3 : .12 }), (r.who.length > 3 ? .56 : .68) * (win ? 1 + .15 * back(seg(t, r.t1 + TRACE, r.t1 + TRACE + .3)) : 1), 0, dim);
     if (win) ring(hx(r, i), HY - 20, 120, seg(t, r.t1 + TRACE, r.t1 + TRACE + .4), '#5fe37a', 14); });
   r.items.forEach((it, j) => { const x = 540 + (j - (r.items.length - 1) / 2) * (r.items.length > 3 ? 262 : 340), asked = j === r.ask;
-    if (asked) { g.save(); g.shadowColor = '#ffcf33'; g.shadowBlur = 40; ell(x, IY + 10, 92, 92, 'rgba(255,210,63,.35)', '#ffd23f', 8); g.restore(); }
-    itemAt(it, x, IY + 10, asked ? 1.05 : .9); });
+    if (asked) { g.save(); g.shadowColor = '#ffcf33'; g.shadowBlur = 40; ell(x, IY + 10, 100, 100, 'rgba(255,210,63,.35)', '#ffd23f', 8); g.restore(); }
+    itemAt(it, x, IY + 10, asked ? 1.25 : 1.1); });
 }
 function draw(t) {
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1;
