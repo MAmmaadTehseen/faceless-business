@@ -3,6 +3,11 @@
 Branch `claude/vercel-return`. Rules and reasons: "Vercel CPU rules" in `AGENTS.md`.
 Dashboard first; hub 3 days later if usage is fine. The scheduler, media store and backups stay on AWS.
 
+**Status 2026-12-23 03:30 PKT:** sections 0-3 are done (account active, `CACHE_TOKEN` in GitHub, both Vercel projects and
+both AWS env files, code on `main`, AWS redeployed, both Vercel production builds Ready, stats job green and the
+dashboard got its first refresh call). Left for the owner: section 4 (dashboard DNS), then section 5 on day 3.
+The `*.vercel.app` addresses ask for a Vercel login (deployment protection); open them in a browser signed in to Vercel.
+
 ## 0. Before anything
 - Vercel > account > Usage: the account must be active (it was paused 2026-12-12; the 30-day window ends about 2027-01-11).
 - Jarvis needs no change: it keeps using the same address and token.
