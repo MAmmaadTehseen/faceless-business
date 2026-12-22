@@ -42,8 +42,9 @@ jobs:
       - name: Veena (llama.cpp + SNAC)
         if: matrix.engine == 'veena'
         run: |
-          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu   # 2.16 dropped torch.jit.script, which SNAC uses
           pip install -q snac tokenizers huggingface_hub soundfile numpy
+          pip install -q --force-reinstall --no-deps torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
           pip install -q llama-cpp-python --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
       - name: Chatterbox Hindi (the demo Space's own loader)
         if: matrix.engine == 'chatter'
