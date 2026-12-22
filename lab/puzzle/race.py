@@ -189,7 +189,7 @@ def check(ep: dict, channel: str, rtype: str) -> list[str]:
         elif sum(ln.get("style") in WIN_STYLES for ln in lanes) > (2 if rtype == "out" else 2):
             errs.append("lanes: at most two lanes may use steady/late/sleep, the others rush or loop")
         if rtype == "duel":
-            errs += [f"goal: {e}" for e in words_ok(ep.get("goal"), 12)]
+            errs += [f"goal: {e}" for e in words_ok(ep.get("goal"), 18)]
     elif rtype == "stack":
         L, R = ep.get("left") or {}, ep.get("right") or {}
         if L.get("who") not in cast or R.get("who") not in cast or L.get("who") == R.get("who"):
@@ -269,7 +269,7 @@ Styles for race lanes (rush and loop never win; the winner is steady, late or sl
 Rules:
 - Title, twist and question: at most 24 characters each, CAPITAL LETTERS, no emoji. The question asks the viewer to pick
   a side or say which one they are (it ends the video).
-- Labels: one or two words. Bubbles: two to four words, at most 20 characters including spaces, plain letters (no emoji, no symbols).
+- Labels: one or two words. Goal (duel only): one to three words, at most 18 characters. Bubbles: two to four words, at most 20 characters including spaces, plain letters (no emoji, no symbols).
 - yt_title: the YouTube title, up to 70 characters, may end with one emoji. description: one or two plain sentences.
 - Never: war, fighting, weapons, politics, religion, money or prices, food diets, body shape, real people or brands.
 - Do not repeat these earlier themes: {avoid}{theme}

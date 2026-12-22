@@ -52,5 +52,5 @@ function draw(t) {
   if (t > P.T1 + .2) { box(560, 228, 460, 136, 40, null, '#ffd23f', 12); confetti(t, P.T1 + .2, 790, 296, 30); }
   BT.forEach(([t0, s], i) => bubble(t, t0, s, 220, FT[i] + 110, 1, 2.6, -40, 70));
   raceHeader(t); counterBox('AGE', ageAt(u), 290); counterBox('TOTAL', totalAt(u).toLocaleString('en-US'), 790);
-  crowd(t, 1640, t > P.T1 ? 1 : 0);
+  crowd(t, 1720, t > P.T1 ? 1 : 0);
 }

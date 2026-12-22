@@ -13,7 +13,7 @@
   "pets": false
  },
  "format": {
-  "leomia": "race:test",
-  "pets": "race:test"
+  "leomia": "puzzle+race",
+  "pets": "puzzle+race"
  }
 }
