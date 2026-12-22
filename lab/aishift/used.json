@@ -13,7 +13,8 @@
   "Claude now translates your conversation out loud on one phone",
   "ChatGPT merges Chat and Work into one conversation",
   "ChatGPT comes to Apple Watch: chat, dictate and call your dot",
-  "Claude 3D Builds: describe an object, get a 3D model"
+  "Claude 3D Builds: describe an object, get a 3D model",
+  "ChatGPT Voice gains video and screen sharing with Live 1.2"
  ],
  "keywords": [
   "WATCH",
@@ -29,7 +30,8 @@
   "TRANSLATE",
   "TABS",
   "WRIST",
-  "BUILDS"
+  "BUILDS",
+  "LIVE"
  ],
  "slugs": [
   "claude-apple-watch",
@@ -45,7 +47,8 @@
   "claude-live-translation",
   "chatgpt-chat-work-merged",
   "chatgpt-apple-watch",
-  "claude-3d-builds-beta"
+  "claude-3d-builds-beta",
+  "chatgpt-live-video-screen-share"
  ],
  "items": [
   "20684910d5c0077a",
@@ -61,6 +64,7 @@
   "933d091584e99544",
   "77dfcfad39fc19e3",
   "4874d4615e86f549",
-  "c8d0741b8ded768a"
+  "c8d0741b8ded768a",
+  "bfef83696f2503ef"
  ]
 }
