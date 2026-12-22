@@ -29,7 +29,8 @@
   "toon_doctor": "lunaroute:glm-5.3",
   "toon_story_fb": "anthropic:claude-sonnet-5-5",
   "toon_judge": "anthropic:claude-opus-5-5",
-  "toon_repair": "anthropic:claude-sonnet-5-5"
+  "toon_repair": "anthropic:claude-sonnet-5-5",
+  "puzzle_judge": "anthropic:claude-opus-5-5"
  },
  "thinking_disabled": [
   "words",

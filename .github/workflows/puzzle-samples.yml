@@ -1,0 +1,60 @@
+# Cartoon puzzle samples (lab/puzzle): renders both formats for both cartoon channels, plus one run of the daily path
+# without the judge. No model key, nothing posted. Only on the dev branch claude/toon-puzzles.
+name: puzzle-samples
+on:
+  push:
+    branches: [claude/toon-puzzles]
+    paths: ["lab/puzzle/**", ".github/workflows/puzzle-samples.yml"]
+  workflow_dispatch:
+    inputs:
+      seed: { description: "seed for the samples", default: "s1" }
+permissions:
+  contents: read
+concurrency: { group: puzzle-samples, cancel-in-progress: true }
+jobs:
+  sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { channel: pets, fmt: cups }
+          - { channel: pets, fmt: odd }
+          - { channel: leomia, fmt: cups }
+          - { channel: leomia, fmt: odd }
+          - { channel: pets, fmt: daily }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Packages
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg espeak-ng fonts-dejavu-core
+          pip install -q numpy pillow soundfile scipy
+          pip install -q torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install -q kokoro
+      - name: Render
+        env:
+          CH: ${{ matrix.channel }}
+          FMT: ${{ matrix.fmt }}
+          SEED: ${{ inputs.seed || 's1' }}
+        run: |
+          if [ "$FMT" = daily ]; then
+            python lab/puzzle/daily.py --channel "$CH" --id "sample-$CH" --no-judge --tries 2
+          else
+            mkdir -p "lab/out/sample-$CH-$FMT"
+            python lab/puzzle/make.py "$CH" "$FMT" "$SEED" > "lab/out/sample-$CH-$FMT/spec.json"
+            python -c "import sys; sys.path.insert(0, 'lab/puzzle'); import build; build.ensure_browser()"
+            python lab/puzzle/build.py "lab/out/sample-$CH-$FMT/spec.json" "lab/out/sample-$CH-$FMT"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: puzzle-${{ matrix.channel }}-${{ matrix.fmt }}
+          path: |
+            lab/out/*/final.mp4
+            lab/out/*/*.jpg
+            lab/out/*/*.json
+          retention-days: 7
+          if-no-files-found: ignore

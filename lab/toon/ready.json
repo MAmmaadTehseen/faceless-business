@@ -1,5 +1,5 @@
 {
- "$comment": "Finished episodes (lab/toon/fixtures) that go out first, in this order. Each one is rendered again and must still pass the free judge and the final Claude judge. When the list is used up the slot is skipped, unless write_new is true for the channel (then daily.py writes new episodes).",
+ "$comment": "Finished episodes (lab/toon/fixtures) that go out first, in this order. Each one is rendered again and must still pass the free judge and the final Claude judge. When the list is used up the slot is skipped, unless write_new is true for the channel (then daily.py writes new episodes). format: 'puzzle' sends the channel to lab/puzzle/daily.py (owner 2026-12-22: puzzles only).",
  "leomia": [
   "ballhog"
  ],
@@ -11,5 +11,9 @@
  "write_new": {
   "leomia": false,
   "pets": false
+ },
+ "format": {
+  "leomia": "puzzle",
+  "pets": "puzzle"
  }
 }
