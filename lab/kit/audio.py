@@ -179,10 +179,10 @@ def _trim(a: np.ndarray, words: list[dict], pad: float = 0.06) -> tuple[np.ndarr
 
 
 def build_voice(paragraphs: list[dict], voice: str, gap: float = 0.12):
-    """paragraphs: [{id, text, speed, lead?, subs?}] -> (24k audio, timings per paragraph)."""
+    """paragraphs: [{id, text, speed, voice?, lead?, subs?}] -> (24k audio, timings per paragraph)."""
     pieces, timings, t0 = [], [], 0.0
     for p in paragraphs:
-        a, words = tts(p["text"], voice, p.get("speed", 1.0))
+        a, words = tts(p["text"], p.get("voice") or voice, p.get("speed", 1.0))   # a paragraph may name its own voice (dialogue)
         a, words = _trim(a, words)
         lead = float(p.get("lead", 0.0)) if timings else 0.0
         if lead:

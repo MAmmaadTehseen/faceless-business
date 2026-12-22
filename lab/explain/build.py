@@ -264,7 +264,9 @@ def data_errors(d: dict, strict: bool = False, mode: dict | None = None) -> list
             if t == "quote" and v.get("text") and not v.get("quran") and not fit(f"“{v['text']}”", 860, 5, range(52, 47, -2)):
                 e.append(f"beat {n}: quote is too long for the card (max ~5 short lines); quote a shorter exact sentence "
                          f"from the page instead")
-            if t == "icon" and v.get("label") and not fit(str(v["label"]), 860, 1, range(60, 47, -2)):
+            if t == "icon" and v.get("step") and v.get("label") and not fit(str(v["label"]), 860, 2, range(64, 47, -2)):
+                e.append(f"beat {n}: step label {v['label']!r} is too long; at most 2 short lines (~50 characters)")
+            elif t == "icon" and not v.get("step") and v.get("label") and not fit(str(v["label"]), 860, 1, range(60, 47, -2)):
                 e.append(f"beat {n}: icon label {v['label']!r} is too long; max ~26 characters, a short complete phrase")
         if t == "verdict" and v.get("stamp") not in ("MYTH", "FACT"):
             e.append(f"beat {n}: verdict.stamp must be MYTH or FACT")
@@ -503,7 +505,7 @@ def split_long_beats(d: dict, max_beats: int = 8) -> None:
     i = 0
     while i < len(beats):
         b = beats[i]
-        hook_multi = i == 0 and (b.get("visual") or {}).get("type") == "hook" and \
+        hook_multi = i == 0 and not b.get("who") and (b.get("visual") or {}).get("type") == "hook" and \
             len([x for x in re.split(r"(?<=[.?!])\s+", b.get("say", "").strip()) if x]) > 1
         if (len(b.get("say", "").split()) > 20 or hook_multi) and len(beats) < max_beats:
             if hook_multi:   # the hook is its first sentence only; the rest is held over the same picture
@@ -528,7 +530,7 @@ def split_long_beats(d: dict, max_beats: int = 8) -> None:
                     second = v
                 else:
                     first, second = v, {**v, "variant": 1}
-                beats[i:i + 1] = [{"say": parts[0], "visual": first}, {"say": parts[1], "visual": second}]
+                beats[i:i + 1] = [{**b, "say": parts[0], "visual": first}, {**b, "say": parts[1], "visual": second}]   # keeps 'who' (dialogue)
                 continue
         i += 1
 
@@ -686,11 +688,14 @@ def _norm(s: str) -> str:
 def make_spec(did: str) -> types.SimpleNamespace:
     d = load(did)
     cfg = channel_cfg(d["channel"])
+    if d.get("length"):   # a format with its own length (AI Shift two-character explainer: 30-45 s)
+        cfg = {**cfg, "length": d["length"]}
     sp = types.SimpleNamespace()
     sp.ID = f"explain-{did}"
     sp.COMPOSITION = "Explain"
     sp.VOICE = cfg["voice"]["kokoro"]
-    lux = os.environ.get("EXPLAIN_VOICE") == "lux"
+    voices = d.get("voices") or {}   # dialogue: {"who": kokoro voice}; each beat's "who" picks its speaker (never LuxTTS)
+    lux = os.environ.get("EXPLAIN_VOICE") == "lux" and not voices
     if lux:   # round 4 acting samples: LuxTTS cloning our designed storyteller voice (lab/explain/luxvoice.py)
         sp.VOICE = "lux-storyteller"
     sp.SEED = did
@@ -701,6 +706,10 @@ def make_spec(did: str) -> types.SimpleNamespace:
     sp.eb = sys.modules[__name__]
     base = float(os.environ.get("LUX_SPEED", "1.0")) if lux else float(d.get("speed", VOICE_SPEED.get(cfg["voice"]["kokoro"], 1.08)))
     paras = [{"id": f"b{i}", "text": b["say"].strip(), "speed": base} for i, b in enumerate(d["beats"])]
+    if voices:
+        for p, b in zip(paras, d["beats"]):
+            v = voices.get(b.get("who")) or sp.VOICE
+            p["voice"], p["speed"] = v, float(VOICE_SPEED.get(v, 1.08))
     sp.paragraphs = lambda: paras
     sp.schedule = lambda timings: schedule(sp, timings)
     tags = [h.lstrip("#") for h in d.get("hashtags", [])]

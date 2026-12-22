@@ -744,6 +744,21 @@ def cards(d: dict, parts: list[dict], beat_frames: list[tuple[int, int]], timing
                 els.append({"k": "text", "t": ln, "x": 540, "y": round(y, 1), "size": ts, "fill": txt, "anchor": "middle", "at": start})
                 box_w = max(box_w, tw(ln, ts))
             y += ts * 0.3
+        elif tp == "icon" and v.get("step") and v.get("label"):   # numbered step card (AI Shift explainer): STEP n + the step
+            st_t = f"STEP {v['step']}"
+            bs = 58
+            bw_, bh_ = tw(st_t, bs) + 64, bs * 1.35
+            y += 6 + bh_ / 2
+            els.append({"k": "badge", "cx": 540, "cy": round(y, 1), "w": round(bw_, 1), "h": round(bh_, 1), "t": st_t, "size": bs,
+                        "fill": accent, "ink": "#0B1220", "at": start})
+            y += bh_ / 2 + 4
+            box_w = bw_
+            ls, ll = fit48(str(v["label"]), CARD_TEXT_W, 2, 64)
+            for ln in ll:
+                y += ls * 1.15
+                els.append({"k": "text", "t": ln, "x": 540, "y": round(y, 1), "size": ls, "fill": txt, "anchor": "middle", "at": start})
+                box_w = max(box_w, tw(ln, ls))
+            y += ls * 0.3
         elif tp == "icon" and v.get("label"):
             ls, ll = fit48(str(v["label"]), CARD_TEXT_W, 1, 60)
             y += ls * 0.85

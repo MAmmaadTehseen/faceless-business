@@ -382,7 +382,11 @@ def install_acting_labels() -> None:
         return res
 
     def plan(d: dict, out, max_usd: float = 0.05, use_model: bool = True) -> dict:
-        res = base_plan(d, out, max_usd, use_model)
+        if d.get("dialogue"):   # two-character explainer: the same two people talk in every scene (no model call)
+            res = clean(dialogue_plan(d), d)
+            res["planner"] = "dialogue"
+        else:
+            res = base_plan(d, out, max_usd, use_model)
         n = len(d["beats"])
         lay = acting.layout(res, [(k * 90, (k + 1) * 90) for k in range(n)], d["id"], [None] * n)
         errs = label_layout_errors(lay)
@@ -444,6 +448,14 @@ def install_channel_rules() -> None:
     DX.FORMATS[KEY] = FORMAT
     DX.CTA[KEY] = CTA_YT
     install_acting_labels()
+    if not getattr(DX.length_rules, "_aishift", False):
+        base_lr = DX.length_rules
+
+        def length_rules(cfg):
+            mode, nb, rule = base_lr(cfg)
+            return (mode, "6-8", rule) if EXPLAINER["on"] and key_is_explainer(cfg) else (mode, nb, rule)
+        length_rules._aishift = True
+        DX.length_rules = length_rules
     if getattr(DX.beats_check, "_aishift", False):
         return
     base = DX.beats_check
@@ -452,7 +464,9 @@ def install_channel_rules() -> None:
         inner = base(key, cfg, facts, q, icon_names)
 
         def check(o):
-            return inner(o) + (beat_rule_errors(o, facts) if key == KEY else [])
+            if key == KEY and EXPLAINER["on"]:
+                prep_dialogue(o)
+            return inner(o) + (beat_rule_errors(o, facts) + (dialogue_errors(o) if EXPLAINER["on"] else []) if key == KEY else [])
         return check
     beats_check._aishift = True
     DX.beats_check = beats_check
@@ -461,6 +475,126 @@ def install_channel_rules() -> None:
     def draw_icon(cli, name, what):
         return draw(cli, name, f"{what} (a generic everyday object: never a company logo, brand mark, app icon, mascot or app screen)")
     DX.draw_icon = draw_icon
+
+
+# ------------------------------------------------------------------ two-character explainer (owner 2026-12-23)
+# AI Shift alternates days (lab/aishift/live.py): news one day, this explainer the next. A curious everyday person who is
+# not into tech asks; a patient tech friend answers with numbered steps (STEP cards above the two of them). One practical
+# AI feature from lab/aishift/howto.json; every fact and step quotes the company's own help page and passes the same two
+# fact checks as the news Shorts. Two Kokoro voices (one per person), 30-45 s, ends on a question to the viewer.
+EXPLAINER = {"on": False}
+EXPLAINER_LENGTH = {"words": [85, 125], "target": "95-115", "beats": [6, 9], "seconds": [28, 45]}
+VOICES = {"ask": "af_heart", "help": "am_puck"}
+CAST = [{"id": "ask", "who": "curious friend who runs a small bakery, not a tech person", "body": "regular", "skin": "tan",
+         "hair": "curly", "hair_color": "dark_brown", "outfit": "tshirt", "top": "orange", "bottom": "navy"},
+        {"id": "help", "who": "patient friend who knows tech", "body": "slim", "skin": "brown", "hair": "short",
+         "hair_color": "black", "outfit": "hoodie", "top": "teal", "bottom": "grey", "glasses": True}]
+EXPLAINER_FORMAT = (
+    "Two-person how-to (dialogue). Two people talk: ASK, a curious everyday person who is not into tech (runs a small "
+    "bakery), and HELP, a patient friend who knows tech. Every beat has \"who\": \"ask\" or \"help\" (who says it). "
+    "Beat 1 (who ask, visual hook): ASK's everyday question that names the product and what they want to do, one sentence "
+    "ending with '?', at most 10 words ('Can ChatGPT remember how I like my answers?'). Beat 2 (who help, visual quote): what "
+    "the feature does, in the page's own words. Then 2-4 STEP beats (who help): visual {\"type\":\"icon\",\"step\":N,"
+    "\"label\":\"the step in the page's words, <= 45 chars\"} with N = 1, 2, 3... in order; each step is one a checked fact "
+    "states, word for word for every button, menu or setting. ASK speaks at least once more (a short reaction or follow-up "
+    "question, at least 5 words, never a new claim). Last beat (visual takeaway): one line that sums it up, and its say "
+    "ends with ONE short question to the viewer (<= 9 words, ending with '?', e.g. 'What would you ask it first?'). "
+    "Plain spoken English, no names, no jokes at anyone's expense. A step, button, menu or setting no checked fact names is "
+    "never said or shown; never 'one tap', 'instantly' or 'automatically' unless a fact says it. Icons are generic everyday "
+    "objects (phone, laptop, chat bubble, gear), never a logo, app icon or app screen. hook.badge: one short word from the "
+    "page ('HOW TO' is fine). hook_formula: a question formula.")
+
+
+def key_is_explainer(cfg: dict) -> bool:
+    return (cfg.get("length") or {}).get("beats") == EXPLAINER_LENGTH["beats"]
+
+
+def prep_dialogue(o: dict) -> None:
+    """In place, free: a step card needs no picture (acting mode shows only its card), so it gets a namecard instead of
+    an icon that would count against the 2-icon limit; 'who' is normalised."""
+    for b in o.get("beats") or []:
+        w = str(b.get("who") or "").strip().lower()
+        b["who"] = {"asker": "ask", "a": "ask", "helper": "help", "h": "help"}.get(w, w)
+        v = b.get("visual") or {}
+        if v.get("type") == "icon" and v.get("step") is not None:
+            try:
+                v["step"] = int(v["step"])
+            except (TypeError, ValueError):
+                pass
+            if v.get("icon") not in (o.get("icons") or {}):
+                v["icon"] = ""
+                v["namecard"] = str(v.get("label") or "")[:24]
+
+
+def dialogue_errors(o: dict) -> list[str]:
+    errs = []
+    bs = o.get("beats") or []
+    for i, b in enumerate(bs, 1):
+        if b.get("who") not in ("ask", "help"):
+            errs.append(f"beat {i}: who must be 'ask' or 'help'")
+    if not bs:
+        return errs
+    if bs[0].get("who") != "ask" or not bs[0].get("say", "").strip().endswith("?"):
+        errs.append("beat 1: ASK's question (who ask), one sentence ending with '?'")
+    steps = [(i, b) for i, b in enumerate(bs, 1) if (b.get("visual") or {}).get("step") is not None]
+    nums = [b["visual"]["step"] for _, b in steps]
+    uniq = list(dict.fromkeys(nums))   # a long step split over two beats keeps its number
+    if uniq != list(range(1, len(uniq) + 1)) or not 2 <= len(uniq) <= 4:
+        errs.append(f"give 2-4 step beats numbered 1, 2, 3... in order (visual icon with step N), got {nums}")
+    for i, b in steps:
+        if b.get("who") != "help":
+            errs.append(f"beat {i}: a step is said by HELP (who help)")
+        if not str(b["visual"].get("label") or "").strip():
+            errs.append(f"beat {i}: a step card needs its label (the step, <= 45 chars)")
+        elif len(str(b["visual"]["label"])) > 50:
+            errs.append(f"beat {i}: step label over 50 characters; shorten it")
+    if sum(b.get("who") == "ask" for b in bs) < 2:
+        errs.append("ASK speaks at least twice (beat 1 and one short reaction or follow-up question later)")
+    if sum(b.get("who") == "help" for b in bs) < 3:
+        errs.append("HELP speaks at least three beats (what it does and the steps)")
+    last = bs[-1].get("say", "").strip()
+    q = re.split(r"(?<=[.!?])\s+", last)[-1] if last else ""
+    if not q.endswith("?") or len(q.split()) > 10:
+        errs.append("the last beat's say must end with ONE short question to the viewer (<= 9 words, ending with '?')")
+    return errs
+
+
+def dialogue_plan(d: dict) -> dict:
+    """Both people in every scene, ASK on the left and HELP on the right, the speaker's mouth moving; ASK thinks while
+    asking and follows each step on a phone; HELP points through the steps. One set per Short, the camera changes."""
+    sets = ["office", "home", "kitchen"]
+    st = sets[sum(map(ord, d["id"])) % len(sets)]
+    cams = ["push_in", "hold", "pull_out", "pan_right", "hold", "pan_left"]
+    scenes, n = [], len(d["beats"])
+    for i, b in enumerate(d["beats"]):
+        who = b.get("who") if b.get("who") in ("ask", "help") else ("ask" if i == 0 else "help")
+        v = b.get("visual") or {}
+        step = v.get("step") is not None and v.get("type") == "icon"
+        if who == "ask":
+            a_act, h_act = ("think" if i == 0 or b["say"].strip().endswith("?") else "talk"), "listen"
+        else:
+            a_act = "phone" if step else ("nod" if i == n - 1 else "listen")
+            h_act = ("point" if (v.get("step") or 0) % 2 else "talk") if step else "talk"
+        scenes.append({"beat": i + 1, "time": "day", "camera": cams[i % len(cams)],
+                       "acts_out": f"{'ASK' if who == 'ask' else 'HELP'} speaks" + (f", step {v.get('step')}" if step else ""),
+                       "panels": [{"set": st, "props": [], "extras": "none", "actors": [
+                           {"id": "ask", "action": a_act, "place": "left", "facing": "right", "speaks": who == "ask"},
+                           {"id": "help", "action": h_act, "place": "right", "facing": "left", "speaks": who == "help"}]}]})
+    return {"cast": [dict(c) for c in CAST], "scenes": scenes}
+
+
+def howto_items(used: dict) -> list[dict]:
+    """Explainer topics, unused first (topic, keyword and slug fixed in howto.json)."""
+    items = json.loads((HERE / "howto.json").read_text())["topics"]
+    ut, us, uk = {x.lower() for x in used["topics"]}, set(used["slugs"]), set(used.get("keywords", [])[-30:])
+    fresh = [t for t in items if t["topic"].lower() not in ut and t["slug"] not in us and t["keyword"] not in uk]
+    return [dict(t, id="hx-" + sources.item_id(t["url"]), feed="howto", evergreen=True) for t in fresh]
+
+
+EXPLAINER_FACTS = (" This is a 35-second two-person HOW-TO. Give 4-5 facts: one says what the feature does; each of the "
+                   "others is one step a person takes to use it (2-4 steps, in the page's order), each step its own fact whose "
+                   "quote is the page's own instruction words (button, menu and setting names exactly as written). how_to_try: "
+                   "the first step.")
 
 
 # ------------------------------------------------------------------ item -> official page text
@@ -523,7 +657,7 @@ def pick(cli, items: list[dict], used: dict, trends: list[str] | None = None) ->
     return got["picks"][:3]
 
 
-def facts_for(cli, item: dict, topic: str, res: dict) -> tuple[list[dict], dict, str]:
+def facts_for(cli, item: dict, topic: str, res: dict, extra_rule: str = "") -> tuple[list[dict], dict, str]:
     url, page = page_for(item)
     allowed = {url}
     res.setdefault("pages", []).append({"url": url, "chars": len(page)})
@@ -535,7 +669,8 @@ def facts_for(cli, item: dict, topic: str, res: dict) -> tuple[list[dict], dict,
          "country, region, 'free' or 'everyone' unless the quote says it; keep 'beta', 'preview' or 'rolling out' when the "
          "quote says it; numbers exactly as the quote gives them; no opinions or predictions. how_to_try: one concrete step "
          "from the page (or '' if the page gives none); when you give one, one of the facts must state that step with "
-         "its exact quote (only checked steps reach the video). who: who gets it, in the page's words (or '' if it does not say).")
+         "its exact quote (only checked steps reach the video). who: who gets it, in the page's words (or '' if it does not say)."
+         + extra_rule)
     got = cli.json_step("facts", p, FACTS, max_tokens=3000, check=lambda o: fact_errors(o["facts"], page, allowed))
     for attempt in (1, 2):
         doubts = check_facts(cli, topic, got["facts"], rules, res)
@@ -611,6 +746,8 @@ def used_state() -> dict:
 
 
 def run(a) -> dict:
+    if getattr(a, "explainer", False):
+        return run_explainer(a)
     install_channel_rules()
     cfg, text = DX.brief(KEY)
     did = a.id
@@ -691,11 +828,87 @@ def run(a) -> dict:
     return finish(cli, out, d, cfg, text, res, a, used, item, pk)
 
 
+def run_explainer(a) -> dict:
+    """The two-character how-to (see EXPLAINER_FORMAT): howto.json topic -> facts + steps quoted from the help page ->
+    the same two fact checks -> dialogue beats with STEP cards -> two voices, two-person acting -> checks -> judge."""
+    install_channel_rules()
+    EXPLAINER["on"] = True
+    DX.FORMATS[KEY] = EXPLAINER_FORMAT
+    cfg, text = DX.brief(KEY)
+    cfg = {**cfg, "length": EXPLAINER_LENGTH}
+    did = a.id
+    out = LAB / "out" / f"explain-{did}"
+    cli = Client(out, max_usd=a.max_usd)
+    res: dict = {"id": did, "channel": KEY, "format": "explainer", "started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                 "rejected": []}
+    used = used_state()
+    items = howto_items(used)
+    if not items:
+        raise StepFailed("no unused explainer topic left in lab/aishift/howto.json; add more")
+    items = items[getattr(a, "nth", 0) % len(items):] + items[: getattr(a, "nth", 0) % len(items)]
+    for item in items[:2]:
+        pk = {"n": 1, "angle": "explainer", "topic": item["topic"], "keyword": item["keyword"], "slug": item["slug"]}
+        try:
+            facts, extra, page = facts_for(cli, item, pk["topic"], res, EXPLAINER_FACTS)
+            beats = DX.write_beats(cli, KEY, cfg, text + "\nA quote card's text must be copied exactly from one of these "
+                                   "official quotes (a whole quote or a piece of it, word for word): "
+                                   + json.dumps([f["quote"] for f in facts], ensure_ascii=False),
+                                   {"topic": pk["topic"], "format": "two-person how-to"}, facts, None, False)
+            fix_quote_cards(beats, facts)
+            break
+        except StepFailed as e:
+            res["rejected"].append({"topic": pk["topic"], "why": str(e)[:400]})
+            print("rejected", pk["topic"], str(e)[:200], flush=True)
+    else:
+        raise StepFailed(f"no explainer topic passed: {res['rejected']}")
+    icons = {}
+    for name, spec in list((beats.get("icons") or {}).items())[:2]:
+        what = spec.get("what") if isinstance(spec, dict) else str(spec)
+        looks = spec.get("looks", "") if isinstance(spec, dict) else ""
+        pic = DX.checked_icon(cli, name, what or name, out, res, KEY, looks)
+        if pic is not None:
+            icons[name] = pic
+            continue
+        label = (spec.get("label") if isinstance(spec, dict) else "") or (what or name)
+        for b in beats["beats"]:
+            v = b.get("visual") or {}
+            if v.get("icon") == name:
+                v["namecard"] = cut_words(label, 24)
+    day = time.strftime("%Y-%m-%d", time.gmtime())
+    src_url = facts[0]["source_url"]
+    pub = sources.official(src_url) or item.get("org")
+    hub = HUB + pk["slug"]
+    d = {"id": did, "channel": KEY, "channel_name": cfg["name"], "topic": pk["topic"], "format": "explainer",
+         "title": beats["title"][:90], "description": beats["description"].strip() + description_tail(pub, day, src_url, human_date(day), hub),
+         "hashtags": beats["hashtags"][:7],
+         "sources": [{"name": f"{pub}: {item.get('title') or pk['topic']}"[:120], "url": src_url, "publisher": f"{pub}, {human_date(day)}"}],
+         "hook_title": beats["hook_title"], "beats": beats["beats"], "icons": icons,
+         "facts": [{"claim": f["claim"], "source_name": pub, "source_url": f["source_url"], "quote": f["quote"]} for f in facts],
+         "quran": None, "accent2": beats.get("accent2") or "#F5F7FA", "end_question": humanize.fix(beats.get("end_question") or ""),
+         "dialogue": True, "voices": VOICES, "length": EXPLAINER_LENGTH,
+         "aishift": {"keyword": pk["keyword"], "slug": pk["slug"], "hub_url": hub, "item_url": item["url"], "item_title": item.get("title"),
+                     "source_date": day, "as_of": day, "who": extra.get("who", ""), "how_to_try": extra.get("how_to_try", ""),
+                     "angle": "explainer", "org": item.get("org"), "evergreen": True, "not_affiliated": NOT_AFFILIATED}}
+    humanize.clean_data(d)
+    prep_dialogue(d)
+    errs = EB.layout_errors(d, cfg) + dialogue_errors(d)
+    if errs:
+        raise StepFailed(f"layout after icons: {errs[:4]}")
+    (EXPLAIN / f"{did}.json").write_text(json.dumps(d, indent=1, ensure_ascii=False))
+    res.update({"topic": pk["topic"], "keyword": pk["keyword"], "slug": pk["slug"], "item": item["url"], "data_file": f"lab/explain/{did}.json"})
+    return finish(cli, out, d, cfg, text, res, a, used, item, pk)
+
+
 def resume(a) -> dict:
     """Re-render a saved Short (lab/explain/<id>.json) after a crash: no topic/facts/script spend, judge (+repair) only."""
     install_channel_rules()
-    cfg, text = DX.brief(KEY)
     d = json.loads((EXPLAIN / f"{a.id}.json").read_text())
+    if d.get("dialogue"):
+        EXPLAINER["on"] = True
+        DX.FORMATS[KEY] = EXPLAINER_FORMAT
+    cfg, text = DX.brief(KEY)
+    if d.get("length"):
+        cfg = {**cfg, "length": d["length"]}
     out = LAB / "out" / f"explain-{a.id}"
     cli = Client(out, max_usd=a.max_usd)
     s = d["aishift"]
@@ -721,7 +934,10 @@ def finish(cli, out, d, cfg, text, res, a, used, item, pk) -> dict:
                  "Gemini...), an app screen or menu drawn as if real, words in quotation marks that are not the source's own "
                  "words, or a claim not in the checked facts. NOT blocking: the end card's small YouTube, Instagram and "
                  "Facebook marks next to this channel's own handles, and the end card's comment question shown in quotation "
-                 "marks (it is the channel's own question to viewers; standard on every channel).")
+                 "marks (it is the channel's own question to viewers; standard on every channel).") + \
+        ("\nFormat (intended, not a defect): two cartoon friends talk, each with their own voice; the curious one asks, the "
+         "tech friend answers with numbered STEP cards shown above them. The steps must be the checked facts' steps."
+         if d.get("dialogue") else "")
     DX.build_and_judge(cli, out, d, judge_facts(d["facts"]), rules, res)
     if not res["pass"]:
         res["first_try"] = {k: res[k] for k in ("judge", "checks_pass", "checks_failed")}
@@ -799,6 +1015,7 @@ def main():
     ap.add_argument("--evergreen", action="store_true")
     ap.add_argument("--nth", type=int, default=0, help="skip the first N picks (parallel samples pick different items)")
     ap.add_argument("--no-ig", action="store_true")
+    ap.add_argument("--explainer", action="store_true", help="the two-character how-to (lab/aishift/howto.json) instead of news")
     ap.add_argument("--resume", action="store_true", help="re-render the saved lab/explain/<id>.json (no new script)")
     a = ap.parse_args()
     out = LAB / "out" / f"explain-{a.id}"
