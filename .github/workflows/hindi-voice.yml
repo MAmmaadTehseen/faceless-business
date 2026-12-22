@@ -5,7 +5,7 @@ run-name: hindi-voice ${{ github.event.head_commit.message }}
 on:
   push:
     branches: [claude/hindi-3d]
-    paths: ["lab/hindi/bench.py", "lab/hindi/script.json", "lab/hindi/check.py", ".github/workflows/hindi-voice.yml"]
+    paths: ["lab/hindi/bench.py", "lab/hindi/script.json"]
 permissions:
   contents: read
 concurrency:

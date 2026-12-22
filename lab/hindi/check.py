@@ -31,23 +31,35 @@ def cer(a, b):
 
 
 def main():
+    """Each spoken line is recognised on its own (a 30 s take in one pass made the recogniser skip the middle)."""
     model = WhisperModel("large-v3-turbo", device="cpu", compute_type="int8")
+    table = []
     for wav in sorted(OUT.glob("*.wav")):
         meta = json.loads(wav.with_suffix(".json").read_text())
-        segs, _ = model.transcribe(str(wav), language="hi", beam_size=5, vad_filter=False, condition_on_previous_text=False)
-        heard = " ".join(s.text.strip() for s in segs)
+        a, sr = sf.read(wav, dtype="float32")
+        heard = []
+        for ln in meta["lines"]:
+            cut = a[max(0, int((ln["start"] - 0.1) * sr)):int((ln["end"] + 0.15) * sr)]
+            cut16 = np.interp(np.arange(0, len(cut), sr / 16000), np.arange(len(cut)), cut).astype(np.float32)
+            segs, _ = model.transcribe(cut16, language="hi", beam_size=5, vad_filter=False, condition_on_previous_text=False)
+            ln["heard"] = " ".join(s.text.strip() for s in segs)
+            ln["cer"] = round(cer(norm(ln["text"]), norm(ln["heard"])), 3)
+            heard.append(ln["heard"])
         want = " ".join(x["text"] for x in meta["lines"])
-        a, sr = sf.read(wav)
         h = sr // 100
         r = np.sqrt((a[:len(a) // h * h].reshape(-1, h) ** 2).mean(1))
         quiet, run, longest = r < 0.05 * np.percentile(r, 95), 0, 0
         for q in quiet:
             run = run + 1 if q else 0
             longest = max(longest, run)
-        meta.update(heard=heard, cer=round(cer(norm(want), norm(heard)), 3), longest_pause_s=longest / 100)
+        meta.update(heard=" ".join(heard), cer=round(cer(norm(want), norm(" ".join(heard))), 3), worst_line=max(meta["lines"], key=lambda x: x["cer"])["id"],
+                    worst_cer=max(x["cer"] for x in meta["lines"]), longest_pause_s=longest / 100)
         wav.with_suffix(".json").write_text(json.dumps(meta, ensure_ascii=False, indent=1))
         subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(wav), "-b:a", "128k", str(wav.with_suffix(".mp3"))], check=True)
-        print(wav.stem, "cer", meta["cer"], "wpm", meta["wpm"], "pause", meta["longest_pause_s"], "|", heard)
+        table.append((meta["cer"], wav.stem, meta["worst_line"], meta["worst_cer"], meta["wpm"], meta["longest_pause_s"]))
+        print(wav.stem, "cer", meta["cer"], "| worst", meta["worst_line"], meta["worst_cer"], "|", " / ".join(heard), flush=True)
+    for row in sorted(table):
+        print(row)
 
 
 if __name__ == "__main__":

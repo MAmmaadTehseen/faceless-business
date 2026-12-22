@@ -1,0 +1,34 @@
+name: hindi-check
+# Recognise the takes of an earlier hindi-voice run again, line by line, without making them again (takes are random,
+# so a new run would not be the audio we listened to). lab/hindi/check.json names the run. No secrets, nothing is posted.
+run-name: hindi-check ${{ github.event.head_commit.message }}
+on:
+  push:
+    branches: [claude/hindi-3d]
+    paths: ["lab/hindi/check.json"]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: hindi-check
+  cancel-in-progress: true
+jobs:
+  listen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: lab/hindi }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - id: c
+        run: echo "run=$(python3 -c 'import json; print(json.load(open("lab/hindi/check.json"))["voice_run"])')" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with: { pattern: "take-*", path: out/hv, merge-multiple: true, run-id: "${{ steps.c.outputs.run }}", github-token: "${{ github.token }}" }
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          pip install -q faster-whisper soundfile numpy
+          python lab/hindi/check.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: hindi-voices, path: "out/hv/*.mp3\nout/hv/*.json", retention-days: 14 }
