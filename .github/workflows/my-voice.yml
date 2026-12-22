@@ -55,7 +55,7 @@ jobs:
         run: |
           mkdir -p ~/.ssh && printf '%s\n' "$HOMELAB_SSH_KEY" > ~/.ssh/store && chmod 600 ~/.ssh/store
           for i in 1 2 3 4 5; do
-            scp -q -i ~/.ssh/store -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 "$STORE:$STORE_DIR/ref/voice_ref.wav" /tmp/voice_ref.wav && break
+            scp -q -i ~/.ssh/store -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 "$STORE:$STORE_DIR/ref/${{ matrix.ref_file }}" /tmp/voice_ref.wav && break
             echo "store retry $i"; sleep 20
           done
           test -s /tmp/voice_ref.wav
@@ -104,7 +104,7 @@ jobs:
         if: always()
         run: |
           ls out/mv 2>/dev/null || exit 0
-          rm -f /tmp/voice_ref.wav /tmp/ref-*.wav
+          rm -f /tmp/voice_ref.wav /tmp/ref-cut.wav
           ssh -i ~/.ssh/store -o ConnectTimeout=20 "$STORE" "mkdir -p $STORE_DIR/runs/${{ github.run_id }}"
           for i in 1 2 3 4 5; do
             scp -q -i ~/.ssh/store -o ConnectTimeout=20 out/mv/*.json out/mv/*.mp3 out/mv/*.wav "$STORE:$STORE_DIR/runs/${{ github.run_id }}/" && break

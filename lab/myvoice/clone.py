@@ -41,8 +41,9 @@ def variant(vid):
     return next(v for v in conf()["variants"] if v["id"] == vid)
 
 
-def lines(lang):
-    return json.loads((HERE / "scripts.json").read_text())[lang]
+def lines(v):
+    """The script of a variant: "script" names one of the real posted Shorts, else the test script of its language."""
+    return json.loads((HERE / "scripts.json").read_text())[v.get("script") or v["lang"]]
 
 
 def trim(a, pad=0.04):
@@ -72,10 +73,10 @@ def cpu_torch():
     return torch
 
 
-def cut_ref(ref, which):
-    """15 s of the recording, mono, levelled: /tmp/ref-<which>.wav"""
-    s, e = conf()["ref_cuts"][which]
-    out = f"/tmp/ref-{which}.wav"
+def cut_ref(ref, v):
+    """15 s of the recording, mono, levelled"""
+    s, e = v.get("cut") or conf()["ref_cuts"][v["ref"]]
+    out = "/tmp/ref-cut.wav"
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", str(s), "-to", str(e), "-i", ref, "-ac", "1", "-ar", "24000",
                     "-af", "highpass=f=70,loudnorm=I=-20:TP=-2", out], check=True)
     return out
@@ -88,7 +89,7 @@ def cb(v, ref):
     from chatterbox.tts import ChatterboxTTS
     m = ChatterboxTTS.from_pretrained("cpu")
     m.prepare_conditionals(ref, exaggeration=v["exag"])
-    for i, ln in enumerate(lines(v["lang"])):
+    for i, ln in enumerate(lines(v)):
         torch.manual_seed(7 + i)
         w = m.generate(ln["text"], exaggeration=min(1.0, v["exag"] + (0.1 if i == 0 else 0)), cfg_weight=v["cfg"])
         yield to_sr(w.squeeze().detach().cpu().numpy(), m.sr)
@@ -98,7 +99,7 @@ def mtl(v, ref):
     torch = cpu_torch()
     from chatterbox.mtl_tts import ChatterboxMultilingualTTS
     m = ChatterboxMultilingualTTS.from_pretrained("cpu")
-    for i, ln in enumerate(lines(v["lang"])):
+    for i, ln in enumerate(lines(v)):
         torch.manual_seed(7 + i)
         w = m.generate(ln["text"], language_id=v["lang"], audio_prompt_path=ref if i == 0 else None,
                        exaggeration=min(1.0, v["exag"] + (0.1 if i == 0 else 0)), cfg_weight=v["cfg"])
@@ -111,7 +112,7 @@ def cbhi(v, ref):
     from chatterbox.src.chatterbox.tts import ChatterboxTTS
     m = ChatterboxTTS.from_pretrained("cpu")
     m.prepare_conditionals(ref, exaggeration=v["exag"])
-    for i, ln in enumerate(lines(v["lang"])):
+    for i, ln in enumerate(lines(v)):
         torch.manual_seed(7 + i)
         w = m.generate(ln["text"], exaggeration=min(1.0, v["exag"] + (0.1 if i == 0 else 0)), temperature=0.8,
                        cfg_weight=v["cfg"], language_id="hi")
@@ -122,7 +123,7 @@ def vc(v, ref):
     cpu_torch()
     from chatterbox.vc import ChatterboxVC
     m = ChatterboxVC.from_pretrained("cpu")
-    for ln in lines(v["lang"]):
+    for ln in lines(v):
         w = m.generate(str(SRC / f"{ln['id']}.wav"), target_voice_path=ref)
         yield to_sr(w.squeeze().detach().cpu().numpy(), m.sr)
 
@@ -135,13 +136,13 @@ def source(v):
         from kokoro import KPipeline
         pipe = KPipeline(lang_code="h" if v["lang"] == "hi" else "a", repo_id="hexgrad/Kokoro-82M")
         takes = (np.concatenate([np.asarray(r.audio) for r in pipe(ln["text"], voice=v["source_voice"], speed=1.0)])
-                 for ln in lines(v["lang"]))
+                 for ln in lines(v))
     else:   # veena: the generator in lab/hindi/bench.py, with this script
         sys.path.insert(0, str(HERE.parent / "hindi"))
         import bench
-        bench.lines = lambda: lines(v["lang"])
+        bench.lines = lambda: lines(v)
         takes = bench.veena(v["source_voice"], None)
-    for ln, a in zip(lines(v["lang"]), takes):
+    for ln, a in zip(lines(v), takes):
         sf.write(SRC / f"{ln['id']}.wav", trim(a), SR)
         print("source", ln["id"], flush=True)
 
@@ -155,12 +156,12 @@ def faster(a, tempo):
 
 def make(v, ref):
     OUT.mkdir(parents=True, exist_ok=True)
-    ref = cut_ref(ref, v["ref"])
+    ref = cut_ref(ref, v)
     t0, takes = time.time(), []
-    for ln, a in zip(lines(v["lang"]), {"cb": cb, "mtl": mtl, "cbhi": cbhi, "vc": vc}[v["engine"]](v, ref)):
+    for ln, a in zip(lines(v), {"cb": cb, "mtl": mtl, "cbhi": cbhi, "vc": vc}[v["engine"]](v, ref)):
         takes.append(trim(a))
         print(v["id"], ln["id"], round(len(takes[-1]) / SR, 1), "s", flush=True)
-    words = sum(len(ln["text"].split()) for ln in lines(v["lang"]))
+    words = sum(len(ln["text"].split()) for ln in lines(v))
     tempo = 1.0
     if v.get("wpm"):   # Shorts pace: one tempo for the whole take, same pitch, never slower, at most 1.25x
         speech = sum(len(a) for a in takes) / SR
@@ -168,7 +169,7 @@ def make(v, ref):
         tempo = min(1.25, max(1.0, speech / want))
         takes = [faster(a, tempo) for a in takes] if tempo > 1.01 else takes
     parts, times, t = [], [], 0.0
-    for ln, a in zip(lines(v["lang"]), takes):
+    for ln, a in zip(lines(v), takes):
         times.append({"id": ln["id"], "text": ln["text"], "start": round(t, 3), "end": round(t + len(a) / SR, 3)})
         parts += [a, np.zeros(int(GAP * SR), np.float32)]
         t += len(a) / SR + GAP
@@ -234,7 +235,8 @@ def main():
     cmd = sys.argv[1]
     if cmd == "matrix":
         c = conf()
-        print(json.dumps({"include": [{"id": v["id"], "engine": v["engine"], "source": v.get("source", "")}
+        print(json.dumps({"include": [{"id": v["id"], "engine": v["engine"], "source": v.get("source", ""),
+                                       "ref_file": v.get("ref_file", "voice_ref.wav")}
                                       for v in c["variants"] if not c["only"] or v["id"] in c["only"]]}))
         return
     v = variant(sys.argv[2])

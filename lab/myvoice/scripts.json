@@ -1,16 +1,148 @@
-{"en": [
-  {"id": "hook", "text": "Why doesn't a gecko fall off the wall?"},
-  {"id": "dry", "text": "There is no glue and no suction. Its feet are completely dry."},
-  {"id": "hairs", "text": "The secret is under its toes. Millions of tiny hairs, too fine to see."},
-  {"id": "pull", "text": "Each hair gets so close to the wall that the wall itself starts pulling on it."},
-  {"id": "many", "text": "One hair holds almost nothing. But millions together can hold many times the gecko's weight."},
-  {"id": "peel", "text": "And to let go? It just changes the angle of its toe, and the grip is gone."},
-  {"id": "ask", "text": "So tell me, has the gecko in your house ever fallen off the ceiling?"}],
+{
+ "en": [
+  {
+   "id": "hook",
+   "text": "Why doesn't a gecko fall off the wall?"
+  },
+  {
+   "id": "dry",
+   "text": "There is no glue and no suction. Its feet are completely dry."
+  },
+  {
+   "id": "hairs",
+   "text": "The secret is under its toes. Millions of tiny hairs, too fine to see."
+  },
+  {
+   "id": "pull",
+   "text": "Each hair gets so close to the wall that the wall itself starts pulling on it."
+  },
+  {
+   "id": "many",
+   "text": "One hair holds almost nothing. But millions together can hold many times the gecko's weight."
+  },
+  {
+   "id": "peel",
+   "text": "And to let go? It just changes the angle of its toe, and the grip is gone."
+  },
+  {
+   "id": "ask",
+   "text": "So tell me, has the gecko in your house ever fallen off the ceiling?"
+  }
+ ],
  "hi": [
-  {"id": "hook", "text": "छिपकली दीवार से गिरती क्यों नहीं?"},
-  {"id": "dry", "text": "न गोंद है, न कोई चिपचिपी चीज़। उसके पैर बिल्कुल सूखे होते हैं।"},
-  {"id": "hairs", "text": "असल राज़ उसके पंजों के नीचे है। वहाँ लाखों बारीक बाल हैं, इतने बारीक कि आँख से नज़र ही नहीं आते।"},
-  {"id": "pull", "text": "हर बाल दीवार के इतना क़रीब पहुँच जाता है कि दीवार ख़ुद उसे अपनी तरफ़ खींचने लगती है।"},
-  {"id": "many", "text": "एक बाल की ताक़त बहुत मामूली है। मगर लाखों बाल मिलकर छिपकली के वज़न से कई गुना ज़्यादा उठा सकते हैं।"},
-  {"id": "peel", "text": "और जब छूटना हो? बस उँगली का रुख़ बदला, और पकड़ ख़त्म।"},
-  {"id": "ask", "text": "अब आप बताइए, आपके घर की छिपकली कभी छत से गिरी है?"}]}
+  {
+   "id": "hook",
+   "text": "छिपकली दीवार से गिरती क्यों नहीं?"
+  },
+  {
+   "id": "dry",
+   "text": "न गोंद है, न कोई चिपचिपी चीज़। उसके पैर बिल्कुल सूखे होते हैं।"
+  },
+  {
+   "id": "hairs",
+   "text": "असल राज़ उसके पंजों के नीचे है। वहाँ लाखों बारीक बाल हैं, इतने बारीक कि आँख से नज़र ही नहीं आते।"
+  },
+  {
+   "id": "pull",
+   "text": "हर बाल दीवार के इतना क़रीब पहुँच जाता है कि दीवार ख़ुद उसे अपनी तरफ़ खींचने लगती है।"
+  },
+  {
+   "id": "many",
+   "text": "एक बाल की ताक़त बहुत मामूली है। मगर लाखों बाल मिलकर छिपकली के वज़न से कई गुना ज़्यादा उठा सकते हैं।"
+  },
+  {
+   "id": "peel",
+   "text": "और जब छूटना हो? बस उँगली का रुख़ बदला, और पकड़ ख़त्म।"
+  },
+  {
+   "id": "ask",
+   "text": "अब आप बताइए, आपके घर की छिपकली कभी छत से गिरी है?"
+  }
+ ],
+ "escapevelocity": [
+  {
+   "id": "l1",
+   "text": "How fast did this comet smash into Jupiter?"
+  },
+  {
+   "id": "l2",
+   "text": "One clean comet plunge? Not this one."
+  },
+  {
+   "id": "l3",
+   "text": "The Shoemaker team spotted it in 1993."
+  },
+  {
+   "id": "l4",
+   "text": "Found by Carolyn and Eugene Shoemaker and David Levy."
+  },
+  {
+   "id": "l5",
+   "text": "The fragments struck Jupiter in July 1994."
+  },
+  {
+   "id": "l6",
+   "text": "Then Jupiter took the hits."
+  },
+  {
+   "id": "l7",
+   "text": "They struck at about sixty kilometres per second."
+  },
+  {
+   "id": "l8",
+   "text": "About sixty kilometres per second, into Jupiter. Would you have watched it?"
+  }
+ ],
+ "hiddenpowers": [
+  {
+   "id": "l1",
+   "text": "How fast can this hummingbird beat its wings?"
+  },
+  {
+   "id": "l2",
+   "text": "That hum you hear? It is just its wings fanning."
+  },
+  {
+   "id": "l3",
+   "text": "But typical hummingbirds hit up to 80 wingbeats a second."
+  },
+  {
+   "id": "l4",
+   "text": "At up to 80 beats a second, a hummingbird can hover still in mid-air."
+  },
+  {
+   "id": "l5",
+   "text": "From 12 beats a second up to 80. How fast did you guess?"
+  }
+ ],
+ "howitworksdrawn": [
+  {
+   "id": "l1",
+   "text": "How does this wing lift a jumbo jet?"
+  },
+  {
+   "id": "l2",
+   "text": "Top air must catch up below? No."
+  },
+  {
+   "id": "l3",
+   "text": "An airfoil is a wing shape built to make lift."
+  },
+  {
+   "id": "l4",
+   "text": "As the jet flies forward, its airfoil deflects air downward."
+  },
+  {
+   "id": "l5",
+   "text": "That downward push on the air makes an upward lifting force."
+  },
+  {
+   "id": "l6",
+   "text": "Tilt to about 18 degrees to the oncoming air: stall."
+  },
+  {
+   "id": "l7",
+   "text": "The wing throws air down and that is lift. Would you trust that alone?"
+  }
+ ]
+}
