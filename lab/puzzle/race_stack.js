@@ -39,12 +39,12 @@ function draw(t) {
   RX.forEach((x, k) => tube(x - RW / 2, RW, nr[k], t, false));
   if (t >= TBK && t < TBK + 2.6) pop(t, TBK, () => { box(-210, -54, 420, 108, 30, '#e8445a', INK, 8); text(P.breaktext, 0, 4, 64, '#fff', { max: 390 }); }, 270, 960);
   pill(P.left.label, 270, 1376, 46);
-  RX.forEach((x, k) => text(P.right.labels[k], x, 1376, 36, '#fff', { max: 112, line: 8 }));
+  RX.forEach((x, k) => text(P.right.labels[k], x, 1376, 42, '#fff', { max: 112, line: 8 }));
   text('1', 270, 1462, 70, '#ffd23f'); text('4', 790, 1462, 70, '#ffd23f');
   at(540, 1000, () => { ell(0, 0, 60, 60, '#e8445a', INK, 8); text('VS', 0, 4, 56, '#fff', { line: 9 }); });
   if (t > P.T1 + .2) { pop(t, P.T1 + .2, () => text('WINNER!', 0, 0, 64, '#ffd23f'), 790, 600); confetti(t, P.T1 + .2, 790, 800, 30); }
   for (const [t0, s] of LB) bubble(t, t0, s, 112, 470, 1, 2.5, 110, 40);
   for (const [t0, s] of RB) bubble(t, t0, s, 642, 470, 1, 2.5, 110, 40);
   raceHeader(t); counterBox(P.counter, counterAt(t));
-  crowd(t, 1640, t > P.T1 ? 1 : 0);
+  crowd(t, 1740, t > P.T1 ? 1 : 0);
 }

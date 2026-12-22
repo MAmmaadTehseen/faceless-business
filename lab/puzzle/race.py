@@ -4,7 +4,7 @@ Four wordless race scenes, one per month in turn (month index % 4), drawn in cod
   out   - "who gets out first?": four cast members, four traits, a day counter, a twist winner
   duel  - A vs B: two cast members climb to the same goal, a counter, one gets there
   stack - 1 vs 4: one big stack against four small ones, the big one breaks, the four together win
-  life  - one character's life on three floors with an age counter; what they build young flows down the pipes
+  life  - one character's life on three floors with AGE and TOTAL counters; each floor's jar fills per year lived
 One free LunaRoute call (glm-5.3) writes the words (title, trait labels, tiny bubbles, twist, end question) as JSON;
 code checks every field and builds the motion, so the winner and every number are known by construction. If the model
 fails twice, a built-in episode is used, so a race day never dies on the writer.
@@ -178,7 +178,7 @@ def check(ep: dict, channel: str, rtype: str) -> list[str]:
             b = ln.get("bubbles") or []
             if len(b) != 2:
                 errs.append(f"lane {i}: exactly 2 bubbles")
-            errs += [f"lane {i} bubble: {e}" for x in b for e in words_ok(x, 16)]
+            errs += [f"lane {i} bubble: {e}" for x in b for e in words_ok(x, 20)]
             if ln.get("style") not in STYLES:
                 errs.append(f"lane {i}: style must be one of {STYLES}")
         w = ep.get("winner")
@@ -202,7 +202,7 @@ def check(ep: dict, channel: str, rtype: str) -> list[str]:
         for side in (L, R):
             if len(side.get("bubbles") or []) != 2:
                 errs.append("each side: exactly 2 bubbles")
-            errs += [f"bubble: {e}" for x in side.get("bubbles") or [] for e in words_ok(x, 16)]
+            errs += [f"bubble: {e}" for x in side.get("bubbles") or [] for e in words_ok(x, 20)]
         errs += [f"unit: {e}" for e in words_ok(ep.get("unit"), 8)]
         errs += [f"break_text: {e}" for e in words_ok(ep.get("break_text"), 16)]
         if ep.get("item") not in ITEMS:
@@ -225,15 +225,15 @@ def check(ep: dict, channel: str, rtype: str) -> list[str]:
                 errs.append(f"floor {i}: must start the year after floor {i - 1} ends")
             if not 1 <= r <= 400:
                 errs.append(f"floor {i}: per_year 1..400")
-            errs += [f"floor {i} bubble: {e}" for e in words_ok(f.get("bubble"), 16)]
+            errs += [f"floor {i} bubble: {e}" for e in words_ok(f.get("bubble"), 20)]
             prev = b
         if ep.get("item") not in ITEMS:
             errs.append(f"item: one of {ITEMS}")
         if not errs:
             total = life_total(ep)
             num = re.sub(r"[^\d]", "", clean(ep.get("twist")))
-            if num and int(num) != total:
-                errs.append(f"twist: the number must be the real total {total:,} (or leave the number out)")
+            if not num or int(num) != total:
+                errs.append(f"twist: must show the real total in digits, {total:,} (no number words)")
     return errs
 
 
@@ -249,8 +249,9 @@ def prompt(channel: str, rtype: str, used: list[str], month_theme: str | None) -
                   "stacks (right.labels, one short word each). The counter runs from 1 to `end`. The big stack grows fast, then "
                   "breaks (break_text), and the four small ones together win. `item` is what is stacked, `unit` what it counts."),
         "life": ("A LIFE ON THREE FLOORS: one character, three stages of life on three floors of a house, an age counter. Each "
-                 "floor adds `per_year` of something good (`unit`, a small daily habit) to a jar, and the jar pours down a pipe into "
-                 "the next floor's jar, so it keeps adding up. `twist` shows the final total; the code computes it."),
+                 "floor has its own jar that gets `per_year` of something good (`unit`, a small habit) each year of that stage; a TOTAL "
+                 "counter adds all three jars. `twist` must contain the final total in digits (the sum of per_year x years of each "
+                 "floor), for example \"1,184 BOOKS!\"."),
     }[rtype]
     styles = "\n".join(f"  {k}: bubble 1 when it {a}; bubble 2 when it {b}" for k, (a, b) in MOMENT.items())
     avoid = "; ".join(used[-30:]) or "none yet"
@@ -268,7 +269,7 @@ Styles for race lanes (rush and loop never win; the winner is steady, late or sl
 Rules:
 - Title, twist and question: at most 24 characters each, CAPITAL LETTERS, no emoji. The question asks the viewer to pick
   a side or say which one they are (it ends the video).
-- Labels: one or two words. Bubbles: two to four words, at most 16 characters, plain letters (no emoji, no symbols).
+- Labels: one or two words. Bubbles: two to four words, at most 20 characters including spaces, plain letters (no emoji, no symbols).
 - yt_title: the YouTube title, up to 70 characters, may end with one emoji. description: one or two plain sentences.
 - Never: war, fighting, weapons, politics, religion, money or prices, food diets, body shape, real people or brands.
 - Do not repeat these earlier themes: {avoid}{theme}
@@ -488,9 +489,9 @@ def describe(sp: dict) -> str:
                 f"{P['right']['who']} spreads them over four small tubes ({', '.join(P['right']['labels'])}). The big tube climbs to {m['peak']}, "
                 f"then breaks ('{P['breaktext']}') and ends at {a['left']}; the four small ones end at {a['right']} together. "
                 f"Twist line '{P['twist']}', then the end card '{P['question']}' and 'COMMENT TO JOIN THE NEXT RACE'.")
-    fl = "; ".join(f"floor {i + 1}: ages {f['from']}-{f['to']}, +{f['per']} a year, jar {f['start']} -> {f['end']}" for i, f in enumerate(P["floors"]))
+    fl = "; ".join(f"floor {i + 1}: ages {f['from']}-{f['to']}, +{f['per']} a year, jar 0 -> {f['end'] - f['start']}, TOTAL {f['start']} -> {f['end']}" for i, f in enumerate(P["floors"]))
     return (f"A wordless cartoon life timeline: {P['who']} on three floors of a house, an AGE counter from {P['c0']} to {P['c1']}. "
-            f"Habit: {P['habit']} {P['unit'].lower()}. Each floor's jar fills, then pours down a pipe into the floor below. {fl}. "
+            f"Habit: {P['habit']} {P['unit'].lower()}. Each floor's jar shows +per a year times the years lived on that floor (jar = per x (age - first age + 1)); the TOTAL counter adds the three jars. {fl}. "
             f"Final total {a['total']:,} ('{P['twist']}'), then the end card '{P['question']}' and 'COMMENT TO JOIN THE NEXT RACE'.")
 
 

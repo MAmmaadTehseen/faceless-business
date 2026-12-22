@@ -28,14 +28,14 @@ function raceHeader(t) {
 // a tiny speech bubble over a head at hx, hy; side +1 opens to the right
 function bubble(t, t0, s, hx, hy, side = 1, dur = 2.5, dy = -118, dx = 24) {
   if (t < t0 || t > t0 + dur) return;
-  g.save(); g.font = '46px Head'; const w = Math.min(560, g.measureText(s).width + 50), h = 78; g.restore();
+  g.save(); g.font = '54px Head'; const w = Math.min(640, g.measureText(s).width + 54), h = 88; g.restore();
   const cx = clamp(hx + side * (w / 2 + dx), w / 2 + 14, W - w / 2 - 14), cy = hy + dy;
   const k = back(seg(t, t0, t0 + .22)), a = 1 - seg(t, t0 + dur - .25, t0 + dur);
   at(cx, cy, () => { const tx = clamp(hx - cx, -w / 2 + 26, w / 2 - 26);
     const e = dy > 0 ? -1 : 1;   // the tail points at the head: down when the bubble is above it, up when below
     poly([[tx - 16, e * (h / 2 - 6)], [tx + 16, e * (h / 2 - 6)], [tx * .9 + (hx - cx) * .1, e * (h / 2 + 34)]], '#fff', INK, 7);
     box(-w / 2, -h / 2, w, h, 34, '#fff', INK, 7); poly([[tx - 13, e * (h / 2 - 4)], [tx + 13, e * (h / 2 - 4)]], null, '#fff', 9, false);
-    text(s, 0, 3, 46, INK, { line: 0, max: w - 36 }); }, lerp(.55, 1, k), 0, a);
+    text(s, 0, 3, 54, INK, { line: 0, max: w - 38 }); }, lerp(.55, 1, k), 0, a);
 }
 const talkingAt = (t, bubs) => bubs.some(([t0]) => t >= t0 && t <= t0 + 1.2) ? Math.abs(Math.sin(t * 15)) * .7 : 0;
 function pill(s, x, y, size = 42, fill = '#ffd23f', bgc = 'rgba(20,16,30,.82)') {
@@ -46,7 +46,7 @@ function pill(s, x, y, size = 42, fill = '#ffd23f', bgc = 'rgba(20,16,30,.82)') 
 function crowd(t, y = 1610, cheer = 0) {
   for (let i = 0; i < 4; i++) { const x = 165 + i * 250, hop = cheer ? Math.abs(Math.sin(t * 9 + i * 1.3)) * 26 * cheer : Math.abs(Math.sin(t * 2.2 + i)) * 6;
     at(x, y - hop, () => bust('fan' + i, { smile: .2, mouth: cheer ? .5 + .4 * Math.abs(Math.sin(t * 9 + i)) : 0, ly: -2 }), .24);
-    const nm = P.names[i]; pill(nm ? '@' + nm : 'YOU?', x, y - 96 - hop, nm ? 34 : 38, nm ? '#fff' : '#ffd23f', nm ? 'rgba(63,127,224,.92)' : 'rgba(20,16,30,.82)'); }
+    const nm = P.names[i]; pill(nm ? '@' + nm : 'YOU?', x, y - 104 - (i % 2) * 58 - hop, nm ? 38 : 42, nm ? '#fff' : '#ffd23f', nm ? 'rgba(63,127,224,.92)' : 'rgba(20,16,30,.82)'); }
 }
 function medal(x, y, rank, s = 1) { const col = ['#ffd23f', '#d9dde3', '#e0965a', '#9aa3b5'][rank] || '#9aa3b5';
   at(x, y, () => { poly([[-26, -70], [-6, -20], [6, -20], [26, -70]], '#e8445a', INK, 6); ell(0, 0, 50, 50, col, INK, 8); text(['1ST', '2ND', '3RD', '4TH'][rank], 0, 3, 38, INK, { line: 0 }); }, s); }
@@ -64,7 +64,7 @@ function raceEnd(t, who, sub) {
   bg(t, P.bg[0], P.bg[1]);
   pop(t, T, () => text(P.question, 0, 0, 112, '#fff', { max: 1010 }), 540, 200);
   if (sub) pop(t, T + .1, () => text(sub, 0, 0, 70, '#ffd23f', { max: 980 }), 540, 330);
-  at(540, 760, () => bust(who, { mouth: .25 + .25 * Math.abs(Math.sin(t * 6)), smile: .25, ly: 2 }), 1.05 * s);
+  at(540, 760, () => bust(who, { mouth: 0, smile: .4, ly: 2 }), 1.05 * s);
   if (t > T + .3) trophy(820, 640, .95 * back(seg(t, T + .3, T + .55)));
   pop(t, T + .55, () => { box(-470, -112, 940, 224, 44, '#e8445a', INK, 9); text('COMMENT TO JOIN', 0, -46, 88, '#fff', { max: 880 }); text('THE NEXT RACE!', 0, 52, 88, '#ffd23f', { max: 880 }); }, 540, 1300);
   crowd(t, 1640, 1);

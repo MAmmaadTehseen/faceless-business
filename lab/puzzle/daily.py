@@ -356,8 +356,9 @@ def main() -> int:
             print(why["error"], flush=True)
             rejected.append(why)
             continue
-        if testing:
+        if testing:   # keep the artifact small: the sheets are what gets reviewed
             tests.append({**why, "passed": passes(j)})
+            (src / "final.mp4").unlink(missing_ok=True)
             continue
         if a.no_judge or passes(j):
             shutil.copyfile(src / "final.mp4", dst / "final.mp4")
