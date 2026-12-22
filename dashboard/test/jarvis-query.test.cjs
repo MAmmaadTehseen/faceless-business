@@ -113,7 +113,8 @@ test('loader filters in SQL and never pages the metrics table', async () => {
     from: (table) => { const log = { table, ops: [] }; calls.push(log); return builder(table, log); },
     rpc: (name, args) => { calls.push({ table: `rpc:${name}`, ops: [args] }); return Promise.resolve({ data: [], error: null }); },
   });
-  const { loadQueryRows } = compile('src/lib/jarvis-data.ts', { 'server-only': {}, './supabase': { db }, './content-data': { latestMetrics: async () => [] }, './old-style': { NEW_STYLE_LIKE: '%-lab-%', showOld: async () => false } });
+  const { jarvisLoaders } = compile('src/lib/jarvis-loaders.ts');
+  const loadQueryRows = (q, now) => jarvisLoaders(db).loadQueryRows(q, false, now);
   const q = parse('hours=2&channel=futurework&platform=youtube').query;
   const out = await loadQueryRows(q, NOW);
   assert.equal(out.live.length, 1); assert.equal(out.live[0].channel, 'futurework');
