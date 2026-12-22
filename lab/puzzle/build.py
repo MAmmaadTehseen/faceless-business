@@ -27,12 +27,23 @@ FPS = 30
 
 def ensure_browser() -> None:
     """Playwright + Chromium, installed on first use (GitHub runner)."""
-    try:
-        import playwright  # noqa: F401
-    except ImportError:
-        subprocess.run([sys.executable, "-m", "pip", "install", "-q", "playwright"], check=True)
-    subprocess.run([sys.executable, "-m", "playwright", "install", "--with-deps", "chromium"], check=True,
-                   stdout=subprocess.DEVNULL)
+    import time
+    for i in range(4):   # apt mirrors and downloads fail now and then on runners: try again before giving up
+        try:
+            try:
+                import playwright  # noqa: F401
+            except ImportError:
+                subprocess.run([sys.executable, "-m", "pip", "install", "-q", "playwright"], check=True, timeout=600)
+            # --with-deps needs apt; the runner image already has Chrome's libraries, so the last tries go without it
+            deps = ["--with-deps"] if i < 2 else []
+            subprocess.run([sys.executable, "-m", "playwright", "install", *deps, "chromium"], check=True,
+                           stdout=subprocess.DEVNULL, timeout=900)
+            return
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as e:
+            print(f"browser install try {i + 1} failed: {e}", flush=True)
+            if i == 3:
+                raise
+            time.sleep(20 * (i + 1))
 
 
 def voice_track(spec: dict) -> tuple[np.ndarray, list[dict]]:

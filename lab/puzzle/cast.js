@@ -31,7 +31,7 @@ function dogHead(c, o) {
   }
   ell(0, 0, 165, 160, c.body);
   if (d === 'spot') ell(-48, -46, 78, 72, c.dark, null);
-  if (d === 'tuft') poly([[-46, -148], [-26, -222], [-4, -156], [20, -230], [44, -150]], c.dark);   // a tuft of hair on top
+  if (d === 'tuft') poly([[-58, -146], [-34, -252], [-6, -156], [24, -264], [56, -148]], c.dark);   // a tuft of hair on top
   ell(0, 72, 92, 66, c.belly, INK, 7); ell(0, 34, 32, 22, d === 'nose' ? '#ef7f9a' : INK, null); ell(-9, 27, 9, 6, '#fff', null);
   const m = o.mouth || 0; g.beginPath(); g.moveTo(-46, 84); g.quadraticCurveTo(0, 112 + m * 30, 46, 84); paint(m > .2 ? '#6b1d27' : null, INK, 8);
   if (d === 'tongue') { box(-18, 92, 36, 48, 18, '#f0708a', INK, 6); poly([[0, 100], [0, 128]], null, INK, 4, false); }
