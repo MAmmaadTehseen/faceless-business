@@ -424,3 +424,10 @@ def test_howto_topics_are_official():
         assert S.official(t["url"]), t["url"]
         assert AD.pick_errors({"picks": [{"n": 1, "keyword": t["keyword"], "slug": t["slug"], "angle": "howto"}]}, 1,
                               {"keywords": [], "slugs": []}) == []
+
+
+def test_spoken_template_and_source_talk():
+    o = {"beats": [{"say": 'Then ask "What did we discuss about [topic]?"'}, {"say": "Here's the Help Center: it can search."},
+                   {"say": "Open Settings and turn it on."}]}
+    errs = AD.spoken_errors(o)
+    assert len(errs) == 2 and errs[0].startswith("beat 1") and errs[1].startswith("beat 2")

@@ -464,9 +464,11 @@ def install_channel_rules() -> None:
         inner = base(key, cfg, facts, q, icon_names)
 
         def check(o):
+            pre = []
             if key == KEY and EXPLAINER["on"]:
+                pre = spoken_errors(o)   # before humanize strips the brackets out of a read-out template
                 prep_dialogue(o)
-            return inner(o) + (beat_rule_errors(o, facts) + (dialogue_errors(o) if EXPLAINER["on"] else []) if key == KEY else [])
+            return pre + inner(o) + (beat_rule_errors(o, facts) + (dialogue_errors(o) if EXPLAINER["on"] else []) if key == KEY else [])
         return check
     beats_check._aishift = True
     DX.beats_check = beats_check
@@ -556,6 +558,20 @@ def dialogue_errors(o: dict) -> list[str]:
     q = re.split(r"(?<=[.!?])\s+", last)[-1] if last else ""
     if not q.endswith("?") or len(q.split()) > 10:
         errs.append("the last beat's say must end with ONE short question to the viewer (<= 9 words, ending with '?')")
+    return errs
+
+
+def spoken_errors(o: dict) -> list[str]:
+    """Run 51158759733 said 'What did we discuss about topic?' (the page's template '[topic]' read out) and opened a
+    step with 'Here's the Help Center:'. The narration says what to do in plain words; the cards carry the page's text."""
+    errs = []
+    for i, b in enumerate(o.get("beats") or [], 1):
+        say = str(b.get("say") or "")
+        if re.search(r"[\[\]<>{}]", say):
+            errs.append(f"beat {i}: never read out a template in brackets like [topic]; say it plainly ('ask about any "
+                        "topic you discussed'); the step card may show the page's template")
+        if re.search(r"\b(help (page|center|centre|article)|the page says|explains it like this|according to)\b", say, re.I):
+            errs.append(f"beat {i}: friends do not quote a help page out loud; say the point itself (the card names the source)")
     return errs
 
 
