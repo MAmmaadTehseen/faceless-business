@@ -12,6 +12,10 @@
   Articles usually arrive later (lab_articles, 6-hourly sync), so `add_read_more()` edits our question
   comment with comments.update (50 units) or posts the combined comment when none exists yet; setting
   `yt_read_more_comment_<video id>` makes it idempotent. `ask_questions()` also catches up missed ones.
+- Puzzle answers (2026-12-22): a Short whose saved script starts with "ANSWER:" (the cartoon puzzles) gets that
+  answer as a reply under our question comment about a day after it went public (`post_answers()`, same comment
+  poll), once per video (setting `yt_puzzle_answer_<video id>`), 50 units under the quota ledger. Setting
+  `puzzle_answers_enabled` (JSON boolean, default true) turns it off.
 """
 from __future__ import annotations
 
@@ -27,6 +31,9 @@ KEEP_UNITS = 3000
 RECENT_DAYS = 3
 MAX_PER_RUN = 3
 DONE = "yt_question_comment_"
+ANSWERED = "yt_puzzle_answer_"
+ANSWER_AFTER_HOURS = 20
+ANSWER_WITHIN_DAYS = 4
 READ_MORE = "yt_read_more_comment_"
 SITE = "https://hub.ammaad.online"
 
@@ -200,4 +207,51 @@ def ask_questions(db, channel, now=None) -> int:
             log.warning("question comment failed for %s (%s); not retried", vid, type(e).__name__)
     if done:
         log.info("question comments[%s]: %d posted", channel.key, done)
+    return done
+
+
+def post_answers(db, channel, now=None) -> int:
+    """The puzzle's answer as a reply under our question comment, about a day after the Short went public."""
+    if db.setting("puzzle_answers_enabled", True) is not True:
+        return 0
+    now = now or datetime.now(timezone.utc)
+    since = now - timedelta(days=ANSWER_WITHIN_DAYS)
+    shorts = {c["id"]: c for c in db.select("content", {"channel": channel.key, "kind": "short"}, cols="id,parent_id,script",
+                                             like={"script": "ANSWER:*"}, gte={"created_at": (since - timedelta(days=2)).isoformat()})
+              if not c.get("parent_id") and str(c.get("script") or "").startswith("ANSWER:")}
+    if not shorts:
+        return 0
+    done = 0
+    for p in db.select("publications", {"platform": "youtube", "status": "live"}, in_={"content_id": list(shorts)}):
+        vid = p.get("platform_id")
+        when = str(p.get("publish_at") or p.get("published_at") or "")
+        if not vid or not when or db.setting(ANSWERED + vid):
+            continue
+        try:
+            t = datetime.fromisoformat(when.replace("Z", "+00:00"))
+        except ValueError:
+            continue
+        if t.tzinfo is None:
+            t = t.replace(tzinfo=timezone.utc)
+        if not (since <= t <= now - timedelta(hours=ANSWER_AFTER_HOURS)):
+            continue
+        if done >= MAX_PER_RUN:
+            break
+        if not reserve(db, COST, keep_reserve=KEEP_UNITS):
+            log.info("puzzle answers[%s]: quota tight, stopping", channel.key)
+            break
+        text = "\u2705 " + str(shorts[p["content_id"]]["script"]).strip()[:9000]
+        parent = (db.setting(DONE + vid) or {}).get("comment_id")
+        mark = {"attempted_at": now.isoformat(), "parent": parent}
+        db.set_setting(ANSWERED + vid, mark)   # before the call: never twice, even if the reply is uncertain
+        try:
+            if parent:
+                cid = youtube.yt().comments().insert(part="snippet", body={"snippet": {
+                    "parentId": parent, "textOriginal": text}}).execute().get("id")
+            else:
+                cid = _insert(vid, text)
+            db.set_setting(ANSWERED + vid, {**mark, "comment_id": cid})
+            done += 1
+        except Exception as e:
+            log.warning("puzzle answer failed for %s (%s); not retried", vid, type(e).__name__)
     return done

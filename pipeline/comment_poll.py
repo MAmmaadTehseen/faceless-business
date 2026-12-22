@@ -244,6 +244,7 @@ def ask_questions(db, channel, now):
     try:
         from .publish import first_comment
         first_comment.ask_questions(db, channel, now)
+        first_comment.post_answers(db, channel, now)
     except Exception as e:
         log.warning("comment poll[%s]: question comments skipped: %s", channel.key, e)
 

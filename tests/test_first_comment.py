@@ -140,3 +140,20 @@ def test_add_read_more_waits_when_quota_is_tight(monkeypatch):
     monkeypatch.setattr(youtube, "yt", lambda: (_ for _ in ()).throw(AssertionError("no call")))
     assert fc.add_read_more(db, Channel("worldinnumbers"), "v1", "https://hub.ammaad.online/a/x", now) == "quota"
     assert not db.setting(fc.READ_MORE + "v1")
+
+
+def test_puzzle_answer_replies_under_our_question_once_after_a_day(monkeypatch):
+    db = DB()
+    now = datetime.now(timezone.utc)
+    for n, hours, script in ((1, 22, "ANSWER: level 1: shadow B."), (2, 5, "ANSWER: too early."), (3, 30, "Not a puzzle.")):
+        _short(db, "pets", n, now - timedelta(hours=hours))
+        db.update("content", {"id": f"pets-{n}"}, {"script": script})
+    db.set_setting(fc.DONE + "v1", {"question": "Did you get it?", "comment_id": "q1"})
+    calls = []
+    monkeypatch.setattr(youtube, "yt", lambda: FakeYT2(calls))
+    assert fc.post_answers(db, Channel("pets"), now) == 1
+    assert calls == [("insert", {"parentId": "q1", "textOriginal": "\u2705 ANSWER: level 1: shadow B."})]
+    assert db.setting(fc.ANSWERED + "v1")["parent"] == "q1"
+    assert fc.post_answers(db, Channel("pets"), now) == 0 and len(calls) == 1
+    db.set_setting("puzzle_answers_enabled", False)
+    assert fc.post_answers(db, Channel("pets"), now + timedelta(hours=20)) == 0
