@@ -12,7 +12,8 @@
   "ChatGPT Skydive: control your Mac by voice in the desktop app",
   "Claude now translates your conversation out loud on one phone",
   "ChatGPT merges Chat and Work into one conversation",
-  "ChatGPT comes to Apple Watch: chat, dictate and call your dot"
+  "ChatGPT comes to Apple Watch: chat, dictate and call your dot",
+  "Claude 3D Builds: describe an object, get a 3D model"
  ],
  "keywords": [
   "WATCH",
@@ -27,7 +28,8 @@
   "SKYDIVE",
   "TRANSLATE",
   "TABS",
-  "WRIST"
+  "WRIST",
+  "BUILDS"
  ],
  "slugs": [
   "claude-apple-watch",
@@ -42,7 +44,8 @@
   "chatgpt-skydive-mac",
   "claude-live-translation",
   "chatgpt-chat-work-merged",
-  "chatgpt-apple-watch"
+  "chatgpt-apple-watch",
+  "claude-3d-builds-beta"
  ],
  "items": [
   "20684910d5c0077a",
@@ -57,6 +60,7 @@
   "c972a2fd8f0ccb37",
   "933d091584e99544",
   "77dfcfad39fc19e3",
-  "4874d4615e86f549"
+  "4874d4615e86f549",
+  "c8d0741b8ded768a"
  ]
 }
