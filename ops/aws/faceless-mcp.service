@@ -1,0 +1,22 @@
+# Faceless MCP server (read-only tools for Jarvis and Claude clients). Install:
+#   sudo cp ops/aws/faceless-mcp.service /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now faceless-mcp
+# /home/ammaad/mcp.env (mode 600): SUPABASE_URL, SUPABASE_SERVICE_KEY, MCP_TOKEN (= the dashboard's JARVIS_READ_TOKEN).
+# Caddy, inside the ammaad.online block:  handle /mcp/faceless { reverse_proxy 127.0.0.1:3005 }
+[Unit]
+Description=Faceless MCP server (read-only)
+After=network-online.target
+[Service]
+User=ammaad
+WorkingDirectory=/home/ammaad/mcp
+EnvironmentFile=/home/ammaad/mcp.env
+Environment=NODE_ENV=production MCP_PORT=3005
+ExecStart=/usr/local/bin/node dist/server.mjs
+Restart=always
+RestartSec=5
+MemoryMax=200M
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=true
+[Install]
+WantedBy=multi-user.target

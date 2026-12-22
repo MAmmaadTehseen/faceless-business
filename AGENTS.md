@@ -791,3 +791,17 @@ then ran on AWS until the move back (steps and rollback: `docs/vercel-return.md`
   daily-shorts step "Owner's own voice" copies his recording (en/amr, en/amt, en/s, voice_ref.wav) from the private store
   `voice-clone/ref/` and replaces the channel's designed Chatterbox reference on the runner only. Recordings never go
   into git or artifacts (public repo). These channels set `synthetic_media: true`. Off: repo variable `OWNER_VOICE=false`.
+
+## Faceless MCP server (2026-12-23, owner go)
+- `mcp/` (TypeScript, `@modelcontextprotocol/sdk`, Streamable HTTP, stateless): read-only tools over Supabase for Jarvis
+  and Claude clients at `https://ammaad.online/mcp/faceless` (Caddy on the AWS box -> 127.0.0.1:3005, systemd
+  `faceless-mcp`, unit in `ops/aws/`, env `/home/ammaad/mcp.env`). Bearer token = the dashboard's `JARVIS_READ_TOKEN`
+  value (env `MCP_TOKEN`), so Jarvis needs no new secret. 120 requests/minute per address.
+- Tools: channels, summary, query, recent_uploads, post, runs, costs, held, todos, health, topics, comments. Settings are
+  read only by exact allow-listed keys (the settings table also holds tokens; `mcp/test/server.test.ts` checks it).
+  Viewer text comes back under `untrusted`.
+- Jarvis numbers are the same code as the dashboard: `dashboard/src/lib/jarvis-loaders.ts` (queries, no Next imports) is
+  used by `jarvis-data.ts` and bundled into `mcp/dist/server.mjs` with `jarvis-query.ts`, `jarvis-summary.ts`, `channels.ts`.
+- Deploy: `scripts/aws_deploy.sh` rebuilds it when `mcp/` or `dashboard/src/lib` changes (`npm run build`, esbuild).
+  Tests: `cd mcp && npm test`. Write tools come later and must go through Jarvis's approval gate, never straight here.
+- The MCP server never touches Vercel: Jarvis reads it instead of the dashboard's `/api/jarvis/*` (kept as fallback).
