@@ -1006,6 +1006,8 @@ def make_spec(did: str) -> types.SimpleNamespace:
     sp.VOICE = cfg["voice"]["kokoro"]
     if cfg["voice"].get("engine") == "human":   # opt-in human-sounding narration (lab/kit/voice_human.py)
         sp.VOICE = f"human:{d['channel']}:{sp.VOICE}"
+    if d.get("lang"):   # Hindi twin (lab/hindi/twin.py): same pictures, narration in the twin channel's voice
+        sp.VOICE = f"human:{d['voice_channel']}:{cfg['voice']['kokoro']}"
     sp.SEED = did
     sp.FPS = FPS
     sp.SUBS = {}
@@ -1426,11 +1428,11 @@ def main():
         # length and hook-time checks pass without a paid repair; never above 1.35x
         # growth round 2026-12-17: stayed (not swiped at once) >= 0.40 passed YouTube's first test 74% of the time,
         # < 0.40 13%: the spoken hook is done by ~2.7 s (was 3.9), the hook sentence alone is sped up (max 1.3x)
-        if st["hook_end_s"] > 2.9:
+        if st["hook_end_s"] > 2.9 and not sp.data.get("lang"):   # speed/re-voice tricks are Kokoro-only
             h0 = sp.paragraphs()[0]
             h0["speed"] = round(min(1.3, h0["speed"] * st["hook_end_s"] / 2.7), 3)
             st = kit.build_audio(sp, out)
-        for _ in range(2):
+        for _ in range(0 if sp.data.get("lang") else 2):
             paras = sp.paragraphs()
             body = paras[1:] or paras
             fast = st["wpm_all"] > 194   # production 47365574296: af_aoede at 1.2 spoke 202 wpm; 47670690131: 214.9
@@ -1452,7 +1454,7 @@ def main():
             print("merged a beat under 1.6 s into its neighbour", flush=True)
             st = kit.build_audio(sp, out)
         props = json.loads((out / "props.json").read_text())
-        pre = prerender_errors(sp.data, st["beat_seconds"], props["parts"]) + hook_timing_errors(st, sp.data)
+        pre = prerender_errors(sp.data, st["beat_seconds"], props["parts"]) + ([] if sp.data.get("lang") else hook_timing_errors(st, sp.data))
         (out / "prerender.json").write_text(json.dumps({"errors": pre, "beat_seconds": st["beat_seconds"]}, indent=1))
         if pre and cmd == "all":
             raise SystemExit("prerender: " + " | ".join(pre[:6]))

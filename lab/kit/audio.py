@@ -188,6 +188,8 @@ def build_voice(paragraphs: list[dict], voice: str, gap: float = 0.12):
             import voice_human
             return voice_human.build_voice(paragraphs, channel, gap)
         except Exception as e:  # noqa: BLE001
+            if any(re.search(r"[\u0900-\u097F]", p["text"]) for p in paragraphs):
+                raise   # Hindi narration: an English Kokoro voice would read nonsense, so the Short fails instead
             print(f"human voice failed, Kokoro fallback: {e!r}"[:1500], flush=True)
             a, timings = build_voice(paragraphs, kvoice, gap)
             for t in timings:

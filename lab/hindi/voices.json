@@ -1,0 +1,63 @@
+{
+ "$comment": "Hindi twin channels (owner 2026-12-23): the owner's own recordings, cut to 15 s and fetched from the private store by .github/workflows/hindi-twin.yml (main) into lab/assets/voices/human/<key>.wav. Never commit the wav.",
+ "hiddenpowershindi": {
+  "lang": "hi",
+  "whisper": "small",
+  "tries": 2,
+  "wpm": 172,
+  "max_tempo": 1.35,
+  "max_pause": 0.3,
+  "hook_exaggeration": 0.6,
+  "exaggeration": 0.5,
+  "end_exaggeration": 0.45,
+  "cfg_weight": 0.5,
+  "seed": 7,
+  "ref": "human/hiddenpowershindi.wav",
+  "source": "en/amt.mp3"
+ },
+ "howitworksdrawnhindi": {
+  "lang": "hi",
+  "whisper": "small",
+  "tries": 2,
+  "wpm": 172,
+  "max_tempo": 1.35,
+  "max_pause": 0.3,
+  "hook_exaggeration": 0.6,
+  "exaggeration": 0.5,
+  "end_exaggeration": 0.45,
+  "cfg_weight": 0.5,
+  "seed": 7,
+  "ref": "human/howitworksdrawnhindi.wav",
+  "source": "ur/ami.mp3"
+ },
+ "worldinnumbershindi": {
+  "lang": "hi",
+  "whisper": "small",
+  "tries": 2,
+  "wpm": 172,
+  "max_tempo": 1.35,
+  "max_pause": 0.3,
+  "hook_exaggeration": 0.6,
+  "exaggeration": 0.5,
+  "end_exaggeration": 0.45,
+  "cfg_weight": 0.5,
+  "seed": 7,
+  "ref": "human/worldinnumbershindi.wav",
+  "source": "ur/gov.mp3"
+ },
+ "escapevelocityhindi": {
+  "lang": "hi",
+  "whisper": "small",
+  "tries": 2,
+  "wpm": 172,
+  "max_tempo": 1.35,
+  "max_pause": 0.3,
+  "hook_exaggeration": 0.6,
+  "exaggeration": 0.5,
+  "end_exaggeration": 0.45,
+  "cfg_weight": 0.5,
+  "seed": 7,
+  "ref": "human/escapevelocityhindi.wav",
+  "source": "en/amr.mp3"
+ }
+}

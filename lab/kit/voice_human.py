@@ -38,6 +38,9 @@ DEFAULTS = {"hook_exaggeration": 0.6, "exaggeration": 0.5, "end_exaggeration": 0
 
 
 def channel_voice(channel: str) -> dict:
+    twins = LAB / "hindi/voices.json"   # Hindi twin channels (owner's own voice, recording fetched at run time)
+    if twins.exists() and channel in (tv := json.loads(twins.read_text())):
+        return tv[channel]
     p = LAB / "explain/channels" / channel / "channel.json"
     return (json.loads(p.read_text()).get("voice", {}).get("human") or {}) if p.exists() else {}
 
@@ -163,7 +166,8 @@ def build_voice(paragraphs: list[dict], channel: str, gap: float = 0.12):
         ex = cfg["hook_exaggeration"] if i == 0 else cfg["end_exaggeration"] if i == n - 1 and n > 2 else cfg["exaggeration"]
         items.append({"text": p["text"], "exaggeration": ex, "cfg_weight": cfg["cfg_weight"], "seed": cfg["seed"] + i})
     wd = Path(tempfile.mkdtemp(prefix="voice-"))
-    (wd / "job.json").write_text(json.dumps({"ref": str(ref), "items": items, "whisper": cfg["whisper"]}))
+    (wd / "job.json").write_text(json.dumps({"ref": str(ref), "items": items, "whisper": cfg["whisper"],
+                                             "lang": cfg.get("lang", "en"), "tries": cfg.get("tries", 3)}))
     py = ensure_env()
     r = subprocess.run([py, str(HERE / "voice_say.py"), "--job", str(wd / "job.json"), "--out", str(wd)],
                        capture_output=True, text=True, timeout=2400, env=worker_env())

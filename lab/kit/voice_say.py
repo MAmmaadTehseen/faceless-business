@@ -25,6 +25,8 @@ UNITS = {"°C": " degrees Celsius", "°F": " degrees Fahrenheit", "%": " percent
          "mph": " miles an hour", "km": " kilometres", "kg": " kilograms", "cm": " centimetres", "mm": " millimetres",
          "bn": " billion", "m": " metres"}
 RATE = 24000
+LANG = "en"   # job "lang": "hi" = Chatterbox Multilingual (Hindi twin channels, 2026-12-23)
+PUNCT = re.compile(r"[\s.,!?\u0964\u0965'\"\u201c\u201d\u2018\u2019()\-:;\u2026]")
 
 
 def _n2w(num: str, nxt: str = "") -> str:
@@ -56,7 +58,10 @@ def _decade(cent: str, ten: str) -> str:
 
 
 def spoken(text: str) -> str:
-    """'1,611 hours in 2023, about 30°C' -> words read the same way every time (no model guessing at digits)."""
+    """'1,611 hours in 2023, about 30°C' -> words read the same way every time (no model guessing at digits).
+    Non-English scripts are written with numbers as words already (the translator does it): unchanged."""
+    if LANG != "en":
+        return re.sub(r"\s+", " ", text).strip()
     def unit(m):
         u = m.group(2) or ""
         return _n2w(m.group(1), u).replace(",", "") + UNITS.get(u, "")
@@ -72,6 +77,8 @@ def spoken(text: str) -> str:
 
 
 def _norm(w: str) -> str:
+    if LANG != "en":   # Devanagari: keep letters and vowel signs, drop spaces and punctuation
+        return PUNCT.sub("", w.lower())
     return re.sub(r"[^a-z0-9]", "", w.lower())
 
 
@@ -128,13 +135,26 @@ def main() -> None:
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args()
     job = json.loads(a.job.read_text())
+    global LANG
+    LANG = job.get("lang") or "en"
     import scipy.signal as ss
     import soundfile as sf
     import torch
-    from chatterbox.tts import ChatterboxTTS
     from faster_whisper import WhisperModel
     t0 = time.time()
-    m = ChatterboxTTS.from_pretrained(device="cpu")
+    if LANG == "en":
+        from chatterbox.tts import ChatterboxTTS
+        m = ChatterboxTTS.from_pretrained(device="cpu")
+    else:
+        real = torch.load
+
+        def _cpu_load(*x, **k):   # the multilingual checkpoint was saved on a GPU
+            if k.get("map_location") is None:
+                k["map_location"] = "cpu"
+            return real(*x, **k)
+        torch.load = _cpu_load
+        from chatterbox.mtl_tts import ChatterboxMultilingualTTS
+        m = ChatterboxMultilingualTTS.from_pretrained("cpu")
     asr = WhisperModel(job["whisper"], device="cpu", compute_type="int8") if job.get("whisper", "small.en") else None
     a.out.mkdir(parents=True, exist_ok=True)
     stats = []
@@ -144,8 +164,9 @@ def main() -> None:
         # a misheard take (short shouts are the usual case) is said again with another seed; the best take is kept
         for k in range(int(job.get("tries", 3)) if asr is not None else 1):
             torch.manual_seed(int(it.get("seed", 7)) + 100 * k)
+            kw = {} if LANG == "en" else {"language_id": LANG}
             wav = m.generate(spoken(it["text"]), audio_prompt_path=it.get("ref") or job.get("ref"),
-                             exaggeration=float(it.get("exaggeration", 0.5)), cfg_weight=float(it.get("cfg_weight", 0.5)))
+                             exaggeration=float(it.get("exaggeration", 0.5)), cfg_weight=float(it.get("cfg_weight", 0.5)), **kw)
             x = wav.detach().cpu().numpy().reshape(-1).astype(np.float32)
             if m.sr != RATE:
                 x = ss.resample_poly(x, RATE, m.sr).astype(np.float32)
@@ -153,7 +174,7 @@ def main() -> None:
                 best = (1.0, x, [], k)
                 break
             segs, _ = asr.transcribe(ss.resample_poly(x, 2, 3).astype(np.float32), word_timestamps=True, beam_size=5,
-                                     language="en")
+                                     language=LANG)
             hw = [w for s in segs for w in (s.words or [])]
             like = likeness(it["text"], " ".join(w.word for w in hw))
             if best is None or like > best[0]:
