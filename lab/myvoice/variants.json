@@ -1,4 +1,4 @@
-{"only": ["r2-amr-escapevelocity", "r2-amr-hiddenpowers", "r2-amr-howitworksdrawn", "r2-amt-escapevelocity", "r2-amt-hiddenpowers", "r2-amt-howitworksdrawn", "r2-nana-escapevelocity", "r2-nana-hiddenpowers", "r2-nana-howitworksdrawn", "r2-s-escapevelocity", "r2-s-hiddenpowers", "r2-s-howitworksdrawn"],
+{"only": ["r3-nana-gecko", "r3-nana-gecko-soft", "r3-nana-gecko-multi", "r3-nana-comet", "r3-nana-hummingbird", "r3-nana-wing"],
  "ref_cuts": {"A": [5, 20], "B": [62, 77], "C": [150, 165]},
  "variants": [
   {"id": "en1-natural", "lang": "en", "engine": "cb", "ref": "A", "exag": 0.5, "cfg": 0.5},
@@ -30,5 +30,11 @@
   {"id": "r2-nana-howitworksdrawn", "lang": "en", "engine": "cb", "ref_file": "en/nana.mp3", "cut": [1, 16], "script": "howitworksdrawn", "exag": 0.5, "cfg": 0.5},
   {"id": "r2-s-escapevelocity", "lang": "en", "engine": "cb", "ref_file": "en/s.mp3", "cut": [1, 16], "script": "escapevelocity", "exag": 0.5, "cfg": 0.5},
   {"id": "r2-s-hiddenpowers", "lang": "en", "engine": "cb", "ref_file": "en/s.mp3", "cut": [1, 16], "script": "hiddenpowers", "exag": 0.5, "cfg": 0.5},
-  {"id": "r2-s-howitworksdrawn", "lang": "en", "engine": "cb", "ref_file": "en/s.mp3", "cut": [1, 16], "script": "howitworksdrawn", "exag": 0.5, "cfg": 0.5}
+  {"id": "r2-s-howitworksdrawn", "lang": "en", "engine": "cb", "ref_file": "en/s.mp3", "cut": [1, 16], "script": "howitworksdrawn", "exag": 0.5, "cfg": 0.5},
+  {"id": "r3-nana-gecko", "script": "hi", "engine": "cbhi", "cfg": 0.5, "lang": "hi", "ref_file": "ur/nana.mp3", "cut": [1, 16], "exag": 0.5},
+  {"id": "r3-nana-gecko-soft", "script": "hi", "engine": "cbhi", "cfg": 0.3, "lang": "hi", "ref_file": "ur/nana.mp3", "cut": [1, 16], "exag": 0.5},
+  {"id": "r3-nana-gecko-multi", "script": "hi", "engine": "mtl", "cfg": 0.5, "lang": "hi", "ref_file": "ur/nana.mp3", "cut": [1, 16], "exag": 0.5},
+  {"id": "r3-nana-comet", "script": "ur-comet", "engine": "cbhi", "cfg": 0.5, "lang": "hi", "ref_file": "ur/nana.mp3", "cut": [1, 16], "exag": 0.5},
+  {"id": "r3-nana-hummingbird", "script": "ur-hummingbird", "engine": "cbhi", "cfg": 0.5, "lang": "hi", "ref_file": "ur/nana.mp3", "cut": [1, 16], "exag": 0.5},
+  {"id": "r3-nana-wing", "script": "ur-wing", "engine": "cbhi", "cfg": 0.5, "lang": "hi", "ref_file": "ur/nana.mp3", "cut": [1, 16], "exag": 0.5}
  ]}

@@ -10,8 +10,8 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: my-voice
-  cancel-in-progress: true
+  group: my-voice-${{ github.sha }}
+  cancel-in-progress: false
 env:
   HF_HUB_DISABLE_TELEMETRY: "1"
   STORE: ammaad@100.90.201.126
