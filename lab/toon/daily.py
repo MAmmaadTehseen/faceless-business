@@ -121,8 +121,9 @@ def main() -> int:
     ap.add_argument("--tries", type=int, default=4)
     ap.add_argument("--minutes", type=float, default=100, help="start no new episode after this long")
     a = ap.parse_args()
-    if (load(HERE / "ready.json", {}).get("format") or {}).get(a.channel) == "puzzle":
-        # owner 2026-12-22: the cartoon channels post puzzles only (lab/puzzle); the story engine stays for later
+    if str((load(HERE / "ready.json", {}).get("format") or {}).get(a.channel) or "").startswith(("puzzle", "race")):
+        # owner 2026-12-22: the cartoon channels post puzzles only (lab/puzzle); 2026-12-23: puzzle and race days alternate
+        # ("puzzle+race", lab/puzzle/daily.py and race.py); the story engine stays for later
         return subprocess.run([sys.executable, str(LAB / "puzzle" / "daily.py"), "--channel", a.channel, "--id", a.id,
                                "--max-usd", str(a.max_usd), "--minutes", str(a.minutes)]).returncode
     os.environ.update(FREE)

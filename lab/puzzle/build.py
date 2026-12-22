@@ -104,6 +104,25 @@ def sheet(video: Path, out: Path, dur: float, key: list, n: int = 30) -> list[fl
     return s
 
 
+def music(m: dict, dur: float, n: int) -> np.ndarray:
+    """the series theme under a wordless race (lab/toon/sound.py: real instruments when the samples are there, else the
+    synthesised underscore); it stops dead on the twist and comes back. Quiet next to the SFX; never fatal."""
+    try:
+        sys.path.insert(0, str(LAB / "toon"))
+        import sound
+        series = json.loads((LAB / "toon" / "series" / f"{m['series']}.json").read_text())
+        y = sound.scored(series["score"], dur, m.get("stops", [])) if series.get("score") else None
+        if y is None:
+            y = sound.underscore(series["music"], dur, m.get("stops", []))
+        y = np.asarray(y, dtype=np.float64)[:n]
+        rms = float(np.sqrt(np.mean(y ** 2))) or 1.0
+        y = y * (10 ** (-24 / 20) / rms)   # about -24 dBFS RMS; the SFX peak around -13..-26 dBFS
+        return np.pad(y, (0, n - len(y)))
+    except Exception as e:  # noqa: BLE001 - a race without music is still a race
+        print(f"music skipped: {type(e).__name__}: {str(e)[:200]}", flush=True)
+        return np.zeros(n)
+
+
 def build(spec: dict, out: Path) -> dict:
     from playwright.sync_api import sync_playwright
     out.mkdir(parents=True, exist_ok=True)
@@ -111,7 +130,8 @@ def build(spec: dict, out: Path) -> dict:
     audio_end = max([t["end"] for t in timings], default=0.0)
     (out / "lines.json").write_text(json.dumps([{"id": t["id"], "start": t["start"], "end": t["end"], "text": t["text"]} for t in timings]))
     font = base64.b64encode((ROOT / "assets/fonts/ofl/Anton-Regular.ttf").read_bytes()).decode()
-    js = "".join((HERE / f).read_text() for f in ("lib.js", "cast.js", "ui.js", f"{spec['scene']}.js"))
+    kit = ("race_kit.js",) if spec["scene"].startswith("race_") else ()
+    js = "".join((HERE / f).read_text() for f in ("lib.js", "cast.js", "ui.js", *kit, f"{spec['scene']}.js"))
     tl = {t["id"]: {"start": t["start"], "end": t["end"]} for t in timings}
     html = (f"<style>@font-face{{font-family:Head;src:url(data:font/ttf;base64,{font})}}body{{margin:0}}</style><canvas id=c></canvas>"
             f"<script>window.P={json.dumps(spec['P'])};window.TL={json.dumps(tl)};window.AUDIO_END={audio_end};</script><script>{js}</script>")
@@ -134,7 +154,10 @@ def build(spec: dict, out: Path) -> dict:
         ff.stdin.close()
         if ff.wait() != 0 or errors:
             raise RuntimeError(f"render failed: {errors[:3]}")
-    loud = audio.mix(voice, audio.sfx_track(cues, dur), dur, out / "mix.wav")
+    fx = audio.sfx_track(cues, dur)
+    if spec.get("music"):
+        fx = fx + music(spec["music"], dur, len(fx))
+    loud = audio.mix(voice, fx, dur, out / "mix.wav")
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(out / "video.mp4"), "-i", str(out / "mix.wav"), "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
                     "-shortest", "-movflags", "+faststart", str(out / "final.mp4")], check=True)
     panels = sheet(out / "final.mp4", out, dur, key)
