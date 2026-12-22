@@ -845,7 +845,10 @@ def run_explainer(a) -> dict:
     items = howto_items(used)
     if not items:
         raise StepFailed("no unused explainer topic left in lab/aishift/howto.json; add more")
-    items = items[getattr(a, "nth", 0) % len(items):] + items[: getattr(a, "nth", 0) % len(items)]
+    # unused topics in an order that changes from run to run (the run id), so a rejected topic is not retried first
+    # tomorrow and parallel samples differ; --nth moves on inside one run
+    k = (sum(map(ord, re.sub(r"-t\d+$", "", did))) + getattr(a, "nth", 0)) % len(items)
+    items = items[k:] + items[:k]
     for item in items[:2]:
         pk = {"n": 1, "angle": "explainer", "topic": item["topic"], "keyword": item["keyword"], "slug": item["slug"]}
         try:
