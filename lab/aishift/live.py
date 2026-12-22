@@ -2,6 +2,11 @@
 
   python lab/aishift/live.py --id <id> [--max-usd 0.60] [--tries 4] [--minutes 90]
 
+Days alternate (owner 2026-12-23): on even date ordinals (UTC) the Short is the two-character explainer (daily.py
+--explainer: a curious friend asks, a tech friend answers in numbered steps from an official help page); on odd ones it
+is news. --format news|explainer (or env AISHIFT_FORMAT) overrides the day. An explainer day whose explainer tries all
+fail spends its last try on news, so the channel still posts.
+
 Runs daily.py on one official news item after another until a Short passes (fact checks and the final Claude judge at 75
 or higher stay exactly as they are; only the number of tries grows). The writing steps run on free LunaRoute models, so
 a new try costs only its checks; all tries together stay under --max-usd. Output: lab/out/explain-<id>/ and
@@ -16,6 +21,7 @@ import shutil
 import subprocess
 import sys
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -46,13 +52,22 @@ def why(r: dict) -> str:
     return "; ".join(out) or "no result recorded (crash?)"
 
 
+def day_format(now: datetime | None = None) -> str:
+    """'explainer' on even UTC date ordinals, 'news' on odd ones: one format one day, the other the next."""
+    d = (now or datetime.now(timezone.utc)).date()
+    return "explainer" if d.toordinal() % 2 == 0 else "news"
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--id", required=True)
     ap.add_argument("--max-usd", type=float, default=0.60)
     ap.add_argument("--tries", type=int, default=4)
     ap.add_argument("--minutes", type=float, default=90, help="start no new try after this long")
+    ap.add_argument("--format", choices=["news", "explainer"], default=os.environ.get("AISHIFT_FORMAT") or None)
     a = ap.parse_args()
+    fmt = a.format or day_format()
+    print("format:", fmt, flush=True)
     env = {**os.environ, **FREE}
     dst = LAB / "out" / f"explain-{a.id}"
     dst.mkdir(parents=True, exist_ok=True)
@@ -62,8 +77,12 @@ def main() -> int:
         if n and ((time.time() - t0) / 60 > a.minutes or left < 0.12):
             break
         tid = f"{a.id}-t{n + 1}"
-        # the last try uses a how-to from the evergreen list, so a quiet news day still has a Short
-        pick = ["--evergreen", "--no-poll"] if n == a.tries - 1 and a.tries > 1 else ["--nth", str(n)]
+        # news: the last try uses a how-to from the evergreen list, so a quiet news day still has a Short;
+        # explainer: every try but the last is an explainer (another topic each), the last one is news
+        if fmt == "explainer":
+            pick = ["--nth", "0"] if n == a.tries - 1 and a.tries > 1 else ["--explainer", "--no-poll", "--nth", str(2 * n)]
+        else:
+            pick = ["--evergreen", "--no-poll"] if n == a.tries - 1 and a.tries > 1 else ["--nth", str(n)]
         subprocess.run([sys.executable, str(HERE / "daily.py"), "--id", tid, "--max-usd", f"{left:.2f}", "--no-ig", *pick], env=env)
         src = LAB / "out" / f"explain-{tid}"
         r = load(src / "result.json", {"error": "daily.py left no result"})
@@ -76,11 +95,11 @@ def main() -> int:
             (LAB / "explain" / f"{a.id}.json").write_text(json.dumps({**d, "id": a.id}, indent=1, ensure_ascii=False))
             break
         j = r.get("judge") or {}
-        rejected.append({"topic": r.get("topic"), "why": why(r), "error": str(r.get("error", ""))[:300], "score": j.get("score"),
+        rejected.append({"format": "explainer" if "--explainer" in pick else "news", "topic": r.get("topic"), "why": why(r), "error": str(r.get("error", ""))[:300], "score": j.get("score"),
                          "blocking": (j.get("blocking") or [])[:3], "checks_failed": r.get("checks_failed") or {},
                          **({"first_try": r["first_try"]} if r.get("first_try") else {})})
         print("try", n + 1, "did not pass:", json.dumps(rejected[-1], ensure_ascii=False), flush=True)
-    res = {**r, "id": a.id, "pass": bool(r.get("pass")), "rejected": rejected + (r.get("rejected") or []), "tries": len(rejected) + bool(r.get("pass")),
+    res = {**r, "id": a.id, "day_format": fmt, "pass": bool(r.get("pass")), "rejected": rejected + (r.get("rejected") or []), "tries": len(rejected) + bool(r.get("pass")),
            "usd": round(sum(float(c.get("usd") or 0) for c in costs), 4), "seconds": round(time.time() - t0, 1)}
     if not res["pass"] and "judge" not in res and not str(res.get("error", "")).startswith(("StepFailed", "BudgetExceeded")):
         res["crashed"] = True

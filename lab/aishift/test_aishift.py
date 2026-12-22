@@ -354,3 +354,80 @@ def test_live_records_why_a_try_failed():
     assert live.why(r) == "automatic checks failed: max_pause_<=0.6s=0.8"   # run 49752024795: 'score 77, no blocking'
     assert "judge score 64 < 75" in live.why({"judge": {"score": 64, "blocking": ["x"]}})
     assert live.why({}) == "no result recorded (crash?)"
+
+
+# ------------------------------------------------------------------ two-character explainer (2026-12-23)
+def _dialogue():
+    return {"id": "t-explainer", "channel": "aishift", "hook_title": "CHATGPT CUSTOM INSTRUCTIONS", "title": "How to set ChatGPT custom instructions",
+            "description": "ChatGPT custom instructions in three steps.", "hashtags": ["#shorts", "#chatgpt"], "icons": {}, "quran": None,
+            "dialogue": True, "voices": AD.VOICES, "length": AD.EXPLAINER_LENGTH, "beats": [
+                {"who": "ask", "say": "Can ChatGPT remember how I like my answers?", "visual": {"type": "hook", "icon": "", "namecard": "ChatGPT", "badge": "HOW TO"}},
+                {"who": "help", "say": "Yes, custom instructions let you share anything you want ChatGPT to consider in its response.",
+                 "visual": {"type": "quote", "text": "share anything you'd like ChatGPT to consider in its response", "ref": "OpenAI Help Center"}},
+                {"who": "help", "say": "First, click your profile icon in the corner of the screen.", "visual": {"type": "icon", "step": 1, "label": "Click your profile icon"}},
+                {"who": "help", "say": "Then open Personalization and find custom instructions there.", "visual": {"type": "icon", "step": "2", "label": "Personalization"}},
+                {"who": "ask", "say": "And what do I actually type in there?", "visual": {"type": "icon", "step": 2, "label": "Personalization"}},
+                {"who": "help", "say": "Type what you want it to know, then save your changes.", "visual": {"type": "icon", "step": 3, "label": "Type it, then Save"}},
+                {"who": "help", "say": "Your answers now fit you every time you chat. What would you tell it first?", "visual": {"type": "takeaway", "text": "Tell it once, every chat"}}]}
+
+
+def test_dialogue_rules_and_plan():
+    d = _dialogue()
+    AD.prep_dialogue(d)
+    assert d["beats"][3]["visual"]["step"] == 2 and d["beats"][2]["visual"]["namecard"] == "Click your profile icon"
+    errs = AD.dialogue_errors(d)
+    assert any("step is said by HELP" in e for e in errs)   # beat 5 (ask) carries a step card
+    d["beats"][4]["visual"] = {"type": "icon", "icon": "", "namecard": "Personalization", "label": "Personalization"}
+    assert AD.dialogue_errors(d) == []
+    bad = json.loads(json.dumps(d))
+    bad["beats"][-1]["say"] = "Your answers now fit you every time you chat."
+    assert any("ONE short question" in e for e in AD.dialogue_errors(bad))
+    import acting
+    AD.install_acting_labels()
+    plan = acting.clean(AD.dialogue_plan(d), d)
+    assert [c["id"] for c in plan["cast"]] == ["ask", "help"]
+    for sc, b in zip(plan["scenes"], d["beats"]):
+        speak = [a["id"] for a in sc["panels"][0]["actors"] if a["speaks"]]
+        assert speak == [b["who"]]
+    assert plan["scenes"][2]["panels"][0]["actors"][0]["action"] == "phone"
+
+
+def test_explainer_layout_and_step_card():
+    d = _dialogue()
+    d["beats"][4]["visual"] = {"type": "icon", "icon": "", "namecard": "Personalization", "label": "Personalization"}
+    AD.prep_dialogue(d)
+    cfg = {**json.loads((AD.EXPLAIN / "channels" / "aishift" / "channel.json").read_text()), "length": AD.EXPLAINER_LENGTH}
+    errs = AD.EB.layout_errors(d, cfg)
+    assert not [e for e in errs if "narration must be" not in e], errs   # this sample is shorter than a real script
+    import acting
+    n = len(d["beats"])
+    frames = [(k * 90, (k + 1) * 90) for k in range(n)]
+    parts = [{"type": b["visual"]["type"]} for b in d["beats"]]
+    cards, _ = acting.cards(d, parts, frames, [{"words": []} for _ in range(n)], AD.EB, "#BEF264", "#F5F7FA", "circuit")
+    step = cards[2]
+    assert step["els"][0]["k"] == "badge" and step["els"][0]["t"] == "STEP 1"
+    assert any(e.get("t") == "Click your profile icon" for e in step["els"])
+
+
+def test_live_alternates_days():
+    import live
+    from datetime import datetime, timezone
+    a = live.day_format(datetime(2026, 12, 22, 12, tzinfo=timezone.utc))
+    b = live.day_format(datetime(2026, 12, 23, 12, tzinfo=timezone.utc))
+    assert {a, b} == {"news", "explainer"}
+
+
+def test_howto_topics_are_official():
+    items = json.loads((HERE / "howto.json").read_text())["topics"]
+    assert len(items) >= 15
+    for t in items:
+        assert S.official(t["url"]), t["url"]
+        assert AD.pick_errors({"picks": [{"n": 1, "keyword": t["keyword"], "slug": t["slug"], "angle": "howto"}]}, 1,
+                              {"keywords": [], "slugs": []}) == []
+
+
+def test_spoken_template_and_source_talk():
+    o = {"beats": [{"say": 'Then ask "What did we discuss about [topic]?"'}, {"say": "Here's the Help Center: it can search."},
+                   {"say": "Open Settings and turn it on."}]}
+    errs = AD.spoken_errors(o)
+    assert len(errs) == 2 and errs[0].startswith("beat 1") and errs[1].startswith("beat 2")
