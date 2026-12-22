@@ -73,7 +73,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: daily-${{ matrix.channel }}-${{ env.SRC_RUN }}
-          path: src
+          path: ${{ runner.temp }}/src
           run-id: ${{ env.SRC_RUN }}
           github-token: ${{ github.token }}
       - name: Did it pass?
@@ -81,8 +81,8 @@ jobs:
         env:
           RID: ${{ matrix.channel }}-${{ env.SRC_RUN }}
         run: |
-          R="src/out/explain-$RID/result.json"
-          if [ ! -f "$R" ] || [ ! -f "src/explain/$RID.json" ]; then echo "::notice::no English Short for ${{ matrix.channel }} in run $SRC_RUN"; echo "SKIP=1" >> "$GITHUB_ENV"; exit 0; fi
+          R="$RUNNER_TEMP/src/out/explain-$RID/result.json"
+          if [ ! -f "$R" ] || [ ! -f "$RUNNER_TEMP/src/explain/$RID.json" ]; then echo "::notice::no English Short for ${{ matrix.channel }} in run $SRC_RUN"; echo "SKIP=1" >> "$GITHUB_ENV"; exit 0; fi
           python3 -c "import json,sys;sys.exit(0 if json.load(open(sys.argv[1])).get('pass') is True else 1)" "$R" \
             || { echo "::notice::the English Short did not pass: no twin"; echo "SKIP=1" >> "$GITHUB_ENV"; }
       - name: Was it posted? (stock, hold and dry runs also pass; only a live English Short gets a twin)
@@ -92,7 +92,7 @@ jobs:
         run: |
           python3 - <<'PY' || { echo "::notice::the English Short was not posted: no twin"; echo "SKIP=1" >> "$GITHUB_ENV"; }
           import json, os, sys, urllib.parse, urllib.request
-          d = json.load(open(f"src/explain/{os.environ['RID']}.json"))
+          d = json.load(open(f"{os.environ['RUNNER_TEMP']}/src/explain/{os.environ['RID']}.json"))
           base, key = os.environ["SUPABASE_URL"].rstrip("/"), os.environ["SUPABASE_SERVICE_KEY"]
           def get(path):
               r = urllib.request.Request(f"{base}/rest/v1/{path}", headers={"apikey": key, "Authorization": f"Bearer {key}"})
@@ -194,7 +194,7 @@ jobs:
         env:
           RID: ${{ matrix.channel }}-${{ env.SRC_RUN }}
         run: |
-          cp "../src/explain/$RID.json" "lab/explain/$RID.json"
+          cp "$RUNNER_TEMP/src/explain/$RID.json" "lab/explain/$RID.json"
           python lab/hindi/twin.py --data "lab/explain/$RID.json" --twin "${{ matrix.twin }}"
           T="lab/out/explain-$RID-hi/twin.json"
           python -c "import json,sys;sys.exit(0 if json.load(open(sys.argv[1]))['ok'] else 1)" "$T" && echo "passed=1" >> "$GITHUB_OUTPUT" \
@@ -206,7 +206,7 @@ jobs:
         run: |
           D=lab-src/lab/out/explain-$RID-hi
           PYTHONPATH=. python scripts/publish_lab_short.py --channel "${{ matrix.twin }}" --video "$D/final.mp4" \
-            --data "lab-src/lab/explain/$RID-hi.json" --result "src/out/explain-$RID/result.json"
+            --data "lab-src/lab/explain/$RID-hi.json" --result "$RUNNER_TEMP/src/out/explain-$RID/result.json"
       - name: Keep the render on the private store
         if: always() && env.SKIP != '1' && steps.make.outcome != 'skipped'
         env:
