@@ -8,7 +8,8 @@ from urllib.parse import parse_qs, urlparse
 ROOT = Path(__file__).resolve().parent.parent
 KEYS = ('futurework', 'tradewinds', 'escapevelocity', 'tentongues', 'filmreview',
         'worldinnumbers', 'howitworksdrawn', 'hiddenpowers', 'whereitallbegan', 'islamheritage',
-        'aishift', 'leomia', 'pets')
+        'aishift', 'leomia', 'pets',
+        'hiddenpowershindi', 'howitworksdrawnhindi', 'worldinnumbershindi', 'escapevelocityhindi')
 SCOPES = ['https://www.googleapis.com/auth/youtube', 'https://www.googleapis.com/auth/youtube.force-ssl',
           'https://www.googleapis.com/auth/yt-analytics.readonly']
 REDIRECT = 'http://localhost:8765/'
