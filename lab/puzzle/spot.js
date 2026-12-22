@@ -52,7 +52,7 @@ function draw(t) {
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1;
   const k = R.findIndex(r => t < r.t2), li = k < 0 ? R.length - 1 : k, r = R[li];
   dots(P.bg[li % P.bg.length]);
-  if (t >= TEND) return endCard(t, TEND, R[0].who, 'HOW MANY', 'DID YOU FIND?', `${R.reduce((a, r) => a + r.diffs.length, 0)} IN ALL. COMMENT!`);
+  if (t >= TEND) return endCard(t, TEND, R.map(r => r.who), 'HOW MANY', 'DID YOU FIND?', `${R.reduce((a, r) => a + r.diffs.length, 0)} IN ALL. COMMENT!`);
   const slide = li > 0 ? 1 - out(seg(t, r.t0, r.t0 + .3)) : 0; g.save(); g.translate(slide * W, 0);
   const rev = t > r.t1 ? t - r.t1 : 0, ch = new Set(r.diffs);
   panel(r, 0, new Set(), rev); panel(r, 1, ch, rev);

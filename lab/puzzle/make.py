@@ -182,7 +182,7 @@ def spot(channel: str, rng: random.Random) -> dict:
     tend = t2a + 13.0 + 2.4
     say = [{"id": "hook", "text": "Can you spot three differences?", "at": 0.1, "speed": 1.12},
            {"id": "l2", "text": "Now five. Go!", "at": t2a + 0.15, "speed": 1.08},
-           {"id": "hurry", "text": "Five seconds!", "at": t2a + 13.0 - 5.2, "speed": 1.1},
+           {"id": "hurry", "text": "Five seconds!", "at": t2a + 13.0 - 4.95, "speed": 1.1}   # the timer reads 5 when it starts,
            {"id": "end", "text": "How many did you find?", "at": tend + 0.15, "speed": 1.08}]
     title = rng.choice(["Spot the difference 👀", "Can you spot all 8 differences? 👀", f"Spot the difference with {NAME[whos[0]]} 👀"])
     return {"scene": "spot", "P": {"rounds": rounds, "bg": rng.choice(BGS)}, "voice": SHOW[channel]["voice"], "say": say, "title": title,

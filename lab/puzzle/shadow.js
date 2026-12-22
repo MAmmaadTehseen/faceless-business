@@ -40,8 +40,8 @@ function draw(t) {
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1;
   const k = R.findIndex(r => t < r.t2), li = k < 0 ? R.length - 1 : k, r = R[li];
   dots(P.bg[li % P.bg.length]);
-  if (t >= TEND) return endCard(t, TEND, R[0].who, 'DID YOU GET', 'BOTH?', 'A, B, C OR D? COMMENT!');
+  if (t >= TEND) return endCard(t, TEND, R.map(r => r.who), 'DID YOU GET', 'BOTH?', 'A, B, C OR D? COMMENT!');
   const slide = li > 0 ? 1 - out(seg(t, r.t0, r.t0 + .3)) : 0; g.save(); g.translate(slide * W, 0); board(t, r); g.restore();
-  header(t, li, R.length, t > r.t1 + .7 ? `IT'S ${LET[r.ans]}!` : 'FIND THE REAL SHADOW');
+  header(t, li, R.length, t > r.t1 + .7 ? `IT'S ${LET[r.ans]}!` : `FIND ${CAST[r.who].name}'S SHADOW`);
   timer(t, r.t0, r.t1);
 }

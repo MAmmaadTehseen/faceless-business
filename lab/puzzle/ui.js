@@ -24,9 +24,12 @@ function timer(t, t0, t1, y = 318) {
 function ticks(t0, secs) { return Array.from({ length: Math.floor(secs) }, (_, k) => ({ t: t0 + k + 1, kind: 'tick', level: k >= secs - 3 ? -12 : -18 })); }
 // talking while a voice line plays (window.TL from build.py)
 function talking(t) { for (const k in (window.TL || {})) { const l = window.TL[k]; if (t >= l.start && t <= l.end) return Math.abs(Math.sin(t * 17)) * .7; } return 0; }
+// key: one cast key, or two (both levels' characters side by side)
 function endCard(t, T, key, l1, l2, l3) {
-  at(540, 900, () => head(key, { mouth: talking(t), ly: 2 }), 1.6 * lerp(.6, 1, back(seg(t, T, T + .3))));
-  pop(t, T + .1, () => text(l1, 0, 0, 150), 540, 280); pop(t, T + .25, () => text(l2, 0, 0, 140, '#ffd23f'), 540, 430);
+  const keys = [].concat(key).filter((k, i, a) => a.indexOf(k) === i), s = lerp(.6, 1, back(seg(t, T, T + .3)));
+  if (keys.length > 1) keys.slice(0, 2).forEach((k, i) => at(i ? 790 : 290, 900, () => head(k, { mouth: talking(t), ly: 2, lx: i ? -6 : 6 }), 1.12 * s));
+  else at(540, 900, () => head(keys[0], { mouth: talking(t), ly: 2 }), 1.6 * s);
+  pop(t, T, () => text(l1, 0, 0, 150), 540, 280); pop(t, T + .12, () => text(l2, 0, 0, 140, '#ffd23f'), 540, 430);
   if (l3) pop(t, T + .6, () => text(l3, 0, 0, 92), 540, 1400);
 }
 function ring(x, y, r, k, col = '#ff2d55', lw = 14) { if (k <= 0) return; g.save(); g.beginPath(); g.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * out(clamp(k))); g.strokeStyle = col; g.lineWidth = lw; g.lineCap = 'round'; g.stroke(); g.restore(); }

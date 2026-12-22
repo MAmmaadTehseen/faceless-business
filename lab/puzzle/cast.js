@@ -30,7 +30,7 @@ function dogHead(c, o) {
     g.beginPath(); g.moveTo(s * 120, -120); g.bezierCurveTo(s * 245, -130, s * 235, 90, s * 178, 128); g.bezierCurveTo(s * 130, 110, s * 120, 20, s * 112, -40); paint(c.dark);
   }
   ell(0, 0, 165, 160, c.body);
-  if (d === 'spot') ell(-48, -46, 78, 72, c.dark, null);
+  if (d === 'spot') ell(-48, -46, 82, 76, mix(c.dark, '#000000', .38), null);   // dark enough to see at phone size
   if (d === 'tuft') poly([[-58, -146], [-34, -252], [-6, -156], [24, -264], [56, -148]], c.dark);   // a tuft of hair on top
   ell(0, 72, 92, 66, c.belly, INK, 7); ell(0, 34, 32, 22, d === 'nose' ? '#ef7f9a' : INK, null); ell(-9, 27, 9, 6, '#fff', null);
   const m = o.mouth || 0; g.beginPath(); g.moveTo(-46, 84); g.quadraticCurveTo(0, 112 + m * 30, 46, 84); paint(m > .2 ? '#6b1d27' : null, INK, 8);
@@ -41,7 +41,7 @@ function catHead(c, o) {
   const d = o.diff || '';
   for (const s of [-1, 1]) {
     if ((d === 'ear' && s === 1) || (d === 'earL' && s === -1)) { poly([[s * 60, -118], [s * 222, -96], [s * 160, -40]], c.body); continue; }   // the ear folds out sideways
-    if (d === 'bigears') { poly([[s * 60, -118], [s * 178, -275], [s * 160, -40]], c.body); poly([[s * 92, -112], [s * 158, -215], [s * 142, -72]], c.nose, null, 0); continue; }   // one ear folded sideways
+    if (d === 'bigears') { poly([[s * 60, -118], [s * 182, -310], [s * 160, -40]], c.body); poly([[s * 92, -112], [s * 160, -240], [s * 142, -72]], c.nose, null, 0); continue; }   // both ears much taller
     poly([[s * 60, -118], [s * 168, -218], [s * 160, -40]], c.body); poly([[s * 92, -112], [s * 148, -172], [s * 142, -72]], c.nose, null, 0);
   }
   ell(0, 0, 165, 150, c.body);
