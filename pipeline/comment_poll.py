@@ -24,7 +24,7 @@ import requests
 from . import engage
 from .common import Channel, CostGuard, log
 from .db import DB
-from .publish import meta, youtube
+from .publish import comment_dm, meta, youtube
 from .publish.quota import reserve
 from .sync import store_comments
 
@@ -121,6 +121,11 @@ def poll_instagram(db, channel):
             log.warning("comment poll[%s]: Instagram counts %d comments on %s but returned none", channel.key, counts[m], m)
         if rows or tries[m] >= COUNT_TRIES:
             unread.discard(m); tries.pop(m)
+    if groups and comment_dm.config(channel):
+        try:
+            comment_dm.queue(db, channel, groups, _pubs_by_platform_id(db, "instagram", [m for m, _ in groups]))
+        except Exception as e:
+            log.warning("comment dm[%s] queue failed: %s", channel.key, e)
     found = _store(db, "instagram", groups)
     _save_counts(db, key, old, {"_tries": tries, **{m: n for m, n in counts.items() if m not in unread}})
     return found
@@ -283,6 +288,11 @@ def poll_channel(db, channel, now=None, growth=None):
             found += fn()
         except Exception as e:
             log.warning("comment poll[%s] %s failed: %s", channel.key, name, e)
+    if comment_dm.config(channel):
+        try:
+            comment_dm.send(db, channel, now)
+        except Exception as e:
+            log.warning("comment dm[%s] send failed: %s", channel.key, e)
     log.info("comment poll[%s]: %d new", channel.key, found)
     return found
 

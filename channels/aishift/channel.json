@@ -56,10 +56,14 @@
   "category_id": "28",
   "youtube_url": "https://www.youtube.com/@aishifttoday",
   "description_footer": "Independent channel, not affiliated with any AI company. Facts come only from the companies' own pages (linked). Narration is AI-generated.",
-  "articles": false,
   "first_comment_questions": [
     "Will you use this one?",
     "Which AI tool do you use most?",
     "What should we explain next?"
-  ]
+  ],
+  "comment_dm": {
+    "keyword": null,
+    "cta": "Comment anything and I'll DM you the full story 📩",
+    "message": "Here's the full story you asked for: {url}"
+  }
 }

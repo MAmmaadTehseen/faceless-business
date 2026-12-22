@@ -22,14 +22,15 @@ def metadata(publication):
 BIO_LINK = "Full story: link in bio"
 
 
-def with_bio_link(caption):
-    """Daily Shorts have a hub article; Instagram captions cannot hold links, the bio points to the channel page."""
-    if BIO_LINK in caption:
+def with_bio_link(caption, line=BIO_LINK):
+    """Daily Shorts have a hub article; Instagram captions cannot hold links, the bio points to the channel page.
+    Channels with comment_dm use their "comment and I'll DM you" line instead (publish/comment_dm.py)."""
+    if line in caption:
         return caption
     lines = caption.rstrip().split("\n")
     if lines and lines[-1].lstrip().startswith("#"):   # keep hashtags last
-        return "\n".join(lines[:-1]).rstrip() + "\n\n" + BIO_LINK + "\n\n" + lines[-1]
-    return caption.rstrip() + "\n\n" + BIO_LINK
+        return "\n".join(lines[:-1]).rstrip() + "\n\n" + line + "\n\n" + lines[-1]
+    return caption.rstrip() + "\n\n" + line
 
 
 def instagram_caption(db, row, channel, caption):
@@ -40,7 +41,8 @@ def instagram_caption(db, row, channel, caption):
     Missing/broken history fails closed while ordinary publishing continues.
     """
     if "-lab-" in str(row.get("id", "")):
-        caption = with_bio_link(caption)
+        from .comment_dm import cta
+        caption = with_bio_link(caption, cta(channel) or BIO_LINK)
     base = caption[:2200]
     try:
         if db.setting("cross_mentions_enabled", False) is not True or re.search(r"@\w", caption):

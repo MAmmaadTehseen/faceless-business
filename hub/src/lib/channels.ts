@@ -8,13 +8,14 @@ import howitworksdrawn from '../../../channels/howitworksdrawn/channel.json';
 import hiddenpowers from '../../../channels/hiddenpowers/channel.json';
 import whereitallbegan from '../../../channels/whereitallbegan/channel.json';
 import islamheritage from '../../../channels/islamheritage/channel.json';
+import aishift from '../../../channels/aishift/channel.json';
 
 type ChannelConfig = {key: string; name: string; handle: string; tagline: string; instagram_handle?: string;
   facebook_url?: string; youtube_url?: string; style: {accent: number[]}};
 
 // Daily Shorts channels first (current production), then the paused long-video channels.
 const configs: ChannelConfig[] = [tentongues, escapevelocity, worldinnumbers, howitworksdrawn, hiddenpowers,
-  whereitallbegan, islamheritage, futurework, tradewinds];
+  whereitallbegan, islamheritage, aishift, futurework, tradewinds];
 export const channelKeys = configs.map(c => c.key);
 
 export const channels = configs.map(c => ({

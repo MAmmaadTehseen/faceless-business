@@ -20,7 +20,8 @@ def test_channel_config(key):
     assert ch.cfg["format"] == "lab_shorts" and ch.cfg["max_youtube_per_day"] == 1
     assert "AI-generated" in ch.cfg["description_footer"]
     assert ch.cfg.get("instagram_handle")   # Instagram accounts exist since 2026-12-14
-    assert ch.cfg["articles"] is False
+    # AI Shift has a blog since 2026-12-23 (its comment -> DM sends the article); the cartoons do not.
+    assert ch.cfg.get("articles", True) is (key == "aishift")
 
 
 @pytest.mark.parametrize("key", KEYS)

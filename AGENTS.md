@@ -722,3 +722,13 @@ main checkout). All guards live in `pipeline/publish/meta.py`; every Instagram G
   ...}, artifact `strategy-<run id>` (report.md + results.json) and one Jarvis report per week.
 - Gates: `lab_strategy_enabled` (default false), `lab_paused`. Dry run: reads only (no settings, quota, cost rows or Jarvis).
   AI Shift and the cartoons do not read the suggestion box yet, so their queued ideas wait for the engines.
+
+## Comment -> DM (2026-12-23, owner)
+- `pipeline/publish/comment_dm.py`, run by the 3-minute comment poll: on channels whose channel.json has `comment_dm`
+  (AI Shift: any comment), a viewer comment on an Instagram Reel gets ONE private reply (Instagram Private Replies,
+  `POST /{ig-user-id}/messages` with `recipient.comment_id`, within 7 days) carrying the Short's hub article link.
+  It waits until lab_articles has saved the article. One DM per person per Short; `comment_dm_max_per_day` (default 50
+  per account), kill switch `comment_dm_paused` (true or list of keys). State in setting `comment_dm_<key>`;
+  a permission refusal is saved in `comment_dm_error_<key>`. Goes through `meta._ig_call` (pause/lock breaker apply).
+- The Instagram caption of those channels ends with the channel's `comment_dm.cta` instead of "link in bio".
+- AI Shift now has blog articles (its `articles: false` was removed) and is listed on the hub.
