@@ -43,14 +43,12 @@ def veena(voice, _ref):
     from huggingface_hub import hf_hub_download
     from llama_cpp import Llama
     from snac import SNAC
-    from tokenizers import Tokenizer
-    tok = Tokenizer.from_file(hf_hub_download("maya-research/Veena", "tokenizer.json"))
     llm = Llama(model_path=hf_hub_download("Mungert/Veena-GGUF", "Veena-q8_0.gguf"), n_ctx=4096, n_threads=4, verbose=False)
     snac = SNAC.from_pretrained("hubertsiuzdak/snac_24khz").eval()
     SOS, EOS, SOH, EOH, SOA, EOA, BASE = 128257, 128258, 128259, 128260, 128261, 128262, 128266
     for ln in lines():
-        ids = tok.encode(f"<spk_{voice}> {ln['text']}", add_special_tokens=False).ids
-        assert ids[0] >= 156940, f"speaker token not found: {ids[:4]}"
+        ids = llm.tokenize(f"<spk_{voice}> {ln['text']}".encode(), add_bos=False, special=True)   # the model file's own vocabulary
+        assert ids[0] >= 156940, f"speaker token not found: {ids[:6]}"
         prompt = [SOH, *ids, EOH, SOA, SOS]
         cap = min(int(len(ln["text"]) * 1.8) * 7 + 21, 1750)
         best = None
