@@ -33,12 +33,16 @@ on:
         description: "Stock fill (stock-fill.yml): channels below their stock target make one Short; a passing one is banked to Drive, never posted"
         type: boolean
         default: false
+      hold:
+        description: "Extra run on free models only (no Claude key): needs dry_run and force; reviewed in chat, then posted with post_from"
+        type: boolean
+        default: false
       ref:
         description: "Tests only, needs dry_run and one channel: engine branch instead of the live one (e.g. claude/aishift-acting)"
         required: false
         default: ""
 concurrency:
-  group: daily-new-channels-${{ inputs.channel || 'all' }}${{ inputs.stock && '-stock' || '' }}
+  group: daily-new-channels-${{ inputs.channel || 'all' }}${{ inputs.stock && '-stock' || '' }}${{ inputs.hold && '-extra' || '' }}
   cancel-in-progress: false
 env:
   # give up on a stalled GitHub download after 60 s; checkout then tries again (12-19: a hung fetch cost the 21:30 slot)
@@ -190,6 +194,13 @@ jobs:
       - name: Acting scenes and narrator
         if: env.MAKE == '1' && matrix.style == 'explain'
         run: '{ echo "LAB_ACTING=1"; echo "EXPLAIN_VOICE=lux"; } >> "$GITHUB_ENV"'
+      - name: Free models only (hold)
+        if: env.MAKE == '1' && inputs.hold
+        run: |
+          # owner 2026-12-22: extra Shorts on free models; the fact check and judge run on LunaRoute and the Short is
+          # judged again in chat before post_from posts it. Free samples used GLM vision for the judge (3,000 tokens).
+          if [ "${{ inputs.dry_run }}" != true ]; then echo "::error::hold needs dry_run"; exit 1; fi
+          { echo "LAB_STEP_VERIFY=lunaroute:glm-5.3"; echo "LAB_STEP_JUDGE=lunaroute:glm-5.3-vision"; } >> "$GITHUB_ENV"
       - name: Make, check and judge
         if: env.MAKE == '1'
         id: make
