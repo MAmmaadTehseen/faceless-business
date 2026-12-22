@@ -61,6 +61,16 @@ def question_for(channel, video_id: str) -> str | None:
     return qs[int(hashlib.sha1(video_id.encode()).hexdigest(), 16) % len(qs)]
 
 
+RACE_QUESTIONS = ["Comment your name to join the next race! 🏁", "Who did you cheer for? Comment your name to race next time!",
+                  "Want your name on a fan sign? Comment it for the next race!"]
+
+
+def race_question(channel, video_id: str) -> str:
+    """Race Shorts (cartoon channels, saved script starts with "RACE:"): commenters' names go on the next race's fan signs."""
+    qs = channel.cfg.get("race_comment_questions") or RACE_QUESTIONS
+    return qs[int(hashlib.sha1(video_id.encode()).hexdigest(), 16) % len(qs)]
+
+
 def link_question(channel, video_id: str, text: str) -> str:
     q = question_for(channel, video_id)
     return f"{q}\n\n{text}" if q else text
@@ -171,6 +181,7 @@ def ask_questions(db, channel, now=None) -> int:
     if not shorts:
         return 0
     pubs = db.select("publications", {"platform": "youtube", "status": "live"}, in_={"content_id": [c["id"] for c in shorts]})
+    by_id = {c["id"]: c for c in shorts}
     done = 0
     for p in pubs:
         vid = p.get("platform_id")
@@ -191,7 +202,8 @@ def ask_questions(db, channel, now=None) -> int:
             if url and not db.setting(READ_MORE + vid) and add_read_more(db, channel, vid, url, now) in ("updated", "posted"):
                 done += 1
             continue
-        q = question_for(channel, vid)
+        race = str(by_id.get(p["content_id"], {}).get("script") or "").startswith("RACE:")
+        q = race_question(channel, vid) if race else question_for(channel, vid)
         if not reserve(db, COST, keep_reserve=KEEP_UNITS):
             log.info("question comments[%s]: quota tight, stopping", channel.key)
             break

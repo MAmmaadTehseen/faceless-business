@@ -157,3 +157,20 @@ def test_puzzle_answer_replies_under_our_question_once_after_a_day(monkeypatch):
     assert fc.post_answers(db, Channel("pets"), now) == 0 and len(calls) == 1
     db.set_setting("puzzle_answers_enabled", False)
     assert fc.post_answers(db, Channel("pets"), now + timedelta(hours=20)) == 0
+
+
+def test_race_shorts_ask_for_names():
+    import pytest as _p
+    db = DB()
+    now = datetime.now(timezone.utc)
+    db.insert("content", {"id": "pets-r1", "channel": "pets", "kind": "short", "topic": "t", "title": "T", "status": "published",
+                          "script": "RACE: life ..."})
+    db.insert("publications", {"content_id": "pets-r1", "platform": "youtube", "platform_id": "vr1", "status": "live",
+                               "publish_at": (now - timedelta(hours=1)).isoformat()})
+    sent = []
+    mp = _p.MonkeyPatch(); mp.setattr(youtube, "yt", lambda: FakeYT(sent))
+    try:
+        assert fc.ask_questions(db, Channel("pets"), now) == 1
+    finally:
+        mp.undo()
+    assert sent[0]["topLevelComment"]["snippet"]["textOriginal"] in fc.RACE_QUESTIONS
