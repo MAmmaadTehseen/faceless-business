@@ -130,6 +130,7 @@ def test_dashboard_polling_goes_through_the_visibility_aware_hook():
 def test_vercel_builds_production_only_and_skips_unchanged_folders():
     for app in ("dashboard", "hub"):
         cmd = json.loads((ROOT / app / "vercel.json").read_text())["ignoreCommand"]
-        assert cmd.startswith('if [ "$VERCEL_ENV" != "production" ]; then exit 0; fi;'), app
+        assert cmd.startswith('[ "$VERCEL_ENV" = production ] || exit 0;'), app
+        assert len(cmd) <= 256, f"{app}: Vercel rejects an ignoreCommand over 256 characters"
         assert "git diff --quiet" in cmd and "VERCEL_GIT_PREVIOUS_SHA" in cmd, app
     assert "../channels" in json.loads((ROOT / "hub/vercel.json").read_text())["ignoreCommand"]
