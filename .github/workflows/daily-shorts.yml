@@ -223,6 +223,29 @@ jobs:
             echo "apt retry $i"; sleep 30
           done
           command -v ffmpeg
+      - name: Owner's own voice (owner 2026-12-23; switch off with repo variable OWNER_VOICE=false)
+        # The owner's recordings stay on the private media store (public repo: never committed, never in artifacts).
+        # A 15 s cut replaces the channel's designed Chatterbox reference on this runner only; if the copy fails, the
+        # designed voice is used as before. These channels declare synthetic_media in channels/<key>/channel.json.
+        if: env.SKIP_CHANNEL != '1' && vars.OWNER_VOICE != 'false' && vars.STOCKPILE_BACKEND == 'homelab'
+        continue-on-error: true
+        env:
+          CH: ${{ matrix.channel }}
+        run: |
+          case "$CH" in
+            escapevelocity)  SRC=en/amr.mp3;   AT=1 ;;
+            hiddenpowers)    SRC=en/amt.mp3;   AT=1 ;;
+            howitworksdrawn) SRC=en/s.mp3;     AT=1 ;;
+            worldinnumbers)  SRC=voice_ref.wav; AT=5 ;;
+            *) exit 0 ;;
+          esac
+          T=$(mktemp -d)
+          scp -q -i "$HOMELAB_SSH_KEY_FILE" -o StrictHostKeyChecking=no -o ConnectTimeout=20 \
+            "ammaad@100.90.201.126:/mnt/data/stockpile/voice-clone/ref/$SRC" "$T/src"
+          ffmpeg -v error -y -ss "$AT" -t 15 -i "$T/src" -af "highpass=f=70,loudnorm=I=-18:TP=-2" -ar 24000 -ac 1 "$T/ref.wav"
+          cp "$T/ref.wav" "lab-src/lab/assets/voices/human/$CH.wav"
+          rm -rf "$T"
+          echo "owner voice ready for $CH"
       - name: Python packages
         if: env.SKIP_CHANNEL != '1'
         run: |

@@ -785,3 +785,9 @@ then ran on AWS until the move back (steps and rollback: `docs/vercel-return.md`
 - **Any new scheduled call, stream, poller or shorter cache time needs a CPU estimate (calls per day x measured ms) and
   the owner's OK first.** Measure with a local production build (`VERCEL=1 next start`) and the server process's CPU time.
 - If Vercel > Usage > Fluid Active CPU passes 8 minutes a day, point DNS back to AWS first (`docs/vercel-return.md`), then look for the cause.
+
+## Owner's own voice on four channels (2026-12-23, owner)
+- Escape Velocity, Hidden Powers, How It Works Drawn and World in Numbers narrate in the owner's cloned voice: the
+  daily-shorts step "Owner's own voice" copies his recording (en/amr, en/amt, en/s, voice_ref.wav) from the private store
+  `voice-clone/ref/` and replaces the channel's designed Chatterbox reference on the runner only. Recordings never go
+  into git or artifacts (public repo). These channels set `synthetic_media: true`. Off: repo variable `OWNER_VOICE=false`.
