@@ -35,7 +35,8 @@ os.environ.setdefault("LAB_STEP_HINDICHECK", "lunaroute:glm-5.3")
 DEVA = re.compile(r"[\u0900-\u097F]")
 LATIN_WORD = re.compile(r"[A-Za-z]{3,}")
 # checks that measure English habits, not the twin: the Hindi hook can take a little longer to say
-ALLOW_FAIL = {"hook_said_<=4s"}
+ALLOW_FAIL = {"hook_said_<=4s", "max_pause_<=0.6s"}   # Chatterbox breathes a little between Hindi sentences
+INVIS = re.compile("[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]")   # bidi/zero-width marks the model sometimes emits
 
 SCHEMA = {"type": "object", "required": ["beats", "title", "description", "end_question"], "properties": {
     "beats": {"type": "array", "items": {"type": "string"}},
@@ -82,15 +83,21 @@ def translate(c: llm.Client, d: dict, notes: list[str]) -> dict:
         if not DEVA.search(o["title"]):
             errs.append("title is not in Hindi")
         return errs
-    return c.json_step("hindi", p, SCHEMA, max_tokens=4000, check=check)
+    o = c.json_step("hindi", p, SCHEMA, max_tokens=4000, check=check)
+    o["beats"] = [INVIS.sub("", t).strip() for t in o["beats"]]
+    for k in ("title", "description", "end_question"):
+        o[k] = INVIS.sub("", o.get(k) or "").strip()
+    return o
 
 
 def back_check(c: llm.Client, d: dict, hi: dict) -> list[str]:
     en = [b["say"].strip() for b in d["beats"]]
     p = ("Below are English lines of a Short and their Hindi translation. First translate each Hindi line back to "
-         "English literally (\"back\", one per line). Then list every place where the Hindi changed, dropped or added "
-         "a fact, number, unit, date, name or claim compared with the English (\"changed\": short notes naming the "
-         "line). Wording and style differences are fine; return an empty list when the facts match.\n\n"
+         "English literally (\"back\", one per line). Then list only real FACT errors (\"changed\": short notes naming "
+         "the line): a number, unit, date or name that is different or missing, or a claim about the world that is "
+         "added, dropped or made false. NOT errors: other words for the same thing (hum/buzz, plunge/hit), dropped or "
+         "added small words, interjections ('No,'), emphasis, tone, tense or mood of the closing question to the "
+         "viewer, or a picture word that the Hindi line still implies. Return an empty list when the facts match.\n\n"
          + json.dumps({"english": en, "hindi": hi["beats"], "end_question_en": d.get("end_question", ""),
                        "end_question_hi": hi["end_question"]}, ensure_ascii=False, indent=1))
     r = c.json_step("hindicheck", p, CHECK_SCHEMA, max_tokens=3000)
@@ -149,7 +156,7 @@ def main() -> int:
                        timeout=5400)
     print((r.stdout or "")[-4000:], (r.stderr or "")[-3000:], flush=True)
     if r.returncode or not (out / "final.mp4").exists():
-        return done(False, f"render failed: {((r.stderr or '') + (r.stdout or ''))[-600:]}")
+        return done(False, f"render failed: {((r.stdout or '')[-300:] + ' | ' + (r.stderr or '')[-700:])}")
     tm = json.loads((out / "timings.json").read_text()) if (out / "timings.json").exists() else []
     engines = {t.get("engine", "") for t in (tm if isinstance(tm, list) else tm.get("paras", []))}
     rep["engines"] = sorted(engines)
