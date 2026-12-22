@@ -1,4 +1,3 @@
-export const revalidate = 600;
 import Link from 'next/link';
 import { pageMetadata } from '@/lib/seo';
 import { channels } from '@/lib/channels';

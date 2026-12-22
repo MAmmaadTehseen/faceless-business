@@ -97,18 +97,16 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12", cache: pip }
       - run: pip install -r requirements.txt
-      - run: python -m pipeline.sync --stats-only --recent-days "${{ inputs.recent_days || '3' }}"
-      # Jarvis's 30-minute and 2-hour updates read these, not the dashboard (Vercel blocked it 2026-12-12).
+      # Also tells the sites when data changed (pipeline/site_cache.py): the dashboard only when a number
+      # changed and at most once an hour, the hub only when an article was published or edited.
+      # These calls render nothing. Never add a call here that renders a page (Vercel CPU rules, AGENTS.md).
+      - env:
+          CACHE_TOKEN: ${{ secrets.CACHE_TOKEN }}
+        run: python -m pipeline.sync --stats-only --recent-days "${{ inputs.recent_days || '3' }}"
+      # Jarvis's 30-minute and 2-hour updates read these, not the dashboard (keeps scheduled reads off Vercel).
       - name: Send the numbers to Jarvis
         continue-on-error: true
         env:
           JARVIS_WEBHOOK_URL: ${{ secrets.JARVIS_WEBHOOK_URL }}
           JARVIS_WEBHOOK_SECRET: ${{ secrets.JARVIS_WEBHOOK_SECRET }}
         run: python -m pipeline.jarvis_stats
-      - name: Refresh the dashboard cache when new numbers landed
-        # Once per half hour only: each call costs Vercel CPU, and that limit blocked the site on 2026-12-12.
-        run: |
-          m=$(( 10#$(date -u +%M) % 30 ))
-          if [ "$m" -ge 4 ] && [ "$m" -lt 9 ]; then
-            curl -fsS --max-time 90 https://faceless.ammaad.online/api/warm || true
-          fi

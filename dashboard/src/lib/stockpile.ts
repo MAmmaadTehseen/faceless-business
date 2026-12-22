@@ -35,7 +35,7 @@ async function legacyBankedRows(channel: ChannelFilter): Promise<Row[]> {
 }
 
 // Only the small summary below is cached.
-export const getStockpile = cached("stockpile", loadStockpile);
+export const getStockpile = cached("stockpile", loadStockpile, "base");
 async function loadStockpile(channel: ChannelFilter) {
   const rows = await bankedRows(channel);
   const { data, error } = await db().from("settings").select("key,value").in("key", ["banked_release_per_day", "stockpile_drive_space"]);

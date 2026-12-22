@@ -1,6 +1,7 @@
 "use client";
 import { toast } from "./Toast";
-import { useEffect, useState } from "react";
+import { useRef, useState } from "react";
+import { usePoll } from "@/lib/poll";
 import { useRouter } from "next/navigation";
 export function ActionButton({
   action,
@@ -22,38 +23,36 @@ export function ActionButton({
   const [message, setMessage] = useState("");
   const [since, setSince] = useState(0);
   const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    if (!since) return;
-    const timer = setInterval(async () => {
-      try {
-        const r = await fetch(`/api/actions?status=${action}&request_id=${encodeURIComponent(requestId)}`);
-        const j = await r.json();
-        if (!r.ok) {
-          setMessage(j.error);
-          setSince(0);
-          return;
-        }
-        if (j.created_at && Date.parse(j.created_at) >= since - 5000) {
-          if (j.status !== "completed") setMessage(j.status === "in_progress" ? "Running" : "Dispatched");
-          if (j.status === "completed") {
-            setMessage(
-              j.conclusion === "success" ? "Done" : j.conclusion === "cancelled" ? "Cancelled, retry again" : `Failed (${j.conclusion})`,
-            );
-            setSince(0);
-            router.refresh();
-          }
-        }
-        if (Date.now() - since > 180000) router.refresh();
-        if (Date.now() - since > 7200000) {
-          setSince(0);
-          setMessage("Check GitHub for run status");
-        }
-      } catch {
-        setMessage("Status unavailable; retrying");
+  const refreshedFor = useRef(0);
+  usePoll(async () => {
+    try {
+      const r = await fetch(`/api/actions?status=${action}&request_id=${encodeURIComponent(requestId)}`);
+      const j = await r.json();
+      if (!r.ok) {
+        setMessage(j.error);
+        setSince(0);
+        return;
       }
-    }, 15000);
-    return () => clearInterval(timer);
-  }, [since, action, router, requestId]);
+      if (j.created_at && Date.parse(j.created_at) >= since - 5000) {
+        if (j.status !== "completed") setMessage(j.status === "in_progress" ? "Running" : "Dispatched");
+        if (j.status === "completed") {
+          setMessage(
+            j.conclusion === "success" ? "Done" : j.conclusion === "cancelled" ? "Cancelled, retry again" : `Failed (${j.conclusion})`,
+          );
+          setSince(0);
+          router.refresh();
+        }
+      }
+      // Once, not on every tick: each refresh renders the whole page on the server.
+      if (Date.now() - since > 180000 && refreshedFor.current !== since) { refreshedFor.current = since; router.refresh(); }
+      if (Date.now() - since > 7200000) {
+        setSince(0);
+        setMessage("Check GitHub for run status");
+      }
+    } catch {
+      setMessage("Status unavailable; retrying");
+    }
+  }, 15000, since > 0);
   async function trigger() {
     if (confirmation && !confirm(confirmation)) return;
     if (

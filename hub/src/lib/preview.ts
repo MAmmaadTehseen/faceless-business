@@ -3,7 +3,7 @@ import type { Article } from './articles';
 export const previewEnabled = process.env.NODE_ENV !== 'production' && process.env.HUB_PREVIEW_FIXTURES === '1';
 const keys = ['futurework', 'tradewinds', 'escapevelocity'];
 const titles = ['The changing shape of a working day', 'What a trade route tells us about power', 'The long road back to the Moon'];
-export const previewArticles: Article[] = Array.from({length:42}, (_,i) => ({
+export const previewArticles: Omit<Article,'read_minutes'>[] = Array.from({length:42}, (_,i) => ({
  id:`preview-${i}`,content_id:`preview-${i}`,channel:keys[i%3],slug:`preview-story-${i}`,title:i<3?titles[i]:['When tools change, who benefits?', 'The hidden costs of a connected world', 'What we learn by looking further'][i%3],
  excerpt:'A closer look at the systems shaping our future, and the choices that still belong to us.',meta_title:null,meta_description:null,primary_keyword:null,summary_for_og:null,updated_at:null,entities:null,
  published_at:new Date(Date.UTC(2026,9,29-Math.floor(i/3))).toISOString(),youtube_id:'aqz-KE-bpKQ',

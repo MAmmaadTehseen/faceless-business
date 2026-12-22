@@ -31,7 +31,7 @@ async function loadContent(
 }
 
 /** Content with its publications but no metrics; shared by the list (which adds latest metrics) and analytics. */
-const getContentBase = cached("content-base", loadContentBase);
+const getContentBase = cached("content-base", loadContentBase, "base");
 async function loadContentBase(channel: ChannelFilter, days?: string, old = false): Promise<ContentItem[]> {
   let q = db()
     .from("content")

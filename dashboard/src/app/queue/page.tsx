@@ -67,7 +67,7 @@ export default async function QueuePage({ searchParams }: { searchParams: Promis
       />
       <div className="hero"><p className="hero-label">Topics ready for production</p><p className="hero-value">{<Count value={rows.length}/>}</p></div>
       <section aria-label="Next seven days" className="schedule-strip">{Array.from({length:7},(_,i)=>{const date=new Date(now+i*86400000);const day=date.toISOString().slice(0,10);const dayRows=rows.filter(r=>slots.get(r.id)?.at.slice(0,10)===day);return <div className="schedule-day" key={day}><p>{date.toLocaleDateString("en-US",{weekday:"short",day:"numeric",timeZone:"UTC"})}</p><strong>{<Count value={dayRows.length}/>}</strong><span className="text-xs text-muted"> planned</span>{dayRows.slice(0,2).map(r=><a href={`#topic-${r.id}`} key={r.id}>{r.topic}</a>)}</div>})}</section><details className="text-xs text-muted"><summary>Schedule details</summary><p>Estimates use each channel’s next UTC cron slots, one topic per run. Priority changes can move dates; these are topic plans, not confirmed publications.</p></details>
-      <FilterSheet count={count}><AutoFilters key={JSON.stringify({ ...sp, q: undefined })}><select name="channel" aria-label="Channel" defaultValue={channel}><option value="all">All channels</option>{ACTIVE_CHANNELS.map(c => <option key={c.key} value={c.key}>{c.short}</option>)}</select><select name="source" aria-label="Source" defaultValue={sp.source ?? ""}><option value="">All sources</option>{[...new Set(allRows.map(r => r.added_by))].map(v => <option key={v}>{v}</option>)}</select><input name="q" aria-label="Search topics" placeholder="Search topics…" defaultValue={sp.q ?? ""}/><span className="badge">{count} active</span><Link href="/queue?channel=all&platform=all" scroll={false} className="badge">Clear</Link></AutoFilters></FilterSheet>
+      <FilterSheet count={count}><AutoFilters key={JSON.stringify({ ...sp, q: undefined })}><select name="channel" aria-label="Channel" defaultValue={channel}><option value="all">All channels</option>{ACTIVE_CHANNELS.map(c => <option key={c.key} value={c.key}>{c.short}</option>)}</select><select name="source" aria-label="Source" defaultValue={sp.source ?? ""}><option value="">All sources</option>{[...new Set(allRows.map(r => r.added_by))].map(v => <option key={v}>{v}</option>)}</select><input name="q" aria-label="Search topics" placeholder="Search topics…" defaultValue={sp.q ?? ""}/><span className="badge">{count} active</span><Link prefetch={false} href="/queue?channel=all&platform=all" scroll={false} className="badge">Clear</Link></AutoFilters></FilterSheet>
       {owner && (
         <details><summary className="btn">+ Add topic</summary><Section title="New topic">
           <AddTopicForm
@@ -78,7 +78,7 @@ export default async function QueuePage({ searchParams }: { searchParams: Promis
       )}
       {rows.length === 0 && (
         <div className="card border-warn/50 text-sm text-warn-fg">
-          No topics in this view.<Link className="btn ml-2" href="/queue?channel=all&platform=all">View all topics →</Link>
+          No topics in this view.<Link prefetch={false} className="btn ml-2" href="/queue?channel=all&platform=all">View all topics →</Link>
         </div>
       )}
       <ol className="card divide-y divide-border">

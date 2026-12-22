@@ -5,6 +5,10 @@ const nextConfig = {
   compress: true,
   // unoptimized: YouTube/Supabase already serve compressed JPEGs; Vercel's free plan caps image transformations at 5,000/month.
   images: {unoptimized: true, remotePatterns: [{protocol: 'https', hostname: 'i.ytimg.com', pathname: '/vi/**'}, {protocol:'https',hostname:'*.supabase.co',pathname:'/storage/v1/object/public/media/**'}]},
+  // Old archive links (?page=2) go to the static path; handled by the router, no function runs.
+  async redirects() { return [
+    {source: '/c/:channel', has: [{type: 'query', key: 'page', value: '(?<n>[1-9]\\d{0,3})'}], destination: '/c/:channel/page/:n', permanent: true},
+  ]; },
   async headers() { return [
     {source: '/:path*', headers: [
       {key: 'X-Content-Type-Options', value: 'nosniff'},

@@ -23,5 +23,5 @@ for(const path of ['/sitemap.xml','/robots.txt','/feed.xml','/c/futurework/feed.
 }
 const feed=await (await fetch(base+'/feed.xml')).text();assert.match(feed,/<rss/);assert.match(feed,new RegExp(slug));
 const sitemap=await (await fetch(base+'/sitemap.xml')).text();assert.match(sitemap,new RegExp(slug));
-const page2=await (await fetch(base+'/c/futurework?page=2')).text();assert.match(page2.replace(/<!--.*?-->/g,''),/Page 2 of 2/);
+const page2=await (await fetch(base+'/c/futurework/page/2')).text();assert.match(page2.replace(/<!--.*?-->/g,''),/Page 2 of 2/);
 console.log('PASS feeds, sitemap article inclusion and archive pagination');

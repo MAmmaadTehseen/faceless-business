@@ -103,7 +103,7 @@ export function InboxItem({
         </span>
         <RelativeTime value={comment.posted_at} />
         <PlatformName platform={comment.platform} />
-        {contentId && <Link className="btn" href={`/content/${encodeURIComponent(contentId)}`}>View video →</Link>}
+        {contentId && <Link prefetch={false} className="btn" href={`/content/${encodeURIComponent(contentId)}`}>View video →</Link>}
         {comment.flagged && (
           <details><summary className="status-chip badge-alert">needs review</summary><p>{comment.flag_reason || "Review this reply before sending."}</p></details>
         )}

@@ -4,7 +4,7 @@ import { channels } from '@/lib/channels';
 import { articles } from '@/lib/articles';
 import Articles, { ArticleCard } from '@/components/Articles';
 import { pageMetadata, organizationJsonLd, websiteJsonLd } from '@/lib/seo';
-export const revalidate = 600;
+export const revalidate = 21600;
 const homeTitle = 'Plainsight Media: Work, Power and Space, Explained';
 export const metadata = {...pageMetadata(homeTitle, 'Understand how AI, global power and space science shape your world. Clear explanations, evidence and fresh perspectives from Plainsight Media.', '/'), title: {absolute: homeTitle}};
 export default async function Home() {

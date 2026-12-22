@@ -81,6 +81,11 @@ const SKIP_STEPS = /^(Set up job|Complete job|Post |Run actions\/)/;
 
 async function poll() {
   if (!S.subs.size && Date.now() > S.stopAt) return stop();
+  emit({ type: "jobs", jobs: await jobsNow() });
+}
+
+/** One read of the running jobs, no timers or subscriptions (the only live data on Vercel). */
+export async function jobsNow(): Promise<LiveJob[]> {
   const [running, queued] = await Promise.all([
     gh<{ workflow_runs: GhRun[] }>("actions/runs?status=in_progress&per_page=30"),
     gh<{ workflow_runs: GhRun[] }>("actions/runs?status=queued&per_page=30"),
@@ -114,7 +119,7 @@ async function poll() {
   }
   for (const id of S.jobs.keys()) if (!runs.some(r => r.id === id)) S.jobs.delete(id);
   S.last = out;
-  emit({ type: "jobs", jobs: out });
+  return out;
 }
 
 function start() {

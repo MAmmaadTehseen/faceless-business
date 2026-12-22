@@ -1,4 +1,3 @@
-export const revalidate = 600;
 import Link from 'next/link';
 import { pageMetadata } from '@/lib/seo';
 export const metadata = pageMetadata('How we work', 'How Plainsight Media researches, checks, writes and corrects its videos and articles.', '/editorial');

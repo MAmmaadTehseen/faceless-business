@@ -1,6 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { usePoll } from "@/lib/poll";
 
 type Status = { state: "idle" | "running" | "done" | "failed"; run: { updated_at: string; html_url: string } | null; error?: string };
 
@@ -31,11 +32,7 @@ export function SyncControl() {
   }, [router]);
 
   useEffect(() => { poll(); }, [poll]);
-  useEffect(() => {
-    if (s?.state !== "running") return;
-    const t = setInterval(poll, 10_000);
-    return () => clearInterval(t);
-  }, [s?.state, poll]);
+  usePoll(poll, 10_000, s?.state === "running");
   useEffect(() => { if (!msg) return; const t = setTimeout(() => setMsg(""), 4000); return () => clearTimeout(t); }, [msg]);
 
   const sync = useCallback(async () => {

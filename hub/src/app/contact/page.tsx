@@ -1,4 +1,3 @@
-export const revalidate = 600;
 import { pageMetadata } from '@/lib/seo';
 import { channels } from '@/lib/channels';
 export const metadata = pageMetadata('Contact', 'How to reach Plainsight Media for corrections, questions and privacy requests.', '/contact');

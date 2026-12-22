@@ -55,19 +55,19 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
     </div></section>
 
     <section className="cr-sec"><div className="cr-sechead"><h2>Today</h2>{owner && <ActionButton action="engage" label="Reply now" configured={configured} />}</div>
-      {todo.length ? <ul className="cr-todo">{todo.slice(0, 6).map((t, i) => <li key={i}><Link href={t.href}><span className={`cr-sev ${t.sev}`} /><span style={{ minWidth: 0 }}><b>{t.text}</b><small>{t.meta}</small></span><span className="cr-cta">{t.cta}</span></Link></li>)}</ul> : <p className="cr-sub">Nothing is waiting on you.</p>}
-      {todo.length > 6 && <Link className="cr-link" href="/content?status=failed">All {todo.length} items →</Link>}
+      {todo.length ? <ul className="cr-todo">{todo.slice(0, 6).map((t, i) => <li key={i}><Link prefetch={false} href={t.href}><span className={`cr-sev ${t.sev}`} /><span style={{ minWidth: 0 }}><b>{t.text}</b><small>{t.meta}</small></span><span className="cr-cta">{t.cta}</span></Link></li>)}</ul> : <p className="cr-sub">Nothing is waiting on you.</p>}
+      {todo.length > 6 && <Link prefetch={false} className="cr-link" href="/content?status=failed">All {todo.length} items →</Link>}
     </section>
 
     <div className="cr-two">
-      <section className="cr-sec"><div className="cr-sechead"><h2>Channels</h2><Link className="cr-link" href="/analytics">Analytics →</Link></div>
+      <section className="cr-sec"><div className="cr-sechead"><h2>Channels</h2><Link prefetch={false} className="cr-link" href="/analytics">Analytics →</Link></div>
         <div className="cr-chgrid">{shown.map(c => {
           const h = ov.health.find(h => h.key === c.key), a = analytics.channels.find(a => a.name === c.key);
           const views = a?.views ?? 0, prev = a?.previous.views ?? 0, g = prev ? Math.round((views - prev) / prev * 100) : null;
           return <div className="cr-ch" key={c.key}>
             <Donut slices={[{ label: c.short, value: views, color: accentCss(c) }, { label: "Other channels", value: Math.max(0, analytics.total.views - views) || (views ? 0 : 1), color: "var(--border)" }]} size={52} label={`${c.short} share of views`} />
             <span style={{ minWidth: 0 }}>
-              <Link href={`/?channel=${c.key}`} className="name">{c.short}</Link><br />
+              <Link prefetch={false} href={`/?channel=${c.key}`} className="name">{c.short}</Link><br />
               <span className="meta">{c.lab ? c.schedule : old ? `${h?.queued ?? 0} topics queued` : "Daily Shorts"}</span><br />
               <span className={`cr-pill ${h?.level === "alert" ? "bad" : h?.level === "warn" ? "warn" : "ok"}`}>{h?.level === "alert" ? "Last run failed" : h?.level === "warn" ? "Check" : "Healthy"}</span>
               {owner && <span style={{ marginLeft: 8 }}><ActionSheet label="Run"><div className="grid gap-2">{c.lab ? <ActionButton action="dailyshorts" label="Daily Short now" channel={c.key} configured={configured} /> : <><ActionButton action="produce" label="Produce now" channel={c.key} configured={configured} /><ActionButton action="shorts" label="Daily Short now" channel={c.key} configured={configured} /></>}</div></ActionSheet></span>}
@@ -77,7 +77,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
         })}</div>
       </section>
       <div>
-        {!sp.platform && <section className="cr-sec"><div className="cr-sechead"><h2>Spend</h2><Link className="cr-link" href="/costs">Costs →</Link></div>
+        {!sp.platform && <section className="cr-sec"><div className="cr-sechead"><h2>Spend</h2><Link prefetch={false} className="cr-link" href="/costs">Costs →</Link></div>
           <div className="card cr-piebox">
             <Donut slices={[{ label: "Spent", value: ov.costs.mtd, color: "var(--accent)" }, { label: "Left", value: budgetLeft, color: "var(--border)" }]} size={104} center={`${Math.round(ov.costs.pct)}%`} sub={`of ${fmtUsd(ov.costs.budget)}`} label="Monthly budget used" />
             <p className="cr-sub" style={{ flex: 1, minWidth: 150 }}>{fmtUsd(ov.costs.mtd)} spent this month, {fmtUsd(budgetLeft)} left. On pace for {fmtUsd(ov.costs.projected)}.</p>
@@ -85,7 +85,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
         <section className="cr-sec"><div className="cr-sechead"><h2>Next up</h2></div>
           <div className="card">
             <p>{next?.publish_at ? <>Next publish in <b><Countdown at={next.publish_at} /></b> <span className="cr-sub">({fmtDate(next.publish_at)})</span></> : <span className="cr-sub">Nothing scheduled</span>}</p>
-            <div style={{ marginTop: 6 }}><LiveRuns filter={channel} /></div>
+            <div style={{ marginTop: 6 }}><LiveRuns filter={channel} stream={!process.env.VERCEL} /></div>
             {ov.queuedUploads.length > 0 && <details style={{ marginTop: 6 }}><summary className="cr-sub"><Count value={ov.queuedUploads.length} /> uploads waiting for quota</summary>{ov.queuedUploads.map(p => <p key={p.id} className="text-sm">{p.title} <span className="cr-pill mute">queued</span></p>)}</details>}
           </div>
         </section>
@@ -93,7 +93,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
     </div>
 
     {!sp.platform && <div className="cr-sec"><Stockpile channel={channel} /></div>}
-    <section className="cr-sec"><div className="cr-sechead"><h2>Latest</h2><Link className="cr-link" href="/content">All content →</Link></div>
+    <section className="cr-sec"><div className="cr-sechead"><h2>Latest</h2><Link prefetch={false} className="cr-link" href="/content">All content →</Link></div>
       <ContentList items={items.filter(c => c.publications.some(p => ["published", "live"].includes(p.status))).slice(0, 8)} sort="newest" limit={5} />
     </section>
   </div>;

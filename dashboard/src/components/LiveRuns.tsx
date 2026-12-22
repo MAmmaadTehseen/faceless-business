@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "@/components/Toast";
 
@@ -23,13 +23,28 @@ function eta(sec: number | null) {
 
 // Live view of running jobs plus instant refresh when something posts or changes.
 // `filter` limits the cards to one channel key (matched in the job name).
-export function LiveRuns({ filter }: { filter?: string }) {
+// `stream` is false on Vercel (CPU limit): jobs load once on page open and with the Refresh
+// button; no open stream, no timers, no page refresh on database events.
+export function LiveRuns({ filter, stream = true }: { filter?: string; stream?: boolean }) {
   const [jobs, setJobs] = useState<Job[] | null>(null);
   const [connected, setConnected] = useState(false);
+  const [loading, setLoading] = useState(false);
   const router = useRouter();
   const refreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const loadOnce = useCallback(async () => {
+    setLoading(true);
+    try {
+      const r = await fetch("/api/live?once=1", { cache: "no-store" });
+      const j = r.ok ? await r.json() : null;
+      setJobs(Array.isArray(j?.jobs) ? j.jobs : []);
+      setConnected(r.ok);
+    } catch { setJobs(prev => prev ?? []); setConnected(false); }
+    setLoading(false);
+  }, []);
+
   useEffect(() => {
+    if (!stream) { loadOnce(); return; }
     const es = new EventSource("/api/live");
     es.onopen = () => setConnected(true);
     es.onerror = () => setConnected(false);
@@ -49,14 +64,15 @@ export function LiveRuns({ filter }: { filter?: string }) {
       }
     };
     return () => { es.close(); if (refreshTimer.current) clearTimeout(refreshTimer.current); };
-  }, [router]);
+  }, [router, stream, loadOnce]);
 
   const shown = (jobs ?? []).filter(j => !filter || filter === "all" || j.name.toLowerCase().includes(filter) || j.workflow.toLowerCase().includes(filter));
   return (
     <div>
       <p className="cr-sub" style={{ display: "flex", alignItems: "center", gap: 6 }}>
         <span aria-hidden style={{ width: 8, height: 8, borderRadius: 4, background: connected ? "var(--ok, #22c55e)" : "var(--border)", display: "inline-block" }} />
-        {jobs === null ? "Connecting to live updates…" : shown.length ? `${shown.length} ${shown.length === 1 ? "job" : "jobs"} running` : "No runs in flight."}
+        {jobs === null ? (stream ? "Connecting to live updates…" : "Loading runs…") : shown.length ? `${shown.length} ${shown.length === 1 ? "job" : "jobs"} running` : "No runs in flight."}
+        {!stream && <button type="button" className="cr-link" style={{ marginLeft: "auto" }} onClick={loadOnce} disabled={loading}>{loading ? "Refreshing…" : "Refresh"}</button>}
       </p>
       {shown.map(j => (
         <a key={j.id} href={j.url} target="_blank" rel="noreferrer" className="card" style={{ display: "block", marginTop: 8, padding: "10px 12px" }}>

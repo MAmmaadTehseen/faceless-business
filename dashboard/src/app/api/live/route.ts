@@ -1,13 +1,18 @@
-import { subscribe, type LiveEvent } from "@/lib/live";
+import { jobsNow, subscribe, type LiveEvent } from "@/lib/live";
 
 // Server-sent events for the dashboard's live view. Login is enforced by middleware.
-// The stream closes after ~4.5 minutes; the browser's EventSource reconnects by itself,
-// which also keeps it inside serverless time limits.
+// The stream closes after ~4.5 minutes; the browser's EventSource reconnects by itself.
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
+// On Vercel an open stream is billed as CPU for as long as it lives, so there is none:
+// ?once=1 returns the running jobs once, and the stream answers 204, which makes
+// EventSource stop instead of reconnecting. On our own server (AWS) the stream works as before.
 export async function GET(req: Request) {
+  if (new URL(req.url).searchParams.get("once") === "1")
+    return Response.json({ jobs: await jobsNow().catch(() => []) }, { headers: { "Cache-Control": "private, no-store" } });
+  if (process.env.VERCEL) return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
   const enc = new TextEncoder();
   let cleanup = () => {};
   const stream = new ReadableStream({

@@ -139,6 +139,7 @@ test('route: 401 without the token, 400 on bad input, both before database acces
     let reads = 0;
     const { GET, dynamic, runtime } = compile('src/app/api/jarvis/query/route.ts', {
       '@/lib/jarvis-summary': { authorized }, '@/lib/jarvis-query': query, '@/lib/channels': { CHANNEL_KEYS: CHANNELS },
+      '@/lib/jarvis-cache': { jarvisCached: (_n, _k, f) => f() },
       '@/lib/jarvis-data': { loadQueryRows: async () => { reads++; return rows(); } },
       'next/server': { NextResponse: { json: (body, init) => ({ body, ...init }) } },
     });
@@ -154,6 +155,7 @@ test('route: 401 without the token, 400 on bad input, both before database acces
     assert.equal(ok.body.by, 'channel'); assert.equal(reads, 1);
     const { GET: broken } = compile('src/app/api/jarvis/query/route.ts', {
       '@/lib/jarvis-summary': { authorized }, '@/lib/jarvis-query': query, '@/lib/channels': { CHANNEL_KEYS: CHANNELS },
+      '@/lib/jarvis-cache': { jarvisCached: (_n, _k, f) => f() },
       '@/lib/jarvis-data': { loadQueryRows: async () => { throw Error('offline'); } },
       'next/server': { NextResponse: { json: (body, init) => ({ body, ...init }) } },
     });

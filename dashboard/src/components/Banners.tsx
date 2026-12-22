@@ -16,13 +16,13 @@ export async function Banners() {
       )}
       {paused && (
         <div className="text-xs text-muted py-2">
-          Pipeline is <b>paused</b>. <Link href="/automation" className="text-accent-fg underline">Resume in Automation</Link>.
+          Pipeline is <b>paused</b>. <Link prefetch={false} href="/automation" className="text-accent-fg underline">Resume in Automation</Link>.
         </div>
       )}
       {failedRun && (
         <div className="text-xs text-alert-fg py-2">
           Latest run <b>failed</b> ({failedRun.workflow ?? "run"} at {fmtDate(failedRun.started_at)}).{" "}
-          <Link href="/costs" className="underline">See runs</Link>.
+          <Link prefetch={false} href="/costs" className="underline">See runs</Link>.
         </div>
       )}
     </div>

@@ -2,7 +2,7 @@ import type { MetadataRoute } from 'next';
 import { articles } from '@/lib/articles';
 import { channels } from '@/lib/channels';
 import { absolute } from '@/lib/seo';
-export const revalidate = 600;
+export const revalidate = 21600;
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const all = await articles();
   const latest = all.map(a => a.updated_at || a.published_at).sort().at(-1) || '2026-10-30T00:00:00Z';

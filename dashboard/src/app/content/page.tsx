@@ -33,16 +33,16 @@ export default async function ContentPage({ searchParams }: { searchParams: Prom
   const pageHref = (n: number) => { const q = new URLSearchParams(sp); q.set("page", String(n)); return `/content?${q}`; };
   return <div>
     <h1 className="cr-h1">Content</h1>
-    <p className="cr-sub">{fmtCount(items.length)} videos in this view · {problems ? <Link className="cr-link" href="/content?status=failed">{problems} need attention</Link> : "none need attention"}</p>
+    <p className="cr-sub">{fmtCount(items.length)} videos in this view · {problems ? <Link prefetch={false} className="cr-link" href="/content?status=failed">{problems} need attention</Link> : "none need attention"}</p>
     <section className="cr-sec" style={{ marginTop: 14 }}>
       <ContentFilters sp={sp} channel={channel} path="/content" />
       {owner && ["failed", "queued"].includes(sp.status) && <RetryButton publications={items.flatMap(c => c.publications)} label="Retry all failed" />}
       <ContentList owner={owner} items={slice} allItems={allItems.filter(c => ids.has(c.id))} dates={analytics.daily.map(d => d.date)} initialChartVisible={false} sort={sp.sort ?? "newest"}
         daily={Object.fromEntries(analytics.videos.filter(v => ids.has(v.id)).map(v => [v.id, v.daily]))} />
       {pages > 1 && <nav className="cr-pager" aria-label="Pages">
-        {page > 1 ? <Link className="btn" href={pageHref(page - 1)}>← Newer</Link> : <span />}
+        {page > 1 ? <Link prefetch={false} className="btn" href={pageHref(page - 1)}>← Newer</Link> : <span />}
         <span className="cr-sub mono">{page} / {pages}</span>
-        {page < pages ? <Link className="btn" href={pageHref(page + 1)}>Older →</Link> : <span />}
+        {page < pages ? <Link prefetch={false} className="btn" href={pageHref(page + 1)}>Older →</Link> : <span />}
       </nav>}
       <details className="text-xs text-muted"><summary>Metric definitions</summary><p>Table metrics are latest cumulative totals. The chart shows daily view growth for the header&apos;s date range, in UTC. Hub article views use the selected period; likes and comments are not collected for Hub.</p></details>
     </section>

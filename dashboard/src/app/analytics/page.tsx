@@ -217,7 +217,7 @@ export default async function Analytics({
           const q = new URLSearchParams(sp);
           q.set("tab", t);
           return (
-            <Link
+            <Link prefetch={false}
               key={t}
               href={`?${q}`}
               aria-current={t === tab ? "page" : undefined}

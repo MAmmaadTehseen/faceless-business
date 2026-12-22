@@ -40,16 +40,28 @@ export const CATEGORY_MAP: Record<string, Record<string, string[]>> = {
     Feelings: ["happy", "sad", "tired", "hungry", "thank", "sorry", "hello", "goodbye", "please"],
   },
 };
+// One compiled pattern per category, built once. Compiling a RegExp per keyword per video took
+// ~0.7 s of CPU on every uncached page load (hundreds of videos x dozens of keywords), and results
+// are remembered per text because analytics asks for the same video many times.
+const CATEGORY_PATTERNS: Record<string, [string, RegExp][]> = Object.fromEntries(
+  Object.entries(CATEGORY_MAP).map(([channel, map]) => [
+    channel,
+    Object.entries(map).map(([name, words]): [string, RegExp] => [name, new RegExp(`\\b(?:${words.join("|")})`, "i")]),
+  ]),
+);
+const categoryMemo = new Map<string, string>();
 export function category(
   c: Pick<Content, "channel" | "topic" | "title"> & { tags?: string[] | null },
 ): string {
   const text =
     `${c.topic} ${c.title} ${(c.tags ?? []).join(" ")}`.toLowerCase();
-  return (
-    Object.entries(CATEGORY_MAP[c.channel] ?? {}).find(([, words]) =>
-      words.some((w) => new RegExp(`\\b${w}`, "i").test(text)),
-    )?.[0] ?? "Other"
-  );
+  const key = `${c.channel}\n${text}`;
+  const known = categoryMemo.get(key);
+  if (known !== undefined) return known;
+  const found = (CATEGORY_PATTERNS[c.channel] ?? []).find(([, pattern]) => pattern.test(text))?.[0] ?? "Other";
+  if (categoryMemo.size > 20000) categoryMemo.clear();
+  categoryMemo.set(key, found);
+  return found;
 }
 export const categories = [
   ...new Set(Object.values(CATEGORY_MAP).flatMap(Object.keys)),

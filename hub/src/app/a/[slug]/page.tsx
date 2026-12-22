@@ -11,9 +11,12 @@ import remarkGfm from 'remark-gfm';
 import Articles, {dateLabel, readTime} from '@/components/Articles';
 import Video from '@/components/Video';
 import { absolute, pageMetadata } from '@/lib/seo';
-import { article, articles } from '@/lib/articles';
+import { archive, article } from '@/lib/articles';
 import { getChannel } from '@/lib/channels';
-export const revalidate = 600;
+// Seven days: a crawler can make an article rebuild at most once a week (a build costs ~150 ms of CPU, and
+// the archive only grows). New and edited articles are refreshed at once by the pipeline's
+// POST /api/revalidate (tag article:<slug>), so this timer is only a safety net.
+export const revalidate = 604800;
 // Articles are generated on first request, including slugs published after deployment.
 export function generateStaticParams() { return []; }
 export async function generateMetadata({params}: {params: Promise<{slug:string}>}) {
@@ -29,13 +32,14 @@ export default async function ArticlePage({params}: {params: Promise<{slug:strin
   const a = await article((await params).slug); if (!a) notFound();
   const c = getChannel(a.channel);
   const image = await articleImage(a);
-  const siblings = await articles(a.channel);
+  const everything = await archive();
+  const siblings = everything.filter(item => item.channel === a.channel);
   const index = siblings.findIndex(item => item.slug === a.slug);
   const previous = index >= 0 ? siblings[index + 1] : undefined;
   const next = index > 0 ? siblings[index - 1] : undefined;
-  const terms = (item: typeof a) => new Set(`${item.title} ${item.primary_keyword || ''} ${(item.entities || []).join(' ')}`.toLowerCase().match(/[a-z0-9]{3,}/g) || []);
+  const terms = (item: typeof everything[number]) => new Set(`${item.title} ${item.primary_keyword || ''} ${(item.entities || []).join(' ')}`.toLowerCase().match(/[a-z0-9]{3,}/g) || []);
   const target = terms(a);
-  const related = (await articles()).filter(item => item.slug !== a.slug).sort((x, y) =>
+  const related = everything.filter(item => item.slug !== a.slug).sort((x, y) =>
     Number(y.channel === a.channel) - Number(x.channel === a.channel) ||
     [...terms(y)].filter(t => target.has(t)).length - [...terms(x)].filter(t => target.has(t)).length || x.slug.localeCompare(y.slug)).slice(0, 3);
   const relatedImages = await withArticleImages(related);

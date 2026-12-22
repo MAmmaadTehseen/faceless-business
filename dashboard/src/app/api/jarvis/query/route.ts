@@ -3,6 +3,7 @@ import { authorized } from "@/lib/jarvis-summary";
 import { aggregate, parseQuery } from "@/lib/jarvis-query";
 import { loadQueryRows } from "@/lib/jarvis-data";
 import { CHANNEL_KEYS } from "@/lib/channels";
+import { jarvisCached } from "@/lib/jarvis-cache";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
@@ -14,7 +15,8 @@ export async function GET(req: NextRequest) {
   const parsed = parseQuery(req.nextUrl.searchParams, CHANNEL_KEYS, now);
   if ("error" in parsed) return NextResponse.json({ error: parsed.error }, { status: 400, headers });
   try {
-    return NextResponse.json(aggregate(parsed.query, await loadQueryRows(parsed.query, now), now), { headers });
+    const key = [...req.nextUrl.searchParams].sort().map(([k, v]) => `${k}=${v}`).join("&");
+    return NextResponse.json(await jarvisCached("query", key, async () => aggregate(parsed.query, await loadQueryRows(parsed.query, now), now)), { headers });
   } catch {
     return NextResponse.json({ error: "query unavailable" }, { status: 503, headers });
   }

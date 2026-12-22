@@ -76,7 +76,13 @@ def main():
     args = ap.parse_args()
     db = DB()
     if args.stats_only:
-        sync_recent(db, [args.channel] if args.channel else Channel.keys(), days=args.recent_days)
+        changed = sync_recent(db, [args.channel] if args.channel else Channel.keys(), days=args.recent_days)
+        try:  # the two websites: no page is rendered, cached data is only marked stale (pipeline/site_cache.py)
+            from . import site_cache
+            site_cache.dashboard_changed(db, changed > 0)
+            site_cache.flush_hub(db)
+        except Exception as e:
+            log.warning("site cache calls skipped: %s", e)
         return
     reap_stale_runs(db)
     for key in ([args.channel] if args.channel else Channel.keys() + ["filmreview"]):
@@ -306,18 +312,21 @@ def social_due(last, platform, now):
 
 def sync_recent(db, keys, *, days=STATS_RECENT_DAYS, now=None):
     """Light counts refresh of recent posts: no comments, queue, articles or schedule work. YouTube on every
-    run, Facebook and Instagram when their own interval has passed."""
+    run, Facebook and Instagram when their own interval has passed. Returns the number of new snapshots
+    (0 = no number changed)."""
     from datetime import datetime, timezone
     now = now or datetime.now(timezone.utc)
+    changed = 0
     try:
-        log.info("stats youtube: %d new snapshots", sync_recent_youtube(db, keys, days=days))
+        changed = sync_recent_youtube(db, keys, days=days)
+        log.info("stats youtube: %d new snapshots", changed)
     except Exception as e:
         log.error("stats youtube failed: %s", e)
     last = db.setting(SOCIAL_STATE_KEY, None)
     last = dict(last) if isinstance(last, dict) else {}
     due = [p for p in SOCIAL_EVERY_MIN if social_due(last, p, now)]
     if not due:
-        return
+        return changed
     # Saved before the reads: a run that dies half-way must not make the next one repeat all its calls.
     db.set_setting(SOCIAL_STATE_KEY, {**last, **{p: now.isoformat() for p in due}})
     for platform in due:
@@ -328,6 +337,8 @@ def sync_recent(db, keys, *, days=STATS_RECENT_DAYS, now=None):
             except Exception as e:
                 log.error("stats %s %s failed: %s", platform, key, e)
         log.info("stats %s: %d new snapshots", platform, total)
+        changed += total
+    return changed
 
 
 def store_comments(db, pub, platform, comments):

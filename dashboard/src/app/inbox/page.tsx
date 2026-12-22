@@ -113,11 +113,11 @@ export default async function InboxPage({
         <input name="q" aria-label="Search comments" placeholder="Search comments…" defaultValue={sp.q ?? ""} />
         <select name="platform" aria-label="Platform" defaultValue={platform}><option value="">All platforms</option>{PLATFORMS.map(p => <option key={p}>{p}</option>)}</select>
         <select name="days" aria-label="Date range" defaultValue={days}>{[["1", "Last 24 hours"], ["7", "7 days"], ["30", "30 days"], ["all", "All time"]].map(([v,l]) => <option key={v} value={v}>{l}</option>)}</select>
-        <span className="badge">{[platform, sp.q, days !== "all", channel !== "all"].filter(Boolean).length} active</span><Link className="badge" scroll={false} href={`/inbox?channel=all&platform=all&tab=${tab}`}>Clear</Link>
+        <span className="badge">{[platform, sp.q, days !== "all", channel !== "all"].filter(Boolean).length} active</span><Link prefetch={false} className="badge" scroll={false} href={`/inbox?channel=all&platform=all&tab=${tab}`}>Clear</Link>
       </AutoFilters></FilterSheet>
       {comments.length === 0 && (
         <div className="card text-sm text-ok-fg">
-          No comments in this view.<Link className="btn ml-2" href={`/inbox?channel=${channel}&tab=all`}>All conversations →</Link>
+          No comments in this view.<Link prefetch={false} className="btn ml-2" href={`/inbox?channel=${channel}&tab=all`}>All conversations →</Link>
         </div>
       )}
       <div className="space-y-3">
@@ -148,7 +148,7 @@ const TABS = ["held", "pending", "replied", "flagged", "all", "ideas"];
 function tabLinks(sp: Record<string, string>, tab: string) {
   return <div className="flex flex-wrap gap-2">
     {TABS.map((t) => (
-      <Link className={`btn ${tab === t ? "bg-card-2 text-fg" : "text-muted"}`} key={t} scroll={false}
+      <Link prefetch={false} className={`btn ${tab === t ? "bg-card-2 text-fg" : "text-muted"}`} key={t} scroll={false}
         href={`?${new URLSearchParams({ ...sp, tab: t })}`}>
         {t[0].toUpperCase() + t.slice(1)}
       </Link>

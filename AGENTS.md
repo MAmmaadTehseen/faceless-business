@@ -6,7 +6,8 @@ Owner: Ammaad (Pakistan). Budget: ~$100/month Claude API credits, nothing else p
 ## What this is
 A fully automated faceless content business: three YouTube channels, each with its own
 Instagram account and Facebook Page, plus (planned) one hub Facebook Page and one blog site.
-Python pipeline runs on GitHub Actions; Next.js dashboard on Vercel at https://faceless.ammaad.online.
+Python pipeline runs on GitHub Actions; Next.js dashboard at https://faceless.ammaad.online and hub at
+https://hub.ammaad.online, both built for Vercel Hobby (read "Vercel CPU rules" before touching either app or any scheduled job).
 
 | key | channel | niche | voice (Kokoro) | accent RGB | schedule (UTC) |
 |---|---|---|---|---|---|
@@ -648,7 +649,8 @@ main checkout). All guards live in `pipeline/publish/meta.py`; every Instagram G
   videos, ~290 units/day, not in the quota ledger); Facebook every 15 min, Instagram every 30 (`SOCIAL_EVERY_MIN`, last
   reads in setting `stats_social_last`). Keep Instagram at 30: accounts were locked before. Older posts: 6-hourly full sync.
 - Watch time is read only by the full sync; light snapshots carry the last values over.
-- `jarvis_stats` runs in the same job but reports once per half hour (`on_beat`); the Vercel cache warm-up too.
+- `jarvis_stats` runs in the same job but reports once per half hour (`on_beat`). There is no cache warm-up any more
+  (removed 2026-12-23): the job only tells the sites that data changed, see "Vercel CPU rules".
 - Ops Desk (`ops_desk_stats`, anon key, 3 s limit) reads finished days from `views_daily` (migration 022) and counts later
   days live from `metrics`. The full sync adds finished days (`refresh_views_daily`); if it stops, answers stay right but
   slower. `sql-tests.yml` checks it against the old function on a throwaway Postgres.
@@ -666,6 +668,11 @@ main checkout). All guards live in `pipeline/publish/meta.py`; every Instagram G
   (server-sent events, behind login) streams Realtime row changes (service key, server only) and running GitHub jobs
   (ETag polling every 15 s, job steps every 30 s, only while someone is watching; ETA = median of the last 15 successful
   runs). `LiveRuns` on the home page shows progress bars, toasts uploads/failures and refreshes the page data.
+  This stream exists only on our own server: on Vercel `/api/live` answers 204 and `LiveRuns` loads the jobs once
+  (`/api/live?once=1`) with a Refresh button ("Vercel CPU rules").
+- Hosting (2026-12-23): both apps are moving back to Vercel Hobby, dashboard first, hub 3 days later (owner switches DNS;
+  steps and rollback in `docs/vercel-return.md`). The AWS copies below stay running as the fallback for 7 days after each
+  switch; the scheduler, media store and backups stay on AWS for good.
 - Dashboard (port 3000) and hub (3001) run on AWS behind Caddy (auto HTTPS). Deploys are pull-based: timer
   `faceless-deploy` runs `scripts/aws_deploy.sh` (/usr/local/bin/faceless-deploy) every 5 min; a change under `dashboard/`
   (hub: `hub/` or `channels/`) on main rebuilds in /home/ammaad/src, copies to /home/ammaad/<app>, restarts. A failed build
@@ -741,3 +748,40 @@ main checkout). All guards live in `pipeline/publish/meta.py`; every Instagram G
 - AI Shift (aishift-live `lab/aishift/live.py`): news and an English two-character how-to explainer alternate by date
   (topics in `lab/aishift/howto.json`, one official help page each, same fact checks; explainer days fall back to news
   on the last try).
+
+## Vercel CPU rules (2026-12-23, owner; read before touching dashboard/, hub/ or any scheduled job)
+Vercel Hobby paused the whole account on 2026-12-12: Fluid Active CPU 4 h 4 m of 4 h. Cause: `stats.yml` and `sync.yml`
+called `/api/warm`, which rendered 23+ dashboard pages per call, and `refreshData()` started a second round. Both apps
+then ran on AWS until the move back (steps and rollback: `docs/vercel-return.md`).
+- **Budget:** 4 h per 30 days = 8 CPU minutes a day for ALL the owner's Vercel projects together. Dashboard under 2 a day,
+  hub under 2 a day. Measured 2026-12-23 (local production build): dashboard about 40 s a day at 50 views (worst case
+  about 75 s), hub about 20-35 s a day at 500 views + 1,000 crawler hits. A cached hub page costs nothing (CDN).
+- **No warm-up jobs.** Nothing renders pages ahead of a visit. `/api/warm` is gone; do not bring it back in any form.
+- **No scheduled rendering.** No workflow, ops job, pipeline step, script, cron or uptime monitor may request a page or
+  API route of either site. The only allowed scheduled call is the token-protected `POST /api/revalidate`
+  (`pipeline/site_cache.py`, env/secret `CACHE_TOKEN`), which marks cached data stale and renders nothing:
+  dashboard after a full sync, and from the 5-minute stats job only when a number changed and at most once an hour
+  (`{"scope":"metrics"}` unless a post changed state); hub once per batch of articles that were published, edited or
+  whose future `published_at` just passed (`flush_hub`, also run by the stats job, so scheduled articles appear on time).
+  `tests/test_no_scheduled_site_calls.py` fails on any other call; `tests/test_vercel_cpu_rules.py` guards the rest.
+- **No long streams.** `/api/live` answers 204 on Vercel (`process.env.VERCEL`); `LiveRuns` loads jobs once
+  (`/api/live?once=1`) and has a Refresh button. The stream, Realtime subscription and timers exist only on our own server.
+- **No polling under 60 seconds**, and none in a hidden tab: client polling goes through `usePoll` (`dashboard/src/lib/poll.ts`).
+  No `router.refresh()` on a timer or on database events.
+- **No revalidate under 1 hour.** Hub timers are only a safety net because the pipeline's call refreshes at once: lists
+  (home, channel pages, feeds, sitemap) 6 h, article pages 7 days, share images 30 days. Hub pages must stay static/ISR:
+  no `searchParams`, `cookies()`, `headers()` or middleware (paging is `/c/<channel>/page/<n>`). Never put "now" inside a
+  cached query (it makes every read unique); filter by time when rendering (`hub/src/lib/articles.ts`). A page lives
+  only as long as the shortest-lived cache it reads, so helpers used by pages cache for a week or more (check the
+  `s-maxage` header of a built page after any change). Article pages read
+  only the tag `article:<slug>`; do not tag the "related" archive, or every publish rebuilds every article.
+- **Dashboard links** use `prefetch={false}` (every page there is dynamic; a prefetch renders a page nobody opened).
+- **Jarvis** reads `/api/jarvis/summary` once each morning and `/api/jarvis/query` for weekly/monthly reports and as a
+  fallback when the pushed stats are stale. On Vercel each exact question is answered from cache for 30 minutes
+  (`dashboard/src/lib/jarvis-cache.ts`). Do not add Jarvis reads; push numbers from the pipeline instead (`pipeline/jarvis_stats.py`).
+- **Tracker:** `hub/public/t.js` sends one pageview, clicks, one leave summary and at most one heartbeat a minute.
+- **Deploys:** `vercel.json` builds production only and skips unchanged folders. A hub deploy empties its page cache
+  (every page rebuilds once, ~0.4 s each with its image), so batch hub changes instead of pushing many small ones.
+- **Any new scheduled call, stream, poller or shorter cache time needs a CPU estimate (calls per day x measured ms) and
+  the owner's OK first.** Measure with a local production build (`VERCEL=1 next start`) and the server process's CPU time.
+- If Vercel > Usage > Fluid Active CPU passes 8 minutes a day, point DNS back to AWS first (`docs/vercel-return.md`), then look for the cause.

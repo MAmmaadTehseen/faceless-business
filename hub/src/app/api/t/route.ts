@@ -40,7 +40,7 @@ export async function POST(req:Request) {
       country:/^[A-Z]{2}$/.test(req.headers.get('x-vercel-ip-country')||'')?req.headers.get('x-vercel-ip-country'):null,
       device:/ipad|tablet|android(?!.*mobile)/i.test(ua)?'tablet':/mobile|iphone|ipod/i.test(ua)?'mobile':'desktop',
       browser:/edg\//i.test(ua)?'Edge':/opr\//i.test(ua)?'Opera':/firefox|fxios/i.test(ua)?'Firefox':/chrome|crios/i.test(ua)?'Chrome':/safari/i.test(ua)?'Safari':'Other',
-      seconds:b.event==='heartbeat'?integer(b.seconds,86400):null,percent:b.event==='scroll'?integer(b.percent,100):null,
+      seconds:b.event==='heartbeat'?integer(b.seconds,86400):null,percent:b.event==='scroll'||b.event==='heartbeat'?integer(b.percent,100):null,
       target:b.event==='click'&&targets.includes(b.target)?b.target:null,href:b.event==='click'?href:null});
   } catch { /* Analytics must never interrupt a visit or expose request data. */ }
   return empty();

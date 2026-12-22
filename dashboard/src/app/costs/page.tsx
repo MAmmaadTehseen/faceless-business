@@ -143,7 +143,7 @@ export default async function CostsPage({ searchParams }: { searchParams: Promis
         </div>
         <p className="text-xs text-muted">
           {pct.toFixed(0)}% of budget used, day {daysElapsed} of {daysInMonth}.{" "}
-          <Link href="/automation" className="text-accent-fg underline">
+          <Link prefetch={false} href="/automation" className="text-accent-fg underline">
             Change budget
           </Link>
         </p>

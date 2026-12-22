@@ -35,7 +35,7 @@ function Icon({ d }: { d: string }) {
   return <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>;
 }
 function Mark() {
-  return <Link href="/" className="cr-mark" aria-label="Faceless, today"><i aria-hidden />Faceless</Link>;
+  return <Link prefetch={false} href="/" className="cr-mark" aria-label="Faceless, today"><i aria-hidden />Faceless</Link>;
 }
 
 function ThemeToggle() {
@@ -87,7 +87,7 @@ export function Shell({ unread = 0, owner = false, banners, children }: { channe
 
   if (path === "/login") return <main className="login-shell"><div hidden><Density /></div>{children}</main>;
   if (PUBLIC.has(path)) return <>
-    <header className="cr-top cr-frame" style={{ paddingBottom: 10 }}><Mark /><span className="cr-spacer" /><nav className="flex gap-4 text-sm"><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/login">Log in</Link></nav></header>
+    <header className="cr-top cr-frame" style={{ paddingBottom: 10 }}><Mark /><span className="cr-spacer" /><nav className="flex gap-4 text-sm"><Link prefetch={false} href="/privacy">Privacy</Link><Link prefetch={false} href="/terms">Terms</Link><Link prefetch={false} href="/login">Log in</Link></nav></header>
     <main className="cr-frame cr-main">{children}</main>
   </>;
 
@@ -128,15 +128,15 @@ export function Shell({ unread = 0, owner = false, banners, children }: { channe
       </main>
     </div>
     <nav className="cr-nav" aria-label="Main">
-      {main.map(([href, label, d]) => <Link key={href} href={href} aria-current={active(href) ? "page" : undefined}><Icon d={d} />{href === "/inbox" ? inbox(label) : label}</Link>)}
+      {main.map(([href, label, d]) => <Link prefetch={false} key={href} href={href} aria-current={active(href) ? "page" : undefined}><Icon d={d} />{href === "/inbox" ? inbox(label) : label}</Link>)}
       <span className="cr-rail-extra">
-        {extra.map(([href, label, d]) => <Link key={href} href={href} aria-current={active(href) ? "page" : undefined}><Icon d={d} />{label}</Link>)}
+        {extra.map(([href, label, d]) => <Link prefetch={false} key={href} href={href} aria-current={active(href) ? "page" : undefined}><Icon d={d} />{label}</Link>)}
         <button type="button" onClick={logout}><Icon d={icons.logout} />Log out</button>
       </span>
       <button type="button" className="cr-more" onClick={() => setMore(true)} aria-current={extra.some(([h]) => active(h)) ? "page" : undefined} aria-haspopup="dialog"><Icon d={icons.more} />More</button>
     </nav>
     <BottomSheet open={more} close={() => setMore(false)} title="More">
-      {extra.map(([href, label]) => <Link className="sheet-link" key={href} href={href} onClick={() => setMore(false)}>{label}</Link>)}
+      {extra.map(([href, label]) => <Link prefetch={false} className="sheet-link" key={href} href={href} onClick={() => setMore(false)}>{label}</Link>)}
       <Density />
       <button className="sheet-link" onClick={logout}>Log out</button>
     </BottomSheet>

@@ -112,7 +112,7 @@ export function ContentFilters({
       <span className="badge" aria-live="polite">
         {count} active
       </span>
-      <Link
+      <Link prefetch={false}
         className="badge"
         scroll={false}
         href={`${path}?channel=all&platform=all${analytics ? "&tab=" + (sp.tab ?? "overview") : ""}`}
