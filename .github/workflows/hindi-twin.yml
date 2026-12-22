@@ -38,7 +38,7 @@ jobs:
   twin:
     if: vars.HINDI_TWIN != 'false' && vars.LAB_HOLD_MODE != 'true' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion != 'cancelled')
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 240
     strategy:
       fail-fast: false
       max-parallel: 2
@@ -195,10 +195,23 @@ jobs:
           RID: ${{ matrix.channel }}-${{ env.SRC_RUN }}
         run: |
           cp "$RUNNER_TEMP/src/explain/$RID.json" "lab/explain/$RID.json"
-          python lab/hindi/twin.py --data "lab/explain/$RID.json" --twin "${{ matrix.twin }}"
+          # Every step is free (LunaRoute translation, the voice on this runner): try up to 4 times, each with a new
+          # translation and a new voice seed, until the Hindi twin passes its checks (owner 2026-12-23: "try again and again").
           T="lab/out/explain-$RID-hi/twin.json"
-          python -c "import json,sys;sys.exit(0 if json.load(open(sys.argv[1]))['ok'] else 1)" "$T" && echo "passed=1" >> "$GITHUB_OUTPUT" \
-            || echo "::notice::Hindi twin did not pass: $(python -c "import json,sys;print(json.load(open(sys.argv[1]))['why'])" "$T")"
+          for n in 1 2 3 4; do
+            python - "$n" <<'PY'
+          import json, sys
+          p = "lab/hindi/voices.json"; v = json.load(open(p)); n = int(sys.argv[1])
+          v["${{ matrix.twin }}"]["seed"] = 7 + 1000 * (n - 1)
+          json.dump(v, open(p, "w"), indent=1, ensure_ascii=False)
+          PY
+            python lab/hindi/twin.py --data "lab/explain/$RID.json" --twin "${{ matrix.twin }}" || true
+            if [ -f "$T" ] && python -c "import json,sys;sys.exit(0 if json.load(open(sys.argv[1]))['ok'] else 1)" "$T"; then
+              echo "passed=1" >> "$GITHUB_OUTPUT"; echo "passed on try $n"; break
+            fi
+            echo "::notice::try $n did not pass: $( [ -f "$T" ] && python -c "import json,sys;print(json.load(open(sys.argv[1]))['why'])" "$T" || echo crashed)"
+            [ "$n" = 4 ] || { mkdir -p fails; mv "lab/out/explain-$RID-hi" "fails/try$n" 2>/dev/null || true; rm -f "lab/explain/$RID-hi.json"; }
+          done
       - name: Post to the Hindi channel
         if: env.SKIP != '1' && steps.make.outputs.passed == '1' && !inputs.dry_run
         env:
