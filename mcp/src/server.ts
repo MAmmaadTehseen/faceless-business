@@ -9,6 +9,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { buildTools, type Db, type Tool } from "./tools";
+import { localEmbedder } from "./knowledge";
 
 export const PATH = "/mcp/faceless";
 const MAX_BODY = 64 * 1024;
@@ -99,7 +100,10 @@ function main() {
   let client: SupabaseClient | undefined;
   const db: Db = () => (client ??= createClient(url, key, { auth: { persistSession: false } }));
   const port = Number(process.env.MCP_PORT ?? 3005);
-  createServer(handler({ tools: buildTools(db), token })).listen(port, "127.0.0.1", () => console.log(`faceless MCP on 127.0.0.1:${port}${PATH}`));
+  // The knowledge model loads on the first search (or right away with KNOWLEDGE_WARM=1) and then stays in memory.
+  const embed = localEmbedder(process.env.KNOWLEDGE_MODEL_DIR);
+  if (process.env.KNOWLEDGE_WARM === "1") embed(["warm up"], true).catch((e) => console.error("knowledge model failed to load:", e instanceof Error ? e.message : e));
+  createServer(handler({ tools: buildTools(db, embed), token })).listen(port, "127.0.0.1", () => console.log(`faceless MCP on 127.0.0.1:${port}${PATH}`));
 }
 
 if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) main();

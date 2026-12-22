@@ -47,7 +47,7 @@ MIGRATION_PROBES = {
     "006": "articles.faqs", "007": "content.media_url", "008": "hub_events.ts", "009": "articles.updated_at",
     "010": "quota_log.uploads", "013": "articles.thumbnail_path", "014": "recap_films.content_hash",
     "015": "publications.status_changed_at", "017": "rpc:latest_metrics", "018": "rpc:banked_summary",
-    "022": "views_daily.day", "023": "rpc:db_size_bytes",
+    "022": "views_daily.day", "023": "rpc:db_size_bytes", "024": "knowledge_chunks.kind",
 }
 DB_LIMIT_MB = 500  # Supabase free plan database size limit
 SECRET_NAME = re.compile(r"(TOKEN|SECRET|KEY|PASSWORD)", re.I)

@@ -60,7 +60,7 @@ test("tools read settings only by exact allow-listed keys (the table also holds 
     : (...args: any[]) => { if (op === "eq" && args[0] === "key") keys.push(args[1]); if (op === "like" || op === "ilike") assert.notEqual(args[0], "key"); return chain; } });
   const db = () => ({ from: () => chain, rpc: () => chain }) as any;
   const now = new Date("2026-12-23T00:00:00Z");
-  for (const t of buildTools(db)) {
+  for (const t of buildTools(db).filter((x) => x.name !== "search_knowledge")) { // reads no settings; covered in knowledge.test.ts
     const args = t.name === "topics" ? { channel: "tentongues", status: "new" } : t.name === "post" ? { content_id: "x" } : t.name === "query" ? { hours: 2, by: "channel", top: 5 } : {};
     const shape = Object.fromEntries(Object.entries(t.input).map(([k, v]) => [k, (v as z.ZodType).parse((args as any)[k])]));
     await t.run({ ...shape, ...args }, now);

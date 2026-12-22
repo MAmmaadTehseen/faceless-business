@@ -34,3 +34,24 @@ jobs:
             run -q -f supabase/migrations/022_views_daily.sql   # safe to re-run
             run -f tests/sql/022_check.sql
           done
+  knowledge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env: { POSTGRES_PASSWORD: test }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 5s --health-retries 20
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: test
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          run() { psql -X -v ON_ERROR_STOP=1 "$@"; }
+          run -q -c 'create role anon; create role authenticated; create role service_role;'
+          run -q -f supabase/migrations/024_knowledge.sql
+          run -q -f supabase/migrations/024_knowledge.sql   # safe to re-run
+          run -f tests/sql/024_check.sql

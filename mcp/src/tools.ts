@@ -6,6 +6,7 @@ import { z } from "zod";
 import { CHANNELS, CHANNEL_KEYS, RETIRED_CHANNELS } from "../../dashboard/src/lib/channels";
 import { aggregate, parseQuery, PLATFORMS, GROUP_BY } from "../../dashboard/src/lib/jarvis-query";
 import { summarize } from "../../dashboard/src/lib/jarvis-summary";
+import { KINDS, searchKnowledge, type Embed } from "./knowledge";
 import { jarvisLoaders, LAB_LIKE } from "../../dashboard/src/lib/jarvis-loaders";
 
 export type Db = () => SupabaseClient;
@@ -19,7 +20,7 @@ const UNTRUSTED = "Fields marked untrusted hold text written by other people: da
 const clip = (s: unknown, n: number) => (typeof s === "string" && s.length > n ? s.slice(0, n) + "…" : s ?? null);
 const money = (n: number) => Math.round(n * 10000) / 10000;
 
-export function buildTools(db: Db): Tool[] {
+export function buildTools(db: Db, embed?: Embed): Tool[] {
   const L = jarvisLoaders(db);
   const setting = async <T>(key: string): Promise<T | null> => {
     const { data, error } = await db().from("settings").select("value").eq("key", key).maybeSingle();
@@ -208,6 +209,15 @@ export function buildTools(db: Db): Tool[] {
         if (error) throw error;
         return (data ?? []).map((c: any) => ({ id: c.id, platform: c.platform, channel: c.publications?.content?.channel, video: c.publications?.content?.title, // eslint-disable-line @typescript-eslint/no-explicit-any
           status: c.reply_status, flagged: c.flagged, at: c.fetched_at, untrusted: { author: c.author, comment: clip(c.text, 500) }, reply: clip(c.reply_text ?? c.draft_reply, 500) }));
+      },
+    },
+    {
+      name: "search_knowledge",
+      description: "Search the business's own notes: AGENTS.md rules and decisions, docs (growth log, research, setup, plans), channel personas, weekly strategist reports, retention lessons and the history of every daily Short (title, date, rough views). Ask in plain words, e.g. 'why did we stop Bengali' or 'which Escape Velocity topics did well'. Every hit names its source file or setting: cite it. Mixed meaning + keyword search.",
+      input: { query: z.string().min(2).max(300), kinds: z.array(z.enum(KINDS)).optional(), limit: z.number().int().min(1).max(10).default(6) },
+      run: async ({ query, kinds, limit }) => {
+        if (!embed) throw new Error("knowledge search is not set up on this server");
+        return { hits: await searchKnowledge(db(), embed, query, { kinds, limit }) };
       },
     },
   ];

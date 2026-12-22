@@ -817,3 +817,20 @@ then ran on AWS until the move back (steps and rollback: `docs/vercel-return.md`
 - Deploy: `scripts/aws_deploy.sh` rebuilds it when `mcp/` or `dashboard/src/lib` changes (`npm run build`, esbuild).
   Tests: `cd mcp && npm test`. Write tools come later and must go through Jarvis's approval gate, never straight here.
 - The MCP server never touches Vercel: Jarvis reads it instead of the dashboard's `/api/jarvis/*` (kept as fallback).
+
+## Knowledge search for Jarvis (RAG, 2026-12-23, owner go)
+- Tool `search_knowledge` (faceless MCP server, Jarvis `faceless_search_knowledge`): plain-words search over AGENTS.md,
+  docs/**/*.md, persona/*.md, channels/<key>/{beliefs,style}.md, the weekly strategist reports (`strategy_<key>`),
+  retention lessons (`retention_lessons_<key>`) and one line per daily Short (title, date, status, views to 2 figures).
+  Each hit names its source file or setting. Code: `mcp/src/knowledge.ts`.
+- Storage: table `knowledge_chunks` + function `search_knowledge()` (migration 024, pgvector 0.8 in schema `extensions`,
+  service role only). Hybrid ranking: vector distance and Postgres full-text, merged by reciprocal rank fusion.
+  Row id = source + content hash, so only changed pieces are re-embedded. Pieces that look like credentials are dropped.
+- Embeddings: free local model `Xenova/bge-small-en-v1.5` (384 numbers, q8 ONNX via `@huggingface/transformers`,
+  ~34 MB, CPU). Never a paid API. The same code embeds documents (indexer) and questions (MCP server).
+- Indexer `mcp/src/index-knowledge.ts` runs in `knowledge.yml` on pushes that change notes and daily 02:40 UTC
+  (07:40 PKT); `--dry-run` counts only. It never calls the dashboard or hub. Model cached in Actions.
+- On AWS the model sits in `/home/ammaad/.cache/faceless-models` (created once; unit has `ReadWritePaths` for it and
+  `MemoryMax=700M`; `KNOWLEDGE_WARM=1` loads it at start, about 150 MB). `@huggingface/transformers` stays outside the
+  esbuild bundle (native onnxruntime), so the live `mcp/` folder keeps its node_modules.
+- New note sources: add them to `repoFiles()` / `dbPieces()` and the workflow's `paths`.

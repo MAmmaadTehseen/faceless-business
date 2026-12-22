@@ -1,0 +1,35 @@
+name: knowledge
+# Rebuilds the knowledge index behind Jarvis's search_knowledge (migration 024, mcp/src/index-knowledge.ts):
+# repo notes on every push that changes them, strategist reports, retention lessons and post history daily.
+# Embeds on this runner with the free bge-small model (no paid API). Never calls the dashboard or hub.
+on:
+  push:
+    branches: [main]
+    paths: ["AGENTS.md", "docs/**.md", "persona/**.md", "channels/*/beliefs.md", "channels/*/style.md", "mcp/src/knowledge.ts", "mcp/src/index-knowledge.ts", ".github/workflows/knowledge.yml"]
+  schedule:
+    - cron: "40 2 * * *"   # 07:40 PKT
+  workflow_dispatch:
+    inputs:
+      dry_run: { type: boolean, default: false, description: "Count what would change, write nothing" }
+concurrency: { group: knowledge, cancel-in-progress: false }
+permissions:
+  contents: read
+jobs:
+  index:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      KNOWLEDGE_MODEL_DIR: /home/runner/.cache/faceless-models
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: mcp/package-lock.json }
+      - uses: actions/cache@v4
+        with: { path: /home/runner/.cache/faceless-models, key: knowledge-model-bge-small-en-v1.5-q8 }
+      - run: npm ci --no-audit --no-fund && npm test
+        working-directory: mcp
+      - run: npx tsx src/index-knowledge.ts ${{ inputs.dry_run && '--dry-run' || '' }}
+        working-directory: mcp
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}

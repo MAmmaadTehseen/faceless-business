@@ -138,6 +138,8 @@ def main():
         'articles': {'id': marker, 'slug': marker, 'title': marker},
         'quota_log': {'day': marker, 'units': 0, 'uploads': 0},
         'hub_events': {'id': numeric_id, 'event': 'pageview', 'path': '/' + marker},
+        'views_daily': {'day': '1970-01-01', 'platform': marker, 'views': 0},
+        'knowledge_chunks': {'id': marker, 'source': marker, 'kind': 'doc', 'body': marker, 'embedding': '[' + ','.join(['0'] * 384) + ']'},
     }
     for table in table_names():
         endpoint = '/rest/v1/' + quote(table, safe='')
