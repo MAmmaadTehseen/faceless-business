@@ -167,26 +167,28 @@ def data_errors(d: dict, strict: bool = False) -> list[str]:
         e.append("beat 1 visual must be type 'hook'")
     if beats and beats[-1].get("visual", {}).get("type") != "takeaway":
         e.append("the last beat visual must be type 'takeaway'")
+    # Hindi twins (lab/hindi/twin.py): the English original passed these rules; Hindi says the same in ~1.4x the words.
+    k = 1.4 if d.get("lang") else 1
     words = sum(len(b.get("say", "").split()) for b in beats)
-    if not 46 <= words <= 77:   # the ask stays 55-75; a word or two off never costs a topic (54 words, run 50251059807;
+    if not 46 * k <= words <= 77 * k:   # the ask stays 55-75; a word or two off never costs a topic (54 words, run 50251059807;
         # 48 words, about 18 s, lost the Parker Solar Probe after twelve free drafts, 2026-12-18)
         e.append(f"narration must be 55-75 words in total (20-25 s), got {words}")
     if beats:
-        sents = [x for x in re.split(r"(?<=[.?!])\s+", beats[0].get("say", "").strip()) if x]
-        if len(sents) != 1 or len(sents[0].split()) > 12:
+        sents = [x for x in re.split(r"(?<=[.?!।])\s+", beats[0].get("say", "").strip()) if x]
+        if len(sents) != 1 or len(sents[0].split()) > 12 * k:
             e.append(f"beat 1 must be exactly one sentence of at most 12 words (it is said in under 4 s): {beats[0].get('say')!r}")
         # Retention curves (Dec 2026): a third of viewers left at 20-30% of the Short, right where beat 2 gave the
         # answer or a dry date/source, and the 'Follow for ...' outro stopped the loop. Hold the payoff, end on it.
         # Growth round 2026-12-17: winners get ~1 comment and 0.13 shares per 1,000 views; nothing tells YouTube to widen.
         # The last beat lands the payoff, then asks the viewer ONE short question they answer in the comments.
-        last = [x for x in re.split(r"(?<=[.?!])\s+", beats[-1].get("say", "").strip()) if x]
-        if len(beats) > 1 and not (last and last[-1].endswith("?") and len(last[-1].split()) <= 9):
+        last = [x for x in re.split(r"(?<=[.?!।])\s+", beats[-1].get("say", "").strip()) if x]
+        if len(beats) > 1 and not (last and last[-1].endswith("?") and len(last[-1].split()) <= 9 * k):
             e.append("the last beat must say the payoff, then end on ONE short question to the viewer (<= 9 words, ending "
                      f"with '?', e.g. 'Did you guess that high?'): {beats[-1].get('say')!r}")
         if any(re.search(r"\bFollow (for|us)\b", b.get("say", ""), re.I) for b in beats):
             e.append("no 'Follow for ...' line: end on the payoff itself so the Short loops straight back into its question")
-        said = [" ".join(re.findall(r"[a-z0-9]+", x.lower())[:5]) for b in beats
-                for x in re.split(r"(?<=[.?!])\s+", b.get("say", "")) if len(x.split()) >= 5]
+        said = [" ".join((re.findall(r"[a-z0-9]+", x.lower()) or re.sub(r"[^\w\s]", "", x).split())[:5]) for b in beats
+                for x in re.split(r"(?<=[.?!।])\s+", b.get("say", "")) if len(x.split()) >= 5]
         rep = sorted({x for x in said if said.count(x) > 1})
         if rep:
             e.append(f"a sentence is said twice (cut the repeat): {rep[0]!r}")
@@ -317,10 +319,10 @@ def manners_errors(d: dict) -> list[str]:
     if not lo <= words <= hi:
         e.append(f"narration must be {lo}-{hi} words in total, got {words}")
     if beats:
-        sents = [x for x in re.split(r"(?<=[.?!])\s+", beats[0].get("say", "").strip()) if x]
+        sents = [x for x in re.split(r"(?<=[.?!।])\s+", beats[0].get("say", "").strip()) if x]
         if len(sents) != 1 or len(sents[0].split()) > 12 or not sents[0].endswith("?"):
             e.append(f"beat 1 must be exactly one question of at most 12 words: {beats[0].get('say')!r}")
-        last = [x for x in re.split(r"(?<=[.?!])\s+", beats[-1].get("say", "").strip()) if x]
+        last = [x for x in re.split(r"(?<=[.?!।])\s+", beats[-1].get("say", "").strip()) if x]
         if not (last and last[-1].endswith("?") and len(last[-1].split()) <= 9):
             e.append(f"the last beat must end on ONE short question to the viewer (<= 9 words): {beats[-1].get('say')!r}")
     for i, b in enumerate(beats):
@@ -611,7 +613,7 @@ def shorten(text: str, width: float, lines: int, sizes) -> str:
 
 def _split_say(say: str) -> tuple[str, str] | None:
     """Two halves of a long narration line: at the sentence break nearest the middle, else at a clause break."""
-    sents = [x for x in re.split(r"(?<=[.?!])\s+", say.strip()) if x]
+    sents = [x for x in re.split(r"(?<=[.?!।])\s+", say.strip()) if x]
     if len(sents) >= 2:
         best = min(range(1, len(sents)), key=lambda k: abs(len(" ".join(sents[:k]).split()) - len(" ".join(sents[k:]).split())))
         return " ".join(sents[:best]), " ".join(sents[best:])
@@ -634,7 +636,7 @@ def tidy_visual_texts(d: dict) -> None:
             if isinstance(v.get(k), str):
                 v[k] = re.sub(r"\s*Follow for\b[^.?!]*[.?!]?\s*$", "", v[k]).strip()
         if v.get("type") == "takeaway" and isinstance(v.get("text"), str):
-            first = re.split(r"(?<=[.?!])\s+", v["text"])[0]
+            first = re.split(r"(?<=[.?!।])\s+", v["text"])[0]
             if not fit(v["text"], 760, 3, range(84, 47, -4)) and fit(first, 760, 3, range(84, 47, -4)):
                 v["text"] = first
 
@@ -762,10 +764,10 @@ def split_long_beats(d: dict) -> None:
     while i < len(beats):
         b = beats[i]
         hook_multi = i == 0 and (b.get("visual") or {}).get("type") == "hook" and \
-            len([x for x in re.split(r"(?<=[.?!])\s+", b.get("say", "").strip()) if x]) > 1
+            len([x for x in re.split(r"(?<=[.?!।])\s+", b.get("say", "").strip()) if x]) > 1
         if (len(b.get("say", "").split()) > 20 or hook_multi) and len(beats) < 8:
             if hook_multi:   # the hook is its first sentence only; the rest is held over the same picture
-                sents = [x for x in re.split(r"(?<=[.?!])\s+", b["say"].strip()) if x]
+                sents = [x for x in re.split(r"(?<=[.?!।])\s+", b["say"].strip()) if x]
                 parts = (sents[0], " ".join(sents[1:]))
                 if len(parts[1].split()) < 6 and len(beats) > 1:   # too short to stand alone: it opens the next beat
                     b["say"] = parts[0]
@@ -1323,7 +1325,7 @@ def hook_timing_errors(st: dict, d: dict) -> list[str]:
     errs = []
     if st.get("speech_start_s", 0) > 0.2:
         errs.append(f"narration starts at {st['speech_start_s']:.2f} s (max 0.2 s): no silence or intro before the hook")
-    first = re.split(r"(?<=[.?!])\s+", ((d.get("beats") or [{}])[0].get("say") or "").strip())[0]
+    first = re.split(r"(?<=[.?!।])\s+", ((d.get("beats") or [{}])[0].get("say") or "").strip())[0]
     if len(first.split()) > 9:
         errs.append(f"beat 1's hook question is {len(first.split())} words (max 8-9): cut it to a short question")
     bs = st.get("beat_seconds") or [0]

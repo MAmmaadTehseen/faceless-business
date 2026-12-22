@@ -50,6 +50,8 @@ Rules:
 - One Hindi line per English line, same order, same count ({n} lines). Each line short and natural to say out loud.
 - Keep every fact, name and number exactly. Write numbers and units as Hindi WORDS (80 -> अस्सी, 1,260 -> एक हज़ार दो सौ
   साठ, 37 °C -> सैंतीस डिग्री सेल्सियस), never digits, because a voice reads these lines.
+- A count of times is "बार" (बारह बार, अस्सी बार), never "मार". Sentences end with "।" or "?"; the last line ends on
+  ONE short question to the viewer (at most 12 words), like the English one.
 - Names of people, places, animals and things: the usual Hindi name, or the English name written in Devanagari.
 - No English words in Latin letters in the lines. No added facts, jokes or opinions.
 - title: a Hindi YouTube title in Devanagari (digits are fine here), keep any emoji and #hashtags, under 90 characters.
