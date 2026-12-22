@@ -29,7 +29,7 @@ const outQ = (u: number, p = 2.4) => 1 - Math.pow(1 - sat(u), p);
 const back = (u: number) => { const x = sat(u), c = 1.70158; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
 
 // ------------------------------------------------------------------ the room: a green wall at night, one tube light, moths
-const CEIL = 50, TUBE = v(2.5, 46.2, 0.5), WALL = "#7fd0b8";
+const CEIL = 50, TUBE = v(2.5, 46.2, 0.5), WALL = "#5fc4a8";
 const mkMoth = (i: number) => {
   const m = new THREE.Group(), body = ball(1, std("#a8957c"), 0, 0, 0, 10); body.scale.set(0.13, 0.045, 0.045);
   const wm = std(i % 2 ? "#e6dcc8" : "#d2c3a6", { side: THREE.DoubleSide, roughness: 0.9 });
@@ -39,15 +39,16 @@ const mkMoth = (i: number) => {
 const room = (L: Lib, mothAt = v(1.7, 46.0, 0)) => {
   const g = new THREE.Group();
   g.add(plane(90, 70, pbr(L, "wall_beige", 11, 9, { color: WALL }), 0, 26, 0));
-  g.add(plane(90, 70, pbr(L, "wall_beige", 11, 9, { color: "#f3ecdd" }), 0, CEIL, 35, Math.PI / 2));
+  g.add(plane(90, 70, pbr(L, "wall_beige", 11, 9, { color: "#d5dcd8" }), 0, CEIL, 35, Math.PI / 2));
   g.add(plane(70, 70, pbr(L, "wall_beige", 9, 9, { color: WALL }), -32, 26, 35, 0, Math.PI / 2));
   const white = std("#f1f1ea", { roughness: 0.5 }), grey = std("#cfcfc6", { roughness: 0.6 });
   g.add(bx(90, 0.4, 0.28, white, 0, CEIL - 0.4, 0.14));                                                   // the border under the ceiling
   g.add(bx(15.9, 0.42, 0.3, white, TUBE.x, TUBE.y - 0.21, 0.15), bx(0.34, 0.62, 0.66, white, TUBE.x - 7.75, TUBE.y - 0.31, 0.33), bx(0.34, 0.62, 0.66, white, TUBE.x + 7.75, TUBE.y - 0.31, 0.33));
   const tb = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 15.1, 20), glow("#f3f8ff", 2.6)); tb.rotation.z = Math.PI / 2; tb.position.copy(TUBE); g.add(tb);
-  for (const dx of [-6, -3, 0, 3, 6]) { const l = new THREE.PointLight("#e9f1ff", 7, 70, 2); l.position.set(TUBE.x + dx, TUBE.y, 1.7); g.add(l); }
-  g.add(bx(0.16, 12, 0.12, grey, TUBE.x + 8.4, TUBE.y - 12.5, 0.06));                                   // conduit down to the switches
-  g.add(bx(2.8, 3.6, 0.3, white, TUBE.x + 8.4, TUBE.y - 16, 0.15));
+  for (const dx of [-6, -3, 0, 3, 6]) { const l = new THREE.PointLight("#e9f1ff", 3.6, 70, 2); l.position.set(TUBE.x + dx, TUBE.y, 1.7); g.add(l); }
+  g.add(bx(0.13, 14, 0.09, white, TUBE.x + 0.55, TUBE.y - 14.2, 0.045));                                // cable casing down to the switches
+  for (let k = 0; k < 6; k++) g.add(bx(0.19, 0.05, 0.1, grey, TUBE.x + 0.55, TUBE.y - 1.4 - k * 2.2, 0.05));
+  g.add(bx(2.4, 3.2, 0.3, white, TUBE.x + 0.55, TUBE.y - 17.4, 0.15));
   const moths = Array.from({ length: 6 }, (_, i) => { const m = mkMoth(i); g.add(m.m); return m; });
   const fly = (vt: number) => moths.forEach(({ m, wings }, i) => {
     const a = vt * (1.3 + 0.5 * h1(i, 1)) + i * 1.7;
@@ -57,11 +58,11 @@ const room = (L: Lib, mothAt = v(1.7, 46.0, 0)) => {
   });
   return { g, fly };
 };
-const NIGHT = { hdr: "night", env: 0.14, exposure: 1.0, bg: "#0c1315" };
+const NIGHT = { hdr: "night", env: 0.12, exposure: 1.0, bg: "#0c1315" };
 
 // ------------------------------------------------------------------ dash: the hook
 const dash: ShotDef = {
-  ...NIGHT, post: { blur: 0.6, bloom: 0.35, threshold: 1.0, warm: 0.3, ao: true, aoRadius: 0.25, sat: 1.14, con: 0.16 },
+  ...NIGHT, post: { blur: 0.6, bloom: 0.22, threshold: 1.1, warm: 0.3, ao: true, aoRadius: 0.25, sat: 1.16, con: 0.2 },
   build: (L) => {
     const r = room(L), gk = makeGecko(), O = v(1.2, 44.4, 0), F = v(0.26, 0.97, 0).normalize(), N = v(0, 0, 1);
     stickTo(gk.g, O, F, N); r.g.add(gk.g);
@@ -71,9 +72,9 @@ const dash: ShotDef = {
     const run = outQ(t / 0.9), d = mix(-3.2, restAt(0), run), still = sm(0.75, 1.05, t);
     m.gk.set({ d, vt, wave: 1 - 0.85 * still, headYaw: 0.4 * sm(1.2, 1.6, t) - 0.3 * sm(2.2, 2.6, t), headPitch: 0.12 * still, tailSway: still, tailCurl: 0.25 * still });
     m.fly(vt);
-    const look = v(1.25, 44.5, 0), e = sm(0, 3, t);
-    const pos = look.clone().add(v(mix(-1.1, -0.8, e), mix(-1.7, -1.4, e), mix(6.0, 5.2, e)));
-    return { cam: cam(drift(pos, vt), look, 42), key: { dir: [0.15, 0.85, 0.5], target: arr(look), int: 1.6, color: "#eef4ff", span: 5 } };
+    const look = v(1.27, 44.62, 0), e = sm(0, 2.4, t);
+    const pos = look.clone().add(v(mix(-0.9, -0.65, e), mix(-1.4, -1.15, e), mix(4.7, 4.0, e)));
+    return { cam: cam(drift(pos, vt, 0.02), look, 42), key: { dir: [0.2, 0.8, 0.55], target: arr(look), int: 2.1, color: "#eef4ff", span: 5 } };
   }) as never,
 };
 
@@ -163,8 +164,8 @@ const glowShot: ShotDef = {
   frame: ((m: ForestM, t: number, D: number, vt: number): Frame => {
     const u = t / D, [sx, sz] = hairAt(m.star), R = 16 * sm(0.45, 0.95, u);
     sway(m, vt, (i, x, z) => { if (i === m.star) return 1; const q = Math.hypot(x - sx, z - sz); return q < R ? 0.5 + 0.5 * Math.sin(vt * 5 - q) ** 2 : -0.35; }, m.star);
-    const e = sm(0.4, 1, u), look = v(sx, mix(1.0, 0.6, e), sz + mix(0, 0.5, e));                // from above: one lit hair, then the whole field
-    return { cam: cam(drift(v(sx + mix(0.6, -1.5, e), mix(3.4, 9.5, e), sz + mix(3.4, 11.5, e)), vt, 0.02), look, 40), key: { dir: [-0.6, 0.75, -0.45], target: arr(look), int: mix(1.6, 2.4, e), color: "#ffe4bd", span: 10 } };
+    const e = sm(0.4, 1, u), look = v(sx + mix(0.5, 0, e), mix(1.35, 0.6, e), sz + mix(0, 0.5, e));   // from above: one lit hair, then the whole field
+    return { cam: cam(drift(v(sx + mix(0.9, -1.5, e), mix(3.1, 9.5, e), sz + mix(2.7, 11.5, e)), vt, 0.02), look, 40), key: { dir: [-0.6, 0.75, -0.45], target: arr(look), int: mix(1.6, 2.4, e), color: "#ffe4bd", span: 10 } };
   }) as never,
 };
 
@@ -240,7 +241,7 @@ const atomsBuild = (_L: Lib, accent: string) => {
   return { g, wall, pads, lines, light, acc: new THREE.Color(accent) };
 };
 const atoms: ShotDef = {
-  hdr: "lab", env: 0.45, exposure: 1.0, bg: "#160a22", fog: ["#160a22", 10, 36], post: { blur: 1.2, bloom: 0.4, threshold: 1.05, warm: 0.3, ao: false, sat: 1.15, con: 0.14 },
+  hdr: "lab", env: 0.45, exposure: 1.0, bg: "#160a22", fog: ["#160a22", 10, 36], post: { blur: 0.8, bloom: 0.4, threshold: 1.05, warm: 0.3, ao: false, sat: 1.15, con: 0.14 },
   build: atomsBuild,
   frame: ((m: ReturnType<typeof atomsBuild>, t: number, D: number, vt: number): Frame => {
     const u = t / D, fallU = sm(0.05, 0.5, u), snap = sm(0.5, 0.62, u);
@@ -260,15 +261,15 @@ const atoms: ShotDef = {
       c.set(top ? "#86c2b0" : "#4d8777").lerp(m.acc, 0.5 * under).multiplyScalar(1 + 0.45 * under); m.wall.setColorAt(n, c);
     }
     if (m.wall.instanceColor) m.wall.instanceColor.needsUpdate = true;
-    m.light.intensity = 8 * pull;
+    m.light.intensity = 5 * pull;
     const e = sm(0, 1, u), look = v(0, mix(1.6, 0.7, e), 0);
-    return { cam: cam(drift(v(mix(10.5, 8.2, e), mix(2.8, 1.5, e), mix(3.2, 1.8, e)), vt, 0.03), look, 36), key: { dir: [-0.4, 1, 0.55], target: arr(look), int: 2.2, color: "#fff1dc", span: 12 } };
+    return { cam: cam(drift(v(mix(10.5, 9.3, e), mix(2.8, 2.0, e), mix(3.2, 2.5, e)), vt, 0.03), look, 36), key: { dir: [-0.4, 1, 0.55], target: arr(look), int: 2.2, color: "#fff1dc", span: 12 } };
   }) as never,
 };
 
 // ------------------------------------------------------------------ hang: weights under the ceiling
 const hangBuild = (L: Lib, accent: string) => {
-  const O = v(2.0, CEIL, 5.0), F = v(0.5, 0, 0.87).normalize(), N = v(0, -1, 0), r = room(L, v(4.2, 47.4, 0)), gk = makeGecko();
+  const O = v(2.0, CEIL, 5.0), F = v(0.5, 0, 0.87).normalize(), N = v(0, -1, 0), r = room(L, v(14, 46.2, 0)), gk = makeGecko();
   stickTo(gk.g, O, F, N); r.g.add(gk.g);
   const strap = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.02, 8, 28), std("#26262c", { roughness: 0.5 })); r.g.add(strap);
   const line = rod(v(0, 0, 0), v(0, 1, 0), 0.011, std("#e4e4e4", { roughness: 0.4 })); r.g.add(line);
@@ -278,7 +279,7 @@ const hangBuild = (L: Lib, accent: string) => {
     const gap = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.135, 24), dark); w.add(d, gap); r.g.add(w); return w;
   });
   const hook = ball(0.045, brass, 0, 0, 0, 12); r.g.add(hook);
-  const fill = new THREE.PointLight("#ffe7c4", 9, 14, 2); fill.position.set(O.x + 0.6, CEIL - 2.4, O.z + 3.2); r.g.add(fill);
+  const fill = new THREE.PointLight("#fff4e8", 9, 14, 2); fill.position.set(O.x + 0.6, CEIL - 2.4, O.z + 3.2); r.g.add(fill);
   const rim = new THREE.PointLight(accent, 5, 10, 2); rim.position.set(O.x - 2.2, CEIL - 1.2, O.z - 1.5); r.g.add(rim);
   return { g: r.g, fly: r.fly, gk, O, F, N, strap, line, ws, hook };
 };
@@ -291,61 +292,90 @@ const hang: ShotDef = {
     const pose = { d: restAt(0), vt, wave: 0, squash: 0.5 * load, tailCurl: -0.5 * load, tailSway: 0.5, headYaw: 0.3 * Math.sin(vt * 0.8), headPitch: 0.1 };
     m.gk.set(pose); m.fly(vt);
     const belt = toWorld(m.gk.g, m.gk.mid(pose).setY(0.085));
-    m.strap.position.copy(belt); m.strap.quaternion.setFromUnitVectors(v(0, 0, 1), m.F); m.strap.scale.set(1.1, 0.62, 1);
+    m.strap.position.copy(belt); m.strap.quaternion.setFromUnitVectors(v(0, 0, 1), m.F); m.strap.scale.set(1.27, 0.66, 1);
     const top = belt.clone().add(v(0, -0.09, 0)), drop = 0.55 + 0.1 * load + 0.03 * jolt, bot = top.clone().add(v(0.02 * Math.sin(vt * 1.3), -drop, 0.015 * Math.cos(vt * 1.1)));
     m.line.position.copy(top).lerp(bot, 0.5); m.line.scale.set(1, drop, 1); m.line.quaternion.setFromUnitVectors(v(0, 1, 0), top.clone().sub(bot).normalize());
     m.hook.position.copy(bot);
     m.ws.forEach((w, k) => { const s = on(k); w.visible = s > 0; w.position.copy(bot).add(v(0, -0.1 - k * 0.14 - (1 - back(s)) * 0.8, 0)); w.scale.setScalar(0.4 + 0.6 * back(s)); });
     // level with the ceiling: the animal above, the lit wall behind the weights
-    const e = sm(0, 1, t / D), look = belt.clone().add(v(0, -0.55, 0));
-    return { cam: cam(drift(look.clone().add(v(mix(-1.2, -0.9, e), mix(-1.2, -1.0, e), mix(5.9, 5.3, e))), vt, 0.02), look, 40), key: { dir: [0.3, -0.5, 0.8], target: arr(look), int: 1.5, color: "#eef3ff", span: 4 } };
+    const e = sm(0, 1, t / D), look = belt.clone().add(v(-0.1, -0.45, 0));
+    return { cam: cam(drift(look.clone().add(v(mix(-1.0, -0.75, e), mix(-1.1, -0.9, e), mix(4.9, 4.35, e))), vt, 0.02), look, 40), key: { dir: [0.3, -0.5, 0.8], target: arr(look), int: 1.5, color: "#eef3ff", span: 4 } };
   }) as never,
 };
 
 // ------------------------------------------------------------------ peel: the toe lets go from its tip
-const SEG = 24, FIX = 5;
+const TS = 46, TR = 14, TLEN = 5.4, FIXS = 0.2, NP = 28;
+const toeW = (s: number) => (0.27 + 0.36 * sm(0.18, 0.55, s)) * Math.min(1, Math.sqrt(Math.max(0, 1 - s) / 0.1));
+const toeH = (s: number) => (0.2 - 0.04 * sm(0.2, 0.6, s)) * Math.min(1, Math.sqrt(Math.max(0, 1 - s) / 0.06));
 const peelBuild = (_L: Lib, accent: string) => {
   const g = new THREE.Group();
-  g.add(plane(80, 80, new THREE.MeshPhysicalMaterial({ color: "#6fb5a1", roughness: 0.45, clearcoat: 0.3 }), 0, 0, 0, -Math.PI / 2));
-  const skin = new THREE.MeshPhysicalMaterial({ color: "#d6b092", roughness: 0.55, sheen: 0.6, sheenColor: new THREE.Color("#ffdcc8") }), ker = std("#f8ead2", { roughness: 0.45 });
-  const segs: { j: THREE.Group; grip: THREE.Mesh; w: number }[] = [];
-  let parent: THREE.Object3D = g;
-  for (let i = 0; i < SEG; i++) {
-    const s = i / (SEG - 1), w = (0.26 + 0.36 * sm(0.15, 0.55, s)) * (1 - 0.55 * sm(0.86, 1, s)), j = new THREE.Group();
-    j.position.set(i === 0 ? -2.6 : 0.22, i === 0 ? 0.3 : 0, 0);
-    const b = ball(1, skin, 0.11, 0, 0, 18); b.scale.set(0.24, 0.19, w); j.add(b);
-    if (i >= FIX) { const pl = bx(0.035, 0.15, w * 1.75, ker, 0.11, -0.29, 0); pl.rotation.z = 0.45; j.add(pl); }      // the plates that carry the hairs
-    const grip = new THREE.Mesh(new THREE.PlaneGeometry(0.3, w * 2.1), new THREE.MeshBasicMaterial({ color: new THREE.Color(accent).multiplyScalar(1.6), transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending }));
-    grip.rotation.x = -Math.PI / 2; g.add(grip);
-    parent.add(j); parent = j; segs.push({ j, grip, w });
-  }
-  const claw = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.42, 10), std("#4a3a2c", { roughness: 0.4 })); claw.position.set(0.3, 0.16, 0); claw.rotation.z = -1.0; parent.add(claw);
-  g.add(tube([v(-2.5, 0.32, 0), v(-3.6, 0.6, 0.1), v(-5.5, 2.0, 0.6), v(-8, 5.0, 1.6)], 0.27, skin, 40));
-  const l = new THREE.PointLight(accent, 8, 12, 2); l.position.set(1, 1.6, 3); g.add(l);
-  return { g, segs };
+  g.add(plane(80, 80, new THREE.MeshPhysicalMaterial({ color: "#63b39d", roughness: 0.45, clearcoat: 0.3 }), 0, 0, 0, -Math.PI / 2));
+  const scales = canvasTex(256, 256, (c) => {
+    c.fillStyle = "#d3aa8c"; c.fillRect(0, 0, 256, 256);
+    for (let y = 0; y < 17; y++) for (let x = 0; x < 9; x++) {
+      const cx = x * 32 + (y % 2 ? 16 : 0), cy = y * 16;
+      c.fillStyle = `rgb(${222 + 12 * h1(x * 31 + y, 1)},${186 + 10 * h1(x * 31 + y, 2)},${158 + 10 * h1(x * 31 + y, 3)})`;
+      c.strokeStyle = "rgba(128,90,70,0.55)"; c.lineWidth = 2;
+      c.beginPath(); c.ellipse(cx, cy, 14.5, 9.5, 0, 0, 6.283); c.fill(); c.stroke();
+    }
+  });
+  scales.wrapS = scales.wrapT = THREE.RepeatWrapping; scales.repeat.set(3, 9);
+  const skin = new THREE.MeshPhysicalMaterial({ map: scales, roughness: 0.6, sheen: 0.5, sheenColor: new THREE.Color("#ffdcc8") }), ker = std("#f7ead4", { roughness: 0.5 });
+  const geo = new THREE.BufferGeometry(), n = (TS + 1) * (TR + 1), pos = new Float32Array(n * 3), uv = new Float32Array(n * 2), idx: number[] = [];
+  for (let i = 0; i <= TS; i++) for (let j = 0; j <= TR; j++) { uv[(i * (TR + 1) + j) * 2] = j / TR; uv[(i * (TR + 1) + j) * 2 + 1] = i / TS; }
+  for (let i = 0; i < TS; i++) for (let j = 0; j < TR; j++) { const a = i * (TR + 1) + j, b = a + TR + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+  geo.setAttribute("position", new THREE.BufferAttribute(pos, 3)); geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2)); geo.setIndex(idx);
+  const toe = new THREE.Mesh(geo, skin); toe.castShadow = true; toe.receiveShadow = true; toe.frustumCulled = false; g.add(toe);
+  const plates = Array.from({ length: NP }, () => { const p = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.17, 1), ker); p.castShadow = true; g.add(p); return p; });
+  const grips = Array.from({ length: NP }, () => {
+    const q = new THREE.Mesh(new THREE.PlaneGeometry(0.17, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(accent).multiplyScalar(1.5), transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending }));
+    q.rotation.x = -Math.PI / 2; g.add(q); return q;
+  });
+  const claw = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.36, 10), std("#4a3a2c", { roughness: 0.4 })); g.add(claw);
+  g.add(tube([v(-2.5, 0.3, 0), v(-3.6, 0.42, 0.05), v(-5.2, 1.5, 0.5), v(-8, 5.0, 1.6)], 0.25, skin, 40));
+  const l = new THREE.PointLight(accent, 7, 12, 2); l.position.set(1, 1.6, 3); g.add(l);
+  return { g, geo, pos, plates, grips, claw };
 };
+const RX = new Float32Array(TS + 1), RY = new Float32Array(TS + 1), RT = new Float32Array(TS + 1), NV = v(0, 0);
 const peel: ShotDef = {
   hdr: "lab", env: 0.5, exposure: 1.0, bg: MICRO, fog: [MICRO, 14, 44], post: { blur: 1.0, bloom: 0.45, threshold: 1.0, warm: 0.5, ao: true, aoRadius: 0.2, sat: 1.12, con: 0.14 },
   build: peelBuild,
   frame: ((m: ReturnType<typeof peelBuild>, t: number, D: number, vt: number): Frame => {
-    const u = t / D, c = sm(0.28, 0.78, u), wp = v(0, 0);
-    m.segs.forEach(({ j, grip }, i) => {
-      const k = i < FIX ? 0 : sm(0, 1, c * (SEG + 3) - (SEG - 1 - i));       // the tip (last) goes first
-      j.rotation.z = 0.085 * k;
-      j.updateWorldMatrix(true, false); wp.set(0.11, 0, 0).applyMatrix4(j.matrixWorld);
-      grip.position.set(wp.x, 0.012, wp.z); grip.visible = i >= FIX;
-      (grip.material as THREE.MeshBasicMaterial).opacity = 0.8 * sat(1 - (wp.y - 0.3) / 0.1) * (0.75 + 0.25 * Math.sin(vt * 7 + i));
+    const u = t / D, c = sm(0.26, 0.78, u), ds = TLEN / TS;
+    let th = 0, px = -2.6, py = 0.3;
+    for (let i = 0; i <= TS; i++) {                                              // the spine of the toe: flat on the wall, then rolling up from the tip
+      const s = i / TS; RX[i] = px; RY[i] = py; RT[i] = th;
+      th += s < FIXS ? 0 : (1.7 / (TS * (1 - FIXS))) * sm(0, 1, (c * 1.25 - (1 - s)) / 0.25);
+      px += ds * Math.cos(th); py += ds * Math.sin(th);
+    }
+    for (let i = 0; i <= TS; i++) {
+      const s = i / TS, w = toeW(s), h = toeH(s), nx = -Math.sin(RT[i]), ny = Math.cos(RT[i]);
+      for (let j = 0; j <= TR; j++) {
+        const a = (j / TR) * 6.283185, sn = Math.sin(a), up = sn * h * (sn < 0 ? 0.55 : 1), o = (i * (TR + 1) + j) * 3;
+        m.pos[o] = RX[i] + nx * up; m.pos[o + 1] = RY[i] + ny * up; m.pos[o + 2] = Math.cos(a) * w;
+      }
+    }
+    m.geo.attributes.position.needsUpdate = true; m.geo.computeVertexNormals();
+    const nm = m.geo.attributes.normal as THREE.BufferAttribute;
+    for (let i = 0; i <= TS; i++) { const a = i * (TR + 1), b = a + TR; NV.set(nm.getX(a) + nm.getX(b), nm.getY(a) + nm.getY(b), nm.getZ(a) + nm.getZ(b)).normalize(); nm.setXYZ(a, NV.x, NV.y, NV.z); nm.setXYZ(b, NV.x, NV.y, NV.z); }
+    m.plates.forEach((p, k) => {
+      const s = 0.24 + (0.7 * k) / (NP - 1), i = Math.round(s * TS), w = toeW(s), off = toeH(s) * 0.55 + 0.07;
+      const x = RX[i] + Math.sin(RT[i]) * off, y = RY[i] - Math.cos(RT[i]) * off;
+      p.position.set(x, y, 0); p.rotation.z = RT[i] - 0.5; p.scale.z = w * 1.6;
+      const q = m.grips[k]; q.position.set(x, 0.012, 0); q.scale.y = w * 1.9;
+      (q.material as THREE.MeshBasicMaterial).opacity = 0.8 * sat(1 - (y - 0.13) / 0.09) * (0.75 + 0.25 * Math.sin(vt * 7 + k));
     });
-    const e = sm(0, 1, u), look = v(mix(0.4, 0.9, e), mix(0.9, 1.5, e), 0);
+    m.claw.position.set(RX[TS] + 0.12 * Math.cos(RT[TS] + 0.5), RY[TS] + 0.12 * Math.sin(RT[TS] + 0.5), 0); m.claw.rotation.z = RT[TS] + 0.5 - Math.PI / 2;
+    const e = sm(0, 1, u), look = v(mix(0.1, 0.5, e), mix(0.8, 1.5, e), 0);
     return { cam: cam(drift(v(mix(6.3, 5.6, e), mix(2.4, 2.9, e), mix(5.6, 5.0, e)), vt, 0.02), look, 38), key: { dir: [-0.5, 0.9, 0.6], target: arr(look), int: 2.6, color: "#fff0dc", span: 8 } };
   }) as never,
 };
 
 // ------------------------------------------------------------------ ask: it looks at us, slips, and lands flat on the lens
 const askBuild = (L: Lib, accent: string) => {
-  const O = v(1.5, CEIL, 3.4), F = v(0.25, 0, 1).normalize(), N = v(0, -1, 0), r = room(L, v(3.6, 47.6, 0)), gk = makeGecko();
+  const O = v(1.5, CEIL, 3.4), F = v(0.25, 0, 1).normalize(), N = v(0, -1, 0), r = room(L, v(14, 46.2, 0)), gk = makeGecko();
   r.g.add(gk.g);
-  const fill = new THREE.PointLight("#ffe7c4", 10, 14, 2); fill.position.set(O.x + 0.8, CEIL - 2.6, O.z + 3.0); r.g.add(fill);
+  const fill = new THREE.PointLight("#fff4e8", 9, 14, 2); fill.position.set(O.x + 0.8, CEIL - 2.6, O.z + 3.0); r.g.add(fill);
   const rim = new THREE.PointLight(accent, 5, 10, 2); rim.position.set(O.x - 2.4, CEIL - 1.3, O.z - 1.0); r.g.add(rim);
   return { g: r.g, fly: r.fly, gk, O, F, N };
 };

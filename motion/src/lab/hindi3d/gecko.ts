@@ -28,7 +28,7 @@ const prof = (s: number): [number, number, number] => {
   let i = 0;
   while (i < PROF.length - 2 && s > PROF[i + 1][0]) i++;
   const a = PROF[i], b = PROF[i + 1], u = sat((s - a[0]) / (b[0] - a[0])), k = i === 0 ? Math.sqrt(u) : (1 - Math.cos(u * Math.PI)) / 2;   // the snout is round, not a point
-  return [a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k, a[3] + (b[3] - a[3]) * k];
+  return [(a[1] + (b[1] - a[1]) * k) * 1.15, (a[2] + (b[2] - a[2]) * k) * 1.08, a[3] + (b[3] - a[3]) * k];   // a little stockier than life: it reads on a phone
 };
 
 export type Pose = {
@@ -124,7 +124,7 @@ export const makeGecko = () => {
   };
   const legs: Leg[] = [[-1, SHOULDER, 0, true], [1, SHOULDER, 0.5, true], [-1, HIP, 0.5, false], [1, HIP, 0, false]].map(([side, s, phase, front]) => {
     const fr = front as boolean, l1 = fr ? 0.17 : 0.2, l2 = fr ? 0.16 : 0.19;
-    const up = rod(V(), V(0, 1, 0), 0.038, limb, 0.029, 12), low = rod(V(), V(0, 1, 0), 0.029, limb, 0.019, 12), knee = ball(0.0295, limb, 0, 0, 0, 14), sh = ball(0.04, limb, 0, 0, 0, 14);
+    const up = rod(V(), V(0, 1, 0), 0.038, limb, 0.029, 12), low = rod(V(), V(0, 1, 0), 0.029, limb, 0.019, 12), knee = ball(0.0295, limb, 0, 0, 0, 14), sh = ball(0.035, limb, 0, 0, 0, 14);
     g.add(up, low, knee, sh);
     return { side: side as number, s: s as number, phase: phase as number, front: fr, up, low, knee, sh, foot: mkFoot(side as number, fr), l1, l2 };
   });
@@ -167,12 +167,12 @@ export const makeGecko = () => {
     // eyes ride on the head
     const hs = 0.072, hc = spine(hs, p, V()), hb = spine(hs + 0.03, p, V()), ht = hc.clone().sub(hb).normalize(), hl = V(-ht.z, 0, ht.x);
     const yaw = Math.atan2(-ht.z, ht.x);
-    eyes.forEach(({ e, side }) => { e.position.copy(hc).addScaledVector(hl, side * 0.083).add(V(0, 0.047, 0)); e.rotation.set(side * -0.35, yaw + (side > 0 ? 0.3 : Math.PI - 0.3), 0); });
-    lids.forEach(({ l, side }) => { l.position.copy(hc).addScaledVector(hl, side * 0.079).add(V(0, 0.05, 0)).addScaledVector(ht, -0.008); l.rotation.set(side * 0.5, yaw, 0); });
+    eyes.forEach(({ e, side }) => { e.position.copy(hc).addScaledVector(hl, side * 0.094).add(V(0, 0.047, 0)); e.rotation.set(side * -0.35, yaw + (side > 0 ? 0.3 : Math.PI - 0.3), 0); });
+    lids.forEach(({ l, side }) => { l.position.copy(hc).addScaledVector(hl, side * 0.09).add(V(0, 0.05, 0)).addScaledVector(ht, -0.008); l.rotation.set(side * 0.5, yaw, 0); });
     // legs
     legs.forEach((L, k) => {
       const c = spine(L.s, p, V()), cb = spine(L.s + 0.02, p, V()), t = c.clone().sub(cb).normalize(), r = V(-t.z, 0, t.x);
-      const A = c.clone().addScaledVector(r, L.side * prof(L.s)[0] * 0.7); A.y = 0.068; L.sh.position.copy(A);
+      const A = c.clone().addScaledVector(r, L.side * prof(L.s)[0] * 0.86); A.y = 0.076; L.sh.position.copy(A);   // the shoulder sits at the edge of the body, not under the belly
       const cyc = p.d / STRIDE + L.phase, n = Math.floor(cyc), f = cyc - n, u = sat((f - DUTY) / (1 - DUTY)), sw = u * u * (3 - 2 * u);
       const rest = (HIP - L.s) * LEN + (L.front ? 0.1 : 0.03);
       const F = V(STRIDE * (n + sw - L.phase) + rest + (DUTY * STRIDE) / 2, 0.016 + (f > DUTY ? 0.06 * Math.sin(Math.PI * u) : 0), L.side * (L.front ? 0.26 : 0.275));
