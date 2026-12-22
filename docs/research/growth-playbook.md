@@ -7,6 +7,15 @@ Evidence: `research-hooks.md` (38 sources, S-numbers below), `research-trends.md
 
 ## This week (updated daily by the research refresh)
 
+_2026-12-22_
+- Our numbers [scoreboard 11:25 PKT, IG paused]: median YT views TT 1,056 (n=104), WiN 602, HIWD 408, WIAB 290, IH 270, AI Shift 220, HP 216, EV 149. Biscuit & Pepper 2,785 and Leo & Mia 1,515 (one Short each). Since 12-21: WiN 554->602, EV 141->149 up; AI Shift 257->220 down; the rest flat.
+- Best of last 24 h: TT diamond 1,780 and boy 1,249; IH "greet before entering" (hadith manners) 868; WiN Lake Baikal 481; EV "Jupiter spins in under 10 h" 301 (2x EV median); TT baby 241 in ~7 h.
+- What worked: IH manners hadith is now 2 of 2 near 870 (ask permission 884, greet 868), 3x the IH median. TT people words (boy, baby, mom) and "valuable thing" words (diamond) lead again. EV size/speed facts about planets beat EV news.
+- Still weak: TT pencil 11 (80 min after boy), pig 5 and donkey 5 even with 2-6 h gaps, so the gap is not the only cause. Pig and donkey are insults in many of our languages (e.g. Urdu, Spanish): maybe viewers or YouTube treat them badly. TT robot 117 (same subject as WIAB robot). HIWD rainbow 78, AI Shift Apple Watch 58.
+- Pegs: Venus greatest elongation 3 Jan (47 deg); Quadrantids peak 4 Jan ~04-06 UTC with a late crescent; new moon 7 Jan; Jupiter and Mars in Leo before the February double opposition; 22 Jan is the only supermoon of 2027 (EV, WiN) [sterngucker.de/en/astronomical-events/night-sky-january, telescopeadvisor.com/night-sky-in-january-2027, checked 2026-12-22]. Launches: Neutron first flight and Miura 5 demo both listed 31 Dec as placeholders, Axiom-5 NET Jan, Starliner-1 Q1 2027 [spacenexus.us/launches/wallops/2026-12, rocketlaunch.live/launch/miura5-demo-flight, wikipedia.org/wiki/2027_in_spaceflight, checked 2026-12-22]: skip until firm. 1927 centenaries for WIAB/HIWD: electronic TV (Farnsworth), iron lung, home electric fridge [dashboard.si.edu/spotlight/1927, stacker.com revolutionary inventions, checked 2026-12-22, verify exact dates].
+- Trend search: only marketing blogs again; one vidIQ chart shows a baby elephant video as the only animal hit on a Singapore top 50 (thin) [vidiq.com/youtube-trends/sg/pets-and-animals, checked 2026-12-22].
+- Engine: (1) TT: drop words that are common insults (pig, donkey, dog-as-insult, snake) from the queue for now and prefer people/family and "precious" words; check pig/donkey/pencil in Studio for any limit flag. (2) IH: make a short Bukhari manners hadith the default topic type, about one a day.
+
 _2026-12-21_
 - Our numbers [scoreboard 11:45 PKT, IG paused]: median YT views TT 1,049 (n=99), WiN 554, HIWD 407, WIAB 290, IH 268, AI Shift 257, HP 211, EV 141. Biscuit & Pepper 2,777 and Leo & Mia 1,514 still have one Short each. Since 12-20: TT 1,036->1,049, WIAB 267->290, AI Shift 241->257 up; WiN 573->554 and HIWD 429->407 down (new posts still young); EV, IH, HP flat.
 - Best of last 24 h: TT finger 1,790 (best TT single word this week), TT mom 1,194 (plus 2,165 in the second column), TT man 906; WiN "Lake Baikal deepest lake" 390 in ~4 h; AI Shift "ChatGPT merges chat and work" 224; WIAB "the word robot" 191 in ~3 h; HP waterfall illusion 164 in under 1 h.
@@ -56,18 +65,6 @@ _2026-12-07_
 - Worked: word-origin and everyday-object "why" topics (disaster, ice cream, watermelon) get YouTube views fast; animal superpowers do well on IG, weak on YT.
 - New pegs: Rajab 1448 starts ~10 Dec (Umm al-Qura; local sighting may be a day later) [islamtics.com/hijri-calendar/rajab, checked 2026-12-07]; ice cream cone mould patent 15 Dec 1903, Concorde prototype shown 11 Dec 1967, first trans-Pacific cable 14 Dec 1902 [nationaldaycalendar.com/december, checked 2026-12-07, verify years]; Geminids 13-14 Dec still the top EV peg.
 - Engine: (1) HIWD and WIAB should keep "everyday thing you use daily" topics (food, home objects, common words); they beat abstract topics. (2) Smoke detector shows 17 s watch with low reach: test a stronger share line ("send this to someone who...") on HIWD captions.
-
-_2026-12-06 (first edition)_
-- Our numbers [ours, scoreboard 23:18 PKT]: Ten Tongues median 1,251 views, IG avg watch 10.3 s of 25 s.
-  Explain channels 57-305 views, IG avg watch 5.6-8 s. Every Reel with IG avg watch >= ~11.5 s broke out
-  (Fish, Hand, Apple, Cloud); exception: honeybee (Hidden Powers) 11.6 s, only 146 views - watch time opens the
-  door, but sends and topic appeal decide how far it goes.
-- Dated pegs coming: Geminids peak 13-14 Dec (dark sky, up to ~120/h), solstice 21 Dec 20:50 UTC, Cold Supermoon
-  23 Dec (closest full moon of 2026), Quadrantids + Earth at perihelion ~3-4 Jan, Rajab 1448 begins ~10 Dec,
-  annular eclipse 6 Feb 2027, Ramadan ~8 Feb 2027. News: ESA Hera arrived at Didymos/Dimorphos (the asteroid DART
-  hit) a month early; Euclid's first comet C/2026 S1; 2026 words of the year: Cambridge "human", Oxford "slopaganda".
-- Ten Tongues seasonal words to queue: "human" (word of the year), "star", "snow", "winter", "gift", "New Year"
-  (as a phrase only if the engine supports phrases; otherwise "year"), "moon" again near 23 Dec.
 
 ## 1. What decides reach (plain version)
 
