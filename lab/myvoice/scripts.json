@@ -1,0 +1,16 @@
+{"en": [
+  {"id": "hook", "text": "Why doesn't a gecko fall off the wall?"},
+  {"id": "dry", "text": "There is no glue and no suction. Its feet are completely dry."},
+  {"id": "hairs", "text": "The secret is under its toes. Millions of tiny hairs, too fine to see."},
+  {"id": "pull", "text": "Each hair gets so close to the wall that the wall itself starts pulling on it."},
+  {"id": "many", "text": "One hair holds almost nothing. But millions together can hold many times the gecko's weight."},
+  {"id": "peel", "text": "And to let go? It just changes the angle of its toe, and the grip is gone."},
+  {"id": "ask", "text": "So tell me, has the gecko in your house ever fallen off the ceiling?"}],
+ "hi": [
+  {"id": "hook", "text": "छिपकली दीवार से गिरती क्यों नहीं?"},
+  {"id": "dry", "text": "न गोंद है, न कोई चिपचिपी चीज़। उसके पैर बिल्कुल सूखे होते हैं।"},
+  {"id": "hairs", "text": "असल राज़ उसके पंजों के नीचे है। वहाँ लाखों बारीक बाल हैं, इतने बारीक कि आँख से नज़र ही नहीं आते।"},
+  {"id": "pull", "text": "हर बाल दीवार के इतना क़रीब पहुँच जाता है कि दीवार ख़ुद उसे अपनी तरफ़ खींचने लगती है।"},
+  {"id": "many", "text": "एक बाल की ताक़त बहुत मामूली है। मगर लाखों बाल मिलकर छिपकली के वज़न से कई गुना ज़्यादा उठा सकते हैं।"},
+  {"id": "peel", "text": "और जब छूटना हो? बस उँगली का रुख़ बदला, और पकड़ ख़त्म।"},
+  {"id": "ask", "text": "अब आप बताइए, आपके घर की छिपकली कभी छत से गिरी है?"}]}

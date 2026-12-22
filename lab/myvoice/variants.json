@@ -1,0 +1,23 @@
+{"only": [],
+ "ref_cuts": {"A": [5, 20], "B": [62, 77], "C": [150, 165]},
+ "variants": [
+  {"id": "en1-natural",   "lang": "en", "engine": "cb",   "ref": "A", "exag": 0.5,  "cfg": 0.5},
+  {"id": "en2-calm",      "lang": "en", "engine": "cb",   "ref": "A", "exag": 0.35, "cfg": 0.6},
+  {"id": "en3-lively",    "lang": "en", "engine": "cb",   "ref": "A", "exag": 0.7,  "cfg": 0.35},
+  {"id": "en4-ref-b",     "lang": "en", "engine": "cb",   "ref": "B", "exag": 0.5,  "cfg": 0.5},
+  {"id": "en5-ref-c",     "lang": "en", "engine": "cb",   "ref": "C", "exag": 0.5,  "cfg": 0.5},
+  {"id": "en6-multi",     "lang": "en", "engine": "mtl",  "ref": "A", "exag": 0.5,  "cfg": 0.5},
+  {"id": "en7-shorts-pace", "lang": "en", "engine": "cb", "ref": "A", "exag": 0.6,  "cfg": 0.4, "wpm": 170},
+  {"id": "en8-acted",     "lang": "en", "engine": "vc",   "ref": "A", "source": "kokoro", "source_voice": "am_michael"},
+  {"id": "en9-acted-b",   "lang": "en", "engine": "vc",   "ref": "B", "source": "kokoro", "source_voice": "am_fenrir"},
+
+  {"id": "hi1-natural",   "lang": "hi", "engine": "cbhi", "ref": "A", "exag": 0.5,  "cfg": 0.5},
+  {"id": "hi2-less-accent", "lang": "hi", "engine": "cbhi", "ref": "A", "exag": 0.5, "cfg": 0.0},
+  {"id": "hi3-lively",    "lang": "hi", "engine": "cbhi", "ref": "A", "exag": 0.7,  "cfg": 0.3},
+  {"id": "hi4-ref-b",     "lang": "hi", "engine": "cbhi", "ref": "B", "exag": 0.5,  "cfg": 0.3},
+  {"id": "hi5-ref-c",     "lang": "hi", "engine": "cbhi", "ref": "C", "exag": 0.5,  "cfg": 0.3},
+  {"id": "hi6-multi",     "lang": "hi", "engine": "mtl",  "ref": "A", "exag": 0.5,  "cfg": 0.5},
+  {"id": "hi7-multi-less-accent", "lang": "hi", "engine": "mtl", "ref": "A", "exag": 0.5, "cfg": 0.0},
+  {"id": "hi8-acted",     "lang": "hi", "engine": "vc",   "ref": "A", "source": "veena",  "source_voice": "agastya"},
+  {"id": "hi9-acted-b",   "lang": "hi", "engine": "vc",   "ref": "A", "source": "kokoro", "source_voice": "hm_omega"}
+ ]}

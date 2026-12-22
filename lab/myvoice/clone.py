@@ -1,0 +1,249 @@
+"""lab/myvoice/clone.py: several versions of the channel owner's OWN voice (his recording, his consent), English and
+Hindi-Urdu, for a listening test. Free models, CPU, nothing is posted.
+
+The recording never enters the repository (it is public): the workflow copies it from the private store and sends
+the takes back there. No workflow artifacts hold audio.
+
+  clone.py matrix                      -> the job list for the workflow (variants.json, "only" narrows it)
+  clone.py source <variant id>         -> a stock voice speaks the script line by line into /tmp/src (for "vc")
+  clone.py make <variant id> --ref wav -> out/mv/<id>.wav + .json (line times, settings)
+  clone.py check <variant id>          -> what a recogniser hears per line, error rate, pace, mp3
+
+Engines (licences: Chatterbox code + weights MIT, Kokoro Apache 2.0, Veena Apache 2.0, SNAC MIT, faster-whisper MIT):
+  cb    Chatterbox English, speaks the text in the reference voice
+  mtl   Chatterbox Multilingual (23 languages), same idea, language en or hi
+  cbhi  Chatterbox Multilingual Hindi finetune (the demo Space's loader, as lab/hindi/bench.py)
+  vc    Chatterbox voice conversion: a stock voice acts the line, the reference voice replaces its sound
+"""
+import json
+import subprocess
+import sys
+import time
+import unicodedata
+import re
+from pathlib import Path
+
+import numpy as np
+import soundfile as sf
+
+HERE = Path(__file__).resolve().parent
+OUT = HERE.parent.parent / "out/mv"
+SRC = Path("/tmp/src")
+SR = 24000
+GAP = 0.22
+
+
+def conf():
+    return json.loads((HERE / "variants.json").read_text())
+
+
+def variant(vid):
+    return next(v for v in conf()["variants"] if v["id"] == vid)
+
+
+def lines(lang):
+    return json.loads((HERE / "scripts.json").read_text())[lang]
+
+
+def trim(a, pad=0.04):
+    a = np.asarray(a, np.float32).reshape(-1)
+    loud = np.nonzero(np.abs(a) > 0.02 * max(1e-6, np.abs(a).max()))[0]
+    if not len(loud):
+        return a
+    return a[max(0, loud[0] - int(pad * SR)):loud[-1] + int(pad * SR)]
+
+
+def to_sr(a, sr):
+    a = np.asarray(a, np.float32).reshape(-1)
+    return a if sr == SR else np.interp(np.arange(0, len(a), sr / SR), np.arange(len(a)), a).astype(np.float32)
+
+
+def cpu_torch():
+    """Checkpoints saved on a GPU must open on a CPU runner."""
+    import torch
+    real = torch.load
+
+    def load(*a, **k):
+        k.setdefault("map_location", "cpu")
+        return real(*a, **k)
+    torch.load = load
+    torch.set_num_threads(4)
+    return torch
+
+
+def cut_ref(ref, which):
+    """15 s of the recording, mono, levelled: /tmp/ref-<which>.wav"""
+    s, e = conf()["ref_cuts"][which]
+    out = f"/tmp/ref-{which}.wav"
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", str(s), "-to", str(e), "-i", ref, "-ac", "1", "-ar", "24000",
+                    "-af", "highpass=f=70,loudnorm=I=-20:TP=-2", out], check=True)
+    return out
+
+
+# ---- engines: each yields one float array (24 kHz) per script line ----
+
+def cb(v, ref):
+    torch = cpu_torch()
+    from chatterbox.tts import ChatterboxTTS
+    m = ChatterboxTTS.from_pretrained("cpu")
+    m.prepare_conditionals(ref, exaggeration=v["exag"])
+    for i, ln in enumerate(lines(v["lang"])):
+        torch.manual_seed(7 + i)
+        w = m.generate(ln["text"], exaggeration=min(1.0, v["exag"] + (0.1 if i == 0 else 0)), cfg_weight=v["cfg"])
+        yield to_sr(w.squeeze().detach().cpu().numpy(), m.sr)
+
+
+def mtl(v, ref):
+    torch = cpu_torch()
+    from chatterbox.mtl_tts import ChatterboxMultilingualTTS
+    m = ChatterboxMultilingualTTS.from_pretrained(torch.device("cpu"))
+    for i, ln in enumerate(lines(v["lang"])):
+        torch.manual_seed(7 + i)
+        w = m.generate(ln["text"], language_id=v["lang"], audio_prompt_path=ref if i == 0 else None,
+                       exaggeration=min(1.0, v["exag"] + (0.1 if i == 0 else 0)), cfg_weight=v["cfg"])
+        yield to_sr(w.squeeze().detach().cpu().numpy(), m.sr)
+
+
+def cbhi(v, ref):
+    torch = cpu_torch()
+    sys.path.insert(0, "/tmp/cbhi")
+    from chatterbox.src.chatterbox.tts import ChatterboxTTS
+    m = ChatterboxTTS.from_pretrained("cpu")
+    m.prepare_conditionals(ref, exaggeration=v["exag"])
+    for i, ln in enumerate(lines(v["lang"])):
+        torch.manual_seed(7 + i)
+        w = m.generate(ln["text"], exaggeration=min(1.0, v["exag"] + (0.1 if i == 0 else 0)), temperature=0.8,
+                       cfg_weight=v["cfg"], language_id="hi")
+        yield to_sr(w.squeeze(0).detach().cpu().numpy(), m.sr)
+
+
+def vc(v, ref):
+    cpu_torch()
+    from chatterbox.vc import ChatterboxVC
+    m = ChatterboxVC.from_pretrained("cpu")
+    for ln in lines(v["lang"]):
+        w = m.generate(str(SRC / f"{ln['id']}.wav"), target_voice_path=ref)
+        yield to_sr(w.squeeze().detach().cpu().numpy(), m.sr)
+
+
+# ---- stock voices that act the lines for "vc" ----
+
+def source(v):
+    SRC.mkdir(parents=True, exist_ok=True)
+    if v["source"] == "kokoro":
+        from kokoro import KPipeline
+        pipe = KPipeline(lang_code="h" if v["lang"] == "hi" else "a", repo_id="hexgrad/Kokoro-82M")
+        takes = (np.concatenate([np.asarray(r.audio) for r in pipe(ln["text"], voice=v["source_voice"], speed=1.0)])
+                 for ln in lines(v["lang"]))
+    else:   # veena: the generator in lab/hindi/bench.py, with this script
+        sys.path.insert(0, str(HERE.parent / "hindi"))
+        import bench
+        bench.lines = lambda: lines(v["lang"])
+        takes = bench.veena(v["source_voice"], None)
+    for ln, a in zip(lines(v["lang"]), takes):
+        sf.write(SRC / f"{ln['id']}.wav", trim(a), SR)
+        print("source", ln["id"], flush=True)
+
+
+def faster(a, tempo):
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "-", "-af",
+                          f"atempo={tempo:.4f}", "-f", "f32le", "-"], input=a.astype(np.float32).tobytes(),
+                         capture_output=True, check=True).stdout
+    return np.frombuffer(raw, np.float32).copy()
+
+
+def make(v, ref):
+    OUT.mkdir(parents=True, exist_ok=True)
+    ref = cut_ref(ref, v["ref"])
+    t0, takes = time.time(), []
+    for ln, a in zip(lines(v["lang"]), {"cb": cb, "mtl": mtl, "cbhi": cbhi, "vc": vc}[v["engine"]](v, ref)):
+        takes.append(trim(a))
+        print(v["id"], ln["id"], round(len(takes[-1]) / SR, 1), "s", flush=True)
+    words = sum(len(ln["text"].split()) for ln in lines(v["lang"]))
+    tempo = 1.0
+    if v.get("wpm"):   # Shorts pace: one tempo for the whole take, same pitch, never slower, at most 1.25x
+        speech = sum(len(a) for a in takes) / SR
+        want = words * 60 / v["wpm"] - GAP * (len(takes) - 1)
+        tempo = min(1.25, max(1.0, speech / want))
+        takes = [faster(a, tempo) for a in takes] if tempo > 1.01 else takes
+    parts, times, t = [], [], 0.0
+    for ln, a in zip(lines(v["lang"]), takes):
+        times.append({"id": ln["id"], "text": ln["text"], "start": round(t, 3), "end": round(t + len(a) / SR, 3)})
+        parts += [a, np.zeros(int(GAP * SR), np.float32)]
+        t += len(a) / SR + GAP
+    full = np.concatenate(parts[:-1])
+    full = full / max(1e-6, np.abs(full).max()) * 0.89
+    sf.write(OUT / f"{v['id']}.wav", full, SR)
+    (OUT / f"{v['id']}.json").write_text(json.dumps({**v, "seconds": round(len(full) / SR, 2), "tempo": round(tempo, 3),
+                                                    "wpm": round(words / (len(full) / SR) * 60),
+                                                    "made_in_s": round(time.time() - t0), "lines": times},
+                                                   ensure_ascii=False, indent=1))
+    print(v["id"], round(len(full) / SR, 1), "s, made in", round(time.time() - t0), "s")
+
+
+def norm(s, lang):
+    if lang == "hi":
+        s = unicodedata.normalize("NFD", s)
+        s = "".join(c for c in s if c != "\u093c")
+        s = unicodedata.normalize("NFC", s).replace("ँ", "ं")
+        return re.sub(r"[^\u0900-\u097F]", "", s)
+    return re.sub(r"[^a-z0-9]", "", s.lower())
+
+
+def cer(a, b):
+    p = list(range(len(b) + 1))
+    for i, x in enumerate(a, 1):
+        q = [i]
+        for j, y in enumerate(b, 1):
+            q.append(min(p[j] + 1, q[-1] + 1, p[j - 1] + (x != y)))
+        p = q
+    return p[-1] / max(1, len(a))
+
+
+def check(v):
+    """Line by line (a whole take in one pass makes the recogniser skip the middle)."""
+    from faster_whisper import WhisperModel
+    model = WhisperModel("large-v3-turbo", device="cpu", compute_type="int8")
+    wav = OUT / f"{v['id']}.wav"
+    meta = json.loads(wav.with_suffix(".json").read_text())
+    a, sr = sf.read(wav, dtype="float32")
+    for ln in meta["lines"]:
+        cut = a[max(0, int((ln["start"] - 0.1) * sr)):int((ln["end"] + 0.15) * sr)]
+        cut16 = np.interp(np.arange(0, len(cut), sr / 16000), np.arange(len(cut)), cut).astype(np.float32)
+        segs, _ = model.transcribe(cut16, language=v["lang"], beam_size=5, vad_filter=False, condition_on_previous_text=False)
+        ln["heard"] = " ".join(s.text.strip() for s in segs)
+        ln["cer"] = round(cer(norm(ln["text"], v["lang"]), norm(ln["heard"], v["lang"])), 3)
+    h = sr // 100
+    r = np.sqrt((a[:len(a) // h * h].reshape(-1, h) ** 2).mean(1))
+    run = longest = 0
+    for q in r < 0.05 * np.percentile(r, 95):
+        run = run + 1 if q else 0
+        longest = max(longest, run)
+    want, heard = " ".join(x["text"] for x in meta["lines"]), " ".join(x["heard"] for x in meta["lines"])
+    worst = max(meta["lines"], key=lambda x: x["cer"])
+    meta.update(cer=round(cer(norm(want, v["lang"]), norm(heard, v["lang"])), 3), worst_line=worst["id"],
+                worst_cer=worst["cer"], longest_pause_s=longest / 100)
+    wav.with_suffix(".json").write_text(json.dumps(meta, ensure_ascii=False, indent=1))
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(wav), "-b:a", "160k", str(wav.with_suffix(".mp3"))], check=True)
+    print(v["id"], "error rate", meta["cer"], "| worst line", worst["id"], worst["cer"], "| pace", meta["wpm"],
+          "| longest pause", meta["longest_pause_s"], flush=True)
+
+
+def main():
+    cmd = sys.argv[1]
+    if cmd == "matrix":
+        c = conf()
+        print(json.dumps({"include": [{"id": v["id"], "engine": v["engine"], "source": v.get("source", "")}
+                                      for v in c["variants"] if not c["only"] or v["id"] in c["only"]]}))
+        return
+    v = variant(sys.argv[2])
+    if cmd == "source":
+        source(v)
+    elif cmd == "make":
+        make(v, sys.argv[sys.argv.index("--ref") + 1])
+    elif cmd == "check":
+        check(v)
+
+
+if __name__ == "__main__":
+    main()

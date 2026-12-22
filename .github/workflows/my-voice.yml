@@ -1,0 +1,111 @@
+name: my-voice
+# Listening test: several versions of the owner's own cloned voice (English and Hindi-Urdu). Free models, CPU.
+# The repository is public, so no audio is kept here: the recording comes from the private store over Tailscale and
+# the takes go back there (voice-clone/runs/<run id>/). No artifacts, no database, no model API, nothing is posted.
+run-name: my-voice ${{ github.event.head_commit.message }}
+on:
+  push:
+    branches: [claude/my-voice]
+    paths: ["lab/myvoice/**", ".github/workflows/my-voice.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: my-voice
+  cancel-in-progress: true
+env:
+  HF_HUB_DISABLE_TELEMETRY: "1"
+  STORE: ammaad@100.90.201.126
+  STORE_DIR: /mnt/data/stockpile/voice-clone
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: lab }
+      - id: m
+        run: |
+          pip install -q numpy soundfile
+          echo "matrix=$(python lab/myvoice/clone.py matrix)" >> "$GITHUB_OUTPUT"
+
+  take:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix: ${{ fromJson(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: lab }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg espeak-ng >/dev/null
+      - name: Join the private network
+        uses: tailscale/github-action@v3
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+      - name: Fetch the recording from the private store
+        env:
+          HOMELAB_SSH_KEY: ${{ secrets.HOMELAB_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh && printf '%s\n' "$HOMELAB_SSH_KEY" > ~/.ssh/store && chmod 600 ~/.ssh/store
+          for i in 1 2 3 4 5; do
+            scp -q -i ~/.ssh/store -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 "$STORE:$STORE_DIR/ref/voice_ref.wav" /tmp/voice_ref.wav && break
+            echo "store retry $i"; sleep 20
+          done
+          test -s /tmp/voice_ref.wav
+      - name: Stock voice that acts the lines (Kokoro)
+        if: matrix.source == 'kokoro'
+        run: |
+          python -m venv /tmp/src-env && . /tmp/src-env/bin/activate
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q kokoro misaki soundfile numpy
+          python lab/myvoice/clone.py source ${{ matrix.id }}
+      - name: Stock voice that acts the lines (Veena through llama.cpp + SNAC)
+        if: matrix.source == 'veena'
+        run: |
+          python -m venv /tmp/src-env && . /tmp/src-env/bin/activate
+          pip install -q torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install -q snac huggingface_hub soundfile numpy
+          pip install -q --force-reinstall --no-deps torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install -q llama-cpp-python --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
+          python lab/myvoice/clone.py source ${{ matrix.id }}
+      - name: Chatterbox (English, multilingual, voice conversion)
+        if: matrix.engine != 'cbhi'
+        run: |
+          python -m venv /tmp/env && . /tmp/env/bin/activate
+          pip install -q torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install -q chatterbox-tts==0.1.7 soundfile
+          pip install -q --force-reinstall --no-deps torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+      - name: Chatterbox Hindi (the demo Space's own loader)
+        if: matrix.engine == 'cbhi'
+        run: |
+          git clone -q --depth 1 https://huggingface.co/spaces/ResembleAI/Chatterbox-Multilingual-TTS-hi /tmp/cbhi
+          python -m venv /tmp/env && . /tmp/env/bin/activate
+          pip install -q torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install -q "setuptools<81" numpy==1.26.0 resampy==0.4.3 librosa==0.10.0 s3tokenizer transformers==4.46.3 diffusers==0.29.0 omegaconf==2.3.0 resemble-perth==1.0.1 silero-vad==5.1.2 conformer==0.3.2 safetensors soundfile huggingface_hub
+          pip install -q --force-reinstall --no-deps torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+      - name: Speak
+        run: |
+          . /tmp/env/bin/activate
+          python lab/myvoice/clone.py make ${{ matrix.id }} --ref /tmp/voice_ref.wav
+      - name: What does a recogniser hear?
+        run: |
+          python -m venv /tmp/chk && . /tmp/chk/bin/activate
+          pip install -q faster-whisper soundfile numpy
+          python lab/myvoice/clone.py check ${{ matrix.id }}
+      - name: Send the take to the private store
+        if: always()
+        run: |
+          ls out/mv 2>/dev/null || exit 0
+          rm -f /tmp/voice_ref.wav /tmp/ref-*.wav
+          ssh -i ~/.ssh/store -o ConnectTimeout=20 "$STORE" "mkdir -p $STORE_DIR/runs/${{ github.run_id }}"
+          for i in 1 2 3 4 5; do
+            scp -q -i ~/.ssh/store -o ConnectTimeout=20 out/mv/*.json out/mv/*.mp3 out/mv/*.wav "$STORE:$STORE_DIR/runs/${{ github.run_id }}/" && break
+            echo "store retry $i"; sleep 20
+          done
