@@ -74,7 +74,7 @@ const dash: ShotDef = {
     m.fly(vt);
     const look = v(1.27, 44.62, 0), e = sm(0, 2.4, t);
     const pos = look.clone().add(v(mix(-0.9, -0.65, e), mix(-1.4, -1.15, e), mix(4.7, 4.0, e)));
-    return { cam: cam(drift(pos, vt, 0.02), look, 42), key: { dir: [0.2, 0.8, 0.55], target: arr(look), int: 2.1, color: "#eef4ff", span: 5 } };
+    return { cam: cam(drift(pos, vt, 0.02), look, 42), key: { dir: [0.2, 0.8, 0.55], target: arr(look), int: 2.5, color: "#f2f6ff", span: 5 } };
   }) as never,
 };
 
@@ -304,7 +304,7 @@ const hang: ShotDef = {
 };
 
 // ------------------------------------------------------------------ peel: the toe lets go from its tip
-const TS = 46, TR = 14, TLEN = 5.4, FIXS = 0.2, NP = 28;
+const TS = 46, TR = 16, TLEN = 5.4, FIXS = 0.2, NP = 42;
 const toeW = (s: number) => (0.27 + 0.36 * sm(0.18, 0.55, s)) * Math.min(1, Math.sqrt(Math.max(0, 1 - s) / 0.1));
 const toeH = (s: number) => (0.2 - 0.04 * sm(0.2, 0.6, s)) * Math.min(1, Math.sqrt(Math.max(0, 1 - s) / 0.06));
 const peelBuild = (_L: Lib, accent: string) => {
@@ -320,15 +320,16 @@ const peelBuild = (_L: Lib, accent: string) => {
     }
   });
   scales.wrapS = scales.wrapT = THREE.RepeatWrapping; scales.repeat.set(3, 9);
-  const skin = new THREE.MeshPhysicalMaterial({ map: scales, roughness: 0.6, sheen: 0.5, sheenColor: new THREE.Color("#ffdcc8") }), ker = std("#f7ead4", { roughness: 0.5 });
+  const skin = new THREE.MeshPhysicalMaterial({ map: scales, roughness: 0.6, sheen: 0.5, sheenColor: new THREE.Color("#ffdcc8") }), ker = new THREE.MeshPhysicalMaterial({ color: "#f6dccb", roughness: 0.5, sheen: 0.8, sheenColor: new THREE.Color("#fff1e6") });
   const geo = new THREE.BufferGeometry(), n = (TS + 1) * (TR + 1), pos = new Float32Array(n * 3), uv = new Float32Array(n * 2), idx: number[] = [];
   for (let i = 0; i <= TS; i++) for (let j = 0; j <= TR; j++) { uv[(i * (TR + 1) + j) * 2] = j / TR; uv[(i * (TR + 1) + j) * 2 + 1] = i / TS; }
   for (let i = 0; i < TS; i++) for (let j = 0; j < TR; j++) { const a = i * (TR + 1) + j, b = a + TR + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
   geo.setAttribute("position", new THREE.BufferAttribute(pos, 3)); geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2)); geo.setIndex(idx);
   const toe = new THREE.Mesh(geo, skin); toe.castShadow = true; toe.receiveShadow = true; toe.frustumCulled = false; g.add(toe);
-  const plates = Array.from({ length: NP }, () => { const p = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.17, 1), ker); p.castShadow = true; g.add(p); return p; });
+  const flap = new THREE.SphereGeometry(1, 14, 10);                                              // soft flaps that overlap like roof tiles
+  const plates = Array.from({ length: NP }, () => { const p = new THREE.Mesh(flap, ker); p.castShadow = true; g.add(p); return p; });
   const grips = Array.from({ length: NP }, () => {
-    const q = new THREE.Mesh(new THREE.PlaneGeometry(0.17, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(accent).multiplyScalar(1.5), transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending }));
+    const q = new THREE.Mesh(new THREE.PlaneGeometry(0.13, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(accent).multiplyScalar(1.5), transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending }));
     q.rotation.x = -Math.PI / 2; g.add(q); return q;
   });
   const claw = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.36, 10), std("#4a3a2c", { roughness: 0.4 })); g.add(claw);
@@ -359,11 +360,11 @@ const peel: ShotDef = {
     const nm = m.geo.attributes.normal as THREE.BufferAttribute;
     for (let i = 0; i <= TS; i++) { const a = i * (TR + 1), b = a + TR; NV.set(nm.getX(a) + nm.getX(b), nm.getY(a) + nm.getY(b), nm.getZ(a) + nm.getZ(b)).normalize(); nm.setXYZ(a, NV.x, NV.y, NV.z); nm.setXYZ(b, NV.x, NV.y, NV.z); }
     m.plates.forEach((p, k) => {
-      const s = 0.24 + (0.7 * k) / (NP - 1), i = Math.round(s * TS), w = toeW(s), off = toeH(s) * 0.55 + 0.07;
-      const x = RX[i] + Math.sin(RT[i]) * off, y = RY[i] - Math.cos(RT[i]) * off;
-      p.position.set(x, y, 0); p.rotation.z = RT[i] - 0.5; p.scale.z = w * 1.6;
+      const s = 0.24 + (0.71 * k) / (NP - 1), f = s * TS, i = Math.min(TS - 1, Math.floor(f)), q1 = f - i, w = toeW(s), off = toeH(s) * 0.55 + 0.055;
+      const th = mix(RT[i], RT[i + 1], q1), x = mix(RX[i], RX[i + 1], q1) + Math.sin(th) * off, y = mix(RY[i], RY[i + 1], q1) - Math.cos(th) * off;
+      p.position.set(x, y, 0); p.rotation.z = th - 0.75; p.scale.set(0.024, 0.105, w * 0.8);
       const q = m.grips[k]; q.position.set(x, 0.012, 0); q.scale.y = w * 1.9;
-      (q.material as THREE.MeshBasicMaterial).opacity = 0.8 * sat(1 - (y - 0.13) / 0.09) * (0.75 + 0.25 * Math.sin(vt * 7 + k));
+      (q.material as THREE.MeshBasicMaterial).opacity = 0.8 * sat(1 - (y - 0.145) / 0.09) * (0.75 + 0.25 * Math.sin(vt * 7 + k));
     });
     m.claw.position.set(RX[TS] + 0.12 * Math.cos(RT[TS] + 0.5), RY[TS] + 0.12 * Math.sin(RT[TS] + 0.5), 0); m.claw.rotation.z = RT[TS] + 0.5 - Math.PI / 2;
     const e = sm(0, 1, u), look = v(mix(0.1, 0.5, e), mix(0.8, 1.5, e), 0);

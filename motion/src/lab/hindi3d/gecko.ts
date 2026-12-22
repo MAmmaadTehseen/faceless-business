@@ -90,7 +90,7 @@ export const soleTex = () => canvasTex(256, 128, (c) => {
   c.globalCompositeOperation = "source-over";
 });
 
-const NS = 60, NR = 16;
+const NS = 96, NR = 24;
 type Leg = { side: number; s: number; phase: number; front: boolean; up: THREE.Mesh; low: THREE.Mesh; knee: THREE.Mesh; sh: THREE.Mesh; foot: THREE.Group; l1: number; l2: number };
 
 export const makeGecko = () => {
