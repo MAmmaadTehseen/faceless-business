@@ -84,10 +84,19 @@ def cut_ref(ref, v):
 
 # ---- engines: each yields one float array (24 kHz) per script line ----
 
+MODELS = {}
+
+
+def model(name, load):
+    if name not in MODELS:
+        MODELS[name] = load()
+    return MODELS[name]
+
+
 def cb(v, ref):
     torch = cpu_torch()
     from chatterbox.tts import ChatterboxTTS
-    m = ChatterboxTTS.from_pretrained("cpu")
+    m = model("cb", lambda: ChatterboxTTS.from_pretrained("cpu"))
     m.prepare_conditionals(ref, exaggeration=v["exag"])
     for i, ln in enumerate(lines(v)):
         torch.manual_seed(7 + i)
@@ -98,7 +107,7 @@ def cb(v, ref):
 def mtl(v, ref):
     torch = cpu_torch()
     from chatterbox.mtl_tts import ChatterboxMultilingualTTS
-    m = ChatterboxMultilingualTTS.from_pretrained("cpu")
+    m = model("mtl", lambda: ChatterboxMultilingualTTS.from_pretrained("cpu"))
     for i, ln in enumerate(lines(v)):
         torch.manual_seed(7 + i)
         w = m.generate(ln["text"], language_id=v["lang"], audio_prompt_path=ref if i == 0 else None,
@@ -110,7 +119,7 @@ def cbhi(v, ref):
     torch = cpu_torch()
     sys.path.insert(0, "/tmp/cbhi")
     from chatterbox.src.chatterbox.tts import ChatterboxTTS
-    m = ChatterboxTTS.from_pretrained("cpu")
+    m = model("cbhi", lambda: ChatterboxTTS.from_pretrained("cpu"))
     m.prepare_conditionals(ref, exaggeration=v["exag"])
     for i, ln in enumerate(lines(v)):
         torch.manual_seed(7 + i)
@@ -122,16 +131,21 @@ def cbhi(v, ref):
 def vc(v, ref):
     cpu_torch()
     from chatterbox.vc import ChatterboxVC
-    m = ChatterboxVC.from_pretrained("cpu")
+    m = model("vc", lambda: ChatterboxVC.from_pretrained("cpu"))
     for ln in lines(v):
-        w = m.generate(str(SRC / f"{ln['id']}.wav"), target_voice_path=ref)
+        w = m.generate(str(SRC / v["script"] / f"{ln['id']}.wav"), target_voice_path=ref)
         yield to_sr(w.squeeze().detach().cpu().numpy(), m.sr)
 
 
 # ---- stock voices that act the lines for "vc" ----
 
 def source(v):
-    SRC.mkdir(parents=True, exist_ok=True)
+    for one in each(v):
+        source_one(one)
+
+
+def source_one(v):
+    (SRC / v["script"]).mkdir(parents=True, exist_ok=True)
     if v["source"] == "kokoro":
         from kokoro import KPipeline
         pipe = KPipeline(lang_code="h" if v["lang"] == "hi" else "a", repo_id="hexgrad/Kokoro-82M")
@@ -143,7 +157,7 @@ def source(v):
         bench.lines = lambda: lines(v)
         takes = bench.veena(v["source_voice"], None)
     for ln, a in zip(lines(v), takes):
-        sf.write(SRC / f"{ln['id']}.wav", trim(a), SR)
+        sf.write(SRC / v["script"] / f"{ln['id']}.wav", trim(a), SR)
         print("source", ln["id"], flush=True)
 
 
@@ -154,20 +168,54 @@ def faster(a, tempo):
     return np.frombuffer(raw, np.float32).copy()
 
 
+def each(v):
+    """A variant with "scripts" speaks each of them: one take per script, named <id>-<script>."""
+    if not v.get("scripts"):
+        return [v]
+    return [{**v, "id": f"{v['id']}-{sc}", "script": sc} for sc in v["scripts"]]
+
+
+def tighten(a, most=0.32):
+    """Pauses inside a line longer than `most` seconds lose their middle."""
+    h = SR // 100
+    n = len(a) // h
+    if n < 10:
+        return a
+    r = np.sqrt((a[:n * h].reshape(n, h) ** 2).mean(1))
+    quiet = r < 0.05 * np.percentile(r, 95)
+    keep, run, lim = np.ones(n, bool), 0, int(most * 100)
+    for i in range(n + 1):
+        if i < n and quiet[i]:
+            run += 1
+            continue
+        if run > lim:
+            keep[i - run + lim // 2:i - lim // 2 - lim % 2] = False
+        run = 0
+    return np.concatenate([a[:n * h].reshape(n, h)[keep].reshape(-1), a[n * h:]])
+
+
 def make(v, ref):
-    OUT.mkdir(parents=True, exist_ok=True)
     ref = cut_ref(ref, v)
+    for one in each(v):
+        make_one(one, ref)
+
+
+def make_one(v, ref):
+    OUT.mkdir(parents=True, exist_ok=True)
     t0, takes = time.time(), []
     for ln, a in zip(lines(v), {"cb": cb, "mtl": mtl, "cbhi": cbhi, "vc": vc}[v["engine"]](v, ref)):
         takes.append(trim(a))
         print(v["id"], ln["id"], round(len(takes[-1]) / SR, 1), "s", flush=True)
     words = sum(len(ln["text"].split()) for ln in lines(v))
     tempo = 1.0
-    if v.get("wpm"):   # Shorts pace: one tempo for the whole take, same pitch, never slower, at most 1.25x
+    if v.get("pace"):   # Shorts pace: long pauses shortened, then one tempo for the whole take (same pitch)
+        takes = [tighten(a) for a in takes]
+    if v.get("wpm"):
         speech = sum(len(a) for a in takes) / SR
         want = words * 60 / v["wpm"] - GAP * (len(takes) - 1)
-        tempo = min(1.25, max(1.0, speech / want))
-        takes = [faster(a, tempo) for a in takes] if tempo > 1.01 else takes
+        lo = 0.9 if v.get("pace") else 1.0
+        tempo = min(1.35 if v.get("pace") else 1.25, max(lo, speech / want))
+        takes = [faster(a, tempo) for a in takes] if abs(tempo - 1) > 0.01 else takes
     parts, times, t = [], [], 0.0
     for ln, a in zip(lines(v), takes):
         times.append({"id": ln["id"], "text": ln["text"], "start": round(t, 3), "end": round(t + len(a) / SR, 3)})
@@ -245,7 +293,8 @@ def main():
     elif cmd == "make":
         make(v, sys.argv[sys.argv.index("--ref") + 1])
     elif cmd == "check":
-        check(v)
+        for one in each(v):
+            check(one)
 
 
 if __name__ == "__main__":
