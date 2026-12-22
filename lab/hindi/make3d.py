@@ -91,13 +91,13 @@ def prep(voice: Path, times: Path, out: Path) -> None:
     def end(i: str) -> int:
         return int(L[i]["end"] * FPS)
 
-    cuts = [("dash", 0), ("belly", start("dry") - 3), ("foot", start("hairs") - 3), ("hairs", word("hairs", "हर") - 2), ("tips", start("tips") - 3),
+    cuts = [("dash", 0), ("belly", start("dry") - 3), ("foot", start("hairs") - 3), ("hairs", word("hairs", "वहाँ") - 2), ("tips", start("tips") - 3),
             ("atoms", start("pull") - 3), ("glow", start("many") - 3), ("hang", word("many", "छिपकली") - 2), ("peel", start("peel") - 3), ("ask", start("ask") - 3)]
     shots = [{"name": n, "from": f, "to": (cuts[k + 1][1] if k + 1 < len(cuts) else N)} for k, (n, f) in enumerate(cuts)]
-    hook = {"lines": ["छिपकली दीवार से", "गिरती क्यों नहीं?"], "from": 0, "to": min(end("hook") + 9, int(2.9 * FPS))}
+    hook = {"lines": ["छिपकली दीवार से", "गिरती क्यों नहीं?"], "from": 0, "to": min(end("hook") + 9, start("dry") + 2)}
     callouts = [
         {"t": "गोंद", "strike": True, "from": word("dry", "गोंद") + 2, "to": word("dry", "सक्शन")},
-        {"t": "सक्शन", "strike": True, "from": word("dry", "सक्शन") + 2, "to": word("dry", "उसके") + 4},
+        {"t": "सक्शन", "strike": True, "from": word("dry", "सक्शन") + 2, "to": word("dry", "पैर") + 6},
         {"t": "लाखों बाल", "from": word("hairs", "लाखों"), "to": word("hairs", "इतने") + 14},
         {"t": "सैकड़ों शाखाएँ", "from": word("tips", "सैकड़ों"), "to": end("tips") + 4},
         {"t": "वज़न से कई गुना", "from": word("many", "वज़न"), "to": end("many") + 4},
@@ -105,7 +105,7 @@ def prep(voice: Path, times: Path, out: Path) -> None:
     ]
     callouts = [c for c in callouts if c["to"] - c["from"] >= 14]
     props = {"frames": N, "accent": ACCENT, "shots": shots, "captions": captions(lines), "callouts": callouts, "hook": hook,
-             "end": {"text": "कमेंट में बताइए", "handle": HANDLE, "from": end("ask") + 6},
+             "end": {"text": "कमेंट में बताइए", "handle": HANDLE, "from": end("ask") + 8},
              "needs": {"models": [], "tex": ["wall_beige"], "hdr": ["lab", "night"], "img": []}}
     for c in props["captions"]:                     # captions leave when the end card comes
         c["to"] = min(c["to"], props["end"]["from"])

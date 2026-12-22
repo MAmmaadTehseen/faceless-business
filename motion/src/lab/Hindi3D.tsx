@@ -75,7 +75,7 @@ const Call: React.FC<{ c: H3Callout; f: number; accent: string }> = ({ c, f, acc
   if (f < c.from || f >= c.to) return null;
   const a = easeOutBack(prog(f, c.from, 8)), out = clamp01((c.to - f) / 6), cut = clamp01(prog(f, c.from + 9, 6));
   return (
-    <div style={{ position: "absolute", left: 0, right: 0, top: c.y ?? 520, display: "flex", justifyContent: "center", opacity: out }}>
+    <div style={{ position: "absolute", left: 0, right: 0, top: c.y ?? 330, display: "flex", justifyContent: "center", opacity: out }}>
       <div style={{ position: "relative", background: "rgba(11,6,18,0.86)", borderRadius: 26, padding: "8px 44px 18px", transform: `scale(${0.6 + 0.4 * a}) rotate(${-3 + 3 * a}deg)`,
         ...type, fontSize: 104, color: c.strike ? "#ffffff" : accent, borderBottom: c.strike ? "none" : `10px solid ${accent}` }}>
         {c.t}
@@ -89,7 +89,7 @@ const End: React.FC<{ e: { text: string; handle: string; from: number }; f: numb
   if (f < e.from) return null;
   const a = easeOutBack(prog(f, e.from, 9));
   return (
-    <div style={{ position: "absolute", left: 0, right: 0, top: 640, display: "flex", flexDirection: "column", alignItems: "center", gap: 26, transform: `scale(${0.8 + 0.2 * a})`, opacity: clamp01(prog(f, e.from, 5)) }}>
+    <div style={{ position: "absolute", left: 0, right: 0, top: 300, display: "flex", flexDirection: "column", alignItems: "center", gap: 26, transform: `scale(${0.8 + 0.2 * a})`, opacity: clamp01(prog(f, e.from, 5)) }}>
       <div style={{ background: accent, color: INK, borderRadius: 30, padding: "10px 52px 22px", ...type, fontSize: 96 }}>{e.text}</div>
       <div style={{ background: "rgba(11,6,18,0.86)", color: "#ffffff", borderRadius: 22, padding: "8px 34px 12px", ...type, fontSize: 50 }}>{e.handle}</div>
     </div>

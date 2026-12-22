@@ -27,7 +27,7 @@ const PROF: [number, number, number, number][] = [
 const prof = (s: number): [number, number, number] => {
   let i = 0;
   while (i < PROF.length - 2 && s > PROF[i + 1][0]) i++;
-  const a = PROF[i], b = PROF[i + 1], u = sat((s - a[0]) / (b[0] - a[0])), k = (1 - Math.cos(u * Math.PI)) / 2;
+  const a = PROF[i], b = PROF[i + 1], u = sat((s - a[0]) / (b[0] - a[0])), k = i === 0 ? Math.sqrt(u) : (1 - Math.cos(u * Math.PI)) / 2;   // the snout is round, not a point
   return [a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k, a[3] + (b[3] - a[3]) * k];
 };
 
@@ -47,8 +47,8 @@ const hideTex = () => canvasTex(256, 1024, (c) => {
   // u (x) goes round the body: 0.25 is the back, 0.75 the belly. v (y) runs snout to tail.
   c.fillStyle = "#efdccb"; c.fillRect(0, 0, 256, 1024);
   const g = c.createLinearGradient(0, 0, 256, 0);
-  g.addColorStop(0.0, "rgba(196,160,128,0)"); g.addColorStop(0.06, "rgba(196,160,128,1)"); g.addColorStop(0.25, "rgba(176,138,106,1)");
-  g.addColorStop(0.44, "rgba(196,160,128,1)"); g.addColorStop(0.5, "rgba(196,160,128,0)");
+  g.addColorStop(0.0, "rgba(214,180,150,0)"); g.addColorStop(0.07, "rgba(214,180,150,1)"); g.addColorStop(0.25, "rgba(190,150,118,1)");
+  g.addColorStop(0.43, "rgba(214,180,150,1)"); g.addColorStop(0.5, "rgba(214,180,150,0)");
   c.fillStyle = g; c.fillRect(0, 0, 256, 1024);
   for (let i = 0; i < 260; i++) {     // darker blotches on the back
     const x = 20 + 96 * h1(i, 1), y = 1024 * h1(i, 2), r = 5 + 13 * h1(i, 3);
@@ -62,7 +62,13 @@ const hideTex = () => canvasTex(256, 1024, (c) => {
   for (let i = 0; i < 9; i++) {       // faint rings on the tail
     c.fillStyle = "rgba(120,86,64,0.22)"; c.fillRect(0, 560 + i * 50, 128, 14);
   }
-  c.fillStyle = "rgba(226,150,150,0.16)"; c.fillRect(128, 150, 128, 400);   // pink of the belly showing through
+  for (let y = 40; y < 1000; y += 9) { c.fillStyle = "rgba(170,120,100,0.10)"; c.fillRect(134, y, 116, 1.6); }   // rows of belly scales
+  c.save(); c.translate(192, 350); c.scale(1, 4.6);                         // pink of the belly showing through, no hard edge
+  const bg = c.createRadialGradient(0, 0, 4, 0, 0, 56); bg.addColorStop(0, "rgba(232,150,150,0.34)"); bg.addColorStop(1, "rgba(232,150,150,0)");
+  c.fillStyle = bg; c.beginPath(); c.arc(0, 0, 56, 0, TAU); c.fill(); c.restore();
+  c.save(); c.translate(192, 96); c.scale(1, 1.5);                          // a yellowish throat
+  const th = c.createRadialGradient(0, 0, 2, 0, 0, 50); th.addColorStop(0, "rgba(240,214,150,0.4)"); th.addColorStop(1, "rgba(240,214,150,0)");
+  c.fillStyle = th; c.beginPath(); c.arc(0, 0, 50, 0, TAU); c.fill(); c.restore();
 });
 const grainTex = () => { const t = canvasTex(128, 128, (c) => { const im = c.createImageData(128, 128); for (let i = 0; i < 128 * 128; i++) { const v = 120 + Math.floor(h1(i, 31) * 135); im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = v; im.data[i * 4 + 3] = 255; } c.putImageData(im, 0, 0); }); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(6, 22); t.colorSpace = THREE.NoColorSpace; return t; };
 const eyeTex = () => canvasTex(256, 128, (c) => {
@@ -75,22 +81,22 @@ const eyeTex = () => canvasTex(256, 128, (c) => {
   c.fillStyle = "#050505"; c.beginPath(); c.ellipse(64, 64, 7, 40, 0, 0, TAU); c.fill();
 });
 /** the underside of a toe pad: pale cross stripes (lamellae) with a split down the middle */
-export const soleTex = () => canvasTex(128, 64, (c) => {
-  c.clearRect(0, 0, 128, 64);
-  c.fillStyle = "#f6e6dc"; c.beginPath(); c.ellipse(70, 32, 54, 28, 0, 0, TAU); c.fill();
+export const soleTex = () => canvasTex(256, 128, (c) => {
+  c.clearRect(0, 0, 256, 128);
+  c.fillStyle = "#f8ebe2"; c.beginPath(); c.ellipse(140, 64, 108, 56, 0, 0, TAU); c.fill();
   c.globalCompositeOperation = "source-atop";
-  for (let i = 0; i < 13; i++) { c.fillStyle = i % 2 ? "#e9c3b6" : "#fdf4ee"; c.fillRect(14 + i * 9, 0, 5, 64); }
-  c.fillStyle = "#d9a99c"; c.fillRect(16, 30.5, 112, 3);
+  for (let i = 0; i < 17; i++) { c.fillStyle = "#e2b6a8"; c.beginPath(); c.ellipse(34 + i * 13, 64, 3.2, 70, 0, 0, TAU); c.fill(); c.fillStyle = "rgba(255,250,246,0.9)"; c.fillRect(38 + i * 13, 0, 2, 128); }
+  c.fillStyle = "#d39c8e"; c.fillRect(30, 61.5, 226, 5);
   c.globalCompositeOperation = "source-over";
 });
 
 const NS = 60, NR = 16;
-type Leg = { side: number; s: number; phase: number; front: boolean; up: THREE.Mesh; low: THREE.Mesh; knee: THREE.Mesh; foot: THREE.Group; l1: number; l2: number };
+type Leg = { side: number; s: number; phase: number; front: boolean; up: THREE.Mesh; low: THREE.Mesh; knee: THREE.Mesh; sh: THREE.Mesh; foot: THREE.Group; l1: number; l2: number };
 
 export const makeGecko = () => {
   const g = new THREE.Group();
   const skin = new THREE.MeshPhysicalMaterial({ map: hideTex(), bumpMap: grainTex(), bumpScale: 0.6, roughness: 0.62, sheen: 0.5, sheenRoughness: 0.5, sheenColor: new THREE.Color("#ffd9c4") });
-  const limb = std("#c6a284", { roughness: 0.65 }), padTop = std("#d9bba2", { roughness: 0.6 });
+  const limb = std("#cfa98a", { roughness: 0.65 }), padTop = std("#dcc0a8", { roughness: 0.6 }), lidM = std("#b98f6e", { roughness: 0.6 });
   // ---- the skin
   const geo = new THREE.BufferGeometry();
   const pos = new Float32Array((NS + 1) * (NR + 1) * 3), uv = new Float32Array((NS + 1) * (NR + 1) * 2), idx: number[] = [];
@@ -101,7 +107,7 @@ export const makeGecko = () => {
   // ---- eyes
   const eyeM = new THREE.MeshPhysicalMaterial({ map: eyeTex(), roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.03 });
   const eyes = [-1, 1].map((side) => { const e = ball(0.043, eyeM, 0, 0, 0, 24); e.castShadow = false; g.add(e); return { e, side }; });
-  const lids = [-1, 1].map((side) => { const l = new THREE.Mesh(new THREE.SphereGeometry(0.049, 20, 12, 0, TAU, 0, 1.15), skin); l.castShadow = false; g.add(l); return { l, side }; });
+  const lids = [-1, 1].map((side) => { const l = new THREE.Mesh(new THREE.SphereGeometry(0.048, 20, 12, 0, TAU, 0, 0.95), lidM); l.castShadow = false; g.add(l); return { l, side }; });
   // ---- legs and feet
   const sole = new THREE.MeshStandardMaterial({ map: soleTex(), alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.5 });
   const mkFoot = (side: number, front: boolean) => {
@@ -118,9 +124,9 @@ export const makeGecko = () => {
   };
   const legs: Leg[] = [[-1, SHOULDER, 0, true], [1, SHOULDER, 0.5, true], [-1, HIP, 0.5, false], [1, HIP, 0, false]].map(([side, s, phase, front]) => {
     const fr = front as boolean, l1 = fr ? 0.17 : 0.2, l2 = fr ? 0.16 : 0.19;
-    const up = rod(V(), V(0, 1, 0), 0.036, limb, 0.028, 10), low = rod(V(), V(0, 1, 0), 0.028, limb, 0.02, 10), knee = ball(0.03, limb, 0, 0, 0, 12);
-    g.add(up, low, knee);
-    return { side: side as number, s: s as number, phase: phase as number, front: fr, up, low, knee, foot: mkFoot(side as number, fr), l1, l2 };
+    const up = rod(V(), V(0, 1, 0), 0.038, limb, 0.029, 12), low = rod(V(), V(0, 1, 0), 0.029, limb, 0.019, 12), knee = ball(0.0295, limb, 0, 0, 0, 14), sh = ball(0.04, limb, 0, 0, 0, 14);
+    g.add(up, low, knee, sh);
+    return { side: side as number, s: s as number, phase: phase as number, front: fr, up, low, knee, sh, foot: mkFoot(side as number, fr), l1, l2 };
   });
 
   const sp: THREE.Vector3[] = Array.from({ length: NS + 1 }, () => V());
@@ -166,7 +172,7 @@ export const makeGecko = () => {
     // legs
     legs.forEach((L, k) => {
       const c = spine(L.s, p, V()), cb = spine(L.s + 0.02, p, V()), t = c.clone().sub(cb).normalize(), r = V(-t.z, 0, t.x);
-      const A = c.clone().addScaledVector(r, L.side * prof(L.s)[0] * 0.78); A.y = 0.07;
+      const A = c.clone().addScaledVector(r, L.side * prof(L.s)[0] * 0.7); A.y = 0.068; L.sh.position.copy(A);
       const cyc = p.d / STRIDE + L.phase, n = Math.floor(cyc), f = cyc - n, u = sat((f - DUTY) / (1 - DUTY)), sw = u * u * (3 - 2 * u);
       const rest = (HIP - L.s) * LEN + (L.front ? 0.1 : 0.03);
       const F = V(STRIDE * (n + sw - L.phase) + rest + (DUTY * STRIDE) / 2, 0.016 + (f > DUTY ? 0.06 * Math.sin(Math.PI * u) : 0), L.side * (L.front ? 0.26 : 0.275));
@@ -196,3 +202,6 @@ export const stickTo = (g: THREE.Object3D, o: THREE.Vector3, f: THREE.Vector3, n
 };
 /** a point of the flat frame in the world, after stickTo */
 export const toWorld = (g: THREE.Object3D, p: THREE.Vector3) => p.clone().applyMatrix4(g.matrix);
+/** the turn that stickTo gives, as a quaternion: to tumble from one surface to another */
+export const basisQ = (f: THREE.Vector3, n: THREE.Vector3) => { const F = f.clone().normalize(), N = n.clone().normalize(); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(F, N, F.clone().cross(N))); };
+export const stickQ = (g: THREE.Object3D, o: THREE.Vector3, q: THREE.Quaternion) => { g.matrixAutoUpdate = false; g.matrix.compose(o, q, new THREE.Vector3(1, 1, 1)); g.matrixWorldNeedsUpdate = true; };
