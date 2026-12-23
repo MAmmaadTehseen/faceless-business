@@ -15,7 +15,8 @@
   "ChatGPT comes to Apple Watch: chat, dictate and call your dot",
   "Claude 3D Builds: describe an object, get a 3D model",
   "ChatGPT Voice gains video and screen sharing with Live 1.2",
-  "Gems: build your own Gemini helper"
+  "Gems: build your own Gemini helper",
+  "Claude Duet now lets you pick your model and effort level"
  ],
  "keywords": [
   "WATCH",
@@ -33,7 +34,8 @@
   "WRIST",
   "BUILDS",
   "LIVE",
-  "GEMS"
+  "GEMS",
+  "DUET"
  ],
  "slugs": [
   "claude-apple-watch",
@@ -51,7 +53,8 @@
   "chatgpt-apple-watch",
   "claude-3d-builds-beta",
   "chatgpt-live-video-screen-share",
-  "gemini-gems-how-to"
+  "gemini-gems-how-to",
+  "claude-duet-model-choice"
  ],
  "items": [
   "20684910d5c0077a",
@@ -69,6 +72,7 @@
   "4874d4615e86f549",
   "c8d0741b8ded768a",
   "bfef83696f2503ef",
-  "hx-2991499ba78aec2e"
+  "hx-2991499ba78aec2e",
+  "907dbe8b698772f3"
  ]
 }
