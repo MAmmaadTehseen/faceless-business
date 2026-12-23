@@ -20,5 +20,12 @@
   "title": "How many fish? 🔢",
   "format": "count",
   "signature": "count:fish7:DOGS6:waffles"
+ },
+ {
+  "id": "leomia-51299861490",
+  "episode": "puzzle:count:cookie7:DOGS9:waffles",
+  "title": "Can you count the cookies? 🔢",
+  "format": "count",
+  "signature": "count:cookie7:DOGS9:waffles"
  }
 ]
