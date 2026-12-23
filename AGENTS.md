@@ -47,7 +47,7 @@ Add `-f rerender=true` to rebuild the long video and Shorts from saved scripts/s
 - Claude structured-output schemas: no `minItems` > 1, no `maxItems`; put limits in the prompt.
 - YouTube Analytics API has no impressions/CTR; the `ctr` column holds averageViewPercentage and the
   optimizer compares views/day to the channel median.
-- `containsSyntheticMedia` is per channel: channel.json `synthetic_media` (default false since 2026-11-17: a generic TTS narrator over real stock footage is not a realistic fake under YouTube's disclosure rule). Any channel using a cloned real voice or face must set it true. `scripts/remove_ai_label.py` clears the label on past uploads. Google lifted the forced-private rule for API uploads on 2026-11-02 and closed our compliance case on 2026-11-13 (no audit needed, quota unchanged). `publish_privacy` is `public`: uploads go up private with `publishAt` and YouTube makes them public at the scheduled slot.
+- `containsSyntheticMedia` is per channel: channel.json `synthetic_media` (default false since 2026-11-17: a generic TTS narrator over real stock footage is not a realistic fake under YouTube's disclosure rule). A clone of the owner's OWN voice needs no label (YouTube Help 14328491 lists "cloning one's own voice to create voiceovers or dubs" as exempt; owner 2026-12-23); anyone else's cloned voice or face must set it true. `scripts/remove_ai_label.py` clears the label on past uploads. Google lifted the forced-private rule for API uploads on 2026-11-02 and closed our compliance case on 2026-11-13 (no audit needed, quota unchanged). `publish_privacy` is `public`: uploads go up private with `publishAt` and YouTube makes them public at the scheduled slot.
 - Titles: `BANNED_TITLE` regex in `pipeline/script.py` blocks income/medical/"while you sleep" claims. Keep it.
 - Two placeholder Shorts already on YouTube are intentionally kept (status `killed` in DB). Do not delete.
 - Budget guard stops at the `monthly_budget_usd` setting (default $100, set on the Automation page) (`CostGuard` in `pipeline/common.py`). Every Claude call logs to `costs`.
@@ -791,7 +791,7 @@ then ran on AWS until the move back (steps and rollback: `docs/vercel-return.md`
   the owner's cloned voice: the daily-shorts step "Owner's own voice" copies his 'cha' recording (`en/cha.mp3`, chosen
   from my-voice round 5, 15 s from 0.5 s) from the private store `voice-clone/ref/` and replaces the channel's designed
   Chatterbox reference on the runner only. Recordings never go into git or artifacts (public repo). These channels set
-  `synthetic_media: true`. Off: repo variable `OWNER_VOICE=false`. Hindi twins keep their own recordings (hindi-twin.yml).
+  `synthetic_media: false` (own-voice clone, exempt). Off: repo variable `OWNER_VOICE=false`. Hindi twins keep their own recordings (hindi-twin.yml).
 
 ## Hindi twin channels (2026-12-23, owner)
 - Keys `hiddenpowershindi`, `howitworksdrawnhindi`, `worldinnumbershindi`, `escapevelocityhindi` (YouTube only; created
@@ -801,7 +801,7 @@ then ran on AWS until the move back (steps and rollback: `docs/vercel-return.md`
   passed AND was posted (DB check) is translated (free LunaRoute, back-translation fact check, no digits or Latin words),
   voiced in Hindi by Chatterbox multilingual from one of the owner's own recordings (`lab/hindi/voices.json`, fetched from
   the private store, never committed or uploaded), rendered with the same pictures and Hindi captions, checked with the
-  same automatic checks (no Kokoro fallback), then posted with `publish_lab_short.py`. `synthetic_media: true`.
+  same automatic checks (no Kokoro fallback), then posted with `publish_lab_short.py`. `synthetic_media: false` (own-voice clone, exempt).
   Code: `lab/hindi/twin.py` (shorts-test). Off: repo variable `HINDI_TWIN=false`. Renders kept on the store under
   `voice-clone/twins/`. Test: `gh workflow run hindi-twin.yml -f source_run=<daily run id> -f channel=<en key> -f dry_run=true`.
 

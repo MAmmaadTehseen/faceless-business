@@ -51,7 +51,7 @@
   "daily_short_hour_utc": 13,
   "max_youtube_per_day": 3,
   "shorts_per_long": 0,
-  "synthetic_media": true,
+  "synthetic_media": false,
   "category_id": "27",
   "youtube_url": "https://www.youtube.com/@hiddenpowersdaily",
   "facebook_url": "https://www.facebook.com/profile.php?id=61597162022151",
