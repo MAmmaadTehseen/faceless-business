@@ -233,10 +233,8 @@ jobs:
           CH: ${{ matrix.channel }}
         run: |
           case "$CH" in
-            escapevelocity)  SRC=en/amr.mp3;   AT=1 ;;
-            hiddenpowers)    SRC=en/amt.mp3;   AT=1 ;;
-            howitworksdrawn) SRC=en/s.mp3;     AT=1 ;;
-            worldinnumbers)  SRC=voice_ref.wav; AT=5 ;;
+            # owner 2026-12-23: the 'cha' recording (my-voice round 5) on every English explainer channel
+            escapevelocity|hiddenpowers|howitworksdrawn|worldinnumbers|whereitallbegan|islamheritage) SRC=en/cha.mp3; AT=0.5 ;;
             *) exit 0 ;;
           esac
           T=$(mktemp -d)
