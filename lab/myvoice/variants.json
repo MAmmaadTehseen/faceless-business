@@ -1,90 +1,1303 @@
-{"only": ["f-amr-calm", "f-amr-multi", "f-amr-acted", "f-amt-acted", "f-amt-part2", "f-amt-calm", "f-s-acted", "f-s-multi", "f-s-part2", "f-nana-acted", "f-nana-multi", "f-nana-part2", "f-nana-lively", "f-ami-calm", "f-ami-lively", "f-ami-acted", "f-ami-natural", "f-gov-acted"],
- "ref_cuts": {"A": [5, 20], "B": [62, 77], "C": [150, 165]},
+{
+ "only": [
+  "r5-cha-natural",
+  "r5-cha-close",
+  "r5-cha-calm",
+  "r5-cha-lively",
+  "r5-cha-multi",
+  "r5-cha-acted"
+ ],
+ "ref_cuts": {
+  "A": [
+   5,
+   20
+  ],
+  "B": [
+   62,
+   77
+  ],
+  "C": [
+   150,
+   165
+  ]
+ },
  "variants": [
-  {"id": "en1-natural", "lang": "en", "engine": "cb", "ref": "A", "exag": 0.5, "cfg": 0.5},
-  {"id": "en2-calm", "lang": "en", "engine": "cb", "ref": "A", "exag": 0.35, "cfg": 0.6},
-  {"id": "en3-lively", "lang": "en", "engine": "cb", "ref": "A", "exag": 0.7, "cfg": 0.35},
-  {"id": "en4-ref-b", "lang": "en", "engine": "cb", "ref": "B", "exag": 0.5, "cfg": 0.5},
-  {"id": "en5-ref-c", "lang": "en", "engine": "cb", "ref": "C", "exag": 0.5, "cfg": 0.5},
-  {"id": "en6-multi", "lang": "en", "engine": "mtl", "ref": "A", "exag": 0.5, "cfg": 0.5},
-  {"id": "en7-shorts-pace", "lang": "en", "engine": "cb", "ref": "A", "exag": 0.6, "cfg": 0.4, "wpm": 170},
-  {"id": "en8-acted", "lang": "en", "engine": "vc", "ref": "A", "source": "kokoro", "source_voice": "am_michael"},
-  {"id": "en9-acted-b", "lang": "en", "engine": "vc", "ref": "B", "source": "kokoro", "source_voice": "am_fenrir"},
-  {"id": "hi1-natural", "lang": "hi", "engine": "cbhi", "ref": "A", "exag": 0.5, "cfg": 0.5},
-  {"id": "hi2-less-accent", "lang": "hi", "engine": "cbhi", "ref": "A", "exag": 0.5, "cfg": 0.0},
-  {"id": "hi3-lively", "lang": "hi", "engine": "cbhi", "ref": "A", "exag": 0.7, "cfg": 0.3},
-  {"id": "hi4-ref-b", "lang": "hi", "engine": "cbhi", "ref": "B", "exag": 0.5, "cfg": 0.3},
-  {"id": "hi5-ref-c", "lang": "hi", "engine": "cbhi", "ref": "C", "exag": 0.5, "cfg": 0.3},
-  {"id": "hi6-multi", "lang": "hi", "engine": "mtl", "ref": "A", "exag": 0.5, "cfg": 0.5},
-  {"id": "hi7-multi-less-accent", "lang": "hi", "engine": "mtl", "ref": "A", "exag": 0.5, "cfg": 0.0},
-  {"id": "hi8-acted", "lang": "hi", "engine": "vc", "ref": "A", "source": "veena", "source_voice": "agastya"},
-  {"id": "hi9-acted-b", "lang": "hi", "engine": "vc", "ref": "A", "source": "kokoro", "source_voice": "hm_omega"},
-  {"id": "r2-amr-escapevelocity", "lang": "en", "engine": "cb", "ref_file": "en/amr.mp3", "cut": [1, 16], "script": "escapevelocity", "exag": 0.5, "cfg": 0.5},
-  {"id": "r2-amr-hiddenpowers", "lang": "en", "engine": "cb", "ref_file": "en/amr.mp3", "cut": [1, 16], "script": "hiddenpowers", "exag": 0.5, "cfg": 0.5},
-  {"id": "r2-amr-howitworksdrawn", "lang": "en", "engine": "cb", "ref_file": "en/amr.mp3", "cut": [1, 16], "script": "howitworksdrawn", "exag": 0.5, "cfg": 0.5},
-  {"id": "r2-amt-escapevelocity", "lang": "en", "engine": "cb", "ref_file": "en/amt.mp3", "cut": [1, 16], "script": "escapevelocity", "exag": 0.5, "cfg": 0.5},
-  {"id": "r2-amt-hiddenpowers", "lang": "en", "engine": "cb", "ref_file": "en/amt.mp3", "cut": [1, 16], "script": "hiddenpowers", "exag": 0.5, "cfg": 0.5},
-  {"id": "r2-amt-howitworksdrawn", "lang": "en", "engine": "cb", "ref_file": "en/amt.mp3", "cut": [1, 16], "script": "howitworksdrawn", "exag": 0.5, "cfg": 0.5},
-  {"id": "r2-nana-escapevelocity", "lang": "en", "engine": "cb", "ref_file": "en/nana.mp3", "cut": [1, 16], "script": "escapevelocity", "exag": 0.5, "cfg": 0.5},
-  {"id": "r2-nana-hiddenpowers", "lang": "en", "engine": "cb", "ref_file": "en/nana.mp3", "cut": [1, 16], "script": "hiddenpowers", "exag": 0.5, "cfg": 0.5},
-  {"id": "r2-nana-howitworksdrawn", "lang": "en", "engine": "cb", "ref_file": "en/nana.mp3", "cut": [1, 16], "script": "howitworksdrawn", "exag": 0.5, "cfg": 0.5},
-  {"id": "r2-s-escapevelocity", "lang": "en", "engine": "cb", "ref_file": "en/s.mp3", "cut": [1, 16], "script": "escapevelocity", "exag": 0.5, "cfg": 0.5},
-  {"id": "r2-s-hiddenpowers", "lang": "en", "engine": "cb", "ref_file": "en/s.mp3", "cut": [1, 16], "script": "hiddenpowers", "exag": 0.5, "cfg": 0.5},
-  {"id": "r2-s-howitworksdrawn", "lang": "en", "engine": "cb", "ref_file": "en/s.mp3", "cut": [1, 16], "script": "howitworksdrawn", "exag": 0.5, "cfg": 0.5},
-  {"id": "r3-nana-gecko", "script": "hi", "engine": "cbhi", "cfg": 0.5, "lang": "hi", "ref_file": "ur/nana.mp3", "cut": [1, 16], "exag": 0.5},
-  {"id": "r3-nana-gecko-soft", "script": "hi", "engine": "cbhi", "cfg": 0.3, "lang": "hi", "ref_file": "ur/nana.mp3", "cut": [1, 16], "exag": 0.5},
-  {"id": "r3-nana-gecko-multi", "script": "hi", "engine": "mtl", "cfg": 0.5, "lang": "hi", "ref_file": "ur/nana.mp3", "cut": [1, 16], "exag": 0.5},
-  {"id": "r3-nana-comet", "script": "ur-comet", "engine": "cbhi", "cfg": 0.5, "lang": "hi", "ref_file": "ur/nana.mp3", "cut": [1, 16], "exag": 0.5},
-  {"id": "r3-nana-hummingbird", "script": "ur-hummingbird", "engine": "cbhi", "cfg": 0.5, "lang": "hi", "ref_file": "ur/nana.mp3", "cut": [1, 16], "exag": 0.5},
-  {"id": "r3-nana-wing", "script": "ur-wing", "engine": "cbhi", "cfg": 0.5, "lang": "hi", "ref_file": "ur/nana.mp3", "cut": [1, 16], "exag": 0.5},
-  {"id": "r4-amr-calm", "lang": "en", "script": "hiddenpowers", "ref_file": "en/amr.mp3", "cut": [1, 16], "engine": "cb", "exag": 0.35, "cfg": 0.6},
-  {"id": "r4-amr-lively", "lang": "en", "script": "hiddenpowers", "ref_file": "en/amr.mp3", "cut": [1, 16], "engine": "cb", "exag": 0.7, "cfg": 0.35},
-  {"id": "r4-amr-part2", "lang": "en", "script": "hiddenpowers", "ref_file": "en/amr.mp3", "cut": [15, 30], "engine": "cb", "exag": 0.5, "cfg": 0.5},
-  {"id": "r4-amr-multi", "lang": "en", "script": "hiddenpowers", "ref_file": "en/amr.mp3", "cut": [1, 16], "engine": "mtl", "exag": 0.5, "cfg": 0.5},
-  {"id": "r4-amr-acted", "lang": "en", "script": "hiddenpowers", "ref_file": "en/amr.mp3", "cut": [1, 16], "engine": "vc", "exag": 0.5, "cfg": 0.5, "source": "kokoro", "source_voice": "am_michael"},
-  {"id": "r4-amt-calm", "lang": "en", "script": "hiddenpowers", "ref_file": "en/amt.mp3", "cut": [1, 16], "engine": "cb", "exag": 0.35, "cfg": 0.6},
-  {"id": "r4-amt-lively", "lang": "en", "script": "hiddenpowers", "ref_file": "en/amt.mp3", "cut": [1, 16], "engine": "cb", "exag": 0.7, "cfg": 0.35},
-  {"id": "r4-amt-part2", "lang": "en", "script": "hiddenpowers", "ref_file": "en/amt.mp3", "cut": [15, 30], "engine": "cb", "exag": 0.5, "cfg": 0.5},
-  {"id": "r4-amt-multi", "lang": "en", "script": "hiddenpowers", "ref_file": "en/amt.mp3", "cut": [1, 16], "engine": "mtl", "exag": 0.5, "cfg": 0.5},
-  {"id": "r4-amt-acted", "lang": "en", "script": "hiddenpowers", "ref_file": "en/amt.mp3", "cut": [1, 16], "engine": "vc", "exag": 0.5, "cfg": 0.5, "source": "kokoro", "source_voice": "am_michael"},
-  {"id": "r4-s-calm", "lang": "en", "script": "hiddenpowers", "ref_file": "en/s.mp3", "cut": [1, 16], "engine": "cb", "exag": 0.35, "cfg": 0.6},
-  {"id": "r4-s-lively", "lang": "en", "script": "hiddenpowers", "ref_file": "en/s.mp3", "cut": [1, 16], "engine": "cb", "exag": 0.7, "cfg": 0.35},
-  {"id": "r4-s-part2", "lang": "en", "script": "hiddenpowers", "ref_file": "en/s.mp3", "cut": [15, 30], "engine": "cb", "exag": 0.5, "cfg": 0.5},
-  {"id": "r4-s-multi", "lang": "en", "script": "hiddenpowers", "ref_file": "en/s.mp3", "cut": [1, 16], "engine": "mtl", "exag": 0.5, "cfg": 0.5},
-  {"id": "r4-s-acted", "lang": "en", "script": "hiddenpowers", "ref_file": "en/s.mp3", "cut": [1, 16], "engine": "vc", "exag": 0.5, "cfg": 0.5, "source": "kokoro", "source_voice": "am_michael"},
-  {"id": "r4-ami-natural", "lang": "hi", "script": "ur-hummingbird", "ref_file": "ur/ami.mp3", "cut": [1, 16], "engine": "cbhi", "exag": 0.5, "cfg": 0.5},
-  {"id": "r4-ami-calm", "lang": "hi", "script": "ur-hummingbird", "ref_file": "ur/ami.mp3", "cut": [1, 16], "engine": "cbhi", "exag": 0.35, "cfg": 0.6},
-  {"id": "r4-ami-lively", "lang": "hi", "script": "ur-hummingbird", "ref_file": "ur/ami.mp3", "cut": [1, 16], "engine": "cbhi", "exag": 0.7, "cfg": 0.3},
-  {"id": "r4-ami-part2", "lang": "hi", "script": "ur-hummingbird", "ref_file": "ur/ami.mp3", "cut": [15, 30], "engine": "cbhi", "exag": 0.5, "cfg": 0.5},
-  {"id": "r4-ami-multi", "lang": "hi", "script": "ur-hummingbird", "ref_file": "ur/ami.mp3", "cut": [1, 16], "engine": "mtl", "exag": 0.5, "cfg": 0.5},
-  {"id": "r4-ami-acted", "lang": "hi", "script": "ur-hummingbird", "ref_file": "ur/ami.mp3", "cut": [1, 16], "engine": "vc", "exag": 0.5, "cfg": 0.5, "source": "kokoro", "source_voice": "hm_omega"},
-  {"id": "r4-gov-natural", "lang": "hi", "script": "ur-hummingbird", "ref_file": "ur/gov.mp3", "cut": [1, 16], "engine": "cbhi", "exag": 0.5, "cfg": 0.5},
-  {"id": "r4-gov-calm", "lang": "hi", "script": "ur-hummingbird", "ref_file": "ur/gov.mp3", "cut": [1, 16], "engine": "cbhi", "exag": 0.35, "cfg": 0.6},
-  {"id": "r4-gov-lively", "lang": "hi", "script": "ur-hummingbird", "ref_file": "ur/gov.mp3", "cut": [1, 16], "engine": "cbhi", "exag": 0.7, "cfg": 0.3},
-  {"id": "r4-gov-part2", "lang": "hi", "script": "ur-hummingbird", "ref_file": "ur/gov.mp3", "cut": [15, 30], "engine": "cbhi", "exag": 0.5, "cfg": 0.5},
-  {"id": "r4-gov-multi", "lang": "hi", "script": "ur-hummingbird", "ref_file": "ur/gov.mp3", "cut": [1, 16], "engine": "mtl", "exag": 0.5, "cfg": 0.5},
-  {"id": "r4-gov-acted", "lang": "hi", "script": "ur-hummingbird", "ref_file": "ur/gov.mp3", "cut": [1, 16], "engine": "vc", "exag": 0.5, "cfg": 0.5, "source": "kokoro", "source_voice": "hm_omega"},
-  {"id": "r4-nana-calm", "lang": "hi", "script": "ur-hummingbird", "ref_file": "ur/nana.mp3", "cut": [1, 16], "engine": "cbhi", "exag": 0.35, "cfg": 0.6},
-  {"id": "r4-nana-lively", "lang": "hi", "script": "ur-hummingbird", "ref_file": "ur/nana.mp3", "cut": [1, 16], "engine": "cbhi", "exag": 0.7, "cfg": 0.3},
-  {"id": "r4-nana-part2", "lang": "hi", "script": "ur-hummingbird", "ref_file": "ur/nana.mp3", "cut": [4, 19], "engine": "cbhi", "exag": 0.5, "cfg": 0.5},
-  {"id": "r4-nana-multi", "lang": "hi", "script": "ur-hummingbird", "ref_file": "ur/nana.mp3", "cut": [1, 16], "engine": "mtl", "exag": 0.5, "cfg": 0.5},
-  {"id": "r4-nana-acted", "lang": "hi", "script": "ur-hummingbird", "ref_file": "ur/nana.mp3", "cut": [1, 16], "engine": "vc", "exag": 0.5, "cfg": 0.5, "source": "kokoro", "source_voice": "hm_omega"},
-  {"id": "f-amr-calm", "lang": "en", "scripts": ["hiddenpowers", "howitworksdrawn", "escapevelocity"], "ref_file": "en/amr.mp3", "cut": [1, 16], "engine": "cb", "exag": 0.35, "cfg": 0.6, "pace": true, "wpm": 175},
-  {"id": "f-amr-multi", "lang": "en", "scripts": ["hiddenpowers", "howitworksdrawn", "escapevelocity"], "ref_file": "en/amr.mp3", "cut": [1, 16], "engine": "mtl", "exag": 0.5, "cfg": 0.5, "pace": true, "wpm": 175},
-  {"id": "f-amr-acted", "lang": "en", "scripts": ["hiddenpowers", "howitworksdrawn", "escapevelocity"], "ref_file": "en/amr.mp3", "cut": [1, 16], "engine": "vc", "exag": 0.5, "cfg": 0.5, "pace": true, "wpm": 175, "source": "kokoro", "source_voice": "am_michael"},
-  {"id": "f-amt-acted", "lang": "en", "scripts": ["hiddenpowers", "howitworksdrawn", "escapevelocity"], "ref_file": "en/amt.mp3", "cut": [1, 16], "engine": "vc", "exag": 0.5, "cfg": 0.5, "pace": true, "wpm": 175, "source": "kokoro", "source_voice": "am_michael"},
-  {"id": "f-amt-part2", "lang": "en", "scripts": ["hiddenpowers", "howitworksdrawn", "escapevelocity"], "ref_file": "en/amt.mp3", "cut": [15, 30], "engine": "cb", "exag": 0.5, "cfg": 0.5, "pace": true, "wpm": 175},
-  {"id": "f-amt-calm", "lang": "en", "scripts": ["hiddenpowers", "howitworksdrawn", "escapevelocity"], "ref_file": "en/amt.mp3", "cut": [1, 16], "engine": "cb", "exag": 0.35, "cfg": 0.6, "pace": true, "wpm": 175},
-  {"id": "f-s-acted", "lang": "en", "scripts": ["hiddenpowers", "howitworksdrawn", "escapevelocity"], "ref_file": "en/s.mp3", "cut": [1, 16], "engine": "vc", "exag": 0.5, "cfg": 0.5, "pace": true, "wpm": 175, "source": "kokoro", "source_voice": "am_michael"},
-  {"id": "f-s-multi", "lang": "en", "scripts": ["hiddenpowers", "howitworksdrawn", "escapevelocity"], "ref_file": "en/s.mp3", "cut": [1, 16], "engine": "mtl", "exag": 0.5, "cfg": 0.5, "pace": true, "wpm": 175},
-  {"id": "f-s-part2", "lang": "en", "scripts": ["hiddenpowers", "howitworksdrawn", "escapevelocity"], "ref_file": "en/s.mp3", "cut": [15, 30], "engine": "cb", "exag": 0.5, "cfg": 0.5, "pace": true, "wpm": 175},
-  {"id": "f-nana-acted", "lang": "hi", "scripts": ["ur-hummingbird", "ur-wing", "ur-comet"], "ref_file": "ur/nana.mp3", "cut": [1, 16], "engine": "vc", "exag": 0.5, "cfg": 0.5, "pace": true, "wpm": 160, "source": "kokoro", "source_voice": "hm_omega"},
-  {"id": "f-nana-multi", "lang": "hi", "scripts": ["ur-hummingbird", "ur-wing", "ur-comet"], "ref_file": "ur/nana.mp3", "cut": [1, 16], "engine": "mtl", "exag": 0.5, "cfg": 0.5, "pace": true, "wpm": 160},
-  {"id": "f-nana-part2", "lang": "hi", "scripts": ["ur-hummingbird", "ur-wing", "ur-comet"], "ref_file": "ur/nana.mp3", "cut": [4, 19], "engine": "cbhi", "exag": 0.5, "cfg": 0.5, "pace": true, "wpm": 160},
-  {"id": "f-nana-lively", "lang": "hi", "scripts": ["ur-hummingbird", "ur-wing", "ur-comet"], "ref_file": "ur/nana.mp3", "cut": [1, 16], "engine": "cbhi", "exag": 0.7, "cfg": 0.3, "pace": true, "wpm": 160},
-  {"id": "f-ami-calm", "lang": "hi", "scripts": ["ur-hummingbird", "ur-wing", "ur-comet"], "ref_file": "ur/ami.mp3", "cut": [1, 16], "engine": "cbhi", "exag": 0.35, "cfg": 0.6, "pace": true, "wpm": 160},
-  {"id": "f-ami-lively", "lang": "hi", "scripts": ["ur-hummingbird", "ur-wing", "ur-comet"], "ref_file": "ur/ami.mp3", "cut": [1, 16], "engine": "cbhi", "exag": 0.7, "cfg": 0.3, "pace": true, "wpm": 160},
-  {"id": "f-ami-acted", "lang": "hi", "scripts": ["ur-hummingbird", "ur-wing", "ur-comet"], "ref_file": "ur/ami.mp3", "cut": [1, 16], "engine": "vc", "exag": 0.5, "cfg": 0.5, "pace": true, "wpm": 160, "source": "kokoro", "source_voice": "hm_omega"},
-  {"id": "f-ami-natural", "lang": "hi", "scripts": ["ur-hummingbird", "ur-wing", "ur-comet"], "ref_file": "ur/ami.mp3", "cut": [1, 16], "engine": "cbhi", "exag": 0.5, "cfg": 0.5, "pace": true, "wpm": 160},
-  {"id": "f-gov-acted", "lang": "hi", "scripts": ["ur-hummingbird", "ur-wing", "ur-comet"], "ref_file": "ur/gov.mp3", "cut": [1, 16], "engine": "vc", "exag": 0.5, "cfg": 0.5, "pace": true, "wpm": 160, "source": "kokoro", "source_voice": "hm_omega"}
- ]}
+  {
+   "id": "en1-natural",
+   "lang": "en",
+   "engine": "cb",
+   "ref": "A",
+   "exag": 0.5,
+   "cfg": 0.5
+  },
+  {
+   "id": "en2-calm",
+   "lang": "en",
+   "engine": "cb",
+   "ref": "A",
+   "exag": 0.35,
+   "cfg": 0.6
+  },
+  {
+   "id": "en3-lively",
+   "lang": "en",
+   "engine": "cb",
+   "ref": "A",
+   "exag": 0.7,
+   "cfg": 0.35
+  },
+  {
+   "id": "en4-ref-b",
+   "lang": "en",
+   "engine": "cb",
+   "ref": "B",
+   "exag": 0.5,
+   "cfg": 0.5
+  },
+  {
+   "id": "en5-ref-c",
+   "lang": "en",
+   "engine": "cb",
+   "ref": "C",
+   "exag": 0.5,
+   "cfg": 0.5
+  },
+  {
+   "id": "en6-multi",
+   "lang": "en",
+   "engine": "mtl",
+   "ref": "A",
+   "exag": 0.5,
+   "cfg": 0.5
+  },
+  {
+   "id": "en7-shorts-pace",
+   "lang": "en",
+   "engine": "cb",
+   "ref": "A",
+   "exag": 0.6,
+   "cfg": 0.4,
+   "wpm": 170
+  },
+  {
+   "id": "en8-acted",
+   "lang": "en",
+   "engine": "vc",
+   "ref": "A",
+   "source": "kokoro",
+   "source_voice": "am_michael"
+  },
+  {
+   "id": "en9-acted-b",
+   "lang": "en",
+   "engine": "vc",
+   "ref": "B",
+   "source": "kokoro",
+   "source_voice": "am_fenrir"
+  },
+  {
+   "id": "hi1-natural",
+   "lang": "hi",
+   "engine": "cbhi",
+   "ref": "A",
+   "exag": 0.5,
+   "cfg": 0.5
+  },
+  {
+   "id": "hi2-less-accent",
+   "lang": "hi",
+   "engine": "cbhi",
+   "ref": "A",
+   "exag": 0.5,
+   "cfg": 0.0
+  },
+  {
+   "id": "hi3-lively",
+   "lang": "hi",
+   "engine": "cbhi",
+   "ref": "A",
+   "exag": 0.7,
+   "cfg": 0.3
+  },
+  {
+   "id": "hi4-ref-b",
+   "lang": "hi",
+   "engine": "cbhi",
+   "ref": "B",
+   "exag": 0.5,
+   "cfg": 0.3
+  },
+  {
+   "id": "hi5-ref-c",
+   "lang": "hi",
+   "engine": "cbhi",
+   "ref": "C",
+   "exag": 0.5,
+   "cfg": 0.3
+  },
+  {
+   "id": "hi6-multi",
+   "lang": "hi",
+   "engine": "mtl",
+   "ref": "A",
+   "exag": 0.5,
+   "cfg": 0.5
+  },
+  {
+   "id": "hi7-multi-less-accent",
+   "lang": "hi",
+   "engine": "mtl",
+   "ref": "A",
+   "exag": 0.5,
+   "cfg": 0.0
+  },
+  {
+   "id": "hi8-acted",
+   "lang": "hi",
+   "engine": "vc",
+   "ref": "A",
+   "source": "veena",
+   "source_voice": "agastya"
+  },
+  {
+   "id": "hi9-acted-b",
+   "lang": "hi",
+   "engine": "vc",
+   "ref": "A",
+   "source": "kokoro",
+   "source_voice": "hm_omega"
+  },
+  {
+   "id": "r2-amr-escapevelocity",
+   "lang": "en",
+   "engine": "cb",
+   "ref_file": "en/amr.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "script": "escapevelocity",
+   "exag": 0.5,
+   "cfg": 0.5
+  },
+  {
+   "id": "r2-amr-hiddenpowers",
+   "lang": "en",
+   "engine": "cb",
+   "ref_file": "en/amr.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "script": "hiddenpowers",
+   "exag": 0.5,
+   "cfg": 0.5
+  },
+  {
+   "id": "r2-amr-howitworksdrawn",
+   "lang": "en",
+   "engine": "cb",
+   "ref_file": "en/amr.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "script": "howitworksdrawn",
+   "exag": 0.5,
+   "cfg": 0.5
+  },
+  {
+   "id": "r2-amt-escapevelocity",
+   "lang": "en",
+   "engine": "cb",
+   "ref_file": "en/amt.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "script": "escapevelocity",
+   "exag": 0.5,
+   "cfg": 0.5
+  },
+  {
+   "id": "r2-amt-hiddenpowers",
+   "lang": "en",
+   "engine": "cb",
+   "ref_file": "en/amt.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "script": "hiddenpowers",
+   "exag": 0.5,
+   "cfg": 0.5
+  },
+  {
+   "id": "r2-amt-howitworksdrawn",
+   "lang": "en",
+   "engine": "cb",
+   "ref_file": "en/amt.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "script": "howitworksdrawn",
+   "exag": 0.5,
+   "cfg": 0.5
+  },
+  {
+   "id": "r2-nana-escapevelocity",
+   "lang": "en",
+   "engine": "cb",
+   "ref_file": "en/nana.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "script": "escapevelocity",
+   "exag": 0.5,
+   "cfg": 0.5
+  },
+  {
+   "id": "r2-nana-hiddenpowers",
+   "lang": "en",
+   "engine": "cb",
+   "ref_file": "en/nana.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "script": "hiddenpowers",
+   "exag": 0.5,
+   "cfg": 0.5
+  },
+  {
+   "id": "r2-nana-howitworksdrawn",
+   "lang": "en",
+   "engine": "cb",
+   "ref_file": "en/nana.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "script": "howitworksdrawn",
+   "exag": 0.5,
+   "cfg": 0.5
+  },
+  {
+   "id": "r2-s-escapevelocity",
+   "lang": "en",
+   "engine": "cb",
+   "ref_file": "en/s.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "script": "escapevelocity",
+   "exag": 0.5,
+   "cfg": 0.5
+  },
+  {
+   "id": "r2-s-hiddenpowers",
+   "lang": "en",
+   "engine": "cb",
+   "ref_file": "en/s.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "script": "hiddenpowers",
+   "exag": 0.5,
+   "cfg": 0.5
+  },
+  {
+   "id": "r2-s-howitworksdrawn",
+   "lang": "en",
+   "engine": "cb",
+   "ref_file": "en/s.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "script": "howitworksdrawn",
+   "exag": 0.5,
+   "cfg": 0.5
+  },
+  {
+   "id": "r3-nana-gecko",
+   "script": "hi",
+   "engine": "cbhi",
+   "cfg": 0.5,
+   "lang": "hi",
+   "ref_file": "ur/nana.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "exag": 0.5
+  },
+  {
+   "id": "r3-nana-gecko-soft",
+   "script": "hi",
+   "engine": "cbhi",
+   "cfg": 0.3,
+   "lang": "hi",
+   "ref_file": "ur/nana.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "exag": 0.5
+  },
+  {
+   "id": "r3-nana-gecko-multi",
+   "script": "hi",
+   "engine": "mtl",
+   "cfg": 0.5,
+   "lang": "hi",
+   "ref_file": "ur/nana.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "exag": 0.5
+  },
+  {
+   "id": "r3-nana-comet",
+   "script": "ur-comet",
+   "engine": "cbhi",
+   "cfg": 0.5,
+   "lang": "hi",
+   "ref_file": "ur/nana.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "exag": 0.5
+  },
+  {
+   "id": "r3-nana-hummingbird",
+   "script": "ur-hummingbird",
+   "engine": "cbhi",
+   "cfg": 0.5,
+   "lang": "hi",
+   "ref_file": "ur/nana.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "exag": 0.5
+  },
+  {
+   "id": "r3-nana-wing",
+   "script": "ur-wing",
+   "engine": "cbhi",
+   "cfg": 0.5,
+   "lang": "hi",
+   "ref_file": "ur/nana.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "exag": 0.5
+  },
+  {
+   "id": "r4-amr-calm",
+   "lang": "en",
+   "script": "hiddenpowers",
+   "ref_file": "en/amr.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "engine": "cb",
+   "exag": 0.35,
+   "cfg": 0.6
+  },
+  {
+   "id": "r4-amr-lively",
+   "lang": "en",
+   "script": "hiddenpowers",
+   "ref_file": "en/amr.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "engine": "cb",
+   "exag": 0.7,
+   "cfg": 0.35
+  },
+  {
+   "id": "r4-amr-part2",
+   "lang": "en",
+   "script": "hiddenpowers",
+   "ref_file": "en/amr.mp3",
+   "cut": [
+    15,
+    30
+   ],
+   "engine": "cb",
+   "exag": 0.5,
+   "cfg": 0.5
+  },
+  {
+   "id": "r4-amr-multi",
+   "lang": "en",
+   "script": "hiddenpowers",
+   "ref_file": "en/amr.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "engine": "mtl",
+   "exag": 0.5,
+   "cfg": 0.5
+  },
+  {
+   "id": "r4-amr-acted",
+   "lang": "en",
+   "script": "hiddenpowers",
+   "ref_file": "en/amr.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "engine": "vc",
+   "exag": 0.5,
+   "cfg": 0.5,
+   "source": "kokoro",
+   "source_voice": "am_michael"
+  },
+  {
+   "id": "r4-amt-calm",
+   "lang": "en",
+   "script": "hiddenpowers",
+   "ref_file": "en/amt.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "engine": "cb",
+   "exag": 0.35,
+   "cfg": 0.6
+  },
+  {
+   "id": "r4-amt-lively",
+   "lang": "en",
+   "script": "hiddenpowers",
+   "ref_file": "en/amt.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "engine": "cb",
+   "exag": 0.7,
+   "cfg": 0.35
+  },
+  {
+   "id": "r4-amt-part2",
+   "lang": "en",
+   "script": "hiddenpowers",
+   "ref_file": "en/amt.mp3",
+   "cut": [
+    15,
+    30
+   ],
+   "engine": "cb",
+   "exag": 0.5,
+   "cfg": 0.5
+  },
+  {
+   "id": "r4-amt-multi",
+   "lang": "en",
+   "script": "hiddenpowers",
+   "ref_file": "en/amt.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "engine": "mtl",
+   "exag": 0.5,
+   "cfg": 0.5
+  },
+  {
+   "id": "r4-amt-acted",
+   "lang": "en",
+   "script": "hiddenpowers",
+   "ref_file": "en/amt.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "engine": "vc",
+   "exag": 0.5,
+   "cfg": 0.5,
+   "source": "kokoro",
+   "source_voice": "am_michael"
+  },
+  {
+   "id": "r4-s-calm",
+   "lang": "en",
+   "script": "hiddenpowers",
+   "ref_file": "en/s.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "engine": "cb",
+   "exag": 0.35,
+   "cfg": 0.6
+  },
+  {
+   "id": "r4-s-lively",
+   "lang": "en",
+   "script": "hiddenpowers",
+   "ref_file": "en/s.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "engine": "cb",
+   "exag": 0.7,
+   "cfg": 0.35
+  },
+  {
+   "id": "r4-s-part2",
+   "lang": "en",
+   "script": "hiddenpowers",
+   "ref_file": "en/s.mp3",
+   "cut": [
+    15,
+    30
+   ],
+   "engine": "cb",
+   "exag": 0.5,
+   "cfg": 0.5
+  },
+  {
+   "id": "r4-s-multi",
+   "lang": "en",
+   "script": "hiddenpowers",
+   "ref_file": "en/s.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "engine": "mtl",
+   "exag": 0.5,
+   "cfg": 0.5
+  },
+  {
+   "id": "r4-s-acted",
+   "lang": "en",
+   "script": "hiddenpowers",
+   "ref_file": "en/s.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "engine": "vc",
+   "exag": 0.5,
+   "cfg": 0.5,
+   "source": "kokoro",
+   "source_voice": "am_michael"
+  },
+  {
+   "id": "r4-ami-natural",
+   "lang": "hi",
+   "script": "ur-hummingbird",
+   "ref_file": "ur/ami.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "engine": "cbhi",
+   "exag": 0.5,
+   "cfg": 0.5
+  },
+  {
+   "id": "r4-ami-calm",
+   "lang": "hi",
+   "script": "ur-hummingbird",
+   "ref_file": "ur/ami.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "engine": "cbhi",
+   "exag": 0.35,
+   "cfg": 0.6
+  },
+  {
+   "id": "r4-ami-lively",
+   "lang": "hi",
+   "script": "ur-hummingbird",
+   "ref_file": "ur/ami.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "engine": "cbhi",
+   "exag": 0.7,
+   "cfg": 0.3
+  },
+  {
+   "id": "r4-ami-part2",
+   "lang": "hi",
+   "script": "ur-hummingbird",
+   "ref_file": "ur/ami.mp3",
+   "cut": [
+    15,
+    30
+   ],
+   "engine": "cbhi",
+   "exag": 0.5,
+   "cfg": 0.5
+  },
+  {
+   "id": "r4-ami-multi",
+   "lang": "hi",
+   "script": "ur-hummingbird",
+   "ref_file": "ur/ami.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "engine": "mtl",
+   "exag": 0.5,
+   "cfg": 0.5
+  },
+  {
+   "id": "r4-ami-acted",
+   "lang": "hi",
+   "script": "ur-hummingbird",
+   "ref_file": "ur/ami.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "engine": "vc",
+   "exag": 0.5,
+   "cfg": 0.5,
+   "source": "kokoro",
+   "source_voice": "hm_omega"
+  },
+  {
+   "id": "r4-gov-natural",
+   "lang": "hi",
+   "script": "ur-hummingbird",
+   "ref_file": "ur/gov.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "engine": "cbhi",
+   "exag": 0.5,
+   "cfg": 0.5
+  },
+  {
+   "id": "r4-gov-calm",
+   "lang": "hi",
+   "script": "ur-hummingbird",
+   "ref_file": "ur/gov.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "engine": "cbhi",
+   "exag": 0.35,
+   "cfg": 0.6
+  },
+  {
+   "id": "r4-gov-lively",
+   "lang": "hi",
+   "script": "ur-hummingbird",
+   "ref_file": "ur/gov.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "engine": "cbhi",
+   "exag": 0.7,
+   "cfg": 0.3
+  },
+  {
+   "id": "r4-gov-part2",
+   "lang": "hi",
+   "script": "ur-hummingbird",
+   "ref_file": "ur/gov.mp3",
+   "cut": [
+    15,
+    30
+   ],
+   "engine": "cbhi",
+   "exag": 0.5,
+   "cfg": 0.5
+  },
+  {
+   "id": "r4-gov-multi",
+   "lang": "hi",
+   "script": "ur-hummingbird",
+   "ref_file": "ur/gov.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "engine": "mtl",
+   "exag": 0.5,
+   "cfg": 0.5
+  },
+  {
+   "id": "r4-gov-acted",
+   "lang": "hi",
+   "script": "ur-hummingbird",
+   "ref_file": "ur/gov.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "engine": "vc",
+   "exag": 0.5,
+   "cfg": 0.5,
+   "source": "kokoro",
+   "source_voice": "hm_omega"
+  },
+  {
+   "id": "r4-nana-calm",
+   "lang": "hi",
+   "script": "ur-hummingbird",
+   "ref_file": "ur/nana.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "engine": "cbhi",
+   "exag": 0.35,
+   "cfg": 0.6
+  },
+  {
+   "id": "r4-nana-lively",
+   "lang": "hi",
+   "script": "ur-hummingbird",
+   "ref_file": "ur/nana.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "engine": "cbhi",
+   "exag": 0.7,
+   "cfg": 0.3
+  },
+  {
+   "id": "r4-nana-part2",
+   "lang": "hi",
+   "script": "ur-hummingbird",
+   "ref_file": "ur/nana.mp3",
+   "cut": [
+    4,
+    19
+   ],
+   "engine": "cbhi",
+   "exag": 0.5,
+   "cfg": 0.5
+  },
+  {
+   "id": "r4-nana-multi",
+   "lang": "hi",
+   "script": "ur-hummingbird",
+   "ref_file": "ur/nana.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "engine": "mtl",
+   "exag": 0.5,
+   "cfg": 0.5
+  },
+  {
+   "id": "r4-nana-acted",
+   "lang": "hi",
+   "script": "ur-hummingbird",
+   "ref_file": "ur/nana.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "engine": "vc",
+   "exag": 0.5,
+   "cfg": 0.5,
+   "source": "kokoro",
+   "source_voice": "hm_omega"
+  },
+  {
+   "id": "f-amr-calm",
+   "lang": "en",
+   "scripts": [
+    "hiddenpowers",
+    "howitworksdrawn",
+    "escapevelocity"
+   ],
+   "ref_file": "en/amr.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "engine": "cb",
+   "exag": 0.35,
+   "cfg": 0.6,
+   "pace": true,
+   "wpm": 175
+  },
+  {
+   "id": "f-amr-multi",
+   "lang": "en",
+   "scripts": [
+    "hiddenpowers",
+    "howitworksdrawn",
+    "escapevelocity"
+   ],
+   "ref_file": "en/amr.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "engine": "mtl",
+   "exag": 0.5,
+   "cfg": 0.5,
+   "pace": true,
+   "wpm": 175
+  },
+  {
+   "id": "f-amr-acted",
+   "lang": "en",
+   "scripts": [
+    "hiddenpowers",
+    "howitworksdrawn",
+    "escapevelocity"
+   ],
+   "ref_file": "en/amr.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "engine": "vc",
+   "exag": 0.5,
+   "cfg": 0.5,
+   "pace": true,
+   "wpm": 175,
+   "source": "kokoro",
+   "source_voice": "am_michael"
+  },
+  {
+   "id": "f-amt-acted",
+   "lang": "en",
+   "scripts": [
+    "hiddenpowers",
+    "howitworksdrawn",
+    "escapevelocity"
+   ],
+   "ref_file": "en/amt.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "engine": "vc",
+   "exag": 0.5,
+   "cfg": 0.5,
+   "pace": true,
+   "wpm": 175,
+   "source": "kokoro",
+   "source_voice": "am_michael"
+  },
+  {
+   "id": "f-amt-part2",
+   "lang": "en",
+   "scripts": [
+    "hiddenpowers",
+    "howitworksdrawn",
+    "escapevelocity"
+   ],
+   "ref_file": "en/amt.mp3",
+   "cut": [
+    15,
+    30
+   ],
+   "engine": "cb",
+   "exag": 0.5,
+   "cfg": 0.5,
+   "pace": true,
+   "wpm": 175
+  },
+  {
+   "id": "f-amt-calm",
+   "lang": "en",
+   "scripts": [
+    "hiddenpowers",
+    "howitworksdrawn",
+    "escapevelocity"
+   ],
+   "ref_file": "en/amt.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "engine": "cb",
+   "exag": 0.35,
+   "cfg": 0.6,
+   "pace": true,
+   "wpm": 175
+  },
+  {
+   "id": "f-s-acted",
+   "lang": "en",
+   "scripts": [
+    "hiddenpowers",
+    "howitworksdrawn",
+    "escapevelocity"
+   ],
+   "ref_file": "en/s.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "engine": "vc",
+   "exag": 0.5,
+   "cfg": 0.5,
+   "pace": true,
+   "wpm": 175,
+   "source": "kokoro",
+   "source_voice": "am_michael"
+  },
+  {
+   "id": "f-s-multi",
+   "lang": "en",
+   "scripts": [
+    "hiddenpowers",
+    "howitworksdrawn",
+    "escapevelocity"
+   ],
+   "ref_file": "en/s.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "engine": "mtl",
+   "exag": 0.5,
+   "cfg": 0.5,
+   "pace": true,
+   "wpm": 175
+  },
+  {
+   "id": "f-s-part2",
+   "lang": "en",
+   "scripts": [
+    "hiddenpowers",
+    "howitworksdrawn",
+    "escapevelocity"
+   ],
+   "ref_file": "en/s.mp3",
+   "cut": [
+    15,
+    30
+   ],
+   "engine": "cb",
+   "exag": 0.5,
+   "cfg": 0.5,
+   "pace": true,
+   "wpm": 175
+  },
+  {
+   "id": "f-nana-acted",
+   "lang": "hi",
+   "scripts": [
+    "ur-hummingbird",
+    "ur-wing",
+    "ur-comet"
+   ],
+   "ref_file": "ur/nana.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "engine": "vc",
+   "exag": 0.5,
+   "cfg": 0.5,
+   "pace": true,
+   "wpm": 160,
+   "source": "kokoro",
+   "source_voice": "hm_omega"
+  },
+  {
+   "id": "f-nana-multi",
+   "lang": "hi",
+   "scripts": [
+    "ur-hummingbird",
+    "ur-wing",
+    "ur-comet"
+   ],
+   "ref_file": "ur/nana.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "engine": "mtl",
+   "exag": 0.5,
+   "cfg": 0.5,
+   "pace": true,
+   "wpm": 160
+  },
+  {
+   "id": "f-nana-part2",
+   "lang": "hi",
+   "scripts": [
+    "ur-hummingbird",
+    "ur-wing",
+    "ur-comet"
+   ],
+   "ref_file": "ur/nana.mp3",
+   "cut": [
+    4,
+    19
+   ],
+   "engine": "cbhi",
+   "exag": 0.5,
+   "cfg": 0.5,
+   "pace": true,
+   "wpm": 160
+  },
+  {
+   "id": "f-nana-lively",
+   "lang": "hi",
+   "scripts": [
+    "ur-hummingbird",
+    "ur-wing",
+    "ur-comet"
+   ],
+   "ref_file": "ur/nana.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "engine": "cbhi",
+   "exag": 0.7,
+   "cfg": 0.3,
+   "pace": true,
+   "wpm": 160
+  },
+  {
+   "id": "f-ami-calm",
+   "lang": "hi",
+   "scripts": [
+    "ur-hummingbird",
+    "ur-wing",
+    "ur-comet"
+   ],
+   "ref_file": "ur/ami.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "engine": "cbhi",
+   "exag": 0.35,
+   "cfg": 0.6,
+   "pace": true,
+   "wpm": 160
+  },
+  {
+   "id": "f-ami-lively",
+   "lang": "hi",
+   "scripts": [
+    "ur-hummingbird",
+    "ur-wing",
+    "ur-comet"
+   ],
+   "ref_file": "ur/ami.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "engine": "cbhi",
+   "exag": 0.7,
+   "cfg": 0.3,
+   "pace": true,
+   "wpm": 160
+  },
+  {
+   "id": "f-ami-acted",
+   "lang": "hi",
+   "scripts": [
+    "ur-hummingbird",
+    "ur-wing",
+    "ur-comet"
+   ],
+   "ref_file": "ur/ami.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "engine": "vc",
+   "exag": 0.5,
+   "cfg": 0.5,
+   "pace": true,
+   "wpm": 160,
+   "source": "kokoro",
+   "source_voice": "hm_omega"
+  },
+  {
+   "id": "f-ami-natural",
+   "lang": "hi",
+   "scripts": [
+    "ur-hummingbird",
+    "ur-wing",
+    "ur-comet"
+   ],
+   "ref_file": "ur/ami.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "engine": "cbhi",
+   "exag": 0.5,
+   "cfg": 0.5,
+   "pace": true,
+   "wpm": 160
+  },
+  {
+   "id": "f-gov-acted",
+   "lang": "hi",
+   "scripts": [
+    "ur-hummingbird",
+    "ur-wing",
+    "ur-comet"
+   ],
+   "ref_file": "ur/gov.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "engine": "vc",
+   "exag": 0.5,
+   "cfg": 0.5,
+   "pace": true,
+   "wpm": 160,
+   "source": "kokoro",
+   "source_voice": "hm_omega"
+  },
+  {
+   "id": "r5-cha-natural",
+   "lang": "en",
+   "scripts": [
+    "hiddenpowers",
+    "howitworksdrawn",
+    "escapevelocity"
+   ],
+   "ref_file": "en/cha.mp3",
+   "cut": [
+    0.5,
+    16.5
+   ],
+   "pace": true,
+   "wpm": 175,
+   "engine": "cb",
+   "exag": 0.5,
+   "cfg": 0.5
+  },
+  {
+   "id": "r5-cha-close",
+   "lang": "en",
+   "scripts": [
+    "hiddenpowers",
+    "howitworksdrawn",
+    "escapevelocity"
+   ],
+   "ref_file": "en/cha.mp3",
+   "cut": [
+    0.5,
+    16.5
+   ],
+   "pace": true,
+   "wpm": 175,
+   "engine": "cb",
+   "exag": 0.4,
+   "cfg": 0.7
+  },
+  {
+   "id": "r5-cha-calm",
+   "lang": "en",
+   "scripts": [
+    "hiddenpowers",
+    "howitworksdrawn",
+    "escapevelocity"
+   ],
+   "ref_file": "en/cha.mp3",
+   "cut": [
+    0.5,
+    16.5
+   ],
+   "pace": true,
+   "wpm": 175,
+   "engine": "cb",
+   "exag": 0.35,
+   "cfg": 0.6
+  },
+  {
+   "id": "r5-cha-lively",
+   "lang": "en",
+   "scripts": [
+    "hiddenpowers",
+    "howitworksdrawn",
+    "escapevelocity"
+   ],
+   "ref_file": "en/cha.mp3",
+   "cut": [
+    0.5,
+    16.5
+   ],
+   "pace": true,
+   "wpm": 175,
+   "engine": "cb",
+   "exag": 0.65,
+   "cfg": 0.4
+  },
+  {
+   "id": "r5-cha-multi",
+   "lang": "en",
+   "scripts": [
+    "hiddenpowers",
+    "howitworksdrawn",
+    "escapevelocity"
+   ],
+   "ref_file": "en/cha.mp3",
+   "cut": [
+    0.5,
+    16.5
+   ],
+   "pace": true,
+   "wpm": 175,
+   "engine": "mtl",
+   "exag": 0.5,
+   "cfg": 0.5
+  },
+  {
+   "id": "r5-cha-acted",
+   "lang": "en",
+   "scripts": [
+    "hiddenpowers",
+    "howitworksdrawn",
+    "escapevelocity"
+   ],
+   "ref_file": "en/cha.mp3",
+   "cut": [
+    0.5,
+    16.5
+   ],
+   "pace": true,
+   "wpm": 175,
+   "engine": "vc",
+   "exag": 0.5,
+   "cfg": 0.5,
+   "source": "kokoro",
+   "source_voice": "am_michael"
+  }
+ ]
+}
