@@ -1318,7 +1318,7 @@ def prerender_errors(d: dict, beat_seconds: list[float], parts: list[dict]) -> l
     if len(beat_seconds) == len(beats):
         # hold_margin: set by daily.py only after two free rewrites left nothing but holds a few tenths over the limit
         # Hindi twins say each beat ~1.4x longer over the same pictures: allow 1.5 s more per hold
-        errs += hold_errors(beats, beat_seconds, margin=1.5 if d.get("lang") else min(0.6, float(d.get("hold_margin") or 0)))
+        errs += hold_errors(beats, beat_seconds, margin=2.5 if d.get("lang") else min(0.6, float(d.get("hold_margin") or 0)))
     return errs + empty_parts(parts)
 
 

@@ -109,7 +109,16 @@ def compact_layout(key: str, question: str, start: int, end: int, box: dict | No
         for i, ln in enumerate(lines):
             texts.append({"id": f"ec_q{i}", "t": ln, "x": round(cx, 1), "y": round(y0 + qs + i * qs * 1.15, 1), "size": qs,
                           "fill": "accent", "anchor": "middle", "from": start})
-    _check_inside(texts, B)
+    try:
+        _check_inside(texts, B)
+    except ValueError:
+        if not qs1:
+            raise
+        # the question's ink (e.g. Devanagari marks above the line) left the slim banner: show the follow line instead
+        hs = _fit("FOLLOW • SUBSCRIBE • COMMENT", B["w"] - 80, range(52, 31, -2))
+        texts = [{**texts[0], "t": "FOLLOW • SUBSCRIBE • COMMENT", "size": hs,
+                  "y": round(B["y"] + B["h"] / 2 + hs * 0.36, 1)}]
+        _check_inside(texts, B)
     return {"from": start, "to": end, "box": B, "logo": None, "texts": texts, "marks": [], "accent": c["accent"],
             "compact": True}
 
