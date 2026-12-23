@@ -13,5 +13,12 @@
   "format": "race_life",
   "signature": "life:growing-flowers-year-by-year",
   "theme": "growing flowers year by year"
+ },
+ {
+  "id": "leomia-51208018244",
+  "episode": "puzzle:count:fish7:DOGS6:waffles",
+  "title": "How many fish? 🔢",
+  "format": "count",
+  "signature": "count:fish7:DOGS6:waffles"
  }
 ]
