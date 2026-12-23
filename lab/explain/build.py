@@ -217,7 +217,7 @@ def data_errors(d: dict, strict: bool = False) -> list[str]:
         # (r22 islamheritage Kairouan: the geocoded pin lat 36.8898 failed the build after every check had passed)
         if re.search(r"\d\.\d{3,}", b.get("say", "") + json.dumps(vis)):
             e.append(f"beat {n}: round long decimals (say 42.2 km, not 42.195 km); keep at most 2 decimals")
-        if len(b.get("say", "").split()) > 20:
+        if len(b.get("say", "").split()) > 20 * k:
             e.append(f"beat {n}: say is longer than 20 words (a picture held over ~6 s looks static); split it into two beats")
         if t in ("hook", "icon") and not v.get("namecard") and v.get("icon") not in (d.get("icons") or {}):
             e.append(f"beat {n}: icon {v.get('icon')!r} is not in icons")
@@ -759,6 +759,8 @@ def split_long_beats(d: dict) -> None:
     with a gentle variation), instead of failing the 20-word rule. Max 10 beats."""
     beats = d.get("beats") or []
     if d.get("format") == "manners":   # its beats are built whole by code; the reference is never split
+        return
+    if d.get("lang"):   # Hindi twin: keeps the English Short's beats (Hindi needs more words; the voice is per beat)
         return
     i = 0
     while i < len(beats):
