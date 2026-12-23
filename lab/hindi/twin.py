@@ -48,7 +48,8 @@ CHECK_SCHEMA = {"type": "object", "required": ["back", "changed"], "properties":
 RULES = """Translate this YouTube Short from English into everyday spoken Hindi (Hindustani: the simple words people use
 at home in Delhi or Lahore, understood by Urdu speakers too; avoid heavy Sanskrit words, write in Devanagari).
 Rules:
-- One Hindi line per English line, same order, same count ({n} lines). Each line short and natural to say out loud.
+- One Hindi line per English line, same order, same count ({n} lines). Each line short and natural to say out loud,
+  about as many words as the English line (at most 30% more): it is spoken over the same picture.
 - Keep every fact, name and number exactly. Write numbers and units as Hindi WORDS (80 -> अस्सी, 1,260 -> एक हज़ार दो सौ
   साठ, 37 °C -> सैंतीस डिग्री सेल्सियस), never digits, because a voice reads these lines.
 - A count of times is "बार" (बारह बार, अस्सी बार), never "मार". Sentences end with "।" or "?"; the last line ends on
@@ -80,6 +81,10 @@ def translate(c: llm.Client, d: dict, notes: list[str]) -> dict:
                 errs.append(f"line {i + 1} has digits; write numbers as Hindi words")
             if LATIN_WORD.search(t):
                 errs.append(f"line {i + 1} has English words in Latin letters")
+            en_n, hi_n = len(lines[i].split()) if i < len(lines) else 0, len(t.split())
+            cap = max(en_n + 3, round(en_n * 1.3))
+            if en_n and hi_n > cap:   # each line is said over the same picture: a long Hindi line holds it too long
+                errs.append(f"line {i + 1} has {hi_n} words; say it in at most {cap} (the English has {en_n})")
         if not DEVA.search(o["title"]):
             errs.append("title is not in Hindi")
         return errs
