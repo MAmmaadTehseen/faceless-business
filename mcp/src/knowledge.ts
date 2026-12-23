@@ -84,7 +84,7 @@ export function strategyPieces(channel: string, name: string, v: Json): Piece[] 
   for (const r of list(v.rejected).slice(0, 15)) lines.push(`Rejected idea: ${str(r.topic)} (${str(r.reason)})`);
   for (const c of list(v.competitors).slice(0, 8)) lines.push(`Competitor Short: "${str(c.title)}" ${c.views != null ? `${str(c.views)} views` : ""}`.trim());
   const source = `setting:strategy_${channel}`;
-  return split(lines.join("\n")).map((body) => ({ source, kind: "strategy" as const, heading: `Strategist report > ${name}`, body }));
+  return split(lines.join("\n")).map((body) => ({ source, kind: "strategy" as const, heading: `Strategist report > ${name} (${channel})`, body }));
 }
 
 /** Retention lessons (setting retention_lessons_<key>): where viewers left long videos and Shorts. */
@@ -97,7 +97,7 @@ export function lessonPieces(channel: string, name: string, v: Json): Piece[] {
     if (x.best && typeof x.best === "object") lines.push(`Best ${fmt}: ${one(x.best as Json)}.`);
     for (const w of list(x.worst)) lines.push(`Weak ${fmt}: ${one(w)}.`);
   }
-  return split(lines.join("\n")).map((body) => ({ source: `setting:retention_lessons_${channel}`, kind: "lesson" as const, heading: `Retention lessons > ${name}`, body }));
+  return split(lines.join("\n")).map((body) => ({ source: `setting:retention_lessons_${channel}`, kind: "lesson" as const, heading: `Retention lessons > ${name} (${channel})`, body }));
 }
 
 /** Views rounded to two significant figures, so a post is re-embedded only when its numbers really move. */
@@ -109,7 +109,7 @@ export function postPiece(p: PostRow, name: string): Piece {
   const body = [`${name} Short ${p.id}, made ${p.created_at.slice(0, 10)}: "${p.title ?? "untitled"}".`,
     p.topic && p.topic !== p.title ? `Topic: ${p.topic}.` : "", `Status: ${p.status ?? "unknown"}.`, views ? `Views: ${views}.` : "No views recorded."]
     .filter(Boolean).join(" ");
-  return { source: `post:${p.id}`, kind: "post", heading: `Post history > ${name}`, body };
+  return { source: `post:${p.id}`, kind: "post", heading: `Post history > ${name} (${p.channel})`, body };
 }
 
 /** Write pieces: embed and insert only new ids, delete ids that are gone. Returns counts. */
