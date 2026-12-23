@@ -17,7 +17,7 @@ test("markdown pieces carry their heading path and skip empty sections", () => {
 test("long sections split under the size cap and ids are stable", () => {
   const body = Array.from({ length: 60 }, (_, i) => `Paragraph ${i} ` + "word ".repeat(40)).join("\n\n");
   const parts = split(body);
-  assert.ok(parts.length > 3 && parts.every((x) => x.length <= 1400));
+  assert.ok(parts.length > 3 && parts.every((x) => x.length <= 900));
   const a = chunkMarkdown("docs/x.md", "## A\n" + body), b = chunkMarkdown("docs/x.md", "## A\n" + body);
   assert.deepEqual(a.map(rowId), b.map(rowId));
   assert.match(rowId(a[0]), /^docs\/x\.md#[0-9a-f]{16}$/);

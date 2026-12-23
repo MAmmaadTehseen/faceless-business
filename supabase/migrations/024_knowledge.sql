@@ -37,7 +37,8 @@ as $$
     select p.id, row_number() over (order by p.embedding <=> q_embedding) as r from pool p
     order by p.embedding <=> q_embedding limit 40
   ), q as (
-    select websearch_to_tsquery('english', coalesce(q_text, '')) as tq
+    -- any word may match (OR); ts_rank_cd ranks pieces that match more words higher
+    select replace(plainto_tsquery('english', coalesce(q_text, ''))::text, '&', '|')::tsquery as tq
   ), t as (
     select p.id, row_number() over (order by ts_rank_cd(p.fts, q.tq) desc) as r
     from pool p, q where p.fts @@ q.tq

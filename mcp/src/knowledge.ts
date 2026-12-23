@@ -16,7 +16,7 @@ export type Piece = { source: string; kind: Kind; heading: string; body: string 
 export type Row = Piece & { id: string };
 export type Embed = (texts: string[], query?: boolean) => Promise<number[][]>;
 
-const MAX_CHARS = 1400;
+const MAX_CHARS = 900; // small pieces keep one topic each, so a question matches the right one
 // Never store anything that looks like a credential, even if a note quoted one by mistake.
 const SECRETISH = /(eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{10,}|sk-ant-[A-Za-z0-9_-]{10,}|gh[pousr]_[A-Za-z0-9]{20,}|EAA[A-Za-z0-9]{40,}|IGAA[A-Za-z0-9]{40,}|-----BEGIN [A-Z ]*PRIVATE KEY|AKIA[0-9A-Z]{16}|xox[abpr]-[A-Za-z0-9-]{10,})/;
 
@@ -126,7 +126,7 @@ export async function syncIndex(db: SupabaseClient, pieces: Piece[], embed: Embe
   const add = [...rows.values()].filter((r) => !have.has(r.id));
   const drop = [...have].filter((id) => !rows.has(id));
   if (opts.dryRun) return { total: rows.size, added: add.length, removed: drop.length };
-  const size = opts.batch ?? 32;
+  const size = opts.batch ?? 8; // 32 at once peaked at 1.5 GB; 8 keeps the indexer near 0.5 GB
   for (let i = 0; i < add.length; i += size) {
     const part = add.slice(i, i + size);
     const vecs = await embed(part.map((r) => `${r.heading}\n${r.body}`));
