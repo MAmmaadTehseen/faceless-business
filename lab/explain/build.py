@@ -217,7 +217,7 @@ def data_errors(d: dict, strict: bool = False) -> list[str]:
         # (r22 islamheritage Kairouan: the geocoded pin lat 36.8898 failed the build after every check had passed)
         if re.search(r"\d\.\d{3,}", b.get("say", "") + json.dumps(vis)):
             e.append(f"beat {n}: round long decimals (say 42.2 km, not 42.195 km); keep at most 2 decimals")
-        if len(b.get("say", "").split()) > 20 * k:
+        if len(b.get("say", "").split()) > 20 * (1.4 if d.get("lang") else 1):
             e.append(f"beat {n}: say is longer than 20 words (a picture held over ~6 s looks static); split it into two beats")
         if t in ("hook", "icon") and not v.get("namecard") and v.get("icon") not in (d.get("icons") or {}):
             e.append(f"beat {n}: icon {v.get('icon')!r} is not in icons")
