@@ -27,5 +27,12 @@
   "title": "Can you count the cookies? 🔢",
   "format": "count",
   "signature": "count:cookie7:DOGS9:waffles"
+ },
+ {
+  "id": "leomia-51470892993",
+  "episode": "puzzle:lines:ball>Dad,cookie>Mum",
+  "title": "Who gets the ball? 🤔",
+  "format": "lines",
+  "signature": "lines:ball>Dad,cookie>Mum"
  }
 ]
