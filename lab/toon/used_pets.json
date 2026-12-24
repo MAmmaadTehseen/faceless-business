@@ -29,5 +29,12 @@
   "format": "race_life",
   "signature": "life:learning-one-trick-a-month-2026-12-23",
   "theme": "learning one trick a month"
+ },
+ {
+  "id": "pets-51470892993",
+  "episode": "puzzle:odd:biscuit/tongue,pepper/wink,sal/wink",
+  "title": "Spot the odd one out 🔍",
+  "format": "odd",
+  "signature": "odd:biscuit/tongue,pepper/wink,sal/wink"
  }
 ]
