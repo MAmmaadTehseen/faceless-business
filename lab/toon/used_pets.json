@@ -36,5 +36,12 @@
   "title": "Spot the odd one out 🔍",
   "format": "odd",
   "signature": "odd:biscuit/tongue,pepper/wink,sal/wink"
+ },
+ {
+  "id": "pets-51559990495",
+  "episode": "puzzle:odd:biscuit/tongue,sal/tache,pepper/whiskers",
+  "title": "Find the odd one out 🔍",
+  "format": "odd",
+  "signature": "odd:biscuit/tongue,sal/tache,pepper/whiskers"
  }
 ]
