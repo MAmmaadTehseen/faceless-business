@@ -48,5 +48,12 @@
   "title": "Spot the difference with Mum 👀",
   "format": "spot",
   "signature": "spot:mum/books+paint+plant,leo/books+face+moon+paint+plant"
+ },
+ {
+  "id": "leomia-51766484940",
+  "episode": "puzzle:spot:leo/collar+item+lamp,waffles/clock+face+lamp+mug+paint",
+  "title": "Spot the difference with Leo 👀",
+  "format": "spot",
+  "signature": "spot:leo/collar+item+lamp,waffles/clock+face+lamp+mug+paint"
  }
 ]
