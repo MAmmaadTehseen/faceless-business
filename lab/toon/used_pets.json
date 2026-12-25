@@ -43,5 +43,13 @@
   "title": "Find the odd one out 🔍",
   "format": "odd",
   "signature": "odd:biscuit/tongue,sal/tache,pepper/whiskers"
+ },
+ {
+  "id": "pets-51691411909",
+  "episode": "race:life:learning-one-new-song-every-month",
+  "title": "Biscuit's Whole Life of Songs on Three Floors 🎵",
+  "format": "race_life",
+  "signature": "life:learning-one-new-song-every-month",
+  "theme": "learning one new song every month"
  }
 ]
