@@ -17,7 +17,8 @@
   "ChatGPT Voice gains video and screen sharing with Live 1.2",
   "Gems: build your own Gemini helper",
   "Claude Duet now lets you pick your model and effort level",
-  "Upload a file or photo to ChatGPT and ask about it"
+  "Upload a file or photo to ChatGPT and ask about it",
+  "Your ChatGPT dot can now transcribe meetings and track action items"
  ],
  "keywords": [
   "WATCH",
@@ -37,7 +38,8 @@
   "LIVE",
   "GEMS",
   "DUET",
-  "UPLOAD"
+  "UPLOAD",
+  "MEETINGS"
  ],
  "slugs": [
   "claude-apple-watch",
@@ -57,7 +59,8 @@
   "chatgpt-live-video-screen-share",
   "gemini-gems-how-to",
   "claude-duet-model-choice",
-  "chatgpt-file-upload-how-to"
+  "chatgpt-file-upload-how-to",
+  "chatgpt-dot-meetings"
  ],
  "items": [
   "20684910d5c0077a",
@@ -77,6 +80,7 @@
   "bfef83696f2503ef",
   "hx-2991499ba78aec2e",
   "907dbe8b698772f3",
-  "hx-76c320ca2c987cb5"
+  "hx-76c320ca2c987cb5",
+  "57fd434c8b1b654f"
  ]
 }
