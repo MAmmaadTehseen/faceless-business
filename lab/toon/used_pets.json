@@ -51,5 +51,12 @@
   "format": "race_life",
   "signature": "life:learning-one-new-song-every-month",
   "theme": "learning one new song every month"
+ },
+ {
+  "id": "pets-51766484940",
+  "episode": "puzzle:count:bone10:DOGS8:biscuit",
+  "title": "Can you count the bones? 🔢",
+  "format": "count",
+  "signature": "count:bone10:DOGS8:biscuit"
  }
 ]
