@@ -18,7 +18,8 @@
   "Gems: build your own Gemini helper",
   "Claude Duet now lets you pick your model and effort level",
   "Upload a file or photo to ChatGPT and ask about it",
-  "Your ChatGPT dot can now transcribe meetings and track action items"
+  "Your ChatGPT dot can now transcribe meetings and track action items",
+  "Audio Overviews: turn your notes into a podcast"
  ],
  "keywords": [
   "WATCH",
@@ -39,7 +40,8 @@
   "GEMS",
   "DUET",
   "UPLOAD",
-  "MEETINGS"
+  "MEETINGS",
+  "PODCAST"
  ],
  "slugs": [
   "claude-apple-watch",
@@ -60,7 +62,8 @@
   "gemini-gems-how-to",
   "claude-duet-model-choice",
   "chatgpt-file-upload-how-to",
-  "chatgpt-dot-meetings"
+  "chatgpt-dot-meetings",
+  "audio-overviews-how-to"
  ],
  "items": [
   "20684910d5c0077a",
@@ -81,6 +84,7 @@
   "hx-2991499ba78aec2e",
   "907dbe8b698772f3",
   "hx-76c320ca2c987cb5",
-  "57fd434c8b1b654f"
+  "57fd434c8b1b654f",
+  "hx-1e0c747bd2472711"
  ]
 }
