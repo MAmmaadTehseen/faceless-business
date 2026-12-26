@@ -55,5 +55,13 @@
   "title": "Spot the difference with Leo 👀",
   "format": "spot",
   "signature": "spot:leo/collar+item+lamp,waffles/clock+face+lamp+mug+paint"
+ },
+ {
+  "id": "leomia-51945779700",
+  "episode": "race:life:reading-ten-minutes-a-day",
+  "title": "What 10 minutes a day turns into 📚",
+  "format": "race_life",
+  "signature": "life:reading-ten-minutes-a-day",
+  "theme": "reading ten minutes a day"
  }
 ]
