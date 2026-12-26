@@ -58,5 +58,12 @@
   "title": "Can you count the bones? 🔢",
   "format": "count",
   "signature": "count:bone10:DOGS8:biscuit"
+ },
+ {
+  "id": "pets-51945779700",
+  "episode": "puzzle:shadow:pepper/bigears+earL++ear,biscuit/ear+tuft++earL",
+  "title": "Find the real shadow 🔍",
+  "format": "shadow",
+  "signature": "shadow:pepper/bigears+earL++ear,biscuit/ear+tuft++earL"
  }
 ]
