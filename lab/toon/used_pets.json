@@ -65,5 +65,13 @@
   "title": "Find the real shadow 🔍",
   "format": "shadow",
   "signature": "shadow:pepper/bigears+earL++ear,biscuit/ear+tuft++earL"
+ },
+ {
+  "id": "pets-52106403550",
+  "episode": "race:life:a-life-of-weekly-walks",
+  "title": "Biscuit's Whole Life of Walks, One Jar at a Time 🐾",
+  "format": "race_life",
+  "signature": "life:a-life-of-weekly-walks",
+  "theme": "a life of weekly walks"
  }
 ]
