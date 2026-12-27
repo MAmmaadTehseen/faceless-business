@@ -63,5 +63,12 @@
   "format": "race_life",
   "signature": "life:reading-ten-minutes-a-day",
   "theme": "reading ten minutes a day"
+ },
+ {
+  "id": "leomia-52106403550",
+  "episode": "puzzle:spot:leo/clock+lamp+moon,dad/clock+face+lamp+moon+mug",
+  "title": "Can you spot all 8 differences? 👀",
+  "format": "spot",
+  "signature": "spot:leo/clock+lamp+moon,dad/clock+face+lamp+moon+mug"
  }
 ]
