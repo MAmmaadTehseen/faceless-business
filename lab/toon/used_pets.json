@@ -73,5 +73,12 @@
   "format": "race_life",
   "signature": "life:a-life-of-weekly-walks",
   "theme": "a life of weekly walks"
+ },
+ {
+  "id": "pets-52292004050",
+  "episode": "puzzle:spot:biscuit/clock+lamp+mug,sal/books+face+item+lamp+mug",
+  "title": "Can you spot all 8 differences? 👀",
+  "format": "spot",
+  "signature": "spot:biscuit/clock+lamp+mug,sal/books+face+item+lamp+mug"
  }
 ]
