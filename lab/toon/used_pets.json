@@ -80,5 +80,13 @@
   "title": "Can you spot all 8 differences? 👀",
   "format": "spot",
   "signature": "spot:biscuit/clock+lamp+mug,sal/books+face+item+lamp+mug"
+ },
+ {
+  "id": "pets-52418214166",
+  "episode": "race:life:a-life-of-books-read",
+  "title": "Grandpa Sal's Three Jars of Books 📚",
+  "format": "race_life",
+  "signature": "life:a-life-of-books-read",
+  "theme": "a life of books read"
  }
 ]
