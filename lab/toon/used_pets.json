@@ -88,5 +88,12 @@
   "format": "race_life",
   "signature": "life:a-life-of-books-read",
   "theme": "a life of books read"
+ },
+ {
+  "id": "pets-52653375544",
+  "episode": "puzzle:cups:bone:biscuit>sal:clock,lamp,paint,wall,window",
+  "title": "Can you follow the bone? 👀",
+  "format": "cups",
+  "signature": "cups:bone:biscuit>sal:clock,lamp,paint,wall,window"
  }
 ]
