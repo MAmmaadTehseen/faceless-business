@@ -93,5 +93,12 @@
   "format": "race_life",
   "signature": "life:drawing-one-picture-every-week",
   "theme": "drawing one picture every week"
+ },
+ {
+  "id": "leomia-52874927578",
+  "episode": "puzzle:odd:dad/hair,mia/wink,leo/wink",
+  "title": "Find the odd one out 🔍",
+  "format": "odd",
+  "signature": "odd:dad/hair,mia/wink,leo/wink"
  }
 ]
