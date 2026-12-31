@@ -95,5 +95,13 @@
   "title": "Can you follow the bone? 👀",
   "format": "cups",
   "signature": "cups:bone:biscuit>sal:clock,lamp,paint,wall,window"
+ },
+ {
+  "id": "pets-52874927578",
+  "episode": "race:life:learning-one-trick-a-month-2026-12-31",
+  "title": "One trick a month adds up to this 🐶",
+  "format": "race_life",
+  "signature": "life:learning-one-trick-a-month-2026-12-31",
+  "theme": "learning one trick a month"
  }
 ]
