@@ -22,7 +22,8 @@
   "Audio Overviews: turn your notes into a podcast",
   "Google's 70 best Gemini tips and prompts of 2026",
   "ChatGPT on iPhone can now set reminders, alarms and control your home",
-  "Circle to Search: search anything on your screen"
+  "Circle to Search: search anything on your screen",
+  "Claude Personal Finance beta gets a privacy mode"
  ],
  "keywords": [
   "WATCH",
@@ -47,7 +48,8 @@
   "PODCAST",
   "TIPS",
   "IPHONE",
-  "CIRCLE"
+  "CIRCLE",
+  "PRIVACY"
  ],
  "slugs": [
   "claude-apple-watch",
@@ -72,7 +74,8 @@
   "audio-overviews-how-to",
   "gemini-70-tips-2026",
   "chatgpt-iphone-reminders",
-  "circle-to-search-how-to"
+  "circle-to-search-how-to",
+  "claude-privacy-mode"
  ],
  "items": [
   "20684910d5c0077a",
@@ -97,6 +100,7 @@
   "hx-1e0c747bd2472711",
   "b2314f97e658b8a5",
   "f9ec707341fa052f",
-  "hx-386d9a033fa854e8"
+  "hx-386d9a033fa854e8",
+  "93cc5a8701c84f09"
  ]
 }
