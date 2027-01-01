@@ -100,5 +100,13 @@
   "title": "Find the odd one out 🔍",
   "format": "odd",
   "signature": "odd:dad/hair,mia/wink,leo/wink"
+ },
+ {
+  "id": "leomia-53068480619",
+  "episode": "race:out:practicing-skipping-one-minute-a-day",
+  "title": "Who Gets Out First? Leo and Mia's Silly Race! 🗝️",
+  "format": "race_out",
+  "signature": "out:practicing-skipping-one-minute-a-day",
+  "theme": "practicing skipping one minute a day"
  }
 ]
