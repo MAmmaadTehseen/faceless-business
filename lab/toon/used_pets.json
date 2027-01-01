@@ -103,5 +103,12 @@
   "format": "race_life",
   "signature": "life:learning-one-trick-a-month-2026-12-31",
   "theme": "learning one trick a month"
+ },
+ {
+  "id": "pets-53068480619",
+  "episode": "puzzle:spot:pepper/collar+moon+mug,sal/face+item+lamp+mug+plant",
+  "title": "Spot the difference with Pepper 👀",
+  "format": "spot",
+  "signature": "spot:pepper/collar+moon+mug,sal/face+item+lamp+mug+plant"
  }
 ]
