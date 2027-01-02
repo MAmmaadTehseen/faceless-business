@@ -1,11 +1,6 @@
 {
  "only": [
-  "r5-cha-natural",
-  "r5-cha-close",
-  "r5-cha-calm",
-  "r5-cha-lively",
-  "r5-cha-multi",
-  "r5-cha-acted"
+  "rush-gov-natural"
  ],
  "ref_cuts": {
   "A": [
@@ -1298,6 +1293,19 @@
    "cfg": 0.5,
    "source": "kokoro",
    "source_voice": "am_michael"
+  },
+  {
+   "id": "rush-gov-natural",
+   "lang": "hi",
+   "ref_file": "ur/gov.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "engine": "cbhi",
+   "exag": 0.5,
+   "cfg": 0.5,
+   "script": "rush-driving"
   }
  ]
 }
