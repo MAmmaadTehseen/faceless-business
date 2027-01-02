@@ -1,8 +1,11 @@
 {
  "only": [
-  "rush2-gov-a",
-  "rush2-gov-b",
-  "rush2-gov-c"
+  "rush3a1",
+  "rush3a2",
+  "rush3b1",
+  "rush3b2",
+  "rush3c1",
+  "rush3c2"
  ],
  "ref_cuts": {
   "A": [
@@ -1347,6 +1350,129 @@
    "exag": 0.6,
    "cfg": 0.45,
    "script": "rush-driving"
+  },
+  {
+   "id": "rush3a1",
+   "lang": "hi",
+   "ref_file": "ur/gov.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "engine": "cbhi",
+   "exag": 0.5,
+   "cfg": 0.5,
+   "scripts": [
+    "rush-jobs",
+    "rush-wardrobe",
+    "rush-bike",
+    "rush-canal-road",
+    "rush-areas",
+    "rush-police",
+    "rush-gaariyan"
+   ]
+  },
+  {
+   "id": "rush3a2",
+   "lang": "hi",
+   "ref_file": "ur/gov.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "engine": "cbhi",
+   "exag": 0.5,
+   "cfg": 0.5,
+   "scripts": [
+    "rush-landmarks",
+    "rush-androon-rickshaw",
+    "rush-mausam",
+    "rush-shaadi-doodh",
+    "rush-truck-bus",
+    "rush-supercars"
+   ]
+  },
+  {
+   "id": "rush3b1",
+   "lang": "hi",
+   "ref_file": "ur/gov.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "engine": "cbhi",
+   "exag": 0.55,
+   "cfg": 0.5,
+   "scripts": [
+    "rush-jobs",
+    "rush-wardrobe",
+    "rush-bike",
+    "rush-canal-road",
+    "rush-areas",
+    "rush-police",
+    "rush-gaariyan"
+   ]
+  },
+  {
+   "id": "rush3b2",
+   "lang": "hi",
+   "ref_file": "ur/gov.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "engine": "cbhi",
+   "exag": 0.55,
+   "cfg": 0.5,
+   "scripts": [
+    "rush-landmarks",
+    "rush-androon-rickshaw",
+    "rush-mausam",
+    "rush-shaadi-doodh",
+    "rush-truck-bus",
+    "rush-supercars"
+   ]
+  },
+  {
+   "id": "rush3c1",
+   "lang": "hi",
+   "ref_file": "ur/gov.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "engine": "cbhi",
+   "exag": 0.6,
+   "cfg": 0.45,
+   "scripts": [
+    "rush-jobs",
+    "rush-wardrobe",
+    "rush-bike",
+    "rush-canal-road",
+    "rush-areas",
+    "rush-police",
+    "rush-gaariyan"
+   ]
+  },
+  {
+   "id": "rush3c2",
+   "lang": "hi",
+   "ref_file": "ur/gov.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "engine": "cbhi",
+   "exag": 0.6,
+   "cfg": 0.45,
+   "scripts": [
+    "rush-landmarks",
+    "rush-androon-rickshaw",
+    "rush-mausam",
+    "rush-shaadi-doodh",
+    "rush-truck-bus",
+    "rush-supercars"
+   ]
   }
  ]
 }
