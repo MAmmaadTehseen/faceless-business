@@ -1,6 +1,8 @@
 {
  "only": [
-  "rush-gov-natural"
+  "rush2-gov-a",
+  "rush2-gov-b",
+  "rush2-gov-c"
  ],
  "ref_cuts": {
   "A": [
@@ -1305,6 +1307,45 @@
    "engine": "cbhi",
    "exag": 0.5,
    "cfg": 0.5,
+   "script": "rush-driving"
+  },
+  {
+   "id": "rush2-gov-a",
+   "lang": "hi",
+   "ref_file": "ur/gov.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "engine": "cbhi",
+   "exag": 0.5,
+   "cfg": 0.5,
+   "script": "rush-driving"
+  },
+  {
+   "id": "rush2-gov-b",
+   "lang": "hi",
+   "ref_file": "ur/gov.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "engine": "cbhi",
+   "exag": 0.55,
+   "cfg": 0.5,
+   "script": "rush-driving"
+  },
+  {
+   "id": "rush2-gov-c",
+   "lang": "hi",
+   "ref_file": "ur/gov.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "engine": "cbhi",
+   "exag": 0.6,
+   "cfg": 0.45,
    "script": "rush-driving"
   }
  ]
