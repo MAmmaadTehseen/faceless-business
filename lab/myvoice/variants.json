@@ -1,11 +1,8 @@
 {
  "only": [
-  "rush3a1",
-  "rush3a2",
-  "rush3b1",
-  "rush3b2",
-  "rush3c1",
-  "rush3c2"
+  "rush4a",
+  "rush4b",
+  "rush4c"
  ],
  "ref_cuts": {
   "A": [
@@ -1472,6 +1469,51 @@
     "rush-shaadi-doodh",
     "rush-truck-bus",
     "rush-supercars"
+   ]
+  },
+  {
+   "id": "rush4a",
+   "lang": "hi",
+   "ref_file": "ur/gov.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "engine": "cbhi",
+   "exag": 0.5,
+   "cfg": 0.5,
+   "scripts": [
+    "rush-fifth"
+   ]
+  },
+  {
+   "id": "rush4b",
+   "lang": "hi",
+   "ref_file": "ur/gov.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "engine": "cbhi",
+   "exag": 0.55,
+   "cfg": 0.5,
+   "scripts": [
+    "rush-fifth"
+   ]
+  },
+  {
+   "id": "rush4c",
+   "lang": "hi",
+   "ref_file": "ur/gov.mp3",
+   "cut": [
+    1,
+    16
+   ],
+   "engine": "cbhi",
+   "exag": 0.6,
+   "cfg": 0.45,
+   "scripts": [
+    "rush-fifth"
    ]
   }
  ]
