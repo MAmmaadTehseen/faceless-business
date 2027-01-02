@@ -24,7 +24,8 @@
   "ChatGPT on iPhone can now set reminders, alarms and control your home",
   "Circle to Search: search anything on your screen",
   "Claude Personal Finance beta gets a privacy mode",
-  "Claude chat search and memory: pick up where you left off"
+  "Claude chat search and memory: pick up where you left off",
+  "ChatGPT for Financial Services adds Company Screeners for research"
  ],
  "keywords": [
   "WATCH",
@@ -51,7 +52,8 @@
   "IPHONE",
   "CIRCLE",
   "PRIVACY",
-  "RECALL"
+  "RECALL",
+  "SCREENERS"
  ],
  "slugs": [
   "claude-apple-watch",
@@ -78,7 +80,8 @@
   "chatgpt-iphone-reminders",
   "circle-to-search-how-to",
   "claude-privacy-mode",
-  "claude-memory-how-to"
+  "claude-memory-how-to",
+  "chatgpt-company-screeners"
  ],
  "items": [
   "20684910d5c0077a",
@@ -105,6 +108,7 @@
   "f9ec707341fa052f",
   "hx-386d9a033fa854e8",
   "93cc5a8701c84f09",
-  "hx-9786893f30ba6507"
+  "hx-9786893f30ba6507",
+  "058a8d9b6b1f3ba0"
  ]
 }
