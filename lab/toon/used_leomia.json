@@ -108,5 +108,12 @@
   "format": "race_out",
   "signature": "out:practicing-skipping-one-minute-a-day",
   "theme": "practicing skipping one minute a day"
+ },
+ {
+  "id": "leomia-53227685227",
+  "episode": "puzzle:shadow:mum/hat+nobun++ears,leo/+flat+hat+ears",
+  "title": "Which shadow is Mum? 🔍",
+  "format": "shadow",
+  "signature": "shadow:mum/hat+nobun++ears,leo/+flat+hat+ears"
  }
 ]
